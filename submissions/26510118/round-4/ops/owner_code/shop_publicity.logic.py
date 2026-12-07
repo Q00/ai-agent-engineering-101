@@ -1,6 +1,6 @@
 from pathlib import Path
 from hashlib import sha256
-for n,h in (('shop_pub_a','fcbaa615d29f3e106f272c9e59b8323bb62fc1455c39ac58f9b3015c4713bfce'),('shop_pub_b','dde88cb3c024315c87da3fbd6db4d7eb3c4348a329121d0eaa729d52d9c9276c')):
+for n,h in (('shop_pub_a2','33c58c565d3d7c65314291ec5b0e6c31b0191ef1c0f04a783881a86515a2a4f0'),('shop_pub_b','dde88cb3c024315c87da3fbd6db4d7eb3c4348a329121d0eaa729d52d9c9276c')):
  b=Path('tools/'+n+'/logic.py').read_bytes()
  if sha256(b).hexdigest()!=h:raise ValueError(n+' mismatch')
  exec(compile(b,'<'+n+'>','exec'),globals())

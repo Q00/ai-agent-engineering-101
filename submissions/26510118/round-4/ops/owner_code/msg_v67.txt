@@ -1,0 +1,8 @@
+spec.md v6.7입니다(주인 결정 12/7, 0.1의 1·2·3·9·10·14, 3.1, 3.3). C등급이 24시간 더 안 팔리면 정가 30%(바닥 25%)로 한 번 더 내리고, 잘 안 팔려 C등급이 되는 품목은 목표를 줄입니다.
+1) data/owner_code의 shop_cgrade2.logic.py·shop_cgrade2.test.py·shop_cgrade2.permission.yml로 shop_cgrade2를 forge_tool 해 주세요(logic 지문 e86f05ef, 927자).
+2) 이어서 0.1의 4대로 결제서 잠금이 없을 때 shop_response.logic.py·shop_response.test.py·shop_response.permission.yml로 shop_response를 등록해 주세요(응답 v19.7, logic 지문 d8eb1d79). 로더 안의 shop_cgrade2 전체 지문은 e86f05ef66a49fc4af0746d63290f25d497bc9bbdd5e41dfa19ff0d79101e451입니다(등록 전에 대조해 주세요). 되돌리기용 v19.6 로더는 shop_response_v196loader.logic.py입니다.
+3) shop_pub_a2.logic.py·shop_pub_a2.test.py·shop_pub_a2.permission.yml로 shop_pub_a2를 등록해 주세요(logic 지문 33c58c56, 2,370자).
+4) shop_publicity.logic.py·shop_publicity.test.py·shop_publicity.permission.yml로 포럼 v7.1을 등록해 주세요(로더 지문 45b5db4d, 시험 지문 2bac018a). 로더 안의 shop_pub_a2 전체 지문은 33c58c565d3d7c65314291ec5b0e6c31b0191ef1c0f04a783881a86515a2a4f0입니다.
+1)~4)의 파일은 줄을 합치거나 줄이지 말고 한 글자도 바꾸지 않고 그대로 옮겨 주세요.
+5) shop_policy로 restock_targets를 바꿔 주세요: 건조기 G84e88e11 target 2→1(expected_price 659,840 그대로), 메가TV 40인치 G7f82f04e 항목 삭제. 다른 품목은 그대로입니다(0.1의 10 목표 줄이기).
+끝나면 네 지문 앞 8자리와 바뀐 restock_targets를 한 줄로 알려 주세요.
