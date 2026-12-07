@@ -99,6 +99,7 @@ def words(t):
     # 12-05 22:48: "신선야채나 일회용 물걸레" lost 신선야채: 일회용/가정용/업소용 describe the next product, they are not a use
     t = re.sub(r"\S+?(이나|나)\s+(?!일회|다회|가정|업소|휴대|대용|소용)\S+?(에\s*(쓸|넣을|넣어\s*먹을|할)|용)(?=\s)", " ", t)
     t = re.sub(r"\S+?에\s*(쓸|넣을)(?=\s)", " ", t)
+    t = re.sub(r"(찌개|국|탕|전골)\s*(끓일|끓여|끓이)\S*", " ", t)   # 12-08 05:26: "찌개 끓일 두부"(sold out) got 토장찌개양념
     out = []
     for w in re.findall(r"[가-힣A-Za-z0-9]+", t):
         w = re.sub(r"(이나|이랑|하고|으로|에서|은|는|이|가|을|를|도|만|요|랑|로|좀|에)$", "", w)   # not 와/과: "사과" lost its 과
