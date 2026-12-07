@@ -225,7 +225,10 @@ def pick(units, ws, need, now, hold, cheap=False, text="", first=False):
         s = sum(len(w) for w in ws if nhit(w)) + sum(2 * len(w) for w in ws if hit(w, ct))
         # 12-05 10:05: "신선한 채소를 조금만 … 부추 말고도" got "none" with 시금치·쌈채소·콩나물 in stock: the category leaf
         # says 야채 (신선야채), the customer says 채소
-        if "야채" in ct and any(w in ("채소", "야채", "신선채소", "잎채소", "녹색채소", "푸성귀", "채소류") for w in ws): s += 4   # 12-05 17:40: "잎채소" got none
+        # 12-07 09:02: "당일수확 GAP 쌈채소 모듬 1kg" (sold out) got 부추 through this rule: a named vegetable (쌈채소) is not a
+        # general vegetable ask
+        if "야채" in ct and any(w in ("채소", "야채", "신선채소", "잎채소", "녹색채소", "푸성귀", "채소류") for w in ws) \
+                and not any(re.search(r".+(채소|야채)$", w) and w not in ("신선채소", "잎채소", "녹색채소") for w in ws): s += 4   # 12-05 17:40: "잎채소" got none
         # 12-05 23:40: "집밥에 곁들일 반찬을 찾습니다" got none with 취나물 and 3 김치 in stock ('반찬' is not a product word)
         if "생선" in ws and re.search(r"(해산물|생선|수산)", ct): s += 1   # 12-06 02:39: "생선" found no 고등어/가자미 (category 해산물)
         if re.search(r"반찬(?!거리|천국)", re.sub(r"\[[^\]]*\]", " ", text)) and re.search(r"(반찬|김치)", ct) and not re.search(r"(생선|고기)\s*반찬", text): s += 1   # weakest: any named product wins
