@@ -81,9 +81,16 @@ def notice_skus(mode, rows, now):
     if mode == "clearance":
         # 12/3: ~140k of stock nobody asked for (sneakers 45 h, spaghetti 9 days, a bin set, a toothbrush holder) is
         # priced at liquidation only when someone asks; this list puts those prices where households read
+        # 12/7: oldest-first kept the head on stock no shop sells (늘보리, 오징어볼, 칫솔꽂이; 80 posts a day, no sale)
+        # while 총각김치 (101 market sales a day), 요거트 and 연두부 sat unlisted under the market price. Now the stale
+        # units the market buys lead, by the market's pace (demand model v2); units it never buys stay off the
+        # notice and keep their liquidation price for whoever asks. Without demand data, oldest first as before.
         from .direct_checkout import stale_age
-        old = sorted(((-unit_age(row, now), row["sku"]) for row in rows if unit_age(row, now) >= stale_age()))
-        return list(dict.fromkeys(sku for _, sku in old))
+        demand = live.sku_demand()
+        pace = lambda sku: (demand.get(sku) or {}).get("sales_h") or 0
+        old = sorted(((-pace(row["sku"]), -unit_age(row, now), row["sku"]) for row in rows
+                      if unit_age(row, now) >= stale_age() and (not demand or pace(row["sku"]) > 0)))
+        return list(dict.fromkeys(sku for *_, sku in old))
     if mode == "popular":
         sold = live.own_sold()
         held = {row["sku"] for row in rows}

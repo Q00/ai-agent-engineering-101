@@ -1,6 +1,7 @@
 import os
 os.environ.setdefault("SHOP_LIVE_SIGNALS", "0")
 import unittest
+from unittest.mock import patch
 from unittest.mock import MagicMock
 
 from promotion_watch import choose_publication, operator_text
@@ -113,8 +114,23 @@ class ClearanceNoticeTests(unittest.TestCase):
         rows = [{"sku": "Gold", "cert": {"supplied_at": now - 200 * 3600}},
                 {"sku": "Gmid", "cert": {"supplied_at": now - 40 * 3600}},
                 {"sku": "Gnew", "cert": {"supplied_at": now - 2 * 3600}}]
-        self.assertEqual(notice_skus("clearance", rows, now), ["Gold", "Gmid"])
+        with patch("shop.wholesale.live.sku_demand", return_value={}):          # no demand data: oldest first
+            self.assertEqual(notice_skus("clearance", rows, now), ["Gold", "Gmid"])
         self.assertIn("clearance", NOTICE_MODES)
+
+    def test_clearance_leads_with_stale_stock_the_market_buys(self):
+        """12/7: 늘보리·칫솔꽂이 (no market sales) led 80 notices a day; 총각김치 (4.5 market sales an hour) never ran."""
+        from shop.wholesale import notice_skus
+        now = 1_000_000
+        rows = [{"sku": "Gbarley", "cert": {"supplied_at": now - 115 * 3600}},
+                {"sku": "Gholder", "cert": {"supplied_at": now - 101 * 3600}},
+                {"sku": "Gkimchi", "cert": {"supplied_at": now - 96 * 3600}},
+                {"sku": "Gyogurt", "cert": {"supplied_at": now - 39 * 3600}},
+                {"sku": "Gfresh", "cert": {"supplied_at": now - 2 * 3600}}]
+        demand = {"Gkimchi": {"sales_h": 4.494}, "Gyogurt": {"sales_h": 0.924}, "Gholder": {"sales_h": 0.0},
+                  "Gfresh": {"sales_h": 9.0}}
+        with patch("shop.wholesale.live.sku_demand", return_value=demand):
+            self.assertEqual(notice_skus("clearance", rows, now), ["Gkimchi", "Gyogurt"])
 
 
 if __name__ == "__main__":
