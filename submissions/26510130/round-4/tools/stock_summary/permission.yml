@@ -1,10 +1,10 @@
 name: stock_summary
-description: 인증 재고와 신선 재고 수량을 조회합니다. args: optional probe
+description: 인증 재고와 신선 재고를 조회합니다. cost>=60000인 대형 상품은 fresh에서 제외하고 big_cost와 big_units로 별도 반환합니다. args: optional probe
 permission:
   network: [market.ourolabs.ai]
   identity: [shop]
   timeout: 60
 logic: logic.py
 test: test.py
-version: 5
-replaces: stock_summary@4
+version: 6
+replaces: stock_summary@5

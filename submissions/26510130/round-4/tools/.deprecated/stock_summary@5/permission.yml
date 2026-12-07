@@ -1,0 +1,10 @@
+name: stock_summary
+description: 인증 재고와 신선 재고 수량을 조회합니다. args: optional probe
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 5
+replaces: stock_summary@4
