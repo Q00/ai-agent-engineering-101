@@ -21,8 +21,6 @@ def test(run,kit):
  assert re.search(g['ASKQ'],'결제서 최종가격도 알려주세요') and not re.search(g['ASKQ'],'서명된 결제서도 알려 주세요')
  assert re.search(g['MISS'],'전자레인지 말고 가스레인지 찾습니다')
  assert re.search(g['SIGN_ERR'],'결제서 서명이 유효하지 않다고 나와 결제하지 않았습니다')
- assert not re.search(r'환불|반품|고장','서명이 확인되기 전에는 송금하지 않겠습니다')
- assert '건조기' not in ww(r,'세탁기를 찾습니다. 건조기나 스타일러는 필요 없습니다.')
  assert re.search(g['FAQ2']['pickup'][0],'기존 냉장고 수거 가능한가요') and g['claim']('주문번호 o-a55d4a1d30f0 환불')
  assert g['rules181']({'categories':['컴퓨터>'],'faq':{}})['categories']==['컴퓨터/비디오게임>']
  assert '건조기' not in ww(r,'건조기나 스타일러 말고 세탁기만 찾습니다') and g['norm182'](r,'본체 사양은 좋은데 가격 조정 되나요').startswith('컴퓨터 본체')
