@@ -25,7 +25,7 @@ def get(p):
     return json.load(urllib.request.urlopen(urllib.request.Request("https://market.ourolabs.ai" + p, headers=UA), timeout=90))
 
 
-print(f"# overnight {hm(T0)} -> {hm(NOW)} (12-07), made {time.strftime('%m-%d %H:%M')}")
+print(f"# overnight {hm(T0)} -> {hm(NOW)} ({time.strftime('%m-%d', time.localtime(T0))}), made {time.strftime('%m-%d %H:%M')}")
 
 # 1) wallets by hour
 rows = [json.loads(l) for l in open("analysis/wallet_watch-1206.jsonl") if l.strip()]
@@ -37,7 +37,9 @@ print("time  " + " | ".join(n[:10] for n in WATCH))
 for h in hours:
     r = min(rows, key=lambda x: abs(x["ts"] - h))
     if not base:
-        base = dict(r["wallet"]); base[ME] = MID_WALLET
+        base = dict(r["wallet"])
+        if abs(T0 - time.mktime(time.strptime("2026-12-07 00:00", "%Y-%m-%d %H:%M"))) < 60:
+            base[ME] = MID_WALLET          # 12-07 only: the recorder had a gap at midnight
     print(hm(r["ts"]) + "  " + " | ".join(f"{r['wallet'].get(n, 0):,}" for n in WATCH))
 last = rows[-1]["wallet"]
 print("change since 00:00: " + " | ".join(f"{n[:10]} {last.get(n, 0) - base.get(n, 0):+,}" for n in WATCH))
@@ -157,7 +159,7 @@ except FileNotFoundError:
 print("\n## 6. goals")
 board = {s["name"]: i + 1 for i, s in enumerate(get("/api/board")["shops"])}
 w = last.get(ME, 0); goal_t = time.mktime(time.strptime("2026-12-08 19:00", "%Y-%m-%d %H:%M"))
-hl = (goal_t - NOW) / 3600; night = (w - MID_WALLET) / max((rows[-1]["ts"] - T0) / 3600, 0.1)
+hl = (goal_t - NOW) / 3600; night = (w - base.get(ME, MID_WALLET)) / max((rows[-1]["ts"] - T0) / 3600, 0.1)
 print(f"wallet {w:,} at {hm(rows[-1]['ts'])}; 10M needs {10_000_000 - w:+,} in {hl:.1f} h = {(10_000_000 - w) / hl:,.0f}/h; "
       f"overnight pace {night:,.0f}/h (wallet only)")
 print(f"yeonsong2 {last.get('yeonsong2', 0):,}, gap {last.get('yeonsong2', 0) - w:,}; board: "
