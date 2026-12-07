@@ -1,0 +1,14 @@
+name: customer_reply
+description: 최신 실제 재고를 상품명·포장·등급·기한과 정확히 대조해 한국어로 안내하고, 조건이 맞는 상품에만 원문 인증서 포함 서명 결제서를 발급한다. args: {text,history?}
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 58
+replaces: customer_reply@57
