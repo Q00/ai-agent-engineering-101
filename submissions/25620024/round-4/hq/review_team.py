@@ -285,9 +285,12 @@ def main():
     events = [e for e in events if e["ts"] > now - 6 * 3600]
     asked = {}
     try:
-        for line in (root / "data" / "asks.jsonl").read_text(encoding="utf-8").splitlines():
+        # 12-07: nothing has written asks.jsonl since 11-26; the missing items live in visits.jsonl, so asked_us was [] for 11 days
+        lines = (root / "data" / "asks.jsonl").read_text(encoding="utf-8").splitlines() if (root / "data" / "asks.jsonl").exists() else []
+        lines += (root / "data" / "visits.jsonl").read_text(encoding="utf-8", errors="ignore").splitlines()[-3000:]
+        for line in lines:
             x = json.loads(line)
-            if x.get("ts", 0) > now - 6 * 3600 and x.get("from") not in ("운영자-점검", "test", None):
+            if x.get("ts", 0) > now - 6 * 3600 and x.get("from") not in ("운영자-점검", "test", "golden", "본사-게시", None):
                 for w in x.get("missing") or []:
                     k = re.sub(r"\s+", " ", str(w)).strip()[:20]
                     a_ = asked.setdefault(k, {"count": 0, "who": set()})
