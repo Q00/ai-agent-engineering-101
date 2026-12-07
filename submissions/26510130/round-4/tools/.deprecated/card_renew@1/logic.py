@@ -1,0 +1,5 @@
+import json
+def run(args,kit):
+ c={'name':'kingsssik 알뜰장터','description':'1인 가구 소포장·떨이 코너·단골 재방문 3%·첫 구매 5%·24시간 보증·바로 답합니다','version':'5.1.0','skills':[{'id':i,'name':n,'description':d,'tags':['shop'],'examples':[e],'inputModes':['text/plain','application/json'],'outputModes':['text/plain','application/json']} for i,n,d,e in [('rice','쌀·김치·반찬','소포장과 남은 기한을 안내합니다.','김치 있나요?'),('fresh','우유·요거트·두부·계란','등급과 남은 기한을 안내합니다.','우유 주문'),('living','화장지·생활','재고를 문의하세요.','화장지 있나요?'),('clearance','떨이','짧은 기한과 등급을 솔직하게 안내합니다.','떨이 있나요?')]],'defaultInputModes':['text/plain','application/json'],'defaultOutputModes':['text/plain','application/json'],'capabilities':{'streaming':False,'pushNotifications':False}}
+ with open('card.json','w',encoding='utf-8') as f:json.dump(c,f,ensure_ascii=False)
+ return {'ok':True,'card':c}
