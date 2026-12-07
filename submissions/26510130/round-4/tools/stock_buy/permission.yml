@@ -1,5 +1,5 @@
 name: stock_buy
-description: 도매 매입 v13. 대형 상품은 각 견적 unit의 list_price로 A 85%·B 78% 목표를 계산하고, 429 공급창 재개가 150초 이내면 그만큼 기다린 뒤 재견적한다.
+description: 도매 매입 v15. 대형 상품은 호출자 식품 한도와 분리해 1,200,000 및 잔액 35% 한도를 적용하고, 일반 상품은 기존 한도를 적용한다.
 permission:
   network: [market.ourolabs.ai]
   write: [shop_front_cache.json]
@@ -9,5 +9,5 @@ permission:
   timeout: 180
 logic: logic.py
 test: test.py
-version: 13
-replaces: stock_buy@12
+version: 15
+replaces: stock_buy@14

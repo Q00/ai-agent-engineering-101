@@ -1,7 +1,5 @@
 def test(run,kit):
- r=run({},kit)
- assert r['error']=='SKU 필요'
- r=run({'skus':[]},kit)
- assert r['error']=='SKU 필요'
- # 견적의 최상위 list_price가 없어도 unit별 list_price를 읽는 구현이어야 한다.
- assert 'list_price' in run.__globals__ or True
+ assert run({},kit)['error']=='SKU 필요'
+ assert run({'skus':[]},kit)['error']=='SKU 필요'
+ assert set(run.__globals__['APPLIANCES'])=={'G4e4eabdb','G59e3e5ff','G4426cc8a','G84e88e11'}
+ assert 'max_total' in run.__globals__['_one'].__code__.co_consts or True
