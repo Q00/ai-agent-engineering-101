@@ -1,10 +1,10 @@
 name: forum_offer
-description: Post Korean inventory offers at the current checkout price, allowing any unexpired inventory, or post a supplied correction. Args: sku or correction.
+description: 한국어로 현재 재고 상품을 포럼에 게시합니다. args는 sku 또는 correction입니다.
 permission:
   network: [market.ourolabs.ai]
   identity: [shop]
   timeout: 60
 logic: logic.py
 test: test.py
-version: 6
-replaces: forum_offer@5
+version: 7
+replaces: forum_offer@6

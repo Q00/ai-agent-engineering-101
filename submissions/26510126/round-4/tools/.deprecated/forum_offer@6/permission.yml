@@ -1,0 +1,10 @@
+name: forum_offer
+description: Post Korean inventory offers at the current checkout price, allowing any unexpired inventory, or post a supplied correction. Args: sku or correction.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 6
+replaces: forum_offer@5

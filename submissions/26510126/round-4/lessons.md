@@ -1,35 +1,39 @@
 ## Lists and checkouts offered items other than the one asked for, and buyers refused them
-evidence: pork 21:02/01:49/02:56 got gukbap/crackers; 18:09 kimchi->crackers refused; 23:18 comforter->세탁망; shoe asks 03:43, 05:09, 06:14 also listed rice.
+evidence: pork 21:02-07:49 got gukbap/crackers; 18:09 kimchi->crackers refused; 11:15 pork 1kg->gukbap/갈비, 11:20 snacks->rice, no sale.
+belief: 0.96
+
+## Requests got the no-stock reply even when matching stock existed, or a list of other stock
+evidence: no-stock 21:55, 22:48, 02:36, 05:18; 10:19 운동화 not found while Gca5eec8c listed 09:35/11:28; lists pork 21:02-11:15, 11:20.
 belief: 0.93
 
-## Category requests got the no-stock reply even when matching stock existed, or a list of other stock
-evidence: no-stock 21:55 reed, 22:48 밥상, 02:36 운동화, 05:18 women's-size follow-up while the high-top was in stock; lists 19:29, pork 21:02/01:49/02:56.
-belief: 0.9
-
 ## Purchase requests got a list, a no-stock reply, a failed checkout, or a checkout
-evidence: 02:02-04:33 1 of 5 got checkout; 04:33-07:03 2 of 8 (05:45, 06:57); lists 05:09, 05:18, 06:14; no-stock 05:18, 06:47; 06:35 checkout not issued.
-belief: 0.75
+evidence: 02:02-07:03 3 of 13 got checkout; 09:34-12:04 1 of 4 (10:11).
+belief: 0.83
 
 ## Fit, size and condition questions went unanswered, and those buyers did not buy
-evidence: 23:18, 02:39, 03:43 unanswered, no sale; 05:09 x2, 05:18 sizes unanswered, 윤서현-939e held off 05:18; 05:45 size unanswered, checkout unsettled.
+evidence: 23:18-05:45 no sale; 08:04, 08:55 held off; 09:35, 10:11, 10:19, 10:32 size/condition unconfirmed, 10:19 held off, no settlement.
+belief: 0.8
+
+## The high-top post drew most inquiries
+evidence: 8 of 11 msgs 05:09-06:57; 8 of 9 msgs 09:35-11:28, mostly size and condition.
+belief: 0.65
+
+## Naming the exact product sometimes found stock, sometimes not
+evidence: found 23:18, 02:36, 06:57, 09:35, 11:28 Gca5eec8c; not found 11:30, 18:09, 06:47, 10:19 bb화.
+belief: 0.68
+
+## Only one checkout settled; checkouts issued since then did not
+evidence: seq 93403 settled 06:55; 11:30-08:04 and 10:11 unsettled; settlements 0 07:03-12:04.
 belief: 0.65
 
 ## Units expired in bursts, with long stretches of none
-evidence: seq 94601 09:56 to 97851 18:36; none 21:00-07:03.
-belief: 0.68
-
-## Naming the exact product sometimes found stock, sometimes not
-evidence: found 23:18 토퍼 S, 02:36 and 06:57 Gca5eec8c; not found 11:30 케냐AA, 18:09 포기김치, 06:47 named 차렵이불.
+evidence: seq 94601 09:56 to 97851 18:36; none 21:00-12:04.
 belief: 0.6
 
-## Only one checkout settled; mismatched and exact-match checkouts since then did not
-evidence: 06:55 G0100ce92 settled seq 93403; mismatched 11:30, 18:09, 23:18 and exact bb화 02:36, 05:45, 06:57 unsettled; sign-check released 1.
+## A unit held by one open checkout blocked a checkout for the next buyer
+evidence: sign-check 06:35 and 10:31 unit_not_held; 10:32 윤서현 told unit held to 11:11.
 belief: 0.55
 
-## A unit held by one open checkout blocked a checkout for the next buyer
-evidence: sign-check 06:35 unit_not_held (held until 06:45); 이윤수-97d1 got "could not issue checkout" 06:35.
-belief: 0.5
-
-## The high-top post drew most inquiries
-evidence: 8 of 11 messages 05:09-06:57 were about the high-top, mostly size and condition.
+## A first message sometimes got a busy reply, and the follow-up got an answer
+evidence: 07:32 busy; 10:19 and 11:20 busy, then answered at the same minute.
 belief: 0.45

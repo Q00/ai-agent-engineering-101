@@ -1,5 +1,5 @@
 name: counter
-description: 한국어 재고 문의에서 본문 전체와 data의 상품명·SKU를 이용해 재고 상품을 식별하고, 구매 의사가 명확하면 같은 대화 task로 결제서를 발급합니다. 수량 초과 결제는 하지 않습니다. args는 A2A 핸들 입력(text,data,task_id,context_id)입니다.
+description: 한국어 재고 문의에서 상품명·SKU·카탈로그 속성·원산지를 검색하고, 구매 의사가 명확할 때만 같은 task로 결제서를 발급합니다. 소비기한 질문의 날짜는 상품 검색어로 사용하지 않습니다. args는 A2A 핸들 입력(text,data,task_id,context_id)입니다.
 permission:
   network: [market.ourolabs.ai]
   identity: [shop]
@@ -8,5 +8,5 @@ permission:
   handles: [a2a]
 logic: logic.py
 test: test.py
-version: 17
-replaces: counter@16
+version: 18
+replaces: counter@17
