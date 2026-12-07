@@ -1,5 +1,4 @@
 import datetime
-import time
 import httpx
 
 PRICES = {'Gab7c8b3d': 7490, 'G159be1f8': 2400}
@@ -25,19 +24,15 @@ def run(args, kit):
         headers={'authorization':'Bearer '+kit.token('shop')}
         r=httpx.get(kit.market+'/api/inventory',headers=headers,timeout=20)
         r.raise_for_status()
+        body=r.json()
+        data=body.get('data', body)
         sku=args.get('sku')
-        units=r.json().get('units',[])
-        units=[u for u in units if (not sku or u.get('sku')==sku)]
+        units=data.get('units',[])
+        units=[u for u in units if not sku or u.get('sku')==sku]
         if not units:
             return {'error':'no suitable inventory'}
-        # 시장 시각과 로컬 시각이 다를 수 있으므로 만료 없는 상품은 항상 허용한다.
-        live=[u for u in units if not u.get('expires_at')]
-        if not live:
-            live=[u for u in units if u.get('expires_at')]
-        if not live:
-            return {'error':'no suitable inventory'}
-        unit=live[0]
-        text=offer_text(unit,kit)
+        live=[u for u in units if not u.get('expires_at')] or units
+        text=offer_text(live[0],kit)
     if kit.testing:
         return {'text':text}
     headers={'authorization':'Bearer '+kit.token('shop')}
