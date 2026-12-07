@@ -9,7 +9,7 @@ The assignment submission repository for the Agentic AI course at SeoulTech. Stu
 ## Invariants (CI rejects PRs that break these)
 
 1. Write only inside `submissions/<student-id>/`. The user's student id can be looked up from their GitHub id in `roster/`.
-2. `weeks/`, `roster/` (except the user's own file), `scripts/`, `.github/`, and other students' `submissions/` directories are read-only.
+2. `weeks/`, `roster/` (except the user's own file), `scripts/`, `.github/`, and other students' `submissions/` directories are read-only. To change the Round 4 kit, copy it into your submission (see Round 4 kit below).
 3. Never commit API keys, tokens, or `.env` files.
 4. Never squash commits or rewrite history. Failed attempts are grading evidence; preserve them.
 
@@ -23,6 +23,19 @@ weeks/week-NN/starter/          Starter code (weeks 01 and 02 only). Copy it int
 submissions/<student-id>/week-NN/   Where the work lives.
 scripts/check_weekNN.py         The same checks CI runs. Run locally first.
 ```
+
+## Round 4 kit
+
+`scripts/round4/` is the Round 4 kit, read-only like the rest of `scripts/`. When the mini app needs more than `app/` can do (for example a change to the server in `miniapp.py`), copy the kit into your submission and run the copy:
+
+```
+cp -r scripts/round4 submissions/<student-id>/round-4/kit
+python submissions/<student-id>/round-4/kit/agent_kit.py run --dir submissions/<student-id>/round-4 ...
+```
+
+- Mark each change in the copy with a comment.
+- When `scripts/round4/` is updated, merge the update into your copy yourself.
+- Leave `forge_runner.py` and the `forge.json` hash check as they are: the agent's tools are still the ones it forges.
 
 ## Weekly workflow (identical every week)
 
