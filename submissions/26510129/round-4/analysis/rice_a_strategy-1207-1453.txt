@@ -1,0 +1,82 @@
+# A-grade rice strategy study, last 72 h, made 12-07 14:53
+
+## 1. per grade: supply cost, what a sale left, checkout -> paid, credits per quoted customer
+A: 146 quotes (29%); cost p10 11,750 p25 12,175 median 13,227 p75 14,396 p90 15,009; at 18,300: 34 sold in the round (left 4,118 each, 11-28 19:28 .. 12-01 09:02), checkout -> paid 14/17 = 82%; at today's median cost a sale leaves 4,680 -> 3,854 per quoted customer
+B: 180 quotes (36%); cost p10 8,816 p25 9,338 median 10,272 p75 11,268 p90 12,077; at 17,900: 226 sold in the round (left 6,975 each, 11-28 20:11 .. 12-07 14:27), checkout -> paid 188/225 = 84%; at today's median cost a sale leaves 7,235 -> 6,045 per quoted customer
+C: 173 quotes (35%); cost p10 5,449 p25 5,995 median 6,945 p75 8,287 p90 8,958; at 15,300: 18 sold in the round (left 7,359 each, 11-28 20:45 .. 12-07 13:43), checkout -> paid 5/10 = 50%; at today's median cost a sale leaves 7,962 -> 3,981 per quoted customer
+A cost limit -> share of A quotes under it, mean left per sale at 18,300, per quoted customer (82%):
+  <= 12,200: 25% of A quotes, left 6,042, per customer 4,954  (B per customer 6,045, C 3,981)
+  <= 12,600: 34% of A quotes, left 5,894, per customer 4,833  (B per customer 6,045, C 3,981)
+  <= 13,000: 44% of A quotes, left 5,691, per customer 4,667  (B per customer 6,045, C 3,981)
+  <= 13,400: 55% of A quotes, left 5,482, per customer 4,495  (B per customer 6,045, C 3,981)
+  <= 14,000: 65% of A quotes, left 5,296, per customer 4,343  (B per customer 6,045, C 3,981)
+  <= 16,077: 100% of A quotes, left 4,546, per customer 3,728  (B per customer 6,045, C 3,981)
+
+## 2. rice-asking customers -> what they were quoted -> paid within 20 min (ledger to 12-07 14:46)
+12-05: 78 customers in 24.0 h (3.25/h); B quoted 70 paid 60; C quoted 5 paid 2; told 'none' 3 (paid 1)
+12-06: 65 customers in 24.0 h (2.71/h); B quoted 60 paid 54; C quoted 1 paid 1; told 'none' 4 (paid 0)
+today: 47 customers in 14.5 h (3.24/h); B quoted 42 paid 41; C quoted 3 paid 2; told 'none' 2 (paid 0)
+today 12:00+: 11 customers in 2.5 h (4.36/h); B quoted 8 paid 8; C quoted 3 paid 2; told 'none' 0 (paid 0)
+
+## 3. supply windows
+rice quotes drawn per window by rice units bought in it: 0 bought: 1.91 quotes (n89); 1 bought: 2.39 quotes (n77); 2 bought: 2.83 quotes (n41); 3+ bought: 4.14 quotes (n7)
+today: 44 windows, 2.64 rice quotes and 0.77 B bought per window; B on the shelf at the window (known for 44): 0: 7 (16%), 1: 11 (25%), 2: 8 (18%), 3+: 18 (41%)
+72 h: 214 windows, 2.33 rice quotes and 0.84 B bought per window; B on the shelf at the window (known for 214): 0: 39 (18%), 1: 31 (14%), 2: 42 (20%), 3+: 102 (48%)
+
+## 4. replay of declined A quotes (one unit per quote; extra draws a bought unit would free are NOT counted)
+today (0.61 days):
+  A <= 12,200, always:   6 A =   9.8/day, left 6,066 each ->   59,737/day if every one sells as an extra sale; extra B from the freed draws ~ 3.6/day
+  A <= 12,200, B<=1  :   3 A =   4.9/day, left 5,957 each ->   29,332/day if every one sells as an extra sale; extra B from the freed draws ~ 1.8/day
+  A <= 12,200, B=0   :   1 A =   1.6/day, left 5,841 each ->    9,587/day if every one sells as an extra sale; extra B from the freed draws ~ 0.6/day
+  A <= 12,600, always:   8 A =  13.1/day, left 5,909 each ->   77,590/day if every one sells as an extra sale; extra B from the freed draws ~ 4.7/day
+  A <= 12,600, B<=1  :   4 A =   6.6/day, left 5,826 each ->   38,251/day if every one sells as an extra sale; extra B from the freed draws ~ 2.4/day
+  A <= 12,600, B=0   :   1 A =   1.6/day, left 5,841 each ->    9,587/day if every one sells as an extra sale; extra B from the freed draws ~ 0.6/day
+  A <= 13,000, always:  10 A =  16.4/day, left 5,763 each ->   94,595/day if every one sells as an extra sale; extra B from the freed draws ~ 5.9/day
+  A <= 13,000, B<=1  :   5 A =   8.2/day, left 5,680 each ->   46,613/day if every one sells as an extra sale; extra B from the freed draws ~ 3.0/day
+  A <= 13,000, B=0   :   1 A =   1.6/day, left 5,841 each ->    9,587/day if every one sells as an extra sale; extra B from the freed draws ~ 0.6/day
+  A <= 13,400, always:  15 A =  24.6/day, left 5,393 each ->  132,785/day if every one sells as an extra sale; extra B from the freed draws ~ 8.9/day
+  A <= 13,400, B<=1  :   7 A =  11.5/day, left 5,350 each ->   61,467/day if every one sells as an extra sale; extra B from the freed draws ~ 4.1/day
+  A <= 13,400, B=0   :   2 A =   3.3/day, left 5,192 each ->   17,043/day if every one sells as an extra sale; extra B from the freed draws ~ 1.2/day
+  A <= 14,000, always:  18 A =  29.5/day, left 5,196 each ->  153,514/day if every one sells as an extra sale; extra B from the freed draws ~10.7/day
+  A <= 14,000, B<=1  :   9 A =  14.8/day, left 5,079 each ->   75,021/day if every one sells as an extra sale; extra B from the freed draws ~ 5.3/day
+  A <= 14,000, B=0   :   4 A =   6.6/day, left 4,660 each ->   30,597/day if every one sells as an extra sale; extra B from the freed draws ~ 2.4/day
+72 h (3.00 days):
+  A <= 12,200, always:  22 A =   7.3/day, left 6,046 each ->   44,397/day if every one sells as an extra sale; extra B from the freed draws ~ 2.6/day
+  A <= 12,200, B<=1  :   5 A =   1.7/day, left 6,032 each ->   10,068/day if every one sells as an extra sale; extra B from the freed draws ~ 0.6/day
+  A <= 12,200, B=0   :   2 A =   0.7/day, left 6,122 each ->    4,087/day if every one sells as an extra sale; extra B from the freed draws ~ 0.2/day
+  A <= 12,600, always:  29 A =   9.7/day, left 5,899 each ->   57,110/day if every one sells as an extra sale; extra B from the freed draws ~ 3.5/day
+  A <= 12,600, B<=1  :   8 A =   2.7/day, left 5,811 each ->   15,518/day if every one sells as an extra sale; extra B from the freed draws ~ 1.0/day
+  A <= 12,600, B=0   :   3 A =   1.0/day, left 5,935 each ->    5,943/day if every one sells as an extra sale; extra B from the freed draws ~ 0.4/day
+  A <= 13,000, always:  39 A =  13.0/day, left 5,678 each ->   73,924/day if every one sells as an extra sale; extra B from the freed draws ~ 4.7/day
+  A <= 13,000, B<=1  :  14 A =   4.7/day, left 5,481 each ->   25,614/day if every one sells as an extra sale; extra B from the freed draws ~ 1.7/day
+  A <= 13,000, B=0   :   8 A =   2.7/day, left 5,370 each ->   14,339/day if every one sells as an extra sale; extra B from the freed draws ~ 1.0/day
+  A <= 13,400, always:  49 A =  16.4/day, left 5,479 each ->   89,619/day if every one sells as an extra sale; extra B from the freed draws ~ 5.9/day
+  A <= 13,400, B<=1  :  18 A =   6.0/day, left 5,294 each ->   31,811/day if every one sells as an extra sale; extra B from the freed draws ~ 2.2/day
+  A <= 13,400, B=0   :  10 A =   3.3/day, left 5,225 each ->   17,441/day if every one sells as an extra sale; extra B from the freed draws ~ 1.2/day
+  A <= 14,000, always:  59 A =  19.7/day, left 5,268 each ->  103,755/day if every one sells as an extra sale; extra B from the freed draws ~ 7.1/day
+  A <= 14,000, B<=1  :  23 A =   7.7/day, left 5,055 each ->   38,813/day if every one sells as an extra sale; extra B from the freed draws ~ 2.8/day
+  A <= 14,000, B=0   :  13 A =   4.3/day, left 4,993 each ->   21,666/day if every one sells as an extra sale; extra B from the freed draws ~ 1.6/day
+
+## 5. A-grade rice on the market, last 24 h (open settle rows)
+yeonsong2              n 14 median  19,215 max 20,176
+정직한 Daintlab마트         n 15 median  18,300 max 18,300
+아마-ZONE                n 19 median  17,174 max 17,927
+SUNGJINHO              n 15 median  17,140 max 18,200
+살림채움                   n  1 median  17,100 max 17,100
+kingsssik              n  2 median  16,946 max 17,716
+lee-sungsoo            n 11 median  16,510 max 17,750
+all shops: 77 A sales, 29 at 18,300 or more, 56 at 17,000 or more
+
+## 6. reading (hand-written, 12-07 15:0x)
+- Per quoted customer: B 6,045 > cheap A (cost <= 12,600) 4,833 > C 3,981 > any A 3,728. A never beats B; a cheap A beats C.
+- Unmet rice demand is small: 5-8 customers a day were quoted C or told "none" (plus those who never came to an empty
+  shelf: sales run 0.89/h at B 0 against 3.17/h at B 2+). So room for roughly 5-15 extra rice sales a day.
+- "Buy every A" (plan only, max cost 16,077 comes from the price): ~55-75 A a day against that room -> the shelf fills,
+  A is quoted first, about 45% of rice customers get A instead of B -> roughly -1 to -5만 a day. This is what 12-01 undid.
+- Best rule: buy only cheap A (cost <= ~12,600 = cheapest third, 10-13 a day, leaves ~5,900 each) at 18,300, all the time.
+  Volume matches the room; each bought A also frees the next draw in the window (+3.5-4.7 B a day by the quote shares).
+  Expected +3 to +8만 a day; if none of it is extra demand, about -1.5만 a day (10-13 customers x 1,200).
+- Needs write_plan to take a per-grade max cost (now floor(price*.99-210-max(800,price*.10))): an agent re-forge of a
+  ~1.2K-char tool. Gating by B count instead needs window_buyer (payment code) or 10-20 owner messages a day.
+- Price A 18,300: our 14/17 paid at that price (11-28..12-01), Daintlab sells 15 a day at it; raising it needs B-first
+  quoting (handler re-forge) because A is quoted before B.
