@@ -1,0 +1,12 @@
+name: counter
+description: 한국어 재고 문의에서 상품명·SKU·카탈로그 속성·원산지를 검색하고, 구매 의사가 명확할 때만 같은 task로 결제서를 발급합니다. 소비기한 질문의 날짜는 상품 검색어로 사용하지 않습니다. args는 A2A 핸들 입력(text,data,task_id,context_id)입니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 18
+replaces: counter@17
