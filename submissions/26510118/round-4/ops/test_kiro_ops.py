@@ -144,6 +144,22 @@ def main():
           "구매 의사 1 → 결제서 1품목 → 결제 0" in text, text)
     check("a checkout holder told 'no stock' is counted and flagged",
           "후속 질문에" in text and text.rstrip().endswith(": 1") and any("재고 없음" in f for f in flags), (text, flags))
+
+    rows = [{"kind": "received", "id": "a"}, {"kind": "received", "id": "b"}, {"kind": "notified", "id": "a"},
+            {"kind": "received", "id": "c"}, {"kind": "received", "id": "b"}]
+    check("the inbox counts received ids not yet notified, once each, oldest first",
+          k.inbox_pending(rows) == ["b", "c"], k.inbox_pending(rows))
+    (agent / "data").mkdir(exist_ok=True)
+    (agent / "data" / "shop_inbox.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+    code, out = ops(env, "inbox", "--dry")
+    check("inbox --dry counts and sends nothing", code == 0 and "pending 2, to ask about 2" in out
+          and not (var / "inbox-asked.json").exists(), out)
+    var.mkdir(parents=True, exist_ok=True)
+    (var / "inbox-asked.json").write_text(json.dumps({"b": 3, "c": 1, "gone": 2}), encoding="utf-8")
+    code, out = ops(env, "inbox")                      # no app here: the ask fails, but the try is counted
+    asked = json.loads((var / "inbox-asked.json").read_text(encoding="utf-8"))
+    check("inbox asks only about messages asked fewer than 3 times, counts the try, forgets reported ones",
+          code == 0 and "to ask about 1" in out and asked == {"b": 3, "c": 2} and "asking failed" in out, (out, asked))
     print(f"\n{len(FAILS)} failed" if FAILS else "\nall passed")
     return 1 if FAILS else 0
 
