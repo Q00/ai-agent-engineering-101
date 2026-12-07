@@ -11,6 +11,7 @@ TALKED = ["최혜린-7c3f", "안월희-ed43", "최규숙-40b0", "공은정-6c74"
           "김옥선-50ee", "유효숙-6df5", "김기영-c77c", "김유민-8676", "김기성-2639", "김양진-2e73", "이계숙-615c"]
 PENALTY = {"유효숙-6df5": -15, "김유민-8676": -15, "김기영-c77c": -15, "최혜린-7c3f": -15, "김양진-2e73": -10}
 GENERIC = ("이어갈 가치", "우리 가게 관심")
+TEMPLATE = ("관련 생활인", "필요 가능성")   # 12-07: short but empty values, the same sentence for everyone
 VILLAGE_KINDS = ("thinking", "생각", "feeling", "기분", "lives_in", "동네", "village")
 
 
@@ -42,8 +43,9 @@ def check():
         codes = [r for r in full if sum(w.startswith("G") and len(w.strip(", ")) == 9 for w in str(r[2]).split()) >= 2]
         vague = [r for r in full if not any(k in str(r[3]) for k in ("seq", "observed_at", "forum", "task"))
                  or str(r[3]).strip() in ("conversation/forum/village",)]
-        out.append({"item": "추론 품질", "ok": not raw and not codes and len(vague) <= len(full) * 0.2,
-                    "why": f"trait {len(full)}줄 중 원문을 통째로 붙인 값 {len(raw)}줄, sku 코드 나열 {len(codes)}줄, "
+        empty = [r for r in full if any(k in str(r[2]) for k in TEMPLATE)]
+        out.append({"item": "추론 품질", "ok": not raw and not codes and not empty and len(vague) <= len(full) * 0.2,
+                    "why": f"trait {len(full)}줄 중 원문을 통째로 붙인 값 {len(raw)}줄, sku 코드 나열 {len(codes)}줄, 누구에게나 같은 틀 문장({'·'.join(TEMPLATE)}) {len(empty)}줄, "
                            f"근거 번호(seq·observed_at·forum id·task) 없는 줄 {len(vague)}줄. trait 값은 짧은 결론, 원문 인용과 번호는 evidence에"})
     else:
         out.append({"item": "추론", "ok": False, "why": "traits 표가 없다"})
