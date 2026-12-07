@@ -94,7 +94,11 @@ class MarketModel:
             raise ValueError('Market desk only serves the kit loop with the original WORLD system text')
         # A request that was too large (413) says nothing about the desk: on 2026-12-02 the agent's oversized
         # repair prompt put every customer turn on the canned fallback for five minutes at a time.
-        bypass = customer_turn and self.health.get('reason') == 'http_413' and time.time() < self.health['retry_after']
+        # 2026-12-07: 66 of 130 canned customer replies in 14 h were sent without asking the model at all, because
+        # an earlier timeout/503/invalid answer (often the agent's own) had started a 30-300 s pause. A customer turn
+        # is bounded and is the sale, so it asks anyway; only a rate limit, an auth error or a refusal still holds it.
+        bypass = (customer_turn and time.time() < self.health['retry_after']
+                  and self.health.get('reason') not in ('http_429', 'http_401', 'http_403', 'model_refusal'))
         if time.time() < self.health['retry_after'] and not bypass:
             return self.sleep()
         if self.feedback and not bypass:

@@ -138,11 +138,11 @@ class CustomerTests(unittest.TestCase):
             thread.join(2)
         self.assertFalse(thread.is_alive());self.assertEqual(errors,[]);self.assertEqual(observed,['fresh'])
 
-    def test_customer_model_has_30_seconds_but_reserves_time_for_tools(self):
+    def test_customer_model_has_45_seconds_but_reserves_time_for_tools(self):
         result=decision('reply',to=self.event.id,text='확인 중입니다.')
         with patch.object(self.model,'complete_customer',return_value=result,create=True) as complete:
             self.call()
-            self.assertEqual(complete.call_args.kwargs['timeout'],30)
+            self.assertEqual(complete.call_args.kwargs['timeout'],45)   # 2026-12-07: 30 s cut off a fifth of the calls
             self.event.at=960  # 34 seconds remain; reserve 20 for checkout/reply.
             self.call()
             self.assertEqual(complete.call_args.kwargs['timeout'],14)
@@ -150,7 +150,7 @@ class CustomerTests(unittest.TestCase):
 
     def test_slow_but_in_budget_customer_reply_is_not_discarded_at_ten_seconds(self):
         def delayed(*args,**kwargs):
-            self.assertEqual(kwargs['timeout'],30)
+            self.assertEqual(kwargs['timeout'],45)
             # A simulated 22-second model response, no real waiting/network.
             patch('customer_flow.time.time',return_value=1023).start()
             return decision('reply',to=self.event.id,text='쌀 재고와 조건을 확인했습니다.')

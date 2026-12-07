@@ -88,18 +88,23 @@ class MarketModelTests(unittest.TestCase):
             request.assert_not_called()
         with self.assertRaises(ValueError): MarketModel(self.agent, 'https://other.invalid', self.ctx)
 
-    def test_customer_timeouts_back_off_30_60_then_300_without_immediate_retry(self):
-        with patch('market_model.time.time',return_value=1000) as clock, \
+    def test_customer_timeout_pauses_the_agent_but_the_next_customer_still_asks(self):
+        # 2026-12-07: 66 of 130 canned customer replies were sent during a pause without asking the model.
+        with patch('market_model.time.time',return_value=1000), \
                 patch.object(self.model,'request',side_effect=DeskError('timeout')) as request:
-            for now,delay in ((1000,30),(1031,60),(1092,300)):
-                clock.return_value=now
-                self.assertEqual(json.loads(self.model.complete_customer(self.messages))['action'],'sleep')
-                self.assertEqual(self.model.health['retry_after'],now+delay)
-                count=request.call_count
-                self.model.complete_customer(self.messages)
-                self.assertEqual(request.call_count,count)
-            self.assertEqual(request.call_count,3)
-        with patch('market_model.time.time',return_value=1393), \
+            self.assertEqual(json.loads(self.model.complete_customer(self.messages))['action'],'sleep')
+            self.assertEqual(self.model.health['retry_after'],1030)
+            self.assertEqual(json.loads(self.model.complete(self.messages))['action'],'sleep')   # the agent waits
+            self.assertEqual(request.call_count,1)
+            with self.assertRaises(ValueError): self.model.complete_customer(self.messages)     # a customer asks again
+            self.assertEqual(request.call_count,2)
+            self.assertEqual(self.model.health['retry_after'],1030)                               # and does not extend the pause
+        with patch('market_model.time.time',return_value=1010), \
+                patch.object(self.model,'request',return_value=self.response()) as request:
+            self.model.complete_customer(self.messages)
+            self.assertEqual(request.call_count,1)                                                # asked during the pause
+            self.assertEqual(self.model.health['retry_after'],1030)                               # the agent's pause stays
+        with patch('market_model.time.time',return_value=1031), \
                 patch.object(self.model,'request',return_value=self.response()):
             self.model.complete_customer(self.messages)
         self.assertEqual(self.model.health['failures'],0)
@@ -119,12 +124,12 @@ class MarketModelTests(unittest.TestCase):
             self.assertEqual(self.model.health['retry_after'],1300)
 
     def test_customer_path_keeps_rate_limit_refusal_and_auth_backoff(self):
-        for reason in ('http_401','http_403','http_429','http_503','model_refusal'):
+        for reason in ('http_401','http_403','http_429','model_refusal'):   # 2026-12-07: a 503 pause no longer holds a customer
             model=MarketModel(self.agent,MARKET,self.ctx,root=self.root)
             with patch('market_model.time.time',return_value=1000), \
                     patch.object(model,'request',side_effect=DeskError(reason)) as request:
                 model.complete_customer(self.messages)
-                self.assertEqual(model.health['retry_after'],1060 if reason=='http_503' else 1300)   # 2026-12-04: a first 503 pauses 60 s
+                self.assertEqual(model.health['retry_after'],1300)
                 model.complete_customer(self.messages)
                 self.assertEqual(request.call_count,1)
 

@@ -276,7 +276,9 @@ Only the actual checkout tool result will be forwarded as a checkout. Keep the r
             # Leave time for the selected tool and the final HTTP reply. The
             # old 10s cap repeatedly cut off otherwise healthy desk responses.
             reserve = 20 if allowed - {'reply'} else 5
-            opts = dict(kwargs, timeout=min(30, max(1, int(remaining)-reserve)), max_tokens=1200)
+            # 2026-12-07: accepted customer answers took 17.6 s at the median and 25.5 s at the 90th percentile, and
+            # 48 of 240 calls hit the 30 s limit. The customer waits 75 s; 45 s still leaves the checkout its 20 s.
+            opts = dict(kwargs, timeout=min(45, max(1, int(remaining)-reserve)), max_tokens=1200)
             started = time.time()
             complete = getattr(model, 'complete_customer', model.complete)
             raw = complete([messages[0], {'role': 'user', 'content': instruction + '\n' +
