@@ -160,6 +160,16 @@ def main():
     asked = json.loads((var / "inbox-asked.json").read_text(encoding="utf-8"))
     check("inbox asks only about messages asked fewer than 3 times, counts the try, forgets reported ones",
           code == 0 and "to ask about 1" in out and asked == {"b": 3, "c": 2} and "asking failed" in out, (out, asked))
+
+    targets = {"G0000000a": {"target": 3, "expected_price": 1}, "G0000000b": {"target": 1, "expected_price": 1},
+               "G0000000c": {"target": 2, "expected_price": 1}, "bad": {"target": "2"}}
+    short = k.supply_short(targets, {"G0000000a": 3, "G0000000c": 1, "G0000000z": 5})
+    check("supply lists only targets below their count, with have/target, and skips malformed rows",
+          short == ["G0000000b 0/1", "G0000000c 1/2"], short)
+    check("supply's message names the window and the short items and asks for shop_supply auto",
+          "shop_supply {\"op\":\"auto\"}" in k.SUPPLY_MSG.format(opens="23:02:06", closes="23:05:06", short="x")
+          and "{" not in k.SUPPLY_MSG.format(opens="a", closes="b", short="c").replace("{\"op\":\"auto\"}", ""),
+          k.SUPPLY_MSG)
     print(f"\n{len(FAILS)} failed" if FAILS else "\nall passed")
     return 1 if FAILS else 0
 

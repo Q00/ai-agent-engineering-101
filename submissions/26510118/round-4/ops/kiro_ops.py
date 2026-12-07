@@ -12,6 +12,8 @@
     kiro_ops.py board               kirowatch, every 10 minutes: the ranking, who is first and when that changed, and each
                                     top shop's wallet, stock and sales, in /var/lib/kiro/board/ (to find what the private
                                     scorer follows; stop kiro-board.timer once that is known)
+    kiro_ops.py supply [--dry]      root, every minute: a restock window opens, a target is short and the agent has not
+                                    asked for supply in it -> tell it once, on the owner channel, to call shop_supply auto
 
 It reads the agent's files and never writes them (inbox only reads data/shop_inbox.jsonl's ids, never a message's
 text, and writes to the agent only through the app's chat as the owner), except `switch`, which edits agent.json's llm, run_minutes and
@@ -419,6 +421,77 @@ def inbox(dry=False):
     print(line)
 
 
+# --- supply (root, every minute): the market opens a restock window for 3 minutes once in each 20-minute slot, at a
+# time nobody can predict (GET /api/restock says the next one). The agent times its own sleeps and caught about 60% of
+# windows over 12/6-12/7 (missed 12/7 23:02 after a 10-minute sleep). When a window opens, some restock target is below
+# its count and the agent has not asked for supply in that window yet, this tells it once, on the owner channel, to call
+# shop_supply auto now (spec 0.1-9). It reads policy.json, data/supply.jsonl and the public shop list; it never buys.
+
+SUPPLY_LEAD = 75                                       # a run this close before the opening waits for it
+SUPPLY_LATE = 45                                       # too few seconds left in the window to bother the agent
+SUPPLY_MSG = ("도매 창이 열렸습니다({opens}~{closes}, 주인 쪽 알림). 목표보다 적은 품목: {short}. spec 0.1의 9대로 "
+              "다른 일보다 먼저 shop_supply {{\"op\":\"auto\"}}를 한 번 불러 주세요. 이 알림에는 답하지 않아도 됩니다.")
+
+
+def supply_short(targets, stock):
+    """Restock targets below their count, as 'SKU have/target', in the policy's order."""
+    out = []
+    for sku, t in targets.items():
+        want = t.get("target") if isinstance(t, dict) else None
+        if isinstance(want, int) and (stock.get(sku) or 0) < want:
+            out.append(f"{sku} {stock.get(sku) or 0}/{want}")
+    return out
+
+
+def supply(dry=False, wait=True):
+    w = get_json(MARKET + "/api/restock")
+    if not isinstance(w.get("opens_at"), int) or not isinstance(w.get("closes_at"), int):
+        print(f"restock unknown: {w.get('error', w)}")
+        return
+    opens, closes = w["opens_at"], w["closes_at"]
+    left = opens - time.time()
+    if not w.get("open"):
+        if left > SUPPLY_LEAD or not wait:
+            print(f"next window in {int(left)} s")
+            return
+        time.sleep(max(0.0, left) + 3)
+    if closes - time.time() < SUPPLY_LATE:
+        print("window nearly over")
+        return
+    f = VAR / "supply-told.json"
+    try:
+        told = json.loads(f.read_text(encoding="utf-8")).get("window")
+    except (OSError, ValueError, AttributeError):
+        told = None
+    if told == opens:
+        print("already told for this window")
+        return
+    policy = json.loads((AGENT_DIR / "data" / "policy.json").read_text(encoding="utf-8"))
+    targets = (policy.get("adjustable") or {}).get("restock_targets") or {}
+    shops = get_json(MARKET + "/api/shops").get("shops") or []
+    me = next((s for s in shops if s.get("name") == SHOP_NAME), None)
+    if me is None:
+        print("our shop is not in /api/shops")
+        return
+    short = supply_short(targets, me.get("stock") or {})
+    asked = any(r.get("window") == opens for r in jsonl(AGENT_DIR / "data" / "supply.jsonl"))
+    t = lambda x: datetime.datetime.fromtimestamp(x, KST).strftime("%H:%M:%S")
+    line = f"window {t(opens)}-{t(closes)}: short {len(short)}, agent asked already {asked}"
+    if short and not asked and not dry:
+        VAR.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps({"window": opens}), encoding="utf-8")      # once per window, even if the answer times out
+        try:
+            owner_say(SUPPLY_MSG.format(opens=t(opens), closes=t(closes), short=", ".join(short)))
+            line += ", told the agent"
+        except Exception as e:                                             # noqa: BLE001
+            line += f", telling failed or timed out: {type(e).__name__}"
+    if not dry:
+        VAR.mkdir(parents=True, exist_ok=True)
+        with open(VAR / "supply.log", "a", encoding="utf-8") as g:
+            g.write(f"{now():%Y-%m-%d %H:%M:%S} {line}\n")
+    print(line + (f" | {', '.join(short)}" if dry else ""))
+
+
 # --- check (kirowatch)
 
 def get_json(url, timeout=10):
@@ -600,6 +673,9 @@ def main():
     sub.add_parser("board")
     i = sub.add_parser("inbox")
     i.add_argument("--dry", action="store_true", help="count only: no message, no state")
+    u = sub.add_parser("supply")
+    u.add_argument("--dry", action="store_true", help="say what it would do: no message, no state")
+    u.add_argument("--no-wait", action="store_true", help="do not wait for a window about to open")
     a = ap.parse_args()
     if a.cmd == "watchdog":
         watchdog()
@@ -611,6 +687,8 @@ def main():
         archive()
     elif a.cmd == "inbox":
         inbox(dry=a.dry)
+    elif a.cmd == "supply":
+        supply(dry=a.dry, wait=not a.no_wait)
     else:
         text = check()
         if a.write:

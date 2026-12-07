@@ -49,11 +49,11 @@ install -d -o root -g root -m 700 /var/log/kiro
 # --- services
 install -m 644 "$SRC"/systemd/*.service "$SRC"/systemd/*.timer /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --now kiro-expert.service kiro-watchdog.timer kiro-check.timer kiro-archive.timer kiro-board.timer kiro-inbox.timer
+systemctl enable --now kiro-expert.service kiro-watchdog.timer kiro-check.timer kiro-archive.timer kiro-board.timer kiro-inbox.timer kiro-supply.timer
 # kiro-kit.service is installed but not enabled or started: opening the shop is its own step.
 
 echo "== check"
-systemctl is-active kiro-expert.service kiro-watchdog.timer kiro-check.timer kiro-archive.timer kiro-board.timer kiro-inbox.timer
+systemctl is-active kiro-expert.service kiro-watchdog.timer kiro-check.timer kiro-archive.timer kiro-board.timer kiro-inbox.timer kiro-supply.timer
 systemctl is-enabled kiro-kit.service || true
 sleep 1
 curl -s http://127.0.0.1:9100/health | python3 -c 'import json,sys; h=json.load(sys.stdin); print({k: h[k] for k in ("phase", "cap_usd", "spent_usd", "key_present")})'
