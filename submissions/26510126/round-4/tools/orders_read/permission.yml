@@ -1,0 +1,9 @@
+name: orders_read
+description: 주문 데스크 카드와 API에서 상점 주문 및 문의를 조회합니다. args: optional path
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1
