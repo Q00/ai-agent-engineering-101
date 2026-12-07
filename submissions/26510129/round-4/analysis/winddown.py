@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Build the owner messages for one stage of the Round 4 wind-down (12-08), from plan.json as it is now.
+
+    python analysis/winddown.py A|B|C          -> writes ~/Desktop/han/agent-market/owner-msgs/winddown-<stage>-<n>.txt
+    python analysis/winddown.py price           -> stage P: price cuts for what is left, never below cost + fee + 200
+
+The user set the start (12-08 00:2x: "정리 일정은 오늘 낮 12시 부터 시작하자"). Round 4 closes today (week 15 demo
+day); the hour is not published, so the stock should be near zero by about 19:00. Grading is not published either:
+selling at or above cost helps under every measure seen (wallet, the board's Round 3 "book"), selling below cost does
+not, hence the price floor.
+
+Stages (targets only; prices, words, min_hours and buy grades are copied from plan.json unchanged):
+  A 12:00  rice 6, eggs 3, 흰우유 / 소화우유 / 그릭요거트 400g / 삼겹살 1, 총각김치 / 크리넥스 / 칼국수 0
+  B 15:00  rice 3, eggs 2, the four 1s -> 0
+  C 17:00  rice 0, eggs 0 (no more buying)
+  price    17:00 or later: for each product still in stock, every grade price -> max(floor, round(price * 0.9, -2)),
+           floor = highest unit cost in stock for that grade + 600 rounded up to 100 (shop fee is about
+           400); a price already under its floor (an aged C unit) is left as it is, never raised. Reads the last complete
+           shop_ops_read in logs/react.jsonl for costs.
+Each message holds at most 5 items so it stays under the kit's 1,500-character limit.
+"""
+import json, math, os, re, sys
+
+STAGE = sys.argv[1]
+OUT = os.path.expanduser("~/Desktop/han/agent-market/owner-msgs")
+plan = json.load(open("plan.json", encoding="utf-8"))
+RICE, EGG = "G08f8a849", "Gab7c8b3d"
+SHORT = {v.get("short"): k for k, v in plan.items() if isinstance(v, dict)}
+sku = lambda s: SHORT[s]
+TARGETS = {
+    "A": {RICE: 6, EGG: 3, sku("흰우유 200mL 개별포장×24"): 1, sku("소화가잘되는우유 24팩"): 1, sku("그릭요거트 400g×2"): 1,
+          sku("삼겹살 500g"): 1, sku("총각김치 2kg"): 0, sku("크리넥스 24롤"): 0, sku("칼국수 3인"): 0},
+    "B": {RICE: 3, EGG: 2, sku("흰우유 200mL 개별포장×24"): 0, sku("소화가잘되는우유 24팩"): 0, sku("그릭요거트 400g×2"): 0,
+          sku("삼겹살 500g"): 0},
+    "C": {RICE: 0, EGG: 0},
+}
+WHY = {
+    "A": "오늘(12-08) 15주차 데모 데이에 Round 4가 닫힙니다. 낮 12시부터 재고 정리를 시작합니다. 천천히 팔리는 품목(총각김치, 크리넥스, 칼국수)은 더 사지 않고, 나머지는 목표를 줄입니다.",
+    "B": "재고 정리 2단계입니다. 쌀 3, 계란 2만 남기고 나머지 품목은 더 사지 않습니다.",
+    "C": "재고 정리 3단계입니다. 이제 아무것도 사지 않습니다. 남은 재고만 팝니다.",
+    "price": "재고 정리 가격 단계입니다. 남은 재고를 마감 전에 팔기 위해 가격을 약 10% 내립니다. 원가 아래로는 내리지 않습니다.",
+}
+
+
+def item(k, p, **over):
+    it = {f: p[f] for f in ("sku", "short", "words", "target", "price", "min_hours", "buy") if f in p}
+    it.update(over)
+    return it
+
+
+items, notes = [], []
+if STAGE in TARGETS:
+    for k, t in TARGETS[STAGE].items():
+        p = plan[k]
+        over = {"target": t}
+        if k == RICE and (p.get("buy") != ["B"] or p.get("min_hours")):   # the C floor rule may have turned C buying on
+            over.update(buy=["B"], min_hours=0)
+        if any(p.get(f) != v for f, v in over.items()):
+            items.append(item(k, p, **over))
+            notes.append(f"{p['short']} " + ", ".join(f"{f} {p.get(f)}->{v}" for f, v in over.items() if p.get(f) != v))
+elif STAGE == "price":
+    units = None
+    for l in reversed(open("logs/react.jsonl", encoding="utf-8").read().splitlines()[-3000:]):
+        if '"shop_ops_read"' not in l:
+            continue
+        try:
+            units = json.loads(json.loads(l).get("observation") or "")["result"]["stock"]
+            break
+        except (ValueError, KeyError, TypeError):
+            continue
+    if units is None:
+        sys.exit("no complete stock read in logs/react.jsonl")
+    cost = {}
+    for u in units:
+        key = (u.get("sku"), u.get("grade"))
+        cost[key] = max(cost.get(key, 0), int(u.get("cost") or 0))
+    for k in sorted({s for s, _ in cost}):
+        p = plan.get(k)
+        if not p:
+            continue
+        new = dict(p["price"])
+        for g, pr in p["price"].items():
+            floor = int(math.ceil((cost.get((k, g), 0) + 600) / 100) * 100)
+            cut = int(round(pr * 0.9, -2))
+            new[g] = min(pr, max(cut, floor)) if (k, g) in cost else pr      # never raise a price
+        if new != p["price"]:
+            items.append(item(k, p, price=new))
+            notes.append(f"{p['short']} " + " ".join(f"{g} {p['price'][g]:,}->{new[g]:,}" for g in new if new[g] != p["price"][g]))
+else:
+    sys.exit("stage must be A, B, C or price")
+
+if not items:
+    print("nothing to change for stage", STAGE)
+    sys.exit(0)
+chunks = [items[i:i + 5] for i in range(0, len(items), 5)]
+for n, ch in enumerate(chunks, 1):
+    names = ", ".join(x["short"] for x in ch)
+    msg = (f"사장입니다. 먼저 reply로 \"확인\" 한 줄만 답하세요. 그다음 write_plan을 한 번만 부르고, write_note를 한 번 부르세요. "
+           f"다른 도구는 건드리지 말고 재시작도 하지 마세요. remove는 쓰지 마세요.\n\n"
+           f"이유: {WHY[STAGE]}{f' ({n}/{len(chunks)})' if len(chunks) > 1 else ''}\n\n"
+           f"write_plan items는 아래 {len(ch)}개입니다(값을 바꾸지 말고 그대로):\n{json.dumps(ch, ensure_ascii=False)}\n\n"
+           f"write_note text: \"12-08 사장: 재고 정리 {STAGE}단계 ({names}). 마감까지 스스로 되돌리지 않는다.\"\n\n"
+           f"이 지시는 목표문보다 새 것입니다. 끝나면 평소 순서(포럼, 공급창, 매입)로 돌아가세요.")
+    assert len(msg) <= 1500, f"message {n} is {len(msg)} chars"
+    path = f"{OUT}/winddown-{STAGE}-{n}.txt"
+    open(path, "w", encoding="utf-8").write(msg)
+    print(path, len(msg), "chars")
+print("changes:", "; ".join(notes))
