@@ -34,8 +34,10 @@ No model call: every step is code, so it costs nothing and each decision can be 
                       net) are rested every step_h, until the lines we buy are down to the top shops' median item count
                       (never under `floor`). Guard: when the 24-h mean rank is guard_rank+ places worse than at the
                       first step, the last step is undone and the rule pauses pause_h.
-            Never rested: the owner's lines (restock_lots.fresh_min_keep, depth.flow staples/core/h24_allow, depth.extra),
-            re-quote lines, trial lines, and lines the top shops sell that we run out of (starved).
+            Never rested (until 12-07 12:10): the owner's lines (restock_lots.fresh_min_keep, depth.flow staples/core/
+            h24_allow, depth.extra), re-quote lines. Owner 12-07 12:10 "그 모든 품목에 대해 적용해줘. 고등어같이 예외
+            두지마": they are judged like every line now (shelf.keep_owner false). Still out: a trial line during its
+            trial, and for the range rule a line the top shops sell that we run out of (starved).
               leftover (owner 12-06 13:40 "두개 다 하면 되는거 아닌가": cut to the top shops' level AND sell the leftovers
                       under cost) A/B food units of lines we no longer buy that sold max_sold72 or fewer in 72 h and are
                       promised to nobody go into clear.ab_out_sku {sku: ratio}: the price tool offers them at cost x
@@ -82,7 +84,7 @@ DEF = {"on": True, "execute": True, "every_h": 2,
        "shelf": {"on": True,
                  "waste": {"min_units": 2, "min_share": 0.2, "min_loss72": 5000, "rest_h": 72, "max": 3},
                  "range": {"min_sold72": 12, "step": 4, "step_h": 12, "floor": 12, "guard_rank": 1.0, "pause_h": 24, "rest_h": 240},
-                 "leftover": {"on": False, "ratio": 0.6, "max_sold72": 1}},
+                 "leftover": {"on": False, "ratio": 0.6, "max_sold72": 1}, "keep_owner": False},
        "ab": {"on": True, "block_h": 3, "skip_h": 1, "days": 2, "min_diff": 1.0, "max_loss_day": 100000, "queue": []}}
 PATTERN = "ABBABAABBAABABBA"                                   # 16 blocks of 3 h = 2 days
 
@@ -324,10 +326,16 @@ def decide(an, params, state, cf, now):
     if sh.get("on"):
         w, rg = sh["waste"], sh["range"]
         fl = dp.get("flow") or {}
-        keep = set((params.get("restock_lots") or {}).get("fresh_min_keep") or []) | set(fl.get("staples") or []) \
+        # owner 12-07 12:10 "그 모든 품목에 대해 적용해줘. 고등어같이 예외 두지마": the owner's lines (fresh_min_keep, flow
+        # staples/core/h24_allow, depth.extra, re-quote lines) are judged like every other line unless shelf.keep_owner is
+        # true. What stays out is not an owner exception: a trial line during its trial (it has no sales yet and has its
+        # own rule), and for the range rule a starved line (it sold little because we were out of it).
+        owner_ = set((params.get("restock_lots") or {}).get("fresh_min_keep") or []) | set(fl.get("staples") or []) \
             | {k for k in (fl.get("core") or {}) if not str(k).startswith("_")} | set(fl.get("h24_allow") or {}) \
-            | {k for k, v in (dp.get("extra") or {}).items() if isinstance(v, int) and v > 0} | set(lines) \
-            | {k for k in retry if not str(k).startswith("_")} | {s for s, _ in an["starved"]}
+            | {k for k, v in (dp.get("extra") or {}).items() if isinstance(v, int) and v > 0} \
+            | {k for k in retry if not str(k).startswith("_")}
+        keep = set(lines) | (owner_ if sh.get("keep_owner") else set())
+        keep_range = keep | {s for s, _ in an["starved"]}
         rest = {s: t for s, t in (dp.get("loop_no_buy") or {}).items() if isinstance(t, (int, float)) and not isinstance(t, bool)}
         steps = [x for x in (shelf_st.get("steps") or []) if isinstance(x, list) and len(x) == 2]
         for s, t in list(rest.items()):                          # the rest is over: the line is bought and judged again
@@ -363,7 +371,7 @@ def decide(an, params, state, cf, now):
             shelf_st["pause_until"] = int(now + float(rg["pause_h"]) * 3600)
             notes.append(f"품목 줄이기 멈춤: 24시간 평균 순위 {rank} (처음 줄일 때 {shelf_st['base_rank']}), 마지막에 쉬게 한 품목을 되돌리고 {rg['pause_h']}시간 쉼")
         elif left > goal and waited:
-            cand = [[s, r] for s, r in an["slow"] if s not in keep and s not in rest][: max(0, min(int(rg["step"]), left - goal))]
+            cand = [[s, r] for s, r in an["slow"] if s not in keep_range and s not in rest][: max(0, min(int(rg["step"]), left - goal))]
             if cand:
                 if not steps and rank:
                     shelf_st.update(base_rank=rank, base_at=int(now))
