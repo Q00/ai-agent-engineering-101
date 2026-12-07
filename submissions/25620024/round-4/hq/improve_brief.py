@@ -15,8 +15,13 @@ FOCUS = {"Gab7c8b3d": "계란", "G02f9f99c": "김치", "G159be1f8": "취나물",
 
 
 def jl(p, n=None):
-    try: rows = [json.loads(l) for l in Path(p).read_text(encoding="utf-8").splitlines() if l.strip()]
-    except (OSError, ValueError): return []
+    # 12-07: one bad line (two rows joined by a literal \\n, cand_forumpost) emptied the whole book: bought 0 for 3 hours
+    try: lines = Path(p).read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError: return []
+    rows = []
+    for l in lines:
+        try: rows.append(json.loads(l)) if l.strip() else None
+        except ValueError: pass
     return rows[-n:] if n else rows
 
 
