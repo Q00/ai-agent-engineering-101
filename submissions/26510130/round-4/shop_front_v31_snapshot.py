@@ -51,7 +51,7 @@ def run(args,kit):
  assert old in s;s=s.replace(old,new)
  old2="   prefix=''\n   if not matches:"
  new2="""   if not records and hours>=24 and u['grade']!='C':
-    discounted=min(price,max(floor,math.floor(price*.95)));saved=price-discounted;price=discounted
+    discounted=min(price,max(floor,math.floor(price*.95),math.floor(.95*target)));saved=price-discounted;price=discounted
     regular=' 첫 구매 5% 할인 적용했습니다.' if saved else ' 이미 시장 목표가로 낮춰 추가 할인은 어렵습니다.'
    prefix=''
    if not matches:"""
