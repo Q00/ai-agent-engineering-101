@@ -145,7 +145,13 @@ class RotationTests(unittest.TestCase):
             tools={'shop_supply_quote':{'perm':{'identity':['shop'],'wallet':[],'write':[]}}},
             safety=SimpleNamespace(gate=lambda *a:None),call=invoke,repair_budget=SimpleNamespace(observed=lambda *a:None))
         box=RoleToolbox(shared,'inventory')
-        with patch('role_runtime.role_context',return_value=json.dumps(self.c)),patch('role_runtime.time.time',return_value=2000):
+        # The stock brakes have their own tests; here they find nothing to object to, then refuse once.
+        with patch('role_runtime.role_context',return_value=json.dumps(self.c)),patch('role_runtime.time.time',return_value=2000), \
+                patch('strategy.stock_brake.check',return_value='Stock brake: fixture'):
+            self.assertEqual(box.call('shop_supply_quote',{'sku':'rice'}),{'ok':False,'error':'Stock brake: fixture'})
+        self.assertEqual(calls,[])
+        with patch('role_runtime.role_context',return_value=json.dumps(self.c)),patch('role_runtime.time.time',return_value=2000), \
+                patch('strategy.stock_brake.check',return_value=None):
             self.assertTrue(box.call('shop_supply_quote',{'sku':'rice'})['ok'])
             # Direct model tool calls also respect the persistent interval.
             self.assertIn('Quote cooldown',box.call('shop_supply_quote',{'sku':'rice'})['error'])

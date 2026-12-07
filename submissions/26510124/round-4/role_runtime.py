@@ -587,6 +587,10 @@ class RoleToolbox:
                     timing=args['_shop_policy'].get('supply_timing',{})
                     if timing.get('open') is not True or timing.get('seconds_until_close',0)<5:
                         return {'ok':False,'error':'Supply window closed or too close; refresh before requesting quote'}
+                    # 2026-12-08: do not spend a quote on a product the stock brakes would refuse anyway.
+                    from strategy.stock_brake import check as stock_brake
+                    braked=stock_brake(self.shared.root,args.get('sku'))
+                    if braked:return {'ok':False,'error':braked}
                     from quote_rotation import prepare_replacement
                     from quote_compare import prepare_hold
                     try:held=prepare_hold(self.shared.root,args['_shop_policy'],args.get('sku'),time.time())
@@ -602,6 +606,13 @@ class RoleToolbox:
                     return {'ok':False,'error':'Financial capability belongs to another role'}
                 if approval and approval['kind'] == 'purchase':
                     problem = purchase_policy_problem(args, args['_shop_policy'])
+                    if problem:
+                        return {'ok': False, 'error': problem}
+                    # The same brakes again on the lot actually quoted, before any payment capability exists.
+                    from strategy.stock_brake import check as stock_brake
+                    quoted = (args['_shop_policy'].get('purchase_handoff') or {}).get('quote') or {}
+                    lot = (quoted.get('response') or {}).get('units') or [{}]
+                    problem = stock_brake(self.shared.root, quoted.get('sku') or args.get('sku'), lot[0].get('kind'))
                     if problem:
                         return {'ok': False, 'error': problem}
                 if approval and approval['kind'] == 'checkout':
