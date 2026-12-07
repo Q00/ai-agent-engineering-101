@@ -149,3 +149,57 @@ p = subprocess.run(["pgrep", "-af", "rice_c_floor_watch.py"], capture_output=Tru
 print("  C floor watcher: " + (p.split("rice_c_floor_watch.py")[-1].strip() + " mode running" if p else "NOT running"))
 plan = json.load(open("plan.json")).get(RICE, {})
 print(f"  plan: buy {plan.get('buy')} target {plan.get('target')} price {plan.get('price')} min_hours {plan.get('min_hours')}")
+
+# milk watch: owner messages 75-76 (12-07 16:22): name "흰우유 200mL 개별포장×24" + shop_handler v27's per-pack line for
+# small-pack askers. Same split and "paid" rule as analysis/milk_small_pack_check.py (baseline there: 48 h before).
+print("\nmilk watch (since 12-07 16:22; baseline 48 h before: 흰우유 small-pack askers 8/38 paid = 21%, others 39/51 = 76%, 22.0 sold a day; 소화우유 others 19/23 = 83%, 10.5 a day):")
+try:
+    TM = time.mktime(time.strptime("2026-12-07 16:22", "%Y-%m-%d %H:%M"))
+    WHITE, LACTO, LINE = "Ge0830546", "G0011e806", "낱개로는 팔지 않습니다"
+    SMALL = re.compile("낱개|소량|소포장|소용량|작은|한 ?팩|1~2팩|한두|혼자|너무 많|많아서|많으면")
+    blank = lambda s: re.sub(r"([가-힣A-Za-z0-9]+) *(?:말고|아니고|아니라|빼고)", lambda m: " " * len(m.group()), s)
+    QM = re.compile(r"첨부한 결제서: (흰우유[^\n]*?|소화가잘되는우유[^\n]*?) ([ABC])등급 ([\d,]+)크레딧")
+    rows4 = [r for r in L if r["ts"] - 457 >= TM - 120]
+    mord = {r["data"]["order"]: r["data"].get("buyer") for r in rows4 if r["kind"] == "order"}
+    mpaid = collections.defaultdict(list)
+    for r in rows4:
+        d = r["data"]
+        if r["kind"] == "settle" and (d.get("shop") or "").rstrip("/") in mine:
+            mpaid[d.get("buyer") or mord.get(d.get("order"))].append(r["ts"] - 457)
+    mt = [t for t in (json.loads(l) for l in open("logs/talk.jsonl", encoding="utf-8") if l.strip())
+          if t["ts"] >= TM and "owner-test" not in str(t.get("from"))]
+    bycust = collections.defaultdict(list)
+    for t in mt:
+        bycust[t["from"]].append(t)
+    seen = {}
+    for t in mt:
+        m = QM.search(t.get("reply") or "")
+        if m:
+            seen.setdefault((t["from"], int(t["ts"] // 3600)), (t, "흰우유" if m.group(1).startswith("흰우유") else "소화우유"))
+    hrs = max((NOW - TM) / 3600, 0.1)
+    pays = lambda t: any(t["ts"] - 120 <= x <= t["ts"] + 1200 for x in mpaid.get(t["from"], []))
+    for prod in ("흰우유", "소화우유"):
+        out = []
+        for small in (True, False):
+            rs = [t for (t, p) in seen.values() if p == prod and bool(SMALL.search(blank(t.get("text", "")))) == small]
+            old = [t for t in rs if t["ts"] < NOW - 300]
+            p = sum(1 for t in old if pays(t))
+            out.append(f"{'small-pack askers' if small else 'others'} quoted {len(rs)} (judged {len(old)}, paid {p}{f' = {p / len(old):.0%}' if old else ''})")
+        sold = sum(1 for (t, p) in seen.values() if p == prod and pays(t))
+        print(f"  {prod}: " + "; ".join(out) + f"; paid checkouts {sold} in {hrs:.1f} h = {sold / hrs * 24:.1f}/day")
+    got = [t for t in mt if LINE in (t.get("reply") or "")]
+    disp = sum(1 for t in got for x in bycust[t["from"]] if t["ts"] < x["ts"] <= t["ts"] + 1200
+               and re.search(r"금액이 다|가격이 다|454|554|642|746", x.get("text", "")))
+    lh = sum(1 for (t, _) in seen.values() if t["ts"] >= H1)
+    print(f"  replies with the new line {len(got)} (those customers paid: {sum(1 for t in got if pays(t))}); amount disputes after it {disp}; "
+          f"tool-error replies since the change {sum('확인할 수 없습니다' in (t.get('reply') or '') for t in mt)}; milk checkouts in the last hour {lh}")
+    for t in got[-3:]:
+        nxt = [x.get("text", "") for x in bycust[t["from"]] if t["ts"] < x["ts"] <= t["ts"] + 1200]
+        print(f"    {hm(t['ts'])} {'PAID' if pays(t) else 'unpaid'} {str(t['from'])[:10]}: " + (nxt[0][:100].replace(chr(10), ' ') if nxt else (t.get('text') or '')[:100].replace(chr(10), ' ')))
+    shops = json.load(urllib.request.urlopen(urllib.request.Request("https://market.ourolabs.ai/api/shops", headers=UA), timeout=30))["shops"]
+    stk = next(s for s in shops if s["name"] == ME)["stock"]
+    pl = json.load(open("plan.json"))
+    print(f"  stock now: 흰우유 {stk.get(WHITE, 0)}, 소화우유 {stk.get(LACTO, 0)}; plan name '{pl[WHITE].get('short')}', price {pl[WHITE].get('price')}; "
+          f"shop_handler version {json.load(open('tools/shop_handler/forge.json')).get('version')}")
+except Exception as e:
+    print("  milk watch failed:", type(e).__name__, e)
