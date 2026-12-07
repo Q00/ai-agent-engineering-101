@@ -1778,6 +1778,11 @@ def refresh_lexicon(state, now):
     except Exception as error:                     # the old lexicon stays in use
         print(f"[dashboard] lexicon rebuild delayed: {type(error).__name__}: {error}", flush=True)
         return
+    # The rebuild above needs no model; the synonym step does. While the desk refused the last call, asking the agent
+    # only spends its turns on a known refusal (23 a day from 12/3 to 12/7).
+    from shop.lexicon_learn import desk_paused
+    if desk_paused(now, RUNTIME / "wholesale_ops" / "lexicon-desk.json"):
+        return
     body = json.dumps({"user": "operator", "text": "운영자 요청: 상품 사전 정리. wholesale_ops op=lexicon_refresh를 한 번 "
                                                    "실행하고 kept 수만 짧게 보고하세요. 다른 작업은 하지 마세요."},
                       ensure_ascii=False).encode("utf-8")

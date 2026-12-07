@@ -9,18 +9,47 @@ op=lexicon_refresh), the only place holding the shop's market token the desk acc
 import json
 import re
 import time
+import urllib.error
 import urllib.request
+from pathlib import Path
 
 from . import lexicon
 
 MAX_WORDS = 40
+# 12/7: the desk refused every call since 12/3 and the error was reported only as "HTTPError", 23 times a day (the
+# dashboard asks hourly). A refusal now says its status and reason, and pauses further calls: 6 h, doubling to 48 h.
+DESK_STATE = Path(".runtime") / "wholesale_ops" / "lexicon-desk.json"
+PAUSE_FIRST = 6 * 3600
+PAUSE_MAX = 48 * 3600
+
+
+def desk_paused(now, path=None):
+    """The pause record while the desk is paused, else None (also read by dashboard_watch before it asks)."""
+    try:
+        state = json.loads((path or DESK_STATE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return state if now < state.get("until", 0) else None
+
+
+def _record_failure(now, error, reason):
+    try:
+        failures = json.loads(DESK_STATE.read_text(encoding="utf-8")).get("failures", 0) + 1
+    except (OSError, ValueError):
+        failures = 1
+    until = now + min(PAUSE_MAX, PAUSE_FIRST * 2 ** (failures - 1))
+    DESK_STATE.parent.mkdir(parents=True, exist_ok=True)
+    DESK_STATE.write_text(json.dumps({"failures": failures, "at": now, "until": until, "error": error,
+                                      "reason": reason}, ensure_ascii=False), encoding="utf-8")
+    return {"ok": False, "error": "model_desk_refused", "status": error, "reason": reason, "paused_until": until}
 
 
 def _complete(kit, prompt):
     body = {"model": "market", "max_tokens": 800, "messages": [{"role": "user", "content": prompt}]}
     req = urllib.request.Request(kit.market.rstrip("/") + "/llm/v1/chat/completions", data=json.dumps(body).encode(),
                                  headers={"authorization": "Bearer " + kit.token("shop"),
-                                          "content-type": "application/json"})
+                                          "content-type": "application/json",
+                                          "user-agent": "agent-market-kit/v5.3"})   # as the kit's own model calls
     with urllib.request.urlopen(req, timeout=90) as response:
         return json.load(response)["choices"][0]["message"].get("content") or ""
 
@@ -53,7 +82,17 @@ def refresh(kit, now=None):
     terms = sorted(set(body.get("terms") or ()) | set(lexicon.GROUPS))
     if not words:
         return {"action": "nothing_to_learn"}
-    answer = _complete(kit, prompt_for(words, terms))
+    paused = desk_paused(now)
+    if paused:
+        return {"action": "paused", "until": paused["until"], "status": paused.get("error"),
+                "reason": paused.get("reason")}
+    try:
+        answer = _complete(kit, prompt_for(words, terms))
+    except urllib.error.HTTPError as error:
+        return _record_failure(now, f"HTTP {error.code}", error.read(300).decode("utf-8", "replace").strip())
+    except (OSError, ValueError, KeyError, IndexError, TypeError) as error:   # URLError, timeout, odd body
+        return _record_failure(now, type(error).__name__, str(error)[:300])
+    DESK_STATE.unlink(missing_ok=True)
     match = re.search(r"\{.*\}", answer, re.S)
     try:
         proposals = json.loads(match.group(0)) if match else {}

@@ -140,6 +140,39 @@ class LearnTests(unittest.TestCase):
         proposals = {"세탁세재": "세제", "샀어": "계란", "잎야채": "쌈채소", "냉장고": "가전제품", "abc": "계란"}
         self.assertEqual(validate(proposals, body, {"샀어"}), {"세탁세재": "세제", "잎야채": "쌈채소"})
 
+    def test_a_desk_refusal_is_named_and_pauses_the_next_calls(self):
+        import io
+        import tempfile
+        import urllib.error
+        from pathlib import Path
+        from shop import lexicon_learn
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "lexicon.json").write_text('{"terms": ["계란"], "unmatched_customer_words": {"달걀": 3}}',
+                                              encoding="utf-8")
+            refusal = urllib.error.HTTPError("u", 429, "Too Many", {}, io.BytesIO(b'{"error": "budget"}'))
+            calls = []
+
+            def refuse(kit, prompt):
+                calls.append(prompt)
+                raise refusal
+            with patch.object(lexicon_learn, "DESK_STATE", tmp / "desk.json"), \
+                    patch.object(lexicon_learn.lexicon, "HERE", tmp / "lexicon.json"), \
+                    patch.object(lexicon_learn.lexicon, "LEARNED_FILE", tmp / "learned.json"), \
+                    patch.object(lexicon_learn, "_complete", refuse):
+                first = lexicon_learn.refresh(None, now=1000)
+                self.assertEqual((first["status"], first["reason"]), ("HTTP 429", '{"error": "budget"}'))
+                self.assertEqual(first["paused_until"], 1000 + 6 * 3600)
+                self.assertEqual(lexicon_learn.refresh(None, now=2000)["action"], "paused")
+                self.assertEqual(len(calls), 1)
+                self.assertTrue(lexicon_learn.desk_paused(2000, tmp / "desk.json"))
+                second = lexicon_learn.refresh(None, now=1000 + 6 * 3600)   # pause over: one more try, longer pause
+                self.assertEqual(second["paused_until"], 1000 + 6 * 3600 + 12 * 3600)
+                with patch.object(lexicon_learn, "_complete", lambda kit, prompt: '{"달걀": "계란"}'):
+                    learned = lexicon_learn.refresh(None, now=10 ** 6)
+                self.assertEqual(learned["action"], "learned")
+                self.assertFalse((tmp / "desk.json").exists())
+
 
 class NamedProductTests(unittest.TestCase):
     def test_the_product_the_customer_named_beats_one_expiring_sooner(self):
