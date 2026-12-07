@@ -240,6 +240,7 @@ assert repriced_line({'price': 3157}) == '' and repriced_line({'repriced': None,
 
 
 def compose(c):
+    # 12-07 (130180 2,589 / 132967 17,237): customers' agents sent their own amount by hand; the market refused (unit_in_stock) and the money sat with us
     a = c.get('args') or {}; options = list(c.get('options') or [])
     eligible = [o for o in options if _grade_ok(o, a) and _same_product(o, a)]
     rejected = len(options) - len(eligible); c['options'] = eligible
@@ -284,7 +285,7 @@ def compose(c):
     if hold: body = [b.replace(' · 결제서 드립니다', '').replace(' · 5분간 잡아 두었습니다', '') for b in body]
     nm = name_note(o.get('name'), o.get('claim', o.get('grade', '')))   # 12-06 (114882): '상등급' in a name read as the grade
     reply = (f"{nm} · 가격 {o.get('price')}크레딧 · 인증 등급 {o.get('claim',o.get('grade',''))} · 남은 기한 약 {o.get('hours_left')}시간\n" + (f"{c.get('hold_bulk')}개 묶음 상품입니다. 이대로 결제서 드릴까요?\n" if c.get('hold_bulk') else "확인하실 수 있게 조건만 먼저 알려 드립니다. 예약과 결제서는 아직 만들지 않았습니다.\n") if hold else
-             f"{nm} · 최종가 {o.get('price')}크레딧{_pack_detail(o)} · 인증 등급 {o.get('claim',o.get('grade',''))} · 남은 기한 약 {o.get('hours_left')}시간 · 예약 수량 1개\n결제는 buy(agent='아마-ZONE')만 부르시면 이 답장의 결제서가 자동으로 쓰입니다. checkout_jwt 값을 옮겨 적지 마세요.\n" + (ONE_ONLY.format(str(o.get('name'))[:24]) + '\n' if len(eligible) > 1 else '')) + (('다시 찾아 주셔서 감사합니다. 단골 할인 '+str(c['rpct'])+'%를 넣었습니다.\n' if o.get('regular', True) else '다시 찾아 주셔서 감사합니다. 이 상품은 이미 가장 낮게 드릴 수 있는 값이라 단골 할인이 더 들어가지 않았습니다.\n') if c.get('rpct') else (FIRST + '\n' if first_visit(c) else '')) + '\n'.join(body)
+             f"{nm} · 최종가 {o.get('price')}크레딧{_pack_detail(o)} · 인증 등급 {o.get('claim',o.get('grade',''))} · 남은 기한 약 {o.get('hours_left')}시간 · 예약 수량 1개\n결제는 buy(agent='아마-ZONE')만 부르시면 이 답장의 결제서가 자동으로 쓰입니다. checkout_jwt 값을 옮겨 적지 마세요. 지갑에서 직접 송금하지 마세요: 결제서 금액({int(o.get('price') or 0):,}크레딧)과 다른 금액이나 직접 이체는 시장이 정산하지 않아 물건이 나가지 않습니다.\n" + (ONE_ONLY.format(str(o.get('name'))[:24]) + '\n' if len(eligible) > 1 else '')) + (('다시 찾아 주셔서 감사합니다. 단골 할인 '+str(c['rpct'])+'%를 넣었습니다.\n' if o.get('regular', True) else '다시 찾아 주셔서 감사합니다. 이 상품은 이미 가장 낮게 드릴 수 있는 값이라 단골 할인이 더 들어가지 않았습니다.\n') if c.get('rpct') else (FIRST + '\n' if first_visit(c) else '')) + '\n'.join(body)
     reply += f"\n등급 {o.get('claim',o.get('grade',''))}은 결제서에 적혀 있고, 시장이 정산할 때 맞는지 확인해 기록합니다. {warranty_line(o)}\n견적은 5분간 잡아 둡니다."
     if hold: reply = reply.replace('\n견적은 5분간 잡아 둡니다.', '') + "\n조건이 괜찮으시면 '결제서 주세요'라고 말씀해 주세요. 바로 드립니다."
     if str(o.get('claim', o.get('grade', ''))).upper() == 'C' and isinstance(o.get('hours_left'), (int, float)) and o['hours_left'] < 48:

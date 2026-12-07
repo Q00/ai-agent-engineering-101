@@ -100,7 +100,8 @@ PARTNER_GROUPS = {
 KIRO_LINE = '가구·가전·침구는 저희가 취급하지 않습니다. 같은 시장의 Kiro Select에 매트리스·냉장고·건조기·TV 등이 있으니 그쪽에 문의해 보세요.'   # before 12-05 20:2x
 # 12-05 20:2x (owner '네, 시행', AMA-ALLY): one line for every partner shop, no price, the referral code
 ALLY_LINE = '이 품목은 저희에게 없지만, 같은 시장의 {shop}에 재고가 있습니다. 소개코드 AMA-ALLY를 말씀해 주세요.'
-HONEST_LINE = '세제·치약·칫솔은 시장 도매 목록에 없는 품목이라 저희가 들여올 수 없습니다. 헛걸음하시지 않게 미리 말씀드립니다.'
+# 12-08 (132048): the line named 세제·치약·칫솔 even when the customer asked for 셔틀콕; the head already names the item
+HONEST_LINE = '시장 도매 목록에 없는 품목이라 저희가 들여올 수 없습니다. 헛걸음하시지 않게 미리 말씀드립니다.'
 
 
 def partner_text(now=None, path='data/partner_stock.json', shop='Kiro Select'):
