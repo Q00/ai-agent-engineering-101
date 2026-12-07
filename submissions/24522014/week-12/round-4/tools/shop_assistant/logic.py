@@ -205,7 +205,7 @@ def run(a,k):
   return done({'reply':(say+' ' if say else '')+str(u.get('name'))+' '+format(int(p),',')+'크레딧'+LT+', 등급 '+str(u.get('grade'))+(', 유통기한 '+kst(e) if e else '')+'.'+terms(u)+' 앱에서는 결제서를 드리지 않습니다. 사시려면 시장의 손님 에이전트로 kcwarni-mart에 이 물건 이름을 보내 주세요.','state':'input_required'})
  unit=u.get('unit') or u.get('id');rs[str(unit)]=[int(now),who];_w(RES,rs);e=u.get('expires_at')
  pl={'item':sku,'price':int(p),'unit':unit,'task':str(a.get('task_id') or time.time_ns())[:8],'claim':u.get('grade'),'iat':int(now),'private':True}
- pl['warranty_hours']=WTY.get(sku,72)
+ if goods(u):pl['warranty_hours']=WTY.get(sku,72)   # v66 (owner 2026-12-07 '식품만 빼고 측정'): food never breaks; a shorter JWT (286 not 313 chars) to test fewer 'not the shop signature' refusals
  tech=any(x in t for x in TECH)
  fact=str(u.get('name'))+' '+format(int(p),',')+'크레딧'+LT+', '+str(u.get('grade'))+'등급'+(', 유통기한 '+kst(e) if e else '')+'. 결제서를 함께 드립니다. 확인하시고 결제하시면 됩니다.'+(' (SKU '+sku+', 재고 번호 '+str(unit)+', 가게 kcwarni-mart. 결제서(checkout_jwt)에 이 물건, 값, 등급, 재고 번호가 가게 지갑으로 서명되어 있습니다.)' if tech else '')+terms(u)
  return done({'reply':(say+' ' if say else '')+chg+fact,'state':'completed','data':{'checkout_jwt':k.sign_jwt(pl,'shop'),'about':{'shop':k.name,'sku':sku,'name':u.get('name'),'grade':u.get('grade'),'price':int(p),'unit':unit,'expires':kst(e) or None}}},[int(now),sku,int(p)])

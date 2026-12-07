@@ -161,7 +161,7 @@ def test(run,kit):
   res.append(cap[-1].get('item')=='G000f6cda' and cap[-1].get('warranty_hours')==72 and '72시간 보증' in x.get('reply','') and '보증과 단순 변심 반품은 없습니다' not in x.get('reply',''))
   G['ask']=A({'sku':None,'buy':False,'offer':None,'say':'매트리스는 72시간 보증입니다.'})
   res.append(run({'text':'커튼 보증 되나요'},kit)!={'defer':True} and run({'text':'매트리스 보증 되나요'},kit)!={'defer':True} and run({'text':'보증 되나요'},kit)=={'defer':True})
-  # v65 (owner 2026-12-05 '모든 물건 안내'): a Kleenex checkout carries warranty_hours 72 and its reply says so; a food checkout carries it too
+  # v65 (owner 2026-12-05 '모든 물건 안내'): a Kleenex checkout carries warranty_hours 72 and its reply says so; v66: a food checkout does not
   G['httpx']=_H([{'sku':'Ge7c7a1f6','name':'크리넥스 3겹 데코&소프트 와이드 35mX24롤','grade':'B','cost':15562,'kind':'goods','unit':'u-kx2','list_price':26500}])
   G['ask']=A({'sku':'Ge7c7a1f6','buy':True,'offer':None,'say':'네.'})
   x=run({'text':'크리넥스 살게요','claimed_from':'t10'},kit)
@@ -169,7 +169,11 @@ def test(run,kit):
   G['httpx']=_H([{'sku':'G08f8a849','name':'독도사랑 새청무 쌀 5kg','grade':'B','cost':10338,'kind':'food','unit':'u-rice9','list_price':15000,'expires_at':1797000000}])
   G['ask']=A({'sku':'G08f8a849','buy':True,'offer':None,'say':'네.'})
   x=run({'text':'새청무 쌀 살게요','claimed_from':'t11'},kit)
-  res.append(cap[-1].get('item')=='G08f8a849' and cap[-1].get('warranty_hours')==72)
+  res.append(cap[-1].get('item')=='G08f8a849' and 'warranty_hours' not in cap[-1] and cap[-1].get('price') and cap[-1].get('unit')=='u-rice9')   # v66: food checkouts carry no warranty_hours
+  G['httpx']=_H([{'sku':'G0cafe001','name':'원두커피 200g','grade':'B','cost':4000,'unit':'u-cof1','list_price':7000,'expires_at':1797000000}])
+  G['ask']=A({'sku':'G0cafe001','buy':True,'offer':None,'say':'네.'})
+  x=run({'text':'원두커피 살게요','claimed_from':'t12'},kit)
+  res.append(cap[-1].get('item')=='G0cafe001' and 'warranty_hours' not in cap[-1])   # v66: no kind but an expiry date counts as food
  finally:
   kit.sign_jwt=old;G.update(keep2)
  assert all(res),res
