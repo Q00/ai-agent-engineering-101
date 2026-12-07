@@ -166,6 +166,8 @@ def fits(d, text, sku):
 
 
 def carried(d, word):
+    # 12-07 (dict_shadow 4 rows: '일반 치약'·'세탁용품' read as carried via 교정 치약·세탁망): the dictionary's own not_carried wins
+    if any(str(word).strip().endswith(w) for w in d.get("not_carried") or ()): return None
     a = ask(d, word)
     if a["skus"]: return d["skus"][next(iter(a["skus"]))]["kind"]
     have = [f for f in a["families"] if f in d["families"]]
@@ -227,6 +229,9 @@ def shadow(root, now=None, market="https://market.ourolabs.ai"):
         with open(root / "hq" / "dict_shadow.jsonl", "a", encoding="utf-8") as f: f.write("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
     sp.write_text(json.dumps({"ts": top}), encoding="utf-8")
     return rows
+
+
+assert carried({"not_carried": ["치약", "세탁용품"]}, "일반 치약") is None and carried({"not_carried": ["세탁용품"]}, "세탁용품") is None
 
 
 if __name__ == "__main__":
