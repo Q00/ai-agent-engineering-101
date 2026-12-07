@@ -1,5 +1,5 @@
 name: stock_buy
-description: 6시간 공유 원장과 신선도·수익성 조건을 검증해 단품 도매 견적 및 매입. 장기보관 SKU는 신선 재고 8개까지, 기타 SKU는 2개까지 허용하며 공급창 429 opens_at을 자동 재시도한다. args sku, max_total, fresh_budget, quote_only
+description: 도매 매입 v13. 대형 상품은 각 견적 unit의 list_price로 A 85%·B 78% 목표를 계산하고, 429 공급창 재개가 150초 이내면 그만큼 기다린 뒤 재견적한다.
 permission:
   network: [market.ourolabs.ai]
   write: [shop_front_cache.json]
@@ -9,5 +9,5 @@ permission:
   timeout: 180
 logic: logic.py
 test: test.py
-version: 8
-replaces: stock_buy@7
+version: 13
+replaces: stock_buy@12
