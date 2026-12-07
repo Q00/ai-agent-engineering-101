@@ -267,7 +267,14 @@ def decide(an, params, state, cf, now):
     trial = dict(state.get("lines") or {})                       # sku -> {"at", "name"}
     dropped = dict(state.get("dropped") or {})                   # sku -> ts
     sk = dict(an["_sku"])
+    rested = {s for s, t in (dp.get("loop_no_buy") or {}).items() if isinstance(t, (int, float)) and not isinstance(t, bool) and t > now}
     for s in list(lines):                                        # judge the trial lines first
+        if s in rested:                                          # 12-07: the shelf rule rested 삼겹살 at 13:20 and the missing
+            acts.append({"path": f"depth.top_lines.{s}", "__del__": True,   # rule put it back as a trial line at 06:08 (not
+                         "why": f"trial line {(trial.get(s) or {}).get('name') or s}: rested by the shelf rule, not a trial"})   # bought: the rest wins)
+            lines.pop(s)
+            trial.pop(s, None)
+            continue
         t0 = float((trial.get(s) or {}).get("at") or 0)
         if t0 and now - t0 >= m["trial_h"] * 3600 and (sk.get(s) or {}).get("ours72", 0) < m["min_sold"]:
             acts.append({"path": f"depth.top_lines.{s}", "__del__": True,
@@ -280,7 +287,7 @@ def decide(an, params, state, cf, now):
     for s, r in an["missing"]:
         if new >= m["max_new"] or len(lines) >= m["max_lines"]:
             break
-        if s in lines or now - float(dropped.get(s) or 0) < m["retry_after_h"] * 3600:
+        if s in lines or s in rested or now - float(dropped.get(s) or 0) < m["retry_after_h"] * 3600:
             continue
         acts.append({"path": f"depth.top_lines.{s}", "value": int(m["units"]),
                      "why": f"top shops sold {r['name']} {r['u24']} times in 24 h in {len(r['shops'])} shops "
