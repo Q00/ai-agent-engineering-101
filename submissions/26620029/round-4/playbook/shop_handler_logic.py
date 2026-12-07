@@ -108,6 +108,7 @@ def words(t):
         if re.search(r"(찌개|국|반찬|나물|안주|간식)거리$", w): w = w[:-2]
         if len(w) >= 3 and w.endswith("류") and w not in ("채소류",): w = w[:-1]   # 12-07 16:15: "소스·양념류" found no 찌개양념   # 12-06 13:40: "국이나 찌개거리" got none twice (찌개 양념 in stock)
         if re.search(r"\d", w): continue                    # "2kg", "300g", "20구" match too many names
+        if len(w) >= 3 and w.endswith("용") and w not in SYN: continue   # 12-07 19:15: "찌개용 돼지고기" (sold out) got 찌개양념: a use is not the product
         if w in SYN or (len(w) >= 2 and w not in STOP and w not in GENERIC): out.append(SYN.get(w, w))   # '제품' had matched 계란/유제품
     return out
 
