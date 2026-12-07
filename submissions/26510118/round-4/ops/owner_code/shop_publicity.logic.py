@@ -13,6 +13,7 @@ CLEAR={('G9718023b',1681498):1600000}
 def first_price(u,p,t):
  f,a=p['fixed'],p['adjustable'];r,c,at=(u[k] for k in ('list_price','cost','supplied_at'));up=lambda x,y:(x+y-1)//y
  if any(type(v)!=int for v in (r,c,at)) or not 0<c<=r or not 0<at<=t:return
+ if u.get('grade')=='C':return r*50//100
  x=CLEAR.get((u.get('sku'),c))
  if x and x<=r:return x
  age=t-at;mid=age>=3600*a['first_markdown_hours'];pct=f['late_pct_of_retail'] if age>=3600*f['late_markdown_hours'] else f['first_markdown_pct_of_retail'] if mid else f['retail_cap_pct']
@@ -43,8 +44,8 @@ def make(d,sku,p,categories,held,rows,t):
   n=first_price(u,p,t)
   if n:candidates.setdefault(s,(u,n))
  for s,(u,n) in sorted(candidates.items(),key=lambda x:(latest.get(x[0],0),x[1][0]['supplied_at'],x[0])):
-  name=u['name'];g=u['grade'];w='72시간 보증, 배송·설치비 없음'
-  variants=[f'{name} {n:,}원 · 현재 {g}등급 · {w}',f'{name} · 현재 {g}등급, {n:,}원 · {w}',f'교체용으로 준비한 {name} · {n:,}원 / 현재 {g}등급 · {w}']
+  name=u['name'];g=u['grade'];w='72시간 보증, 배송·설치비 없음';gl=g+'등급'+('(보관 중 하락·할인)' if g=='C' else '')
+  variants=[f'{name} {n:,}원 · 현재 {gl} · {w}',f'{name} · 현재 {gl}, {n:,}원 · {w}',f'교체용으로 준비한 {name} · {n:,}원 / 현재 {gl} · {w}']
   for line in variants:
    text=BRAND+' | '+line
    if len(text)<=160 and text not in seen:return dict(ok=True,text=text,sku=u['sku'],unit=u['unit'],interval_seconds=gap)
