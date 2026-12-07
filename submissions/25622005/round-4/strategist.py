@@ -142,7 +142,9 @@ def run_once(cycle: int = 1) -> dict:
             c_cnt += 1
             floor = c_floor
             base_c = min(med, cost if cost > 0 else med, lp)
-            new_p = max(floor, min(lp, math.floor(base_c * c_ratio)))
+            # High-burn C-grade items (cost >= 10,000 -> >= 1,200/day storage bleed) get ultra-aggressive 0.18x clearance
+            eff_c_ratio = min(c_ratio, 0.18) if cost >= 10000 else c_ratio
+            new_p = max(floor, min(lp, math.floor(base_c * eff_c_ratio)))
             clearance = True
         else:
             ab_cnt += 1
@@ -187,7 +189,8 @@ def run_once(cycle: int = 1) -> dict:
         return (0 if any(w in x["품목"] for w in PRIORITY_WORDS) else 1, x["가격"])
 
     ab_lines = [f"- {x['품목']} {x['등급']}등급 {x['가격']:,}원" for x in sorted(best_ab.values(), key=prio)[:8]]
-    c_lines = [f"- [{c_notice}] {x['품목']} C등급 {x['가격']:,}원" for x in sorted(best_c.values(), key=prio)[:4]]
+    # Prioritize highest-cost (highest hourly storage burn) C-grade bargains first so bleed stops fast
+    c_lines = [f"- [{c_notice}] {x['품목']} C등급 {x['가격']:,}원" for x in sorted(best_c.values(), key=lambda x: (-x["원가"], x["가격"]))[:6]]
 
     body_parts = ["[기가커피 soonyshop] 커피·제과 전문점 실재고 가격표"]
     if ab_lines:
