@@ -79,8 +79,12 @@ gap1 = w1.get("yeonsong2", 0) - w1.get(ME, 0)
 print(f"gap to yeonsong2 {gap:,} (an hour ago {gap1:,}, change {gap - gap1:+,})")
 goal = time.mktime(time.strptime("2026-12-08 19:00", "%Y-%m-%d %H:%M"))
 if NOW < goal:
-    hl = (goal - NOW) / 3600; pace = (w[ME] - w0.get(ME, 0)) / max((NOW - day0) / 3600, 0.5)
-    print(f"10M: need {10_000_000 - w[ME]:,} in {hl:.1f} h = {(10_000_000 - w[ME]) / hl:,.0f}/h; today's pace {pace:,.0f}/h "
+    hl = (goal - NOW) / 3600
+    if NOW - day0 >= 6 * 3600:
+        pace, pl = (w[ME] - w0.get(ME, 0)) / ((NOW - day0) / 3600), "today's pace"
+    else:                                    # too early in the day: use the last 12 h
+        w12 = near(NOW - 12 * 3600); pace, pl = (w[ME] - w12.get(ME, 0)) / 12, "last-12-h pace"
+    print(f"10M: need {10_000_000 - w[ME]:,} in {hl:.1f} h = {(10_000_000 - w[ME]) / hl:,.0f}/h; {pl} {pace:,.0f}/h "
           f"-> {w[ME] + pace * hl:,.0f} at 12-08 19:00 if it holds")
 else:
     print(f"10M goal time passed; wallet {w[ME]:,}")
@@ -203,3 +207,30 @@ try:
           f"shop_handler version {json.load(open('tools/shop_handler/forge.json')).get('version')}")
 except Exception as e:
     print("  milk watch failed:", type(e).__name__, e)
+
+# market pulse (12-08 00:4x, user: "새벽 시장 동태가 중요해"): the last hour against the same clock hour on the two
+# nights before, from the public ledger (ledger time = server + 457 s): all settles, ours and our share, open rice
+# sales by shop and price, rice supply units (market vs ours).
+print("\nmarket pulse (last hour vs the same hour 1 and 2 days before):")
+try:
+    u2n = {r["data"]["url"].rstrip("/"): r["data"]["name"] for r in L if r.get("round") == 4 and r["kind"] == "join" and r["data"].get("role") == "shop"}
+    shopname = lambda d: u2n.get((d.get("shop") or "").rstrip("/"), d.get("shop"))
+    RICE_ = "G08f8a849"
+    for back in (0, 1, 2):
+        a, b = H1 - back * 86400, NOW - back * 86400
+        win = [r for r in L if r.get("round") == 4 and a <= r["ts"] - 457 < b]
+        st_ = [r for r in win if r["kind"] == "settle"]
+        ours = sum(1 for r in st_ if shopname(r["data"]) == ME)
+        rice = [r for r in st_ if r["data"].get("item") == RICE_]
+        sup = [r for r in win if r["kind"] == "supply" and r["data"].get("sku") == RICE_]
+        sup_us = sum(max(1, r["data"].get("qty", 1)) for r in sup if shopname(r["data"]) == ME)
+        line = (f"  {'now' if back == 0 else f'-{back}d'} {time.strftime('%m-%d %H:%M', time.localtime(a))}: market settles {len(st_)}, ours {ours} "
+                f"({ours / max(len(st_), 1):.0%}); open rice sales {len(rice)}; rice supply units {sum(max(1, r['data'].get('qty', 1)) for r in sup)} (ours {sup_us})")
+        print(line)
+        if back == 0:
+            by = collections.defaultdict(list)
+            for r in rice:
+                by[shopname(r["data"])].append((r["data"].get("grade"), r["data"].get("amount")))
+            print("    open rice by shop: " + ("; ".join(f"{s} {len(v)} ({', '.join(f'{g} {a:,}' for g, a in v[:3])})" for s, v in sorted(by.items(), key=lambda x: -len(x[1]))[:6]) or "none"))
+except Exception as e:
+    print("  market pulse failed:", type(e).__name__, e)
