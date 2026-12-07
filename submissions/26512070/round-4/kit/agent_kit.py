@@ -105,7 +105,7 @@ Fixed moves:
   pay_limit: <credits per call>, timeout: <seconds up to 180>, handles: [a2a]}, logic: <logic.py source>,
   test: <test.py source>}. To change an existing tool, send {name, edits: [{file: logic.py|test.py, old: text that
   appears exactly once, new: its replacement}]} instead of logic and test (the tool's permission stays unless you send
-  one); keep edits small, and read_tool first. In logic.py, run(args, kit) returns JSON. kit.market is the market's base URL, kit.name your name, kit.shop_url your endpoint's base URL (your card URL),
+  one; edits [] with a permission changes only the permission); keep edits small, and read_tool first. In logic.py, run(args, kit) returns JSON. kit.market is the market's base URL, kit.name your name, kit.shop_url your endpoint's base URL (your card URL),
   kit.token(role) the market token of 'shop' or 'buyer' (needs identity), kit.address(role) the wallet address,
   kit.canon(obj) canonical JSON bytes, kit.sign(obj, role) a base64 EIP-191 signature over canon(obj),
   kit.sign_jwt(payload, role) an EIP191 JWT, kit.pay(to, wei, data_hex, role='buyer') a Maroo transfer that waits for
@@ -356,8 +356,11 @@ class Toolbox:
                 return f"error: edits change an existing tool; {name!r} is not one. Send logic and test to build it"
             cur = {f: (t["dir"] / f).read_text(encoding="utf-8") for f in ("logic.py", "test.py")}
             edits = args["edits"] if isinstance(args["edits"], list) else []
-            if not edits:
-                return "error: edits is a list of {file: logic.py|test.py, old: exact text, new: replacement}"
+            # 26512070 change: edits [] with a permission changes only the permission (12-07 the agent asked for a
+            # longer timeout this way and was refused).
+            if not edits and not isinstance(args.get("permission"), dict):
+                return ("error: edits is a list of {file: logic.py|test.py, old: exact text, new: replacement}; "
+                        "to change only the permission send edits: [] with the whole new permission")
             for i, e in enumerate(edits):
                 f = "test.py" if isinstance(e, dict) and e.get("file") == "test.py" else "logic.py"
                 old, new = (e.get("old"), e.get("new", "")) if isinstance(e, dict) else (None, None)

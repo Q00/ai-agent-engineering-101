@@ -45,4 +45,9 @@ assert "two backslashes" in r.get("warning", "") and "line 3" in r["warning"], r
 r = tb.forge({"name": "names", "edits": [{"old": "r'(\\\\w+)\\\\s*\\\\(SKU'", "new": "r'(\\w+)\\s*\\(SKU'"}]})
 assert r.get("test") == "passed" and "warning" not in r, r
 assert (tb.tools["names"]["dir"] / "logic.py").read_text(encoding="utf-8") == good
+# edits [] with a permission changes only the permission; edits [] alone is still an error
+r = tb.forge({"name": "names", "edits": [], "permission": {"write": ["data/names.json"], "timeout": 180}})
+assert r.get("test") == "passed" and tb.tools["names"]["perm"]["timeout"] == 180, r
+assert (tb.tools["names"]["dir"] / "logic.py").read_text(encoding="utf-8") == good
+assert "only the permission" in tb.forge({"name": "names", "edits": []})
 print("patch mode checks passed")
