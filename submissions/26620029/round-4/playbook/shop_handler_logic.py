@@ -370,7 +370,7 @@ def _run(args, kit):
         # 12-06 19:49: "실큰두부 … 있나요? 다른 두부나 대체품은 필요 없어요" dropped the tofu itself (3 in stock): a sentence
         # about OTHER products declines the alternatives, not what was asked
         if re.search(r"(^|\s)((다른|비슷한)\s+(?!손님|분|사람|가게)\S+|대체품)", sn) and re.search(r"(필요 없|안 사|안 살|사지 않|권하지|괜찮)", sn): continue
-        if (re.search(r"(사지 않|안 사|안 살|구매하지 않|구입하지 않|구매 안|필요 없|필요없|됐습니다|안 하겠|않을게|않겠습니다|아니라서|아니고|아닙니다|아니에요|아니예요|말고요)", sn) and "등급" not in sn) or re.search(r"결제\s*중(인|이라는|이란)\s*(거|것|건|걸)|결제\s*중이면|기다려야\s*한다는|결제\s*결과를\s*기다|(잘|이미|벌써|방금)\s*(샀|구매했|결제했)", sn) or re.search(r"((5분|잠시|조금|이따).{0,4}(뒤|후|지나|지나서)에?\s*다시|기다리지 않|안 기다리|기다릴게|기다리겠|대기\s*중이(군요|네요|구나|라니)|결제\s*중이(군요|네요|라니)|(끝난|끝나는)\s*(뒤|후|다음)에?.{0,20}다시|끝나면.{0,20}다시)", sn):   # 12-02 22:40: "두유는 5분 뒤 다시 확인할게요. 먼저 시금치나 쌈채소" got the 두유 on-hold reply 3 times (2 buyers)   # 12-02 05:40: "멸치는 다른 손님 결제 중인 거 알겠심더. 그건 빼고" got the 멸치 on-hold reply twice
+        if (re.search(r"(사지 않|안 사|안 살|구매하지 않|구입하지 않|구매 안|필요 없|필요없|됐습니다|안 하겠|않을게|않겠습니다|아니라서|아니고|아닙니다|아니에요|아니예요|말고요)", sn) and "등급" not in sn) or re.search(r"결제\s*중(인|이라는|이란)\s*(거|것|건|걸)|결제\s*중이면|기다려야\s*한다는|결제\s*결과를\s*기다|사셨(군요|네요|구나|다니)|가져가셨|(잘|이미|벌써|방금)\s*(샀|구매했|결제했)", sn) or re.search(r"((5분|잠시|조금|이따).{0,4}(뒤|후|지나|지나서)에?\s*다시|기다리지 않|안 기다리|기다릴게|기다리겠|대기\s*중이(군요|네요|구나|라니)|결제\s*중이(군요|네요|라니)|(끝난|끝나는)\s*(뒤|후|다음)에?.{0,20}다시|끝나면.{0,20}다시)", sn):   # 12-02 22:40: "두유는 5분 뒤 다시 확인할게요. 먼저 시금치나 쌈채소" got the 두유 on-hold reply 3 times (2 buyers)   # 12-02 05:40: "멸치는 다른 손님 결제 중인 거 알겠심더. 그건 빼고" got the 멸치 on-hold reply twice
             dec += [w for w in words(sn) if len(w) >= 2]
     # 12-07 14:45: "그 김치가 결제 대기 중인 건 알겠습니다. 다른 김치도 있나요?" got none with 총각김치 free: "다른 X" keeps X in
     # play (the held unit itself stays excluded as someone else's)
@@ -446,7 +446,7 @@ def _run(args, kit):
             # 12-02 13:10: "무칠 채소" / "된장찌개에 넣을 채소" got "부추 is on hold" while 시금치 and 쌈채소 were free. When the
             # customer named only a kind (채소, 생선, 과일), the free product is offered, with the held one mentioned.
             hn = re.sub(r"\[[^\]]*\]", " ", allm[0][0][2].get("name", ""))
-            if all(w in KINDS for w in words(text) if len(w) >= 2 and w in hn):
+            if all(w in KINDS for w in words(text) if len(w) >= 2 and w in hn) or re.search(r"(이나|나)\s*다른|아니면\s*다른|다른\s*\S*(도|이라도|라도)\s*(괜찮|좋)", text):   # 12-07 21:43: "시금치나 다른 신선야채" accepts another vegetable
                 held_note = f"{nm}은(는) 지금 다른 손님이 결제하는 중이라, "
             else:
                 return {"reply": f"{nm}은(는) 지금 다른 손님이 결제하는 중입니다(최대 3분). 그 손님이 사면 품절되고, 결제하지 않으면 3분 뒤 다시 드릴 수 있습니다. 남을지는 약속드리기 어려워, 급하시면 다른 상품도 함께 봐 주세요.", "state": "input_required"}
