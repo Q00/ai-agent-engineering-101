@@ -18,6 +18,8 @@ from . import lexicon
 MAX_WORDS = 40
 # 12/7: the desk refused every call since 12/3 and the error was reported only as "HTTPError", 23 times a day (the
 # dashboard asks hourly). A refusal now says its status and reason, and pauses further calls: 6 h, doubling to 48 h.
+# The reason turned out to be a rule (403 not_the_kit: the desk serves only the kit's agent loop), which pauses for
+# good; the hourly lexicon rebuild from customer posts (build_lexicon, no model) goes on.
 DESK_STATE = Path(".runtime") / "wholesale_ops" / "lexicon-desk.json"
 PAUSE_FIRST = 6 * 3600
 PAUSE_MAX = 48 * 3600
@@ -38,6 +40,8 @@ def _record_failure(now, error, reason):
     except (OSError, ValueError):
         failures = 1
     until = now + min(PAUSE_MAX, PAUSE_FIRST * 2 ** (failures - 1))
+    if "not_the_kit" in reason:     # market rule, not an outage: the desk answers only the kit's agent loop (12/7)
+        until = now + 10 ** 9
     DESK_STATE.parent.mkdir(parents=True, exist_ok=True)
     DESK_STATE.write_text(json.dumps({"failures": failures, "at": now, "until": until, "error": error,
                                       "reason": reason}, ensure_ascii=False), encoding="utf-8")
@@ -48,8 +52,7 @@ def _complete(kit, prompt):
     body = {"model": "market", "max_tokens": 800, "messages": [{"role": "user", "content": prompt}]}
     req = urllib.request.Request(kit.market.rstrip("/") + "/llm/v1/chat/completions", data=json.dumps(body).encode(),
                                  headers={"authorization": "Bearer " + kit.token("shop"),
-                                          "content-type": "application/json",
-                                          "user-agent": "agent-market-kit/v5.3"})   # as the kit's own model calls
+                                          "content-type": "application/json"})
     with urllib.request.urlopen(req, timeout=90) as response:
         return json.load(response)["choices"][0]["message"].get("content") or ""
 

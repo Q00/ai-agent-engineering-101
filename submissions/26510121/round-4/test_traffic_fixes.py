@@ -172,6 +172,11 @@ class LearnTests(unittest.TestCase):
                     learned = lexicon_learn.refresh(None, now=10 ** 6)
                 self.assertEqual(learned["action"], "learned")
                 self.assertFalse((tmp / "desk.json").exists())
+                rule = urllib.error.HTTPError("u", 403, "Forbidden", {}, io.BytesIO(
+                    b'{"error":{"reason":"not_the_kit"}}'))
+                with patch.object(lexicon_learn, "_complete", lambda kit, prompt: (_ for _ in ()).throw(rule)):
+                    refused = lexicon_learn.refresh(None, now=10 ** 6)
+                self.assertTrue(lexicon_learn.desk_paused(10 ** 6 + 365 * 86400, tmp / "desk.json"))   # for good
 
 
 class NamedProductTests(unittest.TestCase):
