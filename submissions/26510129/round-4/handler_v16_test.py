@@ -51,3 +51,7 @@ def test(run,kit):
  assert a('아이가 마실 우유 찾아요. 소화가 잘되는 우유면 좋겠어요','손님',mp,mu,now,{})['pick']['sku']=='s'
  assert a('우유 주세요','손님',mp,mu,now,{})['pick']['sku']=='w' and a('흰우유 24팩 주세요','손님',mp,mu,now,{})['pick']['sku']=='w'
  x=a('우유가 필요해요. 소화가잘되는우유 있나요?','손님',mp,[mu[0]],now,{});assert x['pick']['sku']=='w' and any('소화가잘되는우유 24팩: 지금 없습니다' in s for s in x['lines'])
+ x=a('혼자 먹을 우유 낱개나 소량 포장 있나요?','손님',mp,mu,now,{});assert x['pick']['sku']=='w' and any('낱개로는 팔지 않습니다' in s and '24개 묶음' in s and '10,900크레딧은 1개당 약 454크레딧' in s for s in x['lines']) and '10,900' in x['lines'][-1]
+ assert not any('낱개로는' in s for s in a('우유 주세요','손님',mp,mu,now,{})['lines'])
+ x=a('소화가잘되는우유 소량으로 살 수 있나요?','손님',mp,mu,now,{});assert x['pick']['sku']=='s' and any('15,400크레딧은 1개당 약 642크레딧' in s for s in x['lines'])
+ assert not any('낱개로는' in s for s in a('요거트 낱개 있나요?','손님',plan,units,now,{})['lines'])
