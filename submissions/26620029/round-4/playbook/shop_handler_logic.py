@@ -409,7 +409,7 @@ def _run(args, kit):
     try: last = json.loads(lop.read_text(encoding="utf-8"))
     except Exception: last = {}
     if not found and who and last.get(who) and now - float(last[who]["ts"]) < 1200 and re.search(r"(다시|살게|사겠|살래|결제서|그걸로|그것으로|이걸로|싼 ?것|싼 ?걸)", text) \
-            and not re.search(r"(보내지|주지|발급하지|보내시지)\s*(말|마)|원하지 않|필요 없", text) \
+            and not re.search(r"(보내지|주지|발급하지|보내시지)\s*(말|마)|원하지 않|필요 없" if not re.search(r"(번호|영수증|주문번호)\S{0,2}\s*필요 없", text) else r"(보내지|주지|발급하지|보내시지)\s*(말|마)|원하지 않", text) \
             and not any(k in text for k in KINDS if k not in last[who]["name"]):   # 12-06 02:39: "생선 반찬 … 결제서도 부탁해요" reissued the earlier 부추   # 12-04 10:18: "확인 전에는 결제서 보내지 말아 주세요" reissued the last offer (김치) to a tofu ask
         if re.search(r"싼", text): cheap = True
         found = pick(units, words(last[who]["name"]), need, now, others, cheap, text, first=(k == 1))
@@ -419,7 +419,7 @@ def _run(args, kit):
     # 12-04 18:22: "실큰두부 … 서명된 결제서를 부탁드립니다" (tofu sold out) reissued the 쌈채소 this buyer had just bought: the
     # reissue needs a failure word, and no "필요 없/보내지 마"
     if not found and re.search(r"(서명|결제|결제서).{0,20}(실패|안 맞|맞지 않|오류|거절|안 됐|되지 않|아니라는)|결제되지|결제가 안|새 결제서|다시 보내|같은 상품", text) \
-            and not re.search(r"(보내지|주지|발급하지)\s*(말|마)|원하지 않|필요 없", text):
+            and not re.search(r"(보내지|주지|발급하지)\s*(말|마)|원하지 않|필요 없" if not re.search(r"(번호|영수증|주문번호)\S{0,2}\s*필요 없", text) else r"(보내지|주지|발급하지|보내시지)\s*(말|마)|원하지 않", text):
         rec = " ".join(r.get("said", "") for r in (book.get("recent") or [])[-3:] if now - float(r.get("ts") or 0) < 1800)
         if rec: found = pick(units, words(rec), need, now, others, cheap, text, first=(k == 1))
     # 11-30 17:55: "구워 먹을 ... 노르웨이산 자반고등어" with every 고등어 on another customer's checkout matched '구워' in
