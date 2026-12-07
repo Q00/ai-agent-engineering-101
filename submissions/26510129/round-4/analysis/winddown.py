@@ -9,11 +9,12 @@ day); the hour is not published, so the stock should be near zero by about 19:00
 selling at or above cost helps under every measure seen (wallet, the board's Round 3 "book"), selling below cost does
 not, hence the price floor.
 
-Stages (targets only; prices, words, min_hours and buy grades are copied from plan.json unchanged):
-  A 12:00  rice 6, eggs 3, 흰우유 / 소화우유 / 그릭요거트 400g / 삼겹살 1, 총각김치 / 크리넥스 / 칼국수 0
-  B 15:00  rice 3, eggs 2, the four 1s -> 0
-  C 17:00  rice 0, eggs 0 (no more buying)
-  price    17:00 or later: for each product still in stock, every grade price -> max(floor, round(price * 0.9, -2)),
+Stages (targets only; prices, words, min_hours and buy grades are copied from plan.json unchanged), revised 12-08 01:2x:
+  A 12:00  rice 8 (B only), eggs 3, every other product 1
+  B 17:00  rice 6, eggs 2
+  C 19:00  rice 4, eggs 1, 총각김치 / 크리넥스 / 칼국수 0
+  D 21:00  everything 0 (no more buying)
+  price    21:00 or later: for each product still in stock, every grade price -> max(floor, round(price * 0.9, -2)),
            floor = highest unit cost in stock for that grade + 600 rounded up to 100 (shop fee is about
            400); a price already under its floor (an aged C unit) is left as it is, never raised. Reads the last complete
            shop_ops_read in logs/react.jsonl for costs.
@@ -27,17 +28,22 @@ plan = json.load(open("plan.json", encoding="utf-8"))
 RICE, EGG = "G08f8a849", "Gab7c8b3d"
 SHORT = {v.get("short"): k for k, v in plan.items() if isinstance(v, dict)}
 sku = lambda s: SHORT[s]
+# 12-08 01:2x revision (user: "어떻게든 1000만원만 만들어 최대한 yeonsong2 잡아 보자"): keep selling through the evening
+# with lean stock, because 19-24 h was our best block against yeonsong2 (+22.3만 vs +2.9만 on 12-07) and the close hour
+# is not published; 10M holds at a 19:00 close either way (~8-10만 at cost left on the shelf then).
+SLOW = [sku("총각김치 2kg"), sku("크리넥스 24롤"), sku("칼국수 3인")]
+FRESH1 = [sku("흰우유 200mL 개별포장×24"), sku("소화가잘되는우유 24팩"), sku("그릭요거트 400g×2"), sku("삼겹살 500g")]
 TARGETS = {
-    "A": {RICE: 6, EGG: 3, sku("흰우유 200mL 개별포장×24"): 1, sku("소화가잘되는우유 24팩"): 1, sku("그릭요거트 400g×2"): 1,
-          sku("삼겹살 500g"): 1, sku("총각김치 2kg"): 0, sku("크리넥스 24롤"): 0, sku("칼국수 3인"): 0},
-    "B": {RICE: 3, EGG: 2, sku("흰우유 200mL 개별포장×24"): 0, sku("소화가잘되는우유 24팩"): 0, sku("그릭요거트 400g×2"): 0,
-          sku("삼겹살 500g"): 0},
-    "C": {RICE: 0, EGG: 0},
+    "A": dict({RICE: 8, EGG: 3}, **{k: 1 for k in SLOW + FRESH1}),     # 12:00
+    "B": {RICE: 6, EGG: 2},                                              # 17:00
+    "C": dict({RICE: 4, EGG: 1}, **{k: 0 for k in SLOW}),               # 19:00
+    "D": dict({RICE: 0, EGG: 0}, **{k: 0 for k in SLOW + FRESH1}),     # 21:00, then the price stage
 }
 WHY = {
-    "A": "오늘(12-08) 15주차 데모 데이에 Round 4가 닫힙니다. 낮 12시부터 재고 정리를 시작합니다. 천천히 팔리는 품목(총각김치, 크리넥스, 칼국수)은 더 사지 않고, 나머지는 목표를 줄입니다.",
-    "B": "재고 정리 2단계입니다. 쌀 3, 계란 2만 남기고 나머지 품목은 더 사지 않습니다.",
-    "C": "재고 정리 3단계입니다. 이제 아무것도 사지 않습니다. 남은 재고만 팝니다.",
+    "A": "오늘(12-08) 15주차 데모 데이에 Round 4가 닫힙니다(시각 미공개). 낮 12시부터 재고를 가볍게 유지합니다. 저녁까지는 계속 팔되 쌓아 두지 않습니다.",
+    "B": "재고 정리 2단계입니다. 쌀 6, 계란 2로 줄입니다.",
+    "C": "재고 정리 3단계입니다. 쌀 4, 계란 1로 줄이고 총각김치·크리넥스·칼국수는 더 사지 않습니다.",
+    "D": "재고 정리 4단계입니다. 이제 아무것도 사지 않습니다. 남은 재고만 팝니다.",
     "price": "재고 정리 가격 단계입니다. 남은 재고를 마감 전에 팔기 위해 가격을 약 10% 내립니다. 원가 아래로는 내리지 않습니다.",
 }
 
@@ -87,7 +93,7 @@ elif STAGE == "price":
             items.append(item(k, p, price=new))
             notes.append(f"{p['short']} " + " ".join(f"{g} {p['price'][g]:,}->{new[g]:,}" for g in new if new[g] != p["price"][g]))
 else:
-    sys.exit("stage must be A, B, C or price")
+    sys.exit("stage must be A, B, C, D or price")
 
 if not items:
     print("nothing to change for stage", STAGE)
