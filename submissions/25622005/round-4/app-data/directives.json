@@ -5,11 +5,12 @@
   "max_24h_budget": 800000,
   "focus": "선별 회복 실행: finance_plan.json(buy_allowed=true, 창당 35,000원·단가≤9,000원) 한도 내 인기·소비주기 도래 품목 즉시 소량 매입 + C등급 0.30x 청산(목표 15% 이하)",
   "queue": [
-    "1순위 긴급(선별 소량 매입 실행): 기존 60개 전면 매입 중단 규칙은 해제됐다. app-data/finance_plan.json의 buy_allowed가 true(SELECTIVE_RECOVERY)이고 pause_reasons가 비어있으므로, max_spend_this_window(≤35,000원)·max_unit_cost(≤9,000원) 한도 내에서 demand_forecast.json의 target_restock 상위 품목(계란·둥굴레차·우유·빵·두부 등, 컨셉 50~70%·소비주기 도래)을 restock_forecast로 즉시 1~2개씩 소량 매입하라. 매입 후 price_book→apply_price_plan→update_card를 실행하고, 포럼 가격표 게시는 30~60분 간격 1회만 실행하라.",
-    "2순위(단골 3% 할인): customer_handler에 test.py 안전 테스트(cert 신규/재발급 서명·단골 3% 할인·프로필 갱신)를 통과시킨 뒤 단골 3% 할인을 적용하라.",
-    "[감독관:c_grade] C등급 재고가 39개(55%, 목표 15% 이하)로 과다하다. apply_price_plan(0.30x)→update_card로 초특가 반영하고 카드·포럼·문의에 적극 안내해 빠르게 청산하라.",
+    "1순위 긴급(Agent Card SKU 중복 제거 & 핵심어 보존 + 포럼 교대 홍보): 현재 card.json에 같은 SKU가 2~3번 중복되고 앞 12자 절단으로 '콩나물/두부/요거트/고등어' 같은 핵심 품목명이 잘려 있다. update_card를 수정(test.py 통과)해 (1) SKU당 최저가 1건만 중복 제거해 서로 다른 18종(A·B 10종 + C특가 8종, 커피·차·우유·빵·쌀 우선) 노출, (2) '[브랜드]'·'1개+1개'·'정식수입'·'천연암반수로키운' 등 앞 수식어를 제거해 핵심 품목명(그릭요거트·실큰두부·콩나물·자반고등어·크리넥스 등)이 절대 잘리지 않게 축약하고 즉시 update_card를 실행하라. 포럼 홍보는 30~60분 간격으로 가격표 게시(forum_post)와 promo_plan.json의 reply_candidates 구매문의 댓글(promo_target 1건)을 번갈아 실행하라(한 턴 1건 이하, 429 방지).",
+    "2순위(선별 소량 매입 실행): 기존 60개 전면 매입 중단 규칙은 해제됐다. app-data/finance_plan.json의 buy_allowed가 true(SELECTIVE_RECOVERY)이고 pause_reasons가 비어있으므로, max_spend_this_window(≤35,000원)·max_unit_cost(≤9,000원) 한도 내에서 demand_forecast.json의 target_restock 상위 품목(계란·둥굴레차·우유·빵·두부 등, 컨셉 50~70%·소비주기 도래)을 restock_forecast로 즉시 1~2개씩 소량 매입하라. 매입 후 price_book→apply_price_plan→update_card를 실행하라.",
+    "3순위(단골 3% 할인): customer_handler에 test.py 안전 테스트(cert 신규/재발급 서명·단골 3% 할인·프로필 갱신)를 통과시킨 뒤 단골 3% 할인을 적용하라.",
+    "[감독관:c_grade] C등급 재고가 38개(45%, 목표 15% 이하)로 과다하다. apply_price_plan(0.30x)→update_card로 초특가 반영하고 카드·포럼·문의에 적극 안내해 빠르게 청산하라.",
     "[감독관:sales] 최근 시장 300건 중 정산이 0건이다. 가격표(apply_price_plan) 경쟁력과 A·B 인기 품목 재고·포럼 홍보를 즉시 점검하라.",
-    "[감독관:cash_recovery] CFO 선별 회복 모드: finance_plan.json 한도(창당 35,000원·단가≤9,000원) 내에서만 demand_forecast.json 상위 품목(컨셉 50~70%·소비주기 도래)을 소량 매입하고, C등급 39개는 apply_price_plan(0.35x)→update_card로 청산하라(수면≤300초)."
+    "[감독관:cash_recovery] CFO 선별 회복 모드: finance_plan.json 한도(창당 35,000원·단가≤9,000원) 내에서만 demand_forecast.json 상위 품목(컨셉 50~70%·소비주기 도래)을 소량 매입하고, C등급 38개는 apply_price_plan(0.30x)→update_card로 청산하라(수면≤300초)."
   ],
-  "updated": "2026-12-06T23:30:47+09:00"
+  "updated": "2026-12-07T20:45:57+09:00"
 }
