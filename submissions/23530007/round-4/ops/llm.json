@@ -105,12 +105,12 @@
     }
   },
   "budget": {
-    "total_usd": 500,
+    "total_usd": 573,
     "daily_usd": 30,
     "hourly_usd": 8,
     "downgrade_model": "claude-haiku-5-5",
     "on_total_exhausted": "refuse",
-    "_doc": "Runaway guards only (11-24 user: the model is chosen by events, ops/escalate.py, not by money). total_usd is the user's budget for the round. 11-28: daily 35 -> 30, hourly 15 -> 8 (11-27 cost $58.6; the pace to the close is ops/llm_pace.py, these stay the backstop). 12-05 18:47: downgrade_model Sonnet -> Haiku 5.5 (the routine model is Haiku now, see params.escalation; a cap must never move a call UP to Sonnet)."
+    "_doc": "Runaway guards only (11-24 user: the model is chosen by events, ops/escalate.py, not by money). total_usd is the user's budget for the round. 11-28: daily 35 -> 30, hourly 15 -> 8 (11-27 cost $58.6; the pace to the close is ops/llm_pace.py, these stay the backstop). 12-05 18:47: downgrade_model Sonnet -> Haiku 5.5 (the routine model is Haiku now, see params.escalation; a cap must never move a call UP to Sonnet). 12-07 12:20 KST: total 500 -> 573 (owner: '앞으로 100달러 남았는데 거기에 맞추어서 모델이나 주기를 수정해줘'; spent 472.9 at that time, so 100 is left)."
   },
   "fallbacks": {
     "_doc": "server-side refusal fallback (beta server-side-fallback-2026-07-01); Claude Haiku 5.5 has none",
