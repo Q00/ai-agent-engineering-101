@@ -51,6 +51,59 @@ def unrecorded(root, known):
     return sorted(set(out))
 
 
+def sent_payments(root):
+    """tx_hash -> {'to','wei'} from the payments_sent lists in logs/react.jsonl (last 3000 lines): payments our kit sent."""
+    out = {}
+    try:
+        for line in (Path(root) / "logs" / "react.jsonl").read_text(encoding="utf-8").splitlines()[-3000:]:
+            if "payments_sent" not in line: continue
+            try: ob = json.loads(json.loads(line).get("observation") or "{}")
+            except (ValueError, TypeError): continue
+            for x in ob.get("payments_sent") or []:
+                h = str(x.get("tx_hash") or "").lower()
+                if h: out[h] = {"to": str(x.get("to") or ""), "wei": int(x.get("wei") or 0)}
+    except OSError:
+        pass
+    return out
+
+
+AUTO_RUN, AUTO_DAY = 2, 5
+
+
+def plan_fill(market_only, led_rows, sent, market_addr, cw, day_count):
+    """12-07 (diagnosis-agreed): a 'market only' supply that our kit provably paid (payments_sent: to = the market, wei / credit_wei
+    = the ledger total) is a book line lost to a killed tool (forge_runner's 180 s), not a stranger. -> (rows to write, None) or
+    ([], why to hold). Any hash failing a check, more than AUTO_RUN in one run or AUTO_DAY in a day: hold as before."""
+    if not market_only: return [], None
+    if len(market_only) > AUTO_RUN or day_count + len(market_only) > AUTO_DAY:
+        return [], f"자동 기입 상한 초과(이번 {len(market_only)}, 오늘 {day_count})"
+    rows = []
+    for h in market_only:
+        r, p = led_rows.get(h), sent.get(h)
+        d = (r or {}).get("data") or {}
+        if not r or not p: return [], f"우리 송금 기록 없음: {h[:12]}"
+        if p["to"].lower() != str(market_addr).lower(): return [], f"받는 주소가 시장 아님: {h[:12]}"
+        if not cw or p["wei"] % int(cw) or p["wei"] // int(cw) != int(round(float(d.get("total") or -1))): return [], f"금액 불일치: {h[:12]}"
+        rows.append({"sku": d.get("sku"), "qty": d.get("qty"), "status": "bought", "tx_hash": h, "credits": float(d.get("total")),
+                     "units": d.get("units"), "ts": int(float(r.get("ts") or 0)), "type": "supply", "auto": "recon",
+                     "note": f"supply_recon 자동 기입: 원장 seq {r.get('seq')}, payments_sent 대조 통과"})
+    return rows, None
+
+
+def write_fill(root, rows):
+    """Under flock, writes each row whose hash the book does not hold yet (one hash, once). Returns the rows written."""
+    import fcntl
+    bp, done = Path(root) / "data" / "book.jsonl", []
+    with open(bp, "a+", encoding="utf-8") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        f.seek(0); have = {x.lower() for x in re.findall(r"0x[0-9a-fA-F]{64}", f.read())}
+        for r in rows:
+            if r["tx_hash"] not in have:
+                f.write(json.dumps(r, ensure_ascii=False) + "\n"); have.add(r["tx_hash"]); done.append(r)
+        f.flush(); fcntl.flock(f, fcntl.LOCK_UN)
+    return done
+
+
 def run(root, now=None, market="https://market.ourolabs.ai"):
     root, now = Path(root), now or time.time()
     try:
@@ -81,6 +134,25 @@ def run(root, now=None, market="https://market.ourolabs.ai"):
     # nowhere else: its 'payments_sent' list in logs/react.jsonl must each be in our book or in the ledger.
     led = {str((r.get("data") or {}).get("tx_hash") or "").lower() for r in rows if r.get("kind") == "supply"}
     res["unrecorded_payments"] = unrecorded(root, every | led)
+    if res["market_only"] and not (res["book_only"] or res["duplicates"] or res["unrecorded_payments"]):
+        sp_ = root / "hq" / "recon_autofill.json"
+        day = time.strftime("%Y-%m-%d", time.gmtime(now + 9 * 3600))
+        try: st_ = json.loads(sp_.read_text(encoding="utf-8"))
+        except (OSError, ValueError): st_ = {}
+        try: ch = get(f"{market}/api/chain"); maddr, cw = ch.get("market_address"), int(ch.get("credit_wei") or 0)
+        except Exception: maddr, cw = None, 0
+        led_rows = {str((r.get("data") or {}).get("tx_hash") or "").lower(): r for r in rows if r.get("kind") == "supply"}
+        fill, why_ = plan_fill(res["market_only"], led_rows, sent_payments(root), maddr, cw, int(st_.get(day, 0)))
+        if fill:
+            done = write_fill(root, fill)
+            st_[day] = int(st_.get(day, 0)) + len(done); sp_.write_text(json.dumps(st_), encoding="utf-8")
+            res["auto_filled"] = [r["tx_hash"] for r in done]; res["market_only"] = []
+            with open(root / "hq" / "incidents.jsonl", "a", encoding="utf-8") as f:
+                f.write(json.dumps({"ts": int(now), "at": time.strftime("%m-%d %H:%M", time.gmtime(now + 9 * 3600)), "kind": "supply_recon_autofill",
+                                    "what": f"끊긴 매입 {len(done)}건 장부 자동 기입: " + ", ".join(h[:12] for h in res["auto_filled"]),
+                                    "action": "book.jsonl auto=recon (payments_sent·시장 주소·금액 대조 통과)", "result": "매입 계속"}, ensure_ascii=False) + "\n")
+        else:
+            res["auto_fill_refused"] = why_
     res["ok"] = not (res["book_only"] or res["market_only"] or res["duplicates"] or res["unrecorded_payments"])
     if not res["ok"]:
         why = (f'매입 대사 불일치: 장부만 {len(res["book_only"])}, 원장만 {len(res["market_only"])}, 중복 {len(res["duplicates"])}, '
@@ -93,6 +165,14 @@ def run(root, now=None, market="https://market.ourolabs.ai"):
 
 
 def selftest():
+    MA, CW = "0xMarket", 10 ** 15
+    lr = {"0xa": {"seq": 7, "ts": 5, "data": {"sku": "S", "qty": 1, "total": 5183, "units": ["u"]}}}
+    ok, why = plan_fill(["0xa"], lr, {"0xa": {"to": "0xmarket", "wei": 5183 * CW}}, MA, CW, 0)
+    assert why is None and ok[0]["auto"] == "recon" and ok[0]["credits"] == 5183.0 and ok[0]["tx_hash"] == "0xa"      # normal: filled
+    assert plan_fill(["0xa"], lr, {}, MA, CW, 0) == ([], "우리 송금 기록 없음: 0xa")                                    # not in payments_sent: hold
+    assert plan_fill(["0xa"], lr, {"0xa": {"to": "0xmarket", "wei": 5000 * CW}}, MA, CW, 0)[1].startswith("금액 불일치")  # amount differs: hold
+    assert plan_fill(["0xa"], lr, {"0xa": {"to": "0xother", "wei": 5183 * CW}}, MA, CW, 0)[1].startswith("받는 주소")
+    assert plan_fill(["0xa", "0xb", "0xc"], lr, {}, MA, CW, 0)[1].startswith("자동 기입 상한") and plan_fill(["0xa"], lr, {}, MA, CW, 5)[1].startswith("자동 기입 상한")
     L = [{"kind": "supply", "ts": 10, "data": {"shop": "아마-ZONE", "tx_hash": "0xA"}},
          {"kind": "supply", "ts": 20, "data": {"shop": "남의가게", "tx_hash": "0xZ"}},
          {"kind": "supply", "ts": 30, "data": {"shop": "아마-ZONE", "tx_hash": "0xB"}}]
