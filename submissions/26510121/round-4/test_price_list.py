@@ -114,7 +114,7 @@ class ClearanceNoticeTests(unittest.TestCase):
         rows = [{"sku": "Gold", "cert": {"supplied_at": now - 200 * 3600}},
                 {"sku": "Gmid", "cert": {"supplied_at": now - 40 * 3600}},
                 {"sku": "Gnew", "cert": {"supplied_at": now - 2 * 3600}}]
-        with patch("shop.wholesale.live.sku_demand", return_value={}):          # no demand data: oldest first
+        with patch("shop.wholesale.live.sku_demand", return_value={}),                 patch("shop.wholesale.live.own_sold", return_value={}):           # no demand data: oldest first
             self.assertEqual(notice_skus("clearance", rows, now), ["Gold", "Gmid"])
         self.assertIn("clearance", NOTICE_MODES)
 
@@ -127,10 +127,13 @@ class ClearanceNoticeTests(unittest.TestCase):
                 {"sku": "Gkimchi", "cert": {"supplied_at": now - 96 * 3600}},
                 {"sku": "Gyogurt", "cert": {"supplied_at": now - 39 * 3600}},
                 {"sku": "Gfresh", "cert": {"supplied_at": now - 2 * 3600}}]
-        demand = {"Gkimchi": {"sales_h": 4.494}, "Gyogurt": {"sales_h": 0.924}, "Gholder": {"sales_h": 0.0},
-                  "Gfresh": {"sales_h": 9.0}}
-        with patch("shop.wholesale.live.sku_demand", return_value=demand):
-            self.assertEqual(notice_skus("clearance", rows, now), ["Gkimchi", "Gyogurt"])
+        demand = {"Gkimchi": {"sales_h": 4.494, "sales_24h": 101}, "Gyogurt": {"sales_h": 0.924, "sales_24h": 22},
+                  "Gbarley": {"sales_h": 0.343, "sales_24h": 3}, "Gholder": {"sales_h": 0.0}, "Gfresh": {"sales_h": 9.0}}
+        with patch("shop.wholesale.live.sku_demand", return_value=demand),                 patch("shop.wholesale.live.own_sold", return_value={}):
+            self.assertEqual(notice_skus("clearance", rows, now), ["Gkimchi", "Gyogurt", "Gbarley"])
+        # what still sells to us goes after what we sold none of, whatever the market's pace
+        with patch("shop.wholesale.live.sku_demand", return_value=demand),                 patch("shop.wholesale.live.own_sold", return_value={"Gkimchi": 1}):
+            self.assertEqual(notice_skus("clearance", rows, now), ["Gyogurt", "Gkimchi", "Gbarley"])
 
 
 if __name__ == "__main__":

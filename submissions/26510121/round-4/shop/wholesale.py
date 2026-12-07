@@ -66,6 +66,9 @@ NOTICE_MODES = {"stock": "지금 재고", "new": "새로 들어온 것", "deal":
                 "clearance": "처분 특가(원가 이하)"}
 
 
+CLEARANCE_LEAD_SALES = 5           # market sales in 24 h for an unsold stale unit to lead the clearance notice
+
+
 def notice_skus(mode, rows, now):
     """SKUs for a notice format, best first: arrivals of the last 3 h, units under a day to expiry or a day on the
     shelf (priced lower), or what we sold most in 24 h."""
@@ -86,9 +89,12 @@ def notice_skus(mode, rows, now):
         # units the market buys lead, by the market's pace (demand model v2); units it never buys stay off the
         # notice and keep their liquidation price for whoever asks. Without demand data, oldest first as before.
         from .direct_checkout import stale_age
-        demand = live.sku_demand()
+        # Lead: units the market clearly buys (5+ sales in 24 h) that we sold none of (요거트, 연두부, 된장 sat behind
+        # 고등어 and 생수, which still sell to us); 늘보리 (3 a day) does not jump ahead of 총각김치.
+        demand, ours = live.sku_demand(), live.own_sold()
         pace = lambda sku: (demand.get(sku) or {}).get("sales_h") or 0
-        old = sorted(((-pace(row["sku"]), -unit_age(row, now), row["sku"]) for row in rows
+        stuck = lambda sku: not ours.get(sku) and ((demand.get(sku) or {}).get("sales_24h") or 0) >= CLEARANCE_LEAD_SALES
+        old = sorted(((not stuck(row["sku"]), -pace(row["sku"]), -unit_age(row, now), row["sku"]) for row in rows
                       if unit_age(row, now) >= stale_age() and (not demand or pace(row["sku"]) > 0)))
         return list(dict.fromkeys(sku for *_, sku in old))
     if mode == "popular":
