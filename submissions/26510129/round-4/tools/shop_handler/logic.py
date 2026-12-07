@@ -36,6 +36,7 @@ def answer(text,who,plan,units,now,holds):
  reject_c=bool(re.search(r'(?:C등급|C급|C *등급|씨등급).{0,25}(?:싫|제외|말고|안|않|없|빼)|(?:싫|제외|말고|안|않).{0,15}C등급',text,re.I))
  reject_short=bool(re.search(r'(?:짧|임박|촉박|얼마 안 남|기한이 얼마).{0,25}(?:싫|제외|말고|안|않|없|빼)|(?:유통기한|기한).{0,15}(?:넉넉|긴|충분)',text))
  reject_bulk=bool(re.search(r'(?:대용량|큰 *팩|묶음|30개|40구|80팩).{0,20}(?:싫|제외|말고|안|않|빼)',text))
+ small=bool(re.search('낱개|소량|소포장|소용량|작은|한 ?팩|1~2팩|한두|혼자|너무 많|많아서|많으면',text))
  for pos,sku in selected:
   sample=next((u for u in units if u.get('sku')==sku),{});p=plan.get(sku,{'short':sample.get('name',sku),'price':{},'old':True});name=p.get('short',sku);arr=[];all_live=[]
   for u in units:
@@ -66,6 +67,8 @@ def answer(text,who,plan,units,now,holds):
   hours=round((ex-now)/3600,1) if ex is not None else '미상';count=sum(1 for x in avail if x[2]==g and x[3]==base)
   if u.get('kind')=='goods':lines.append('%s%s / %s등급 / 보증 72시간 / %s크레딧 / %d개'%('알뜰: ' if clearance or g=='C' else '',name,g,pr,count))
   else:lines.append('%s%s / %s등급 / 남은 %s시간 / %s크레딧 / %d개'%('알뜰: ' if clearance or g=='C' else '',name,g,hours,pr,count))
+  mm=re.search('[×xX] *([0-9]+)|([0-9]+) *팩',name);n=int(mm.group(1) or mm.group(2)) if mm else 0
+  if small and n>=6 and not general:lines.append('낱개로는 팔지 않습니다. 개별 포장 %d개 묶음이라 하나씩 나눠 드실 수 있고, 묶음 가격 %s크레딧은 1개당 약 %s크레딧입니다.'%(n,format(pr,','),format(int(pr/n+.5),',')))
   if not general and pick is None:pick={'unit':u.get('unit'),'sku':sku,'price':pr,'grade':g,'kind':u.get('kind')}
  if not general:
   for w in excluded:lines.append(w+': 지금 없습니다.');unmet.append(w)
