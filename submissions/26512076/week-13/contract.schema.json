@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Week 13 demo MeshKit transaction contract wrapper",
+  "type": "object",
+  "required": ["body", "hash", "auth_tags"],
+  "properties": {
+    "hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "auth_tags": {
+      "type": "object",
+      "required": ["user", "seller"],
+      "properties": {
+        "user": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "seller": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    },
+    "body": {
+      "type": "object",
+      "required": ["schema", "contract_id", "parties", "offer"],
+      "properties": {
+        "schema": {"const": "meshkit.transaction-contract/v1"},
+        "contract_id": {"type": "string", "format": "uuid"},
+        "parties": {
+          "type": "object",
+          "required": ["user", "seller"],
+          "properties": {
+            "user": {"type": "string", "minLength": 1},
+            "seller": {"type": "string", "minLength": 1}
+          }
+        },
+        "offer": {
+          "type": "object",
+          "required": ["sku", "name", "quantity", "total", "currency"],
+          "properties": {
+            "sku": {"type": "string", "minLength": 1},
+            "name": {"type": "string", "minLength": 1},
+            "quantity": {"const": 1},
+            "total": {"type": "integer", "minimum": 1},
+            "currency": {"const": "credits"}
+          }
+        }
+      }
+    }
+  }
+}
