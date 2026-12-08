@@ -1,4 +1,5 @@
 """Durable history of released local holds. Issued JWTs remain valid evidence."""
+from strategy.economy import GRADE_FRESH_SECONDS
 import hashlib
 import json
 import math
@@ -110,7 +111,7 @@ def release_unpaid(root,data,now):
         unit=next((u for u in data.get('units',[]) if u.get('id')==uid),None)
         if (not unit or unit.get('grade') not in ('A','B','C')
                 or type(unit.get('grade_observed_at')) not in (int,float)
-                or not 0<=now-unit['grade_observed_at']<=60): continue
+                or not 0<=now-unit['grade_observed_at']<=GRADE_FRESH_SECONDS): continue
         key=hashlib.sha256(rec['checkout_jwt'].encode()).hexdigest()
         if key in history and (history[key]['unit_id']!=uid or history[key]['record']!=rec):
             raise ValueError('Conflicting archived reservation')

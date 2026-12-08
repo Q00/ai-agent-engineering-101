@@ -15,6 +15,7 @@ from functools import lru_cache
 
 from purchase_repair import PurchaseRepair, save
 from strategy.runtime import read_evidence
+from strategy.economy import GRADE_FRESH_SECONDS
 from reservation_watch import blocked as hold_blocked
 
 NAME = 'shop_sale_handler'
@@ -99,7 +100,7 @@ def candidates(root, context, preparation, now):
     offers = []
     for unit in data.get('units',[])[:64]:
         stamp = unit.get('grade_observed_at'); term = by_unit.get(unit.get('id'),{})
-        if unit.get('available') is not True or type(stamp) not in (int,float) or not 0 <= now-stamp <= 40: continue
+        if unit.get('available') is not True or type(stamp) not in (int,float) or not 0 <= now-stamp <= GRADE_FRESH_SECONDS: continue
         if hold_blocked(root,unit.get('id'),now=now): continue
         price = term.get('opening_price',term.get('price_floor')); floor = term.get('price_floor')
         if type(price) is not int or type(floor) is not int or price < floor or floor < 1: continue

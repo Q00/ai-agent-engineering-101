@@ -55,7 +55,7 @@ class ClearanceTests(unittest.TestCase):
         self.assertNotIn('clearance',inventory_seller_terms(u,d,cfg,now))
         u['supplied_at']=now-100;u['expires_at']=now+7200
         self.assertEqual(inventory_seller_terms(u,d,cfg,now)['clearance']['reason'],'expiring_food')
-        for changes in ({'expires_at':now},{'grade_observed_at':now-61}):
+        for changes in ({'expires_at':now},{'grade_observed_at':now-121}):
             with self.assertRaises(ValueError):inventory_seller_terms(dict(u,**changes),d,cfg,now)
 
     def test_goods_follow_same_stages_with_verified_grade(self):

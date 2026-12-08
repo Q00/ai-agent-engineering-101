@@ -95,7 +95,7 @@ class ReleaseTests(unittest.TestCase):
     def test_completed_scan_still_needs_fresh_stock_and_complete_accounting(self):
         from strategy.released_checkouts import record_completed_scan
         data = self.slow_scan()
-        for unit in data['units']: unit['grade_observed_at'] = 20900
+        for unit in data['units']: unit['grade_observed_at'] = 20860   # 126 s old; the limit is 120 s
         self.assertEqual(release_unpaid(self.root, data, 20986), [])
         data = self.slow_scan()
         raw = json.loads((self.root/'state/shop/evidence_raw.json').read_text())

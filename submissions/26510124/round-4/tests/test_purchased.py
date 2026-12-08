@@ -90,7 +90,7 @@ class PurchasedTests(unittest.TestCase):
 
     def test_old_grade_needs_a_read_not_another_tool_rewrite(self):
         self.result()
-        issues = evidence_diagnostics(self.root, 'shop', 20061)
+        issues = evidence_diagnostics(self.root, 'shop', 20301)   # buying tolerates 300 s
         self.assertTrue(issues)
         self.assertTrue(all(i.startswith('freshness:') for i in issues), issues)
 

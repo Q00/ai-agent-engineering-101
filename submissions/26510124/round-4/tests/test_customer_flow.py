@@ -96,7 +96,7 @@ class CustomerTests(unittest.TestCase):
         self.assertEqual(self.call()['action'],'shop_checkout')
 
     def test_near_stale_stock_never_starts_a_full_ledger_scan_in_customer_turn(self):
-        self.evidence.return_value={'units':[{'id':'u','sku':'a','available':True,'grade_observed_at':950}]}
+        self.evidence.return_value={'units':[{'id':'u','sku':'a','available':True,'grade_observed_at':870}]}   # 131 s old; the limit is 120 s since 2026-12-08
         self.model.outputs=[decision('shop_evidence')]
         self.assertEqual(self.call()['action'],'reply')
         body=json.loads('{'+self.model.contexts[0].split('\n{',1)[1])
@@ -261,7 +261,7 @@ class CustomerTests(unittest.TestCase):
     def test_reply_cannot_offer_unknown_unit_or_unverified_price(self):
         self.model.outputs=[decision('reply',to=self.event.id,text='',offer_unit_ids=['invented'])]
         self.assertIsNone(self.call()['args']['data'])
-        self.evidence.return_value['units'][0]['grade_observed_at']=900
+        self.evidence.return_value['units'][0]['grade_observed_at']=870
         self.model.outputs=[decision('reply',to=self.event.id,text='',offer_unit_ids=['u'])]
         text=self.call()['args']['text']
         self.assertIn('가격 재확인 중',text);self.assertNotIn('100 크레딧',text)

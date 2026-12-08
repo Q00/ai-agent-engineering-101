@@ -36,7 +36,8 @@ class HandoffTests(unittest.TestCase):
         self.write()
         stale=lambda now,**kw:[i for i in evidence_diagnostics(self.root,'shop',now,**kw) if 'grade observation' in i]
         self.assertEqual(stale(20040),[])                                  # 80 s old: the buyer goes on
-        self.assertEqual(len(stale(20040,purpose='sale')),1)               # the sales desk still refreshes first
+        self.assertEqual(stale(20040,purpose='sale'),[])                   # 2026-12-08: and so does the sales desk, up to 120 s
+        self.assertEqual(len(stale(20081,purpose='sale')),1)               # 121 s old: the sales desk refreshes first
         self.assertEqual(stale(20261),['freshness: refresh inventory grade before quoting; grade observation exceeds 300s'])
 
     def test_normalized_handoff_retains_original_evidence_and_valid_quote_after_window(self):

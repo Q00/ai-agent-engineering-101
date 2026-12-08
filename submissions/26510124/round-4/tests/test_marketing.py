@@ -510,17 +510,17 @@ marketing_runner.main()
         # The sales desk's own terms; a stale grade is refreshed only by this cycle's matching scan.
         evidence={'observed_at':1990,'fees':{'seller_bps':100,'seller_fixed':210},'rules':{'storage_per_day_bps':1200},
             'sales':[],'units':[{'id':'a','sku':'s','kind':'food','cost':3000,'storage_cost':0,'grade':'B',
-                'grade_observed_at':1900,'supplied_at':1000,'expires_at':900000,'available':True}]}
+                'grade_observed_at':1870,'supplied_at':1000,'expires_at':900000,'available':True}]}
         from strategy.runtime import inventory_seller_terms,policy
         fresh=dict(evidence['units'][0],grade_observed_at=1995)
         expected=inventory_seller_terms(fresh,evidence,policy()['shop'],2000)
         expected=expected.get('opening_price',expected['price_floor'])
         seen=lambda grade,at=1995:{'inventory_at':at,'inventory':{'units':[{'unit':'a','grade':grade}]}}
         with patch('strategy.runtime.read_evidence',return_value=evidence):
-            self.assertIsNone(with_prices(self.root,units[:1],2000)[0]['price'],'grade seen 100 s ago')
+            self.assertIsNone(with_prices(self.root,units[:1],2000)[0]['price'],'grade seen 130 s ago (limit 120 s since 2026-12-08)')
             self.assertEqual(with_prices(self.root,units[:1],2000,seen('B'))[0]['price'],expected)
             self.assertIsNone(with_prices(self.root,units[:1],2000,seen('C'))[0]['price'],'scan shows another grade')
-            self.assertIsNone(with_prices(self.root,units[:1],2000,seen('B',1900))[0]['price'],'scan itself is old')
+            self.assertIsNone(with_prices(self.root,units[:1],2000,seen('B',1870))[0]['price'],'scan itself is old')
         # Labels come from records only: arrival within a market hour, then our own settled sales of the product.
         clock=lambda market:dict(seen('B'),clock={'now':market},clock_at=1995)
         sale={'status':'settled','sku':'s'}
@@ -532,7 +532,7 @@ marketing_runner.main()
             self.assertEqual(with_prices(self.root,units[:1],2000,clock(90000))[0]['label'],'재입고')
         with patch('strategy.runtime.read_evidence',return_value=dict(evidence,sales=[sale,sale,{'status':'settled','sku':'other'}])):
             self.assertEqual(with_prices(self.root,units[:1],2000,clock(90000))[0]['label'],'인기')
-        self.assertEqual(evidence['units'][0]['grade_observed_at'],1900,'the accounting snapshot is not rewritten')
+        self.assertEqual(evidence['units'][0]['grade_observed_at'],1870,'the accounting snapshot is not rewritten')
         # No verified observation here: prices stay unknown and nothing is written.
         self.assertEqual([u['price'] for u in with_prices(self.root,units,2000)],[None]*4)
         self.assertEqual(list(self.root.iterdir()),[])

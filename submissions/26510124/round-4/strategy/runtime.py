@@ -10,7 +10,7 @@ from pathlib import Path
 import time
 
 from strategy.round3_math import buying_terms, selling_terms, closing_context as round3_closing_context
-from strategy.economy import wallet_cash, current_product, storage_forecast
+from strategy.economy import wallet_cash, current_product, storage_forecast, GRADE_FRESH_SECONDS
 from strategy.launch import launch_plan, service_priority
 from strategy.observations import adapt_saved, supply_horizon, supply_timing
 from strategy.bootstrap import unpaid_charges
@@ -192,7 +192,7 @@ def evidence_diagnostics(root, role, now, *, purpose=None):
                 # Sixty seconds is a selling rule: a customer is quoted the grade a unit has now. Buying stock does
                 # not depend on the shelf's grade, only on reconciled accounts no older than 300 s. 2026-12-03: a
                 # shelf grade 60-80 s old put the buyer back into "refreshing" inside the three-minute supply window.
-                limit = 60 if purpose == 'sale' else 300
+                limit = GRADE_FRESH_SECONDS if purpose == 'sale' else 300
                 if type(grade_at) in (int, float) and math.isfinite(grade_at) and now - grade_at > limit:
                     issues.append('freshness: refresh inventory grade before quoting; grade observation exceeds %ds' % limit)
                     break
@@ -279,7 +279,7 @@ No guessed demand, Round 3 records, or market writes are used here.
             owned[unit["sku"]] += 1
             if unit["available"] is True:
                 at = unit.get('grade_observed_at')
-                if type(at) in (int,float) and math.isfinite(at) and not 0 <= now-at <= 60:
+                if type(at) in (int,float) and math.isfinite(at) and not 0 <= now-at <= GRADE_FRESH_SECONDS:
                     return unavailable_analysis('stale_grade','Refresh the current inventory grade before quoting',
                                                 field='units.grade_observed_at')
                 current_product(unit, data["rules"], now)

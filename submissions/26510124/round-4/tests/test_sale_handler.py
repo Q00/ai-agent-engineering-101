@@ -83,7 +83,7 @@ class SaleTests(unittest.TestCase):
             self.assertIsNone(answer(self.root,self.box,event,self.context,self.state))
         self.event.history=[{'them':'earlier request'}]
         self.assertIsNone(answer(self.root,self.box,self.event,self.context,self.state));self.event.history=[]
-        for field,value in [('available',False),('grade_observed_at',900)]:
+        for field,value in [('available',False),('grade_observed_at',800)]:
             old=self.evidence['units'][0][field];self.evidence['units'][0][field]=value
             self.assertIsNone(answer(self.root,self.box,self.event,self.context,self.state));self.evidence['units'][0][field]=old
         self.assertIsNone(answer(self.root,self.box,self.event,self.context,dict(self.state,new_trades_allowed=False)))

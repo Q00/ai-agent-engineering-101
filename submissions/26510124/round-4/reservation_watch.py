@@ -14,6 +14,7 @@ import time
 
 from purchase_repair import save
 from strategy.reservations import locks
+from strategy.economy import GRADE_FRESH_SECONDS
 from strategy.released_checkouts import archive, release_unpaid, RELEASE_SECONDS
 
 HOLD_SECONDS = 180
@@ -60,7 +61,7 @@ def create_hold(root,event,uid,data,context,now=None):
     terms=context.get('calculated_terms',[])
     if not unit or not isinstance(terms,list) or not any(t.get('unit_id')==uid for t in terms):raise ValueError('Fresh saleable unit required')
     stamp=unit.get('grade_observed_at')
-    if type(stamp) not in (int,float) or not 0<=now-stamp<=40:raise ValueError('Refresh the grade first')
+    if type(stamp) not in (int,float) or not 0<=now-stamp<=GRADE_FRESH_SECONDS:raise ValueError('Refresh the grade first')
     folder=root/'.local';folder.mkdir(exist_ok=True)
     with (folder/'soft-holds.lock').open('a') as handle:
         fcntl.flock(handle,fcntl.LOCK_EX)

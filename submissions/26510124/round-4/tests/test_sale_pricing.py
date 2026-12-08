@@ -102,7 +102,7 @@ class SalePricingTests(unittest.TestCase):
     def test_stale_grade_unverified_money_and_absent_clock_do_not_create_reviews(self):
         for change in ('grade','money','clock'):
             d=deepcopy(self.data)
-            if change=='grade':d['units'][0]['grade_observed_at']-=61
+            if change=='grade':d['units'][0]['grade_observed_at']-=121
             if change=='money':d['purchase_reconciliation']['pending_outgoing_wei']=1
             if change=='clock':
                 raw=read(self.root/'state/shop/evidence_raw.json');raw.pop('restock_received_at')

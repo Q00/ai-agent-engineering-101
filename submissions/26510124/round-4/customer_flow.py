@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 from strategy.runtime import read_evidence
+from strategy.economy import GRADE_FRESH_SECONDS
 from customer_facts import offers as fact_offers, render as render_facts
 from strategy.checkout_contract import customer_checkout_args
 from reservation_watch import blocked as hold_blocked, customer_key
@@ -204,7 +205,7 @@ class CustomerFlow:
         units = data.get('units') if isinstance(data.get('units'), list) else []
         near_stale = any(not isinstance(u, dict) or (u.get('available') and (
             type(u.get('grade_observed_at')) not in (int, float)
-            or not 0 <= now - u['grade_observed_at'] <= 40)) for u in units)
+            or not 0 <= now - u['grade_observed_at'] <= GRADE_FRESH_SECONDS)) for u in units)
         # Full ledger refresh runs in ObservationRefresh, never on an 80s customer request.
         if (not unknown and not turn['checkout'] and not near_stale and remaining >= 25 and preparation.get('new_trades_allowed')
                 and 'shop_checkout' in toolbox.tools):

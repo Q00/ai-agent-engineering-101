@@ -81,7 +81,7 @@ class AnalysisDiagnosticsTests(unittest.TestCase):
             root=Path(tmp);write_evidence(root,self.data)
             self.assertEqual(evidence_diagnostics(root,'shop',self.now,purpose='sale'),[])
             self.assertTrue(evidence_diagnostics(root,'shop',self.now))
-            self.data['units'][0]['grade_observed_at']-=61
+            self.data['units'][0]['grade_observed_at']-=121
             write_evidence(root,self.data)
             self.assertTrue(any(x.startswith('freshness:') for x in evidence_diagnostics(root,'shop',self.now,purpose='sale')))
             self.data['units'][0]['grade_observed_at']=self.now

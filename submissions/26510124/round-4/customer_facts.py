@@ -2,6 +2,8 @@
 from datetime import datetime, timezone, timedelta
 import math
 
+from strategy.economy import GRADE_FRESH_SECONDS
+
 
 def number(value):
     return type(value) in (int,float) and math.isfinite(value)
@@ -14,7 +16,7 @@ def offers(stock, terms, data, now, ready):
     for unit in stock:
         term=terms.get(unit.get('id'),{})
         stamp=unit.get('grade_observed_at')
-        fresh=number(stamp) and 0<=now-stamp<=40
+        fresh=number(stamp) and 0<=now-stamp<=GRADE_FRESH_SECONDS
         price=term.get('opening_price',term.get('price_floor'))
         floor=term.get('price_floor')
         priced=(ready and fresh and type(price) is int and type(floor) is int and price>=floor>0)

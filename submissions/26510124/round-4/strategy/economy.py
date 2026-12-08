@@ -32,10 +32,18 @@ def wallet_cash(data):
     return max(0, balance - reserved) // scale
 
 
+# How old a unit's observed grade may be when it is quoted or sold. 2026-12-08: it was 40 s for naming a price
+# and 60 s for trading, while one inventory refresh takes 64 s at the median (84 s between successes), so the
+# shop could trade only 57% of the time and 100 customers in 36 hours were told the terms were "being
+# refreshed" for stock that was on the shelf. A grade changes a few times in a unit's life (food by shelf life
+# left, goods every 48 h); the owner accepted the small chance of one changing inside two minutes.
+GRADE_FRESH_SECONDS = 120
+
+
 def current_product(unit, rules, now):
     """Validate live grade; never degrade an already downgraded inventory grade."""
     observed = timestamp(unit["grade_observed_at"])
-    if not 0 <= now - observed <= 60 or unit["grade"] not in "ABC" or len(unit["grade"]) != 1:
+    if not 0 <= now - observed <= GRADE_FRESH_SECONDS or unit["grade"] not in "ABC" or len(unit["grade"]) != 1:
         raise ValueError("Refresh the current inventory grade before quoting")
     if unit["kind"] == "goods":
         supplied = timestamp(unit["supplied_at"])

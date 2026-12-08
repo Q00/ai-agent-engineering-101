@@ -32,11 +32,11 @@ class EconomyTests(unittest.TestCase):
             self.assertEqual(current_product(unit, data['rules'], age)['grade'], grade)
         stale = dict(original, grade_observed_at=172799)
         with self.assertRaises(ValueError):
-            current_product(stale, data['rules'], 172800)
+            current_product(stale, data['rules'], 172799+121)
         with self.assertRaises(ValueError):
             current_product(dict(original, grade_observed_at=172800), data['rules'], 172800)
         with self.assertRaises(ValueError):
-            current_product(original, data['rules'], 61)
+            current_product(original, data['rules'], 121)
 
     def test_storage_is_in_price_floor_and_restock_exposure(self):
         data = evidence(20000)
