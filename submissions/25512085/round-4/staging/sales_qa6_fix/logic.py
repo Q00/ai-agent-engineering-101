@@ -3150,7 +3150,7 @@ def _auto_unaddressed_notice(text,reply):
    lines.append(f"• {term}: 현재 매장 재고가 없어 품절입니다.")
  if not lines:return reply
  return reply.rstrip()+"\n\n함께 문의하신 미보유·품절 품목 안내:\n"+"\n".join(lines)
-def _market_notice(args,result):
+def _market_notice(args,result,*,defer_unavailable=True):
  if(not isinstance(args,dict)or not isinstance(result,dict)
  or result.get("defer")or not isinstance(result.get("reply"),str)):
   return result
@@ -3222,7 +3222,7 @@ def _market_notice(args,result):
    retained=[line for line in reply.splitlines()if not obsolete(line)]
    out=retained+out
   _clean_out=[x for x in out if x.strip()]
-  if _clean_out and not result.get("checkout_jwt") and all(("취급하지 않는" in x or "품절" in x or "재고가 없" in x or "확인되지 않았" in x) for x in _clean_out):
+  if defer_unavailable and _clean_out and not result.get("checkout_jwt") and all(("취급하지 않는" in x or "품절" in x or "재고가 없" in x or "확인되지 않았" in x) for x in _clean_out):
    return{"defer":True}
   return dict(result,reply="\n".join(_clean_out))
  except(OSError,ValueError,TypeError,KeyError,OverflowError,AttributeError):
@@ -3760,7 +3760,8 @@ def _v81_quote_lines(label,items,now,policy):
  rows=_stock_groups(items,now,policy)[:4]
  return[label+":",*["• "+_stock_line(g,now)for g in rows]]if rows else[label+": 현재 조건에 맞는 매장 재고가 없습니다."]
 def _v81_market_lines(text):
- result=_market_notice({"text":text},_choice_prompt("요청하신 품목의 현재 판매 가능 재고가 없습니다."))
+ result=_market_notice({"text":text},_choice_prompt("요청하신 품목의 현재 판매 가능 재고가 없습니다."),
+ defer_unavailable=False)
  return result["reply"]
 def _v81_prior_unit(buyer,text,now):
  prices={int(x.replace(",",""))for x in _EXACT_MONEY.findall(text)}
