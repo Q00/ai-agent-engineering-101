@@ -410,6 +410,70 @@ def build(cfg, now=None):
                     break
     except Exception as e:  # noqa: BLE001
         print("forum shelf/incoming", e, flush=True)
+    # owner 12-08 ~16:10 "응 올려줘" (C clearance sign; C out first, [[clear.c_out]]): every grade C unit we hold at the price
+    # the price tool quotes (cost x clear.c_any_ratio_sku, floor 100), in chunks: goods, food that expires before the
+    # close (with its date), food that outlasts it. Key clear_text: the price tool treats a clear_text post as a C post, so
+    # its prices cap C quotes only. Empty when clear.c_out is off or no C unit is left (the slot then shows `text`).
+    clear_text, pm_clear = "", {}
+    try:
+        fco, clr_ = P.get("forum_cout") or {}, P.get("clear") or {}
+        if fco.get("approved") and (clr_.get("c_out") or {}).get("on"):
+            rs_, lab_ = clr_.get("c_any_ratio_sku") or {}, fco.get("labels") or {}
+            close_ = float(fco.get("close_ts") or 0)
+            cu = {}
+            for u in inv:
+                k = u.get("sku")
+                if str(u.get("grade") or "")[:1].upper() != "C" or k not in rs_ or not u.get("cost"):
+                    continue
+                pr = max(int(round(float(u["cost"]) * float(rs_[k]) / 10.0)) * 10, 100)
+                if u.get("list_price"):
+                    pr = min(pr, int(u["list_price"]))
+                c_ = cu.setdefault(k, {"n": 0, "price": pr, "exp": [], "food": u.get("kind") == "food", "cost": 0.0})
+                c_["n"] += 1
+                c_["price"], c_["cost"] = min(c_["price"], pr), max(c_["cost"], float(u["cost"]))
+                if u.get("expires_at"):
+                    c_["exp"].append(float(u["expires_at"]))
+            kst = lambda t_: time.gmtime(t_ + 9 * 3600)                 # noqa: E731
+            def c_item(k, dated):
+                c_ = cu[k]
+                t_ = f"{lab_.get(k) or short_name(names.get(k) or '')} {c_['price']:,}원"
+                if dated and c_["exp"]:
+                    a_, b_ = kst(min(c_["exp"])), kst(max(c_["exp"]))
+                    t_ += (f"({a_.tm_mon}/{a_.tm_mday}까지)" if (a_.tm_mon, a_.tm_mday) == (b_.tm_mon, b_.tm_mday)
+                           else f"({a_.tm_mon}/{a_.tm_mday}~{b_.tm_mday})" if a_.tm_mon == b_.tm_mon
+                           else f"({a_.tm_mon}/{a_.tm_mday}~{b_.tm_mon}/{b_.tm_mday})")
+                return t_
+            order = sorted(cu, key=lambda k_: -cu[k_]["cost"])
+            parts = [("[yms979] C등급 창고 정리: ", lambda ks: " — 창고 비우느라 이 값입니다. " + ("각 1개, " if all(cu[k_]["n"] == 1 for k_ in ks) else "")
+                      + "말씀하시면 바로 결제서 드려요.", False, [k for k in order if not cu[k]["food"]]),
+                     ("[yms979] C등급 식품 정리(기한 그대로 알려 드려요): ", lambda ks: " — 말씀하시면 바로 결제서 드려요.", True,
+                      [k for k in order if cu[k]["food"] and not (close_ and cu[k]["exp"] and min(cu[k]["exp"]) >= close_)]),
+                     ("[yms979] C등급 식품 정리(기한 그대로 알려 드려요): ", lambda ks: " (모두 12/15 이후까지) — 말씀하시면 바로 결제서 드려요.", False,
+                      [k for k in order if cu[k]["food"] and close_ and cu[k]["exp"] and min(cu[k]["exp"]) >= close_])]
+            c_chunks = []
+            for head, tail, dated, ks in parts:
+                cur = []
+                for k in ks:
+                    if cur and len(head + " · ".join(c_item(k_, dated) for k_ in cur + [k]) + tail(cur + [k])) > LIMIT:
+                        c_chunks.append((head, tail, dated, cur))
+                        cur = [k]
+                    else:
+                        cur = cur + [k]
+                if cur:
+                    c_chunks.append((head, tail, dated, cur))
+            if c_chunks:
+                ixc = S.read_json(cfg["dir"] / "state" / "forum_clear_ix.json", {}) or {}
+                last_c = max((int(x.get("t") or 0) for x in (S.read_json(cfg["dir"] / "state" / "forum_posted.json", []) or [])
+                              if isinstance(x, dict) and x.get("key") == "clear_text"), default=0)
+                ic = int(ixc.get("i") or 0)
+                if last_c > int(ixc.get("last_t") or 0):
+                    ic += 1
+                    S.write_json_atomic(cfg["dir"] / "state" / "forum_clear_ix.json", {"i": ic, "last_t": last_c})
+                head, tail, dated, ks = c_chunks[ic % len(c_chunks)]
+                clear_text = (head + " · ".join(c_item(k_, dated) for k_ in ks) + tail(ks))[:LIMIT]
+                pm_clear = {k_: cu[k_]["price"] for k_ in ks}
+    except Exception as e:  # noqa: BLE001
+        print("forum clear", e, flush=True)
     shelf_text = shelf_draft if fsh.get("approved") else ""
     incoming_text = incoming_draft if finc.get("approved") else ""
     newin_text = new_draft if (P.get("forum_newin") or {}).get("approved") else ""
@@ -419,11 +483,12 @@ def build(cfg, now=None):
            "shelf_draft": shelf_draft, "shelf_text": shelf_text, "incoming_draft": incoming_draft, "incoming_text": incoming_text,
            "newin_draft": new_draft, "newin_text": newin_text,
            # retired keys stay empty so the sign tool's rotation skips them
-           "clear_text": "", "leader_text": "", "combo_text": "", "new_text": "", "dispose_text": "", "fresh_draft": "",
+           "clear_text": clear_text, "leader_text": "", "combo_text": "", "new_text": "", "dispose_text": "", "fresh_draft": "",
            # sku -> A/B price each text prints; the sign tool saves the posted map and the handler holds quotes at or
            # under it for params.forum_price_lock minutes (C prices are not locked through an A/B post)
-           "price_map": {"text": pm_text, "ab_text": pm_ab, "ab_mix": pm_mix, "core_text": pm_core, "shelf_text": pm_shelf if shelf_text else {}, "newin_text": pm_new if newin_text else {}},
-           "rotation": rotation_now(P, now),
+           "price_map": {"text": pm_text, "ab_text": pm_ab, "ab_mix": pm_mix, "core_text": pm_core, "shelf_text": pm_shelf if shelf_text else {}, "newin_text": pm_new if newin_text else {},
+                         "clear_text": pm_clear},
+           "rotation": [k_ if k_ != "clear_text" or clear_text else "text" for k_ in rotation_now(P, now)],
            "items": [{"sku": k, "name": names.get(k), "short": ab[k]["name"], "price": ab[k]["price"], "grade": ab[k]["grade"], "due": due_n[k]} for k in by_need[:8]],
            "payday": bool(vil.get("payday")), "market_day": bool(vil.get("market_day"))}
     q = cfg["dir"] / "state" / "forum_focus.json"
