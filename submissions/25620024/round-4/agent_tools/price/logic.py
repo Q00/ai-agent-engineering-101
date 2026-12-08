@@ -83,6 +83,41 @@ def dyn_price(listed, floor, base, ref):
     return min(listed, max(floor, t)), t < floor
 
 
+# 12-09 owner '승인' (hq/closeout_plan.md): the 12-14 close. One schedule file, data/closeout.json; every reader computes the stage from the clock.
+def closeout_cfg(path='data/closeout.json'):
+    try: return json.load(open(path, encoding='utf-8'))
+    except Exception: return {}
+
+
+def closeout_stage(cfg, now):
+    st = {'buy': 'normal', 'factor': 1.0, 'quotes': True, 'cap_ratio': 0.7, 'end': None}
+    if not cfg.get('enabled'): return st
+    t = cfg.get('at') or {}
+    st['buy'] = 'stop' if now >= t.get('buy_stop', 9e18) else 'cap' if now >= t.get('buy_cap', 9e18) else 'normal'
+    for ts, f in cfg.get('markdown') or []:
+        if now >= ts: st['factor'] = float(f)
+    st['quotes'] = now < t.get('quote_stop', 9e18); st['cap_ratio'] = float(cfg.get('cap_ratio', 0.7)); st['end'] = t.get('end')
+    return st
+
+
+def closeout_floor(cost):
+    """Never under what the unit cost us: cost + a qty-1 transfer's 420 and 1%, and the sale's 210 gas and 1% fee."""
+    return math.ceil((cost * 1.01 + 420 + 210) / .99)
+
+
+def closeout_markdown(price, cost, factor):
+    if factor >= 1 or not cost: return price
+    return min(price, max(closeout_floor(cost), int(price * factor)))
+
+
+_cc = {'enabled': True, 'at': {'buy_cap': 100, 'buy_stop': 200, 'quote_stop': 300, 'end': 400}, 'markdown': [[150, 0.95], [250, 0.85]]}
+assert closeout_stage(_cc, 50) == {'buy': 'normal', 'factor': 1.0, 'quotes': True, 'cap_ratio': 0.7, 'end': 400}
+assert closeout_stage(_cc, 160)['buy'] == 'cap' and closeout_stage(_cc, 160)['factor'] == 0.95 and closeout_stage(_cc, 260)['factor'] == 0.85
+assert closeout_stage(_cc, 210)['buy'] == 'stop' and not closeout_stage(_cc, 300)['quotes'] and closeout_stage({}, 999)['quotes']
+assert closeout_markdown(10000, 5000, 0.85) == 8500 and closeout_markdown(6000, 5000, 0.85) == closeout_floor(5000) == 5738
+assert closeout_markdown(5000, 5000, 0.9) == 5000 and closeout_markdown(7000, 5000, 1.0) == 7000   # never raised, never under cost while above it
+
+
 def run(args, kit):
     """{listed, cost, grade, sku?} -> the floor and the price the shop would quote now."""
     listed, cost, g = int(args.get('listed', 0)), int(args.get('cost', 0)), str(args.get('grade', 'B')).upper()

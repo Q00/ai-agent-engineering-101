@@ -24,6 +24,8 @@ def c_rule():
 def shelf(inv, used, now):
     """The sellable stock as lines for the clerk: one line per SKU and grade, with every free unit behind it."""
     rr, pr, lines, cl = ratios(), load_prices(), {}, c_rule()
+    co = closeout_stage(closeout_cfg(), now)          # 12-09 owner '승인': 23:30 on 12-14 no new quotes
+    if not co['quotes']: return []
     try: MP = json.load(open('policy.json', encoding='utf-8')).get('price', {}).get('min_price_by_sku') or {}
     except Exception: MP = {}
     c_n = {}                                             # free C units of each SKU: the queue a C unit stands in
@@ -67,6 +69,8 @@ def shelf(inv, used, now):
         if mp and not clear: price = min(listed, max(price, int(mp)))
         if g == 'C' and not clear and hours is not None and hours < 24:
             floor = min(floor, max(300, int(cost * 0.8))); price = min(price, max(floor, int(cost * 0.8)))
+        if co['factor'] < 1:                          # 12-14 20:00/21:30/22:30 markdown, never under cost + fees; no haggle under it
+            price = closeout_markdown(price, cost, co['factor']); floor = min(floor, price)
         ln = lines.setdefault((sku, g), {'sku': sku, 'name': str(u.get('name', sku)), 'grade': g, 'units': []})
         ln['units'].append({'unit': unit, 'price': price, 'floor': floor, 'cost': cost, 'hours': hours, 'hold': hold, 'ref': ref,
                             'cert': u.get('cert'), 'clear': clear})

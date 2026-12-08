@@ -106,6 +106,10 @@ def run(args,kit):
  if kit.testing:return {'ok':True}
  # 23:4x (diagnosis): a copy of the shop (a dry run, a test folder) never buys; only the shop's own folder does
  if os.path.realpath(os.getcwd())!=os.path.realpath('/home/market/ai-agent-engineering-101/submissions/25620024/round-4'):return {'ok':False,'bought':[],'reason':'실제 가게 폴더가 아님: 매입 안 함'}
+ try:   # 12-09 owner '승인' (hq/closeout_plan.md): from 12-14 21:00 KST nothing is bought
+  co=json.load(open('data/closeout.json',encoding='utf-8'))
+  if co.get('enabled') and time.time()>=float(co['at']['buy_stop']):return {'ok':True,'bought':[],'reason':'마감: 12-14 21:00 이후 매입 중지'}
+ except (OSError,ValueError,KeyError,TypeError):pass
  base=kit.market.rstrip('/');h={'authorization':'Bearer '+kit.token('shop')}
  try: plan=json.load(open('data/buy_plan.json',encoding='utf-8'))
  except Exception as e:return {'ok':False,'bought':[],'reason':'buy_plan 오류: '+str(e)}
@@ -143,6 +147,11 @@ def run(args,kit):
   if sku in owned and not item.get('top_up'):r={'sku':sku,'skipped':'이미 보유'};out.append(r);log(r);continue
   lim=item.get('max_unit_cost')
   if lim is None:r={'sku':sku,'skipped':'정책 오류: max_unit_cost 누락'};out.append(r);log(r);continue
+  cm=plan.get('closeout_max')   # 12-14 18:00-21:00: per SKU no more than it sells by the close x 0.7 (marketing_prices writes it)
+  if isinstance(cm,dict):
+   room=int(cm.get(sku,0))-got.get(sku,0)
+   if room<=0:r={'sku':sku,'skipped':'마감: 남은 시간 판매량 초과'};out.append(r);log(r);continue
+   qty=min(qty,room)
   qty=fit_qty(qty,lim,float(plan.get('max_window_credits',1e18))-wsp,item.get('stock20'))   # 12-06: the window's money left decides the bundle size
   q=httpx.post(base+'/api/supply',headers=h,json={'sku':sku,'qty':qty},timeout=20)
   if q.status_code==429:

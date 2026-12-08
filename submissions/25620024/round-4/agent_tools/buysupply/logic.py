@@ -1,6 +1,10 @@
 import httpx,time
 
 def run(args,kit):
+ try:   # 12-09 owner '승인' (hq/closeout_plan.md): from 12-14 21:00 KST nothing is bought
+  import json; co=json.load(open('data/closeout.json',encoding='utf-8'))
+  if co.get('enabled') and time.time()>=float(co['at']['buy_stop']):return {'ok':False,'error':'마감: 12-14 21:00 이후 매입 중지'}
+ except (OSError,ValueError,KeyError,TypeError):pass
  q=args.get('quote'); to=str(args.get('to','')).lower(); data=args.get('data','0x')
  try: wei=int(args.get('wei',0))
  except: return {'ok':False,'error':'결제액이 정수가 아닙니다.'}
