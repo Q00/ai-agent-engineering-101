@@ -352,7 +352,8 @@ LIQUIDATE_BPS = 5_200            # storage (0.5%/h) and grade decay only make wa
 # Round 4 closes Tue 12/8, 19:00 or 24:00 KST (planned for 19:00; see assortment.NO_RESTOCK_AFTER, which stops buying at
 # 11:00). Stock left at the close is lost cash, so the shelf is marked down in two steps before it.
 CLOSE_MARKDOWN_AFTER = 1796695200   # Tue 12/8 11:00 KST: every unit at the stale price (0.62 of list, still above cost)
-CLOSE_OUT_AFTER = 1796709600        # Tue 12/8 15:00 KST: every unit at liquidation (0.52 of list, below cost if need be)
+CLOSE_OUT_AFTER = 1796727600        # Tue 12/8 20:00 KST (was 15:00; moved 12/8 for a 24:00 close, user-approved): every
+                                    # unit at liquidation (0.52 of list, below cost if need be)
 
 
 def stale_age():

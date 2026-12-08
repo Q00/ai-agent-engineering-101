@@ -35,7 +35,14 @@ NO_NEW_SKU_AFTER = 1796551200    # Sun 12/6 19:00 KST: only SKUs we sold in the 
 # out of stock can never sell again to come back. Units of a SKU sold twice in 24 h but not in 8 h sold like the 8 h
 # ones (10 units: 89% within 6 h, median 1.6 h, +616 a unit at 12 h left), so they stay in the wind-down too.
 WIND_DOWN_SALES_24H = 2
-NO_RESTOCK_AFTER = 1796695200    # Tue 12/8 11:00 KST: buy nothing
+NO_RESTOCK_AFTER = 1796695200    # Tue 12/8 11:00 KST: buy nothing (but see LATE_RESTOCK_UNTIL)
+# 12/8 17:50, user-approved: the close is most likely 24:00. After 11:00 our 24 h settles fell 77 -> 67 and two shops
+# passed us; our cash (290k) has no shop within +-30k, so a few thousand lost on unsold units moves no rank. Until 21:00
+# only our top sellers (3+ settles in 24 h) come back, one unit and only when none is held, each costing at most 3,000
+# (스파게티, 둥굴레차, 취나물, 생수 at 1.6-2.4k): at most ~12k can be left unsold at the close.
+LATE_RESTOCK_UNTIL = 1796731200  # Tue 12/8 21:00 KST
+LATE_RESTOCK_SALES_24H = 3
+LATE_RESTOCK_MAX_COST = 3000
 MIN_RESTOCK_SHELF_SECONDS = 6 * 3600
 # Demand model v2 (shop/buyer_model.py): a SKU households keep failing to find anywhere (forum "없다네요" posts)
 UNMET_MIN_H = 0.1                # unmet asks per hour (2.4 a day) that make a SKU a candidate on their own
@@ -201,7 +208,8 @@ def recent_trade_history(ledger, shop, now):
 def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, inquiries=(), sellable_units=None,
                     surge=()):
     """Replenish thin fast-selling lines and add verified gaps in assortment."""
-    if now >= NO_RESTOCK_AFTER:
+    late = NO_RESTOCK_AFTER <= now < LATE_RESTOCK_UNTIL
+    if now >= NO_RESTOCK_AFTER and not late:
         return []                                     # wind-down before the round closes: sell what is on the shelf
     if isinstance(shops, dict):
         shops = shops.get("shops")
@@ -268,6 +276,8 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
                 | (unmet & metadata.keys())):
         if now >= NO_NEW_SKU_AFTER and sku not in wind_down_kept:
             continue
+        if late and ((live.own_sold().get(sku) or 0) < LATE_RESTOCK_SALES_24H or own_stock.get(sku, 0)):
+            continue
         events = by_sku.get(sku, [])
         family, name, regular = metadata[sku]
         sellers = len({event.shop for event in events})
@@ -289,6 +299,8 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
             target = max(target, live.knob("fast_hold_units"))
         elif sold_day >= STEADY_DAY:
             target = max(target, 2)
+        if late:
+            target = 1
         forecast_rebuy = None
         if sku in slow and sold_day < STEADY_DAY and not (private[sku] or public[sku]):
             # 12/3: it sat a day or more unsold last time. No standing intent to buy it; it comes back only when the
@@ -422,6 +434,8 @@ def assortment_quote_terms(candidate, envelope, *, inventory, chain, now, previo
         qualifying = [row for row in qualifying if row.get("unit") in unit_ids]
     if len(held) >= 3 or len(qualifying) >= target:
         return reject("stock_target_met")
+    if now >= NO_RESTOCK_AFTER and total > LATE_RESTOCK_MAX_COST:
+        return reject("late_restock_cost")          # 12/8 late window: cheap top sellers only
     comparison = candidate.get("comparisons", {}).get(grade)
     regular = unit.get("list_price")
     # 12/2: eggs, our best seller, were out 10 h: fresh draws come A grade, recent sales showed only B prices, and

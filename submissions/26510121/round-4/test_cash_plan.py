@@ -58,7 +58,32 @@ class CashPlanTests(unittest.TestCase):
             self.assertEqual(self.plan_at(cutoff), [])
 
     def test_nothing_is_bought_in_the_wind_down(self):
-        self.assertEqual(self.plan_at(assortment.NO_RESTOCK_AFTER, ours=True), [])
+        with patch("shop.assortment.live.own_sold", return_value={"G00000041": 9}):
+            self.assertEqual(self.plan_at(assortment.LATE_RESTOCK_UNTIL, ours=True), [])
+            self.assertEqual(self.plan_at(assortment.LATE_RESTOCK_UNTIL + 3600, ours=True), [])
+
+    def test_the_late_window_brings_back_only_a_top_seller_one_unit(self):
+        now = assortment.NO_RESTOCK_AFTER + 3600
+        with patch("shop.assortment.live.own_sold", return_value={"G00000041": 3}):
+            plan = self.plan_at(now, ours=True)
+        self.assertEqual([(row["sku"], row["stock_target"]) for row in plan], [("G00000041", 1)])
+        with patch("shop.assortment.live.own_sold", return_value={"G00000041": 2}):
+            self.assertEqual(self.plan_at(now, ours=True), [])            # sold twice: not a top seller
+
+    def test_the_late_window_pays_at_most_3000_a_unit(self):
+        from shop.assortment import assortment_quote_terms
+        now = assortment.NO_RESTOCK_AFTER + 3600
+        candidate = {"sku": "G000a", "quantity": 1, "observed_at": now, "target_price": 3500, "proven": True,
+                     "comparisons": {"B": {"grade": "B", "lowest": 3301, "median": 3500, "sample": 3, "sellers": 2}}}
+        unit = {"sku": "G000a", "unit": "unit-a", "grade": "B", "list_price": 5500, "expires_at": now + 30 * 3600}
+        calc = {"inventory": {"round": 4, "balance": 4_000_000, "units": []}, "now": now,
+                "chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420}}
+        quote = lambda total: {"status": 402, "observed_at": now, "body": {
+            "total": total, "goods": total - 100, "units": [dict(unit, cost=total - 100)]}}
+        self.assertIsNotNone(assortment_quote_terms(candidate, quote(2100), **calc))
+        diagnostic = {}
+        self.assertIsNone(assortment_quote_terms(candidate, quote(3100), diagnostic=diagnostic, **calc))
+        self.assertEqual(diagnostic["reason"], "late_restock_cost")
 
     def test_the_shelf_is_marked_down_in_two_steps_before_the_close(self):
         market = Market("4", 0, 0, 10 ** 10, 100, 210, 4_000_000, 0, 0)
