@@ -274,6 +274,28 @@ class CustomerTests(unittest.TestCase):
         self.assertEqual(row['message'],self.event.id);self.assertEqual(row['error'],'JSONDecodeError')
         self.assertIn('timeout_seconds',row);self.assertNotIn('과자',json.dumps(row,ensure_ascii=False))
 
+    def test_immediate_desk_failure_is_asked_once_more_and_a_slow_one_is_not(self):
+        good=decision('reply',to=self.event.id,text='연두부 재고가 있습니다.')
+        paused=json.dumps({'thought':'[harness] model desk failure cooldown; no model decision or market action','action':'sleep','args':{'seconds':60,'why':'http_503'}})
+        for first in (paused, ValueError('Market model http_503; see logs/model/x.json')):
+            self.flow.turns={}
+            with patch.object(self.model,'complete_customer',side_effect=[first,good],create=True) as complete, \
+                    patch('customer_flow.time.sleep') as pause:
+                self.assertIn('연두부 재고',self.call()['args']['text'])
+                self.assertEqual(complete.call_count,2);pause.assert_called_once_with(2)
+        # Twice in a row: the canned reply, and the cause is recorded.
+        self.flow.turns={}
+        with patch.object(self.model,'complete_customer',side_effect=[paused,paused],create=True) as complete, patch('customer_flow.time.sleep'):
+            self.assertIn('결제서를 제공하지 못해',self.call()['args']['text']);self.assertEqual(complete.call_count,2)
+        # A failure that already took its time (a timeout) is not repeated.
+        self.flow.turns={}
+        def slow(*args,**kwargs):
+            patch('customer_flow.time.time',return_value=1046).start()
+            return paused
+        with patch.object(self.model,'complete_customer',side_effect=slow,create=True) as complete, patch('customer_flow.time.sleep') as pause:
+            self.assertIn('결제서를 제공하지 못해',self.call()['args']['text'])
+            self.assertEqual(complete.call_count,1);pause.assert_not_called()
+
     def test_real_kit_loop_runs_gated_checkout_and_replies_to_exact_customer(self):
         agent=json.loads((ROOT/'agent.json').read_text());agent['max_steps']=3
         ctx=offline_context();ctx['addresses']={'shop':'fixture'}

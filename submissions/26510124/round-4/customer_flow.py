@@ -16,6 +16,9 @@ from strategy.checkout_contract import customer_checkout_args
 from reservation_watch import blocked as hold_blocked, customer_key
 
 
+RETRY_PAUSE = 2   # seconds before asking the model desk again after an immediate failure
+
+
 def reply(event, text, data=None):
     return json.dumps({'thought': '[harness] bounded customer response; not a sale confirmation',
         'action': 'reply', 'args': {'to': event.id, 'text': text, 'data': data,
@@ -282,8 +285,25 @@ Only the actual checkout tool result will be forwarded as a checkout. Keep the r
             opts = dict(kwargs, timeout=min(45, max(1, int(remaining)-reserve)), max_tokens=1200)
             started = time.time()
             complete = getattr(model, 'complete_customer', model.complete)
-            raw = complete([messages[0], {'role': 'user', 'content': instruction + '\n' +
-                                  json.dumps(body, ensure_ascii=False)}], **opts)
+            prompt = [messages[0], {'role': 'user', 'content': instruction + '\n' + json.dumps(body, ensure_ascii=False)}]
+
+            def ask():
+                try: answer = complete(prompt, **opts)
+                except ValueError as error: return None, error
+                try: paused = str(json.loads(answer).get('thought', '')).startswith('[harness] model desk failure')
+                except (ValueError, TypeError, AttributeError): paused = False
+                return answer, ValueError('unsupported customer action') if paused else None
+            raw, desk_error = ask()
+            # 2026-12-08 16:55: a customer accepted our offer ("6,030원 결제서 주세요"), the desk answered 503 in
+            # 1.5 s and the canned reply went out with 45 of the customer's 75 seconds unused. A failure that comes
+            # back at once is asked once more; a slow failure (a timeout) has already used the time.
+            if (desk_error is not None and time.time()-started < 5 and 75-(time.time()-event.at) >= 30
+                    and not event.done.is_set()):
+                time.sleep(RETRY_PAUSE)
+                opts['timeout'] = min(45, max(1, int(75-(time.time()-event.at))-reserve))
+                started = time.time()
+                raw, desk_error = ask()
+            if desk_error is not None: raise desk_error
             if event.done.is_set() or time.time() - event.at >= 75:
                 return reply(event, '응답 대기 시간이 지나 이번 요청에서는 결제서를 발급하지 않았습니다. 다시 문의해 주세요.')
             move = json.loads(raw); action = move.get('action'); args = move.get('args')
