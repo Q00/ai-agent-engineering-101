@@ -38,6 +38,12 @@ FIXED={
 '116588c':(116588,"경병권-eb34 손님, 앞 답글을 바로잡습니다. 우리 기록에 12/06 11:34 삼겹살 결제서를 두 번 보낸 것이 있습니다. 첫 결제서가 거절됐다고 하셔서 같은 조건(B등급 8,855크레딧)으로 새로 서명해 드렸고, 11:49에 결제됐습니다. 두 번 받으신 일을 '미확인'이라고 잘못 써서 죄송합니다."),
 }
 AUTO=('116588c',)   # v10 (2026-12-06): corrections the next check sends by itself (after any pending reply, 300 s apart), once each
+POST_GAP=900   # v11 (owner 2026-12-08 '진행해줘'): if our last post or reply (forum_last.json last_time) is 15 min old, check runs forum_post itself; Haiku low skipped forum_post in 6 runs (15:09-15:43) though the goal says to call it every run after 300 s
+def _post(kit):
+ p=os.path.join('tools','forum_post','logic.py')
+ ns={'__name__':'forum_post_logic','__file__':p}
+ with open(p,encoding='utf-8') as f:exec(compile(f.read(),p,'exec'),ns)
+ return ns['run']({},kit)
 def run(args,kit):
  op=args.get('op'); t=kit.testing
  if op not in ('check','look','send_fixed','reply'): return {'ok':False,'reason':'bad_op'}
@@ -75,7 +81,16 @@ def run(args,kit):
     if t:sent={'test':True,'key':ak}
     else:sent=run({'op':'send_fixed','key':ak},kit);st=_load('forum_watch.json',st)
     break
-  return {'ok':True,'read':len(posts),'last_id':last,'complete':done,'negative':sum(x['negative'] for x in got),'more':max(0,len(got)-10),'posts':got[:10],'pending_sent':sent}
+  ap=None
+  if sent is None:
+   fl=dict(args.get('test_last',{})) if t else _load('forum_last.json',{})
+   if time.time()-float(fl.get('last_time',0) or 0)>=POST_GAP:
+    if t:ap={'test':True}
+    else:
+     try:
+      r=_post(kit);ap={k:r.get(k) for k in ('ok','mode','wait','reason','error') if k in r} if isinstance(r,dict) else {'ok':False}
+     except Exception as e:ap={'ok':False,'error':type(e).__name__+': '+str(e)[:120]}
+  return {'ok':True,'read':len(posts),'last_id':last,'complete':done,'negative':sum(x['negative'] for x in got),'more':max(0,len(got)-10),'posts':got[:10],'pending_sent':sent,'auto_post':ap}
  if op=='look':
   ids=args.get('ids') or ([args.get('key')] if str(args.get('key') or '').isdigit() else [])
   if not ids: return {'ok':False,'reason':'ids_required','hint':"{'op':'look','ids':[글번호]}"}

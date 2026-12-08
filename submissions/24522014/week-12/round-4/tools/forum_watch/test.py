@@ -22,6 +22,15 @@ def test(run, kit):
  assert run({'op':'check','test_state':dict(a,replied={'116588c':{'status':'sent'}}),'test_last':{},'test_pages':[[]]},kit)['pending_sent'] is None
  assert run({'op':'check','test_state':a,'test_last':{'last_time':n},'test_pages':[[]]},kit)['pending_sent'] is None
  assert run({'op':'check','test_state':dict(a,pending={'post':116588,'text':w}),'test_last':{},'test_pages':[[]]},kit)['pending_sent']=={'test':True,'post':116588}
+ d=dict(a,replied={'116588c':{'status':'sent'}})
+ c=run({'op':'check','test_state':d,'test_last':{},'test_pages':[[]]},kit)
+ assert c['pending_sent'] is None and c['auto_post']=={'test':True}, c
+ assert run({'op':'check','test_state':d,'test_last':{'last_time':n-1000},'test_pages':[[]]},kit)['auto_post']=={'test':True}
+ assert run({'op':'check','test_state':d,'test_last':{'last_time':n-600},'test_pages':[[]]},kit)['auto_post'] is None
+ c=run({'op':'check','test_state':dict(d,pending={'post':116588,'text':w}),'test_last':{'last_time':n-1000},'test_pages':[[]]},kit)
+ assert c['pending_sent']=={'test':True,'post':116588} and c['auto_post'] is None, c
+ c=run({'op':'check','test_state':a,'test_last':{},'test_pages':[[]]},kit)
+ assert c['pending_sent']=={'test':True,'key':'116588c'} and c['auto_post'] is None, c
  r=run({'op':'send_fixed','key':'116588c','test_state':a,'test_last':{}},kit)
  assert r.get('ok') and r.get('post')==116588, r
  return True
