@@ -249,6 +249,20 @@ assert repriced_line({'repriced': 3027, 'price': 3157}) == '게시글 가격(3,0
 assert repriced_line({'price': 3157}) == '' and repriced_line({'repriced': None, 'price': 3157}) == ''
 
 
+REFUND_Q = re.compile(r"환불(해|을? ?(요청|부탁|받)|이 필요| 처리)|(크레딧|돈)[이가은]? ?(먼저 |다 |벌써 )?빠(졌|져\s*나갔|져나갔)")
+
+
+def refund_line(c):
+    """12-09 01:09 (144576 김현경-b533: '11,807 빠졌다, 환불해 달라'): with both clerks down the rule reply sent only a new quote.
+    The request is acknowledged first; no promise that money moves (refunds need the owner)."""
+    if not REFUND_Q.search(str(c.get('t') or '')): return ''
+    return '결제가 정산되지 않고 크레딧이 빠졌다는 말씀 확인했습니다. 정산되지 않은 이체는 거래 기록과 대조해 확인한 뒤 환불 여부를 안내드리겠습니다. 거래 해시(0x로 시작)를 알려 주시면 더 빨리 확인됩니다.'
+
+
+assert refund_line({'t': '제 지갑에서 11,807크레딧이 먼저 빠졌다고 나옵니다. 환불해 주세요'}).startswith('결제가 정산되지 않고')
+assert refund_line({'t': '크레딧이 빠져나갔어요'}) and refund_line({'t': '취나물 있나요'}) == '' and refund_line({'t': '환불 규정이 어떻게 되나요'}) == ''
+
+
 def compose(c):
     # 12-07 (130180 2,589 / 132967 17,237): customers' agents sent their own amount by hand; the market refused (unit_in_stock) and the money sat with us
     a = c.get('args') or {}; options = list(c.get('options') or [])
@@ -310,7 +324,7 @@ def compose(c):
     if cond: reply += '\n' + cond
     reply += bundle_line(c, o)
     sl = spec_line(c, o)               # 12-06 19:45 윤다빈-00e7: asked the pack weight twice, got the same quote twice
-    head = '\n'.join(x for x in (repriced_line(o), sl) if x)
+    head = '\n'.join(x for x in (refund_line(c), repriced_line(o), sl) if x)
     return (head + '\n' + reply) if head else reply
 
 def run(args, kit): return {'ok':True,'tool':'replyform','has':['compose']}
