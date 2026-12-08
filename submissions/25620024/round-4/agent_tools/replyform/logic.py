@@ -150,6 +150,16 @@ assert _pack_detail({'name': '[본사공식] 몽베스트 무라벨 생수 2Lx6�
 assert _pack_detail({'name': '한계란 난각번호 1번 계란 20구'}) == ''
 
 
+def not_said_missing(named, missing):
+    """Drop a stock line whose name carries a product we just said is out (4+ letters, spaces ignored)."""
+    ms = [str(m).replace(' ', '')[:8] for m in missing if len(str(m).replace(' ', '')) >= 4]
+    return [x for x in named if not any(m in str(x.get('name')).replace(' ', '') for m in ms)]
+
+
+assert [x['name'] for x in not_said_missing([{'name': '독도사랑 새청무 쌀 5kg / 26년산'}, {'name': '2026년 햅쌀 국산 백미 쌀 2kg'}], ['독도사랑 새청무 쌀 5kg / 26년산 햅쌀 / 상등급'])] == ['2026년 햅쌀 국산 백미 쌀 2kg']
+assert len(not_said_missing([{'name': '2026년 햅쌀 쌀 2kg'}], ['쌀'])) == 1
+
+
 def named_lines(c):
     """What the customer named in the text and we hold (match_lines -> dictionary fit -> not ruled out), best grade first."""
     ml, t = globals().get('match_lines'), str(c.get('t') or '')
@@ -258,7 +268,8 @@ def compose(c):
     if not eligible and cond and not missing: return cond
     if not eligible and missing:
         out = missing_lines(missing)
-        named = named_lines(c)                            # 12-05 19:3x: what they named and we hold comes as theirs, not as 'the same use'
+        named = not_said_missing(named_lines(c), missing)   # 12-08 139998: a unit held by another checkout was said out and listed in stock
+        named = named if named else []                    # 12-05 19:3x: what they named and we hold comes as theirs, not as 'the same use'
         if named:
             return '\n'.join(([cond] if cond else []) + out + ['말씀하신 품목의 지금 재고입니다:'] + [f"- {name_note(x['name'], x['grade'])} · 인증 등급 {x['grade']} · 남은 기한 약 {x['units'][0]['hours']}시간 · {int(x['units'][0]['price']):,}크레딧 · 재고 {len(x['units'])}개" for x in named] + ['사실 품목을 말씀해 주시면 결제서를 바로 드립니다.'])
         x = same_use(c, missing) if sub_ok(c, missing) else None
