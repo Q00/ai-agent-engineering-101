@@ -33,7 +33,7 @@ def patched_harness(raw):
     if sha(raw) != REGRESS:
         raise ValueError("unknown_operator_runner")
     edits = (
-        ('"qa_fixtures.py","case_invariants.json"}', '"qa_fixtures.py","case_invariants.json","sales_static_tables.json"}'),
+        ('"cases.json.gz","case_invariants.json"}', '"cases.json.gz","case_invariants.json","sales_static_tables.json"}'),
         ('        scope={"__name__":"qa_candidate"}',
          '''        # Supply the same module file and read-only table layout as the verified sales tool.
         # Scratch-only: do not import the live candidate or change test/issuance expectations.
