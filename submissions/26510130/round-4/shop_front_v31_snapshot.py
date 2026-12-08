@@ -36,12 +36,13 @@ def run(args,kit):
  s=s.replace("   pool=matches or free;fresh=[x for x in pool", "   if not matches:return {'reply':'죄송합니다. 요청하신 상품 또는 규격은 현재 재고가 없습니다.','state':'input_required'}\n   pool=matches;clearance=[x for x in pool if x['grade']=='C' or (x.get('expires_at') or float('inf'))-now<86400];pool=(clearance if clearance and any(w in text for w in ['떨이','임박','C등급']) else pool);fresh=[x for x in pool")
  old="save('buyers.json',buyers);chosen=gradeprices if len(gradeprices)>=3 else prices;target=math.floor(statistics.median(chosen)) if chosen else math.ceil(u['cost']*1.17);price=max(floor,target-1) if hours>=24 and u['grade']!='C' else min(floor,max(1,target-1))"
  new="""save('buyers.json',buyers);chosen=gradeprices if (len(gradeprices)>=3 or (gradeprices and (hours<24 or u['grade']=='C'))) else prices;target=math.floor(statistics.median(chosen)) if chosen else math.ceil(u['cost']*1.17)
-   if not chosen and isinstance(u.get('list_price'),(int,float)) and u['cost']>=60000:target=max(target,math.floor(u['list_price']*{'A':.84,'B':.76}.get(u['grade'],.66)))
+   if not chosen and isinstance(u.get('list_price'),(int,float)) and u['cost']>=60000:target=max(target,math.floor(u['list_price']*{'A':.78,'B':.70}.get(u['grade'],.60)))
    rows=[e for e in entries if e.get('kind')=='settle' and (e.get('data',{}).get('sku') or e.get('data',{}).get('item'))==u['sku'] and isinstance(e.get('data',{}).get('amount'),(int,float))]
    from collections import Counter
    sellers=Counter(str(e['data'].get('shop','')).rstrip('/') for e in rows)
    if sellers:
     top=sellers.most_common(1)[0][0];lp=[e['data']['amount'] for e in rows if str(e['data'].get('shop','')).rstrip('/')==top];target=min(target,max(statistics.median(lp),.98*target))
+   if chosen:target=math.floor(target*.97)
    sample=[e for e in rows if e['data'].get('grade')==u['grade']];sample=sample if len(sample)>=3 else rows
    hs=[(e['data']['expires_at']-e['ts'])/3600 for e in sample if isinstance(e['data'].get('expires_at'),(int,float))]
    if hs and not math.isinf(hours) and hours<72:target=(target-1)*(1-min(.15,max(0,statistics.median(hs)-hours)*.004))+1
