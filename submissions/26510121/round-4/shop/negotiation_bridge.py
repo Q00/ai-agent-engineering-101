@@ -1885,6 +1885,9 @@ REFUSED = re.compile(r"([가-힣A-Za-z0-9]{2,12})(?:은|는)\s[^.?!]{0,30}?(?:�
 
 
 # "병커피나 차 말고": the first of two joined items is set aside too (12/3 16:32 got the bottled coffee)
+# "세제 없는 건 알겠습니다", "두부는 없다니 알겠어요": the customer took the no; the next question is about something else
+ACKNOWLEDGED = re.compile(r"([가-힣A-Za-z0-9·]{1,16})\s*(?:은|는|이|가)?\s*(?:재고가?\s*)?없(?:는|다는|다니|다고\s*하니)\s*"
+                          r"(?:건|것|거|게|걸|점)?\s*(?:은|는|도)?\s*(?:알겠|알았|이해|확인했)")
 NOT_EITHER = re.compile(r"([가-힣A-Za-z0-9]{2,12}?)(?:이나|나|랑|이랑)\s+[가-힣A-Za-z0-9]{1,12}\s*(?:은|는|이|가)?\s*(?:말고|빼고|제외)")
 # a kind of the product the customer asked for: rows without it are not that product ("봉지 인스턴트커피" is not a
 # bottled coffee). Checked within a few characters before the product word.
@@ -2018,6 +2021,8 @@ def excluded_terms(text):
         out.update(lexicon.terms_in(match.group(1)))   # 12/3 16:43: "된장찌개랑 … 채소" got a 된장 checkout
     for match in WITH_FOOD.finditer(text or ""):
         out.update(lexicon.terms_in(match.group(1) or match.group(2)))   # 12/3 07:30: "커피랑 먹을 빵" got a coffee checkout
+    for match in ACKNOWLEDGED.finditer(text or ""):
+        out.update(lexicon.terms_in(match.group(1)))   # 12/8 19:04: "세제 없는 건 알겠습니다. 휴대전화는?" heard 세제 again
     return out
 
 
