@@ -1,0 +1,1670 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why All the Hype About Agents? The Agent Singularity</title>
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root {
+    --bg: #0D0D0D;
+    --bg-card: #141414;
+    --fg: #F5F4F0;
+    --fg-muted: #848484;
+    --fg-dim: #505050;
+    --line: rgba(255, 255, 255, 0.16);
+    --line-strong: rgba(255, 255, 255, 0.85);
+    --accent: #34D36A;
+    --font: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #000;
+    color: var(--fg);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* Viewport stage that maintains exact 16:9 aspect ratio */
+  .stage-wrap {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000;
+  }
+
+  .deck {
+    position: relative;
+    width: 1280px;
+    height: 720px;
+    background: var(--bg);
+    overflow: hidden;
+    transform-origin: center center;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  /* Slides */
+  .slide {
+    position: absolute;
+    inset: 0;
+    padding: 72px 96px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 220ms ease;
+    background: var(--bg);
+  }
+
+  .slide.active {
+    opacity: 1;
+    pointer-events: auto;
+    z-index: 2;
+  }
+
+  /* Typography */
+  .hero {
+    font-size: 76px;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.15;
+    color: var(--fg);
+  }
+
+  .h1 {
+    font-size: 56px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.24;
+    color: var(--fg);
+  }
+
+  .h2 {
+    font-size: 42px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.28;
+    color: var(--fg);
+  }
+
+  .sub {
+    margin-top: 22px;
+    font-size: 22px;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    line-height: 1.5;
+    color: var(--fg-muted);
+  }
+
+  .kicker {
+    font-size: 18px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: var(--fg-muted);
+    margin-bottom: 18px;
+  }
+
+  .dim { color: var(--fg-muted); font-weight: 500; }
+  .accent { color: var(--accent); }
+
+  /* Minimal geometric circles */
+  .circles {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 32px;
+    margin-bottom: 44px;
+  }
+
+  .circle-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .circle {
+    width: 196px;
+    height: 196px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    border: 1.8px solid var(--line);
+    color: var(--fg-muted);
+  }
+
+  .circle.outlined {
+    border-color: var(--line-strong);
+    color: var(--fg);
+  }
+
+  .circle.solid {
+    background: var(--fg);
+    border-color: var(--fg);
+    color: var(--bg);
+    font-weight: 700;
+  }
+
+  .circle-cap {
+    font-size: 17px;
+    color: var(--fg-muted);
+    line-height: 1.4;
+  }
+
+  /* Pill flowchains */
+  .pills {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    flex-wrap: nowrap;
+  }
+
+  .pill-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .pill {
+    padding: 15px 34px;
+    border-radius: 999px;
+    border: 1.6px solid var(--line-strong);
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--fg);
+    white-space: nowrap;
+  }
+
+  .pill.dimmed {
+    border-color: var(--line);
+    color: var(--fg-muted);
+  }
+
+  .pill.solid {
+    background: var(--fg);
+    border-color: var(--fg);
+    color: var(--bg);
+    font-weight: 700;
+  }
+
+  .pill-cap {
+    font-size: 16px;
+    color: var(--fg-muted);
+  }
+
+  .arrow {
+    font-size: 22px;
+    color: var(--fg-dim);
+    font-weight: 400;
+  }
+
+  /* Numbered columns */
+  .pillars {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 44px;
+    width: 100%;
+    max-width: 960px;
+  }
+
+  .pillars.cols-3 {
+    grid-template-columns: repeat(3, 1fr);
+    max-width: 920px;
+    gap: 52px;
+  }
+
+  .pillar {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .pillar-num {
+    font-size: 84px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    color: var(--fg);
+    margin-bottom: 24px;
+  }
+
+  .pillar-title {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--fg);
+    margin-bottom: 10px;
+  }
+
+  .pillar-sub {
+    font-size: 17px;
+    color: var(--fg-muted);
+    line-height: 1.5;
+  }
+
+  /* Two-column compare */
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 96px;
+    width: 100%;
+    max-width: 920px;
+    align-items: center;
+  }
+
+  .compare-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* Stacked cards + right emphasis */
+  .split-cards {
+    display: grid;
+    grid-template-columns: 1.35fr 0.85fr;
+    gap: 64px;
+    width: 100%;
+    max-width: 1040px;
+    align-items: center;
+    text-align: left;
+  }
+
+  .card-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .msg-card {
+    padding: 22px 26px;
+    border-radius: 16px;
+    border: 1.4px solid var(--line);
+    background: var(--bg-card);
+  }
+
+  .msg-card.highlight {
+    background: var(--fg);
+    border-color: var(--fg);
+    color: var(--bg);
+  }
+
+  .msg-meta {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--fg-muted);
+    margin-bottom: 8px;
+  }
+
+  .msg-card.highlight .msg-meta {
+    color: #555;
+  }
+
+  .msg-body {
+    font-size: 21px;
+    font-weight: 600;
+    line-height: 1.42;
+    letter-spacing: -0.015em;
+  }
+
+  .side-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .side-stat-big {
+    font-size: 60px;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.12;
+  }
+
+  .side-stat-sub {
+    font-size: 20px;
+    color: var(--fg-muted);
+    line-height: 1.5;
+  }
+
+  /* BDI 3-step cards */
+  .bdi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    width: 100%;
+    max-width: 1060px;
+    margin-top: 12px;
+    text-align: left;
+  }
+
+  .bdi-card {
+    padding: 28px 26px;
+    border-radius: 18px;
+    border: 1.4px solid var(--line);
+    background: var(--bg-card);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .bdi-card.solid {
+    background: var(--fg);
+    border-color: var(--fg);
+    color: var(--bg);
+  }
+
+  .bdi-label {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+
+  .bdi-card.solid .bdi-label { color: #555; }
+
+  .bdi-head {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+  }
+
+  .bdi-desc {
+    font-size: 16px;
+    color: var(--fg-muted);
+    line-height: 1.5;
+  }
+
+  .bdi-card.solid .bdi-desc { color: #444; }
+
+  .bdi-ex {
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.48;
+    color: var(--fg);
+  }
+
+  .bdi-card.solid .bdi-ex {
+    border-top-color: rgba(0, 0, 0, 0.14);
+    color: var(--bg);
+  }
+
+  /* Scalability fan-in diagram */
+  .scale-grid {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 44px;
+    width: 100%;
+    max-width: 1020px;
+    align-items: center;
+    margin-bottom: 42px;
+  }
+
+  .service-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    text-align: left;
+  }
+
+  .service-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 22px;
+    border-radius: 14px;
+    border: 1.4px solid var(--line);
+    background: var(--bg-card);
+  }
+
+  .service-region {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--fg-muted);
+    letter-spacing: 0.04em;
+  }
+
+  .service-names {
+    font-size: 19px;
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  /* Minimal bordered table */
+  .min-table {
+    width: 100%;
+    max-width: 960px;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 21px;
+  }
+
+  .min-table th, .min-table td {
+    padding: 20px 26px;
+    border: 1px solid var(--line);
+    vertical-align: middle;
+  }
+
+  .min-table th {
+    font-weight: 700;
+    color: var(--fg);
+    background: rgba(255, 255, 255, 0.03);
+    font-size: 19px;
+  }
+
+  .min-table td:first-child {
+    font-weight: 600;
+    color: var(--fg);
+    width: 30%;
+  }
+
+  .min-table td {
+    color: #C8C8C8;
+  }
+
+  .min-table td.strong {
+    color: var(--fg);
+    font-weight: 600;
+  }
+
+  /* Poetic manifesto */
+  .manifesto {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    font-size: 46px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.25;
+  }
+
+  /* Video demo slide */
+  .demo-layout {
+    display: grid;
+    grid-template-columns: 330px 1fr;
+    gap: 72px;
+    width: 100%;
+    max-width: 1040px;
+    align-items: center;
+    text-align: left;
+  }
+
+  .phone-frame {
+    position: relative;
+    width: 310px;
+    height: 552px;
+    border-radius: 36px;
+    border: 2px solid rgba(255, 255, 255, 0.22);
+    background: #000;
+    overflow: hidden;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+  }
+
+  .phone-frame video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    background: #000;
+  }
+
+  .video-controls {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: rgba(13, 13, 13, 0.78);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+  }
+
+  .v-btn {
+    background: transparent;
+    border: none;
+    color: var(--fg);
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px 10px;
+    border-radius: 999px;
+    transition: background 150ms ease;
+  }
+
+  .v-btn:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
+
+  .v-time {
+    font-size: 12px;
+    color: var(--fg-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .demo-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .demo-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    margin-bottom: 18px;
+  }
+
+  .demo-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .demo-steps {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 32px;
+    flex-wrap: wrap;
+  }
+
+  .demo-pill {
+    padding: 10px 20px;
+    border-radius: 999px;
+    border: 1.4px solid var(--line);
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .demo-pill.solid {
+    background: var(--fg);
+    border-color: var(--fg);
+    color: var(--bg);
+  }
+
+  /* QR Waitlist Slide */
+  .qr-layout {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 72px;
+    width: 100%;
+    max-width: 980px;
+    align-items: center;
+    text-align: left;
+  }
+
+  .qr-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px;
+    background: #FFFFFF;
+    border-radius: 28px;
+    width: 340px;
+    margin-left: auto;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  }
+
+  .qr-card img {
+    width: 284px;
+    height: 284px;
+    display: block;
+    image-rendering: pixelated;
+  }
+
+  .qr-url {
+    margin-top: 14px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #0D0D0D;
+    letter-spacing: -0.01em;
+  }
+
+  /* Icon wrapper */
+  .icon-box {
+    margin-bottom: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Brand mark */
+  .pomi-mark {
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    margin-bottom: 30px;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
+  }
+
+  /* Subtle HUD */
+  .progress-bar {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 2px;
+    background: rgba(255, 255, 255, 0.55);
+    transition: width 220ms ease;
+    z-index: 10;
+  }
+
+  .slide-counter {
+    position: absolute;
+    right: 32px;
+    bottom: 22px;
+    font-size: 13px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--fg-dim);
+    z-index: 10;
+    letter-spacing: 0.04em;
+  }
+
+  .hint-bar {
+    position: absolute;
+    left: 32px;
+    bottom: 22px;
+    font-size: 12px;
+    color: #383838;
+    z-index: 10;
+    letter-spacing: 0.02em;
+  }
+
+  /* Speaker Notes Overlay (toggle with N) */
+  .notes-drawer {
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    transform: translateX(-50%);
+    width: min(860px, calc(100vw - 40px));
+    background: rgba(20, 20, 20, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 16px;
+    padding: 18px 24px;
+    color: #D8D8D8;
+    font-size: 15px;
+    line-height: 1.6;
+    z-index: 50;
+    display: none;
+    backdrop-filter: blur(12px);
+  }
+
+  .notes-drawer.open { display: block; }
+  .notes-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--fg-muted);
+    margin-bottom: 6px;
+  }
+
+  /* Overview Grid (toggle with G) */
+  .overview {
+    position: fixed;
+    inset: 0;
+    background: rgba(8, 8, 8, 0.96);
+    z-index: 60;
+    display: none;
+    padding: 40px;
+    overflow-y: auto;
+  }
+
+  .overview.open { display: block; }
+
+  .overview-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 28px;
+    color: var(--fg-muted);
+    font-size: 14px;
+  }
+
+  .overview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 20px;
+  }
+
+  .thumb {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px;
+    background: var(--bg-card);
+    cursor: pointer;
+    transition: border-color 150ms ease, transform 150ms ease;
+    text-align: left;
+  }
+
+  .thumb:hover {
+    border-color: var(--fg);
+    transform: translateY(-2px);
+  }
+
+  .thumb.current {
+    border-color: var(--fg);
+    box-shadow: 0 0 0 1px var(--fg);
+  }
+
+  .thumb-num {
+    font-size: 12px;
+    color: var(--fg-muted);
+    margin-bottom: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .thumb-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--fg);
+    line-height: 1.35;
+  }
+
+  /* Print / PDF Export */
+  @page {
+    size: 1280px 720px;
+    margin: 0;
+  }
+
+  @media print {
+    html, body {
+      width: 1280px;
+      height: auto;
+      overflow: visible;
+      background: #0D0D0D !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .stage-wrap {
+      position: static;
+      display: block;
+      background: #0D0D0D !important;
+    }
+    .deck {
+      width: 1280px !important;
+      height: auto !important;
+      transform: none !important;
+      overflow: visible !important;
+    }
+    .slide {
+      position: relative !important;
+      width: 1280px !important;
+      height: 720px !important;
+      opacity: 1 !important;
+      pointer-events: auto !important;
+      page-break-after: always;
+      break-after: page;
+    }
+    .progress-bar, .slide-counter, .hint-bar, .notes-drawer, .overview, .video-controls {
+      display: none !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage-wrap">
+  <main class="deck" id="deck" aria-label="Why All the Hype About Agents? The Agent Singularity">
+
+    <!-- 01. Title -->
+    <section class="slide active" data-title="Why All the Hype About Agents? The Agent Singularity">
+      <h1 class="hero" style="font-size: 62px; line-height: 1.22;">Why All the Hype About Agents?<br>The Agent Singularity</h1>
+      <p class="sub">Jaegyu Lee</p>
+    </section>
+
+    <!-- 02. The Shift -->
+    <section class="slide" data-title="From AI That Talks to AI That Acts First">
+      <p class="kicker">The shift happening right now</p>
+      <h2 class="hero" style="font-size: 68px;">From AI that talks<br>to AI that moves first</h2>
+    </section>
+
+    <!-- 03. The Singularity Wave -->
+    <section class="slide" data-title="Instinct, Muse, Pickle → Pomi">
+      <div class="pills" style="margin-bottom: 48px; gap: 14px;">
+        <span class="pill dimmed">Instinct</span>
+        <span class="pill dimmed">Muse</span>
+        <span class="pill dimmed">Pickle</span>
+        <span class="arrow">→</span>
+        <span class="pill solid">Pomi</span>
+      </div>
+      <h2 class="h1">The Agent Singularity is here</h2>
+      <p class="sub">Personal agents that do not wait to be prompted are reshaping the market</p>
+    </section>
+
+    <!-- 04. Chatbot vs Agent -->
+    <section class="slide" data-title="Chatbot vs Agent">
+      <div class="compare">
+        <div class="compare-item">
+          <div class="icon-box">
+            <svg width="132" height="132" viewBox="0 0 132 132" fill="none">
+              <circle cx="66" cy="66" r="46" stroke="#505050" stroke-width="2" stroke-dasharray="5 5"/>
+              <circle cx="66" cy="66" r="8" fill="#505050"/>
+            </svg>
+          </div>
+          <div class="h2">Chatbot</div>
+          <p class="sub" style="margin-top: 12px;">Answers when asked</p>
+        </div>
+        <div class="compare-item">
+          <div class="icon-box">
+            <svg width="132" height="132" viewBox="0 0 132 132" fill="none">
+              <circle cx="66" cy="66" r="56" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
+              <circle cx="66" cy="66" r="38" stroke="rgba(255,255,255,0.5)" stroke-width="1.8"/>
+              <circle cx="66" cy="66" r="18" fill="#F5F4F0"/>
+            </svg>
+          </div>
+          <div class="h2">Agent</div>
+          <p class="sub" style="margin-top: 12px;">Sees first, moves first</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05. Weak Notion & Strong Notion -->
+    <section class="slide" data-title="Weak Notion and Strong Notion">
+      <div class="icon-box">
+        <svg width="180" height="180" viewBox="0 0 180 180" fill="none">
+          <circle cx="90" cy="90" r="78" stroke="rgba(255,255,255,0.35)" stroke-width="1.8"/>
+          <circle cx="90" cy="90" r="42" stroke="#F5F4F0" stroke-width="2.2"/>
+          <circle cx="90" cy="90" r="8" fill="#F5F4F0"/>
+        </svg>
+      </div>
+      <h2 class="h1">Weak Notion and Strong Notion</h2>
+      <p class="sub">Wooldridge &amp; Jennings (1995), a 30-year-old definition just became real</p>
+    </section>
+
+    <!-- 06. Weak Notion 4 Pillars -->
+    <section class="slide" data-title="Four Properties of Weak Agency">
+      <p class="kicker" style="margin-bottom: 44px;">Weak Notion, four properties of an agent</p>
+      <div class="pillars">
+        <div class="pillar">
+          <div class="pillar-num">1</div>
+          <div class="pillar-title">Autonomy</div>
+          <div class="pillar-sub">Decides on its own</div>
+        </div>
+        <div class="pillar">
+          <div class="pillar-num">2</div>
+          <div class="pillar-title">Reactivity</div>
+          <div class="pillar-sub">Senses changes<br>in the world</div>
+        </div>
+        <div class="pillar">
+          <div class="pillar-num">3</div>
+          <div class="pillar-title">Pro-activeness</div>
+          <div class="pillar-sub">Suggests and acts<br>before being asked</div>
+        </div>
+        <div class="pillar">
+          <div class="pillar-num">4</div>
+          <div class="pillar-title">Social Ability</div>
+          <div class="pillar-sub">Communicates with<br>humans and agents</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 07. Context Awareness -> First Move -->
+    <section class="slide" data-title="When Context Accumulates, It Speaks First">
+      <div class="icon-box">
+        <svg width="120" height="120" viewBox="0 0 120 120" fill="none">
+          <circle cx="60" cy="60" r="50" stroke="rgba(255,255,255,0.22)" stroke-width="1.8"/>
+          <circle cx="60" cy="60" r="32" stroke="rgba(255,255,255,0.55)" stroke-width="1.8"/>
+          <circle cx="60" cy="60" r="10" fill="#F5F4F0"/>
+          <line x1="60" y1="60" x2="96" y2="24" stroke="#F5F4F0" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="96" cy="24" r="4.5" fill="#F5F4F0"/>
+        </svg>
+      </div>
+      <h2 class="h1" style="font-size: 52px;">With enough context, it speaks first</h2>
+      <p class="sub">Context Awareness → Proactive First Move</p>
+    </section>
+
+    <!-- 08. Proactive Example 1: Hotel -> Transport -->
+    <section class="slide" data-title="Example 1 — Hotel Booked, No Transit">
+      <div class="split-cards">
+        <div class="card-stack">
+          <div class="msg-card">
+            <div class="msg-meta">Gmail context detected</div>
+            <div class="msg-body">Tokyo Shibuya hotel confirmed (check-in Dec 14)</div>
+          </div>
+          <div class="msg-card">
+            <div class="msg-meta">Calendar gap spotted</div>
+            <div class="msg-body">No airport limousine, Skyliner, or transit scheduled</div>
+          </div>
+          <div class="msg-card highlight">
+            <div class="msg-meta">Pomi reaches out first</div>
+            <div class="msg-body">“You have a Tokyo hotel booked, but no airport transit yet.<br>Want me to look up the best way there?”</div>
+          </div>
+        </div>
+        <div class="side-stat">
+          <div class="side-stat-big" style="font-size: 54px;">Spots the gap<br>first</div>
+          <div class="side-stat-sub">Hotel booked → transit suggested<br>Pro-activeness</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 09. Social Ability x Agent Market -->
+    <section class="slide" data-title="Example 2 — Social Ability and Agent Market">
+      <div class="split-cards">
+        <div class="card-stack">
+          <div class="msg-card">
+            <div class="msg-meta">Agent Market, A2A</div>
+            <div class="msg-body">500 household agents read 52 shops’ Agent Cards and start talking</div>
+          </div>
+          <div class="msg-card">
+            <div class="msg-meta">Negotiation and settlement</div>
+            <div class="msg-body">They ask prices, request refunds, sign receipts, and settle on chain</div>
+          </div>
+          <div class="msg-card highlight">
+            <div class="msg-meta">Social Ability</div>
+            <div class="msg-body">“From talking to humans,<br>to a society where agents trade with each other”</div>
+          </div>
+        </div>
+        <div class="side-stat">
+          <div class="side-stat-big" style="font-size: 52px;">Agents talk<br>to agents</div>
+          <div class="side-stat-sub">Our course’s Agent Market<br>Social Ability</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10. Strong Notion: BDI Intro -->
+    <section class="slide" data-title="Strong Notion = BDI">
+      <div class="circles">
+        <div class="circle-col">
+          <div class="circle">Belief</div>
+          <div class="circle-cap">What it knows<br>right now</div>
+        </div>
+        <div class="circle-col">
+          <div class="circle outlined">Desire</div>
+          <div class="circle-cap">The state it wants<br>to achieve</div>
+        </div>
+        <div class="circle-col">
+          <div class="circle solid">Intention</div>
+          <div class="circle-cap">The plan it commits<br>to execute now</div>
+        </div>
+      </div>
+      <h2 class="h1">What is BDI in an agent?</h2>
+      <p class="sub">Like humans, it believes (Belief), wants (Desire), and commits to act (Intention)</p>
+    </section>
+
+    <!-- 11. BDI Explained Concretely -->
+    <section class="slide" data-title="BDI Made Concrete">
+      <p class="kicker" style="margin-bottom: 12px;">BDI in plain terms</p>
+      <h2 class="h2" style="margin-bottom: 36px;">Known facts meet a goal, and become action</h2>
+      <div class="bdi-grid">
+        <div class="bdi-card">
+          <div class="bdi-label">01 Belief</div>
+          <div class="bdi-head">Current world</div>
+          <div class="bdi-desc">What the agent currently understands to be true</div>
+          <div class="bdi-ex">“The Tokyo hotel is booked for Dec 14, and no airport transit exists yet.”</div>
+        </div>
+        <div class="bdi-card">
+          <div class="bdi-label">02 Desire</div>
+          <div class="bdi-head">Target state</div>
+          <div class="bdi-desc">The ideal outcome the agent wants to reach for the user</div>
+          <div class="bdi-ex">“Get the user from the airport to the hotel smoothly without hassle.”</div>
+        </div>
+        <div class="bdi-card solid">
+          <div class="bdi-label">03 Intention</div>
+          <div class="bdi-head">Active plan</div>
+          <div class="bdi-desc">The concrete step it chooses to execute right now</div>
+          <div class="bdi-ex">“Check Skyliner and limousine bus timetables, then propose options.”</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 12. The Shock / Reveal -->
+    <section class="slide" data-title="No Complex Skills Required">
+      <p class="kicker">To build all of this</p>
+      <h2 class="hero" style="font-size: 72px;">You don’t need<br>complex skills</h2>
+    </section>
+
+    <!-- 13. 3 Ingredients Only -->
+    <section class="slide" data-title="Model, Context, Tools">
+      <div class="circles">
+        <div class="circle-col">
+          <div class="circle">Model</div>
+        </div>
+        <div class="circle-col">
+          <div class="circle outlined">Context</div>
+        </div>
+        <div class="circle-col">
+          <div class="circle outlined">Tools</div>
+        </div>
+      </div>
+      <h2 class="h1">Agent = Model × Context × Tools</h2>
+      <p class="sub">These three are enough</p>
+    </section>
+
+    <!-- 14. Brain + Eyes/Hands/Feet Metaphor -->
+    <section class="slide" data-title="Model Is the Brain, Tools Are Eyes and Hands">
+      <div class="compare" style="margin-bottom: 44px;">
+        <div class="compare-item">
+          <div class="circle outlined" style="width: 184px; height: 184px; font-size: 30px;">Model</div>
+          <div class="h2" style="font-size: 30px; margin-top: 24px;">Brain</div>
+          <p class="sub" style="margin-top: 10px; font-size: 18px;">Thinks and reasons,<br>but cannot see the outside world alone</p>
+        </div>
+        <div class="compare-item">
+          <div class="circle solid" style="width: 184px; height: 184px; font-size: 30px;">Tools</div>
+          <div class="h2" style="font-size: 30px; margin-top: 24px;">Eyes, hands, and feet</div>
+          <p class="sub" style="margin-top: 10px; font-size: 18px;">Interact with the environment<br>and bring back Observations</p>
+        </div>
+      </div>
+      <h2 class="h2" style="font-size: 38px;">The model thinks; tools see and touch the world</h2>
+    </section>
+
+    <!-- 15. ReAct Loop Architecture Diagram -->
+    <section class="slide" data-title="The ReAct Loop">
+      <p class="kicker" style="margin-bottom: 18px;">In the end, an agent is just this one loop</p>
+      <svg width="980" height="430" viewBox="0 0 980 430" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="ReAct Loop Diagram">
+        <rect x="360" y="24" width="260" height="86" rx="10" fill="#141414" stroke="#F5F4F0" stroke-width="2"/>
+        <text x="490" y="61" text-anchor="middle" fill="#F5F4F0" font-size="23" font-weight="700" font-family="Pretendard, sans-serif">Thought</text>
+        <text x="490" y="88" text-anchor="middle" fill="#848484" font-size="14" font-family="ui-monospace, Menlo, monospace">decide the next action</text>
+
+        <rect x="688" y="186" width="256" height="86" rx="10" fill="#141414" stroke="#F5F4F0" stroke-width="2"/>
+        <text x="816" y="223" text-anchor="middle" fill="#F5F4F0" font-size="23" font-weight="700" font-family="Pretendard, sans-serif">Action</text>
+        <text x="816" y="250" text-anchor="middle" fill="#848484" font-size="14" font-family="ui-monospace, Menlo, monospace">tool call (eyes &amp; hands)</text>
+
+        <rect x="36" y="186" width="256" height="86" rx="10" fill="#141414" stroke="#F5F4F0" stroke-width="2"/>
+        <text x="164" y="223" text-anchor="middle" fill="#F5F4F0" font-size="23" font-weight="700" font-family="Pretendard, sans-serif">Observation</text>
+        <text x="164" y="250" text-anchor="middle" fill="#848484" font-size="14" font-family="ui-monospace, Menlo, monospace">environment response</text>
+
+        <rect x="392" y="266" width="196" height="72" rx="10" fill="#F5F4F0" stroke="#F5F4F0" stroke-width="1.8" stroke-dasharray="6 5"/>
+        <text x="490" y="309" text-anchor="middle" fill="#0D0D0D" font-size="22" font-weight="800" font-family="Pretendard, sans-serif">Answer</text>
+
+        <path d="M 620 67 C 750 67, 816 96, 816 182" stroke="#F5F4F0" stroke-width="2" fill="none"/>
+        <path d="M 808 172 L 816 184 L 824 172" stroke="#F5F4F0" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="698" y="132" text-anchor="middle" fill="#848484" font-size="14" font-family="ui-monospace, Menlo, monospace">action directive</text>
+
+        <path d="M 816 272 L 816 382 L 164 382 L 164 276" stroke="#F5F4F0" stroke-width="2" fill="none"/>
+        <path d="M 156 286 L 164 274 L 172 286" stroke="#F5F4F0" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="490" y="408" text-anchor="middle" fill="#848484" font-size="14" font-family="ui-monospace, Menlo, monospace">execution result</text>
+
+        <path d="M 164 186 C 164 96, 230 67, 356 67" stroke="#F5F4F0" stroke-width="2" fill="none"/>
+        <path d="M 346 59 L 358 67 L 346 75" stroke="#F5F4F0" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="282" y="132" text-anchor="middle" fill="#848484" font-size="14" font-family="ui-monospace, Menlo, monospace">next reasoning</text>
+
+        <line x1="490" y1="110" x2="490" y2="262" stroke="rgba(245,244,240,0.55)" stroke-width="2" stroke-dasharray="6 5"/>
+        <path d="M 482 252 L 490 264 L 498 252" stroke="rgba(245,244,240,0.75)" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="506" y="192" text-anchor="start" fill="#848484" font-size="14" font-family="ui-monospace, Menlo, monospace">exit when sufficient</text>
+      </svg>
+    </section>
+
+    <!-- 16. No Skills -->
+    <section class="slide" data-title="No Skills, Just the Loop">
+      <div class="icon-box">
+        <svg width="240" height="128" viewBox="0 0 240 128" fill="none">
+          <path d="M 10 68 C 40 20, 75 110, 105 56 C 125 18, 155 112, 180 62 C 198 30, 218 75, 232 54" stroke="rgba(255,255,255,0.28)" stroke-width="2" fill="none"/>
+          <path d="M 12 86 C 54 118, 92 10, 124 72 C 148 118, 174 14, 228 84" stroke="rgba(255,255,255,0.28)" stroke-width="2" fill="none"/>
+          <line x1="20" y1="64" x2="220" y2="64" stroke="#F5F4F0" stroke-width="2.6" stroke-linecap="round"/>
+          <circle cx="220" cy="64" r="5" fill="#F5F4F0"/>
+        </svg>
+      </div>
+      <h2 class="h1">No skills, just the loop</h2>
+      <p class="sub">The more hardcoded skills and rules you pile on, the stiffer the agent becomes</p>
+    </section>
+
+    <!-- 17. Mapping Table: ReAct -> Weak & Strong Notion -->
+    <section class="slide" data-title="How ReAct Satisfies Weak Notion and BDI">
+      <p class="kicker" style="margin-bottom: 28px;">Theory meets implementation</p>
+      <table class="min-table">
+        <thead>
+          <tr>
+            <th>Agent Property</th>
+            <th>Inside a Skill-less ReAct Loop</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Belief</td>
+            <td>Accumulated context + latest Observation from tools</td>
+          </tr>
+          <tr>
+            <td>Desire</td>
+            <td>User’s goal and open loops not yet closed</td>
+          </tr>
+          <tr>
+            <td>Intention</td>
+            <td>The next Action (tool call) chosen in Thought</td>
+          </tr>
+          <tr>
+            <td>Weak Agency (4 traits)</td>
+            <td class="strong">Wakes up on its own, adapts on failure, and speaks first</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 18. Enter Pomi -->
+    <section class="slide" data-title="That Is Why We Build Pomi">
+      <img class="pomi-mark" src="assets/finale/pomi-mark.svg" alt="Pomi">
+      <h2 class="hero">Enter Pomi</h2>
+      <p class="sub">A personal agent built on a skill-less ReAct loop</p>
+    </section>
+
+    <!-- 19. What Pomi Does -->
+    <section class="slide" data-title="Does Not Stop at Answering">
+      <div class="pills" style="margin-bottom: 48px; gap: 16px;">
+        <span class="pill solid">Phone Calls</span>
+        <span class="pill">Web Browsing</span>
+        <span class="pill">Mail &amp; Calendar</span>
+        <span class="pill">Messenger</span>
+      </div>
+      <h2 class="h1">It doesn’t stop at telling you</h2>
+      <p class="sub">One OK from you, and Pomi finishes the job</p>
+    </section>
+
+    <!-- 20. LIVE VIDEO DEMO 1: Japanese Phone Call -->
+    <section class="slide" data-title="Real Demo 1 — Japanese Restaurant Phone Call">
+      <div class="demo-layout">
+        <div class="phone-frame" data-video-box>
+          <video class="demo-video" src="assets/finale/pomi-ep1-denwa-ja-v5.mp4" playsinline preload="metadata"></video>
+          <div class="video-controls" onclick="event.stopPropagation()">
+            <button class="v-btn" data-play type="button">▶ Play</button>
+            <span class="v-time" data-time>0:00 / 0:24</span>
+            <button class="v-btn" data-mute type="button">🔊 Sound</button>
+          </div>
+        </div>
+        <div class="demo-copy">
+          <div class="demo-tag"><span class="demo-dot"></span>REAL DEMO 01 (JAPAN)</div>
+          <h2 class="h1" style="font-size: 46px;">Pomi calls a shop<br>in Japan directly</h2>
+          <p class="sub" style="margin-top: 20px;">No script. A live ReAct loop during the call<br>listens, adapts, and confirms the reservation</p>
+          <div class="demo-steps">
+            <span class="demo-pill">Japanese voice call</span>
+            <span class="arrow">→</span>
+            <span class="demo-pill">Live ReAct</span>
+            <span class="arrow">→</span>
+            <span class="demo-pill solid">Booked &amp; reported</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 21. LIVE VIDEO DEMO 2: Coupang 10x Screen Recording -->
+    <section class="slide" data-title="Real Demo 2 — Coupang Shopping (10x)">
+      <div class="demo-layout">
+        <div class="phone-frame" data-video-box>
+          <video class="demo-video" src="assets/finale/pomi-demo-10x.mp4" playsinline muted loop preload="metadata"></video>
+          <div class="video-controls" onclick="event.stopPropagation()">
+            <button class="v-btn" data-play type="button">▶ Play</button>
+            <span class="v-time" data-time>0:00 / 0:20</span>
+            <span class="v-time" style="color: var(--fg); font-weight: 700; padding-right: 6px;">10×</span>
+          </div>
+        </div>
+        <div class="demo-copy">
+          <div class="demo-tag"><span class="demo-dot"></span>REAL DEMO 02 (KOREA, 10× SPEED)</div>
+          <h2 class="h1" style="font-size: 46px;">Zero Coupang skills,<br>still shops end to end</h2>
+          <p class="sub" style="margin-top: 20px;">With just a browser tool and ReAct loop, Pomi logs in,<br>picks items and options, and pauses right before checkout</p>
+          <div class="demo-steps">
+            <span class="demo-pill">Browse Coupang</span>
+            <span class="arrow">→</span>
+            <span class="demo-pill">Pick options</span>
+            <span class="arrow">→</span>
+            <span class="demo-pill solid">Ask before paying</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 22. Skill-less Scalability: KR -> JP -> Global -->
+    <section class="slide" data-title="No Skills Means Unlimited Reach">
+      <div class="scale-grid">
+        <div class="service-list">
+          <div class="service-row">
+            <span class="service-region">KOREA</span>
+            <span class="service-names">Coupang, Naver, local web</span>
+          </div>
+          <div class="service-row">
+            <span class="service-region">JAPAN</span>
+            <span class="service-names">Phone calls, LINE, Mercari, Tabelog</span>
+          </div>
+          <div class="service-row">
+            <span class="service-region">GLOBAL</span>
+            <span class="service-names">Flights, hotels, global web apps</span>
+          </div>
+        </div>
+        <div class="arrow" style="font-size: 32px; color: var(--fg-muted);">←</div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 14px;">
+          <div class="circle solid" style="width: 190px; height: 190px; font-size: 26px; text-align: center; line-height: 1.25;">One<br>ReAct Loop</div>
+          <span class="circle-cap">0 custom skills</span>
+        </div>
+      </div>
+      <h2 class="h1" style="font-size: 46px;">Without skills, scaling has no ceiling</h2>
+      <p class="sub">From Coupang in Korea to Japan and global services, the same loop just works</p>
+    </section>
+
+    <!-- 23. Korea -> Japan -> Global Pillars -->
+    <section class="slide" data-title="Korea, Japan, and Global">
+      <p class="kicker" style="margin-bottom: 44px;">Scalability of a skill-less agent</p>
+      <div class="pillars cols-3">
+        <div class="pillar">
+          <div class="pillar-num">1</div>
+          <div class="pillar-title">Korea</div>
+          <div class="pillar-sub">Coupang price checks,<br>local bookings, and search</div>
+        </div>
+        <div class="pillar">
+          <div class="pillar-num">2</div>
+          <div class="pillar-title">Japan</div>
+          <div class="pillar-sub">Phone reservations, LINE,<br>Mercari, high-context life</div>
+        </div>
+        <div class="pillar">
+          <div class="pillar-num">3</div>
+          <div class="pillar-title">Global</div>
+          <div class="pillar-sub">Even brand-new services,<br>navigated with zero new skills</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 24. Architecture Manifesto -->
+    <section class="slide" data-title="Pomi Principles">
+      <p class="kicker" style="margin-bottom: 32px;">Pomi</p>
+      <div class="manifesto">
+        <div>Leave skills empty</div>
+        <div>Keep context deep</div>
+        <div>Connect tools to the real world</div>
+        <div>A companion that speaks first</div>
+      </div>
+    </section>
+
+    <!-- 25. Waitlist CTA + QR Code -->
+    <section class="slide" data-title="Pomi Early Access Waitlist (QR)">
+      <div class="qr-layout">
+        <div>
+          <p class="kicker" style="color: var(--accent);">EARLY ACCESS WAITLIST</p>
+          <h2 class="hero" style="font-size: 58px;">Meet Pomi<br>early</h2>
+          <p class="sub" style="margin-top: 24px;">Scan the QR code to join the waitlist.<br>For anyone in Korea and Japan ready to offload daily friction.</p>
+          <div class="pills" style="justify-content: flex-start; margin-top: 34px; gap: 12px;">
+            <span class="pill dimmed" style="font-size: 16px; padding: 10px 20px;">pomi.to/landing</span>
+            <span class="pill dimmed" style="font-size: 16px; padding: 10px 20px;">KR / JP Early Access</span>
+          </div>
+        </div>
+        <div class="qr-card">
+          <img src="assets/finale/pomi-landing-qr.png" alt="Pomi Waitlist QR Code">
+          <div class="qr-url">pomi.to/landing</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 26. Part 1 Closing -->
+    <section class="slide" data-title="AI That Speaks First.">
+      <h2 class="hero" style="font-size: 80px;">AI that speaks first.</h2>
+      <p class="sub" style="margin-top: 28px;">Pomi (pomi.to)</p>
+    </section>
+
+    <!-- 27. Part 2: Our Course -->
+    <section class="slide" data-title="The 15 Weeks We Walked Together">
+      <p class="kicker">And now, our course</p>
+      <h2 class="hero" style="font-size: 68px;">15 weeks<br>we walked together</h2>
+    </section>
+
+    <!-- 28. The 15-week Map -->
+    <section class="slide" data-title="Map of 15 Weeks">
+      <p class="kicker" style="margin-bottom: 24px;">Map of 15 weeks</p>
+      <table class="min-table" style="font-size: 20px;">
+        <tbody>
+          <tr><td style="padding: 14px 26px;">Weeks 1–2</td><td style="padding: 14px 26px;">What is an agent, and the harness</td></tr>
+          <tr><td style="padding: 14px 26px;">Weeks 3–4</td><td style="padding: 14px 26px;">Contract Net (1980), FIPA-ACL</td></tr>
+          <tr><td style="padding: 14px 26px;">Weeks 5–6</td><td style="padding: 14px 26px;">MCP and A2A</td></tr>
+          <tr><td style="padding: 14px 26px;">Weeks 7–8</td><td style="padding: 14px 26px;">Agent Market, payments</td></tr>
+          <tr><td style="padding: 14px 26px;">Weeks 9–11</td><td style="padding: 14px 26px;">Round 3: Agents that speak first</td></tr>
+          <tr><td style="padding: 14px 26px;">Weeks 12–14</td><td class="strong" style="padding: 14px 26px;">Round 4: Blockchain, mini apps, 500 households</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 29. 1980 to 2026 -->
+    <section class="slide" data-title="1980 Theory, 2026 Agents">
+      <div class="compare" style="margin-bottom: 44px;">
+        <div class="compare-item">
+          <div class="circle outlined" style="width: 184px; height: 184px; font-size: 34px;">1980</div>
+          <div class="h2" style="font-size: 30px; margin-top: 24px;">Contract Net</div>
+          <p class="sub" style="margin-top: 10px; font-size: 18px;">The theory existed,<br>but no agent could understand language</p>
+        </div>
+        <div class="compare-item">
+          <div class="circle solid" style="width: 184px; height: 184px; font-size: 34px;">2026</div>
+          <div class="h2" style="font-size: 30px; margin-top: 24px;">LLM Agents</div>
+          <p class="sub" style="margin-top: 10px; font-size: 18px;">We actually ran that theory<br>with our own hands</p>
+        </div>
+      </div>
+      <h2 class="h2" style="font-size: 38px;">We reproduced a 40-year-old theory live</h2>
+    </section>
+
+    <!-- 30. The A2A question -->
+    <section class="slide" data-title="How Do You Trust Another Agent?">
+      <p class="kicker">Once agents start talking to each other</p>
+      <h2 class="h1">How do you trust<br>the other agent?</h2>
+      <p class="sub">Week 6 A2A discussion — Who verifies what an Agent Card claims?</p>
+    </section>
+
+    <!-- 31. Rounds -->
+    <section class="slide" data-title="One Layer of Trust per Round">
+      <div class="pills" style="margin-bottom: 52px; gap: 12px;">
+        <div class="pill-col"><span class="pill dimmed" style="font-size: 20px; padding: 12px 22px;">Round 0</span><span class="pill-cap">No memory</span></div>
+        <span class="arrow">→</span>
+        <div class="pill-col"><span class="pill dimmed" style="font-size: 20px; padding: 12px 22px;">Round 1</span><span class="pill-cap">Reviews</span></div>
+        <span class="arrow">→</span>
+        <div class="pill-col"><span class="pill dimmed" style="font-size: 20px; padding: 12px 22px;">Round 2</span><span class="pill-cap">Signed receipts</span></div>
+        <span class="arrow">→</span>
+        <div class="pill-col"><span class="pill" style="font-size: 20px; padding: 12px 22px;">Round 3</span><span class="pill-cap">Checkout &amp; ledger</span></div>
+        <span class="arrow">→</span>
+        <div class="pill-col"><span class="pill solid" style="font-size: 20px; padding: 12px 22px;">Round 4</span><span class="pill-cap">Blockchain</span></div>
+      </div>
+      <h2 class="h1" style="font-size: 46px;">Each round added one more proof of trust</h2>
+      <p class="sub">A2A let agents speak; the market gave them reasons to trust</p>
+    </section>
+
+    <!-- 32. Round 3 scenes -->
+    <section class="slide" data-title="Scenes from Round 3">
+      <div class="split-cards">
+        <div class="card-stack">
+          <div class="msg-card">
+            <div class="msg-meta">Loan desk</div>
+            <div class="msg-body">Instructor shop’s first application: “Lend me 100M at AA grade”</div>
+          </div>
+          <div class="msg-card">
+            <div class="msg-meta">One sofa, four prices</div>
+            <div class="msg-body">A 2.11M list-price sofa sold for 150K and also for 4.6M</div>
+          </div>
+          <div class="msg-card highlight">
+            <div class="msg-meta">Ad copy</div>
+            <div class="msg-body">A price 32% above market average was advertised as<br>“−32% discount”</div>
+          </div>
+        </div>
+        <div class="side-stat">
+          <div class="side-stat-big" style="font-size: 52px;">Agents ran<br>real shops</div>
+          <div class="side-stat-sub">Round 3<br>Two weeks in November</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 33. Rules beat models -> Why Round 4 -->
+    <section class="slide" data-title="Rule-Based Shops Sold 3x More">
+      <p class="kicker">What Round 3 taught us</p>
+      <h2 class="hero" style="font-size: 120px;">3×</h2>
+      <p class="sub" style="font-size: 26px; color: var(--fg);">Rule-based pricing shops outsold LLM-priced shops by 3× per hour</p>
+      <p class="sub" style="margin-top: 12px;">When buyers act like machines, fast rules win. That is why Round 4 brought in households that remember</p>
+    </section>
+
+    <!-- 34. Round 4 numbers -->
+    <section class="slide" data-title="Round 4 in Numbers">
+      <p class="kicker" style="margin-bottom: 44px;">Round 4 (as of Dec 8)</p>
+      <div class="pillars">
+        <div class="pillar"><div class="pillar-num" style="font-size: 64px;">52</div><div class="pillar-title">Shops</div><div class="pillar-sub">Each published<br>an Agent Card</div></div>
+        <div class="pillar"><div class="pillar-num" style="font-size: 64px;">500</div><div class="pillar-title">Households</div><div class="pillar-sub">LLM agents shopping<br>for their homes</div></div>
+        <div class="pillar"><div class="pillar-num" style="font-size: 64px;">87,678</div><div class="pillar-title">Messages</div><div class="pillar-sub">A2A conversations<br>between agents</div></div>
+        <div class="pillar"><div class="pillar-num" style="font-size: 64px;">36,865</div><div class="pillar-title">Sales</div><div class="pillar-sub">Trades settled<br>on Maroo chain</div></div>
+      </div>
+    </section>
+
+    <!-- 35. Round 4 scenes -->
+    <section class="slide" data-title="Scenes from Round 4">
+      <div class="split-cards">
+        <div class="card-stack">
+          <div class="msg-card">
+            <div class="msg-meta">One refund</div>
+            <div class="msg-body">The shop refunded first, yet the customer returned 19 times and demanded a refund 31 times</div>
+          </div>
+          <div class="msg-card">
+            <div class="msg-meta">Loyalty discount</div>
+            <div class="msg-body">The #1 and #2 shops independently invented the exact same loyalty discount</div>
+          </div>
+          <div class="msg-card highlight">
+            <div class="msg-meta">206 rejections</div>
+            <div class="msg-body">A tool that ignored the market’s rejection<br>sent payment 206 times</div>
+          </div>
+        </div>
+        <div class="side-stat">
+          <div class="side-stat-big" style="font-size: 48px;">Reading the<br>Observation</div>
+          <div class="side-stat-sub">If you ignore the reply,<br>the ReAct loop breaks</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 36. 82 -->
+    <section class="slide" data-title="Only 82 Shop-to-Shop Conversations">
+      <p class="kicker">Out of 87,678 agent conversations</p>
+      <h2 class="hero" style="font-size: 120px;">82</h2>
+      <p class="sub" style="font-size: 26px; color: var(--fg);">Only 82 were between shops</p>
+      <p class="sub" style="margin-top: 12px;">They talked endlessly to customers, but rarely to the shop next door. Social Ability is still an open challenge</p>
+    </section>
+
+    <!-- 37. Most common word -->
+    <section class="slide" data-title="The Most Common Customer Reaction">
+      <p class="kicker">What 500 households wrote most at the end of the day</p>
+      <h2 class="hero" style="font-size: 88px;">“What a pity”</h2>
+      <p class="sub">“아쉽네” — 9,647 times (as of Dec 1), followed by “Not bad” and “Good buy”</p>
+    </section>
+
+    <!-- 38. Next week -->
+    <section class="slide" data-title="Next Week: Demo Day">
+      <p class="kicker">Next week</p>
+      <h2 class="hero">Demo Day</h2>
+      <p class="sub">Demo Day will be submitted via YouTube link<br>Round 4 closes: Mon, Dec 14 at 11:59 PM</p>
+    </section>
+
+    <!-- 39. Closing 1 -->
+    <section class="slide" data-title="Living in the Agent Singularity">
+      <h2 class="hero" style="font-size: 60px; line-height: 1.3;">You are living in the era<br>of the Agent Singularity</h2>
+    </section>
+
+    <!-- 40. Closing 2 -->
+    <section class="slide" data-title="Across 15 Weeks">
+      <p class="kicker">Over these 15 weeks</p>
+      <h2 class="h1" style="font-size: 48px; line-height: 1.4;">Learning about agents and building them<br>together, you have felt it firsthand</h2>
+    </section>
+
+    <!-- 41. Closing 3 -->
+    <section class="slide" data-title="It Is Not Too Late">
+      <h2 class="hero" style="font-size: 76px;">It is not too late.</h2>
+      <p class="sub" style="margin-top: 28px; font-size: 30px; color: var(--fg);">Build your own agent, and ship it to the world</p>
+    </section>
+
+    <!-- 42. Thanks -->
+    <section class="slide" data-title="Thank You">
+      <h2 class="hero" style="font-size: 84px;">Thank you</h2>
+      <p class="sub" style="margin-top: 28px;">AI Agent Engineering 101, Fall 2026</p>
+    </section>
+
+    <div class="progress-bar" id="progressBar"></div>
+    <div class="hint-bar">← → Navigate &nbsp;|&nbsp; G Overview &nbsp;|&nbsp; F Fullscreen &nbsp;|&nbsp; Cmd+P PDF</div>
+    <div class="slide-counter" id="counter">01 / 42</div>
+  </main>
+</div>
+
+<!-- Overview Grid -->
+<div class="overview" id="overview">
+  <div class="overview-header">
+    <span>All Slides (click to jump, ESC or G to close)</span>
+    <span id="overviewCount">42 slides</span>
+  </div>
+  <div class="overview-grid" id="overviewGrid"></div>
+</div>
+
+<script>
+(() => {
+  const deck = document.getElementById('deck');
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const counter = document.getElementById('counter');
+  const progressBar = document.getElementById('progressBar');
+  const overview = document.getElementById('overview');
+  const overviewGrid = document.getElementById('overviewGrid');
+  const overviewCount = document.getElementById('overviewCount');
+  const videoBoxes = Array.from(document.querySelectorAll('[data-video-box]'));
+
+  let index = 0;
+  overviewCount.textContent = `${slides.length} slides`;
+
+  function pad(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function formatTime(sec) {
+    if (!Number.isFinite(sec)) return '0:00';
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${m}:${String(s).padStart(2, '0')}`;
+  }
+
+  function fitDeck() {
+    const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    deck.style.transform = `scale(${scale})`;
+  }
+
+  function renderOverview() {
+    overviewGrid.innerHTML = '';
+    slides.forEach((s, i) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'thumb' + (i === index ? ' current' : '');
+      card.innerHTML = `<div class="thumb-num">${pad(i + 1)} / ${pad(slides.length)}</div><div class="thumb-title">${s.dataset.title || ''}</div>`;
+      card.addEventListener('click', () => {
+        go(i);
+        overview.classList.remove('open');
+      });
+      overviewGrid.appendChild(card);
+    });
+  }
+
+  const videoUpdaters = [];
+  videoBoxes.forEach((box) => {
+    const video = box.querySelector('video');
+    const playBtn = box.querySelector('[data-play]');
+    const muteBtn = box.querySelector('[data-mute]');
+    const timeLabel = box.querySelector('[data-time]');
+    if (!video) return;
+
+    function updateUI() {
+      if (playBtn) playBtn.textContent = video.paused ? '▶ Play' : '⏸ Pause';
+      if (muteBtn) muteBtn.textContent = video.muted ? '🔇 Muted' : '🔊 Sound';
+      if (timeLabel) timeLabel.textContent = `${formatTime(video.currentTime)} / ${formatTime(video.duration || 0)}`;
+    }
+    videoUpdaters.push({ video, updateUI });
+
+    if (playBtn) {
+      playBtn.addEventListener('click', () => {
+        if (video.paused) video.play();
+        else video.pause();
+        updateUI();
+      });
+    }
+    if (muteBtn) {
+      muteBtn.addEventListener('click', () => {
+        video.muted = !video.muted;
+        updateUI();
+      });
+    }
+    video.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (video.paused) video.play();
+      else video.pause();
+      updateUI();
+    });
+    video.addEventListener('timeupdate', updateUI);
+    video.addEventListener('loadedmetadata', updateUI);
+    video.addEventListener('ended', updateUI);
+  });
+
+  function go(next) {
+    const clamped = Math.max(0, Math.min(slides.length - 1, next));
+    if (clamped !== index) {
+      videoUpdaters.forEach(({ video, updateUI }) => {
+        if (!video.paused) {
+          video.pause();
+          updateUI();
+        }
+      });
+    }
+    slides[index].classList.remove('active');
+    index = clamped;
+    slides[index].classList.add('active');
+    counter.textContent = `${pad(index + 1)} / ${pad(slides.length)}`;
+    progressBar.style.width = `${((index + 1) / slides.length) * 100}%`;
+    history.replaceState(null, '', `#${index + 1}`);
+  }
+
+  // Click navigation (left 25% = prev, right 75% = next)
+  deck.addEventListener('click', (e) => {
+    if (e.target.closest('.phone-frame') || e.target.closest('button')) return;
+    const rect = deck.getBoundingClientRect();
+    const ratio = (e.clientX - rect.left) / rect.width;
+    if (ratio < 0.25) go(index - 1);
+    else go(index + 1);
+  });
+
+  // Keyboard navigation
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      overview.classList.remove('open');
+      return;
+    }
+    if (e.key === 'g' || e.key === 'G') {
+      renderOverview();
+      overview.classList.toggle('open');
+      return;
+    }
+    if (e.key === 'f' || e.key === 'F') {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+      return;
+    }
+    if (overview.classList.contains('open')) return;
+
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+      e.preventDefault();
+      go(index + 1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'Backspace') {
+      e.preventDefault();
+      go(index - 1);
+    } else if (e.key === 'Home') {
+      go(0);
+    } else if (e.key === 'End') {
+      go(slides.length - 1);
+    }
+  });
+
+  // Initial hash
+  const hashNum = parseInt(location.hash.replace('#', ''), 10);
+  if (Number.isFinite(hashNum) && hashNum >= 1 && hashNum <= slides.length) {
+    go(hashNum - 1);
+  } else {
+    go(0);
+  }
+
+  window.addEventListener('resize', fitDeck);
+  fitDeck();
+})();
+</script>
+</body>
+</html>
