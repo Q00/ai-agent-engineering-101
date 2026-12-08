@@ -109,6 +109,7 @@ def words(t):
         w = re.sub(r"^(신선|싱싱한|국산|국내산)(?=[가-힣]{2})", "", w)   # 12-02 11:40: "신선채소" matched nothing while 쌈채소·시금치 were in stock   # "커피나", "두부나" (11-27 11:25: both answered "we have none")
         if re.search(r"(와|과)$", w) and (w[:-1] in KINDS or w[:-1] in SYN or w[:-1] in ("채소", "야채", "나물", "생선", "두부", "계란", "김치")): w = w[:-1]   # 12-06 03:40: "신선채소와" stayed '채소와'
         if re.search(r"(찌개|국|반찬|나물|안주|간식)거리$", w): w = w[:-2]
+        if re.fullmatch(r"(마른|조미|구운|도시락|재래|돌|파래|곱창|맛)김", w): w = "김"   # 12-09 00:09: "마른김·미역" got none with 도시락김 in stock
         if len(w) >= 3 and w.endswith("류") and w not in ("채소류",): w = w[:-1]   # 12-07 16:15: "소스·양념류" found no 찌개양념   # 12-06 13:40: "국이나 찌개거리" got none twice (찌개 양념 in stock)
         if re.search(r"\d", w): continue                    # "2kg", "300g", "20구" match too many names
         if len(w) >= 3 and w.endswith("용") and w not in SYN: continue   # 12-07 19:15: "찌개용 돼지고기" (sold out) got 찌개양념: a use is not the product
