@@ -3,7 +3,7 @@ Writes ops/people_check.json and ops/PEOPLE_CHECK.md; health.py shows the failin
 
     python -I -X utf8 people_check.py
 """
-import os, sys, json, sqlite3, time
+import re, os, sys, json, sqlite3, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ops_common import AGENT, OPS
 
@@ -52,13 +52,18 @@ def check():
                     "why": f"대화한 14명 중 내용 있는 trait 2종 이상인 사람 {len(rich)}명 (전체 trait {len(rows)}줄, 일반 문장 아닌 것 {len(real)}줄)"})
         # quality: a trait is a short conclusion with exact evidence ids, not a pasted post, JSON or SKU code list
         full = db.execute("select person, trait, value, evidence from traits").fetchall()
-        raw = [r for r in full if len(str(r[2])) > 120 or str(r[2]).lstrip().startswith("{")]
-        codes = [r for r in full if sum(w.startswith("G") and len(w.strip(", ")) == 9 for w in str(r[2]).split()) >= 2]
+        # 12-08: short values that still carry a pasted post prefix ('"text": "[ddolcom 만물상] ...: ') and lists with
+        # one bare sku code ('G36ca7485 6회') slipped past the length and two-code rules; a 필요 taken from a post
+        # where the person already bought it ('샀') now fails the check too
+        raw = [r for r in full if len(str(r[2])) > 120 or str(r[2]).lstrip().startswith("{")
+               or '"text"' in str(r[2]) or re.search(r"\[[^\]]*\] [^,]*: ", str(r[2]))]
+        codes = [r for r in full if re.search(r"\bG[0-9a-f]{8}\b", str(r[2]))]
+        bought = [r for r in full if r[1] == "필요" and "샀" in str(r[3])]
         vague = [r for r in full if not any(k in str(r[3]) for k in ("seq", "observed_at", "forum", "task"))
                  or str(r[3]).strip() in ("conversation/forum/village",)]
         empty = [r for r in full if any(k in str(r[2]) for k in TEMPLATE)]
-        out.append({"item": "추론 품질", "ok": not raw and not codes and not empty and len(vague) <= len(full) * 0.2,
-                    "why": f"trait {len(full)}줄 중 원문을 통째로 붙인 값 {len(raw)}줄, sku 코드 나열 {len(codes)}줄, 누구에게나 같은 틀 문장({'·'.join(TEMPLATE)}) {len(empty)}줄, "
+        out.append({"item": "추론 품질", "ok": not raw and not codes and not empty and not bought and len(vague) <= len(full) * 0.2,
+                    "why": f"trait {len(full)}줄 중 원문을 통째로 붙인 값 {len(raw)}줄, sku 코드 나열 {len(codes)}줄, 누구에게나 같은 틀 문장({'·'.join(TEMPLATE)}) {len(empty)}줄, 이미 산 것을 필요로 적은 줄 {len(bought)}줄, "
                            f"근거 번호(seq·observed_at·forum id·task) 없는 줄 {len(vague)}줄. trait 값은 짧은 결론, 원문 인용과 번호는 evidence에"
                            + example(raw, codes, empty, full)})
     else:
