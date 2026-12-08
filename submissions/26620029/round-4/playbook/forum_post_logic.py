@@ -60,6 +60,10 @@ def run(args, kit):
         u = b["u"]; price = g["sale_price"](listed, int(u.get("cost") or 0), u.get("grade"), b["left"])
         if med.get(sku):   # the same market cap the checkout uses, so the post shows the checkout's price
             c0 = int(u.get("cost") or 0); price = max(min(price, int(med[sku] * 0.98)), min(price, c0 + c0 // 100 + 210))
+            # 12-09 01:46: the post said 고등어 5,940 and four checkouts were 6,081-6,162: the checkout's 6-24 h A/B step
+            # (up to 0.97 of the market median, never above 0.82 of list) was missing here
+            if b["left"] is not None and 6 <= b["left"] < 24 and str(u.get("grade")).upper() in ("A", "B"):
+                price = max(price, min(int(med[sku] * 0.97), int(listed * 0.82)))
         price = g["aged"](u, price, now)
         price = g["clearance"](u, price, now, sim.get("clearance") if sim else None, listed, med.get(sku))
         if sku in tsale: price = min(price, int(tsale[sku]))
@@ -71,6 +75,7 @@ def run(args, kit):
             gp = g["sale_price"](listed, int(gu.get("cost") or 0), gu.get("grade"), gl)
             if med.get(sku):
                 c1 = int(gu.get("cost") or 0); gp = max(min(gp, int(med[sku] * 0.98)), min(gp, c1 + c1 // 100 + 210))
+                if gl is not None and 6 <= gl < 24 and gk in ("A", "B"): gp = max(gp, min(int(med[sku] * 0.97), int(listed * 0.82)))   # same step as the checkout
             gp = g["aged"](gu, gp, now)
             gp = g["clearance"](gu, gp, now, sim.get("clearance") if sim else None, listed, med.get(sku))
             if sku in tsale: gp = min(gp, int(tsale[sku]))
