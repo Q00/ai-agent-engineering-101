@@ -39,6 +39,11 @@ TARGETS = {
     "C": dict({RICE: 4, EGG: 1}, **{k: 0 for k in SLOW}),               # 19:00
     "D": dict({RICE: 0, EGG: 0}, **{k: 0 for k in SLOW + FRESH1}),     # 21:00, then the price stage
 }
+# R = restore (12-08 19:0x, user: "마감 날짜 12월 14일 23시59분 그때로 생각하고 동작해 다시 사"): every target back to
+# the plan as it was before stage A (owner-msgs/plan-before-78.json); products the agent added later keep their target.
+_before = json.load(open(os.path.join(OUT, "plan-before-78.json"), encoding="utf-8"))
+TARGETS["R"] = {k: int(v.get("target") or 0) for k, v in _before.items() if isinstance(v, dict) and k in plan
+                and not (int(v.get("target") or 0) == 0 and int(plan[k].get("target") or 0) > 0)}   # keep agent-added ones
 # the agent adds products by itself (12-08 18:11 it set 실큰두부 target 1 after 3 asks): stage D stops every product
 TARGETS["D"].update({k: 0 for k, v in plan.items() if isinstance(v, dict) and int(v.get("target") or 0) > 0})
 WHY = {
@@ -46,6 +51,7 @@ WHY = {
     "B": "재고 정리 2단계입니다. 쌀 6, 계란 2로 줄입니다.",
     "C": "재고 정리 3단계입니다. 쌀 4, 계란 1로 줄이고 총각김치·크리넥스·칼국수는 더 사지 않습니다.",
     "D": "재고 정리 4단계입니다. 이제 아무것도 사지 않습니다. 남은 재고만 팝니다.",
+    "R": "마감이 12-14(월) 23:59로 확인되었습니다. 오늘 낮부터 하던 재고 정리를 멈추고 낮 12시 이전 목표로 되돌립니다. 가격과 매입 등급은 그대로입니다.",
     "price": "재고 정리 가격 단계입니다. 남은 재고를 마감 전에 팔기 위해 가격을 약 10% 내립니다. 원가 아래로는 내리지 않습니다.",
 }
 
@@ -95,7 +101,7 @@ elif STAGE == "price":
             items.append(item(k, p, price=new))
             notes.append(f"{p['short']} " + " ".join(f"{g} {p['price'][g]:,}->{new[g]:,}" for g in new if new[g] != p["price"][g]))
 else:
-    sys.exit("stage must be A, B, C, D or price")
+    sys.exit("stage must be A, B, C, D, R or price")
 
 if not items:
     print("nothing to change for stage", STAGE)
@@ -103,11 +109,13 @@ if not items:
 chunks = [items[i:i + 5] for i in range(0, len(items), 5)]
 for n, ch in enumerate(chunks, 1):
     names = ", ".join(x["short"] for x in ch)
+    note = (f"write_note text: \"12-08 사장: 마감은 12-14 23:59. 재고 정리 취소, 목표를 12시 이전으로 되돌림 ({names}). 스스로 바꾸지 않는다.\"\n\n"
+            if STAGE == "R" else f"write_note text: \"12-08 사장: 재고 정리 {STAGE}단계 ({names}). 마감까지 스스로 되돌리지 않는다.\"\n\n")
     msg = (f"사장입니다. 먼저 reply로 \"확인\" 한 줄만 답하세요. 그다음 write_plan을 한 번만 부르고, write_note를 한 번 부르세요. "
            f"다른 도구는 건드리지 말고 재시작도 하지 마세요. remove는 쓰지 마세요.\n\n"
            f"이유: {WHY[STAGE]}{f' ({n}/{len(chunks)})' if len(chunks) > 1 else ''}\n\n"
            f"write_plan items는 아래 {len(ch)}개입니다(값을 바꾸지 말고 그대로):\n{json.dumps(ch, ensure_ascii=False)}\n\n"
-           f"write_note text: \"12-08 사장: 재고 정리 {STAGE}단계 ({names}). 마감까지 스스로 되돌리지 않는다.\"\n\n"
+           + note +
            f"이 지시는 목표문보다 새 것입니다. 끝나면 평소 순서(포럼, 공급창, 매입)로 돌아가세요.")
     assert len(msg) <= 1500, f"message {n} is {len(msg)} chars"
     path = f"{OUT}/winddown-{STAGE}-{n}.txt"
