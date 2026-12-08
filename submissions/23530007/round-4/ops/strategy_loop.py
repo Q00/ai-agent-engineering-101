@@ -387,8 +387,9 @@ def decide(an, params, state, cf, now):
             cur = {k: v for k, v in ((params.get("clear") or {}).get("ab_out_sku") or {}).items()
                    if isinstance(v, (int, float)) and not isinstance(v, bool)}
             left_ = (an.get("_us") or {}).get("left") or {}
+            hold_ = set((params.get("clear") or {}).get("ab_out_hold") or [])   # owner 12-08: rows the operator set (goods B at 0.3)
             for s in cur:
-                if s not in left_:
+                if s not in left_ and s not in hold_:
                     acts.append({"path": f"clear.ab_out_sku.{s}", "__del__": True, "why": f"leftover {s}: no A/B unit left, or bought again"})
             for s, r in left_.items():
                 if s not in cur and r.get("sold72", 0) <= int(lo.get("max_sold72", 1)) and not r.get("promised") and s not in keep:
