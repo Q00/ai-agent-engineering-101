@@ -41,7 +41,7 @@ def main():
 
     # 12-09: v23 said '지금 kg은(는) 없어요' to '쌀 2kg' while listing 쌀 2kg twice (two skus tie on '쌀', so no sku)
     said_none = []
-    for t in talks(now - 3 * 86400):
+    for t in t72:   # only since the latest story_host forge, so a fix clears it
         rep, txt = str(t.get("reply")), str(t.get("text"))
         if "없어요. 현재 살 수 있는 것은" in rep:
             shown = set(re.findall(r"[가-힣]+", rep.split("현재 살 수 있는 것은", 1)[1])) - {"등급", "상등급", "년", "입니다", "크레딧"}
