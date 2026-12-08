@@ -240,7 +240,7 @@ def pick(units, ws, need, now, hold, cheap=False, text="", first=False):
         # 12-08 21:54: "구워 먹을 생선 … 손질 가자미"(sold out) got 볶음용 지리멸치 (category 가공/조리 생선): dried
         # anchovies and shrimp are not what "생선" asks for
         if "생선" in ws and re.search(r"(멸치|새우|어묵)", nm) and hit("생선", ct): s -= 2 * len("생선")   # 12-06 02:39: "생선" found no 고등어/가자미 (category 해산물)
-        if re.search(r"반찬(?!거리|천국|에\s*(쓸|넣|할)|용|으로)", re.sub(r"\[[^\]]*\]", " ", text)) and re.search(r"(반찬|김치)", ct) and not re.search(r"(생선|고기)\s*반찬", text) and not re.search(r"반찬\s*(으로|용).*(고기|돼지|삼겹|닭|생선|두부|계란|달걀)", text): s += 1   # weakest: any named product wins
+        if re.search(r"반찬(?!거리|천국|에\s*(쓸|넣|할)|용|으로)", re.sub(r"\[[^\]]*\]", " ", text)) and re.search(r"(반찬|김치)", ct) and not re.search(r"(생선|고기|두부|계란|달걀|김|멸치)\s*반찬", text) and not re.search(r"반찬\s*(으로|용).*(고기|돼지|삼겹|닭|생선|두부|계란|달걀)", text): s += 1   # weakest: any named product wins
         if u["sku"] in text: s += 50             # the customer named the SKU code
         left = (float(u["expires_at"]) - now) / 3600 if u.get("expires_at") else None
         if u["unit"] in hold or not s or (left is not None and left <= 0.5): continue
