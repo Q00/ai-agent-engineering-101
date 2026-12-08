@@ -382,6 +382,42 @@ form{max-width:820px;margin:0 auto}
   .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 @media (min-width:1024px) and (max-height:720px){.tile .s{display:none}.lines{display:none}}
+
+/* wide desktop (12-08, after the user's 2560 px screenshot: the app was a 1320 px column with empty sides).
+   The app takes the whole window; panels go to 3 columns from 1440 px; the journal and chat stay a readable width. */
+@media (min-width:1024px){
+  .app{max-width:none;border-left:0;border-right:0}
+  .app .panel[data-panel="journal"]>*{max-width:1100px;margin-left:auto;margin-right:auto}
+}
+@media (min-width:1440px){
+  .app{grid-template-columns:340px minmax(0,1fr)}
+  .panel{padding:26px 36px 48px}
+  #log,form{max-width:960px}
+  .app .panel[data-panel="market"],.app .panel[data-panel="tools"],.app .panel[data-panel="overview"]{
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-content:start;align-items:stretch}
+  .app .panel>.foot{align-self:start}
+  .app .panel[data-panel="market"]>*,.app .panel[data-panel="tools"]>*,.app .panel[data-panel="overview"]>*{margin:0;grid-column:1/-1}
+  /* 시장: wallet 2 + sales 1, shops 2 + board 1, report 2 + unmet 1 */
+  .app .panel[data-panel="market"]>.box:nth-child(1){grid-column:span 2}
+  .app .panel[data-panel="market"]>.box:nth-child(2){grid-column:span 1}
+  .app .panel[data-panel="market"]>.box:nth-child(3){grid-column:span 2}
+  .app .panel[data-panel="market"]>.box:nth-child(4){grid-column:span 1}
+  .app .panel[data-panel="market"]>.box:nth-child(5){grid-column:3;grid-row:3}
+  .app .panel[data-panel="market"]>.box:nth-child(6){grid-column:1/span 2;grid-row:3}
+  /* 요약: KPIs across, gap 2 + margin by product 1, hours 2 + rice 1, alerts across */
+  .app .panel[data-panel="overview"]>.box:nth-child(2),.app .panel[data-panel="overview"]>.box:nth-child(4){grid-column:span 2}
+  .app .panel[data-panel="overview"]>.box:nth-child(3),.app .panel[data-panel="overview"]>.box:nth-child(5){grid-column:span 1}
+  .app .panel[data-panel="overview"]>.box:nth-child(6){grid-column:1/-1}
+  /* 도구: stats across, three lists side by side */
+  .app .panel[data-panel="tools"]>.box:nth-child(2),.app .panel[data-panel="tools"]>.box:nth-child(3),
+  .app .panel[data-panel="tools"]>.box:nth-child(4){grid-column:span 1}
+  #s-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .app .panel[data-panel="shelf"]>*{grid-column:1/-1}
+}
+@media (min-width:2200px){
+  #s-list{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .kpi .v{font-size:26px}
+}
 </style>
 </head>
 <body>
@@ -742,9 +778,12 @@ const arrow = n => n > 0 ? '▲ ' : n < 0 ? '▼ ' : '';
 const hhmm = ts => { const d = new Date(ts * 1000); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 const dayKey = ts => { const d = new Date(ts * 1000); return `${d.getMonth() + 1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})`; };
 
+// A chart's height follows its width between a floor and a cap, so a wide screen does not get a flat strip.
+function hFor(W, base, ratio, cap) { return Math.round(Math.min(cap, Math.max(base, W * ratio))); }
 function setTab(name) {
   tab = name;
   try { localStorage.setItem('gotgan-tab', name) } catch (e) {}
+  try { if (location.hash.slice(1) !== name) history.replaceState(null, '', '#' + name) } catch (e) {}   // the address names the open tab
   document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
   document.querySelectorAll('[data-panel]').forEach(p => p.hidden = p.dataset.panel !== name);
   $('foot').hidden = name !== 'chat';
@@ -791,7 +830,7 @@ window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTi
 
 /* A line chart of the wallet: ours and the rival we are chasing. One axis, 2px lines, end labels in text ink. */
 function lineChart(el, series, t0, t1) {
-  const W = Math.max(280, el.clientWidth), H = 190, L = 46, R = 70, T = 10, B = 24;
+  const W = Math.max(280, el.clientWidth), H = hFor(W, 190, .24, 340), L = 46, R = 70, T = 10, B = 24;
   const pts = series.map(s => ({...s, p: s.points.filter(([t]) => t >= t0 && t <= t1)}));
   const vals = pts.flatMap(s => s.p.map(p => p[1]));
   if (!vals.length) { el.innerHTML = '<div class="none">기록이 아직 없습니다.</div>'; return; }
@@ -848,7 +887,7 @@ function lineChart(el, series, t0, t1) {
 
 /* Sales per hour over 24 h: one series, thin bars with a 2px gap and rounded tops anchored to the baseline. */
 function barChart(el, hours) {
-  const W = Math.max(280, el.clientWidth), H = 150, L = 28, R = 6, T = 8, B = 22;
+  const W = Math.max(280, el.clientWidth), H = hFor(W, 150, .2, 280), L = 28, R = 6, T = 8, B = 22;
   if (!hours.length) { el.innerHTML = '<div class="none">기록이 아직 없습니다.</div>'; return; }
   const max = Math.max(4, ...hours.map(h => h.sales)), n = hours.length, bw = (W - L - R) / n;
   const y = v => T + (1 - v / max) * (H - T - B);
@@ -899,7 +938,7 @@ function spark(points, color, H = 34) {
     stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="${d}"/><circle cx="${X(lt)}" cy="${Y(lv)}" r="3" fill="${color}"/></svg>`;
 }
 function gapChart(el, pts, rival) {
-  const W = Math.max(280, el.clientWidth), H = 200, L = 46, R = 76, T = 14, B = 24;
+  const W = Math.max(280, el.clientWidth), H = hFor(W, 200, .24, 340), L = 46, R = 76, T = 14, B = 24;
   if (!pts.length) { el.innerHTML = '<div class="none">기록이 아직 없습니다.</div>'; return; }
   const t0 = pts[0][0], t1 = pts.at(-1)[0], vmax = Math.max(...pts.map(p => p[1]), 0), vmin = Math.min(...pts.map(p => p[1]), 0);
   const hi = vmax + Math.max(vmax * .08, 50000), lo = Math.min(0, vmin) - (vmin < 0 ? 50000 : 0);
@@ -954,7 +993,7 @@ function hbars(el, rows) {
   });
 }
 function hourChart(el, today, yday, nowHour) {
-  const W = Math.max(280, el.clientWidth), H = 160, L = 28, R = 6, T = 8, B = 22, n = 24, bw = (W - L - R) / n;
+  const W = Math.max(280, el.clientWidth), H = hFor(W, 160, .2, 280), L = 28, R = 6, T = 8, B = 22, n = 24, bw = (W - L - R) / n;
   const max = Math.max(4, ...today, ...yday), y = v => T + (1 - v / max) * (H - T - B);
   const c = css('--series-1'), gray = css('--text-mute');
   let g = '';
@@ -983,7 +1022,7 @@ function hourChart(el, today, yday, nowHour) {
   svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move); svg.addEventListener('pointerleave', leave);
 }
 function riceChart(el, pts, target) {
-  const W = Math.max(280, el.clientWidth), H = 150, L = 28, R = 52, T = 10, B = 22;
+  const W = Math.max(280, el.clientWidth), H = hFor(W, 150, .2, 260), L = 28, R = 52, T = 10, B = 22;
   if (pts.length < 2) { el.innerHTML = '<div class="none">기록이 아직 없습니다.</div>'; return; }
   const t0 = pts[0][0], t1 = pts.at(-1)[0], max = Math.max(4, target || 0, ...pts.map(p => p[1])) + 1;
   const x = t => L + (t - t0) / ((t1 - t0) || 1) * (W - L - R), y = v => T + (1 - v / max) * (H - T - B);
