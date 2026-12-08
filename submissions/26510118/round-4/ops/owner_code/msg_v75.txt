@@ -1,0 +1,5 @@
+spec.md v7.5입니다(주인 결정 12/8, 4.3 끝 단락). 시장 모델이 긴 코드를 옮기지 못해 등록 방식을 바꿨고, 이제 옮길 코드는 짧습니다.
+1) data/owner_code의 shop_cpush.logic.py(365자, 지문 fc07530d)와 shop_cpush.test.py(299자, a63d20a6)를 한 글자도 바꾸지 말고 shop_cpush로 forge_tool 해 주세요. permission은 {"timeout": 10}만 줍니다(network에 https:// 같은 주소 형식을 넣으면 거절됩니다).
+2) 통과하면 결제서 잠금이 없을 때 shop_response.logic.py(936자, c2029b60)·shop_response.test.py(302자, 2f7009da)·shop_response.permission.yml로 shop_response를 등록해 주세요. 로더 안의 shop_cpush 전체 지문은 fc07530dd6e489b9fab4aa9031a59579b8d04a933a3bc5012882b059bccd5f0a입니다.
+3) shop_cpush.body.py·shop_cpush.bodytest.py·shop_response.bodytest.py는 등록하지 않고 그대로 둡니다(껍데기가 지문을 확인해 불러 씁니다).
+끝나면 read_spec 0장 첫 줄의 판 번호와 두 지문 앞 8자리를 한 줄로 알려 주세요.
