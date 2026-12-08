@@ -1,0 +1,13 @@
+name: counter
+description: SKU와 구매 의사가 명확한 A2A 요청에 결제서 한 장을 발급합니다. 다른 문의는 직접 응대로 넘깁니다. args: text, data, task_id, context_id, history, claimed_from.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 21
+replaces: counter@20

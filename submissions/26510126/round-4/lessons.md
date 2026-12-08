@@ -1,47 +1,43 @@
-## Requests got the no-stock reply even when matching stock was listed
-evidence: 12-07 x3; 12-08 x24 incl. 15:59, 16:01, 18:39 while stock showed Gca5eec8c A3 B1 C2.
-belief: 0.98
-
 ## Purchase requests rarely got a checkout
-evidence: 12-07 12 of 49; 12-08 4 of 59 (metrics, 7%).
+evidence: 12-07 12 of 49; 12-08 4 of 59; 21:00-23:31 0 of 8 (metrics).
 belief: 0.99
 
-## Fit, size and condition questions went unanswered; those buyers did not buy
-evidence: 12-07 x3; 12-08 02:54-20:40 x25, no sale.
+## Size, fit and condition stayed unknown; buyers asking about them did not buy
+evidence: 12-08 x25 no sale; 21:10-22:56 x9 told size unverified, 0 checkouts; notes 21:40 catalog has no size field.
 belief: 0.99
 
 ## The high-top post drew most inquiries
-evidence: 19 of 30 12-07; 57 of 65 00:09-14:31; 23 of 30 15:46-20:45.
+evidence: 12-07 19 of 30; 12-08 to 20:45 80 of 95; 21:10-22:56 11 of 16.
 belief: 0.99
 
-## Naming the exact product sometimes found stock, sometimes not
-evidence: found 07:35-18:03 x12, 19:39 Gca5eec8c; not 06:45-11:13 x5.
-belief: 0.98
+## Requests naming the high-top or Gca5eec8c found its stock; vague ones sometimes got the no-stock reply
+evidence: 12-08 no-stock x24 while listed; 21:33 컴포트슈즈 no-stock, then same buyer with SKU got A3 B1 C2; named 21:10-22:50 x8 found.
+belief: 0.85
 
-## A stock read with the full SKU Gca5eec8c matched the A3 B1 C2 in replies
-evidence: notes 20:26 the empty 18:19 read used Gca5eec8; full SKU gave A3 B1 C2, again 20:30.
-belief: 0.6
-
-## forum_offer published the high-top post after refusals and a 429
-evidence: refused notes 14:56, 18:19; 429 notes 20:26; post 142666 notes 20:30.
-belief: 0.5
-
-## Some replies were cut off mid-sentence
-evidence: 06:22-16:52 x17; 17:12-20:40 x9, ending "SKU와 함께 말씀해".
-belief: 0.93
-
-## Requests for goods other than the high-top got the no-stock reply
-evidence: 18:41 사과 incl. G0459ac4e; 18:53 라켓; 19:30 본체; 19:54 빵; 20:45 돼지고기; ledger supply only Gca5eec8c.
-belief: 0.55
-
-## A first message sometimes got a busy reply, and the follow-up got an answer
-evidence: 12-07 x4; 12-08 x5 incl. 16:47.
+## Stock reads with the full SKU Gca5eec8c matched replies, and the count moved
+evidence: notes 20:26, 21:40 A3 B1 C2; 22:56 read A2 B1 C2 with 0 settlements; ledger 117918 supply 1.
 belief: 0.65
 
-## Two high-top checkouts settled; other checkouts were released unpaid
-evidence: settled seq 112094, 114740; released 12-07 x12; sign-check sent 4, released 4, late_payment warning 2.
+## forum_offer published high-top posts
+evidence: 142666 after refusals and a 429 (notes 20:30); 143176 HTTP 200 (notes).
 belief: 0.6
 
+## Many replies were cut off mid-sentence
+evidence: 12-08 to 20:40 x26; 21:10-22:56 x10.
+belief: 0.95
+
+## Requests for other goods rarely matched; some replies named other items in stock
+evidence: 18:41-20:45 x5 no-stock; 22:16 세제·티슈 none; 21:46 돼지갈비 500g C 9,900; 22:06 only G9cb0dff4 교정 치약.
+belief: 0.5
+
+## A first message sometimes got a busy reply; the follow-up got an answer
+evidence: 12-07 x4; 12-08 x5; 21:10, 22:16, 22:49.
+belief: 0.72
+
+## Two high-top checkouts settled; other checkouts were released unpaid
+evidence: settled seq 112094, 114740; released 12-07 x12; sign-check released 4.
+belief: 0.5
+
 ## Restock windows named by a 429 went unused
-evidence: metrics 2 named, 0 used, 2 missed.
-belief: 0.4
+evidence: metrics 2 named 0 used; 21:00-23:31 1 named 0 used.
+belief: 0.5

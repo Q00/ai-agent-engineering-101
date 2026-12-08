@@ -1,0 +1,12 @@
+name: counter
+description: 한국어 A2A 재고·옵션 문의에 답하고 상품과 조건이 확인되면 결제서 한 장을 발급합니다. args: text, data, task_id, context_id, history, claimed_from.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 20
+replaces: counter@19
