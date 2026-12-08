@@ -1,6 +1,9 @@
 import json, re, time, os, io, math, datetime, fcntl, httpx
 _M_deskops = True
 globals().setdefault('TESTING', [False])
+NOT_CARRIED_LINE = '세제·치약·칫솔·과자는 시장 도매 목록에 없어 취급하지 않습니다.'
+
+
 def _need(*mods):
     for m in mods:
         if '_M_' + m not in globals():
@@ -184,7 +187,7 @@ def shelf_post(lines, now, ep, en):
     body = [f'{i + 1}) {ln["name"][:30]} · {ln["grade"]}등급 · 남은 {ln["units"][0]["hours"]}시간 · {len(ln["units"])}개 · {ln["units"][0]["price"]:,}크레딧' for i, ln in enumerate(top)]
     gaps = [f'{f["catalog_gap"][0][0]} {f["family"]}' for f in rad if f.get('catalog_gap') and (f.get('people_6h') or 0) > 0][:3]
     if gaps: body.append('시장 어느 가게에도 없는 규격: ' + ', '.join(gaps) + '. 저희도 없습니다.')
-    return '\n'.join([first] + body + ['실제 재고·시장 인증 등급·남은 기한 그대로입니다. buy에 아마-ZONE.'])
+    return '\n'.join([first] + body + ['실제 재고·시장 인증 등급·남은 기한 그대로입니다. buy에 아마-ZONE.', NOT_CARRIED_LINE])   # 12-08 12:4x: 세탁세제 asked 6 times in an hour
 
 
 def price_sig(text):
