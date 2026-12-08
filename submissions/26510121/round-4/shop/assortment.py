@@ -42,6 +42,12 @@ NO_RESTOCK_AFTER = 1797231600    # Mon 12/14 16:00 KST (was Tue 12/8 11:00): buy
 # passed us; our cash (290k) has no shop within +-30k, so a few thousand lost on unsold units moves no rank. Until 21:00
 # only our top sellers (3+ settles in 24 h) come back, one unit and only when none is held, each costing at most 3,000
 # (스파게티, 둥굴레차, 취나물, 생수 at 1.6-2.4k): at most ~12k can be left unsold at the close.
+# 12/8 19:30: the wind-down left 12 units (8 of them stock nobody buys) and 5 SKUs a window refills slowly. While the
+# shelf is under REBUILD_UNITS, up to REBUILD_EXTRA more SKUs a window may come in, only ones we sold in the last 24 h,
+# and only while that window has spent under REBUILD_WINDOW_CAP (the normal cap is 50k): no slow stock, no cash burst.
+REBUILD_UNITS = 30
+REBUILD_EXTRA = 3
+REBUILD_WINDOW_CAP = 30_000
 LATE_RESTOCK_UNTIL = NO_RESTOCK_AFTER   # 12/8 late window (until 21:00) shut by the new close: no window
 LATE_RESTOCK_SALES_24H = 3
 LATE_RESTOCK_MAX_COST = 3000
@@ -383,7 +389,13 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
         if row["priority"] or row["family"] not in families:
             chosen.append(row)
             families.add(row["family"])
-    return chosen[:max(0, min(5, limit))]
+    base = chosen[:max(0, min(5, limit))]
+    if held_total < REBUILD_UNITS:
+        # proven sellers only, and a second one of a family may come (계란 and 두부 are both "protein")
+        taken = {row["sku"] for row in base}
+        base += [dict(row, rebuild=True) for _, row in candidates
+                 if row["proven"] and row["sku"] not in taken][:REBUILD_EXTRA]
+    return base
 
 
 def assortment_quote_terms(candidate, envelope, *, inventory, chain, now, previously_committed=0,
@@ -462,6 +474,8 @@ def assortment_quote_terms(candidate, envelope, *, inventory, chain, now, previo
         return reject("quote_cost_mismatch")
     if landed + previously_committed > min(50_000, wallet // 100):
         return reject("reserve_or_window_cap")
+    if candidate.get("rebuild") and landed + previously_committed > REBUILD_WINDOW_CAP:
+        return reject("rebuild_window_cap")
     basis = Market("4", now, now + 15, now + 180, fee, allowance, wallet, 0, 0)
     # Customers judge against the list price. A market median below 0.70 of list no longer blocks a lot that pays
     # at 0.70 of list, and nothing is bought that needs more than 0.78 of list to pay.

@@ -71,6 +71,47 @@ class CashPlanTests(unittest.TestCase):
         with patch("shop.assortment.live.own_sold", return_value={"G00000041": 2}):
             self.assertEqual(self.plan_at(now, ours=True), [])            # sold twice: not a top seller
 
+    def test_a_thin_shelf_takes_extra_proven_sellers_only(self):
+        """12/8: 12 units after the wind-down; up to 3 more SKUs a window, all sold by us in 24 h, none new."""
+        now = 1_000_000
+        names = ["계란 20구", "두부 300g", "고등어 1손", "시금치 1kg", "총각김치 2kg", "햅쌀 5kg", "생수 2L", "사과 2kg",
+                 "취나물", "부추 1kg", "두유 24팩"]
+        skus = [f"G0000{i:04d}" for i in range(len(names))]
+        catalog = [{"sku": s, "name": n, "kind": "food", "list_price": 9000, "shelf_hours": 96} for s, n in zip(skus, names)]
+        shops = [{"name": n, "url": f"https://{n}.invalid", "stock": {}} for n in ("own", "east", "west")]
+        ledger = [{"seq": 100 * k + i, "ts": now - 10, "round": 4, "kind": "settle",
+                   "data": {"sku": s, "shop": ("east", "west")[i % 2], "grade": "B", "amount": 6500}}
+                  for k, s in enumerate(skus) for i in range(4)]
+        proven = set(skus[:9])
+        with patch("shop.assortment.live.cover_days", return_value=0.4),                 patch("shop.assortment.live.market_share", return_value=0.05),                 patch("shop.assortment.live.own_sold", return_value={s: 2 for s in proven}):
+            plan = assortment_plan(catalog=catalog, shops=shops, ledger=ledger, posts=[], own_shop="own", now=now)
+            full = assortment_plan(catalog=catalog, shops=[dict(shops[0], stock={"G99999999": 30}), *shops[1:]],
+                                   ledger=ledger, posts=[], own_shop="own", now=now)
+        extra = [row for row in plan if row.get("rebuild")]
+        self.assertTrue(1 <= len(extra) <= assortment.REBUILD_EXTRA)
+        self.assertTrue(all(row["sku"] in proven for row in extra))
+        self.assertLessEqual(len(plan), 5 + assortment.REBUILD_EXTRA)
+        self.assertFalse(any(row.get("rebuild") for row in full))          # a full shelf: the usual 5
+
+    def test_rebuild_slots_stop_at_30k_spent_in_the_window(self):
+        from shop.assortment import assortment_quote_terms
+        now = 1_000_000
+        candidate = {"sku": "G000a", "quantity": 1, "observed_at": now, "target_price": 3500, "proven": True,
+                     "rebuild": True,
+                     "comparisons": {"B": {"grade": "B", "lowest": 3301, "median": 3500, "sample": 3, "sellers": 2}}}
+        unit = {"sku": "G000a", "unit": "unit-a", "grade": "B", "list_price": 5500, "expires_at": now + 30 * 3600,
+                "cost": 2000}
+        calc = {"inventory": {"round": 4, "balance": 5_000_000, "units": []}, "now": now,
+                "chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420}}
+        quote = {"status": 402, "observed_at": now, "body": {"total": 2100, "goods": 2000, "units": [unit]}}
+        self.assertIsNotNone(assortment_quote_terms(candidate, quote, previously_committed=20_000, **calc))
+        diagnostic = {}
+        self.assertIsNone(assortment_quote_terms(candidate, quote, previously_committed=29_000,
+                                                 diagnostic=diagnostic, **calc))
+        self.assertEqual(diagnostic["reason"], "rebuild_window_cap")
+        self.assertIsNotNone(assortment_quote_terms(dict(candidate, rebuild=False), quote,
+                                                    previously_committed=29_000, **calc))   # the usual slots: 50k
+
     def test_the_late_window_pays_at_most_3000_a_unit(self):
         from shop.assortment import assortment_quote_terms
         now = assortment.NO_RESTOCK_AFTER + 3600
