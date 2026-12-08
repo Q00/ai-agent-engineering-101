@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 
 CAP_PATH="app/market-control/moving_avg_costs.json"
+STOCK_V8_LOGIC_SHA="0c5b5671d3b5862cae938be1d1036859118c4e97484b946aac272410545494f3"
 INSPECT_SHA="5e6608cd6789f034a1718f7970ea1409a8d731677f5f5d18e77bd2826a13aa79"
 PACK_SHA="46442be4eaf3d74d2333eca5d6eec45f440178e83bc742c81477f1e2989e57d8"
 
@@ -82,12 +83,14 @@ def overrides(ns,fixtures):
 
 def baseline_test(run):
     parent=Path(__file__).resolve().parent
-    baseline=Path("tools/supply_stock/logic.py").read_text(encoding="utf-8")
+    stock=Path("tools/supply_stock/logic.py").read_bytes()
+    assert hashlib.sha256(stock).hexdigest()==STOCK_V8_LOGIC_SHA,"stock v8 fixture SHA-256 mismatch"
+    baseline=stock.decode("utf-8")
     hashes=guard_hashes((parent/"logic.py").read_text(encoding="utf-8"))
     original=guard_hashes(baseline)
     assert len(hashes)==len(GUARDS) and len(original)==len(GUARDS)
-    # The worker pins the stock bundle and copies only its logic.py. Compare the
-    # nine shared guards rather than conflating the v7/v8 stock byte SHA with v5.
+    # The worker pins the v8 stock bundle and copies only its logic.py. Verify
+    # those exact bytes above, then compare the nine shared guards with v5.
     # v5 deliberately moves the food cap out of the batch quote unit inspector.
     assert {k for k in hashes if k!="_inspect_quote_units" and hashes[k]!=original[k]}==set()
     assert hashes["_inspect_quote_units"]==INSPECT_SHA

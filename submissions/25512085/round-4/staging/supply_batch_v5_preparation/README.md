@@ -6,10 +6,10 @@
 
 | SHA-256 | v4 기준 | v5 준비본 |
 |---|---|---|
-| 번들 | `374553ee5d3ab314344f70eab4be3ac2c158d8b2c7800715305f059706a8259c` | `5385c25bd8f42632d827e8ee372b544033a03adfb7dbaa531932fdd2bbb5e6f6` |
+| 번들 | `374553ee5d3ab314344f70eab4be3ac2c158d8b2c7800715305f059706a8259c` | `f550577cb34526a72d5051870db8e7170d99ab05709149e95632a9c61e137614` |
 | `logic.py` | `59035dc44d5649a3509f30aafec571ec7544a5b7433ed943fe4f5b9b6397bed2` | `c546575ec60c580f7804c10a112bbfe3475286f42498c146a3e4cdcf35f8102a` |
 | `permission.yml` | `5573ad187d374c4bcccfaaa2c06258d53024b02e0dd520b546ea0799801ad03f` | `3e10e72f7b46b8e433412ca65834eb955adaeab69d1c315766e43407b4b7ff3a` |
-| `test.py` | `c47e361982795bef11175df1e4247376e0fde0776be8d58373c7972d90aaff5f` | `221fd44f2cee017201779b906e22e4f1362c73e3d8252588c34c60727630cb8b` |
+| `test.py` | `c47e361982795bef11175df1e4247376e0fde0776be8d58373c7972d90aaff5f` | `e1d6f00fd6b778d36cc9270c421cc6d3360000d5be6d1cf18b8df60c813094f8` |
 
 번들 SHA는 `approved_forge`와 같은 계산으로, `name`, `version`과 세 파일
 바이트의 `sha256` 맵을 canonical JSON으로 직렬화한 후 해시한다. 줄바꿈과
@@ -30,35 +30,38 @@ python -B -X utf8 staging/supply_batch_v5_preparation/verify_offline.py
 python -B -m unittest discover -s management -p test_supply_batch_cost_candidate.py -v
 ```
 
-- 로컬 검증에서 실제 `Broker._validate_publishable`의 바이트·권한 검사 및
-  바이트 변조 거부, `forge_runner` 가드의 `test` 모드, 운영 쪽
-  `approved_forge_fixture_runner`의 무지갑 로직을 통과했다. 가드 프로세스에는
-  지갑 서명자·토큰을 넘기지 않으며 소켓을 차단했다. 임시 루트만 사용했다.
-  `77eaeaa`의 관리 회귀도 8/8 통과했다.
-- 새 `test(run, kit)`는 호출자의 `kit`을 사용하지 않는다. 기존 포장 15개·견적
-  5개·결제 흐름의 정상 모의 확정 2건을 유지했다. 포장 함수의 기존 SHA를
-  고정하고, 입력 검증에서 cap만 분리한 v5 `_inspect_quote_units`는 새 SHA로
-  고정했다. 나머지 9개 공유 가드는 sandbox가 복사한 stock 소스와 대조한다.
-- 새 cap 흐름은 초과 및 결제 잠금 후 재조회에서 상한이 하락한 경우에 모의
-  결제/확정 **0/0**, 정확한 상한과 정상 단가에서 각각 **1/1**을 검증했다.
-  결제 잠금 전후 재조회 위치와 저널의 `start`/`pay`/`confirmed` 순서를
-  단언한다. 실제 결제는 0건이다.
+- 로컬 `Broker._validate_publishable`의 바이트·권한 검사 및 변조 거부는
+  통과했다. 로컬 v7은 두 실제 진입점(`forge_runner` 가드의 `test` 모드와
+  `approved_forge_fixture_runner`)에서 v8 SHA 불일치로 거부되었다. v8
+  원본 없이 실행하면 이 검증 뒤 `BLOCKED`와 종료 코드 2를 반환한다.
+  지갑 서명자·토큰 없이 소켓을 차단하고 임시 루트만 사용했다.
+- `test(run, kit)`는 호출자의 `kit`을 사용하지 않는다. 기존 포장 15개·견적
+  5개·결제 흐름의 모의 확정 2건을 검사한다. 기존 포장 함수와 cap을 분리한
+  v5 `_inspect_quote_units`의 SHA를 고정하고, 나머지 9개 공유 가드를
+  sandbox가 복사한 **v8** stock 소스와 대조한다.
+- cap 회귀는 초과 및 결제 잠금 후 상한 하락에서 모의 결제/확정 **0/0**,
+  정확한 상한과 정상 단가에서 각각 **1/1**을 요구한다. 결제 잠금 전후
+  재조회 위치와 `start`/`pay`/`confirmed` 저널 순서도 검사한다.
+  이전 준비본 `5385c25b…`에서는 v7로 이 흐름을 확인했고, 별도 `77eaeaa`
+  관리 회귀는 8/8 통과했다. 둘 다 현재 v8 핀 번들의 정상 시험을 증명하지 않는다.
 
 ## 차단된 검증
 
-- **stock 의존성:** 추적된 v7 manifest에 맞는 `logic.py`
-  (`87705a664995832968dcf0391570eb3efa087ac137b6d9094f6000615a49c260`)로
-  통과했다. v7 전체 번들은 이 체크아웃에 없다. v8은 `logs/forge.jsonl`의
-  게시 기록에 번들
-  `364c5e329a96e10bc6cb25e9a79c44e69b70cac7eb8cc1826663bf3af8b38198`가 있으나
-  이 작업에서 해당 바이트나 운영 활성 상태를 읽지 못했다. 승인된 오프라인
-  사본이 있는 경우에만 위 검증기에 `--stock-v8-tools <복사한-tools-경로>`를
-  붙여 정확한 v8 포인터·번들 검증과 동일 시험을 재실행할 수 있다. 검증에
-  필요한 stock 소스는 운영 워커의 별도 `sandbox_dependencies` 경로를 통해
-  들어오며, v7 오프라인 통과가 v8 호환성을 증명하지 않는다.
+- **stock v8:** 제공된 운영 확인값은 번들
+  `364c5e329a96e10bc6cb25e9a79c44e69b70cac7eb8cc1826663bf3af8b38198`,
+  `logic.py` SHA `0c5b5671d3b5862cae938be1d1036859118c4e97484b946aac272410545494f3`다.
+  운영 워커의 `sandbox_dependencies`는 해당 v8 번들을 기준으로 하고, 소스
+  패키지의 `test.py`는 워커가 복사한 로직의 정확한 바이트만 허용한다. 이
+  체크아웃과 저장소 이력에서 원본 v8을 찾지 못해 실제 v8 정상 시험과
+  9개 공유 가드 대조는 **미확인**이다. 승인된 오프라인 전체 사본이 있으면
+  `--stock-v8-tools <복사한-tools-경로>`로 포인터·번들·로직 SHA와 두
+  Forge 진입점의 시험을 확인할 수 있다.
 - **v4 베이스:** 로컬 포인터 및 세 원본 파일에서 정확한 번들 SHA를 재현했다.
   해당 디렉터리의 `forge.json`이 체크아웃에 없으므로 실제
   `tool_versions.read_version`의 v4 베이스 확인은 차단되었다.
-- **운영 증거:** AppContainer·ACL·유휴 조건과 실데이터 재생, 운영 승인·큐·
-  발행·롤백은 확인하거나 실행하지 않았다. 로컬 fixture 결과는 이 증거를
-  대체하지 않는다. 승인/검토 문서 또는 재생 기록을 생성하지 않았다.
+- **새 replay 필수:** v4 승인 당시 sales replay는 v87이었다. 제공된 현행
+  v90 번들 `bb8fc2495472a0f6fdf5622fc3dbe0e7f518f83e0bc75bc33df0f2fa044ab826`에서
+  새 v5 번들을 대상으로 실제 발화 300턴 이상·오발급 0건을 새로 확인해야
+  한다. v4 승인 증거는 재사용하지 않는다. 이 작업에서 새 replay 또는
+  AppContainer·ACL·유휴 조건을 검증하지 않았고, 승인·큐·발행·롤백을
+  실행하거나 승인/검토 문서·재생 기록을 생성하지 않았다.

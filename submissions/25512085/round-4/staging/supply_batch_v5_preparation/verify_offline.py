@@ -15,9 +15,11 @@ HERE = Path(__file__).resolve().parent
 ROUND = HERE.parents[1]
 SOURCE = HERE / "source"
 ALLOWED_BASE = "374553ee5d3ab314344f70eab4be3ac2c158d8b2c7800715305f059706a8259c"
-EXPECTED = "5385c25bd8f42632d827e8ee372b544033a03adfb7dbaa531932fdd2bbb5e6f6"
+EXPECTED = "f550577cb34526a72d5051870db8e7170d99ab05709149e95632a9c61e137614"
 STOCK_V7 = "87705a664995832968dcf0391570eb3efa087ac137b6d9094f6000615a49c260"
 STOCK_V8 = "364c5e329a96e10bc6cb25e9a79c44e69b70cac7eb8cc1826663bf3af8b38198"
+STOCK_V8_LOGIC = "0c5b5671d3b5862cae938be1d1036859118c4e97484b946aac272410545494f3"
+STOCK_MISMATCH = "stock v8 fixture SHA-256 mismatch"
 V7_SOURCE = ROUND / "tools/supply_stock/logic.py"
 TEMP_BASE = Path(tempfile.gettempdir()) / "opencode"
 sys.path[:0] = [str(ROUND / "management"), str(ROUND / "kit")]
@@ -99,7 +101,7 @@ def check_result(result):
         assert caps[label] == {"reason": reason, "mock_pay": count, "mock_confirm": count, "reads": reads}
 
 
-def run_suites(tmp, stock, meta, files, pack):
+def run_suites(tmp, stock, meta, files, pack, *, reject_wrong_stock=False):
     work = tmp / "guard-work"
     seed_workspace(work, stock)
     runner = Path(forge_runner.__file__).resolve()
@@ -121,9 +123,13 @@ def run_suites(tmp, stock, meta, files, pack):
              if line.startswith(forge_runner.MARK)]
     assert len(lines) == 1, (result.stdout, result.stderr)
     report = json.loads(lines[0])
-    assert report["ok"] is True, report
-    check_result(report["result"])
-    print("forge_runner (real local guard):", json.dumps(report["result"], sort_keys=True))
+    if reject_wrong_stock:
+        assert report["ok"] is False and report["error"] == f"AssertionError: {STOCK_MISMATCH}", report
+        print("forge_runner: stock v7 rejected by the v8 fixture pin")
+    else:
+        assert report["ok"] is True, report
+        check_result(report["result"])
+        print("forge_runner (real local guard):", json.dumps(report["result"], sort_keys=True))
 
     # Use the current fixture entry point, not just test(run, kit) directly.
     # Its synthetic transport data stays in memory, never as approval/replay
@@ -148,9 +154,17 @@ def run_suites(tmp, stock, meta, files, pack):
     cwd = Path.cwd()
     try:
         with patch.object(fixture_runner, "read", fixture_read):
-            fixture_runner.main(tmp, run_id)
+            try:
+                fixture_runner.main(tmp, run_id)
+            except AssertionError as exc:
+                if not reject_wrong_stock or str(exc) != STOCK_MISMATCH:
+                    raise
+                assert not (work / "report.json").exists()
+                print("approved_forge_fixture_runner: stock v7 rejected; no passing report")
+                return
     finally:
         os.chdir(cwd)
+    assert not reject_wrong_stock, "approved_forge_fixture_runner accepted stock v7"
     report2 = json.loads((work / "report.json").read_bytes())
     assert report2 == {"passed": True, "paid": 0, "bundle_sha": EXPECTED,
                        "cases": report["result"]["payment_flow"]["cases"]}
@@ -172,20 +186,22 @@ def main():
     stock_v7 = V7_SOURCE.read_bytes()
     assert header["tool"] == "supply_stock" and header["version"] == 7
     assert digest(stock_v7) == header["sha256"]["logic.py"] == STOCK_V7
-    stocks = {"7 (logic only)": stock_v7}
+    temp_dir = TEMP_BASE if TEMP_BASE.is_dir() else None
+    with tempfile.TemporaryDirectory(prefix="supply-batch-v5-wrong-stock-", dir=temp_dir) as tmp:
+        run_suites(Path(tmp).resolve(), stock_v7, meta, files, pack, reject_wrong_stock=True)
     if args.stock_v8_tools is not None:
         stock_v8 = read_version(args.stock_v8_tools.resolve(strict=True), "supply_stock")
         assert stock_v8.pinned and stock_v8.version == 8 and stock_v8.bundle_sha == STOCK_V8
-        stocks["8"] = stock_v8.as_bytes()["logic.py"]
+        stock_bytes = stock_v8.as_bytes()["logic.py"]
+        assert digest(stock_bytes) == STOCK_V8_LOGIC
+        with tempfile.TemporaryDirectory(prefix="supply-batch-v5-stock-v8-", dir=temp_dir) as tmp:
+            run_suites(Path(tmp).resolve(), stock_bytes, meta, files, pack)
     else:
-        print("BLOCKED: stock v8 published bundle", STOCK_V8, "not verified without its local bytes")
-    for description, stock in stocks.items():
-        print("stock fixture:", description, digest(stock))
-        with tempfile.TemporaryDirectory(prefix="supply-batch-v5-offline-",
-                                         dir=TEMP_BASE if TEMP_BASE.is_dir() else None) as tmp:
-            run_suites(Path(tmp).resolve(), stock, meta, files, pack)
+        print("BLOCKED: stock v8 fixture not verified without its original local bytes:", STOCK_V8)
+        return 2
     print("LOCAL ONLY: no operational approval, replay, AppContainer or publication verified")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
