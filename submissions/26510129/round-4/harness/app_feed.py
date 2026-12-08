@@ -202,11 +202,81 @@ def unmet(now):
     return [{"word": w, "count": n, "customers": len(who[w])} for w, n in words.most_common(8)]
 
 
+def overview(now, plan):
+    """The 요약 tab (added 12-08 19:5x, user: "좀 더 가독성 ... 실질적으로 필요한 기능, 그래프 등 활용해서"):
+    gap to the rival since recording began, today's margin by product, sales per clock hour today vs yesterday,
+    the rice shelf over 24 h, and the harness alerts of the last 24 h."""
+    midnight = time.mktime(datetime.date.fromtimestamp(now).timetuple())
+    out = {"rival": RIVAL, "midnight": int(midnight)}
+    # gap and our wallet since the wallet recorder started (analysis/wallet_watch-1206.jsonl, every 10 min)
+    gap, ours, last_hour = [], [], None
+    for r in jl(os.path.join(R4, "analysis", "wallet_watch-1206.jsonl")):
+        w = r.get("wallet") or {}
+        if US not in w or RIVAL not in w:
+            continue
+        hk = int(r["ts"] // 1800)                      # one point per half hour keeps the feed small
+        if hk == last_hour:
+            gap[-1], ours[-1] = [r["ts"], w[RIVAL] - w[US]], [r["ts"], w[US]]
+            continue
+        last_hour = hk
+        gap.append([r["ts"], w[RIVAL] - w[US]])
+        ours.append([r["ts"], w[US]])
+    out["gap"], out["wallet"] = gap, ours
+    at = lambda series, t: min(series, key=lambda p: abs(p[0] - t))[1] if series else None
+    out["gap_mid"], out["wallet_mid"] = at(gap, midnight), at(ours, midnight)
+    # sales per clock hour, today and yesterday (harness snapshots: sales since the previous snapshot)
+    today, yday = [0] * 24, [0] * 24
+    rice, stock = [], {}
+    for s in jl(os.path.join(OUT, "snapshots.jsonl")):
+        t = s.get("ts", 0)
+        if t >= midnight:
+            today[datetime.datetime.fromtimestamp(t).hour] += s.get("sales") or 0
+        elif t >= midnight - 86400:
+            yday[datetime.datetime.fromtimestamp(t).hour] += s.get("sales") or 0
+        if t >= now - 24 * 3600 and s.get("rice_shelf") is not None:
+            rice.append([t, s["rice_shelf"]])
+        stock = s.get("ops") or stock
+    out["hours_today"], out["hours_yday"], out["now_hour"] = today, yday, datetime.datetime.fromtimestamp(now).hour
+    rp = plan.get("G08f8a849") or {}
+    out["rice"], out["rice_target"] = rice, rp.get("target")
+    out["stock"] = {"units": stock.get("stock_units"), "value": stock.get("stock_value")}
+    # today's margin by product (logs/sales.jsonl: market time = server + 395 s; lags the ledger a little)
+    short = {k: (v.get("short") or k) for k, v in plan.items() if isinstance(v, dict)}
+    prod = collections.defaultdict(lambda: [0, 0, 0])
+    for s in jl(os.path.join(R4, "logs", "sales.jsonl"), tail=2_000_000):
+        if (s.get("ts") or 0) - 395 < midnight:
+            continue
+        p = prod[short.get(s.get("sku"), s.get("sku"))]
+        p[0] += 1; p[1] += s.get("price") or 0
+        p[2] += (s.get("price") or 0) - (s.get("unit_cost") or 0) - (s.get("shop_fee") or 0)
+    out["products"] = [{"name": k, "sold": v[0], "revenue": v[1], "margin": round(v[2])}
+                       for k, v in sorted(prod.items(), key=lambda kv: -kv[1][2])]
+    # alerts of the last 24 h and when the agent last moved
+    alerts = []
+    for line in (read(os.path.join(OUT, "alerts.log"), "") or "").splitlines():
+        m = re.match(r"(\d\d)-(\d\d) (\d\d):(\d\d) (.*)", line)
+        if not m:
+            continue
+        t = time.mktime(time.strptime(f"{datetime.date.fromtimestamp(now).year}-{m.group(1)}-{m.group(2)} {m.group(3)}:{m.group(4)}", "%Y-%m-%d %H:%M"))
+        if t >= now - 24 * 3600:
+            alerts.append({"ts": int(t), "text": m.group(5).replace("ALERT ", "")})
+    out["alerts"] = alerts[-8:][::-1]
+    try:
+        out["agent_seen"] = int(os.path.getmtime(os.path.join(R4, "logs", "react.jsonl")))
+    except OSError:
+        out["agent_seen"] = None
+    return out
+
+
 def main():
     now = time.time()
     plan = read(os.path.join(R4, "plan.json"), {}) or {}
     feed = {"updated": int(now), "shop": "마을곳간", "market": market(now), "shelf": shelf(now),
             "journal": journal(now, plan), "tools": tools(), "unmet": unmet(now)}
+    try:
+        feed["overview"] = overview(now, plan)
+    except Exception as e:                              # the other tabs must survive a bad overview
+        feed["overview"] = {"error": f"{type(e).__name__}: {e}"}
     tmp = FEED + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(feed, f, ensure_ascii=False, separators=(",", ":"))

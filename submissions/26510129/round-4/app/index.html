@@ -293,6 +293,37 @@ footer{border-top:1px solid var(--line)}
 form{max-width:820px;margin:0 auto}
 .send{background:var(--accent);color:var(--accent-ink)}
 
+/* 요약 tab */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.kpi{background:var(--raised);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px 10px;box-shadow:var(--shadow-1);
+  display:flex;flex-direction:column;min-width:0}
+.kpi .k{font-size:12px;color:var(--text-mute);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .v{font-size:22px;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .d{font-size:12px;font-weight:600;color:var(--text-mute);font-variant-numeric:tabular-nums;min-height:18px}
+.kpi .d.up{color:var(--ok)}.kpi .d.down{color:var(--fail)}
+.spk{display:block;width:100%;height:34px;margin-top:6px}
+.hbars{position:relative}
+.hb{display:grid;grid-template-columns:minmax(96px,30%) 1fr auto;align-items:center;gap:10px;padding:6px 0;cursor:default}
+.hb .hn{font-size:13px;color:var(--text-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb .ht{height:12px;background:transparent;border-radius:0 4px 4px 0}
+.hb .ht i{display:block;height:100%;background:var(--series-1);border-radius:0 4px 4px 0}
+.hb:hover .ht i{filter:brightness(1.08)}
+.hb .hv{font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.hb .hv small{display:block;font-size:11px;font-weight:500;color:var(--text-mute)}
+.hbars .tip{top:0}
+.al{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.al:last-child{border-bottom:0}
+.al .ai{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff}
+.al.ok .ai{background:var(--ok)}.al.warn .ai{background:var(--warn)}.al.bad .ai{background:var(--fail)}
+.al small{display:block;font-size:11.5px;color:var(--text-mute)}
+@media (max-width:599px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kpi{padding:10px 12px 8px}.kpi .v{font-size:19px}
+  .hb{grid-template-columns:minmax(80px,34%) 1fr auto;gap:8px}}
+@media (min-width:600px){.panel[data-panel="overview"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-content:start;align-items:start}
+  .panel[data-panel="overview"]>*{margin:0;grid-column:1/-1}
+  .panel[data-panel="overview"]>.box:nth-child(3),.panel[data-panel="overview"]>.box:nth-child(4),
+  .panel[data-panel="overview"]>.box:nth-child(5),.panel[data-panel="overview"]>.box:nth-child(6){grid-column:auto}}
+@media (min-width:600px) and (max-width:1023px){.panel[data-panel="overview"]>.box:nth-child(3),.panel[data-panel="overview"]>.box:nth-child(4){grid-column:1/-1}}
+
 /* phone */
 @media (max-width:599px){
   header{padding-left:14px;padding-right:14px}
@@ -373,6 +404,7 @@ form{max-width:820px;margin:0 auto}
     </div>
   </section>
   <nav class="tabs" role="tablist" aria-label="화면">
+    <button class="tab" role="tab" data-tab="overview" aria-selected="false">요약</button>
     <button class="tab" role="tab" data-tab="chat" aria-selected="true">대화</button>
     <button class="tab" role="tab" data-tab="market" aria-selected="false">시장</button>
     <button class="tab" role="tab" data-tab="journal" aria-selected="false">일지<span class="n" id="n-journal" hidden></span></button>
@@ -381,6 +413,19 @@ form{max-width:820px;margin:0 auto}
   </nav>
   <main style="min-height:0;display:grid;grid-template-rows:minmax(0,1fr);overflow:hidden">
     <div id="scroll" data-panel="chat"><div id="log"></div></div>
+    <div class="panel" data-panel="overview" hidden>
+      <div class="kpis" id="o-kpis"></div>
+      <div class="box"><div class="head"><h4 id="o-gap-t">yeonsong2와의 지갑 차이</h4><div class="note" id="o-gap-note"></div></div>
+        <div class="chart" id="c-gap" role="img" aria-label="경쟁 가게와의 지갑 차이 추이"></div></div>
+      <div class="box"><div class="head"><h4>오늘 품목별 이익</h4><div class="note" id="o-prod-note"></div></div>
+        <div class="hbars" id="c-prod"></div></div>
+      <div class="box"><div class="head"><h4>시간대별 판매</h4><div class="note" id="o-hour-note"></div></div>
+        <div class="legend" id="o-hour-legend"></div><div class="chart" id="c-hours" role="img" aria-label="오늘과 어제의 시간대별 판매 건수"></div></div>
+      <div class="box"><div class="head"><h4>쌀 진열대</h4><div class="note" id="o-rice-note"></div></div>
+        <div class="chart" id="c-rice" role="img" aria-label="최근 24시간 쌀 재고 개수"></div></div>
+      <div class="box"><div class="head"><h4>상태와 알림</h4><div class="note">최근 24시간</div></div><div id="o-alerts"></div></div>
+      <div class="foot" id="o-foot"></div>
+    </div>
     <div class="panel" data-panel="market" hidden>
       <div class="box">
         <div class="head"><h4>지갑 흐름</h4>
@@ -685,10 +730,10 @@ draw();
 
 /* ---------------- Tabs, market monitor, shop journal, shelf, tools (12-08) ---------------- */
 let feed = null, tab = 'chat', range = 24, jFilter = 'all';
-try { tab = localStorage.getItem('gotgan-tab') || 'chat'; range = +localStorage.getItem('gotgan-range') || 24 } catch (e) {}
-const TABS = ['chat', 'market', 'journal', 'shelf', 'tools'];
+try { tab = localStorage.getItem('gotgan-tab') || 'overview'; range = +localStorage.getItem('gotgan-range') || 24 } catch (e) {}
+const TABS = ['overview', 'chat', 'market', 'journal', 'shelf', 'tools'];
 if (TABS.includes(location.hash.slice(1))) tab = location.hash.slice(1);     // e.g. /#market opens the market tab
-if (!TABS.includes(tab)) tab = 'chat';
+if (!TABS.includes(tab)) tab = 'overview';
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const man = n => `${won(Math.round(n / 10000))}만`;
 const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '±') + won(Math.abs(Math.round(n)));
@@ -735,7 +780,8 @@ function applyFeed(f) {
 }
 function renderTab() {
   if (!feed) return;
-  if (tab === 'market') renderMarket();
+  if (tab === 'overview') renderOverview();
+  else if (tab === 'market') renderMarket();
   else if (tab === 'journal') renderJournal();
   else if (tab === 'shelf') renderShelf();
   else if (tab === 'tools') renderTools();
@@ -833,6 +879,174 @@ function barChart(el, hours) {
   };
   const leave = () => { tip.hidden = true; hb.setAttribute('visibility', 'hidden'); };
   svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move); svg.addEventListener('pointerleave', leave);
+}
+
+/* ---- 요약 tab (12-08): stat tiles with sparklines, the gap trend, margin by product, hours today vs yesterday,
+   the rice shelf, status and alerts. One accent series (--series-1); yesterday and reference lines are gray context. */
+function placeTip(el, tip, xPx, w) {
+  tip.hidden = false;
+  const tw = tip.offsetWidth;
+  tip.style.left = Math.min(Math.max(0, xPx - tw / 2), w - tw) + 'px';
+}
+function spark(points, color, H = 34) {
+  if (!points || points.length < 2) return '';
+  const W = 160, xs = points.map(p => p[0]), ys = points.map(p => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), lo = Math.min(...ys), hi = Math.max(...ys), span = hi - lo || 1;
+  const X = t => (t - x0) / ((x1 - x0) || 1) * (W - 6) + 2, Y = v => 3 + (hi - v) / span * (H - 6);
+  const d = points.map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ');
+  const [lt, lv] = points.at(-1);
+  return `<svg class="spk" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="${color}" stroke-width="2"
+    stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="${d}"/><circle cx="${X(lt)}" cy="${Y(lv)}" r="3" fill="${color}"/></svg>`;
+}
+function gapChart(el, pts, rival) {
+  const W = Math.max(280, el.clientWidth), H = 200, L = 46, R = 76, T = 14, B = 24;
+  if (!pts.length) { el.innerHTML = '<div class="none">기록이 아직 없습니다.</div>'; return; }
+  const t0 = pts[0][0], t1 = pts.at(-1)[0], vmax = Math.max(...pts.map(p => p[1]), 0), vmin = Math.min(...pts.map(p => p[1]), 0);
+  const hi = vmax + Math.max(vmax * .08, 50000), lo = Math.min(0, vmin) - (vmin < 0 ? 50000 : 0);
+  const x = t => L + (t - t0) / ((t1 - t0) || 1) * (W - L - R), y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const step = [100000, 250000, 500000, 1000000].find(s => (hi - lo) / s <= 5) || 2000000;
+  let g = '';
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step)
+    g += `<line class="gl" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${man(v)}</text>`;
+  g += `<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="${css('--text-mute')}" stroke-width="1" stroke-dasharray="3 3"/>
+        <text x="${W - R + 6}" y="${y(0) + 4}" style="fill:${css('--text-soft')}">따라잡는 선</text>`;
+  for (let d = new Date(t0 * 1000), first = true; d.getTime() / 1000 <= t1; d.setHours(24, 0, 0, 0), first = false) {
+    const ts = d.getTime() / 1000;
+    if (!first) g += `<text x="${x(ts)}" y="${H - 6}" text-anchor="middle">${d.getMonth() + 1}/${d.getDate()}</text><line class="gl" x1="${x(ts)}" x2="${x(ts)}" y1="${T}" y2="${H - B}"/>`;
+  }
+  const c = css('--series-1'), [lt, lv] = pts.at(-1);
+  const area = `<path d="M${x(t0)},${y(0)} L${pts.map(p => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' L')} L${x(lt)},${y(0)} Z" fill="${c}" opacity=".10"/>`;
+  const line = `<polyline fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${pts.map(p => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ')}"/>`;
+  const ends = `<circle cx="${x(t0)}" cy="${y(pts[0][1])}" r="4" fill="${c}" stroke="${css('--raised')}" stroke-width="2"/>
+    <text x="${x(t0) + 8}" y="${y(pts[0][1]) - 6}" style="fill:${css('--text-soft')};font-weight:600">${man(pts[0][1])}</text>
+    <circle cx="${x(lt)}" cy="${y(lv)}" r="4" fill="${c}" stroke="${css('--raised')}" stroke-width="2"/>
+    <text x="${x(lt) + 8}" y="${y(lv) + 4}" style="fill:${css('--text')};font-weight:700">${man(lv)}</text>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}">${g}${area}${line}${ends}<line class="xh" id="gxh" y1="${T}" y2="${H - B}" visibility="hidden"/><circle id="gxd" r="4" fill="${c}" stroke="${css('--raised')}" stroke-width="2" visibility="hidden"/></svg><div class="tip" hidden></div>`;
+  const svg = el.querySelector('svg'), tip = el.querySelector('.tip'), xh = svg.querySelector('#gxh'), xd = svg.querySelector('#gxd');
+  const move = ev => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width;
+    if (px < L - 4 || px > W - R + 4) return leave();
+    const tt = t0 + (px - L) / (W - L - R) * (t1 - t0), q = pts.reduce((a, b) => Math.abs(b[0] - tt) < Math.abs(a[0] - tt) ? b : a);
+    xh.setAttribute('x1', x(q[0])); xh.setAttribute('x2', x(q[0])); xh.setAttribute('visibility', 'visible');
+    xd.setAttribute('cx', x(q[0])); xd.setAttribute('cy', y(q[1])); xd.setAttribute('visibility', 'visible');
+    tip.innerHTML = `<div class="m">${dayKey(q[0])} ${hhmm(q[0])}</div><div>${q[1] > 0 ? `${esc(rival)}까지 <b>${won(q[1])}</b>` : `<b>${won(-q[1])}</b> 앞섬`}</div>`;
+    placeTip(el, tip, x(q[0]) * r.width / W, r.width);
+  };
+  const leave = () => { tip.hidden = true; xh.setAttribute('visibility', 'hidden'); xd.setAttribute('visibility', 'hidden'); };
+  svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move); svg.addEventListener('pointerleave', leave);
+}
+function hbars(el, rows) {
+  if (!rows.length) { el.innerHTML = '<div class="none">오늘 기록된 판매가 아직 없습니다.</div>'; return; }
+  const max = Math.max(...rows.map(r => r.margin), 1), total = rows.reduce((a, r) => a + r.margin, 0);
+  el.innerHTML = rows.map((r, i) => `<div class="hb" data-i="${i}"><span class="hn">${esc(r.name)}</span>
+    <span class="ht"><i style="width:${Math.max(1.5, r.margin / max * 100)}%"></i></span>
+    <span class="hv">${r.margin >= 10000 ? man(r.margin) : won(r.margin)}<small>${r.sold}개 · ${Math.round(r.margin / total * 100)}%</small></span></div>`).join('') + '<div class="tip" hidden></div>';
+  const tip = el.querySelector('.tip');
+  el.querySelectorAll('.hb').forEach(row => {
+    const show = () => {
+      const r = rows[+row.dataset.i], box = el.getBoundingClientRect(), rr = row.getBoundingClientRect();
+      tip.innerHTML = `<div class="m">${esc(r.name)} · 오늘</div><div>판매 <b>${r.sold}개</b></div><div>매출 <b>${won(r.revenue)}</b></div><div>남은 돈 <b>${won(r.margin)}</b></div>`;
+      tip.style.top = (rr.top - box.top + rr.height + 4) + 'px';
+      placeTip(el, tip, rr.left - box.left + rr.width / 2, box.width);
+    };
+    row.addEventListener('pointerenter', show); row.addEventListener('pointerdown', show);
+    row.addEventListener('pointerleave', () => { tip.hidden = true; });
+  });
+}
+function hourChart(el, today, yday, nowHour) {
+  const W = Math.max(280, el.clientWidth), H = 160, L = 28, R = 6, T = 8, B = 22, n = 24, bw = (W - L - R) / n;
+  const max = Math.max(4, ...today, ...yday), y = v => T + (1 - v / max) * (H - T - B);
+  const c = css('--series-1'), gray = css('--text-mute');
+  let g = '';
+  for (const v of [Math.round(max / 2), max]) g += `<line class="gl" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  g += `<line class="gl" x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}"/>`;
+  let bars = '';
+  today.forEach((v, i) => {
+    if (i > nowHour || v <= 0) return;
+    const x0 = L + i * bw + 1, w = Math.max(2, bw - 2), y0 = y(v), rr = Math.min(4, w / 2, y(0) - y0);
+    bars += `<path d="M${x0},${y(0)} V${y0 + rr} Q${x0},${y0} ${x0 + rr},${y0} H${x0 + w - rr} Q${x0 + w},${y0} ${x0 + w},${y0 + rr} V${y(0)} Z" fill="${c}" opacity="${i === nowHour ? .55 : 1}"/>`;
+  });
+  let step = '';
+  yday.forEach((v, i) => { const x0 = L + i * bw, x1 = x0 + bw; step += `${i ? 'L' : 'M'}${x0},${y(v)} L${x1},${y(v)} `; });
+  const ys = `<path d="${step}" fill="none" stroke="${gray}" stroke-width="2" stroke-linejoin="round"/>`;
+  for (let h = 0; h < 24; h += 6) bars += `<text x="${L + (h + .5) * bw}" y="${H - 6}" text-anchor="middle">${h}시</text>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}">${g}${bars}${ys}<rect id="hhb" fill="${css('--text')}" opacity=".06" visibility="hidden"/></svg><div class="tip" hidden></div>`;
+  const svg = el.querySelector('svg'), tip = el.querySelector('.tip'), hb = svg.querySelector('#hhb');
+  const move = ev => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width, i = Math.floor((px - L) / bw);
+    if (i < 0 || i >= n) return leave();
+    hb.setAttribute('x', L + i * bw); hb.setAttribute('y', T); hb.setAttribute('width', bw); hb.setAttribute('height', H - T - B); hb.setAttribute('visibility', 'visible');
+    tip.innerHTML = `<div class="m">${i}시대</div><div><i style="background:${c}"></i>오늘 <b>${i > nowHour ? '-' : today[i] + '건'}</b>${i === nowHour ? ' <span class="m">(진행 중)</span>' : ''}</div><div><i style="background:${gray}"></i>어제 <b>${yday[i]}건</b></div>`;
+    placeTip(el, tip, (L + (i + .5) * bw) * r.width / W, r.width);
+  };
+  const leave = () => { tip.hidden = true; hb.setAttribute('visibility', 'hidden'); };
+  svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move); svg.addEventListener('pointerleave', leave);
+}
+function riceChart(el, pts, target) {
+  const W = Math.max(280, el.clientWidth), H = 150, L = 28, R = 52, T = 10, B = 22;
+  if (pts.length < 2) { el.innerHTML = '<div class="none">기록이 아직 없습니다.</div>'; return; }
+  const t0 = pts[0][0], t1 = pts.at(-1)[0], max = Math.max(4, target || 0, ...pts.map(p => p[1])) + 1;
+  const x = t => L + (t - t0) / ((t1 - t0) || 1) * (W - L - R), y = v => T + (1 - v / max) * (H - T - B);
+  const c = css('--series-1');
+  let g = '';
+  for (const v of [0, Math.round(max / 2)]) g += `<line class="gl" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  if (target) g += `<line x1="${L}" x2="${W - R}" y1="${y(target)}" y2="${y(target)}" stroke="${css('--text-mute')}" stroke-width="1" stroke-dasharray="3 3"/><text x="${W - R + 6}" y="${y(target) + 4}" style="fill:${css('--text-soft')}">목표 ${target}</text>`;
+  for (let h = Math.ceil(t0 / 3600 / 6) * 6 * 3600; h <= t1; h += 6 * 3600) g += `<text x="${x(h)}" y="${H - 6}" text-anchor="middle">${new Date(h * 1000).getHours()}시</text>`;
+  let d = `M${x(pts[0][0])},${y(pts[0][1])}`;
+  for (let i = 1; i < pts.length; i++) d += ` L${x(pts[i][0])},${y(pts[i - 1][1])} L${x(pts[i][0])},${y(pts[i][1])}`;
+  const [lt, lv] = pts.at(-1);
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}">${g}<path d="${d} L${x(lt)},${y(0)} L${x(t0)},${y(0)} Z" fill="${c}" opacity=".10"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="${x(lt)}" cy="${y(lv)}" r="4" fill="${c}" stroke="${css('--raised')}" stroke-width="2"/><line class="xh" id="rxh" y1="${T}" y2="${H - B}" visibility="hidden"/></svg><div class="tip" hidden></div>`;
+  const svg = el.querySelector('svg'), tip = el.querySelector('.tip'), xh = svg.querySelector('#rxh');
+  const move = ev => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width;
+    if (px < L - 4 || px > W - R + 4) return leave();
+    const tt = t0 + (px - L) / (W - L - R) * (t1 - t0), q = pts.reduce((a, b) => Math.abs(b[0] - tt) < Math.abs(a[0] - tt) ? b : a);
+    xh.setAttribute('x1', x(q[0])); xh.setAttribute('x2', x(q[0])); xh.setAttribute('visibility', 'visible');
+    tip.innerHTML = `<div class="m">${dayKey(q[0])} ${hhmm(q[0])}</div><div>쌀 <b>${q[1]}개</b>${target ? ` <span class="m">/ 목표 ${target}</span>` : ''}</div>`;
+    placeTip(el, tip, x(q[0]) * r.width / W, r.width);
+  };
+  const leave = () => { tip.hidden = true; xh.setAttribute('visibility', 'hidden'); };
+  svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move); svg.addEventListener('pointerleave', leave);
+}
+function renderOverview() {
+  const o = feed?.overview || {}, m = feed?.market || {};
+  if (o.error) { $('o-kpis').innerHTML = `<div class="none">요약을 만들지 못했습니다: ${esc(o.error)}</div>`; return; }
+  const c = css('--series-1'), now = Date.now() / 1000;
+  const wallet = liveWallet ?? o.wallet?.at(-1)?.[1], dW = wallet != null && o.wallet_mid != null ? wallet - o.wallet_mid : null;
+  const gapNow = o.gap?.at(-1)?.[1], dG = gapNow != null && o.gap_mid != null ? gapNow - o.gap_mid : null;
+  const sold = (o.hours_today || []).reduce((a, b) => a + b, 0), margin = (o.products || []).reduce((a, p) => a + p.margin, 0);
+  const rice = o.rice?.at(-1)?.[1];
+  const day = 24 * 3600, w24 = (o.wallet || []).filter(p => p[0] >= now - day), g48 = (o.gap || []).filter(p => p[0] >= now - 2 * day);
+  const hourPts = (o.hours_today || []).slice(0, (o.now_hour ?? 23) + 1).map((v, i) => [i, v]);
+  const tile = (k, v, d, cls, sp) => `<div class="kpi"><div class="k">${k}</div><div class="v">${v}</div><div class="d ${cls || ''}">${d}</div>${sp}</div>`;
+  $('o-kpis').innerHTML =
+    tile('지갑', wallet != null ? won(wallet) : '-', dW != null ? `${arrow(dW)}오늘 ${signed(dW)}` : '', dcls(dW || 0), spark(w24, c)) +
+    tile(`${esc(o.rival || '경쟁 가게')}까지`, gapNow != null ? (gapNow > 0 ? won(gapNow) : `${won(-gapNow)} 앞섬`) : '-',
+      dG != null ? (dG < 0 ? `▼ 오늘 ${won(-dG)} 줄임` : dG > 0 ? `▲ 오늘 ${won(dG)} 벌어짐` : '오늘 그대로') : '', dG != null ? (dG <= 0 ? 'up' : 'down') : '', spark(g48, c)) +
+    tile('오늘 판매', `${won(sold)}건`, `남은 돈 ${man(margin)}`, '', spark(hourPts, c)) +
+    tile('재고', o.stock?.units != null ? `${o.stock.units}개` : '-', `원가 ${o.stock?.value != null ? man(o.stock.value) : '-'}${rice != null ? ` · 쌀 ${rice}개` : ''}`, '', spark((o.rice || []).slice(-36), c));
+  const g = o.gap || [];
+  $('o-gap-t').textContent = `${o.rival || '경쟁 가게'}와의 지갑 차이`;
+  $('o-gap-note').textContent = g.length ? `${dayKey(g[0][0]).replace(/ \(.\)/, '')} ${man(g[0][1])} → 지금 ${gapNow > 0 ? man(gapNow) : '앞섬'}` : '';
+  gapChart($('c-gap'), g, o.rival || '');
+  const ps = (o.products || []).filter(p => p.margin > 0);
+  $('o-prod-note').textContent = ps.length ? `${ps.length}개 품목 · 합계 ${man(margin)}` : '';
+  hbars($('c-prod'), ps);
+  const yS = (o.hours_yday || []).slice(0, (o.now_hour ?? 23) + 1).reduce((a, b) => a + b, 0);
+  $('o-hour-note').textContent = `지금까지 오늘 ${sold}건 · 어제 같은 시각 ${yS}건`;
+  $('o-hour-legend').innerHTML = `<span><i style="background:${c}"></i>오늘</span><span><i style="background:${css('--text-mute')}"></i>어제</span>`;
+  hourChart($('c-hours'), o.hours_today || [], o.hours_yday || [], o.now_hour ?? 23);
+  const rp = o.rice || [], empty = rp.filter((p, i) => i && p[1] <= 1).length;
+  $('o-rice-note').textContent = rice != null ? `지금 ${rice}개 · 목표 ${o.rice_target ?? '-'} · 24시간 중 1개 이하 ${Math.round(empty / Math.max(1, rp.length - 1) * 100)}%` : '';
+  riceChart($('c-rice'), rp, o.rice_target);
+  const seen = o.agent_seen, mins = seen ? Math.round((now - seen) / 60) : null;
+  const st = mins == null ? ['warn', '!', '에이전트 기록을 찾지 못했습니다'] : mins <= 10 ? ['ok', '✓', `에이전트 정상 · 마지막 활동 ${mins}분 전`] : ['bad', '!', `에이전트 ${mins}분째 기록 없음`];
+  const rows = [`<div class="al ${st[0]}"><span class="ai">${st[1]}</span><span>${st[2]}</span></div>`].concat(
+    (o.alerts || []).map(a => `<div class="al warn"><span class="ai">!</span><span>${esc(a.text.replace('window_buyer reported errors at', '매입 도구 오류').replace(/(\d+) of our units expired since the last snapshot/, '재고 $1개 유통기한 만료'))}<small>${ago(a.ts)}</small></span></div>`));
+  if (!(o.alerts || []).length) rows.push('<div class="al ok"><span class="ai">✓</span><span>최근 24시간 알림 없음</span></div>');
+  $('o-alerts').innerHTML = rows.join('');
+  $('o-foot').textContent = `피드 ${ago(feed.updated)} 갱신 · 판매 금액은 판매 기록 기준이라 장부보다 몇 분 늦을 수 있어요`;
 }
 
 function renderMarket() {
