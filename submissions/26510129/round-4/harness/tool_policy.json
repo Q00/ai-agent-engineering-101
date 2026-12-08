@@ -1,0 +1,36 @@
+{
+  "doc": "The owner's rules for the tool audit (harness/tool_audit.py). The meta-harness reads this file; the agent's tools cannot write it (no forged tool has harness/ in permission.write). Added 2026-12-08 for tool lifecycle management (user: '도구를 수정 및 발전 혹은 탈락').",
+  "retire_idle_hours": 96,
+  "probation_hours": 24,
+  "repair_min_errors": 3,
+  "repair_window_hours": 72,
+  "rollback_min_errors": 2,
+  "max_tickets_per_list": 3,
+  "keep": {
+    "doc": "Rarely used but needed when something happens: never offered for retirement.",
+    "tools": ["refund_broken", "refund_record_read", "warranty_check", "write_card", "write_plan", "plan_read",
+              "source_read", "handler_source_read", "catalog_food", "stock_lookup", "checkout_docs"]
+  },
+  "owner_approval": {
+    "doc": "Tools that move money or speak to customers: any change to them waits for the owner (ticket owner_approval true).",
+    "tools": ["shop_handler", "window_buyer", "forum_post", "write_plan", "refund_broken"]
+  },
+  "replaced_by": {
+    "buy_stock": "window_buyer",
+    "buy_batch": "window_buyer",
+    "ledger_inspect": "sales_requests_read",
+    "ledger_docs": "sales_requests_read",
+    "sealed_inspect": "sales_requests_read",
+    "market_snapshot": "shop_ops_read",
+    "market_diagnose": "shop_ops_read",
+    "write_policy": "write_plan",
+    "forum_inspect": "plan_read",
+    "handler_backup": "handler_source_read",
+    "handler_verify": "handler_source_read",
+    "handler_tail": "source_read"
+  },
+  "repair_hints": {
+    "timed out": "The call hit the 180 s limit, the most permission.timeout allows. Make each call do less: remember where the last call stopped (a small state file added to permission.write) and read only what is new, and stop and save before 150 s.",
+    "default": "Read the tool with source_read, find the cause in the errors above, and add a test line that fails on the old code."
+  }
+}
