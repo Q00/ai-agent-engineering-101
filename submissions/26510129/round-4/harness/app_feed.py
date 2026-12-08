@@ -21,7 +21,7 @@ import collections, datetime, glob, json, os, re, time
 R4 = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(R4, "harness", "out")
 FEED = os.path.join(R4, "app", "feed.json")
-US, RIVAL = "jiseokkk", "yeonsong2"
+US, RIVAL = "jiseokkk", "yms979"   # 12-08 22:4x: yeonsong2 passed (it sent 5.06M away at 22:42); user: chase yms979
 
 
 def jl(path, tail=None):
