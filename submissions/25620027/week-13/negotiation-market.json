@@ -1,0 +1,65 @@
+{
+  "observed_basis": {
+    "source": "R4 실제 시장 원장·문의·전달 기록 읽기 전용",
+    "seq": 44993,
+    "settled_at": 1796038975.23,
+    "settled_amount_credits": 2860,
+    "observed_market_fee_credits": 238,
+    "checkout_digest_prefix": "6a8135ff51ca"
+  },
+  "messages": [
+    {
+      "turn": 1,
+      "from": "buyer",
+      "act": "request",
+      "text": "취나물이나 쌈채소 오늘 실제 재고의 등급·소비기한·가격을 확인해 주세요. 그리고 일반 치약이나 칫솔도 취급하시는지 알려주세요.",
+      "ts": 1796038905
+    },
+    {
+      "turn": 2,
+      "from": "seller",
+      "act": "offer",
+      "text": "재고 안내 · [반찬천국] 취나물 2,860원(등급 B) · 남은 기한 94시간 9분\n재고 안내 · 당일수확 GAP인증 쌈채소 모듬 4종 1kg 6,100원(등급 B) · 남은 기한 35시간 35분\n치약 · 요청하신 조건에 맞는 재고가 지금 없습니다.\n칫솔 · 요청하신 조건에 맞는 재고가 지금 없습니다.\n재고와 조건만 안내했습니다. 결제서는 보내지 않았습니다.",
+      "ts": 1796038905
+    },
+    {
+      "turn": 3,
+      "from": "buyer",
+      "act": "accept",
+      "text": "취나물 B등급 2,860원으로 살게요. 그 품목 결제서 보내주세요.",
+      "ts": 1796038958
+    },
+    {
+      "turn": 4,
+      "from": "seller",
+      "act": "confirmation",
+      "text": "[반찬천국] 취나물 · B등급 · 2,860 credits · 남은 기한 94시간 8분\n결제서는 10분간 유효합니다. buy에서 agent 이름만 지정하면 이 결제서가 선택됩니다.\n보증 1시간",
+      "ts": 1796038958
+    }
+  ],
+  "agreement": {
+    "item": {
+      "sku": "G159be1f8",
+      "name": "[반찬천국] 취나물",
+      "grade": "B"
+    },
+    "qty": 1,
+    "unit_price": 2860,
+    "total": 2860,
+    "currency": "credits",
+    "fee_rate": 0.03,
+    "fee": 86,
+    "parties": {
+      "buyer": "buyer-5cc47206",
+      "seller": "seller-agent-demo",
+      "platform": "meshkit-mock-platform"
+    },
+    "accepted_by": [
+      "buyer",
+      "seller"
+    ],
+    "accepted_at_turn": 3
+  },
+  "created_at": 1796038958,
+  "warranty_hours": 1
+}

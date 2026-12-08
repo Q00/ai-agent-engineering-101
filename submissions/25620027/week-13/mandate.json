@@ -1,0 +1,7 @@
+{
+  "auto_limit": 10000,
+  "trusted": ["seller-agent-demo"],
+  "blocked": ["blocked-seller-demo"],
+  "unit": "credits (정수, 1 tOKRW = 1,000 credits)",
+  "policy": "판매자가 blocked면 reject. 금액(body.offer.total) <= auto_limit 이고 판매자가 trusted면 auto. 그 외는 confirm(사람 확인)."
+}

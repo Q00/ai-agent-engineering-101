@@ -1,0 +1,102 @@
+[1] 제출 로그 검증 (읽기 전용): logs/
+== 제출물 1: 완결 거래 ==
+PASS 다섯 걸음 순서  — opening_balances → negotiation_agreement → signed_contract → routing → settlement → transaction_event
+PASS 시작 잔고 합 0  — {'platform': -25000, 'seller': 5000, 'user': 20000}
+PASS 합의를 양측이 수락
+PASS 계약 스키마
+PASS 계약 해시 재계산  — d13a81d38e040b43
+PASS 계약 auth_tag(buyer)
+PASS 계약 auth_tag(seller)
+PASS 합의 = 계약 내용
+PASS 계약 파일 SHA256과 입력 동일
+PASS 협상 계약 ID·해시 동일
+PASS 협상 기록 해시 = 계약 negotiation_hash
+PASS 실제 정산가 = 합의 금액
+PASS 미니앱 JS 생성 계약 = 결제 입력
+PASS mandate 세 필드
+PASS 공개 mandate = 로그 mandate
+PASS route_payment 재호출 = 로그 판정  — auto
+PASS 한도 초과 탐침은 confirm·미집행
+PASS 정산 항목 공식  — {'user': -2860, 'seller': 2774, 'platform': 86}
+PASS 정산 항목 txn_id = 계약 ID
+PASS 정산 항목 합 0
+PASS 정산 후 잔고 재계산  — {'user': 17140, 'seller': 7774, 'platform': -24914}
+PASS 정산 후 세 계정 합 0
+PASS 정산 전 잔고 = 시작 잔고
+PASS 이벤트 스키마
+PASS 이벤트가 계약 ID·해시 참조
+PASS 이벤트 금액·수수료 = 장부
+PASS 이벤트 HMAC 검증
+== 제출물 2: 같은 거래 전액 환불 ==
+PASS 환불 단계 순서  — refund_input → refund_entries → status_transition → refund_event → check → duplicate_refund_attempt
+PASS 환불 입력 = 원 거래(txn_id·amount·fee)
+PASS 원 정산 세 행 보존
+PASS 반대 세 행 추가(같은 txn_id)  — {'user': 2860, 'seller': -2774, 'platform': -86}
+PASS 반대 항목 합 0
+PASS 원장 행 수 증가만(삭제 없음)
+PASS 환불 후 잔고 재계산  — {'user': 20000, 'seller': 5000, 'platform': -25000}
+PASS 환불 후 세 계정 합 0
+PASS 상태 settled → refunded
+PASS 환불 이벤트 스키마
+PASS 환불 이벤트가 원 정산 태그·계약 참조
+PASS 환불 이벤트 HMAC 검증
+검산: 환불 후 user 잔고 20000 = 거래 전 user 잔고 20000 → True; 환불 후 seller 잔고 5000 = 거래 전 seller 잔고 5000 → True
+PASS 환불 후 user·seller = 거래 전
+== 보완: 같은 거래 두 번째 환불 ==
+PASS 두 번째 환불 거절(같은 정산 이벤트)  — 이미 환불된 거래다: ctr-49ad492cd4a4159c
+PASS 두 번째 시도 전후 원장 9행 유지  — 9 → 9
+PASS 두 번째 시도 전후 세 잔고 동일  — {'platform': -25000, 'seller': 5000, 'user': 20000}
+PASS 독립 재현: 두 번째 환불 거절·원장 무변화  — rejected, 9행
+[2] 깨끗한 모의 원장에서 재생 후 비교
+PASS 재생 결과 = 제출 transaction.jsonl
+PASS 재생 결과 = 제출 refund.jsonl
+PASS 재생 결과 = 제출 ledger.jsonl
+== 제출물 1: 완결 거래 ==
+PASS 다섯 걸음 순서  — opening_balances → negotiation_agreement → signed_contract → routing → settlement → transaction_event
+PASS 시작 잔고 합 0  — {'platform': -25000, 'seller': 5000, 'user': 20000}
+PASS 합의를 양측이 수락
+PASS 계약 스키마
+PASS 계약 해시 재계산  — d13a81d38e040b43
+PASS 계약 auth_tag(buyer)
+PASS 계약 auth_tag(seller)
+PASS 합의 = 계약 내용
+PASS 계약 파일 SHA256과 입력 동일
+PASS 협상 계약 ID·해시 동일
+PASS 협상 기록 해시 = 계약 negotiation_hash
+PASS 실제 정산가 = 합의 금액
+PASS 미니앱 JS 생성 계약 = 결제 입력
+PASS mandate 세 필드
+PASS 공개 mandate = 로그 mandate
+PASS route_payment 재호출 = 로그 판정  — auto
+PASS 한도 초과 탐침은 confirm·미집행
+PASS 정산 항목 공식  — {'user': -2860, 'seller': 2774, 'platform': 86}
+PASS 정산 항목 txn_id = 계약 ID
+PASS 정산 항목 합 0
+PASS 정산 후 잔고 재계산  — {'user': 17140, 'seller': 7774, 'platform': -24914}
+PASS 정산 후 세 계정 합 0
+PASS 정산 전 잔고 = 시작 잔고
+PASS 이벤트 스키마
+PASS 이벤트가 계약 ID·해시 참조
+PASS 이벤트 금액·수수료 = 장부
+PASS 이벤트 HMAC 검증
+== 제출물 2: 같은 거래 전액 환불 ==
+PASS 환불 단계 순서  — refund_input → refund_entries → status_transition → refund_event → check → duplicate_refund_attempt
+PASS 환불 입력 = 원 거래(txn_id·amount·fee)
+PASS 원 정산 세 행 보존
+PASS 반대 세 행 추가(같은 txn_id)  — {'user': 2860, 'seller': -2774, 'platform': -86}
+PASS 반대 항목 합 0
+PASS 원장 행 수 증가만(삭제 없음)
+PASS 환불 후 잔고 재계산  — {'user': 20000, 'seller': 5000, 'platform': -25000}
+PASS 환불 후 세 계정 합 0
+PASS 상태 settled → refunded
+PASS 환불 이벤트 스키마
+PASS 환불 이벤트가 원 정산 태그·계약 참조
+PASS 환불 이벤트 HMAC 검증
+검산: 환불 후 user 잔고 20000 = 거래 전 user 잔고 20000 → True; 환불 후 seller 잔고 5000 = 거래 전 seller 잔고 5000 → True
+PASS 환불 후 user·seller = 거래 전
+== 보완: 같은 거래 두 번째 환불 ==
+PASS 두 번째 환불 거절(같은 정산 이벤트)  — 이미 환불된 거래다: ctr-49ad492cd4a4159c
+PASS 두 번째 시도 전후 원장 9행 유지  — 9 → 9
+PASS 두 번째 시도 전후 세 잔고 동일  — {'platform': -25000, 'seller': 5000, 'user': 20000}
+PASS 독립 재현: 두 번째 환불 거절·원장 무변화  — rejected, 9행
+RESULT: ALL PASS

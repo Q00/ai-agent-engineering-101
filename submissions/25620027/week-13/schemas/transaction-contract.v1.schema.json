@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "meshkit.transaction-contract/v1 (wrapper)",
+  "description": "11주차 계약 wrapper {body, hash, auth_tags}. hash = sha256(canonical(body)), auth_tags[role] = HMAC-SHA256(role 모의 키, canonical(body)). canonical = 키 정렬·공백 없는 UTF-8 JSON.",
+  "type": "object",
+  "required": ["body", "hash", "auth_tags"],
+  "properties": {
+    "hash": {"type": "string"},
+    "auth_tags": {"type": "object", "required": ["buyer", "seller"], "properties": {"buyer": {"type": "string"}, "seller": {"type": "string"}}},
+    "signed_bytes": {"type": "string"},
+    "body": {
+      "type": "object",
+      "required": ["schema", "contract_id", "parties", "item", "offer", "terms", "negotiation_hash", "created_at"],
+      "properties": {
+        "schema": {"const": "meshkit.transaction-contract/v1"},
+        "contract_id": {"type": "string"},
+        "parties": {"type": "object", "required": ["buyer", "seller", "platform"],
+                    "properties": {"buyer": {"type": "string"}, "seller": {"type": "string"}, "platform": {"type": "string"}}},
+        "item": {"type": "object", "required": ["sku", "name", "grade"],
+                 "properties": {"sku": {"type": "string"}, "name": {"type": "string"}, "grade": {"type": "string"}}},
+        "offer": {"type": "object", "required": ["unit_price", "qty", "total", "currency", "fee_rate", "fee"],
+                  "properties": {"unit_price": {"type": "integer"}, "qty": {"type": "integer"}, "total": {"type": "integer"},
+                                 "currency": {"type": "string"}, "fee_rate": {"type": "number"}, "fee": {"type": "integer"}}},
+        "terms": {"type": "object"},
+        "negotiation_hash": {"type": "string"},
+        "created_at": {"type": "integer"}
+      }
+    }
+  }
+}

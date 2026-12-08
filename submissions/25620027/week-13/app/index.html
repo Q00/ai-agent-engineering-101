@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SUNGJINHO 미니앱 — make_contract 발췌</title>
+</head>
+<body>
+<!--
+  13주차 제출용 발췌본.
+  운영 중인 SUNGJINHO 미니앱(주인 화면) 전체에는 가격·입고 등 운영 정책 UI가 있어 Round 4 경쟁 기간에는 공개하지 않는다.
+  운영 페이지에 실제로 더한 것은 아래 두 줄뿐이다: contract.js 로드 1줄, miniapp.offer('make_contract', …) 1줄.
+  배포했던 전체 페이지의 SHA-256은 README에 적었고, 전체 미니앱은 15주차 Round 4 최종 제출(app/)에 공개한다.
+-->
+<p>SUNGJINHO 미니앱의 make_contract 도구 발췌본입니다. 실제 호출 기록은 evidence/live-miniapp-call.json에 있습니다.</p>
+<script src="/miniapp.js"></script>
+<script src="contract.js"></script>
+<script>
+miniapp.offer('make_contract', '손님과 합의가 끝나면 합의(품목·수량·가격·당사자·협상 메시지)로 meshkit.transaction-contract/v1 정본 계약을 만든다. 인자 없이 부르면 이 가게의 실제 시장 거래 기록(negotiation-market.json)으로 만든다.', async a => week13Contract.makeContract(a && a.agreement ? a : await (await fetch('negotiation-market.json')).json()));
+</script>
+</body>
+</html>
