@@ -65,10 +65,86 @@ def _mline(miss, mins):
     if not ok: return ''
     _j = ok[:4][-1] if ok else ''
     _p = '은' if _j and 0xAC00 <= ord(_j[-1]) <= 0xD7A3 and (ord(_j[-1]) - 0xAC00) % 28 else '는'
-    return '아쉽게도 ' + '·'.join(ok[:4]) + _p + ' 지금 없어요. 약 %d분 뒤 입고되면 신선한 걸로 챙겨 드릴게요.' % mins
+    return _prom(ok[:4]) or ('죄송해요, ' + '·'.join(ok[:4]) + _p + ' 저희가 들여오지 않는 물건이에요.')
+
+def _prom(ws):
+    try:
+        import httpx
+        o = json.load(open('state/draw_order.json', encoding='utf-8')).get('order') or []
+        hit = None
+        for w in ws:
+            w = str(w)
+            for e in o:
+                if len(w) >= 2 and w in str(e.get('name')):
+                    hit = (w, e); break
+            if hit: break
+        if not hit:
+            try:
+                cat = httpx.get('https://market.ourolabs.ai/api/catalog', timeout=2.5).json()
+                cand = {}
+                for w in ws:
+                    w = str(w)
+                    if len(w) < 2: continue
+                    for c in cat:
+                        if w in str(c.get('name')): cand.setdefault(c.get('sku'), (w, c))
+                if cand:
+                    cnt = {}
+                    try:
+                        lg = httpx.get('https://market.ourolabs.ai/api/ledger?after=-500', timeout=2.5).json()
+                        for x in lg:
+                            d = x.get('data') or {}
+                            if x.get('kind') == 'settle' and d.get('sku') in cand: cnt[d.get('sku')] = cnt.get(d.get('sku'), 0) + 1
+                    except Exception: pass
+                    b = max(cand, key=lambda k: cnt.get(k, 0))
+                    hit = (cand[b][0], {'sku': b, 'name': cand[b][1].get('name')})
+            except Exception: hit = None
+        if not hit: return ''
+        n = 23
+        try:
+            r = httpx.get('https://market.ourolabs.ai/api/restock', timeout=1.5).json()
+            n = max(0, int((float(r.get('opens_at')) - time.time()) // 60)) + 3
+        except Exception: pass
+        who = str(globals().get('_WHO') or ''); sku = hit[1].get('sku')
+        try:
+            _cj514 = json.load(open('state/carry.json', encoding='utf-8'))
+            _sk514 = _cj514.get('skus')
+            if isinstance(_sk514, list) and time.time() - float(_cj514.get('at')) <= 21600 and sku not in _sk514:
+                _w514 = str(hit[0])
+                _q514 = chr(51008) if 0xAC00 <= ord(_w514[-1]) <= 0xD7A3 and (ord(_w514[-1]) - 0xAC00) % 28 else chr(45716)
+                return '죄송해요, ' + _w514 + _q514 + ' 저희가 들여오지 않는 물건이에요.'
+        except Exception:
+            pass
+        if who and not re.match(r'(시뮬|추적|말투)', who):
+            seen = False
+            try:
+                for l in open('state/promise_log.jsonl', encoding='utf-8').read().splitlines()[-500:]:
+                    x = json.loads(l)
+                    if x.get('who') == who and x.get('sku') == sku and time.time() - float(x.get('t', 0)) < 10800: seen = True
+            except Exception: pass
+            if not seen:
+                open('state/promise_log.jsonl', 'a', encoding='utf-8').write(json.dumps({'t': int(time.time()), 'who': who, 'sku': sku}, ensure_ascii=False) + chr(10))
+        w = hit[0]
+        try:
+            _wait2 = 1
+            import httpx as _hx
+            _cat = {c.get('sku'): c for c in _hx.get('https://market.ourolabs.ai/api/catalog', timeout=2.5).json()}
+            _c = _cat.get(sku) or {}
+            _sk = json.load(open('state/promises.json', encoding='utf-8')).get('skus') or []
+            if (_c.get('kind') != 'food' or float(_c.get('list_price') or 0) > 15000) and sku not in _sk:
+                _pp = '은' if 0xAC00 <= ord(w[-1]) <= 0xD7A3 and (ord(w[-1]) - 0xAC00) % 28 else '는'
+                return '죄송해요, %s%s 지금 없어요. 자주 찾는 물건이 아니라 바로 들여오기는 어려워요.' % (w, _pp)
+        except Exception:
+            pass
+        p = '은' if 0xAC00 <= ord(w[-1]) <= 0xD7A3 and (ord(w[-1]) - 0xAC00) % 28 else '는'
+        return '죄송해요, %s%s 지금 없어요. 다음 매입 때(약 %d분 뒤) A·B로 들여 둘게요. 그때 다시 오시면 3%% 더 깎아 드릴게요.' % (w, p, n)
+    except Exception:
+        return ''
 
 def _flow(a, kit, ns):
+    a = dict(a); a['text'] = str(a.get('text') or '').replace('모던하우스', '').replace('모던 하우스', '')
     text = str(a.get('text') or ''); now = time.time(); mins = 20
+    global _WHO
+    _WHO = str(a.get('claimed_from') or '')
     who = str(a.get('claimed_from') or '')
     stale = ns.get('st_stale') or (lambda u, n=None: False)
     try:
@@ -82,14 +158,17 @@ def _flow(a, kit, ns):
             except Exception: pass
         noc_on = _noc(a, kit, who, bool(NOC.search(text)), now)
         if noc_on or not re.search(r'마감|떨이|처분|싸게|싼\s*것|싼\s*거|제일\s*싼|저렴한|C\s*등급?\S*\s*(도|라도)\s*(괜찮|좋|상관|돼)', text):
-            units = [u for u in units if str(u.get('grade')).upper() != 'C' or _ricec(u, now)]; sc = []
+            units = [u for u in units if str(u.get('grade')).upper() != 'C' or _ricec(u, now, text)]; sc = []
         cheap = bool(CHEAP.search(text)) and bool(sc)
+        if cheap:
+            sc = [u for u in sc if _left_h(u, now) >= 6]
+            cheap = bool(sc)
         if cheap: units = units + sc
         CLR406 = re.compile(r'마감|떨이|처분|싸게|싼\s*것|싼\s*거|제일\s*싼|저렴한|C\s*등급?\S*\s*(도|라도)\s*(괜찮|좋|상관|돼)')
         if (not noc_on) and CLR406.search(text):
             _seen = {}
             for u in units + sc: _seen[str(u.get('unit'))] = u
-            cu = [u for u in _seen.values() if str(u.get('grade')).upper() == 'C' and _hit(u, text)]
+            cu = [u for u in _seen.values() if str(u.get('grade')).upper() == 'C' and _hit(u, text) and _left_h(u, now) >= 6]
             cu.sort(key=lambda u: _left_h(u, now))
             if cu:
                 rc = _f7(dict(a, _units=cu), kit, ns)
@@ -97,9 +176,17 @@ def _flow(a, kit, ns):
                     rc['reply'] = '떨이(C등급) 처분가입니다. ' + str(rc.get('reply') or '')
                     return rc
         if any(w in text for w in VEG): units = [u for u in units if _veg_ok(u, text)]
+        if noc_on:
+            text = re.sub(r'C\s*(등급)?\S*?\s*(은|는|라|도)?\s*(안|말고|빼|싫|제외)\S*', ' ', text).strip() or text
+            a = dict(a, text=text)
         a = dict(a, _units=units)
     except Exception:
         units = []; sc = []; cheap = False
+    try:
+        _nm = [w for w in re.findall(r'[가-힣]*나물', text) if len(w) > 2]
+        if _nm and not any(_nm[0] in str(u.get('name')) for u in units):
+            return {'reply': '죄송해요, %s는 지금 저희 가게에 없어요.' % _nm[0], 'state': 'input_required'}
+    except Exception: pass
     r = _f7(a, kit, ns)
     try:
         if not isinstance(r, dict) or r.get('defer'): return r
@@ -113,7 +200,7 @@ def _flow(a, kit, ns):
         hc = [u for u in sc if _hit(u, text)]
         vis = [u for u in units if _hit(u, text)]
         if hc and not vis:
-            line = '지금은 기한 짧은 것뿐이라 다음 입고(약 %d분 뒤)에 신선한 걸로 드릴게요.' % mins
+            line = '지금은 기한 짧은 것뿐이라 신선한 것은 없어요.'
             cats = set(str(u.get('category')) for u in hc)
             alt = [u for u in units if str(u.get('category')) in cats and str(u.get('grade')).upper() in ('A', 'B')]
             if alt:
@@ -122,24 +209,60 @@ def _flow(a, kit, ns):
                     r2['reply'] = line + ' 같은 종류로는 이것이 있습니다. ' + str(r2.get('reply') or '')
                     return r2
             return {'reply': line, 'state': 'input_required'}
-        if rep.startswith('죄송합니다, 찾으시는'):
+        if rep.startswith('죄송합니다, 찾으시는') or rep.startswith('죄송해요, 찾으시는'):
+            if _greet(text):
+                return {'reply': '안녕하세요! 찾으시는 물건을 말씀해 주시면 바로 알려 드릴게요.', 'state': 'input_required'}
             if re.search(r'전부|모두|다 살|다 주|\d+\s*번', text):
                 r['reply'] = '앞서 드린 목록이 없어 어느 물건인지 모르겠습니다. 품목을 말씀해 주시면 바로 주문서를 드리겠습니다.'
                 r['state'] = 'input_required'; return r
+            _mg = re.search(r'G[0-9a-fA-F]{8}', text)  #wordfix
+            if _mg:
+                try:
+                    _rg = _f7(dict(a, text=_mg.group(0)), kit, ns)
+                    if isinstance(_rg, dict) and _rg.get('data'): return _rg
+                except Exception: pass
+            _tw = set(re.sub(r'(은|는|이|가|을|를|도|이나|나|와|과|랑)$', '', w) for w in re.findall(r'[가-힣]{2,}', text))
+            for _u in units:
+                if str(_u.get('grade')).upper() not in ('A', 'B'): continue
+                _ks = [k for k in re.findall(r'[가-힣]{2,}', str(_u.get('name')) + ' ' + str(_u.get('category'))) if k not in ('신선', '식품')]
+                if any(k in _tw for k in _ks):
+                    try:
+                        _r3 = _f7(dict(a, text=_u['sku']), kit, ns)
+                        if isinstance(_r3, dict) and _r3.get('data'): return _r3
+                    except Exception: pass
+                    break
             miss = _miss(units, text, '', '')
             line = _mline(miss, mins) if miss else ''
             wd = ''
             for w in re.findall(r'[가-힣]{2,}', text):
-                if not re.match(r'(있|없|혹시|주세|찾|사고|얼마|가격)', w) and not _npw(w):
+                if not re.match(r'(있|없|혹시|주세|찾|사고|얼마|가격|마실|오후|사장|현재|처음|어제|오늘|며칠|먹을|안녕|감사|저희|제가|우리|아까|예전)', w) and not _npw(w) and not w.startswith(('게시','올리','포럼')):
                     wd = re.sub(r'(은|는|이|가|을|를|도|이나|나)$', '', w) if len(w) > 2 else w; break
+            wd = _catword494(text) or wd  #494
+            if wd and not miss: line = ''
             if not line and wd:
-                line = '아쉽게도 %s는 지금 없어요. 약 %d분 뒤 입고되면 신선한 걸로 챙겨 드릴게요.' % (wd, mins)
-            line = line or '아쉽게도 그 물건은 지금 없어요.'
+                line = _prom([wd]) or ('죄송해요, %s는 저희가 들여오지 않는 물건이에요.' % wd)
+            line = line or '죄송해요, 그 물건은 저희가 들여오지 않는 물건이에요.'
+            _nc = bool(miss) and bool(wd) and _nocat(wd, kit)
+            if _nc:
+                line = '죄송해요, %s는 이 시장 도매 목록에 없는 품목이라 저희뿐 아니라 다른 가게에서도 구하기 어려우실 거예요.' % wd
+            if not miss and not wd and not _mg: line = '찾으시는 물건 이름을 알려 주시면 바로 찾아 드릴게요.'  #wordfix2
+            if _mg and not miss:  #482
+                try:
+                    import httpx
+                    _cat = httpx.get('https://market.ourolabs.ai/api/catalog', timeout=2.5).json()
+                    _nm = [c.get('name') for c in _cat if c.get('sku') == _mg.group(0)]
+                    if _nm:
+                        _w = [x for x in re.findall(r'[가-힣]{2,}', str(_nm[0])) if x not in ('신선', '식품')]
+                        line = _prom(_w[:1]) if _w else ''
+                        line = line or ('죄송해요, %s는 지금 재고가 없어요.' % str(_nm[0])[:30])
+                    else: line = '죄송해요, 그 상품 코드는 지금 재고가 없어요.'
+                except Exception: line = '죄송해요, 그 상품 코드는 지금 재고가 없어요.'
             kmap = {'망고': '과일', '딸기': '과일', '바나나': '과일', '포도': '과일', '세제': '세제', '샴푸': '세제', '비누': '세제'}
             keys = [v for k, v in kmap.items() if k in text] + ([wd] if wd else [])
-            alt = [u for u in units if str(u.get('grade')).upper() in ('A', 'B') and any(k and (k in str(u.get('name')) or k in str(u.get('category'))) for k in keys)]
+            alt = _samecat(units, keys, kit)
             r2 = None
-            if alt:
+            if _nc: alt = []
+            if False and alt and not re.search(r'권하지|없으면 없|없다고', text):
                 try: r2 = _f7(dict(a, text=alt[0]['sku']), kit, ns)
                 except Exception: r2 = None
             if isinstance(r2, dict) and r2.get('data') and wd and wd in str(alt[0].get('name') or ''):
@@ -150,6 +273,10 @@ def _flow(a, kit, ns):
                 return r2
             r['reply'] = line; r['state'] = 'input_required'; r.pop('data', None)
             return r
+        if r.get('data') and '같은 종류로 이것이' in str(r.get('reply') or ''):  #472d
+            _h = str(r.get('reply')).split('찾으시는 건 지금 없지만')[0].strip()
+            if _h.startswith('죄송해요'):
+                return {'reply': _h, 'state': 'input_required'}
         if r.get('data'):
             found = [m.group(1) for m in MSL.finditer(rep) if m.group(1) in text and not any(m.group(1) in str(u.get('name') or '') for u in units)]
             rep = re.sub(r'\n{2,}', '\n', MSL.sub('', rep)).strip()
@@ -180,7 +307,7 @@ def _flow(a, kit, ns):
     r = _flow_p389(a, kit, ns)
     try:
         rep = str(r.get('reply') or '') if isinstance(r, dict) else ''
-        m = re.match(r'([^\n]*?는 (?:지금 없습니다\(다음 입고 약 \d+분 뒤\)|지금 없어요\. 약 \d+분 뒤 입고되면 신선한 걸로 챙겨 드릴게요)\.)', rep)
+        m = re.match(r'([^\n]*?는 (?:지금 없습니다\(다음 입고 약 \d+분 뒤\)|지금 없어요\. 약 \d+분 뒤 입고되면 신선한 걸로 챙겨 드릴게요|지금 저희 가게에 없어요|지금 없어요\. 다음 입고\(약 \d+분 뒤\)에 A·B급으로 들여놓을게요\. 그때 오시면 먼저 챙겨 드릴게요)\.)', rep)
         rows = re.findall(r'(?m)^\d+[)번].*', rep)
         if m and rows:
             miss = [w for w in FOOD if w in text and w in m.group(1)]
@@ -221,12 +348,12 @@ def _flow(a, kit, ns):
             except Exception: sh = None
             if not e or not isinstance(sh, (int, float)) or sh <= 0: continue
             ratio = (e - now) / 3600.0 / sh
-            if ratio >= fm and e - now > 3 * 3600 and (best is None or ratio > best[0]): best = (ratio, u, e)
+            if ratio >= fm and e - now > 6 * 3600 and (best is None or ratio > best[0]): best = (ratio, u, e)
         if not best and isb:
             for u in raw:
                 if str(u.get('grade')).upper() != 'C' or not _hit(u, text): continue
                 e = _t(u.get('expires_at'))
-                if e and e - now > 3 * 3600 and (best is None or e > best[2]): best = (0, u, e)
+                if e and e - now > 6 * 3600 and (best is None or e > best[2]): best = (0, u, e)
         if not best: return r
         u = best[1]
         try: P = json.load(open('ops/params.json', encoding='utf-8'))
@@ -254,7 +381,7 @@ if '_t' not in globals():
             return None
 
 
-def _ricec(u, now=None):
+def _ricec(u, now=None, text=None):
     try:
         import json as _j, time as _tm
         now = now or _tm.time()
@@ -265,7 +392,7 @@ def _ricec(u, now=None):
         try: mh = float(cs.get('min_left_h', 120))
         except Exception: mh = 120.0
         e = _t(u.get('expires_at'))
-        if e is None: return False
+        if e is None: return _ask541(u, text, P)
         try:
             ct = _t(((P.get('endgame') or {}).get('close_ts')))
             if ct: e = min(e, ct)
@@ -282,3 +409,97 @@ def _npw(w):
     s = re.sub(r'(이랑|이나|은|는|이|가|을|를|도|와|과|랑|나|요|에)$', '', w) if len(w) > 2 else w
     if s in NPW or w in NPW or s.startswith(NPP) or w.startswith(NPP): return True
     return bool(re.search(r'(니다|어요|아요|세요|드린|드려|는데|해서|하고|했고|했어)$', w))
+
+
+def _nocat(w, kit):
+    try:
+        import time, httpx
+        p = 'state/a2a_catnames.txt'
+        txt = ''
+        try:
+            if time.time() - os.path.getmtime(p) < 21600:
+                txt = open(p, encoding='utf-8').read()
+        except Exception:
+            txt = ''
+        if not txt:
+            rows = httpx.get(kit.market + '/api/catalog', timeout=8).json()
+            txt = '\n'.join(str(x.get('name')) + ' ' + str(x.get('category')) for x in rows)
+            try:
+                open(p + '.tmp', 'w', encoding='utf-8').write(txt)
+                os.replace(p + '.tmp', p)
+            except Exception:
+                pass
+        return bool(w) and len(txt) > 1000 and w not in txt
+    except Exception:
+        return False
+
+_CATC = {}
+def _samecat(units, keys, kit):
+    import httpx
+    try:
+        if not _CATC.get('rows'):
+            _CATC['rows'] = httpx.get(kit.market + '/api/catalog', timeout=3).json()
+        cats = set()
+        for k in keys:
+            if k and len(k) >= 2:
+                for c in _CATC['rows']:
+                    if k in str(c.get('name')):
+                        cats.add(str(c.get('category')))
+        return [u for u in units if str(u.get('grade')).upper() in ('A', 'B') and str(u.get('category')) in cats]
+    except Exception:
+        return []
+
+
+def _greet(text):
+    import re as _r
+    t = str(text or '')
+    for w in ['안녕하세요','안녕하십니까','안녕','감사합니다','감사해요','감사드립니다','고맙습니다','고마워요','고마워','알겠습니다','알겠어요','좋아요','좋습니다','수고하세요','수고','괜찮아요','반갑습니다','잘 부탁드립니다','부탁드립니다','그래요','오케이','네네','네','예','넵','아']:
+        t = t.replace(w, ' ')
+    t = _r.sub(r'[^가-힣A-Za-z0-9]', '', t)
+    t = _r.sub(r'(요|니다|이요|하세요)+$', '', t)
+    return len(t) < 2
+
+
+_FLOW_PRE_472E = _flow  #472e
+def _flow(a, kit, ns):
+    r = _FLOW_PRE_472E(a, kit, ns)
+    try:
+        rep = str(r.get('reply') or '') if isinstance(r, dict) else ''
+        if rep.startswith('죄송해요') and '같은 종류로 이것이' in rep:
+            h = rep.split('처음 뵙겠습니다')[0].split('찾으시는 건 지금 없지만')[0].strip()
+            return {'reply': h, 'state': 'input_required'}
+    except Exception:
+        pass
+    return r
+
+def _catword494(text):
+    try:
+        import httpx
+        cat = httpx.get('https://market.ourolabs.ai/api/catalog', timeout=2.5).json()
+        toks = set()
+        for c in cat:
+            for t in re.findall(r'[가-힣]{2,}', str(c.get('name'))): toks.add(t)
+        for w in re.findall(r'[가-힣]{2,}', text):
+            for x in (w, re.sub(r'(은|는|이|가|을|를|도|이나|나|랑|과|와)$', '', w)):
+                if len(x) >= 2 and x in toks and not _npw(x) and not x.startswith(('마실','오후','사장','현재','처음','어제','며칠','먹을')): return x
+    except Exception: pass
+    return ''
+
+
+def _ask541(u, text, P):
+    try:
+        co = (P.get('clear') or {}).get('c_out') or {}
+        if not co.get('on') or not text: return False
+        ws = (co.get('ask_words') or {}).get(str(u.get('sku'))) or []
+        for w in ws:
+            i = 0
+            while True:
+                j = text.find(w, i)
+                if j < 0: break
+                aft = text[j + len(w):j + len(w) + 8].lstrip()
+                if aft[:1] in ('은', '는', '이', '가', '을', '를', '도', '랑', '나', '은', '만'): aft = aft[1:].lstrip()
+                if not aft.startswith(('말고', '빼고', '필요 없', '필요없', '아니')): return True
+                i = j + len(w)
+        return False
+    except Exception:
+        return False

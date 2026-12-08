@@ -1,0 +1,8 @@
+name: patch_539
+description: #539: in state/a2a_new_v11.py _ricec, a C unit without expires_at (goods) counts as sellable when params clear.c_out.on. Backup state/a2a_new_v11_bak_539.py; compiles first. args {apply bool}.
+permission:
+  write: [state/]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1
