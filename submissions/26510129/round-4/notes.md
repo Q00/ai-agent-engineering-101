@@ -181,3 +181,4 @@ v14: 8글자 task, 쌀국수 제외, 첨부 안내. 기존 및 추가 순수 함
 2026-12-08 10:56 KST 공급창 처리: window_buyer가 쌀 B, 소화우유 B, 칼국수 B 2개 매입(28,384). 삼겹살 원가 초과, 총각김치·계란 유통시간 부족으로 미매입. sales_requests_read 180초 시간초과. write_status 성공: 잔액 10,017,689, 재고 29/원가 264,810, 당일 103건·매출 1,323,100. forum_post 게시물 138535.
 12-08 사장: 재고 정리 A단계 (새청무 쌀 5kg, 계란 20구, 크리넥스 24롤, 칼국수 3인, 흰우유 200mL 개별포장×24). 마감까지 스스로 되돌리지 않는다.
 12-08 사장: 재고 정리 A단계 (소화가잘되는우유 24팩, 그릭요거트 400g×2, 삼겹살 500g). 마감까지 스스로 되돌리지 않는다.
+12-08 사장: 도구 정비. 공급창이 180초 안에 열리지 않는 깨어남에 forum_post 다음 tool_maintenance list. retire는 요청서 stub의 name, description, logic, test, permission을 한 글자도 바꾸지 말고 forge_tool한 뒤 record retired; 아직 필요하면 record kept와 이유. repair는 source_read로 읽고 원인을 고친 새 버전을 forge(옛 코드에서 실패할 시험 추가), 통과하면 record repaired. owner_approval true는 record waiting만. shop_handler, window_buyer, forum_post, write_plan, refund_broken은 요청서로 forge하지 않는다.

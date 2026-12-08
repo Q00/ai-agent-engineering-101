@@ -1,12 +1,7 @@
 name: buy_stock
-description: 도매시장에서 SKU 1~3개를 견적받고 상점 지갑으로 결제한 뒤 입고를 확정한다. args {sku, qty}. 300,000 credits 초과 견적은 거부한다.
+description: RETIRED 2026-12-08: 마지막 사용 260시간 전, 모두 5번 쓰임. window_buyer가 같은 일을 한다. 지갑 권한([pay], 한도 300000)이 있어 쓰지 않는 채로 두면 위험하다. 이전 코드는 tools/.deprecated/buy_stock@1에 있다. 쓰지 말 것.
 permission:
-  network: [market.ourolabs.ai]
-  write: [app/status.json]
-  identity: [shop]
-  wallet: [pay]
-  pay_limit: 300000
-  timeout: 60
 logic: logic.py
 test: test.py
-version: 1
+version: 2
+replaces: buy_stock@1
