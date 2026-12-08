@@ -23,7 +23,10 @@ def example(raw, codes, empty, full):
     """12-07: the agent's memory rewrites dropped the operator's fix notes, so the check itself names one failing row
     and what a good value looks like (HEALTH.md shows this every run)."""
     bought = [r for r in full if r[1] == "필요" and "샀" in str(r[3])]
-    for rows, fix in ((raw, "좋아함은 상품 이름 상위 3개(이름 앞 글은 마지막 ': '·'] ' 뒤만), 40자 안"),
+    # 12-08: a v13 run wrote '박윤미' beside '박윤미-8568'; the keyed row kept its old sku code
+    keyless = [r for r in full if not re.search(r"-[0-9a-f]{4}$", str(r[0]))]
+    for rows, fix in ((keyless, "사람 키는 '이름-4자리' 그대로 쓰고 번호 없는 줄은 지운 뒤 그 사람을 다시 돌린다"),
+                      (raw,"좋아함은 상품 이름 상위 3개(이름 앞 글은 마지막 ': '·'] ' 뒤만), 40자 안"),
                       (codes, "이름을 모르는 sku는 빼고 이름만"),
                       (bought, "근거 글에 '샀'이 있으면 이미 산 것이라 필요가 아니다"),
                       (empty, "물건·사람을 문장 뜻으로 정한다")):
@@ -62,8 +65,10 @@ def check():
         vague = [r for r in full if not any(k in str(r[3]) for k in ("seq", "observed_at", "forum", "task"))
                  or str(r[3]).strip() in ("conversation/forum/village",)]
         empty = [r for r in full if any(k in str(r[2]) for k in TEMPLATE)]
-        out.append({"item": "추론 품질", "ok": not raw and not codes and not empty and not bought and len(vague) <= len(full) * 0.2,
+        out.append({"item": "추론 품질", "ok": not raw and not codes and not empty and not bought
+                    and not any(not re.search(r"-[0-9a-f]{4}$", str(r[0])) for r in full) and len(vague) <= len(full) * 0.2,
                     "why": f"trait {len(full)}줄 중 원문을 통째로 붙인 값 {len(raw)}줄, sku 코드 나열 {len(codes)}줄, 누구에게나 같은 틀 문장({'·'.join(TEMPLATE)}) {len(empty)}줄, 이미 산 것을 필요로 적은 줄 {len(bought)}줄, "
+                           f"번호 없는 사람 키 {sum(not re.search(r'-[0-9a-f]{4}$', str(r[0])) for r in full)}줄, "
                            f"근거 번호(seq·observed_at·forum id·task) 없는 줄 {len(vague)}줄. trait 값은 짧은 결론, 원문 인용과 번호는 evidence에"
                            + example(raw, codes, empty, full)})
     else:
