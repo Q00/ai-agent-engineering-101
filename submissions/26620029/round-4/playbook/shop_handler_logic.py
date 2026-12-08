@@ -226,7 +226,7 @@ def pick(units, ws, need, now, hold, cheap=False, text="", first=False):
         hit = lambda w, m: (w in m) if len(w) > 1 else bool(re.search(r"(^|[\s\[(/·])" + w + r"($|[\s\]),/·0-9])", m))   # '쌀' must not match '찹쌀'
         # 12-04 09:10: "된장찌개에 넣을 두부" was offered 곤약 순두부'면': a word that only appears with more Hangul after it
         # in the name (두부 in 순두부면, 두부과자) names another product (Korean names end with the head noun)
-        nhit = lambda w: hit(w, nm) and (len(w) < 2 or bool(re.search(re.escape(w) + r"(?![가-힣])", nm)))
+        nhit = lambda w: hit(w, nm) and bool(re.search(re.escape(w) + r"(?![가-힣])", nm))   # 12-08 16:06: one-letter 김 hit 총각김치 (now all words)
         s = sum(len(w) for w in ws if nhit(w)) + sum(2 * len(w) for w in ws if hit(w, ct))
         # 12-05 10:05: "신선한 채소를 조금만 … 부추 말고도" got "none" with 시금치·쌈채소·콩나물 in stock: the category leaf
         # says 야채 (신선야채), the customer says 채소
@@ -236,7 +236,7 @@ def pick(units, ws, need, now, hold, cheap=False, text="", first=False):
                 and not any(re.search(r".+(채소|야채)$", w) and w not in ("신선채소", "잎채소", "녹색채소") for w in ws): s += 4   # 12-05 17:40: "잎채소" got none
         # 12-05 23:40: "집밥에 곁들일 반찬을 찾습니다" got none with 취나물 and 3 김치 in stock ('반찬' is not a product word)
         if "생선" in ws and re.search(r"(해산물|생선|수산)", ct): s += 1   # 12-06 02:39: "생선" found no 고등어/가자미 (category 해산물)
-        if re.search(r"반찬(?!거리|천국)", re.sub(r"\[[^\]]*\]", " ", text)) and re.search(r"(반찬|김치)", ct) and not re.search(r"(생선|고기)\s*반찬", text) and not re.search(r"반찬\s*(으로|용).*(고기|돼지|삼겹|닭|생선|두부|계란|달걀)", text): s += 1   # weakest: any named product wins
+        if re.search(r"반찬(?!거리|천국|에\s*(쓸|넣|할)|용|으로)", re.sub(r"\[[^\]]*\]", " ", text)) and re.search(r"(반찬|김치)", ct) and not re.search(r"(생선|고기)\s*반찬", text) and not re.search(r"반찬\s*(으로|용).*(고기|돼지|삼겹|닭|생선|두부|계란|달걀)", text): s += 1   # weakest: any named product wins
         if u["sku"] in text: s += 50             # the customer named the SKU code
         left = (float(u["expires_at"]) - now) / 3600 if u.get("expires_at") else None
         if u["unit"] in hold or not s or (left is not None and left <= 0.5): continue
