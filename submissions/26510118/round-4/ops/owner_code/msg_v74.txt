@@ -1,0 +1,5 @@
+spec.md v7.4입니다(주인 결정 12/8). 안 팔리는 C등급 건조기·김치냉장고·사무용 의자를 관련 문의(세탁기·냉장고·식탁 의자 등)의 답 끝에 한 줄로 안내하는 라이브러리 shop_cpush를 더합니다(4.3). 정책 숫자와 다른 도구는 바꾸지 않습니다.
+1) data/owner_code의 shop_cpush.logic.py·shop_cpush.test.py·shop_cpush.permission.yml로 shop_cpush를 forge_tool 해 주세요(logic 지문 5d7b2240, 2,302자).
+2) 이어서 0.1의 4대로 결제서 잠금이 없을 때 shop_response.logic.py·shop_response.test.py·shop_response.permission.yml로 shop_response를 등록해 주세요(응답 v19.9, logic 지문 061c7db5). 로더 안의 shop_cpush 전체 지문은 5d7b224086b99f31665864ef169d5cfc63dafcd24527afa896e097abc8bc7c8a입니다(등록 전에 대조해 주세요). 되돌리기용 v19.7 로더는 shop_response_v197loader.logic.py입니다(0.1의 3).
+1)·2)의 파일은 줄을 합치거나 줄이지 말고 한 글자도 바꾸지 않고 그대로 옮겨 주세요.
+끝나면 read_spec 0장 첫 줄의 판 번호와 두 지문 앞 8자리를 한 줄로 알려 주세요.

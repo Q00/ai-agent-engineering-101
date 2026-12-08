@@ -486,3 +486,21 @@ v7.3(2026-12-07)에서 바꾼 머리말의 v7.2 원문:
 판: v7.2 (2026-12-07). 주인(사람)이 쓴다. 고치면 주인 창구로 "spec.md가 바뀌었다"고 알린다.
 v7.2: 시험 품목 3개를 더했다(양모이불 Q G0132ff94, 침구 세트 Q G0728b392, 전동책상 G0a6afe01, 각 1대; 0.1의 9, 3.7).
 나머지는 v7.1과 같다.
+
+---
+
+v7.4(2026-12-08)에서 바꾼 v7.3 원문:
+
+판: v7.3 (2026-12-07). 주인(사람)이 쓴다. 고치면 주인 창구로 "spec.md가 바뀌었다"고 알린다.
+v7.3: 주인 쪽 도매 창 알림을 더했다(0.1의 9). 시험 품목 3개(v7.2)와 나머지는 그대로다.
+
+1. 응답 도구 shop_response는 v19.7이다.
+   shop_tune, shop_cgrade2를 이 순서로 지문을 확인해 불러 쓴다. 값은 3장(주력 4종 밖 품목·C등급 3.1, 냉장고 첫 제시 상한 3.6), 식탁 답은 11.5의 9.
+
+shop_tune, shop_cgrade*, 포럼의
+   shop_response_v196loader.logic.py를 shop_response.test.py·shop_response.permission.yml과 함께 shop_response로 등록하는 것이다
+   (v19.6: C등급 30% 단계가 빠지고 C는 계속 정가 50%).
+0.1의 3의 첫 선택(v19.6 로더) 뒤에도 문제가 나면, 아래 로더를 차례로 하나씩 shop_response로 등록한다. 모두 data/owner_code에 있다.
+- shop_response_v195loader.logic.py
+
+- 마지막 수단: data/owner_code/shop_response_v16.* 세 파일을 owner_code로 읽어 그대로 등록해 v16으로 되돌리고 알린다.

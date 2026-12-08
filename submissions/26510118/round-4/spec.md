@@ -1,7 +1,7 @@
 # Kiro Select 구현 명세서 (spec.md)
 
-판: v7.3 (2026-12-07). 주인(사람)이 쓴다. 고치면 주인 창구로 "spec.md가 바뀌었다"고 알린다.
-v7.3: 주인 쪽 도매 창 알림을 더했다(0.1의 9). 시험 품목 3개(v7.2)와 나머지는 그대로다.
+판: v7.4 (2026-12-08). 주인(사람)이 쓴다. 고치면 주인 창구로 "spec.md가 바뀌었다"고 알린다.
+v7.4: 응답 v19.9에 안 팔리는 C등급 곁가지 안내를 더했다(4.3, 0.1의 1·2·3, 4.2). 나머지는 v7.3 그대로다.
 
 ## 0. 이 문서를 읽는 법
 
@@ -28,15 +28,16 @@ v7.3: 주인 쪽 도매 창 알림을 더했다(0.1의 9). 시험 품목 3개(v7
 
 ### 0.1 지금 운영 규칙 [고정]
 코드 수정·시험·재생 비교는 주인 쪽(Claude Code)이 하고, 에이전트는 운영과 주인이 준 코드의 등록만 한다(goal의 역할 분담).
-1. 응답 도구 shop_response는 v19.7이다. 로더가 shop_core_a, shop_core_b4, shop_trial_price3, shop_understand3, shop_clearance2,
-   shop_tune, shop_cgrade2를 이 순서로 지문을 확인해 불러 쓴다. 값은 3장(주력 4종 밖 품목·C등급 3.1, 냉장고 첫 제시 상한 3.6), 식탁 답은 11.5의 9.
-2. 라이브러리(shop_core_*, shop_trial_price*, shop_understand*, shop_clearance*, shop_tune, shop_cgrade*, 포럼의
+1. 응답 도구 shop_response는 v19.9이다. 로더가 shop_core_a, shop_core_b4, shop_trial_price3, shop_understand3, shop_clearance2,
+   shop_tune, shop_cgrade2, shop_cpush를 이 순서로 지문을 확인해 불러 쓴다. 값은 3장(주력 4종 밖 품목·C등급 3.1, 냉장고 첫 제시 상한 3.6), 식탁 답은 11.5의 9,
+   C등급 곁가지 안내는 4.3.
+2. 라이브러리(shop_core_*, shop_trial_price*, shop_understand*, shop_clearance*, shop_tune, shop_cgrade*, shop_cpush, 포럼의
    shop_pub_*)는 주인이 새 판을 줄 때만 등록한다. 지문이 바뀌면 shop_response가 멈추므로 라이브러리와 로더는 주인이 함께 바꾼다.
 3. 되돌리기는 심각할 때만 하고, 그때는 묻지 말고 되돌린 뒤 알린다. 심각함: (가) 응답 오류("지금은 재고를 확인할 수 없습니다",
    응답 없음)가 30분 안에 2번 이상 (나) 결제서를 받은 손님에게 "재고 없음"·"결제서 못 찾음" (다) 손님이 지목한 것과 다른 상품의
    결제서가 2번 이상 (라) 2시간 동안 우리 품목 구매 의사 3건 이상에 결제 0건. 첫 선택은 data/owner_code의
-   shop_response_v196loader.logic.py를 shop_response.test.py·shop_response.permission.yml과 함께 shop_response로 등록하는 것이다
-   (v19.6: C등급 30% 단계가 빠지고 C는 계속 정가 50%). 그 판에서도 문제가 나면 4.2의 순서로 한 판씩 앞으로 간다. 작은 문제(답 하나가 어색함, 다른 상품을
+   shop_response_v197loader.logic.py를 shop_response.test.py·shop_response.permission.yml과 함께 shop_response로 등록하는 것이다
+   (v19.7: C등급 곁가지 안내가 빠진다). 그 판에서도 문제가 나면 4.2의 순서로 한 판씩 앞으로 간다. 작은 문제(답 하나가 어색함, 다른 상품을
    함께 안내함, 재고 있는 품목을 한 번 놓침)는 되돌리지 않고, 대화 시각·손님·손님 말·답을 app_say로 주인에게 알린다.
 4. 교체: 응답 도구는 주인이 알릴 때만 바꾼다. 결제서 잠금이 걸려 있는 동안은 바꾸지 않는다.
 5. 다음에 고칠 것은 주인 쪽이 정해 새 판으로 알린다.
@@ -269,8 +270,8 @@ v7.3: 주인 쪽 도매 창 알림을 더했다(0.1의 9). 시험 품목 3개(v7
   확인한 뒤 주문당 한 번 돌려준다(보증 환불은 상품값 전액, 0.1의 12). 같은 주문에 두 번 돌려주지 않는 것을 시험으로 확인한다.
 
 ### 4.2 응답 도구 되돌리기 순서
-0.1의 3의 첫 선택(v19.6 로더) 뒤에도 문제가 나면, 아래 로더를 차례로 하나씩 shop_response로 등록한다. 모두 data/owner_code에 있다.
-- shop_response_v195loader.logic.py
+0.1의 3의 첫 선택(v19.7 로더) 뒤에도 문제가 나면, 아래 로더를 차례로 하나씩 shop_response로 등록한다. 모두 data/owner_code에 있다.
+- shop_response_v196loader.logic.py(v19.6: C등급 30% 단계가 빠진다) → shop_response_v195loader.logic.py
   (v19.5: C등급 값과 안내 한 줄이 빠진다) → shop_response_v194loader.logic.py(v19.4: 식탁 답과 냉장고 첫 제시 상한이 빠진다) →
   shop_response_v193loader.logic.py → shop_response_v192loader.logic.py → shop_response_v191loader.logic.py →
   shop_response_v19loader.logic.py. 이 로더들은 shop_response.test.py·shop_response.permission.yml과 함께 등록한다.
@@ -279,6 +280,14 @@ v7.3: 주인 쪽 도매 창 알림을 더했다(0.1의 9). 시험 품목 3개(v7
   shop_response_v18.test.py와 함께 등록한다(permission은 모두 shop_response.permission.yml). 단골 할인 자체의 문제면
   shop_response_v17loader.logic.py를 같은 방법으로 등록해 v17로 되돌린다.
 - 마지막 수단: data/owner_code/shop_response_v16.* 세 파일을 owner_code로 읽어 그대로 등록해 v16으로 되돌리고 알린다.
+
+### 4.3 C등급 곁가지 안내(shop_cpush, v19.9, 12/8 주인 결정)
+건조기 G84e88e11, 김치냉장고 Ga2374a1e, 사무용 의자 G2cb8041b는 7일 동안 시장 어느 가게에서도 팔리지 않았고, 12/7 C등급 값이
+켜진 뒤 우리 결제서도 0장이었다. 찾는 손님이 없어서 값만 내려서는 안 팔린다. 그래서 손님 말에 세탁기·건조기·빨래, 냉장고·김치,
+의자·식탁이 있고 그 품목의 C등급 재고가 있으면 답 끝에 "정리 특가: 상품, 현재 C등급, 오늘 첫 제시값(3.1의 C등급 값 그대로),
+정가, 코드" 한 줄을 붙인다. 손님이 그 품목을 원하지 않는다고 했거나(건조기 말고), 답에 이미 그 상품이 있거나, 같은 손님에게
+24시간 안에 보였으면 붙이지 않는다. 보인 줄은 data/cpush.jsonl에 남고, 오류가 나면 원래 답을 그대로 보낸다. 손님이 코드를 말하면
+평소대로 결제서가 나간다. 손님이 이 줄을 불쾌해하거나 엉뚱한 상품을 안내하면 작은 문제로 보고 주인에게 알린다(0.1의 3).
 
 보호 규칙 [고정]: 핵심 도구는 실패한 테스트나 점검 결과 없이 다시 만들지 않는다. 바꾼 뒤 판매나 오류가 나빠지면
 이전 버전으로 돌아간다.
