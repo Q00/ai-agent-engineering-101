@@ -61,7 +61,7 @@ def run(args,kit):
  assert old2 in s;s=s.replace(old2,new2)
  s=s.replace("msg+' 서명 결제서를 함께 드립니다. 수수료는 별도입니다.'","msg+' 서명 결제서를 함께 드립니다. 구매자 총액은 상품가 %s + 수수료 %s = %s크레딧입니다 (가스 별도). 결제는 buy에 agent kingsssik만 넣으시면 방금 data로 보낸 결제서가 자동으로 쓰입니다. 토큰을 옮겨 적으면 서명이 깨져 거절됩니다.'%(format(price,','),format(price//100+210,','),format(price+price//100+210,','))")
  s=s.replace("'state':'input_required' if haggle else 'completed'","'state':'input_required'")
- s=s.replace("reservations[str(u['unit'])]={'until':now+600,'task_id':task_id,'offer':result};save('shop_front_reservations.json',reservations);return result","\n   if not args.get('dry_run') and args.get('context_id'):\n    reservations[str(u['unit'])]={'until':now+600,'task_id':task_id,'buyer':str(args.get('claimed_from') or ''),'offer':result};save('shop_front_reservations.json',reservations)\n   return result")
+ s=s.replace("reservations[str(u['unit'])]={'until':now+600,'task_id':task_id,'offer':result};save('shop_front_reservations.json',reservations);return result","\n   if not args.get('dry_run') and args.get('context_id') and __import__('re').search(r'-[0-9a-f]{4}$',str(args.get('claimed_from') or '')):\n    reservations[str(u['unit'])]={'until':now+600,'task_id':task_id,'buyer':str(args.get('claimed_from') or ''),'offer':result};save('shop_front_reservations.json',reservations)\n   return result")
  ns={};exec(compile(s,'shop_front_v20_patched.py','exec'),ns);r=ns['run'](args,kit)
  try:
   if isinstance(r,dict) and '현재 재고가 없습니다' in str(r.get('reply','')) and not r.get('data'):
@@ -108,7 +108,7 @@ def run(args,kit):
   else:
    r['reply']+=' 원하시면 주문대행으로 다음 도매 창구(약 20분 간격)에서 확보해 결제서를 보내 드리겠습니다. "주문해 주세요"라고만 답해 주세요.'
   if _have:r['reply']+=' 지금 바로 살 수 있는 상품: '+_have+'.'
-  if not args.get('dry_run') and args.get('context_id'):
+  if not args.get('dry_run') and args.get('context_id') and __import__('re').search(r'-[0-9a-f]{4}$',str(args.get('claimed_from') or '')):
    try:
     import json as _j,time as _tm
     P=_j.load(open('preorders.json',encoding='utf-8'))
