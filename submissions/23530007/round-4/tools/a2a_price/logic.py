@@ -7,7 +7,7 @@ def _ab_out(unit, q, P):
     ab = _pg(P, ['clear', 'ab_out_sku'], None)
     if not isinstance(ab, dict) or unit.get('sku') not in ab:
         return q
-    if _gr(unit) == 'C' or str(unit.get('kind') or '') == 'goods':
+    if _gr(unit) == 'C':
         return q
     r = float(ab[unit.get('sku')])
     c = float(unit.get('cost') or 0)
@@ -35,4 +35,5 @@ def run(args, kit):
     r['ab_gx'] = _ab_out(u, {'price': 4000}, P).get('price')
     r['ab_other'] = _ab_out(dict(u, sku='GY'), {'price': 4000}, P).get('price')
     r['ab_c'] = _ab_out(dict(u, grade='C'), {'price': 4000}, P).get('price')
+    r['ab_goods'] = _ab_out(dict(u, kind='goods'), {'price': 4000}, P).get('price')
     return r

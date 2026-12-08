@@ -1,8 +1,8 @@
 name: a2a_price
-description: Library for shop_a2a (exec). v20 (#520): v19 (state/a2a_price_v19.py) plus clear.ab_out_sku: A/B food unit whose sku is in the dict is priced max(round(cost*ratio/10)*10,100), capped at list, when cheaper than the quote (below cost allowed).
+description: Library for shop_a2a (exec). v21 (#542): v20 but goods A/B units in clear.ab_out_sku are priced like food: max(round(cost*ratio/10)*10,100), capped at list, when cheaper than the quote. C grade unchanged.
 permission:
   timeout: 30
 logic: logic.py
 test: test.py
-version: 20
-replaces: a2a_price@19
+version: 21
+replaces: a2a_price@20
