@@ -210,7 +210,12 @@ def main():
                 try: socket.create_connection(("127.0.0.1", p), timeout=2).close(); return "open"
                 except OSError: return "closed"
             st["clerk_at"] = int(now)
-            incident("clerk_down", f"{fb} of the last 10 answers were the rule fallback; clerk ports 9001 {port(9001)}, 9002 {port(9002)}", "none (rules keep answering)", "owner called")
+            try: hl = json.loads((root / "data" / "clerk-health.json").read_text(encoding="utf-8"))
+            except (OSError, ValueError): hl = {}
+            why = "; ".join(f"{p}: {e.get('fails')} fails, {e.get('why', '')}" for p, e in sorted(hl.items()) if e.get("fails"))   # 12-09: limit/login text, not just 'owner called'
+            routed = [p for p, e in hl.items() if int(e.get("fails") or 0) < 3]
+            incident("clerk_down", f"{fb} of the last 10 answers were the rule fallback; clerk ports 9001 {port(9001)}, 9002 {port(9002)}" + (f"; {why}" if why else ""),
+                     f"clerkcall sends customers only to {', '.join(routed)}" if routed and len(routed) < len(hl) else "none (rules keep answering)", "owner called")
             call_owner("clerk_down", f"점장 모델 응답 없음: 최근 10건 중 {fb}건이 규칙 대체")
     except Exception as e: print(f"[lifeline] clerk check skipped: {type(e).__name__}: {e}")
     try:                                                  # 11-30: a stopped HQ job must not go unseen (metrics.py died silently 09:57-11:26)
