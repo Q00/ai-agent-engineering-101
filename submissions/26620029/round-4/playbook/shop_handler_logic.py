@@ -223,7 +223,7 @@ def pick(units, ws, need, now, hold, cheap=False, text="", first=False):
         nm, ct = u.get("name", ""), u.get("_cat", "").split(">")[-1]   # the leaf only: '과일' must not match 야채/과일>신선야채
         nm = re.sub(r"\[[^\]]*\]", " ", nm)   # brand tags such as [반찬천국] are not product words (11-28 12:00: 취나물 asked, 장아찌 offered)
         # longer words count more; a word that names the category counts double ("마실 커피" is 커피/차, not 커피콩빵, 11-25 21:35)
-        hit = lambda w, m: (w in m) if len(w) > 1 else bool(re.search(r"(^|[\s\[(/·])" + w + r"($|[\s\]),/·0-9])", m))   # '쌀' must not match '찹쌀'
+        hit = lambda w, m: (w in m) if len(w) > 1 else bool(re.search((r"" if w == "김" else r"(^|[\s\[(/·])") + w + r"($|[\s\]),/·0-9])", m))   # 12-08 23:01: 김 never hit 조미김/도시락김 (a 김 ask got none with 도시락김 in stock)   # '쌀' must not match '찹쌀'
         # 12-04 09:10: "된장찌개에 넣을 두부" was offered 곤약 순두부'면': a word that only appears with more Hangul after it
         # in the name (두부 in 순두부면, 두부과자) names another product (Korean names end with the head noun)
         nhit = lambda w: hit(w, nm) and bool(re.search(re.escape(w) + r"(?![가-힣])", nm))   # 12-08 16:06: one-letter 김 hit 총각김치 (now all words)
