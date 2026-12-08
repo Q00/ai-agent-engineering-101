@@ -202,7 +202,8 @@ def purchased_only(root, saved, data):
             if not isinstance(row, dict): return stop(root)
             # The tool-free analyst emits this harness event, not a market action.
             # Keep the role binding and all independent wallet/receipt counts below.
-            if row.get('role') == 'analyst' and row.get('action') == 'analyst_cycle': continue
+            # 2026-12-08: so are the strategist's own read-only look-ups (analyst_loop.py); it has no toolbox at all.
+            if row.get('role') == 'analyst' and str(row.get('action', '')).startswith('analyst_'): continue
             if row.get('action') in allowed: continue
             if preparation_rejection(row): continue
             if row.get('action') == 'shop_checkout':

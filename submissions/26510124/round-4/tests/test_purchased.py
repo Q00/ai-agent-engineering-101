@@ -153,9 +153,16 @@ class PurchasedTests(unittest.TestCase):
         self.assertIn('purchase_reconciliation',self.result())
         self.assertNotIn(str(self.root.resolve()),last_stop)
 
+    def test_strategist_lookups_are_not_wallet_actions(self):
+        with (self.root/'logs/react.jsonl').open('a') as stream:
+            for action in ('analyst_search_catalog','analyst_market_sales','analyst_plan'):
+                stream.write(json.dumps({'role':'analyst','action':action,'args':{'query':'연어'},'observation':'{}'})+'\n')
+        self.assertIn('purchase_reconciliation',self.result())
+
     def test_wrong_role_and_unknown_cycle_still_require_reconciliation(self):
         baseline=(self.root/'logs/react.jsonl').read_bytes()
         for row in ({'role':'shop','action':'analyst_cycle'},
+                    {'role':'shop','action':'analyst_search_catalog'},
                     {'role':'analyst','action':'unknown_financial_cycle'}):
             (self.root/'logs/react.jsonl').write_bytes(baseline)
             with (self.root/'logs/react.jsonl').open('a') as stream:
