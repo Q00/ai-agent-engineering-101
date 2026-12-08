@@ -56,6 +56,18 @@ class PurchasedTests(unittest.TestCase):
         self.write('state/shop/evidence_raw.json', self.raw)
         return read_evidence(self.root, 'shop', 20010)
 
+    def test_expired_unit_on_the_market_ledger_does_not_stop_reconciliation(self):
+        # 2026-12-08: the first expiry left stock without a sale and blocked buying and selling for five hours.
+        self.raw['raw']['inventory']['units'] = []; self.data['units'] = []
+        self.assertNotIn('purchase_reconciliation', self.result())            # gone with no ledger row: still unexplained
+        row = {'seq': 1, 'kind': 'expire', 'round': 4, 'data': {'shop': 'fixture', 'units': ['u1'], 'skus': ['a'], 'cost': 100}}
+        self.raw['raw']['ledger'] = [dict(row, data=dict(row['data'], shop='another'))]
+        self.assertNotIn('purchase_reconciliation', self.result())            # another shop's expiry explains nothing
+        self.raw['raw']['ledger'] = [row]
+        self.assertEqual(self.result()['purchase_reconciliation']['acquired_units'], 1)
+        self.raw['raw']['ledger'] = [dict(row, data=dict(row['data'], units=['u1', 'never-bought']))]
+        self.assertNotIn('purchase_reconciliation', self.result())            # an expiry of a unit we never bought
+
     def test_confirmed_purchase_clears_placeholder_without_inventing_forum_debt(self):
         data = self.result()
         self.assertEqual(data['purchase_reconciliation']['kind'], 'purchased-only-v1')

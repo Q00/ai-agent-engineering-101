@@ -144,10 +144,23 @@ def purchased_only(root, saved, data):
         if (balance != data['money']['balance_wei']
                 or (natural(inv['start'], 1) - spent + checkouts['income']) * scale - gas != balance): return stop(root)
         live = {u['unit']: u for u in inv['units']}
-        if len(live) != len(inv['units']) or live.keys() != units.keys() - checkouts['sold']: return stop(root)
+        # 2026-12-08 05:52: the first unit ever to expire left stock without a sale, this check then failed on
+        # every observation, and the shop neither bought nor issued a checkout for five hours. A unit is taken
+        # as expired only on the market's own ledger row for this shop, and only when it is food we bought,
+        # never sold, and gone from the inventory. Its cost was paid at purchase, so no balance changes.
+        expired = set()
+        for row in raw.get('ledger') or []:
+            d = row.get('data') if isinstance(row, dict) else None
+            if (isinstance(d, dict) and row.get('kind') == 'expire' and row.get('round') == 4
+                    and d.get('shop') == identity['shop']):
+                if not isinstance(d.get('units'), list) or not all(isinstance(u, str) for u in d['units']): return stop(root)
+                expired.update(d['units'])
+        if any(uid not in units or units[uid]['raw'].get('kind') != 'food' or uid in checkouts['sold'] or uid in live
+               for uid in expired): return stop(root)
+        if len(live) != len(inv['units']) or live.keys() != units.keys() - checkouts['sold'] - expired: return stop(root)
         if {u['id'] for u in data['units']} != live.keys() or len(data['units']) != len(live): return stop(root)
         for uid, record in units.items():
-            if uid in checkouts['sold']: continue
+            if uid in checkouts['sold'] or uid in expired: continue
             if any(live[uid][k] != record['raw'][k] for k in ('sku', 'cost', 'supplied_at', 'kind')): return stop(root)
         # Every invocation is audited no-effect, an exact confirmed purchase, or
         # a signature matched to a verified durable reservation and successful log.
