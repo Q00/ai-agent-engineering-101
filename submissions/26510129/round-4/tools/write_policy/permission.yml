@@ -1,11 +1,7 @@
 name: write_policy
-description: 카탈로그의 list_price를 바탕으로 SKU별 판매가를 policy.json에 저장한다. args 없음.
+description: RETIRED 2026-12-08: 마지막 사용 237시간 전, 모두 61번 쓰임. write_plan가 같은 일을 한다. 이전 코드는 tools/.deprecated/write_policy@1에 있다. 쓰지 말 것.
 permission:
-  network: [market.ourolabs.ai]
-  write: [policy.json]
-  identity: [shop]
-  pay_limit: 0
-  timeout: 30
 logic: logic.py
 test: test.py
-version: 1
+version: 2
+replaces: write_policy@1

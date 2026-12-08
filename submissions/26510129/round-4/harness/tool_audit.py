@@ -128,6 +128,12 @@ def audit(now=None):
         t["probation"] = t["version"] > 1 and now - t["forged_at"] < pol["probation_hours"] * 3600 and not t["retired"]
 
         if t["retired"]:
+            prev = t["old_versions"][-1] if t["old_versions"] else t["version"] - 1
+            rid = f"retire:{name}@{prev}"
+            if rid not in decisions and now - t["forged_at"] < 86400:
+                tickets.append({"id": rid, "kind": "retire", "tool": name, "owner_approval": False,
+                                "status": "already retired: do not forge again, only record the decision",
+                                "reason": f"v{t['version']}로 이미 은퇴했지만 결정 기록이 없다"})
             back = [x for x in since_forge]
             if len(back) >= 2:
                 tickets.append({"id": f"revive:{vid}", "kind": "revive", "tool": name, "owner_approval": True,
@@ -167,7 +173,7 @@ def audit(now=None):
                       + (f" {use}가 같은 일을 한다." if use else "") + money)
             stub = {
                 "name": name,
-                "description": f"RETIRED {today}: {reason} 이전 코드는 tools/.deprecated/{name}@{t['version']}에 있다. 쓰지 말 것.",
+                "description": f"RETIRED {today}. " + (f"대신 {use}. " if use else "") + "쓰지 말 것.",
                 "logic": f"def run(args,kit):\n return {{'retired':True,'tool':'{name}','since':'{today}','use':{use!r}}}\n",
                 "test": "def test(run,kit):\n assert run({},kit)['retired'] is True\n",
                 "permission": {},
@@ -182,7 +188,15 @@ def audit(now=None):
         k["decision"] = d.get("decision") if d else None
         if d and d.get("decision") == "retired" and not tools[k["tool"]]["retired"]:
             k["mismatch"] = "decision says retired but the tool's current version is not the retired stub"
-    return {"generated": int(now), "generated_at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)),
+    recent = []
+    for f in jl(os.path.join(R4, "logs", "forge.jsonl")):
+        if f.get("ts", 0) >= now - 6 * 3600:
+            rec = next((d for d in decisions.values() if d.get("tool") == f.get("tool")
+                        and 0 <= d.get("ts", 0) - f["ts"] <= 600), None)
+            recent.append({"at": time.strftime("%H:%M", time.localtime(f["ts"])), "tool": f.get("tool"),
+                           "version": f.get("version"), "passed": f.get("passed"),
+                           "ticket": rec.get("ticket") if rec else None})
+    return {"generated": int(now), "recent_forges": recent, "generated_at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)),
             "policy": {k: pol[k] for k in pol if k.endswith(("hours", "errors", "list"))},
             "tools": list(tools.values()), "tickets": tickets,
             "lifecycle": list(decisions.values())[-20:]}
@@ -208,6 +222,9 @@ def markdown(a):
     core = [t for t in tools if t["calls_24h"] >= 20]
     lines.append("- 많이 쓰는 도구 24시간: " + ", ".join(f"{t['tool']} v{t['version']} {t['calls_24h']}회/실패 {t['fails_24h']}"
                                                   for t in sorted(core, key=lambda t: -t["calls_24h"])))
+    for f in a.get("recent_forges", []):
+        lines.append(f"- forge {f['at']} {f['tool']} v{f['version']} {'통과' if f['passed'] else '시험 실패'}"
+                     + (f" (요청서 {f['ticket']})" if f.get("ticket") else " (요청서 없이 스스로)"))
     for e in a["lifecycle"][-5:]:
         lines.append(f"- 기록 {time.strftime('%m-%d %H:%M', time.localtime(e.get('ts', 0)))} {e.get('ticket')}: "
                      f"{e.get('decision')} {str(e.get('note') or '')[:80]}")

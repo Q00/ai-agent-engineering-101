@@ -1,9 +1,7 @@
 name: ledger_inspect
-description: 공개 원장 페이지 매개변수별 응답 범위를 점검한다.
+description: RETIRED 2026-12-08: 마지막 사용 196시간 전, 모두 5번 쓰임. sales_requests_read가 같은 일을 한다. 이전 코드는 tools/.deprecated/ledger_inspect@2에 있다. 쓰지 말 것.
 permission:
-  network: [market.ourolabs.ai]
-  timeout: 40
 logic: logic.py
 test: test.py
-version: 2
-replaces: ledger_inspect@1
+version: 3
+replaces: ledger_inspect@2

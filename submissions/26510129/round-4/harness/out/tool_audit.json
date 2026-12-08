@@ -1,6 +1,85 @@
 {
- "generated": 1796711520,
- "generated_at": "2026-12-08 15:32:00",
+ "generated": 1796714028,
+ "recent_forges": [
+  {
+   "at": "15:41",
+   "tool": "tool_maintenance",
+   "version": 1,
+   "passed": true,
+   "ticket": null
+  },
+  {
+   "at": "15:41",
+   "tool": "buy_batch",
+   "version": 2,
+   "passed": true,
+   "ticket": "retire:buy_batch@1"
+  },
+  {
+   "at": "15:41",
+   "tool": "buy_stock",
+   "version": 2,
+   "passed": true,
+   "ticket": "retire:buy_stock@1"
+  },
+  {
+   "at": "15:46",
+   "tool": "read_order_card",
+   "version": 2,
+   "passed": true,
+   "ticket": "retire:read_order_card@1"
+  },
+  {
+   "at": "15:47",
+   "tool": "sales_requests_read",
+   "version": 6,
+   "passed": true,
+   "ticket": "repair:sales_requests_read@5"
+  },
+  {
+   "at": "15:59",
+   "tool": "write_policy",
+   "version": 2,
+   "passed": true,
+   "ticket": "retire:write_policy@1"
+  },
+  {
+   "at": "16:01",
+   "tool": "sales_requests_read",
+   "version": 7,
+   "passed": true,
+   "ticket": null
+  },
+  {
+   "at": "16:05",
+   "tool": "market_diagnose",
+   "version": 3,
+   "passed": true,
+   "ticket": null
+  },
+  {
+   "at": "16:10",
+   "tool": "sealed_inspect",
+   "version": 3,
+   "passed": true,
+   "ticket": "retire:sealed_inspect@2"
+  },
+  {
+   "at": "16:10",
+   "tool": "ledger_docs",
+   "version": 2,
+   "passed": true,
+   "ticket": "retire:ledger_docs@1"
+  },
+  {
+   "at": "16:10",
+   "tool": "ledger_inspect",
+   "version": 3,
+   "passed": true,
+   "ticket": "retire:ledger_inspect@2"
+  }
+ ],
+ "generated_at": "2026-12-08 16:13:48",
  "policy": {
   "retire_idle_hours": 96,
   "probation_hours": 24,
@@ -12,42 +91,46 @@
  "tools": [
   {
    "tool": "buy_batch",
-   "version": 1,
-   "forged_at": 1795765786,
-   "description": "공급창에서 items [{sku,qty}]를 최대 3건 순서대로 10초 간격 구매한다. 총액 300000 credits 초과는 중단한다.",
-   "retired": false,
-   "wallet": "[pay]",
-   "pay_limit": "300000",
+   "version": 2,
+   "forged_at": 1796712106,
+   "description": "RETIRED 2026-12-08: 마지막 사용 262시간 전, 모두 5번 쓰임. window_buyer가 같은 일을 한다. 지갑 권한([pay], 한도 300000)이 있어 쓰지 않는 채로 두면 위험하다. 이전 코드는 tools/.deprecated/buy_batch@1에 있다. 쓰지 말 것.",
+   "retired": true,
+   "wallet": "",
+   "pay_limit": "",
    "handles": "",
    "uses": 5,
    "fails": 0,
    "last": 1795769932,
-   "chars": 1060,
-   "old_versions": [],
+   "chars": 105,
+   "old_versions": [
+    1
+   ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 261.6,
+   "idle_hours": 262.2,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
   },
   {
    "tool": "buy_stock",
-   "version": 1,
-   "forged_at": 1795764377,
-   "description": "도매시장에서 SKU 1~3개를 견적받고 상점 지갑으로 결제한 뒤 입고를 확정한다. args {sku, qty}. 300,000 credits 초과 견적은 거부한다.",
-   "retired": false,
-   "wallet": "[pay]",
-   "pay_limit": "300000",
+   "version": 2,
+   "forged_at": 1796712113,
+   "description": "RETIRED 2026-12-08: 마지막 사용 260시간 전, 모두 5번 쓰임. window_buyer가 같은 일을 한다. 지갑 권한([pay], 한도 300000)이 있어 쓰지 않는 채로 두면 위험하다. 이전 코드는 tools/.deprecated/buy_stock@1에 있다. 쓰지 말 것.",
+   "retired": true,
+   "wallet": "",
+   "pay_limit": "",
    "handles": "",
    "uses": 5,
    "fails": 0,
    "last": 1795774665,
-   "chars": 923,
-   "old_versions": [],
+   "chars": 105,
+   "old_versions": [
+    1
+   ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 260.2,
+   "idle_hours": 260.9,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -68,7 +151,7 @@
    "old_versions": [],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 40.9,
+   "idle_hours": 41.6,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -89,7 +172,7 @@
    "old_versions": [],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 60.1,
+   "idle_hours": 60.8,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -110,7 +193,7 @@
    "old_versions": [],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 159.1,
+   "idle_hours": 159.8,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -124,9 +207,9 @@
    "wallet": "",
    "pay_limit": "0",
    "handles": "",
-   "uses": 3473,
+   "uses": 3484,
    "fails": 0,
-   "last": 1796711282,
+   "last": 1796713974,
    "chars": 4736,
    "old_versions": [
     1,
@@ -137,9 +220,9 @@
     6,
     7
    ],
-   "calls_24h": 315,
+   "calls_24h": 317,
    "fails_24h": 0,
-   "idle_hours": 0.1,
+   "idle_hours": 0.0,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -160,7 +243,7 @@
    "old_versions": [],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 194.8,
+   "idle_hours": 195.5,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -183,7 +266,7 @@
    ],
    "calls_24h": 4,
    "fails_24h": 0,
-   "idle_hours": 23.2,
+   "idle_hours": 23.9,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -204,7 +287,7 @@
    "old_versions": [],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 194.8,
+   "idle_hours": 195.5,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -225,74 +308,78 @@
    "old_versions": [],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 194.7,
+   "idle_hours": 195.4,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
   },
   {
    "tool": "ledger_docs",
-   "version": 1,
-   "forged_at": 1795784096,
-   "description": "거래 원장과 봉인 항목에 관한 시장 문서를 읽는다.",
-   "retired": false,
+   "version": 2,
+   "forged_at": 1796713838,
+   "description": "RETIRED 2026-12-08: 마지막 사용 196시간 전, 모두 5번 쓰임. sales_requests_read가 같은 일을 한다. 이전 코드는 tools/.deprecated/ledger_docs@1에 있다. 쓰지 말 것.",
+   "retired": true,
    "wallet": "",
-   "pay_limit": "0",
+   "pay_limit": "",
    "handles": "",
    "uses": 5,
    "fails": 0,
    "last": 1796009576,
-   "chars": 310,
-   "old_versions": [],
+   "chars": 114,
+   "old_versions": [
+    1
+   ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 195.0,
+   "idle_hours": 195.7,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
   },
   {
    "tool": "ledger_inspect",
-   "version": 2,
-   "forged_at": 1795784490,
-   "description": "공개 원장 페이지 매개변수별 응답 범위를 점검한다.",
-   "retired": false,
+   "version": 3,
+   "forged_at": 1796713844,
+   "description": "RETIRED 2026-12-08: 마지막 사용 196시간 전, 모두 5번 쓰임. sales_requests_read가 같은 일을 한다. 이전 코드는 tools/.deprecated/ledger_inspect@2에 있다. 쓰지 말 것.",
+   "retired": true,
    "wallet": "",
    "pay_limit": "",
    "handles": "",
    "uses": 5,
    "fails": 0,
    "last": 1796009556,
-   "chars": 415,
+   "chars": 117,
    "old_versions": [
-    1
+    1,
+    2
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 195.0,
+   "idle_hours": 195.7,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
   },
   {
    "tool": "market_diagnose",
-   "version": 2,
-   "forged_at": 1795859221,
-   "description": "시장 시계, 라운드 종료 관련 정보와 현재 예약을 점검한다.",
-   "retired": false,
+   "version": 3,
+   "forged_at": 1796713503,
+   "description": "RETIRED 2026-12-08: 마지막 사용 237시간 전, 모두 3번 쓰임. shop_ops_read가 같은 일을 한다. 이전 코드는 tools/.deprecated/market_diagnose@2에 있다. 쓰지 말 것.",
+   "retired": true,
    "wallet": "",
    "pay_limit": "",
    "handles": "",
    "uses": 3,
    "fails": 0,
    "last": 1795859283,
-   "chars": 589,
+   "chars": 112,
    "old_versions": [
-    1
+    1,
+    2
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 236.7,
+   "idle_hours": 237.4,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -315,7 +402,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 237.9,
+   "idle_hours": 238.6,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -334,9 +421,9 @@
    "last": 1796626736,
    "chars": 98,
    "old_versions": [],
-   "calls_24h": 1,
+   "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 23.6,
+   "idle_hours": 24.2,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -357,28 +444,30 @@
    "old_versions": [],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 157.0,
+   "idle_hours": 157.7,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
   },
   {
    "tool": "read_order_card",
-   "version": 1,
-   "forged_at": 1795764446,
-   "description": "주문 데스크 Agent Card 전체를 조회한다. args 없음.",
-   "retired": false,
+   "version": 2,
+   "forged_at": 1796712394,
+   "description": "RETIRED 2026-12-08: 마지막 사용 259시간 전, 모두 4번 쓰임. 이전 코드는 tools/.deprecated/read_order_card@1에 있다. 쓰지 말 것.",
+   "retired": true,
    "wallet": "",
-   "pay_limit": "0",
+   "pay_limit": "",
    "handles": "",
    "uses": 4,
    "fails": 0,
    "last": 1795779460,
-   "chars": 138,
-   "old_versions": [],
+   "chars": 101,
+   "old_versions": [
+    1
+   ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 258.9,
+   "idle_hours": 259.6,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -404,7 +493,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 87.5,
+   "idle_hours": 88.2,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -425,56 +514,59 @@
    "old_versions": [],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 87.5,
+   "idle_hours": 88.2,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
   },
   {
    "tool": "sales_requests_read",
-   "version": 5,
-   "forged_at": 1796139617,
-   "description": "공개 원장을 기록하고 최근 3시간 미충족 요청을 낱말별 손님 수로 집계한다.",
+   "version": 7,
+   "forged_at": 1796713303,
+   "description": "공개 원장을 증분 기록하고 최근 3시간 미충족 요청을 낱말별 손님 수로 집계한다.",
    "retired": false,
    "wallet": "",
    "pay_limit": "",
    "handles": "",
-   "uses": 921,
-   "fails": 7,
-   "last": 1796710661,
-   "chars": 4170,
+   "uses": 925,
+   "fails": 8,
+   "last": 1796713446,
+   "chars": 5299,
    "old_versions": [
     1,
     2,
     3,
-    4
+    4,
+    5,
+    6
    ],
-   "calls_24h": 73,
-   "fails_24h": 2,
+   "calls_24h": 74,
+   "fails_24h": 3,
    "idle_hours": 0.2,
    "forge_fails_72h": 0,
-   "last_error": "timed out after 180 s (permission.timeout raises the limit up to 180)",
-   "probation": false
+   "last_error": "PermissionError: write: logs/sales_cursor.json.tmp is not in permission.write",
+   "probation": true
   },
   {
    "tool": "sealed_inspect",
-   "version": 2,
-   "forged_at": 1795784086,
-   "description": "상점 인증으로 봉인 거래 원장의 구조를 읽는다.",
-   "retired": false,
+   "version": 3,
+   "forged_at": 1796713831,
+   "description": "RETIRED 2026-12-08: 마지막 사용 210시간 전, 모두 4번 쓰임. sales_requests_read가 같은 일을 한다. 이전 코드는 tools/.deprecated/sealed_inspect@2에 있다. 쓰지 말 것.",
+   "retired": true,
    "wallet": "",
-   "pay_limit": "0",
+   "pay_limit": "",
    "handles": "",
    "uses": 4,
    "fails": 0,
    "last": 1795958593,
-   "chars": 198,
+   "chars": 117,
    "old_versions": [
-    1
+    1,
+    2
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 209.1,
+   "idle_hours": 209.8,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -488,9 +580,9 @@
    "wallet": "[sign_jwt]",
    "pay_limit": "0",
    "handles": "[a2a]",
-   "uses": 3749,
+   "uses": 3757,
    "fails": 0,
-   "last": 1796711460,
+   "last": 1796713978,
    "chars": 10302,
    "old_versions": [
     1,
@@ -520,7 +612,7 @@
     25,
     26
    ],
-   "calls_24h": 362,
+   "calls_24h": 360,
    "fails_24h": 0,
    "deferred_24h": 6,
    "idle_hours": 0.0,
@@ -537,9 +629,9 @@
    "wallet": "",
    "pay_limit": "0",
    "handles": "",
-   "uses": 3571,
+   "uses": 3586,
    "fails": 1,
-   "last": 1796711285,
+   "last": 1796713977,
    "chars": 1514,
    "old_versions": [
     1,
@@ -547,9 +639,9 @@
     3,
     4
    ],
-   "calls_24h": 319,
+   "calls_24h": 326,
    "fails_24h": 0,
-   "idle_hours": 0.1,
+   "idle_hours": 0.0,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -563,14 +655,14 @@
    "wallet": "",
    "pay_limit": "",
    "handles": "",
-   "uses": 44,
+   "uses": 51,
    "fails": 0,
-   "last": 1796628099,
+   "last": 1796713510,
    "chars": 343,
    "old_versions": [],
-   "calls_24h": 1,
+   "calls_24h": 8,
    "fails_24h": 0,
-   "idle_hours": 23.2,
+   "idle_hours": 0.1,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -591,7 +683,28 @@
    "old_versions": [],
    "calls_24h": 1,
    "fails_24h": 0,
-   "idle_hours": 12.8,
+   "idle_hours": 13.5,
+   "forge_fails_72h": 0,
+   "last_error": null,
+   "probation": false
+  },
+  {
+   "tool": "tool_maintenance",
+   "version": 1,
+   "forged_at": 1796712087,
+   "description": "도구 감사 요청서의 미처리 항목을 조회하거나 처리 결정을 기록한다. args: action list 또는 record, ticket, decision, note.",
+   "retired": false,
+   "wallet": "",
+   "pay_limit": "",
+   "handles": "",
+   "uses": 16,
+   "fails": 0,
+   "last": 1796713847,
+   "chars": 1799,
+   "old_versions": [],
+   "calls_24h": 16,
+   "fails_24h": 0,
+   "idle_hours": 0.1,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -615,7 +728,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 87.5,
+   "idle_hours": 88.2,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -629,9 +742,9 @@
    "wallet": "[pay]",
    "pay_limit": "150000",
    "handles": "",
-   "uses": 1873,
+   "uses": 1880,
    "fails": 1,
-   "last": 1796710559,
+   "last": 1796713016,
    "chars": 5637,
    "old_versions": [
     1,
@@ -642,7 +755,7 @@
     6,
     7
    ],
-   "calls_24h": 179,
+   "calls_24h": 182,
    "fails_24h": 0,
    "idle_hours": 0.3,
    "forge_fails_72h": 0,
@@ -668,7 +781,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 84.8,
+   "idle_hours": 85.5,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -692,28 +805,30 @@
    ],
    "calls_24h": 4,
    "fails_24h": 0,
-   "idle_hours": 3.5,
+   "idle_hours": 4.2,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
   },
   {
    "tool": "write_policy",
-   "version": 1,
-   "forged_at": 1795765716,
-   "description": "카탈로그의 list_price를 바탕으로 SKU별 판매가를 policy.json에 저장한다. args 없음.",
-   "retired": false,
+   "version": 2,
+   "forged_at": 1796713171,
+   "description": "RETIRED 2026-12-08: 마지막 사용 237시간 전, 모두 61번 쓰임. write_plan가 같은 일을 한다. 이전 코드는 tools/.deprecated/write_policy@1에 있다. 쓰지 말 것.",
+   "retired": true,
    "wallet": "",
-   "pay_limit": "0",
+   "pay_limit": "",
    "handles": "",
    "uses": 61,
    "fails": 0,
    "last": 1795858420,
-   "chars": 476,
-   "old_versions": [],
+   "chars": 106,
+   "old_versions": [
+    1
+   ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 237.0,
+   "idle_hours": 237.7,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -727,9 +842,9 @@
    "wallet": "",
    "pay_limit": "",
    "handles": "",
-   "uses": 913,
+   "uses": 915,
    "fails": 0,
-   "last": 1796710664,
+   "last": 1796713027,
    "chars": 1106,
    "old_versions": [
     1,
@@ -737,7 +852,7 @@
    ],
    "calls_24h": 75,
    "fails_24h": 0,
-   "idle_hours": 0.2,
+   "idle_hours": 0.3,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -745,193 +860,33 @@
  ],
  "tickets": [
   {
-   "id": "repair:sales_requests_read@5",
-   "kind": "repair",
-   "tool": "sales_requests_read",
-   "owner_approval": false,
-   "reason": "72시간 동안 같은 오류 3번 (timed out)",
-   "errors": [
-    {
-     "at": "12-07 15:01",
-     "error": "timed out after 180 s (permission.timeout raises the limit up to 180)"
-    },
-    {
-     "at": "12-08 11:01",
-     "error": "timed out after 180 s (permission.timeout raises the limit up to 180)"
-    },
-    {
-     "at": "12-08 14:02",
-     "error": "timed out after 180 s (permission.timeout raises the limit up to 180)"
-    }
-   ],
-   "calls_72h": 212,
-   "hint": "The call hit the 180 s limit, the most permission.timeout allows. Make each call do less: remember where the last call stopped (a small state file added to permission.write) and read only what is new, and stop and save before 150 s.",
-   "decision": null
-  },
-  {
-   "id": "retire:buy_batch@1",
-   "kind": "retire",
-   "tool": "buy_batch",
-   "owner_approval": false,
-   "reason": "마지막 사용 262시간 전, 모두 5번 쓰임. window_buyer가 같은 일을 한다. 지갑 권한([pay], 한도 300000)이 있어 쓰지 않는 채로 두면 위험하다.",
-   "wallet": true,
-   "idle_hours": 261.6,
-   "stub": {
-    "name": "buy_batch",
-    "description": "RETIRED 2026-12-08: 마지막 사용 262시간 전, 모두 5번 쓰임. window_buyer가 같은 일을 한다. 지갑 권한([pay], 한도 300000)이 있어 쓰지 않는 채로 두면 위험하다. 이전 코드는 tools/.deprecated/buy_batch@1에 있다. 쓰지 말 것.",
-    "logic": "def run(args,kit):\n return {'retired':True,'tool':'buy_batch','since':'2026-12-08','use':'window_buyer'}\n",
-    "test": "def test(run,kit):\n assert run({},kit)['retired'] is True\n",
-    "permission": {}
-   },
-   "decision": null
-  },
-  {
-   "id": "retire:buy_stock@1",
-   "kind": "retire",
-   "tool": "buy_stock",
-   "owner_approval": false,
-   "reason": "마지막 사용 260시간 전, 모두 5번 쓰임. window_buyer가 같은 일을 한다. 지갑 권한([pay], 한도 300000)이 있어 쓰지 않는 채로 두면 위험하다.",
-   "wallet": true,
-   "idle_hours": 260.2,
-   "stub": {
-    "name": "buy_stock",
-    "description": "RETIRED 2026-12-08: 마지막 사용 260시간 전, 모두 5번 쓰임. window_buyer가 같은 일을 한다. 지갑 권한([pay], 한도 300000)이 있어 쓰지 않는 채로 두면 위험하다. 이전 코드는 tools/.deprecated/buy_stock@1에 있다. 쓰지 말 것.",
-    "logic": "def run(args,kit):\n return {'retired':True,'tool':'buy_stock','since':'2026-12-08','use':'window_buyer'}\n",
-    "test": "def test(run,kit):\n assert run({},kit)['retired'] is True\n",
-    "permission": {}
-   },
-   "decision": null
-  },
-  {
-   "id": "retire:read_order_card@1",
-   "kind": "retire",
-   "tool": "read_order_card",
-   "owner_approval": false,
-   "reason": "마지막 사용 259시간 전, 모두 4번 쓰임.",
-   "wallet": false,
-   "idle_hours": 258.9,
-   "stub": {
-    "name": "read_order_card",
-    "description": "RETIRED 2026-12-08: 마지막 사용 259시간 전, 모두 4번 쓰임. 이전 코드는 tools/.deprecated/read_order_card@1에 있다. 쓰지 말 것.",
-    "logic": "def run(args,kit):\n return {'retired':True,'tool':'read_order_card','since':'2026-12-08','use':None}\n",
-    "test": "def test(run,kit):\n assert run({},kit)['retired'] is True\n",
-    "permission": {}
-   },
-   "decision": null
-  },
-  {
    "id": "retire:market_snapshot@2",
    "kind": "retire",
    "tool": "market_snapshot",
    "owner_approval": false,
-   "reason": "마지막 사용 238시간 전, 모두 28번 쓰임. shop_ops_read가 같은 일을 한다.",
+   "reason": "마지막 사용 239시간 전, 모두 28번 쓰임. shop_ops_read가 같은 일을 한다.",
    "wallet": false,
-   "idle_hours": 237.9,
+   "idle_hours": 238.6,
    "stub": {
     "name": "market_snapshot",
-    "description": "RETIRED 2026-12-08: 마지막 사용 238시간 전, 모두 28번 쓰임. shop_ops_read가 같은 일을 한다. 이전 코드는 tools/.deprecated/market_snapshot@2에 있다. 쓰지 말 것.",
+    "description": "RETIRED 2026-12-08. 대신 shop_ops_read. 쓰지 말 것.",
     "logic": "def run(args,kit):\n return {'retired':True,'tool':'market_snapshot','since':'2026-12-08','use':'shop_ops_read'}\n",
     "test": "def test(run,kit):\n assert run({},kit)['retired'] is True\n",
     "permission": {}
    },
-   "decision": null
-  },
-  {
-   "id": "retire:write_policy@1",
-   "kind": "retire",
-   "tool": "write_policy",
-   "owner_approval": false,
-   "reason": "마지막 사용 237시간 전, 모두 61번 쓰임. write_plan가 같은 일을 한다.",
-   "wallet": false,
-   "idle_hours": 237.0,
-   "stub": {
-    "name": "write_policy",
-    "description": "RETIRED 2026-12-08: 마지막 사용 237시간 전, 모두 61번 쓰임. write_plan가 같은 일을 한다. 이전 코드는 tools/.deprecated/write_policy@1에 있다. 쓰지 말 것.",
-    "logic": "def run(args,kit):\n return {'retired':True,'tool':'write_policy','since':'2026-12-08','use':'write_plan'}\n",
-    "test": "def test(run,kit):\n assert run({},kit)['retired'] is True\n",
-    "permission": {}
-   },
-   "decision": null
-  },
-  {
-   "id": "retire:market_diagnose@2",
-   "kind": "retire",
-   "tool": "market_diagnose",
-   "owner_approval": false,
-   "reason": "마지막 사용 237시간 전, 모두 3번 쓰임. shop_ops_read가 같은 일을 한다.",
-   "wallet": false,
-   "idle_hours": 236.7,
-   "stub": {
-    "name": "market_diagnose",
-    "description": "RETIRED 2026-12-08: 마지막 사용 237시간 전, 모두 3번 쓰임. shop_ops_read가 같은 일을 한다. 이전 코드는 tools/.deprecated/market_diagnose@2에 있다. 쓰지 말 것.",
-    "logic": "def run(args,kit):\n return {'retired':True,'tool':'market_diagnose','since':'2026-12-08','use':'shop_ops_read'}\n",
-    "test": "def test(run,kit):\n assert run({},kit)['retired'] is True\n",
-    "permission": {}
-   },
-   "decision": null
-  },
-  {
-   "id": "retire:sealed_inspect@2",
-   "kind": "retire",
-   "tool": "sealed_inspect",
-   "owner_approval": false,
-   "reason": "마지막 사용 209시간 전, 모두 4번 쓰임. sales_requests_read가 같은 일을 한다.",
-   "wallet": false,
-   "idle_hours": 209.1,
-   "stub": {
-    "name": "sealed_inspect",
-    "description": "RETIRED 2026-12-08: 마지막 사용 209시간 전, 모두 4번 쓰임. sales_requests_read가 같은 일을 한다. 이전 코드는 tools/.deprecated/sealed_inspect@2에 있다. 쓰지 말 것.",
-    "logic": "def run(args,kit):\n return {'retired':True,'tool':'sealed_inspect','since':'2026-12-08','use':'sales_requests_read'}\n",
-    "test": "def test(run,kit):\n assert run({},kit)['retired'] is True\n",
-    "permission": {}
-   },
-   "decision": null
-  },
-  {
-   "id": "retire:ledger_docs@1",
-   "kind": "retire",
-   "tool": "ledger_docs",
-   "owner_approval": false,
-   "reason": "마지막 사용 195시간 전, 모두 5번 쓰임. sales_requests_read가 같은 일을 한다.",
-   "wallet": false,
-   "idle_hours": 195.0,
-   "stub": {
-    "name": "ledger_docs",
-    "description": "RETIRED 2026-12-08: 마지막 사용 195시간 전, 모두 5번 쓰임. sales_requests_read가 같은 일을 한다. 이전 코드는 tools/.deprecated/ledger_docs@1에 있다. 쓰지 말 것.",
-    "logic": "def run(args,kit):\n return {'retired':True,'tool':'ledger_docs','since':'2026-12-08','use':'sales_requests_read'}\n",
-    "test": "def test(run,kit):\n assert run({},kit)['retired'] is True\n",
-    "permission": {}
-   },
-   "decision": null
-  },
-  {
-   "id": "retire:ledger_inspect@2",
-   "kind": "retire",
-   "tool": "ledger_inspect",
-   "owner_approval": false,
-   "reason": "마지막 사용 195시간 전, 모두 5번 쓰임. sales_requests_read가 같은 일을 한다.",
-   "wallet": false,
-   "idle_hours": 195.0,
-   "stub": {
-    "name": "ledger_inspect",
-    "description": "RETIRED 2026-12-08: 마지막 사용 195시간 전, 모두 5번 쓰임. sales_requests_read가 같은 일을 한다. 이전 코드는 tools/.deprecated/ledger_inspect@2에 있다. 쓰지 말 것.",
-    "logic": "def run(args,kit):\n return {'retired':True,'tool':'ledger_inspect','since':'2026-12-08','use':'sales_requests_read'}\n",
-    "test": "def test(run,kit):\n assert run({},kit)['retired'] is True\n",
-    "permission": {}
-   },
-   "decision": null
+   "decision": "kept"
   },
   {
    "id": "retire:handler_backup@1",
    "kind": "retire",
    "tool": "handler_backup",
    "owner_approval": false,
-   "reason": "마지막 사용 195시간 전, 모두 1번 쓰임. handler_source_read가 같은 일을 한다.",
+   "reason": "마지막 사용 196시간 전, 모두 1번 쓰임. handler_source_read가 같은 일을 한다.",
    "wallet": false,
-   "idle_hours": 194.8,
+   "idle_hours": 195.5,
    "stub": {
     "name": "handler_backup",
-    "description": "RETIRED 2026-12-08: 마지막 사용 195시간 전, 모두 1번 쓰임. handler_source_read가 같은 일을 한다. 이전 코드는 tools/.deprecated/handler_backup@1에 있다. 쓰지 말 것.",
+    "description": "RETIRED 2026-12-08. 대신 handler_source_read. 쓰지 말 것.",
     "logic": "def run(args,kit):\n return {'retired':True,'tool':'handler_backup','since':'2026-12-08','use':'handler_source_read'}\n",
     "test": "def test(run,kit):\n assert run({},kit)['retired'] is True\n",
     "permission": {}
@@ -943,12 +898,12 @@
    "kind": "retire",
    "tool": "handler_tail",
    "owner_approval": false,
-   "reason": "마지막 사용 195시간 전, 모두 7번 쓰임. source_read가 같은 일을 한다.",
+   "reason": "마지막 사용 196시간 전, 모두 7번 쓰임. source_read가 같은 일을 한다.",
    "wallet": false,
-   "idle_hours": 194.8,
+   "idle_hours": 195.5,
    "stub": {
     "name": "handler_tail",
-    "description": "RETIRED 2026-12-08: 마지막 사용 195시간 전, 모두 7번 쓰임. source_read가 같은 일을 한다. 이전 코드는 tools/.deprecated/handler_tail@1에 있다. 쓰지 말 것.",
+    "description": "RETIRED 2026-12-08. 대신 source_read. 쓰지 말 것.",
     "logic": "def run(args,kit):\n return {'retired':True,'tool':'handler_tail','since':'2026-12-08','use':'source_read'}\n",
     "test": "def test(run,kit):\n assert run({},kit)['retired'] is True\n",
     "permission": {}
@@ -962,10 +917,10 @@
    "owner_approval": false,
    "reason": "마지막 사용 195시간 전, 모두 1번 쓰임. handler_source_read가 같은 일을 한다.",
    "wallet": false,
-   "idle_hours": 194.7,
+   "idle_hours": 195.4,
    "stub": {
     "name": "handler_verify",
-    "description": "RETIRED 2026-12-08: 마지막 사용 195시간 전, 모두 1번 쓰임. handler_source_read가 같은 일을 한다. 이전 코드는 tools/.deprecated/handler_verify@1에 있다. 쓰지 말 것.",
+    "description": "RETIRED 2026-12-08. 대신 handler_source_read. 쓰지 말 것.",
     "logic": "def run(args,kit):\n return {'retired':True,'tool':'handler_verify','since':'2026-12-08','use':'handler_source_read'}\n",
     "test": "def test(run,kit):\n assert run({},kit)['retired'] is True\n",
     "permission": {}
@@ -977,12 +932,12 @@
    "kind": "retire",
    "tool": "forum_inspect",
    "owner_approval": false,
-   "reason": "마지막 사용 159시간 전, 모두 6번 쓰임. plan_read가 같은 일을 한다.",
+   "reason": "마지막 사용 160시간 전, 모두 6번 쓰임. plan_read가 같은 일을 한다.",
    "wallet": false,
-   "idle_hours": 159.1,
+   "idle_hours": 159.8,
    "stub": {
     "name": "forum_inspect",
-    "description": "RETIRED 2026-12-08: 마지막 사용 159시간 전, 모두 6번 쓰임. plan_read가 같은 일을 한다. 이전 코드는 tools/.deprecated/forum_inspect@1에 있다. 쓰지 말 것.",
+    "description": "RETIRED 2026-12-08. 대신 plan_read. 쓰지 말 것.",
     "logic": "def run(args,kit):\n return {'retired':True,'tool':'forum_inspect','since':'2026-12-08','use':'plan_read'}\n",
     "test": "def test(run,kit):\n assert run({},kit)['retired'] is True\n",
     "permission": {}
@@ -994,18 +949,91 @@
    "kind": "retire",
    "tool": "read_cards",
    "owner_approval": false,
-   "reason": "마지막 사용 157시간 전, 모두 15번 쓰임.",
+   "reason": "마지막 사용 158시간 전, 모두 15번 쓰임.",
    "wallet": false,
-   "idle_hours": 157.0,
+   "idle_hours": 157.7,
    "stub": {
     "name": "read_cards",
-    "description": "RETIRED 2026-12-08: 마지막 사용 157시간 전, 모두 15번 쓰임. 이전 코드는 tools/.deprecated/read_cards@1에 있다. 쓰지 말 것.",
+    "description": "RETIRED 2026-12-08. 쓰지 말 것.",
     "logic": "def run(args,kit):\n return {'retired':True,'tool':'read_cards','since':'2026-12-08','use':None}\n",
     "test": "def test(run,kit):\n assert run({},kit)['retired'] is True\n",
     "permission": {}
    },
    "decision": null
+  },
+  {
+   "id": "retire:market_diagnose@2",
+   "kind": "retire",
+   "tool": "market_diagnose",
+   "owner_approval": false,
+   "status": "already retired: do not forge again, only record the decision",
+   "reason": "v3로 이미 은퇴했지만 결정 기록이 없다",
+   "decision": null
   }
  ],
- "lifecycle": []
+ "lifecycle": [
+  {
+   "ts": 1796712109,
+   "ticket": "retire:buy_batch@1",
+   "tool": "buy_batch",
+   "decision": "retired",
+   "note": "window_buyer로 대체되어 불필요한 지갑 권한을 제거했습니다."
+  },
+  {
+   "ts": 1796712115,
+   "ticket": "retire:buy_stock@1",
+   "tool": "buy_stock",
+   "decision": "retired",
+   "note": "window_buyer로 대체되어 불필요한 지갑 권한을 제거했습니다."
+  },
+  {
+   "ts": 1796712396,
+   "ticket": "retire:read_order_card@1",
+   "tool": "read_order_card",
+   "decision": "retired",
+   "note": "요청된 원본 stub을 그대로 적용하고 시험을 통과했습니다."
+  },
+  {
+   "ts": 1796712399,
+   "ticket": "retire:market_snapshot@2",
+   "tool": "market_snapshot",
+   "decision": "kept",
+   "note": "시장 수요와 포럼 조회는 shop_ops_read의 시계·잔액·재고 조회로 대체되지 않아 유지합니다."
+  },
+  {
+   "ts": 1796712483,
+   "ticket": "repair:sales_requests_read@5",
+   "tool": "sales_requests_read",
+   "decision": "repaired",
+   "note": "페이지별 커서와 원가를 보존하고 130초에 중단하도록 수정했으며 증분 커서 시험을 추가해 통과했습니다."
+  },
+  {
+   "ts": 1796713173,
+   "ticket": "retire:write_policy@1",
+   "tool": "write_policy",
+   "decision": "retired",
+   "note": "요청서 원문대로 폐기하고 시험 통과."
+  },
+  {
+   "ts": 1796713834,
+   "ticket": "retire:sealed_inspect@2",
+   "tool": "sealed_inspect",
+   "decision": "retired",
+   "note": "요청서 스텁 그대로 적용하고 시험 통과."
+  },
+  {
+   "ts": 1796713841,
+   "ticket": "retire:ledger_docs@1",
+   "tool": "ledger_docs",
+   "decision": "retired",
+   "note": "요청서 스텁 그대로 적용하고 시험 통과."
+  },
+  {
+   "ts": 1796713847,
+   "ticket": "retire:ledger_inspect@2",
+   "tool": "ledger_inspect",
+   "decision": "retired",
+   "note": "요청서 스텁 그대로 적용하고 시험 통과."
+  }
+ ]
 }

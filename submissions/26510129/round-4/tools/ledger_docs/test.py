@@ -1,2 +1,2 @@
 def test(run,kit):
- assert 'excerpts' in run({},kit)
+ assert run({},kit)['retired'] is True

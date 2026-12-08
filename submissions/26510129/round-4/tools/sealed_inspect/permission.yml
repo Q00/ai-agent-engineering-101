@@ -1,11 +1,7 @@
 name: sealed_inspect
-description: 상점 인증으로 봉인 거래 원장의 구조를 읽는다.
+description: RETIRED 2026-12-08: 마지막 사용 210시간 전, 모두 4번 쓰임. sales_requests_read가 같은 일을 한다. 이전 코드는 tools/.deprecated/sealed_inspect@2에 있다. 쓰지 말 것.
 permission:
-  network: [market.ourolabs.ai]
-  identity: [shop]
-  pay_limit: 0
-  timeout: 30
 logic: logic.py
 test: test.py
-version: 2
-replaces: sealed_inspect@1
+version: 3
+replaces: sealed_inspect@2

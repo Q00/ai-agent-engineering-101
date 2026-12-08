@@ -1,9 +1,7 @@
 name: market_diagnose
-description: 시장 시계, 라운드 종료 관련 정보와 현재 예약을 점검한다.
+description: RETIRED 2026-12-08: 마지막 사용 237시간 전, 모두 3번 쓰임. shop_ops_read가 같은 일을 한다. 이전 코드는 tools/.deprecated/market_diagnose@2에 있다. 쓰지 말 것.
 permission:
-  network: [market.ourolabs.ai]
-  timeout: 20
 logic: logic.py
 test: test.py
-version: 2
-replaces: market_diagnose@1
+version: 3
+replaces: market_diagnose@2

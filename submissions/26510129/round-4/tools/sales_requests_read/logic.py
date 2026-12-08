@@ -27,7 +27,13 @@ def merge_sealed(detail,sd):
   for key in ('data','details','payload'):
    if isinstance(entry.get(key),dict):detail.update(entry[key])
 
+def save_cursor(path,after,costs):
+ with open(path+'.tmp','w',encoding='utf-8') as f:json.dump({'after':after,'costs':costs},f,ensure_ascii=False)
+ os.replace(path+'.tmp',path)
+
 def run(args,kit):
+ if kit.testing and 'save_fixture' in args:
+  os.makedirs('logs',exist_ok=True);save_cursor('logs/sales_cursor.json',42,{});return {'saved':json.load(open('logs/sales_cursor.json'))['after']}
  if kit.testing and 'fixture' in args:
   f=args['fixture'];a,b=summarize(f['rows'],f['now']);return {'unmet_requests':a,'unmet_unknown':b}
  if kit.testing and 'sealed_fixture' in args:
@@ -51,9 +57,7 @@ def run(args,kit):
     except (ValueError,KeyError):continue
  except FileNotFoundError:pass
  sales=[];new=0;partial=False;error=None
- def save():
-  with open(path+'.tmp','w',encoding='utf-8') as f:json.dump({'after':after,'costs':costs},f,ensure_ascii=False)
-  os.replace(path+'.tmp',path)
+ def save():save_cursor(path,after,costs)
  with httpx.Client(timeout=5) as c:
   rr=c.get(kit.market+'/api/restock');rr.raise_for_status();now=ts(rr.json()['now'])
   if now is None:raise ValueError('market clock missing')

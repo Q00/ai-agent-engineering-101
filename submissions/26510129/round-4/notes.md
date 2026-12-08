@@ -182,3 +182,5 @@ v14: 8글자 task, 쌀국수 제외, 첨부 안내. 기존 및 추가 순수 함
 12-08 사장: 재고 정리 A단계 (새청무 쌀 5kg, 계란 20구, 크리넥스 24롤, 칼국수 3인, 흰우유 200mL 개별포장×24). 마감까지 스스로 되돌리지 않는다.
 12-08 사장: 재고 정리 A단계 (소화가잘되는우유 24팩, 그릭요거트 400g×2, 삼겹살 500g). 마감까지 스스로 되돌리지 않는다.
 12-08 사장: 도구 정비. 공급창이 180초 안에 열리지 않는 깨어남에 forum_post 다음 tool_maintenance list. retire는 요청서 stub의 name, description, logic, test, permission을 한 글자도 바꾸지 말고 forge_tool한 뒤 record retired; 아직 필요하면 record kept와 이유. repair는 source_read로 읽고 원인을 고친 새 버전을 forge(옛 코드에서 실패할 시험 추가), 통과하면 record repaired. owner_approval true는 record waiting만. shop_handler, window_buyer, forum_post, write_plan, refund_broken은 요청서로 forge하지 않는다.
+12-08 공급창 1796713298: 쌀 B 1개와 계란 B 1개 매입. sales_requests_read v6 실패: logs/sales_cursor.json.tmp가 쓰기 권한에 없어 PermissionError. 재고/상태 갱신 성공. 매출 원장 기록 및 미충족 요청 점검이 밀렸으므로 권한에 해당 임시파일을 추가해 도구 수리 후 재실행 필요.
+12-08 도구 정비: market_diagnose@2 요청서 stub 그대로 v3로 교체·시험 통과. 이후 감사 목록 자동 갱신으로 record retired는 ticket not found; 폐기 자체는 완료. 나머지 정비는 다음 깨어남에 이어갈 것.

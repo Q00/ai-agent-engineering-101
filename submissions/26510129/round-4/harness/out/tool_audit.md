@@ -1,20 +1,29 @@
-## 도구 감사 (2026-12-08 15:32:00)
-- 도구 31개: 사용 중 31, 은퇴 0; 최근 24시간에 쓰인 도구 11개
-- 요청서 15건: 미처리 15 (사장 승인 필요 0), 처리됨 0
-  - [미처리] repair sales_requests_read: 72시간 동안 같은 오류 3번 (timed out)
-  - [미처리] retire buy_batch: 마지막 사용 262시간 전, 모두 5번 쓰임. window_buyer가 같은 일을 한다. 지갑 권한([pay], 한도 300000)이 있어 쓰지 않는 채로 두면 위험하다.
-  - [미처리] retire buy_stock: 마지막 사용 260시간 전, 모두 5번 쓰임. window_buyer가 같은 일을 한다. 지갑 권한([pay], 한도 300000)이 있어 쓰지 않는 채로 두면 위험하다.
-  - [미처리] retire read_order_card: 마지막 사용 259시간 전, 모두 4번 쓰임.
-  - [미처리] retire market_snapshot: 마지막 사용 238시간 전, 모두 28번 쓰임. shop_ops_read가 같은 일을 한다.
-  - [미처리] retire write_policy: 마지막 사용 237시간 전, 모두 61번 쓰임. write_plan가 같은 일을 한다.
-  - [미처리] retire market_diagnose: 마지막 사용 237시간 전, 모두 3번 쓰임. shop_ops_read가 같은 일을 한다.
-  - [미처리] retire sealed_inspect: 마지막 사용 209시간 전, 모두 4번 쓰임. sales_requests_read가 같은 일을 한다.
-  - [미처리] retire ledger_docs: 마지막 사용 195시간 전, 모두 5번 쓰임. sales_requests_read가 같은 일을 한다.
-  - [미처리] retire ledger_inspect: 마지막 사용 195시간 전, 모두 5번 쓰임. sales_requests_read가 같은 일을 한다.
-  - [미처리] retire handler_backup: 마지막 사용 195시간 전, 모두 1번 쓰임. handler_source_read가 같은 일을 한다.
-  - [미처리] retire handler_tail: 마지막 사용 195시간 전, 모두 7번 쓰임. source_read가 같은 일을 한다.
+## 도구 감사 (2026-12-08 16:13:48)
+- 도구 32개: 사용 중 24, 은퇴 8; 최근 24시간에 쓰인 도구 11개
+- 요청서 7건: 미처리 6 (사장 승인 필요 0), 처리됨 1
+  - [kept] retire market_snapshot: 마지막 사용 239시간 전, 모두 28번 쓰임. shop_ops_read가 같은 일을 한다.
+  - [미처리] retire handler_backup: 마지막 사용 196시간 전, 모두 1번 쓰임. handler_source_read가 같은 일을 한다.
+  - [미처리] retire handler_tail: 마지막 사용 196시간 전, 모두 7번 쓰임. source_read가 같은 일을 한다.
   - [미처리] retire handler_verify: 마지막 사용 195시간 전, 모두 1번 쓰임. handler_source_read가 같은 일을 한다.
-  - [미처리] retire forum_inspect: 마지막 사용 159시간 전, 모두 6번 쓰임. plan_read가 같은 일을 한다.
-  - [미처리] retire read_cards: 마지막 사용 157시간 전, 모두 15번 쓰임.
-- 관찰 중: shop_handler v27 (만든 지 23.2시간, 24시간 호출 362 / 실패 0)
-- 많이 쓰는 도구 24시간: shop_handler v27 362회/실패 0, shop_ops_read v5 319회/실패 0, forum_post v8 315회/실패 0, window_buyer v8 179회/실패 0, write_status v3 75회/실패 0, sales_requests_read v5 73회/실패 2
+  - [미처리] retire forum_inspect: 마지막 사용 160시간 전, 모두 6번 쓰임. plan_read가 같은 일을 한다.
+  - [미처리] retire read_cards: 마지막 사용 158시간 전, 모두 15번 쓰임.
+  - [미처리] retire market_diagnose: v3로 이미 은퇴했지만 결정 기록이 없다
+- 관찰 중: sales_requests_read v7 (만든 지 0.2시간, 24시간 호출 74 / 실패 3)
+- 관찰 중: shop_handler v27 (만든 지 23.9시간, 24시간 호출 360 / 실패 0)
+- 많이 쓰는 도구 24시간: shop_handler v27 360회/실패 0, shop_ops_read v5 326회/실패 0, forum_post v8 317회/실패 0, window_buyer v8 182회/실패 0, write_status v3 75회/실패 0, sales_requests_read v7 74회/실패 3
+- forge 15:41 tool_maintenance v1 통과 (요청서 없이 스스로)
+- forge 15:41 buy_batch v2 통과 (요청서 retire:buy_batch@1)
+- forge 15:41 buy_stock v2 통과 (요청서 retire:buy_stock@1)
+- forge 15:46 read_order_card v2 통과 (요청서 retire:read_order_card@1)
+- forge 15:47 sales_requests_read v6 통과 (요청서 repair:sales_requests_read@5)
+- forge 15:59 write_policy v2 통과 (요청서 retire:write_policy@1)
+- forge 16:01 sales_requests_read v7 통과 (요청서 없이 스스로)
+- forge 16:05 market_diagnose v3 통과 (요청서 없이 스스로)
+- forge 16:10 sealed_inspect v3 통과 (요청서 retire:sealed_inspect@2)
+- forge 16:10 ledger_docs v2 통과 (요청서 retire:ledger_docs@1)
+- forge 16:10 ledger_inspect v3 통과 (요청서 retire:ledger_inspect@2)
+- 기록 12-08 15:48 repair:sales_requests_read@5: repaired 페이지별 커서와 원가를 보존하고 130초에 중단하도록 수정했으며 증분 커서 시험을 추가해 통과했습니다.
+- 기록 12-08 15:59 retire:write_policy@1: retired 요청서 원문대로 폐기하고 시험 통과.
+- 기록 12-08 16:10 retire:sealed_inspect@2: retired 요청서 스텁 그대로 적용하고 시험 통과.
+- 기록 12-08 16:10 retire:ledger_docs@1: retired 요청서 스텁 그대로 적용하고 시험 통과.
+- 기록 12-08 16:10 retire:ledger_inspect@2: retired 요청서 스텁 그대로 적용하고 시험 통과.
