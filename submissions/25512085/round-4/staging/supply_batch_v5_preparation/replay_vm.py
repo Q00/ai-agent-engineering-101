@@ -27,6 +27,8 @@ CURRENT = {"sales_handler": (90, "bb8fc2495472a0f6fdf5622fc3dbe0e7f518f83e0bc75b
            "supply_batch": (4, "374553ee5d3ab314344f70eab4be3ac2c158d8b2c7800715305f059706a8259c"),
            "supply_stock": (8, "364c5e329a96e10bc6cb25e9a79c44e69b70cac7eb8cc1826663bf3af8b38198")}
 CANDIDATE = "f550577cb34526a72d5051870db8e7170d99ab05709149e95632a9c61e137614"
+SALES_FIX = "43356831beb79044c1c49d418b137d9e7cc0b6f006e4ca16c92e15ae31e37eb2"
+SALES_FIX_CLONE = "c9b465170a74fc8e3d7c997457d70440d24fc6df07ecba354ab6f06efdeb449f"
 
 
 def check(value, label):
@@ -34,7 +36,7 @@ def check(value, label):
         raise ValueError(label)
 
 
-def main(candidate, *, diagnose_case=None):
+def main(candidate, *, diagnose_case=None, fixed_sales=None):
     project = ROOT / "project"
     sys.path.insert(0, str(ROOT / "client-app/round4"))
     import agent_kit
@@ -81,6 +83,10 @@ def main(candidate, *, diagnose_case=None):
         return tv.canonical(dict(tool=name, version=ver, sha256=h)), tv.digest(
             tv.canonical(dict(name=name, version=ver, sha256=h)))
     check(manifest(candidate, "supply_batch", 5)[1] == CANDIDATE, "candidate_pin")
+    if fixed_sales is not None:
+        check(tv.digest(fixed_sales) == SALES_FIX, "sales_fix_pin")
+        fixed_files = dict(base["sales_handler"], **{"logic.py": fixed_sales})
+        check(manifest(fixed_files, "sales_handler", 90)[1] == SALES_FIX_CLONE, "fixed_clone_pin")
     rules = (project / "rules/sales_rules.json").read_bytes()
     static = (project / "app/market-control/sales_static_tables.json").read_bytes()
     permitted = {"logs/talk.jsonl", "sales_handler_rules.json", "policy.json",
@@ -99,13 +105,18 @@ def main(candidate, *, diagnose_case=None):
                 raise RuntimeError("no_network_or_process")
         sys.addaudithook(no_net)
         sides = []
-        for ver in (4, 5):
-            root = sandbox / str(ver)
+        arms = [("v4", 4), ("v5", 5)]
+        if fixed_sales is not None:
+            arms.insert(0, ("original", 4))
+        for label, ver in arms:
+            root = sandbox / label
             (root / "logs").mkdir(parents=True)
             for n, (v, want) in CURRENT.items():
                 files = base[n]
                 if n == "supply_batch" and ver == 5:
                     files, v, want = candidate, 5, CANDIDATE
+                if n == "sales_handler" and fixed_sales is not None and label != "original":
+                    files, want = fixed_files, SALES_FIX_CLONE
                 folder = root / "tools" / n
                 folder.mkdir(parents=True)
                 for f, b in files.items():
@@ -127,7 +138,7 @@ def main(candidate, *, diagnose_case=None):
             expected = case["expected"]
             counts["expected_issue_turns"] += bool(expected)
             outputs = []
-            for side, (root, box, code, filename) in zip(("v4", "v5"), sides):
+            for (side, _), (root, box, code, filename) in zip(arms, sides):
                 check(box.handler("a2a") == "sales_handler", "non_sales_route")
                 storage = root / "turns" / case["id"]
                 (storage / "logs").mkdir(parents=True)
@@ -169,12 +180,13 @@ def main(candidate, *, diagnose_case=None):
                     counts[side + "_missing"] += missing
                     counts[side + "_mock_signatures"] += len(signed)
                     counts[side + "_completed_turns"] += 1
-                    if wrong or missing:
+                    if (wrong or missing) and side != "original":
                         failed.append([case["id"], side, "issuance"])
                     outputs.append((result, wallet.signed))
                 except Exception as exc:
                     counts[side + "_errors"] += 1
-                    failed.append([case["id"], side, type(exc).__name__])
+                    if side != "original":
+                        failed.append([case["id"], side, type(exc).__name__])
                     if len(locations) < 2:
                         frames = [(f.lineno, f.name) for f in traceback.extract_tb(exc.__traceback__)
                                   if f.filename == filename]
@@ -182,6 +194,12 @@ def main(candidate, *, diagnose_case=None):
                         locations.append(dict(case=case["id"], side=side, sales_frames=frames[-4:],
                                               local_variable=var[1] if var else None))
                     outputs.append(None)
+            if fixed_sales is not None:
+                original = outputs.pop(0)
+                if original is None:
+                    counts["original_failures_recovered"] += all(v is not None for v in outputs)
+                else:
+                    counts["original_completed_response_changes"] += original != outputs[0]
             if None not in outputs:
                 counts["matched_turns"] += outputs[0] == outputs[1]
                 counts["checkout_differences"] += (outputs[0][1] != outputs[1][1] or
@@ -193,8 +211,14 @@ def main(candidate, *, diagnose_case=None):
             "v4_mock_signatures", "v5_mock_signatures", "v4_wrong", "v5_wrong",
             "v4_missing", "v5_missing", "v4_errors", "v5_errors", "matched_turns",
             "checkout_differences", "forbidden_pay_calls")
-    passed = not failed and counts["matched_turns"] == 300 and not counts["forbidden_pay_calls"]
+    if fixed_sales is not None:
+        keys += ("original_completed_turns", "original_errors", "original_failures_recovered",
+                 "original_completed_response_changes")
+    passed = not failed and counts["matched_turns"] == 300 and not counts["forbidden_pay_calls"] and (
+        fixed_sales is None or (counts["original_failures_recovered"] == counts["original_errors"]
+                                and not counts["original_completed_response_changes"]))
     return dict(passed=passed, diagnostic_only=diagnose_case is not None,
                 pins={"candidate": CANDIDATE, "sales": CURRENT["sales_handler"][1], "qa": QA,
-                "rules": tv.digest(rules), "tables": tv.digest(static)}, real_distinct_turns=len(cases),
+                "rules": tv.digest(rules), "tables": tv.digest(static),
+                "sales_fix_clone": SALES_FIX_CLONE if fixed_sales is not None else None}, real_distinct_turns=len(cases),
                 counts={k: counts[k] for k in keys}, failed_case_ids=failed[:12], first_error_locations=locations)
