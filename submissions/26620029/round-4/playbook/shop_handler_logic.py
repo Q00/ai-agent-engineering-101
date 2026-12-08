@@ -310,6 +310,10 @@ def _run(args, kit):
     tq = re.sub(r"환불\s*(조건|규정|정책|기준|가능|되나|돼|보증|여부)", "", text)
     tq = re.sub(r"(불량|고장|파손)\s*(보증|교환|환불)\s*(조건|여부|기간|규정)", "", tq)   # 12-01 21:57: "불량 보증 조건" in a new ask went to the slow model   # 12-01 20:00: "환불 보증 여부" (a kimchi ask, a pan ask) went to the slow model
     if not re.search(r"(샀|구매한|받은|산 )", tq): tq = tq.replace("고장", "")
+    # 12-08 10:48: "콩나물 결제서 … 그건 취소하고, 시금치 1kg 결제서를 다시 주실 수 있나요?" deferred twice and the
+    # spinach was never offered: cancelling an unpaid checkout is a new ask, not an order cancellation
+    if not re.search(r"(o-[0-9a-f]{8,}|환불|돌려|결제했|송금했|보냈)", text):
+        tq = re.sub(r"(결제서|그건|그거|이건|그 결제서)\S{0,2}\s*(취소|무르)", "", tq)
     # 12-01 11:30: "주문번호 o-6afdbbae6204 ... 구매 후 4시간 만에 고장 ... 72시간 보증" got a new Kleenex checkout ('구매 후' is not
     # '구매한'); the buyer posted that our checkout was wrong. An order id, or a warranty/refund word with a fault word, is the agent's.
     # 12-01 22:15: a warranty refund sent at 11:28 was never told to the buyer; she asked again five times over 11 hours.
