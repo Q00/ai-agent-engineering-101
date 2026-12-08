@@ -62,6 +62,7 @@ class CashPlanTests(unittest.TestCase):
             self.assertEqual(self.plan_at(assortment.LATE_RESTOCK_UNTIL, ours=True), [])
             self.assertEqual(self.plan_at(assortment.LATE_RESTOCK_UNTIL + 3600, ours=True), [])
 
+    @patch("shop.assortment.LATE_RESTOCK_UNTIL", assortment.NO_RESTOCK_AFTER + 10 * 3600)   # shut since 12/8
     def test_the_late_window_brings_back_only_a_top_seller_one_unit(self):
         now = assortment.NO_RESTOCK_AFTER + 3600
         with patch("shop.assortment.live.own_sold", return_value={"G00000041": 3}):

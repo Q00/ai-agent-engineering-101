@@ -30,17 +30,19 @@ OWN_REPLENISH_LOOKBACK = 8 * 3600
 # cash and the course grades credits at the close. Cutoffs from our own units 12/2-12/6 (228 with a known outcome): a
 # restock of a SKU we sold in the prior 8 h sold within 12 h 88% / 6 h 80%, a new or slow SKU within 48 h 82%; a unit
 # pays when P(sold) beats cost / (cost + margin) ~ 0.82, so new SKUs stop ~48 h before and restocks ~8 h before.
-NO_NEW_SKU_AFTER = 1796551200    # Sun 12/6 19:00 KST: only SKUs we sold in the last 8 h, or twice in 24 h
+# 12/8 19:04: the round now closes Mon 12/14 23:59 KST (user). The approved wind-down keeps its offsets from the close
+# (new SKUs -48 h, buying -8 h, stale price -8 h, liquidation -4 h), measured from 12/15 00:00; the late window is shut.
+NO_NEW_SKU_AFTER = 1797087600    # Sun 12/13 00:00 KST (was Sun 12/6 19:00): only SKUs we sold in 8 h, or twice in 24 h
 # 12/6: the 8 h window drops steady sellers after a quiet night (07-09 h: 8 SKUs left of 19 sold in 24 h), and a SKU
 # out of stock can never sell again to come back. Units of a SKU sold twice in 24 h but not in 8 h sold like the 8 h
 # ones (10 units: 89% within 6 h, median 1.6 h, +616 a unit at 12 h left), so they stay in the wind-down too.
 WIND_DOWN_SALES_24H = 2
-NO_RESTOCK_AFTER = 1796695200    # Tue 12/8 11:00 KST: buy nothing (but see LATE_RESTOCK_UNTIL)
+NO_RESTOCK_AFTER = 1797231600    # Mon 12/14 16:00 KST (was Tue 12/8 11:00): buy nothing
 # 12/8 17:50, user-approved: the close is most likely 24:00. After 11:00 our 24 h settles fell 77 -> 67 and two shops
 # passed us; our cash (290k) has no shop within +-30k, so a few thousand lost on unsold units moves no rank. Until 21:00
 # only our top sellers (3+ settles in 24 h) come back, one unit and only when none is held, each costing at most 3,000
 # (스파게티, 둥굴레차, 취나물, 생수 at 1.6-2.4k): at most ~12k can be left unsold at the close.
-LATE_RESTOCK_UNTIL = 1796731200  # Tue 12/8 21:00 KST
+LATE_RESTOCK_UNTIL = NO_RESTOCK_AFTER   # 12/8 late window (until 21:00) shut by the new close: no window
 LATE_RESTOCK_SALES_24H = 3
 LATE_RESTOCK_MAX_COST = 3000
 MIN_RESTOCK_SHELF_SECONDS = 6 * 3600
