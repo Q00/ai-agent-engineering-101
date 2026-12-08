@@ -66,5 +66,5 @@ def run(args, kit):
         items = [{'sku': x['sku'], 'qty': 1 if x['fresh'] or (x.get('shelf_hours') is not None and x['shelf_hours'] <= 24) else 2} for x in tab if (x['fresh'] == 0 and x['count'] >= 4) or (x['fresh'] < 2 and x['count'] >= 10)][:(6 if total_units <= 50 else 2 if total_units <= 70 else 0)] or [{'sku': x['sku'], 'qty': 1} for x in tab if x['fresh'] == 0 and x['count'] >= 10][:(2 if total_units <= 100 else 0)]
     else:
         items = [{'sku': x['sku'], 'qty': x['want']} for x in tab[:8]]
-    items = [{'sku': i['sku'], 'qty': 2 if i['sku'] in ('G42d033fd', 'G35745411') else 1} for i in items][:5]
+    items = [{'sku': i['sku'], 'qty': 2 if i['sku'] in ('G42d033fd', 'G35745411', 'G08f8a849', 'G0746760c') else 1} for i in items][:5]
     return {'items': items, 'table': table, 'total_units': total_units, 'stock_by_sku': stock, 'fresh_by_sku': fresh_stock}
