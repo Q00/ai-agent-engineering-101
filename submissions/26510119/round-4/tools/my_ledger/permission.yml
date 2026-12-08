@@ -1,0 +1,9 @@
+name: my_ledger
+description: 공개 장부 전체를 페이지별로 읽어 우리 가게 거래를 찾습니다. args: {query: optional string}
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 2
+replaces: my_ledger@1

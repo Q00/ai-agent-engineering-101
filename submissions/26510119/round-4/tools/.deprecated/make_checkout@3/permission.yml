@@ -1,0 +1,12 @@
+name: make_checkout
+description: 재고와 현재 등급을 확인해 결제 JWT를 발급합니다. args: sku, unit, price, claim, warranty_hours. 커피와 쌀 5kg은 원가의 80% 이상, 기타는 만료 24시간 이내만 원가 미만 허용.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: make_checkout@2

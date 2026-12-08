@@ -1,0 +1,8 @@
+name: check_tx
+description: Check a Maroo transaction and receipt by hash, read-only. args: {hash: string}.
+permission:
+  network: [rpc-testnet.maroo.io]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

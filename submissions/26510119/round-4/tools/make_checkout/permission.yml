@@ -1,5 +1,5 @@
 name: make_checkout
-description: 재고와 현재 등급을 확인해 결제 JWT를 발급합니다. args: sku, unit, cost, price, claim, warranty_hours. 원가 미만은 유통기한 24시간 이내만 허용.
+description: 재고 API에서 해당 단위의 현재 등급과 원가를 먼저 읽고 결제 JWT를 발급합니다. args: sku, unit, price, claim(선택; 등급 또는 설명 포함 가능), warranty_hours.
 permission:
   network: [market.ourolabs.ai]
   identity: [shop]
@@ -8,5 +8,5 @@ permission:
   timeout: 30
 logic: logic.py
 test: test.py
-version: 2
-replaces: make_checkout@1
+version: 4
+replaces: make_checkout@3
