@@ -475,6 +475,73 @@ def insights(now, plan, ledger=None):
             "buying": buying, "funnel": funnel, "conversion": conv, "customers": customers, "daily": list(daily.values())}
 
 
+# ---- grocery wallets (12-08 night, user: "지갑 top 5 정도 비교할 수 있도록 식료품 가게만"). A grocery shop is one whose
+# supply buys of the last 72 h are mostly food (catalog kind), which leaves out the furniture and appliance shop. The
+# wallet history comes from the harness snapshots (its watched shops); every 30 min all shops' wallets are read once so
+# that a grocery shop outside the watched list that enters the top 5 is still shown (with no history before then).
+KINDS = os.path.join(OUT, "catalog_kinds.json")
+ALLW = os.path.join(OUT, "grocery_all.json")
+MARKET = "https://market.ourolabs.ai"
+RPC = "https://rpc-testnet.maroo.io"
+UA = {"user-agent": "market-study/1.0"}
+
+
+def _get(path):
+    import urllib.request
+    return json.load(urllib.request.urlopen(urllib.request.Request(MARKET + path, headers=UA), timeout=60))
+
+
+def _balance(addr):
+    import urllib.request
+    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "eth_getBalance", "params": [addr, "latest"]}).encode()
+    req = urllib.request.Request(RPC, data=body, headers=dict(UA, **{"content-type": "application/json"}))
+    return round(int(json.load(urllib.request.urlopen(req, timeout=20))["result"], 16) / 1e15)
+
+
+def grocery(now, ledger=None, top=5):
+    kinds = read(KINDS, None)
+    if not kinds or now - kinds.get("ts", 0) > 86400:
+        kinds = {"ts": now, "kind": {i["sku"]: i.get("kind") for i in _get("/api/catalog")}}
+        json.dump(kinds, open(KINDS, "w"))
+    rows, u2n = _ledger_rows(ledger, now - 72 * 3600)
+    food, goods = collections.Counter(), collections.Counter()
+    for r in rows:
+        if r.get("kind") == "supply":
+            d = r["data"]
+            n = u2n.get((d.get("shop") or "").rstrip("/"), d.get("shop"))
+            (food if kinds["kind"].get(d.get("sku")) == "food" else goods)[n] += d.get("qty") or 1
+    is_grocery = lambda n: food[n] >= 5 and food[n] >= 2 * goods[n]
+    allw = read(ALLW, None)
+    if not allw or now - allw.get("ts", 0) > 1800:      # every shop's wallet, at most every 30 min (about 40 RPC calls)
+        w = {}
+        for sh in _get("/api/shops").get("shops", []):
+            try:
+                w[sh["name"]] = _balance(sh["pubkey"])
+            except Exception:
+                pass
+        allw = {"ts": now, "wallet": w}
+        json.dump(allw, open(ALLW, "w"), ensure_ascii=False)
+    snaps = [s for s in jl(os.path.join(OUT, "snapshots.jsonl")) if s.get("ts", 0) >= now - 49 * 3600]
+    latest = dict(allw["wallet"])
+    if snaps:
+        latest.update({k: v for k, v in (snaps[-1].get("wallet") or {}).items() if v is not None})
+    ranked = sorted([n for n in latest if is_grocery(n)], key=lambda n: -latest[n])
+    names = ranked[:top]
+    if US_NAME not in names and US_NAME in latest:
+        names = names[:top - 1] + [US_NAME]
+    series = {n: [[s["ts"], (s.get("wallet") or {}).get(n)] for s in snaps if (s.get("wallet") or {}).get(n) is not None]
+              for n in names}
+    for n in names:                                       # no snapshot history: one point, the current wallet
+        if not series[n]:
+            series[n] = [[allw["ts"], latest[n]]]
+    excluded = sorted([n for n in latest if not is_grocery(n) and latest[n] > (latest.get(names[-1], 0) if names else 0)],
+                      key=lambda n: -latest[n])
+    return {"names": names, "series": series, "wallet": {n: latest[n] for n in names},
+            "rank": {n: ranked.index(n) + 1 for n in names if n in ranked}, "grocery_count": len(ranked),
+            "excluded": excluded[:3], "all_ts": allw["ts"],
+            "no_history": [n for n in names if len(series[n]) <= 1]}
+
+
 def main(ledger=None):
     now = time.time()
     plan = read(os.path.join(R4, "plan.json"), {}) or {}
@@ -484,6 +551,10 @@ def main(ledger=None):
         feed["overview"] = overview(now, plan)
     except Exception as e:                              # the other tabs must survive a bad overview
         feed["overview"] = {"error": f"{type(e).__name__}: {e}"}
+    try:
+        feed["market"]["grocery"] = grocery(now, ledger)
+    except Exception as e:                              # the old two-line chart stays when this fails
+        feed["market"]["grocery"] = {"error": f"{type(e).__name__}: {e}"}
     try:
         feed["insights"] = insights(now, plan, ledger)
     except Exception as e:                              # same: a bad insight never takes the other tabs down

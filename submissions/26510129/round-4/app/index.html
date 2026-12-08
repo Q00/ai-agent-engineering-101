@@ -524,10 +524,11 @@ form{max-width:820px;margin:0 auto}
     <div class="panel" data-panel="market" hidden>
       <div class="box">
         <div class="head"><h4>지갑 흐름</h4>
-          <div class="seg" id="range"><button data-h="12">12시간</button><button data-h="24" aria-pressed="true">24시간</button><button data-h="48">48시간</button></div></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><div class="seg" id="wmode"><button data-m="abs" aria-pressed="true">금액</button><button data-m="delta">증가분</button></div><div class="seg" id="range"><button data-h="12">12시간</button><button data-h="24" aria-pressed="true">24시간</button><button data-h="48">48시간</button></div></div></div>
         <div class="head" style="margin-bottom:4px"><div><div class="big" id="m-wallet">-</div><div class="delta" id="m-wallet-d"></div></div>
           <div class="note" id="m-gap"></div></div>
-        <div class="legend" id="m-legend"></div>
+        <div class="legend" id="m-legend" style="flex-wrap:wrap;gap:6px 16px"></div>
+        <div class="note" id="m-wallet-note" style="margin:0 0 4px"></div>
         <div class="chart" id="c-wallet" role="img" aria-label="지갑 흐름 그래프"></div>
       </div>
       <div class="box">
@@ -904,8 +905,11 @@ let resizeT;
 window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(renderTab, 120); });
 
 /* A line chart of the wallet: ours and the rival we are chasing. One axis, 2px lines, end labels in text ink. */
-function lineChart(el, series, t0, t1) {
-  const W = Math.max(280, el.clientWidth), H = hFor(W, 190, .24, 340), L = 46, R = 70, T = 10, B = 24;
+function lineChart(el, series, t0, t1, opts = {}) {
+  const W = Math.max(280, el.clientWidth), H = hFor(W, 190, .24, 340), L = 46, T = 10, B = 24;
+  const R = Math.min(W < 600 ? 104 : 170, Math.max(70, 18 + 7.5 * Math.max(...series.map(s => [...String(s.name)].length))));
+  const fitName = n => { const c = [...String(n)], k = Math.floor((R - 18) / 7.5); return c.length > k ? c.slice(0, k - 1).join('') + '…' : n; };
+  const fmtV = opts.delta ? signed : won;
   const pts = series.map(s => ({...s, p: s.points.filter(([t]) => t >= t0 && t <= t1)}));
   const vals = pts.flatMap(s => s.p.map(p => p[1]));
   if (!vals.length) { el.innerHTML = '<div class="none">기록이 아직 없습니다.</div>'; return; }
@@ -915,7 +919,7 @@ function lineChart(el, series, t0, t1) {
   const x = t => L + (t - t0) / (t1 - t0) * (W - L - R), y = v => T + (hi - v) / (hi - lo) * (H - T - B);
   let g = '';
   for (let v = Math.ceil(lo / step) * step; v <= hi; v += step)
-    g += `<line class="gl" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${man(v)}</text>`;
+    g += `<line class="gl" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${opts.delta && v > 0 ? '+' : ''}${man(v)}</text>`;
   const tick = range <= 12 ? 3 : 6;
   for (let h = Math.ceil(t0 / 3600 / tick) * tick * 3600; h <= t1; h += tick * 3600) {
     const d = new Date(h * 1000), lab = d.getHours() === 0 ? `${d.getMonth() + 1}/${d.getDate()}` : `${d.getHours()}시`;
@@ -924,14 +928,14 @@ function lineChart(el, series, t0, t1) {
   let lines = '', ends = [];
   pts.forEach(s => {
     if (!s.p.length) return;
-    lines += `<polyline fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${s.p.map(([t, v]) => `${x(t).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}"/>`;
+    lines += `<polyline fill="none" stroke="${s.color}" stroke-width="${s.width || 2}" stroke-linejoin="round" stroke-linecap="round" points="${s.p.map(([t, v]) => `${x(t).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}"/>`;
     const [lt, lv] = s.p.at(-1);
     ends.push({y: y(lv), x: x(lt), name: s.name, color: s.color});
   });
   ends.sort((a, b) => a.y - b.y);
   for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].ly = ends[i - 1].y + 14;
   const labels = ends.map(e => `<circle cx="${e.x}" cy="${e.y}" r="4" fill="${e.color}" stroke="${css('--raised')}" stroke-width="2"/>
-    <text x="${e.x + 8}" y="${(e.ly || e.y) + 4}" style="fill:${css('--text-soft')};font-weight:600">${esc(e.name)}</text>`).join('');
+    <text x="${e.x + 8}" y="${(e.ly || e.y) + 4}" style="fill:${css('--text-soft')};font-weight:600">${esc(fitName(e.name))}</text>`).join('');
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}">${g}${lines}${labels}<line class="xh" id="xh" y1="${T}" y2="${H - B}" visibility="hidden"/><g id="xd"></g></svg><div class="tip" hidden></div>`;
   const svg = el.querySelector('svg'), tip = el.querySelector('.tip'), xh = svg.querySelector('#xh'), xd = svg.querySelector('#xd');
   const ref = pts.find(s => s.p.length).p;
@@ -947,7 +951,7 @@ function lineChart(el, series, t0, t1) {
       const q = s.p.length && s.p.reduce((a, b) => Math.abs(b[0] - near[0]) < Math.abs(a[0] - near[0]) ? b : a);
       if (!q) return;
       dots += `<circle cx="${X}" cy="${y(q[1])}" r="4" fill="${s.color}" stroke="${css('--raised')}" stroke-width="2"/>`;
-      rows += `<div><i style="background:${s.color}"></i>${esc(s.name)} <b>${won(q[1])}</b></div>`;
+      rows += `<div><i style="background:${s.color}"></i>${esc(s.name)} <b>${fmtV(q[1])}</b></div>`;
     });
     xd.innerHTML = dots;
     tip.innerHTML = `<div class="m">${dayKey(near[0])} ${hhmm(near[0])}</div>${rows}`;
@@ -1163,6 +1167,19 @@ function renderOverview() {
   $('o-foot').textContent = `피드 ${ago(feed.updated)} 갱신 · 판매 금액은 판매 기록 기준이라 장부보다 몇 분 늦을 수 있어요`;
 }
 
+const SHOP_COLORS = {light: {jiseokkk: '--series-1', yeonsong2: '#eb6834', yms979: '#6250d6', SUNGJINHO: '#2a78d6', '정직한 Daintlab마트': '#eda100', '아마-ZONE': '#e87ba4'},
+                     dark: {jiseokkk: '--series-1', yeonsong2: '#d95926', yms979: '#9085e9', SUNGJINHO: '#3987e5', '정직한 Daintlab마트': '#c98500', '아마-ZONE': '#d55181'}};
+function shopColor(n) {
+  const c = SHOP_COLORS[matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'][n];
+  return !c ? css('--text-mute') : c.startsWith('--') ? css(c) : c;
+}
+let wmode = 'abs';
+try { wmode = localStorage.getItem('gotgan-wmode') || 'abs' } catch (e) {}
+document.querySelectorAll('#wmode button').forEach(b => {
+  b.setAttribute('aria-pressed', String(b.dataset.m === wmode));
+  b.onclick = () => { wmode = b.dataset.m; try { localStorage.setItem('gotgan-wmode', wmode) } catch (e) {}
+    document.querySelectorAll('#wmode button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); renderMarket(); };
+});
 function renderMarket() {
   const m = feed?.market || {};
   const series = m.series || {}, ours = series.jiseokkk || [], rival = series[m.rival] || [];
@@ -1172,9 +1189,21 @@ function renderMarket() {
   $('m-wallet').textContent = cur != null ? `${won(cur)} credits` : '-';
   if (us) { const d = $('m-wallet-d'); d.className = 'delta ' + dcls(us.dmid); d.textContent = `${arrow(us.dmid)}오늘 ${signed(us.dmid)} · 1시간 ${signed(us.d1h)}`; }
   $('m-gap').textContent = us && them ? (us.wallet >= them.wallet ? `${m.rival}보다 ${won(us.wallet - them.wallet)} 앞섬` : `${m.rival}까지 ${won(them.wallet - us.wallet)}`) : '';
-  const s1 = css('--series-1'), s2 = css('--series-2');
-  $('m-legend').innerHTML = `<span><i style="background:${s1}"></i>마을곳간 (우리)</span>` + (rival.length ? `<span><i style="background:${s2}"></i>${esc(m.rival)}</span>` : '');
-  lineChart($('c-wallet'), [{name: '우리', color: s1, points: ours}].concat(rival.length ? [{name: m.rival, color: s2, points: rival}] : []), t0, t1);
+  const s1 = css('--series-1'), s2 = css('--series-2'), G = m.grocery;
+  if (G && !G.error && (G.names || []).length > 1) {
+    // Top 5 grocery shops by wallet (furniture and appliance shops left out). Colour follows the shop, never its rank;
+    // the pairs whose lines run close (us and yeonsong2, SUNGJINHO and Daintlab) were checked for colour-blind separation.
+    const names = G.names, label = n => n === 'jiseokkk' ? '우리' : n;
+    const sr = names.map(n => ({name: label(n), color: shopColor(n), width: n === 'jiseokkk' ? 3 : 2, points: G.series[n] || []}));
+    $('m-legend').innerHTML = names.map(n => `<span><i style="background:${shopColor(n)}${n === 'jiseokkk' ? ';height:4px' : ''}"></i>${esc(n === 'jiseokkk' ? '마을곳간 (우리)' : n)} <span class="note">${G.rank?.[n] ? G.rank[n] + '위 · ' : ''}${man(G.wallet[n])}</span></span>`).join('');
+    $('m-gap').textContent = (G.rank?.jiseokkk ? `식료품 가게 ${G.grocery_count}곳 중 ${G.rank.jiseokkk}위 · ` : '') + $('m-gap').textContent;
+    const sr2 = wmode === 'delta' ? sr.map(x => { const p = x.points.filter(([t]) => t >= t0 && t <= t1), b = p[0]?.[1] ?? 0; return {...x, points: p.map(([t, v]) => [t, v - b])}; }) : sr;
+    lineChart($('c-wallet'), sr2, t0, t1, {delta: wmode === 'delta'});
+    $('m-wallet-note').textContent = (wmode === 'delta' ? `기간 시작 대비 늘어난 돈 · ` : '') + `지갑 상위 식료품 가게 ${names.length}곳` + (G.excluded?.length ? ` (가구·가전 등 제외: ${G.excluded.join(', ')})` : '') + (G.no_history?.length ? ` · 기록 시작 전: ${G.no_history.join(', ')}` : '');
+  } else {
+    $('m-legend').innerHTML = `<span><i style="background:${s1}"></i>마을곳간 (우리)</span>` + (rival.length ? `<span><i style="background:${s2}"></i>${esc(m.rival)}</span>` : '');
+    lineChart($('c-wallet'), [{name: '우리', color: s1, points: ours}].concat(rival.length ? [{name: m.rival, color: s2, points: rival}] : []), t0, t1);
+  }
   const hours = m.hourly || [];
   barChart($('c-sales'), hours);
   const sum = hours.reduce((a, h) => a + h.sales, 0), best = hours.reduce((a, h) => h.sales > (a?.sales || 0) ? h : a, null);
