@@ -176,5 +176,18 @@ def test(run,kit):
   res.append(cap[-1].get('item')=='G0cafe001' and 'warranty_hours' not in cap[-1])   # v66: no kind but an expiry date counts as food
  finally:
   kit.sign_jwt=old;G.update(keep2)
+ # v68: an app request to ask another shop runs a2a_ask (ask only) and returns the other shop's answer as its claim
+ B=[{'name':'아마-ZONE','card':{'url':'https://ama.trycloudflare.com'}},{'name':'kcwarni-mart','card':{'url':'https://us.trycloudflare.com'}}]
+ RP={'https://ama.trycloudflare.com':{'json':{'jsonrpc':'2.0','id':'x','result':{'kind':'message','parts':[{'kind':'text','text':'쌀 5kg 12,000원입니다'}]}}}}
+ x=run({'text':'아마-zone에 쌀 5kg 값 물어봐줘','claimed_from':'app:guest-1','channel':'app','test_board':B,'test_replies':RP,'test_state':{}},kit)
+ res.append('아마-ZONE의 답' in x.get('reply','') and '12,000' in x['reply'] and '확인하지 않음' in x['reply'] and x.get('a2a',{}).get('question')=='쌀 5kg 값 알려 주세요.')
+ x=run({'text':'다른 가게 암막 커튼 가격 물어봐줘.','claimed_from':'app:guest-1','channel':'app','test_board':B,'test_state':{}},kit)
+ res.append('가게 이름' in x.get('reply','') and '아마-ZONE' in x['reply'] and 'kcwarni-mart' not in x['reply'] and x.get('state')=='input_required')
+ x=run({'text':'kcwarni-mart에 물어봐줘','claimed_from':'app:guest-1','channel':'app','test_board':B,'test_state':{}},kit)
+ res.append('가게 이름' in x.get('reply','') and 'a2a' not in x)
+ a2=G['_a2a'];G['_a2a']=lambda *z:{'reply':'A2A','state':'completed'};G['httpx']=_H([])
+ try:x=run({'text':'아마-zone에 쌀 5kg 값 물어봐줘','claimed_from':'buyer-1'},kit)
+ finally:G.update(keep);G['_a2a']=a2
+ res.append(x.get('reply')!='A2A')
  assert all(res),res
  return res

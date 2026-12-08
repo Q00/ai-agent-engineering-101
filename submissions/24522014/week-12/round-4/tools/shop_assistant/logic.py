@@ -142,11 +142,32 @@ def remember(who,ctx,t,sku,note,sold=None,quote=None):
   if quote:c['quote']=quote   # v64: what this customer was last told for one item
   _w(CM,d)
  except Exception:pass
+A2W=('물어','여쭤','알아봐','알아 봐','알아봐줘','비교해')   # v68 (owner 2026-12-08 '앱 손님 누구나'): an app request to ask another shop runs a2a_ask here; Haiku low sent 'ask 아마-zone' to shop_assistant twice (19:00, 19:11) and never called a2a_ask
+def _a2a(a,k,t):
+ p='tools/a2a_ask/logic.py';ns={'__name__':'a2a_ask_logic','__file__':p}
+ with open(p,encoding='utf-8') as f:exec(compile(f.read(),p,'exec'),ns)
+ key=ns['_key'];kt=key(t);me=key(k.name or 'kcwarni-mart')
+ bd=a.get('test_board') if TEST[0] and a.get('test_board') is not None else ns['_board'](k)
+ hit=sorted({str(s.get('name')) for s in bd if len(key(s.get('name')))>=2 and key(s.get('name'))!=me and key(s.get('name')) in kt},key=len,reverse=True)[:3]
+ if not hit:
+  nm=[str(s.get('name')) for s in bd if key(s.get('name'))!=me][:5]
+  return {'reply':'어느 가게에 물어볼지 가게 이름을 함께 말씀해 주세요. 예: '+', '.join(nm)+'. 이름을 주시면 그 가게 에이전트에게 A2A로 물어보고 받은 답을 그대로 전해 드립니다.','state':'input_required'}
+ q=t
+ for n in hit:q=re.sub(re.escape(n)+r'\s*(에게|한테|에|께)?','',q,flags=re.I)
+ q=re.sub(r'\s*(한테|에게|에)?\s*(좀\s*)?(물어|여쭤|알아\s?봐|비교해)\S*.*$','',q).strip(' ,.?')
+ q=(q+' 알려 주세요.') if q else '지금 파는 물건과 값을 알려 주세요.'
+ r=ns['run']({'shops':hit,'question':q,**({x:a[x] for x in ('test_board','test_replies','test_state') if x in a} if TEST[0] else {})},k)
+ out=[]
+ for x in r.get('results') or []:
+  if x.get('claim') or x.get('data'):out.append(str(x.get('shop'))+'의 답('+str(x.get('at'))+', 그 가게의 주장이고 우리가 확인하지 않음): '+str(x.get('claim') or json.dumps(x.get('data'),ensure_ascii=False))[:500])
+  else:out.append(str(x.get('shop') or x.get('target'))+': 답을 받지 못했습니다('+str(x.get('error') or x.get('state') or '빈 답')+').')
+ return {'reply':('다른 가게에 A2A로 "'+q+'"라고 물었습니다. '+' / '.join(out))[:1800],'state':'completed','a2a':r}
 def run(a,k):
  TEST[0]=bool(getattr(k,'testing',False));_C.clear()
  t=str(a.get('text','')).strip()
  who=str(a.get('claimed_from') or a.get('context_id') or 'anon');cust=str(a.get('claimed_from') or '').strip()[:40];ctx=a.get('context_id')
  soft=any(x in t for x in ('보증','정산')) and not any(x in t for x in ('소파','커튼','매트리스','재고','가격','얼마','checkout','체크아웃','결제서','있나요'))
+ if a.get('channel')=='app' and any(w in t for w in A2W):return _a2a(a,k,t)
  if any(x in t for x in HARD) or claim(t) or soft:
   _log(t,'defer');return {'defer':True}
  try:us=httpx.get(k.market+'/api/inventory',headers={'authorization':'Bearer '+k.token('shop')},timeout=12).json().get('units',[])
