@@ -1,5 +1,5 @@
 name: shop_read
-description: Read market API paths. Args: paths array, optional skus array to filter inventory, optional terms array to match product names or categories in catalog and inventory, optional limit (1–50, default 10) for keyword results per endpoint.
+description: Read market API paths. Args: paths array, optional skus and terms for inventory/catalog filtering, limit 1–50, and own_settlements=true to show only this shop’s settlements from a ledger page.
 permission:
   network: [market.ourolabs.ai]
   identity: [shop]
@@ -7,5 +7,5 @@ permission:
   timeout: 60
 logic: logic.py
 test: test.py
-version: 3
-replaces: shop_read@2
+version: 4
+replaces: shop_read@3

@@ -11,3 +11,8 @@ def test(run, kit):
     assert 1 <= len(result['data']) <= 2
     for row in result['data']:
         assert '요거트' in (row['name'] + row['category']).replace(' ', '')
+    ledger = '/api/ledger?after=114739'
+    result = run({'paths': [ledger], 'own_settlements': True, 'limit': 50}, kit)[ledger]
+    assert result['status'] == 200
+    assert result['data']['scanned_through'] >= 114740
+    assert any(row['seq'] == 114740 and row['amount'] == 46860 for row in result['data']['settlements'])

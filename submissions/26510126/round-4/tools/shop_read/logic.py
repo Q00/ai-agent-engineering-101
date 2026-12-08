@@ -43,5 +43,14 @@ def run(args, kit):
                         break
                 else:
                     raise ValueError('Unexpected catalog response structure')
+        if response.status_code == 200 and endpoint == '/api/ledger' and args.get('own_settlements'):
+            shop_url = kit.shop_url.rstrip('/')
+            shop_ids = {kit.name, shop_url, shop_url + '/.well-known/agent-card.json'}
+            matches_in_page = []
+            for row in data:
+                details = row.get('data', {})
+                if row.get('kind') == 'settle' and (details.get('shop') or '').rstrip('/') in shop_ids:
+                    matches_in_page.append({'seq': row['seq'], 'ts': row['ts'], **{key: details[key] for key in ('sku', 'amount', 'grade', 'sealed') if key in details}})
+            data = {'scanned_through': data[-1]['seq'] if data else None, 'settlements': matches_in_page[-limit:]}
         results[path] = {'status': response.status_code, 'data': data}
     return results
