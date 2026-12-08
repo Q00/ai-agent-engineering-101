@@ -546,6 +546,14 @@ class Mind:
             self.step_log({'action':'customer_waits_restored','count':recovered,'basis':'Actual prior sent input_required replies'})
 
     def deliver(self, ev):
+        if ev.kind in ('human', 'a2a') and ev.data is None:
+            greeting = ev.text.strip().casefold().rstrip('!.?~👋 ').strip()
+            if greeting in {'hello', 'hi', 'hey', '안녕', '안녕하세요'}:
+                ev.answer = {'reply': ('안녕하세요! 어떤 상품을 찾으시나요?' if greeting.startswith('안녕')
+                                       else 'Hello! What product are you looking for?'), 'state': 'input_required'}
+                ev.done.set()
+                self.step_log({'action': 'greeting_reply', 'event_id': ev.id, 'channel': ev.kind})
+                return ev
         if self.model_blocked:
             ev.answer = {"reply": "The shop's model service is unavailable. Please try again after it restarts.",
                          "state": "input_required"}

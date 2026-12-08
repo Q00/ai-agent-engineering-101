@@ -472,6 +472,18 @@ class SourcingTests(unittest.TestCase):
         return kit.Mind(self.root,{},None,types.SimpleNamespace(tools={},listing=lambda:'none'),
                         {'addresses':{'shop':'offline'}},['shop'])
 
+    def test_greeting_does_not_open_or_resume_sourcing(self):
+        mind = self.mind()
+        previous = mind.sourcing.read()
+        for kind, text in [('human', 'Hello'), ('a2a', '안녕하세요!')]:
+            ev = mind.deliver(kit.Event(kind, 'guest', text, history=[{'you': 'Which washer?'}]))
+            self.assertTrue(ev.done.is_set())
+            self.assertEqual(ev.answer['state'], 'input_required')
+            self.assertEqual(mind.sourcing.read(), previous)
+        inquiry = mind.deliver(kit.Event('human', 'guest', 'Hello! Do you have a kettle?'))
+        self.assertFalse(inquiry.done.is_set())
+        self.assertTrue(inquiry.sourcing_request_ids)
+
     def test_out_of_stock_cannot_be_closed_without_sourcing_decision(self):
         mind=self.mind();event=kit.Event('a2a','customer','Stock for G87654321?',task='task-2',claimed_sender='customer')
         mind.deliver(event);mind.sourcing.inventory([],set(),{'open':False,'opens_at':200})
