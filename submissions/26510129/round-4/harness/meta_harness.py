@@ -381,7 +381,7 @@ def main():
                 last_snap = time.time()
             if time.time() - last_feed >= 120:          # the mini app's market, journal, shelf and tools tabs
                 try:
-                    importlib.reload(app_feed).main()
+                    importlib.reload(app_feed).main(ledger=led)   # its in-memory public ledger (80 h) for the market insights
                 except Exception as e:
                     log("app feed error:", type(e).__name__, str(e)[:200])
                 last_feed = time.time()

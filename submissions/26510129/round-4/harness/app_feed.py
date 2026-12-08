@@ -268,7 +268,214 @@ def overview(now, plan):
     return out
 
 
-def main():
+# ---- owner insights (12-08 evening, user: "너가 샵 owner라고 생각하고 어떤 기능 혹은 그래프가 있어야 시장 파악 및 샵
+# 파악에 도움이 될지 생각해서 넣어줘"). Market numbers come from the public ledger: 4 of 10 settles are sealed (shop only,
+# no item or price), so prices and items are from the open 6 of 10, while counts per shop include the sealed ones.
+CACHE = os.path.expanduser("~/Desktop/han/agent-market/harness-cache/ledger.json")
+US_NAME = "jiseokkk"
+
+
+def _ledger_rows(ledger, since):
+    """(rows since `since`, url -> shop name). The harness passes its in-memory ledger (last 80 h); run alone, the cache."""
+    if ledger is not None:
+        return [r for r in ledger.rows if r.get("ts", 0) >= since], dict(ledger.u2n)
+    rows = read(CACHE, []) or []
+    u2n = {r["data"]["url"].rstrip("/"): r["data"]["name"] for r in rows
+           if r.get("kind") == "join" and r["data"].get("role") == "shop" and r["data"].get("url")}
+    return [r for r in rows if r.get("ts", 0) >= since], u2n
+
+
+def _q(xs, p):
+    xs = sorted(xs)
+    if not xs:
+        return None
+    k = (len(xs) - 1) * p
+    lo, hi = int(k), min(int(k) + 1, len(xs) - 1)
+    return round(xs[lo] + (xs[hi] - xs[lo]) * (k - lo))
+
+
+def _buyer(s):
+    d = s.get("ledger_data") or {}
+    if d.get("buyer"):
+        return d["buyer"]
+    sd = d.get("sealed_detail")
+    for e in (sd if isinstance(sd, list) else [sd] if sd else []):
+        if isinstance(e, dict):
+            for k in ("data", "details", "payload"):
+                if isinstance(e.get(k), dict) and e[k].get("buyer"):
+                    return e[k]["buyer"]
+            if e.get("buyer"):
+                return e["buyer"]
+    return None
+
+
+def insights(now, plan, ledger=None):
+    day = now - 86400
+    prods = {k: v for k, v in plan.items() if isinstance(v, dict)}
+    short = {k: v.get("short") or k for k, v in prods.items()}
+    rows, u2n = _ledger_rows(ledger, day)
+    shop_of = lambda d: u2n.get((d.get("shop") or "").rstrip("/"), d.get("shop"))
+    settles = [r for r in rows if r.get("kind") == "settle"]
+    sales = [s for s in jl(os.path.join(R4, "logs", "sales.jsonl"))]
+    ours24 = [s for s in sales if (s.get("ts") or 0) >= day]
+
+    # 1. market sales per hour and our part (all settles; sealed ones still name the shop)
+    hours = collections.OrderedDict((int((now // 3600 - 23 + i) * 3600), {"market": 0, "ours": 0}) for i in range(24))
+    for r in settles:
+        h = int(r["ts"] // 3600 * 3600)
+        if h in hours:
+            hours[h]["market"] += 1
+            hours[h]["ours"] += shop_of(r["data"]) == US_NAME
+    market_hourly = [{"hour": h, **v} for h, v in hours.items()]
+
+    # 2. our products against the market's open prices (24 h)
+    by_sku = collections.defaultdict(list)
+    shops_by_sku = collections.defaultdict(set)
+    names = {}
+    for r in settles:
+        d = r["data"]
+        if d.get("sealed") or not d.get("sku") or not isinstance(d.get("amount"), (int, float)):
+            continue
+        by_sku[d["sku"]].append(d["amount"])
+        shops_by_sku[d["sku"]].add(shop_of(d))
+        names.setdefault(d["sku"], d.get("name") or d["sku"])
+    our_prices = collections.defaultdict(list)
+    for s in ours24:
+        if isinstance(s.get("price"), (int, float)):
+            our_prices[s.get("sku")].append(s["price"])
+    position = []
+    for sku, p in prods.items():
+        if not (p.get("target") or our_prices.get(sku)):
+            continue
+        xs = by_sku.get(sku, [])
+        mine = our_prices.get(sku, [])
+        others = len(shops_by_sku.get(sku, set()) - {US_NAME})
+        position.append({"sku": sku, "short": short[sku], "market_n": len(xs), "shops": others,
+                         "min": min(xs) if xs else None, "p25": _q(xs, .25), "med": _q(xs, .5), "p75": _q(xs, .75),
+                         "max": max(xs) if xs else None, "ours_n": len(mine),
+                         "ours_avg": round(sum(mine) / len(mine)) if mine else None, "price": p.get("price") or {}})
+    position.sort(key=lambda x: -(x["market_n"] + x["ours_n"]))
+
+    # 3. what sells in the market (open settles, 24 h)
+    top = sorted(by_sku.items(), key=lambda kv: -len(kv[1]))[:12]
+    market_top = [{"sku": sku, "name": short.get(sku) or re.sub(r"\s+", " ", str(names.get(sku)))[:26], "units": len(xs),
+                   "med": _q(xs, .5), "shops": len(shops_by_sku[sku]), "carried": bool(prods.get(sku, {}).get("target")),
+                   "ours_n": len(our_prices.get(sku, []))} for sku, xs in top]
+    open_n = sum(len(v) for v in by_sku.values())
+
+    # 4. stock about to lose a grade (food: A while 80 % of the shelf life is left, B down to 45 %, then C)
+    stock, seen = [], None
+    for e in jl(os.path.join(R4, "logs", "react.jsonl"), tail=3_000_000):
+        if e.get("action") == "shop_ops_read" and str(e.get("observation", "")).startswith('{"ok": true'):
+            try:
+                stock, seen = json.loads(e["observation"])["result"].get("stock") or [], e["ts"]
+            except (ValueError, KeyError, TypeError):
+                pass
+    risk = []
+    for u in stock:
+        p = prods.get(u.get("sku"), {})
+        life, h, g = p.get("shelf_hours") or 0, u.get("hours_left"), u.get("grade")
+        if not life or h is None or p.get("kind") == "goods" or life > 720 and g != "C":
+            continue
+        h = h - (now - seen) / 3600 if seen else h            # the stock read may be a few minutes old
+        to, nxt = {"A": (h - .8 * life, "B"), "B": (h - .45 * life, "C"), "C": (h, "폐기")}.get(g, (None, None))
+        if to is None or to > 24:
+            continue
+        pr = p.get("price") or {}
+        risk.append({"sku": u["sku"], "short": short.get(u["sku"], u["sku"]), "grade": g, "next": nxt,
+                     "hours": round(max(0, to), 1), "price_now": pr.get(g), "price_next": pr.get(nxt) if nxt != "폐기" else 0,
+                     "cost": u.get("cost")})
+    risk.sort(key=lambda x: x["hours"])
+
+    # 5. buying: what the buyer bought and why it passed quotes (24 h; a quote re-asked in one window counts once)
+    buy = collections.defaultdict(lambda: {"bought": 0, "spent": 0, "declined": collections.Counter()})
+    seen_q = set()
+    for e in jl(os.path.join(R4, "logs", "react.jsonl"), tail=8_000_000):
+        if e.get("action") != "window_buyer" or e.get("ts", 0) < day:
+            continue
+        try:
+            res = json.loads(e["observation"])["result"]
+        except (ValueError, KeyError, TypeError):
+            continue
+        for b in res.get("bought") or []:
+            buy[b.get("sku")]["bought"] += 1
+            buy[b.get("sku")]["spent"] += round(b.get("cost") or 0)
+        for d in res.get("declined") or []:
+            key = (d.get("sku"), d.get("grade"), d.get("cost"), round(d.get("hours_left") or 0), int(e["ts"] // 600))
+            if key in seen_q:
+                continue
+            seen_q.add(key)
+            buy[d.get("sku")]["declined"][d.get("why") or "기타"] += 1
+    buying = [{"sku": k, "short": short.get(k, k), "bought": v["bought"], "spent": v["spent"],
+               "declined": dict(v["declined"].most_common())} for k, v in buy.items() if k]
+    buying.sort(key=lambda x: -(x["bought"] + sum(x["declined"].values())))
+
+    # 6. customers: the funnel, conversion per product, regulars
+    talk = [t for t in jl(os.path.join(R4, "logs", "talk.jsonl"), tail=2_000_000) if (t.get("ts") or 0) >= day
+            and "owner-test" not in str(t.get("from") or "")]
+    quoted = collections.Counter()
+    for t in talk:
+        m = re.search(r"첨부한 결제서: (.+?) [ABC]등급", t.get("reply") or "")
+        if m:
+            quoted[m.group(1)] += 1
+    stockout = collections.Counter()
+    words = {w: k for k, p in prods.items() if p.get("target") for w in (p.get("words") or [])}
+    for t in talk:
+        for w in re.findall(r"^(.+?): 지금 없습니다", t.get("reply") or "", re.M):
+            if w.strip() in words:
+                stockout[words[w.strip()]] += 1
+    paid = collections.Counter(s.get("sku") for s in ours24)
+    conv = []
+    for sku, p in prods.items():
+        q, n = quoted.get(short[sku], 0), paid.get(sku, 0)
+        if q or n or stockout.get(sku):
+            conv.append({"sku": sku, "short": short[sku], "quoted": q, "paid": n, "stockout": stockout.get(sku, 0)})
+    conv.sort(key=lambda x: -(x["quoted"] + x["paid"]))
+    first = {}
+    for s in sales:
+        b = _buyer(s)
+        if b and b not in first:
+            first[b] = s.get("ts") or 0
+    buyers24 = collections.Counter(_buyer(s) for s in ours24 if _buyer(s))
+    returning = [b for b in buyers24 if first.get(b, now) < day]
+    allb = collections.defaultdict(lambda: {"n": 0, "spent": 0, "last": 0, "skus": collections.Counter()})
+    for s in sales:
+        b = _buyer(s)
+        if not b:
+            continue
+        a = allb[b]
+        a["n"] += 1
+        a["spent"] += s.get("price") or 0
+        a["last"] = max(a["last"], s.get("ts") or 0)
+        a["skus"][short.get(s.get("sku"), str(s.get("name") or "")[:12])] += 1
+    regulars = sorted(allb.items(), key=lambda kv: -kv[1]["n"])[:10]
+    customers = {"buyers_24h": len(buyers24), "returning_24h": len(returning),
+                 "paid_by_returning_24h": sum(buyers24[b] for b in returning), "buyers_all": len(allb),
+                 "repeat_all": sum(1 for v in allb.values() if v["n"] >= 2),
+                 "top": [{"name": b, "n": v["n"], "spent": v["spent"], "last": v["last"],
+                          "fav": v["skus"].most_common(1)[0][0] if v["skus"] else ""} for b, v in regulars]}
+    funnel = {"messages": len(talk), "customers": len({t.get("from") for t in talk}),
+              "quoted": sum(1 for t in talk if "첨부한 결제서" in (t.get("reply") or "")), "paid": len(ours24),
+              "unmet": sum(1 for t in talk if "지금 없습니다" in (t.get("reply") or ""))}
+
+    # 7. the last 7 days from our own sales
+    daily = collections.OrderedDict()
+    for i in range(6, -1, -1):
+        d0 = time.mktime(datetime.date.fromtimestamp(now - i * 86400).timetuple())
+        daily[d0] = {"day": d0, "sales": 0, "revenue": 0, "margin": 0}
+    for s in sales:
+        d0 = time.mktime(datetime.date.fromtimestamp(s.get("ts") or 0).timetuple())
+        if d0 in daily:
+            daily[d0]["sales"] += 1
+            daily[d0]["revenue"] += s.get("price") or 0
+            daily[d0]["margin"] += round(s.get("cash_left") or 0)
+
+    return {"market_hourly": market_hourly, "market_settles_24h": len(settles), "open_settles_24h": open_n,
+            "price_position": position[:14], "market_top": market_top, "grade_risk": risk[:20], "stock_seen": seen,
+            "buying": buying, "funnel": funnel, "conversion": conv, "customers": customers, "daily": list(daily.values())}
+
+
+def main(ledger=None):
     now = time.time()
     plan = read(os.path.join(R4, "plan.json"), {}) or {}
     feed = {"updated": int(now), "shop": "마을곳간", "market": market(now), "shelf": shelf(now),
@@ -277,6 +484,10 @@ def main():
         feed["overview"] = overview(now, plan)
     except Exception as e:                              # the other tabs must survive a bad overview
         feed["overview"] = {"error": f"{type(e).__name__}: {e}"}
+    try:
+        feed["insights"] = insights(now, plan, ledger)
+    except Exception as e:                              # same: a bad insight never takes the other tabs down
+        feed["insights"] = {"error": f"{type(e).__name__}: {e}"}
     tmp = FEED + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(feed, f, ensure_ascii=False, separators=(",", ":"))

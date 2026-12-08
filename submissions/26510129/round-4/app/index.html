@@ -418,6 +418,62 @@ form{max-width:820px;margin:0 auto}
   #s-list{grid-template-columns:repeat(4,minmax(0,1fr))}
   .kpi .v{font-size:26px}
 }
+
+/* owner insights (12-08 evening): price position, market flow, best sellers, grade risk, buying, customers, 7 days */
+.stat .s{font-size:11.5px;color:var(--text-mute);margin-top:1px;font-variant-numeric:tabular-nums}
+.rng{display:grid;grid-template-columns:minmax(110px,26%) 1fr;gap:4px 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.rng:last-child{border-bottom:0}
+.rng .rn{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rng .rt{position:relative;height:18px}
+.rng .rt .ax{position:absolute;left:0;right:0;top:8px;height:2px;background:var(--line)}
+.rng .rt .bd{position:absolute;top:4px;height:10px;border-radius:5px;background:var(--line-strong)}
+.rng .rt .md{position:absolute;top:1px;width:2px;height:16px;background:var(--text-soft);margin-left:-1px}
+.rng .rt .us{position:absolute;top:2px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--series-1);box-shadow:0 0 0 2px var(--raised)}
+.rng .rt .us.plan{background:var(--raised);border:2px solid var(--series-1)}
+.rng .rx{grid-column:2;font-size:12px;color:var(--text-mute);font-variant-numeric:tabular-nums}
+.rng .rx b{color:var(--text);font-weight:650}
+.lst{display:grid;grid-template-columns:22px 1fr auto;gap:2px 10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.lst:last-child{border-bottom:0}
+.lst .r{color:var(--text-mute);font-weight:700;font-variant-numeric:tabular-nums}
+.lst .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lst .c{grid-column:2/-1;font-size:12px;color:var(--text-mute)}
+.badge.no{border-style:dashed}
+.rk{display:grid;grid-template-columns:22px 1fr auto;gap:2px 10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.rk:last-child{border-bottom:0}
+.rk .ic{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;color:#fff;background:var(--warn)}
+.rk.hot .ic{background:var(--fail)}
+.rk .v{font-size:12.5px;color:var(--text-soft);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rk .c{grid-column:2/-1;font-size:12px;color:var(--text-mute)}
+.byr{padding:9px 0;border-bottom:1px solid var(--line)}
+.byr:last-child{border-bottom:0}
+.byr .t{display:flex;justify-content:space-between;gap:10px;font-size:13.5px}
+.byr .t b{font-weight:600}
+.byr .t span{font-size:12.5px;color:var(--text-soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+.byr .bar{display:flex;gap:2px;height:8px;margin:6px 0 4px}
+.byr .bar i{display:block;height:100%;border-radius:2px;background:var(--line-strong)}
+.byr .bar i.b{background:var(--series-1)}
+.byr .why{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;color:var(--text-mute)}
+.cv{display:grid;grid-template-columns:minmax(96px,28%) 1fr auto;gap:10px;align-items:center;padding:7px 0}
+.cv .n{font-size:13px;color:var(--text-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cv .tr{height:12px;background:var(--card);border-radius:4px;overflow:hidden}
+.cv .tr i{display:block;height:100%;background:var(--series-1);border-radius:0 4px 4px 0}
+.cv .v{font-size:12.5px;font-weight:650;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cv .v small{font-weight:500;color:var(--text-mute)}
+.regsum{font-size:13px;color:var(--text-soft);margin:0 0 8px}
+.regsum b{color:var(--text)}
+@media (min-width:1024px){
+  .panel[data-panel="customers"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-content:start;align-items:stretch}
+  .panel[data-panel="customers"]>*{margin:0;grid-column:1/-1}
+  #cx-conv,#cx-reg{grid-column:auto}
+  #sx-risk,#sx-buy{grid-column:auto!important}
+}
+@media (min-width:1440px){
+  .panel[data-panel="customers"]{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+  #cx-conv{grid-column:span 2}
+  .app .panel[data-panel="market"]>#mx-flow{grid-column:span 2}
+  .app .panel[data-panel="market"]>#mx-top{grid-column:span 1;grid-row:span 2}
+  .app .panel[data-panel="market"]>#mx-price{grid-column:span 2}
+}
 </style>
 </head>
 <body>
@@ -443,6 +499,7 @@ form{max-width:820px;margin:0 auto}
     <button class="tab" role="tab" data-tab="overview" aria-selected="false">요약</button>
     <button class="tab" role="tab" data-tab="chat" aria-selected="true">대화</button>
     <button class="tab" role="tab" data-tab="market" aria-selected="false">시장</button>
+    <button class="tab" role="tab" data-tab="customers" aria-selected="false">손님</button>
     <button class="tab" role="tab" data-tab="journal" aria-selected="false">일지<span class="n" id="n-journal" hidden></span></button>
     <button class="tab" role="tab" data-tab="shelf" aria-selected="false">진열대</button>
     <button class="tab" role="tab" data-tab="tools" aria-selected="false">도구</button>
@@ -460,6 +517,8 @@ form{max-width:820px;margin:0 auto}
       <div class="box"><div class="head"><h4>쌀 진열대</h4><div class="note" id="o-rice-note"></div></div>
         <div class="chart" id="c-rice" role="img" aria-label="최근 24시간 쌀 재고 개수"></div></div>
       <div class="box"><div class="head"><h4>상태와 알림</h4><div class="note">최근 24시간</div></div><div id="o-alerts"></div></div>
+      <div class="box" id="ox-week"><div class="head"><h4>최근 7일</h4><div class="note" id="ox-week-note"></div></div>
+        <div class="chart" id="c-week" role="img" aria-label="최근 7일 하루 남긴 돈"></div></div>
       <div class="foot" id="o-foot"></div>
     </div>
     <div class="panel" data-panel="market" hidden>
@@ -491,7 +550,19 @@ form{max-width:820px;margin:0 auto}
         <div class="head"><h4 id="m-report-t">최근 보고서</h4><div class="note">하네스 매시 보고</div></div>
         <ul class="bul" id="m-report"></ul>
       </div>
+      <div class="box" id="mx-flow"><div class="head"><h4>시장 판매와 우리 몫</h4><div class="note" id="mx-flow-note"></div></div>
+        <div class="legend" id="mx-flow-legend"></div><div class="chart" id="c-mflow" role="img" aria-label="시간대별 시장 판매 건수와 그중 우리 판매"></div></div>
+      <div class="box" id="mx-top"><div class="head"><h4>시장에서 많이 팔린 품목</h4><div class="note">24시간 · 품목이 공개된 판매</div></div><div id="mx-top-list"></div></div>
+      <div class="box" id="mx-price"><div class="head"><h4>우리 품목 가격, 시장과 비교</h4><div class="note">24시간 · 품목이 공개된 판매</div></div>
+        <div id="mx-price-list"></div>
+        <div class="foot" style="text-align:left;margin-top:8px">회색 막대 = 시장 판매가의 가운데 절반(하위 25%~상위 25% 사이), 세로선 = 중앙값, 점 = 우리 평균 판매가(빈 점은 오늘 판매가 없어 B등급 가격).</div></div>
       <div class="foot" id="m-foot"></div>
+    </div>
+    <div class="panel" data-panel="customers" hidden>
+      <div class="stats" id="cx-funnel"></div>
+      <div class="box" id="cx-conv"><div class="head"><h4>품목별 결제율</h4><div class="note">24시간 · 결제서를 받은 손님 중 결제한 비율</div></div><div id="cx-conv-list"></div></div>
+      <div class="box" id="cx-reg"><div class="head"><h4>단골</h4><div class="note" id="cx-reg-note"></div></div><div id="cx-reg-sum"></div><div id="cx-reg-list"></div></div>
+      <div class="foot" id="cx-foot"></div>
     </div>
     <div class="panel" data-panel="journal" hidden>
       <div class="filters" id="j-filters"></div>
@@ -502,6 +573,8 @@ form{max-width:820px;margin:0 auto}
     <div class="panel" data-panel="shelf" hidden>
       <div class="stats" id="s-stats"></div>
       <div class="box"><div class="head"><h4>품목</h4><div class="note" id="s-note"></div></div><div id="s-list"></div></div>
+      <div class="box" id="sx-risk"><div class="head"><h4>곧 등급이 내려가는 재고</h4><div class="note" id="sx-risk-note">24시간 안</div></div><div id="sx-risk-list"></div></div>
+      <div class="box" id="sx-buy"><div class="head"><h4>매입 결과</h4><div class="note">24시간 · 공급창 견적 기준</div></div><div id="sx-buy-list"></div></div>
       <div class="foot">칸 = 목표 수량, 채운 칸 = 매입 등급의 재고. 점선 칸은 매입 등급이 아닌 재고(대개 C등급)입니다.</div>
     </div>
     <div class="panel" data-panel="tools" hidden>
@@ -767,7 +840,7 @@ draw();
 /* ---------------- Tabs, market monitor, shop journal, shelf, tools (12-08) ---------------- */
 let feed = null, tab = 'chat', range = 24, jFilter = 'all';
 try { tab = localStorage.getItem('gotgan-tab') || 'overview'; range = +localStorage.getItem('gotgan-range') || 24 } catch (e) {}
-const TABS = ['overview', 'chat', 'market', 'journal', 'shelf', 'tools'];
+const TABS = ['overview', 'chat', 'market', 'customers', 'journal', 'shelf', 'tools'];
 if (TABS.includes(location.hash.slice(1))) tab = location.hash.slice(1);     // e.g. /#market opens the market tab
 if (!TABS.includes(tab)) tab = 'overview';
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -824,6 +897,8 @@ function renderTab() {
   else if (tab === 'journal') renderJournal();
   else if (tab === 'shelf') renderShelf();
   else if (tab === 'tools') renderTools();
+  else if (tab === 'customers') renderCustomers();
+  try { renderInsights() } catch (e) { console.error(e) }      // owner insights inside market, shelf, overview
 }
 let resizeT;
 window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(renderTab, 120); });
@@ -1177,6 +1252,144 @@ function renderTools() {
   $('t-retired').innerHTML = ret.map(x => `<div class="trow"><div class="a">${esc(x.tool)} <span class="note">v${x.version}</span></div><div class="b">${x.idle_hours != null ? Math.round(x.idle_hours) + '시간 쉼' : ''}</div><div class="c">${esc(x.description)}</div></div>`).join('');
   $('t-foot').textContent = `도구 감사 ${t.generated_at || '-'} · 하네스가 10분마다 감사하고, 은퇴와 수리는 에이전트가 직접 forge합니다`;
 }
+
+/* ---------------- owner insights (12-08 evening) ---------------- */
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+const WHY = {'매입 등급 아님': '등급', '최대 원가 초과': '원가 상한', '재고 원가 한도': '재고 한도', '남은 시간 부족': '남은 시간'};
+
+/* Market sales per hour with our part at the bottom: ours in the series colour, the rest of the market in gray. */
+function flowChart(el, rows) {
+  const W = Math.max(280, el.clientWidth), H = hFor(W, 170, .22, 280), L = 34, R = 6, T = 8, B = 22, n = rows.length, bw = (W - L - R) / n;
+  if (!n) { el.innerHTML = '<div class="none">기록이 아직 없습니다.</div>'; return; }
+  const max = Math.max(10, ...rows.map(r => r.market)), y = v => T + (1 - v / max) * (H - T - B);
+  let g = '';
+  for (const v of [Math.round(max / 2), max]) g += `<line class="gl" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  g += `<line class="gl" x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}"/>`;
+  const s1 = css('--series-1'), gray = css('--line-strong');
+  let bars = '';
+  rows.forEach((r, i) => {
+    const x0 = L + i * bw + 1, w = Math.max(2, bw - 2), yo = y(r.ours), ym = y(r.market), rr = Math.min(4, w / 2);
+    if (r.market > r.ours) {
+      const top = ym, bot = r.ours ? yo - 2 : y(0), hh = bot - top, k = Math.min(rr, hh);
+      if (hh > 0) bars += `<path d="M${x0},${bot} V${top + k} Q${x0},${top} ${x0 + k},${top} H${x0 + w - k} Q${x0 + w},${top} ${x0 + w},${top + k} V${bot} Z" fill="${gray}"/>`;
+    }
+    if (r.ours) bars += `<rect x="${x0}" y="${yo}" width="${w}" height="${y(0) - yo}" fill="${s1}" rx="${r.market > r.ours ? 0 : Math.min(2, w / 2)}"/>`;
+    const d = new Date(r.hour * 1000);
+    if (d.getHours() % 6 === 0) bars += `<text x="${x0 + w / 2}" y="${H - 6}" text-anchor="middle">${d.getHours()}시</text>`;
+  });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}">${g}${bars}<rect id="hb" fill="${css('--text')}" opacity=".06" visibility="hidden"/></svg><div class="tip" hidden></div>`;
+  const svg = el.querySelector('svg'), tip = el.querySelector('.tip'), hb = svg.querySelector('#hb');
+  const leave = () => { tip.hidden = true; hb.setAttribute('visibility', 'hidden'); };
+  const move = ev => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width, i = Math.floor((px - L) / bw);
+    if (i < 0 || i >= n) return leave();
+    const h = rows[i];
+    hb.setAttribute('x', L + i * bw); hb.setAttribute('y', T); hb.setAttribute('width', bw); hb.setAttribute('height', H - T - B); hb.setAttribute('visibility', 'visible');
+    tip.innerHTML = `<div class="m">${dayKey(h.hour)} ${new Date(h.hour * 1000).getHours()}시대</div><div>시장 <b>${h.market}건</b></div><div><i style="background:${s1}"></i>우리 <b>${h.ours}건</b> <span class="m">${pct(h.ours, h.market)}%</span></div>`;
+    tip.hidden = false;
+    const tw = tip.offsetWidth, left = (L + (i + .5) * bw) * r.width / W;
+    tip.style.left = Math.min(Math.max(0, left - tw / 2), r.width - tw) + 'px';
+  };
+  svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move); svg.addEventListener('pointerleave', leave);
+}
+
+/* The last 7 days: what each day left after cost and fees (one series), sales count in the tooltip. */
+function weekChart(el, days) {
+  const W = Math.max(280, el.clientWidth), H = hFor(W, 150, .16, 220), L = 46, R = 6, T = 18, B = 22, n = days.length, bw = (W - L - R) / n;
+  if (!n) { el.innerHTML = '<div class="none">기록이 아직 없습니다.</div>'; return; }
+  const max = Math.max(1, ...days.map(d => d.margin)), y = v => T + (1 - v / max) * (H - T - B), s1 = css('--series-1');
+  let g = `<line class="gl" x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}"/><line class="gl" x1="${L}" x2="${W - R}" y1="${y(max)}" y2="${y(max)}"/><text x="${L - 6}" y="${y(max) + 4}" text-anchor="end">${man(max)}</text>`;
+  let bars = '';
+  days.forEach((d, i) => {
+    const w = Math.min(64, bw * .62), x0 = L + i * bw + (bw - w) / 2, y0 = y(d.margin), hh = y(0) - y0, rr = Math.min(4, w / 2, hh);
+    if (d.margin > 0) bars += `<path d="M${x0},${y(0)} V${y0 + rr} Q${x0},${y0} ${x0 + rr},${y0} H${x0 + w - rr} Q${x0 + w},${y0} ${x0 + w},${y0 + rr} V${y(0)} Z" fill="${s1}" opacity="${i === n - 1 ? .55 : 1}"/>`;
+    const dt = new Date(d.day * 1000);
+    bars += `<text x="${x0 + w / 2}" y="${H - 6}" text-anchor="middle">${dt.getMonth() + 1}/${dt.getDate()} ${'일월화수목금토'[dt.getDay()]}</text>`;
+    if (i === n - 2 || d.margin === max) bars += `<text x="${x0 + w / 2}" y="${y0 - 5}" text-anchor="middle" style="fill:${css('--text-soft')};font-weight:600">${man(d.margin)}</text>`;
+  });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}">${g}${bars}<rect id="hb" fill="${css('--text')}" opacity=".06" visibility="hidden"/></svg><div class="tip" hidden></div>`;
+  const svg = el.querySelector('svg'), tip = el.querySelector('.tip'), hb = svg.querySelector('#hb');
+  const leave = () => { tip.hidden = true; hb.setAttribute('visibility', 'hidden'); };
+  const move = ev => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width, i = Math.floor((px - L) / bw);
+    if (i < 0 || i >= n) return leave();
+    const d = days[i];
+    hb.setAttribute('x', L + i * bw); hb.setAttribute('y', T); hb.setAttribute('width', bw); hb.setAttribute('height', H - T - B); hb.setAttribute('visibility', 'visible');
+    tip.innerHTML = `<div class="m">${dayKey(d.day)}${i === n - 1 ? ' · 진행 중' : ''}</div><div>남긴 돈 <b>${won(d.margin)}</b></div><div>판매 <b>${d.sales}건</b> <span class="m">매출 ${won(d.revenue)}</span></div>`;
+    tip.hidden = false;
+    const tw = tip.offsetWidth, left = (L + (i + .5) * bw) * r.width / W;
+    tip.style.left = Math.min(Math.max(0, left - tw / 2), r.width - tw) + 'px';
+  };
+  svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move); svg.addEventListener('pointerleave', leave);
+}
+
+function renderInsights() {
+  const I = feed?.insights;
+  if (!I || I.error) return;
+  if (tab === 'market') {
+    const mh = I.market_hourly || [], tot = mh.reduce((a, r) => a + r.market, 0), ours = mh.reduce((a, r) => a + r.ours, 0);
+    $('mx-flow-note').textContent = `24시간 시장 ${won(tot)}건 중 우리 ${won(ours)}건 (${pct(ours, tot)}%)`;
+    $('mx-flow-legend').innerHTML = `<span><i style="background:${css('--series-1')}"></i>우리 판매</span><span><i style="background:${css('--line-strong')}"></i>다른 가게 판매</span>`;
+    flowChart($('c-mflow'), mh);
+    $('mx-top-list').innerHTML = (I.market_top || []).map((t, i) => `<div class="lst"><span class="r">${i + 1}</span>
+      <span>${esc(t.name)}${t.carried ? '<span class="badge">우리 진열</span>' : '<span class="badge no">우리 없음</span>'}</span>
+      <span class="v">${won(t.units)}개</span><span class="c">중앙값 ${won(t.med)} · ${t.shops}곳에서 팔림${t.ours_n ? ` · 우리 ${t.ours_n}개` : ''}</span></div>`).join('') || '<div class="none">기록이 없습니다.</div>';
+    $('mx-price-list').innerHTML = (I.price_position || []).map(p => {
+      const ours = p.ours_avg ?? p.price?.B ?? null, plan = p.ours_avg == null;
+      if (p.p25 == null) return `<div class="rng"><span class="rn">${esc(p.short)}</span><span class="note">시장 공개 판매 없음</span>
+        <span class="rx">우리 ${ours != null ? '<b>' + won(ours) + '</b>' : '-'}${p.ours_n ? ` · ${p.ours_n}개 판매` : ''}</span></div>`;
+      const lo0 = Math.min(p.p25, ours ?? p.p25), hi0 = Math.max(p.p75, ours ?? p.p75), pad = Math.max((hi0 - lo0) * .15, hi0 * .03);
+      const lo = lo0 - pad, hi = hi0 + pad, X = v => ((v - lo) / (hi - lo) * 100).toFixed(1) + '%';
+      const diff = ours != null && p.med ? Math.round((ours / p.med - 1) * 100) : null;
+      return `<div class="rng"><span class="rn">${esc(p.short)}</span>
+        <span class="rt"><span class="ax"></span><span class="bd" style="left:${X(p.p25)};width:calc(${X(p.p75)} - ${X(p.p25)})"></span>
+          <span class="md" style="left:${X(p.med)}"></span>${ours != null ? `<span class="us ${plan ? 'plan' : ''}" style="left:${X(ours)}"></span>` : ''}</span>
+        <span class="rx">시장 중앙값 <b>${won(p.med)}</b> (${won(p.p25)}~${won(p.p75)}, ${p.shops}곳 ${won(p.market_n)}개) · 우리 <b>${ours != null ? won(ours) : '-'}</b>${diff != null ? ` (${diff > 0 ? '+' : ''}${diff}%)` : ''}${p.ours_n ? ` · ${p.ours_n}개 판매` : ' · 오늘 판매 없음'}</span></div>`;
+    }).join('') || '<div class="none">기록이 없습니다.</div>';
+  } else if (tab === 'shelf') {
+    const rk = I.grade_risk || [];
+    $('sx-risk-note').textContent = I.stock_seen ? `24시간 안 · 재고는 ${ago(I.stock_seen)} 읽은 값` : '24시간 안';
+    $('sx-risk-list').innerHTML = rk.map(r => {
+      const loss = r.next === '폐기' ? `원가 ${won(r.cost)} 손실` : r.price_now && r.price_next != null ? `${won(r.price_now)} → ${won(r.price_next)} (−${won(r.price_now - r.price_next)})` : '';
+      return `<div class="rk ${r.hours < 6 ? 'hot' : ''}"><span class="ic">!</span><span>${esc(r.short)} <span class="badge">${esc(r.grade)} → ${esc(r.next)}</span></span>
+        <span class="v">${r.hours < 1 ? Math.round(r.hours * 60) + '분' : r.hours.toFixed(1) + '시간'} 남음</span><span class="c">${loss}</span></div>`;
+    }).join('') || '<div class="none">24시간 안에 등급이 바뀔 재고가 없습니다.</div>';
+    $('sx-buy-list').innerHTML = (I.buying || []).map(b => {
+      const dec = Object.values(b.declined || {}).reduce((a, x) => a + x, 0), all = b.bought + dec;
+      const cells = Math.min(40, all), on = all ? Math.round(b.bought / all * cells) : 0;
+      return `<div class="byr"><div class="t"><b>${esc(b.short)}</b><span>산 것 ${b.bought}개${b.spent ? ' · ' + won(b.spent) : ''} · 거른 견적 ${dec}개</span></div>
+        <div class="bar" aria-label="견적 ${all}개 중 ${b.bought}개 매입">${Array.from({length: cells}, (_, i) => `<i class="${i < on ? 'b' : ''}" style="flex:1"></i>`).join('')}</div>
+        <div class="why">${Object.entries(b.declined || {}).map(([k, v]) => `<span>${esc(WHY[k] || k)} ${v}</span>`).join('') || '<span>거른 견적 없음</span>'}</div></div>`;
+    }).join('') || '<div class="none">매입 기록이 없습니다.</div>';
+  } else if (tab === 'overview') {
+    const d = I.daily || [];
+    const done = d.slice(0, -1), avg = done.length ? done.reduce((a, x) => a + x.margin, 0) / done.length : 0;
+    $('ox-week-note').textContent = done.length ? `하루 평균 남긴 돈 ${man(avg)} · 판매 ${Math.round(done.reduce((a, x) => a + x.sales, 0) / done.length)}건 · 오늘은 진행 중` : '';
+    weekChart($('c-week'), d);
+  }
+}
+
+function renderCustomers() {
+  const I = feed?.insights;
+  if (!I || I.error) { $('cx-foot').textContent = I?.error ? '손님 기록을 읽지 못했습니다: ' + I.error : ''; return; }
+  const f = I.funnel || {}, c = I.customers || {};
+  $('cx-funnel').innerHTML = [
+    ['문의', won(f.messages), `손님 ${won(f.customers)}명`],
+    ['결제서', won(f.quoted), `문의의 ${pct(f.quoted, f.messages)}%`],
+    ['결제', won(f.paid), `결제서의 ${pct(f.paid, f.quoted)}%`],
+    ['없다고 답함', won(f.unmet), '취급하지 않거나 재고 없음']]
+    .map(([k, v, s]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+  const conv = (I.conversion || []).filter(x => x.quoted);
+  $('cx-conv-list').innerHTML = conv.map(x => `<div class="cv"><span class="n">${esc(x.short)}</span>
+    <span class="tr"><i style="width:${Math.min(100, pct(x.paid, x.quoted))}%"></i></span>
+    <span class="v">${Math.min(100, pct(x.paid, x.quoted))}% <small>${x.paid}/${x.quoted}</small>${x.stockout ? ` <span class="badge">없음 ${x.stockout}</span>` : ''}</span></div>`).join('') || '<div class="none">결제서 기록이 없습니다.</div>';
+  $('cx-reg-note').textContent = `누적 손님 ${won(c.buyers_all)}명`;
+  $('cx-reg-sum').innerHTML = `<p class="regsum">오늘 산 손님 <b>${c.buyers_24h}명</b> 중 전에 산 적 있는 손님 <b>${c.returning_24h}명 (${pct(c.returning_24h, c.buyers_24h)}%)</b>, 이들이 <b>${c.paid_by_returning_24h}건</b>을 샀습니다. 두 번 이상 산 손님은 누적 <b>${won(c.repeat_all)}명 (${pct(c.repeat_all, c.buyers_all)}%)</b>입니다.</p>`;
+  $('cx-reg-list').innerHTML = (c.top || []).map((b, i) => `<div class="lst"><span class="r">${i + 1}</span><span>${esc(b.name)}</span>
+    <span class="v">${b.n}회 · ${won(b.spent)}</span><span class="c">자주 사는 것 ${esc(b.fav)} · 마지막 ${ago(b.last)}</span></div>`).join('');
+  $('cx-foot').textContent = `최근 24시간 손님 대화와 판매 기준 · 피드 ${ago(feed.updated)} 갱신`;
+}
+
 setTab(tab);
 loadFeed(); setInterval(loadFeed, 60000);                 // after every const above (KIND, DEC)
 requestAnimationFrame(() => document.querySelector('.tabs').classList.add('ready'));

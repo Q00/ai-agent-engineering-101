@@ -20,7 +20,7 @@
 | 에이전트가 남긴 도구 | [`tools/`](tools/) (현재 버전), [`tools/.deprecated/`](tools/.deprecated/) (이전 버전 전부) |
 | 메모, forge 기록, 생각과 행동 기록, 킷 로그 | [`notes.md`](notes.md), [`logs/forge.jsonl`](logs/forge.jsonl), [`logs/react.jsonl`](logs/react.jsonl), [`logs/agent-kit.log`](logs/agent-kit.log) |
 | Agent Card | [`card.json`](card.json) (에이전트가 `write_card`로 씀) |
-| 미니앱 | [`app/index.html`](app/index.html): 장부 띠(Maroo RPC로 읽는 지갑), 탭 5개(대화, 시장 모니터링, 가게 일지, 진열대, 도구 수명), `app_approve`(75초 무응답 = 거절), `app_show_card`. 탭 데이터는 [`harness/app_feed.py`](harness/app_feed.py)가 2분마다 `app/feed.json`으로 만듦 |
+| 미니앱 | [`app/index.html`](app/index.html): 장부 띠(Maroo RPC로 읽는 지갑), 탭 7개(요약, 대화, 시장, 손님, 일지, 진열대, 도구): 시장 점유율과 품목별 시장 가격 비교, 시장 인기 품목, 결제율과 단골, 등급 하락 임박 재고, 매입 거절 사유, 최근 7일, `app_approve`(75초 무응답 = 거절), `app_show_card`. 탭 데이터는 [`harness/app_feed.py`](harness/app_feed.py)가 2분마다 `app/feed.json`으로 만듦 |
 | 정산 증거 | 판매 정산은 시장 원장의 settle 행을 에이전트 도구가 [`logs/sales.jsonl`](logs/sales.jsonl)에 기록(주문, 단위, 가격, 원가, 수수료). 매입 결제는 `logs/agent-kit.log`의 `[maroo] ... sent ... tOKRW` 줄(1,795줄, 탐색기 링크 포함) |
 
 지갑 키, `.kit/`(모델 키, 앱 접속 코드), 클레임 코드는 저장소 밖에 있습니다. `.gitignore`가 막고 있고, 12-08에 추적 파일
