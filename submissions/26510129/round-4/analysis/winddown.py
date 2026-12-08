@@ -39,6 +39,8 @@ TARGETS = {
     "C": dict({RICE: 4, EGG: 1}, **{k: 0 for k in SLOW}),               # 19:00
     "D": dict({RICE: 0, EGG: 0}, **{k: 0 for k in SLOW + FRESH1}),     # 21:00, then the price stage
 }
+# the agent adds products by itself (12-08 18:11 it set 실큰두부 target 1 after 3 asks): stage D stops every product
+TARGETS["D"].update({k: 0 for k, v in plan.items() if isinstance(v, dict) and int(v.get("target") or 0) > 0})
 WHY = {
     "A": "오늘(12-08) 15주차 데모 데이에 Round 4가 닫힙니다(시각 미공개). 낮 12시부터 재고를 가볍게 유지합니다. 저녁까지는 계속 팔되 쌓아 두지 않습니다.",
     "B": "재고 정리 2단계입니다. 쌀 6, 계란 2로 줄입니다.",
