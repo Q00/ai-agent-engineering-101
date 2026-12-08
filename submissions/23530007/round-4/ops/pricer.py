@@ -505,6 +505,27 @@ def c_side(cfg, now, params):
     return {"sell": sell, "ratio": ratio}
 
 
+def c_out(cfg, now, params):
+    """owner 12-08 15:40 "잡화 C도 원가 아래로 팔아버려 그리고 마감 뒤까지 기한이 남는 얘들도 헐값에 팔아버려. C를 없애는걸
+    최우선으로 해. 손해봐도 되고, 무료로 줘도 돼": while params.clear.c_out.on every SKU we hold a grade C unit of (food and
+    goods, whatever time is left) goes out at cost x ratio (the price tool's floor is 100 credits), over the market C
+    price of c_side. A unit that cost big_cost or more starts at big_ratio and falls to ratio big_after_h after `since`.
+    Same two maps as c_side: c_sell_sku {sku: 0} keeps a food unit a normal offer in the handler (min_left_h hours
+    left), c_any_ratio_sku {sku: ratio} is the price. Goods have no expiry, so the handler shows them only on a
+    clearance word until its own rule changes (agent task). Returns {"ratio": map, "min_left_h": h} or None."""
+    co = (params.get("clear") or {}).get("c_out") or {}
+    if not co.get("on"):
+        return None
+    r, big, br = float(co.get("ratio", 0.1)), float(co.get("big_cost", 100000)), float(co.get("big_ratio", 0.3))
+    late = now >= float(co.get("since") or 0) + float(co.get("big_after_h", 24)) * 3600
+    inv = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
+    top = defaultdict(float)
+    for u in inv:
+        if str(u.get("grade") or "")[:1].upper() == "C" and u.get("sku"):
+            top[u["sku"]] = max(top[u["sku"]], float(u.get("cost") or 0))
+    return {"ratio": {k: (r if late or c < big else br) for k, c in top.items()}, "min_left_h": float(co.get("min_left_h", 1))}
+
+
 def market_avg(cfg, now, hours=3, min_n=5):
     """Per SKU, the average price (won) of every settled sale in the market in the last `hours` (all shops, from the
     public ledger), for SKUs with min_n+ sales: the handler tells a customer when our offer is under it (user 11-25 21:00:
@@ -621,6 +642,17 @@ def run(cfg, dry=False):
                         new_r[k] = base_r[k]
             new_r.update(cm_["ratio"])
             cl_["c_market_ratio_skus"] = sorted(cm_["ratio"])
+            co_ = c_out(cfg, now, params) or {"ratio": {}}          # owner 12-08: every held C SKU at a giveaway price
+            for k in cl_.get("c_out_skus") or []:                   # no C unit of it left: back to the rows above
+                if k not in co_["ratio"] and k not in cm_["ratio"]:
+                    new_r.pop(k, None)
+                    if k in base_r:
+                        new_r[k] = base_r[k]
+            for k, v in co_["ratio"].items():
+                new_c[k], new_r[k] = 0, v
+            if co_["ratio"]:
+                new_c["min_left_h"] = co_["min_left_h"]
+            cl_["c_out_skus"] = sorted(co_["ratio"])
             far = lambda a_, b_: set(a_) != set(b_) or any(abs(float(a_[k]) - float(b_.get(k) or 0)) >= 0.02 for k in a_)
             if far(new_c, old_c) or far(new_r, old_r):
                 cl_["c_sell_sku"], cl_["c_any_ratio_sku"] = new_c, new_r
@@ -630,7 +662,9 @@ def run(cfg, dry=False):
                                        f"C price: {n_mkt} SKUs by share of list, {len(cm_['ratio'])} SKUs by cost ratio "
                                        f"(their cost x 1.1 floor is over the market price)"})
                 changes.append({"path": "clear.c_any_ratio_sku", "old": len(old_r), "new": new_r,
-                                "why": "market C price / our middle unit cost for the SKUs priced by cost ratio; the other "
+                                "why": (f"owner 12-08 C out: {len(co_['ratio'])} held C SKUs at cost x ratio (clear.c_out); "
+                                        if co_["ratio"] else "")
+                                       + "market C price / our middle unit cost for the SKUs priced by cost ratio; the other "
                                        "rows are clear.c_any_ratio_sku_owner (owner 12-03 clearance) unchanged"})
     except Exception as e:  # noqa: BLE001
         print("pricer c_side", e)
