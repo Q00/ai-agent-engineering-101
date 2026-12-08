@@ -307,7 +307,7 @@ def _run(args, kit):
     # "환불 조건" is a question before buying, not a refund (11-27 00:25: two deferred asks for tofu got no answer)
     # "고장" about a customer's own appliance ("청소기가 고장 나서 새로 찾아요") is a product question, not a complaint
     # (11-27 16:55: four such asks went to the slow model; one customer posted that our answer was late)
-    tq = re.sub(r"환불\s*(조건|규정|정책|기준|가능|되나|돼|보증|여부)", "", text)
+    tq = re.sub(r"환불\s*(보장\s*)?(조건|규정|정책|기준|가능|되나|돼|보증|보장|여부)", "", text)
     tq = re.sub(r"(불량|고장|파손)\s*(보증|교환|환불)\s*(조건|여부|기간|규정)", "", tq)   # 12-01 21:57: "불량 보증 조건" in a new ask went to the slow model   # 12-01 20:00: "환불 보증 여부" (a kimchi ask, a pan ask) went to the slow model
     if not re.search(r"(샀|구매한|받은|산 )", tq): tq = tq.replace("고장", "")
     # 12-08 10:48: "콩나물 결제서 … 그건 취소하고, 시금치 1kg 결제서를 다시 주실 수 있나요?" deferred twice and the
