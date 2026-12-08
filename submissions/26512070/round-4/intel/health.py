@@ -53,6 +53,15 @@ def main():
                        f"'{str(ex.get('text'))[:40]}' → '{str(ex.get('reply'))[:40]}'. story_host 46~48행: 같은 이름 sku가 둘 이상 같은 점수면 sku를 "
                        "고르지 않는다. 같은 점수면 기한이 가장 이른(또는 싼) 하나를 고르고, 한 글자 품목(쌀·물)도 requested로 쓴다"))
 
+    # 12-09: the round 4 kit serves no /acp (404 on our tunnel); since story_host v11 the receipt has no checkout_jwt
+    # and the reply sends buyers to /acp/checkout_sessions, so 김대일 04:52 could not pay
+    acp = [t for t in t72 if "/acp/checkout_sessions" in str(t.get("reply"))]
+    if acp:
+        issues.append(("critical", "no_checkout", f"영수증 답 {len(acp)}개가 손님을 /acp/checkout_sessions로 보냈다. 이 키트(라운드 4)는 /acp를 열지 않는다(우리 터널에서 404). "
+                       "손님은 '받은 서명 영수증으로는 결제가 안 되네요. checkout_jwt를 보내 주세요'라고 했다. story_host emit에서 "
+                       "kit.sign_jwt(checkout, 'shop')로 checkout_jwt를 만들어 data에 넣고(story_host@10 76~78행처럼), 손님이 order·checkout_jwt·"
+                       "checkout_mandate·payment_mandate를 보내면 /api/settle로 정산한다(@10 25~37행)"))
+
     card = read_json(AGENT / "card.json", {}) or {}
     card_age = (now - os.path.getmtime(AGENT / "card.json")) / 60 if (AGENT / "card.json").exists() else 1e9
     if card_age > 120:
