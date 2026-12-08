@@ -1,6 +1,7 @@
 import httpx, json, re, time, uuid, threading
 from urllib.parse import urlparse
 
+# a2a_ask v2 (2026-12-08 주인 결정: 앱 채팅은 모두 guest-xxxx로 와서 주인을 가릴 수 없으므로 앱의 누구든 부탁하면 묻는다; 시간당 12번, 가게당 4번 제한은 그대로)
 # a2a_ask v1 (2026-12-04 주인 결정: 앱에서 주인이 다른 가게에 물어보라고 할 때만, 묻기만 하는 A2A 도구. week-14 PART 3)
 STATE, LOG = 'a2a_ask.json', 'a2a_ask.jsonl'
 MAX_SHOPS, PER_HOUR, PER_SHOP_HOUR, WAIT, MAX_Q = 3, 12, 4, 60, 500
