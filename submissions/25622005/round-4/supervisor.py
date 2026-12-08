@@ -273,11 +273,14 @@ def audit_forged_tools() -> dict:
         out["c_price_total"] = len(c_rows)
         out["c_price_drift_count"] = sum(1 for x in c_rows if pm.get(str(x["unit"])) is not None and pm.get(str(x["unit"])) != int(x.get("가격") or 0))
 
-    # 3. Check if customer_handler actually reads customer_profiles.json for loyalty discount
-    ch_logic_p = HERE / "tools" / "customer_handler" / "logic.py"
-    if ch_logic_p.exists():
-        src = ch_logic_p.read_text(encoding="utf-8", errors="replace")
-        out["handler_has_loyalty"] = ("customer_profiles" in src or "customer_memory" in src)
+    # 3. Check if customer_handler (or blue-green customer_handler_v2) reads customer_profiles/memory for loyalty discount
+    for hname in ("customer_handler_v2", "customer_handler"):
+        ch_logic_p = HERE / "tools" / hname / "logic.py"
+        if ch_logic_p.exists():
+            src = ch_logic_p.read_text(encoding="utf-8", errors="replace")
+            if "customer_profiles" in src or "customer_memory" in src:
+                out["handler_has_loyalty"] = True
+                break
 
     return out
 
