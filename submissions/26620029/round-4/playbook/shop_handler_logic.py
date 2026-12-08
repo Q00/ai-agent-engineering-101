@@ -99,7 +99,9 @@ def words(t):
     # 12-05 22:48: "신선야채나 일회용 물걸레" lost 신선야채: 일회용/가정용/업소용 describe the next product, they are not a use
     t = re.sub(r"\S+?(이나|나)\s+(?!일회|다회|가정|업소|휴대|대용|소용)\S+?(에\s*(쓸|넣을|넣어\s*먹을|할)|용)(?=\s)", " ", t)
     t = re.sub(r"\S+?에\s*(쓸|넣을)(?=\s)", " ", t)
-    t = re.sub(r"(찌개|국|탕|전골)\s*(끓일|끓여|끓이)\S*", " ", t)   # 12-08 05:26: "찌개 끓일 두부"(sold out) got 토장찌개양념
+    t = re.sub(r"(찌개|국|탕|전골)\s*(끓일|끓여|끓이)\S*", " ", t)
+    # 12-08 09:02: "가족 반찬으로 먹을 냉장 구이용 돼지고기"(sold out) got 반찬천국 취나물: "반찬으로/반찬용" is a use when a food is named
+    if re.search(r"(고기|돼지|삼겹|닭|생선|두부|계란|달걀)", t): t = re.sub(r"반찬\s*(으로|용으로|용)", " ", t)   # 12-08 05:26: "찌개 끓일 두부"(sold out) got 토장찌개양념
     out = []
     for w in re.findall(r"[가-힣A-Za-z0-9]+", t):
         w = re.sub(r"(이나|이랑|하고|으로|에서|은|는|이|가|을|를|도|만|요|랑|로|좀|에)$", "", w)   # not 와/과: "사과" lost its 과
@@ -234,7 +236,7 @@ def pick(units, ws, need, now, hold, cheap=False, text="", first=False):
                 and not any(re.search(r".+(채소|야채)$", w) and w not in ("신선채소", "잎채소", "녹색채소") for w in ws): s += 4   # 12-05 17:40: "잎채소" got none
         # 12-05 23:40: "집밥에 곁들일 반찬을 찾습니다" got none with 취나물 and 3 김치 in stock ('반찬' is not a product word)
         if "생선" in ws and re.search(r"(해산물|생선|수산)", ct): s += 1   # 12-06 02:39: "생선" found no 고등어/가자미 (category 해산물)
-        if re.search(r"반찬(?!거리|천국)", re.sub(r"\[[^\]]*\]", " ", text)) and re.search(r"(반찬|김치)", ct) and not re.search(r"(생선|고기)\s*반찬", text): s += 1   # weakest: any named product wins
+        if re.search(r"반찬(?!거리|천국)", re.sub(r"\[[^\]]*\]", " ", text)) and re.search(r"(반찬|김치)", ct) and not re.search(r"(생선|고기)\s*반찬", text) and not re.search(r"반찬\s*(으로|용).*(고기|돼지|삼겹|닭|생선|두부|계란|달걀)", text): s += 1   # weakest: any named product wins
         if u["sku"] in text: s += 50             # the customer named the SKU code
         left = (float(u["expires_at"]) - now) / 3600 if u.get("expires_at") else None
         if u["unit"] in hold or not s or (left is not None and left <= 0.5): continue
