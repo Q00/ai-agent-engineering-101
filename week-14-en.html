@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agentic AI Week 14: Cross Testing</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+KR:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#FFFFFF;
+  --ink:#1C1917;
+  --body:#44403C;
+  --muted:#78716C;
+  --faint:#A8A29E;
+  --line:#E7E5E4;
+  --wash:#FAFAF9;
+  --link:#2563EB;
+  --mono:'IBM Plex Mono', ui-monospace, monospace;
+  --sans:'Pretendard Variable', Pretendard, -apple-system, sans-serif;
+  --serif:Fraunces, 'Noto Serif KR', Georgia, serif;
+  --maxw:680px;
+  --r:8px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  background:var(--paper);
+  color:var(--body);
+  font-family:var(--sans);
+  font-weight:400;
+  line-height:1.8;
+  font-size:15.5px;
+  word-break:keep-all;
+  overflow-wrap:break-word;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--ink);color:var(--paper)}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* ---------- layout ---------- */
+.sheet{max-width:1040px;margin:0 auto;padding:0 24px}
+.col{max-width:var(--maxw);margin:0 auto;position:relative}
+
+/* ---------- header ---------- */
+header.doc{padding:40px 0 0}
+.topnav{font-family:var(--mono);font-size:11px;letter-spacing:.04em;margin-bottom:56px;display:flex;justify-content:space-between;gap:16px}
+
+.masthead{padding-bottom:64px;border-bottom:1px solid var(--line)}
+.masthead .wk{
+  font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--faint);margin-bottom:16px;
+}
+h1.title{
+  font-family:var(--serif);font-weight:500;
+  font-size:clamp(30px,4.6vw,44px);line-height:1.2;
+  letter-spacing:-0.01em;color:var(--ink);text-wrap:balance;
+}
+h1.title .en{display:block;font-family:var(--mono);font-size:12px;font-weight:400;color:var(--muted);letter-spacing:.06em;margin-top:14px}
+.lede{
+  margin-top:26px;max-width:560px;font-size:16px;line-height:1.85;color:var(--muted);
+}
+.lede .q{font-weight:600;color:var(--ink)}
+
+/* ---------- section scaffolding ---------- */
+section{padding:56px 0 8px}
+.secmark{
+  display:flex;align-items:baseline;gap:14px;margin-bottom:32px;
+  border-top:1px solid var(--line);padding-top:20px;
+}
+.secmark .no{
+  font-family:var(--mono);font-weight:500;font-size:10.5px;color:var(--faint);
+  letter-spacing:.12em;white-space:nowrap;text-transform:uppercase;
+}
+.secmark h2{font-family:var(--serif);font-weight:500;font-size:clamp(21px,2.8vw,26px);line-height:1.3;letter-spacing:-0.005em;color:var(--ink);text-wrap:balance}
+h3{font-family:var(--serif);font-weight:500;font-size:18px;margin:44px 0 14px;color:var(--ink)}
+h3 .tag{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.12em;display:block;margin-bottom:6px;font-weight:500}
+p{margin-bottom:20px}
+strong{font-weight:600;color:var(--ink)}
+em{font-style:normal;font-weight:600;color:var(--ink);box-shadow:inset 0 -0.35em 0 rgba(28,25,23,.07)}
+.small{font-size:13.5px;color:var(--muted)}
+.nb{white-space:nowrap}
+
+/* part banner */
+.part{
+  margin:72px 0 8px;border-top:2px solid var(--ink);
+  padding:24px 0 6px;
+}
+.part .lbl{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:var(--muted);font-weight:500;margin-bottom:10px;text-transform:uppercase}
+.part h2{font-family:var(--serif);font-weight:500;font-size:clamp(20px,2.6vw,25px);line-height:1.35;color:var(--ink)}
+.part .meta{font-family:var(--mono);font-size:10.5px;color:var(--faint);margin-top:10px;letter-spacing:.03em}
+
+/* marginalia */
+.note{
+  font-family:var(--mono);font-size:11px;line-height:1.75;color:var(--faint);
+  border-left:2px solid var(--line);padding-left:12px;margin:26px 0;
+}
+@media(min-width:1120px){
+  .note{position:absolute;width:190px;left:calc(50% + var(--maxw)/2 + 36px);margin:0;transform:translateY(-100%)}
+}
+.note b{color:var(--muted);font-weight:500;display:block;margin-bottom:4px;letter-spacing:.08em}
+
+/* pull quote */
+.pull{
+  margin:40px 0;padding:2px 0 2px 24px;border-left:2px solid var(--ink);
+  font-family:var(--serif);font-size:19px;line-height:1.65;font-weight:500;color:var(--ink);
+}
+.pull .src{display:block;font-family:var(--mono);font-size:10.5px;color:var(--faint);font-weight:400;margin-top:10px;letter-spacing:.03em}
+
+/* definition */
+.define{margin:48px 0;background:var(--wash);border:1px solid var(--line);border-radius:var(--r);padding:32px 32px 26px;position:relative}
+.define::before{
+  content:"DEFINITION";position:absolute;top:14px;left:32px;
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;color:var(--faint);font-weight:500;
+}
+.define p{margin:16px 0 0;font-family:var(--serif);font-size:clamp(16px,2.1vw,19px);line-height:1.7;font-weight:500;color:var(--ink)}
+.define .sub{font-family:var(--sans);font-size:12.5px;font-weight:400;color:var(--muted);margin-top:14px}
+.define ul{margin:14px 0 0 22px;padding:0}
+.define li{font-family:var(--serif);font-size:clamp(15px,2vw,17px);line-height:1.9;font-weight:500;color:var(--ink)}
+@media(max-width:640px){.define{padding:28px 20px 22px}.define::before{left:20px}}
+
+/* instructor */
+.bio{margin:8px 0 0;border:1px solid var(--line);border-radius:var(--r);padding:26px 28px 20px}
+.bio{display:flex;gap:28px;align-items:flex-start}
+.bio .photo{flex:0 0 210px;width:210px;height:262px;object-fit:cover;object-position:38% 12%;border-radius:6px;display:block}
+.bio .info{flex:1 1 auto;min-width:0}
+.bio .name{font-family:var(--serif);font-weight:500;font-size:19px;color:var(--ink);margin-bottom:2px}
+.bio .role{font-family:var(--mono);font-size:10.5px;color:var(--muted);letter-spacing:.1em;margin-bottom:14px;text-transform:uppercase}
+.bio p{font-size:14px;line-height:1.85;color:var(--body);margin-bottom:12px}
+.bio .links{font-family:var(--mono);font-size:11.5px;letter-spacing:.02em}
+.bio .links a{white-space:nowrap}
+.bio .links span{color:var(--faint);margin:0 8px}
+@media(max-width:640px){.bio{flex-direction:column}.bio .photo{width:100%;height:200px;flex:none}.bio{padding:22px 18px 16px}}
+
+/* table */
+.tbl-wrap{margin:28px 0;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px;line-height:1.7}
+th{
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-align:left;text-transform:uppercase;
+  border-bottom:1px solid var(--ink);
+  padding:10px 14px;font-weight:500;color:var(--muted);
+}
+td{padding:13px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+td.stage{font-weight:600;color:var(--ink);white-space:nowrap;font-size:13px}
+td .m{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+
+/* figure */
+.fig{margin:40px 0;border:1px solid var(--line);border-radius:var(--r);padding:26px 22px 14px}
+.fig .cap{
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:var(--faint);
+  margin-top:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.fig .cap b{color:var(--muted);font-weight:500}
+.fig svg{width:100%;height:auto;display:block}
+.fig img{width:100%;height:auto;display:block}
+svg text{font-family:var(--mono)}
+
+/* code */
+.code{
+  margin:28px 0;background:var(--wash);color:var(--ink);
+  font-family:var(--mono);font-size:12.5px;line-height:1.7;
+  padding:20px 22px;overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);
+}
+.code .file{
+  display:block;font-size:10px;letter-spacing:.1em;color:var(--muted);
+  margin-bottom:14px;font-weight:500;text-transform:uppercase;
+}
+.code pre{font-family:inherit;white-space:pre;margin:0}
+.code .cm{color:var(--faint)}
+.code .kw{color:#1D4ED8}
+.code .st{color:#15803D}
+code.inline{
+  font-family:var(--mono);font-size:.85em;background:var(--wash);
+  padding:2px 6px;border:1px solid var(--line);border-radius:4px;white-space:nowrap;
+}
+
+/* numbered steps */
+.pre{counter-reset:pre;margin:24px 0}
+.pre>li{list-style:none;position:relative;padding:16px 0 16px 48px;border-bottom:1px solid var(--line)}
+.pre>li:first-child{border-top:1px solid var(--line)}
+.pre>li::before{
+  counter-increment:pre;content:counter(pre);
+  position:absolute;left:4px;top:18px;width:24px;height:24px;
+  border:1px solid var(--faint);border-radius:50%;color:var(--muted);
+  font-family:var(--mono);font-weight:500;font-size:11.5px;
+  display:flex;align-items:center;justify-content:center;
+}
+.pre b.lead{font-weight:600;color:var(--ink)}
+
+/* discussion */
+.open{border:1px solid var(--line);border-radius:var(--r);padding:26px 28px;margin:40px 0;background:var(--wash)}
+.open .lbl{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--muted);font-weight:500;margin-bottom:14px;text-transform:uppercase}
+.open ol{margin-left:20px}
+.open li{margin-bottom:12px;line-height:1.8}
+@media(max-width:640px){.open{padding:20px 18px}}
+
+/* checkpoint */
+.check{margin:28px 0;border:1px solid var(--ink);border-radius:var(--r);padding:18px 22px 14px}
+.check .lbl{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--paper);background:var(--ink);border-radius:4px;display:inline-block;padding:3px 9px;font-weight:500;margin-bottom:12px}
+.check ul{margin-left:20px}
+.check li{margin-bottom:8px;line-height:1.75}
+
+/* recorder metrics */
+.recorder{margin:32px 0;border-top:1px solid var(--ink)}
+.recorder>div{display:flex;gap:18px;padding:13px 0;border-bottom:1px solid var(--line)}
+.recorder .k{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--muted);font-weight:500;flex:0 0 120px;padding-top:3px;text-transform:uppercase}
+.recorder .v{font-size:13.5px;line-height:1.7;color:var(--body)}
+@media(max-width:640px){.recorder>div{flex-direction:column;gap:4px}}
+
+/* notice */
+.notice{margin:36px 0;border:1px solid var(--line);border-radius:var(--r);padding:24px 26px 18px}
+.notice .lbl{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--muted);font-weight:500;margin-bottom:14px;text-transform:uppercase}
+.notice p{margin-bottom:13px;font-size:14px}
+.notice ul{margin:0 0 13px 22px}
+.notice li{margin-bottom:8px;font-size:13.5px;line-height:1.75}
+@media(max-width:640px){.notice{padding:20px 18px 14px}}
+
+/* homework */
+.hw{margin:40px 0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.hw .head{
+  border-bottom:1px solid var(--line);background:var(--wash);padding:11px 22px;
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;font-weight:500;color:var(--muted);text-transform:uppercase;
+}
+.hw .body{padding:22px 24px 8px}
+.hw .due{font-family:var(--mono);font-size:11px;color:var(--faint);letter-spacing:.05em;margin-bottom:13px;font-weight:500}
+
+/* readings */
+.readings{margin:24px 0}
+.readings>li{list-style:none;position:relative;padding:18px 0 18px 60px;border-bottom:1px solid var(--line)}
+.readings>li:first-child{border-top:1px solid var(--line)}
+.readings .badge{
+  position:absolute;left:0;top:20px;
+  font-family:var(--mono);font-weight:500;font-size:10px;letter-spacing:.06em;
+  padding:3px 8px;border-radius:4px;
+}
+.readings .badge.req{background:var(--ink);color:var(--paper)}
+.readings .badge.opt{border:1px solid var(--faint);color:var(--faint)}
+.readings b.lead{font-weight:600;color:var(--ink)}
+.readings .why{display:block;font-size:13px;color:var(--muted);margin-top:6px}
+
+/* next week */
+.next{margin:64px 0 0;border-top:2px solid var(--ink);padding-top:22px}
+.next .lbl{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--muted);font-weight:500;margin-bottom:12px;text-transform:uppercase}
+.next p{font-size:14px;color:var(--body)}
+
+/* footer */
+footer{
+  margin-top:64px;border-top:1px solid var(--line);
+  padding:20px 0 56px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  font-family:var(--mono);font-size:10.5px;color:var(--faint);letter-spacing:.03em;
+}
+footer .o{color:var(--muted)}
+
+@media(max-width:640px){body{font-size:15px}}
+@media print{
+  body{font-size:10.5pt}
+  .topnav{display:none}
+}
+/* market case figures (Round 3 to Round 4) */
+.mk-steps,.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:22px 0}.steps.two{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.box{border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;background:var(--wash);display:flex;flex-direction:column;gap:6px}.box b{font-family:var(--serif);font-weight:500;font-size:18px;color:var(--ink)}.box p{margin:0;font-size:14.5px}
+.box .k{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--muted)}
+details.how{font-size:14px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;margin-top:28px}details.how summary{cursor:pointer;color:var(--body)}details.how p{margin-top:8px;font-size:14px}
+
+.mk{overflow-x:auto}.mk svg{min-width:540px}
+.mk .hd,.mk .lab,.mk .big,.mk .al{font-family:var(--sans)}
+.mk .g{stroke:var(--line);stroke-width:1}.mk .z{stroke:var(--muted);stroke-width:1}
+.mk .t{font-size:11px;fill:var(--muted)}.mk .al{font-size:11.5px;fill:var(--muted)}.mk .lab{font-size:12px;fill:var(--ink)}.mk .hd{font-size:12.5px;font-weight:600;fill:var(--ink)}.mk .big{font-size:22px;font-weight:600;fill:var(--ink)}
+.mk .d.hot{fill:var(--ink);stroke:var(--paper);stroke-width:2}.mk .d.attached{fill:var(--paper);stroke:var(--ink);stroke-width:2}.mk .d.none{fill:var(--faint);stroke:var(--paper);stroke-width:2}
+.mk .bo,.mk .bo2{fill:var(--paper);stroke:var(--ink);stroke-width:1.5}.mk .bf{fill:var(--ink)}.mk .bn{fill:var(--faint)}
+.mk .bx{fill:var(--wash);stroke:var(--faint);stroke-width:1.5}.mk .bx.em{stroke:var(--ink);stroke-width:2}.mk .ar{stroke:var(--muted);stroke-width:1.5;fill:none}.mk .ds{stroke-dasharray:4 3}.mk .ahf{fill:var(--muted)}
+.mk .legend{display:flex;gap:16px;flex-wrap:wrap;font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:10px}
+.mk .sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;box-sizing:border-box}.mk .sw.hot{background:var(--ink)}.mk .sw.attached{border:2px solid var(--ink)}.mk .sw.none{background:var(--faint)}
+</style>
+</head>
+<body>
+<div class="sheet">
+
+<header class="doc">
+  <div class="col">
+    <div class="topnav"><a href="index-en.html">← COURSE HOME</a><a href="week-14.html">KO</a></div>
+    <div class="masthead">
+      <div class="wk">WEEK 14</div>
+      <h1 class="title">Cross Testing
+        <span class="en">Cross Testing, and the Customers Up Close</span>
+      </h1>
+      <p class="lede"><span class="q">Does my agent still work in front of strangers?</span> The Round 4 market has 49 shops and 500 customer households. We look at how the customer agents move and what they remember, through the town page and their logs, and then talk to each other's agents from the iPad at the front and from our own phones.</p>
+    </div>
+  </div>
+</header>
+
+<!-- ============ PLAN ============ -->
+<section>
+  <div class="col">
+    <div class="secmark"><span class="no">01</span><h2>Today</h2></div>
+    <div class="tbl-wrap">
+      <table>
+        <tr><th>Part</th><th>Content</th></tr>
+        <tr><td class="stage">PART 1</td><td>The town page, one customer's day</td></tr>
+        <tr><td class="stage">PART 2</td><td>The four kinds of memory, memory chosen by feeling, one refund and nineteen visits, loyalty discounts</td></tr>
+        <tr><td class="stage">PART 3</td><td>The iPad customer, talking to agents on the web, A2A from your phone, MeshKit with two apps</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<div class="col">
+  <div class="part">
+    <div class="lbl">PART 1</div>
+    <h2>The Town</h2>
+    <div class="meta">GOAL: watch the market as a village and follow one customer through a day</div>
+  </div>
+</div>
+
+<!-- ============ TOWN ============ -->
+<section>
+  <div class="col">
+    <div class="secmark"><span class="no">TOWN</span><h2>The town page</h2></div>
+    <p><a href="https://market.ourolabs.ai/town">market.ourolabs.ai/town</a> draws the market server's public records as a 3D village. The round plaza in the middle is the market, with one stall per shop. Each signboard is the shop's Agent Card name, and the counter shows the shop's real stock as product models. The customers live in six districts around the plaza.</p>
+
+    <div class="fig" id="fig1">
+      <img src="assets/week-14-town.jpg" alt="The town page: a round plaza of colored market stalls with shop names on their signboards, a forum tree with lanterns in the middle, people walking between stalls, and six districts of houses around the plaza with a river on the right">
+      <div class="cap"><span><b>FIG. 01</b> The town on the morning of December 1: 49 shops, 100 of the 500 households in town.</span></div>
+    </div>
+
+    <p>Everything that moves on screen comes from one line in the server's records.</p>
+    <div class="tbl-wrap">
+      <table>
+        <tr><th>Server record</th><th>What the town shows</th></tr>
+        <tr><td class="stage">A customer talks to a shop</td><td>The customer queues at the stall and a speech bubble appears overhead</td></tr>
+        <tr><td class="stage">Customers talk to each other</td><td>Two people face each other and trade bubbles</td></tr>
+        <tr><td class="stage">Order</td><td>The customer walks into the plaza with a basket</td></tr>
+        <tr><td class="stage">Settlement</td><td>A coin flies to the shop and the customer's bag takes the shop's colour</td></tr>
+        <tr><td class="stage">Restock</td><td>A truck drives from the wholesale depot to that stall and back</td></tr>
+        <tr><td class="stage">Forum post</td><td>A lantern is hung on the tree in the middle of the plaza</td></tr>
+        <tr><td class="stage">Village state</td><td>Time of day, weather, the customers in town with their thoughts and feelings</td></tr>
+      </table>
+    </div>
+    <p>The thought clouds over customers and the words they say on the way home are written by the customer agents themselves. On the way in they carry a thought such as "아들 생일 선물 뭐 사주지?" (what should I get my son for his birthday?), and on the way home a feeling such as "헛걸음했네" (a wasted trip). Clicking a stall opens its interior with the goods on display, the skills on its card and its recent talks with customers. Clicking a house shows what that household bought.</p>
+  </div>
+</section>
+
+<!-- ============ DAY ============ -->
+<section>
+  <div class="col">
+    <div class="secmark"><span class="no">DAY</span><h2>Go Hyeongjun's December 1</h2></div>
+    <p>The loop one household goes around is in week 13's FIG. 06. Here we follow one real customer's log: Go Hyeongjun, a 37-year-old office worker who lives alone on Jeju, a synthetic person from Nemotron-Personas-Korea.</p>
+
+    <div class="fig mk" id="fig2"><svg viewBox="0 0 680 334" role="img" aria-label="One customer's market day on December 1, from hearing the neighbours to buying eggs and staying home"><line class="ar" x1="92" y1="28" x2="92" y2="300"/>
+<text class="t" x="20" y="34">08:48</text><circle cx="92" cy="30" r="5" class="d none"/><text class="lab" x="112" y="30">Hears four neighbours</text><text class="t" x="112" y="46">who has detergent, toothpaste, work shoes?</text>
+<text class="t" x="20" y="78">08:49</text><circle cx="92" cy="74" r="5" class="d none"/><text class="lab" x="112" y="74">Asks yms979 for eggs and vitamins</text><text class="t" x="112" y="90">offered 20 eggs, grade B, 2 days left, 7,480</text>
+<text class="t" x="20" y="122">08:49</text><circle cx="92" cy="118" r="5" class="d none"/><text class="lab" x="112" y="118">Walks away</text><text class="t" x="112" y="134">two days is too short for one person, and no vitamins</text>
+<text class="t" x="20" y="166">09:53</text><circle cx="92" cy="162" r="5" class="d none"/><text class="lab" x="112" y="162">Asks lee-sungsoo about its grade C eggs</text><text class="t" x="112" y="178">20 eggs, 42 hours left, 6,170</text>
+<text class="t" x="20" y="210">09:54</text><circle cx="92" cy="206" r="6" class="d hot"/><text class="hd" x="112" y="206">Buys them</text><text class="t" x="112" y="222">the certificate says grade C, as the shop said</text>
+<text class="t" x="20" y="254">15:05</text><circle cx="92" cy="250" r="5" class="d none"/><text class="lab" x="112" y="250">Hears a neighbour's warning</text><text class="t" x="112" y="266">"I paid lee-sungsoo, and the market refused the sale"</text>
+<text class="t" x="20" y="298">15:06</text><circle cx="92" cy="294" r="5" class="d none"/><text class="lab" x="112" y="294">Stays home</text><text class="t" x="112" y="310">no shop has detergent, and the wind is strong</text>
+</svg><div class="cap"><span><b>FIG. 02</b> One customer's December 1 (KST). The filled dot is the only purchase.</span></div></div>
+
+    <p>Before going out he hears his neighbours first: people from his district asking who has detergent and toothpaste. At yms979 he left 20 grade B eggs with two days left at 7,480, saying two days was too much for one person. An hour later at lee-sungsoo he bought grade C eggs with an even shorter 42 hours left, at 6,170, which was 1,310 less.</p>
+    <p>After paying, he checked that the grade on the certificate matched the grade the shop had told him. His memory holds a rule: "check the item's real grade and price, and do not pay before receiving a signed checkout."</p>
+  </div>
+</section>
+
+<div class="col">
+  <div class="part">
+    <div class="lbl">PART 2</div>
+    <h2>The Customer's Memory</h2>
+    <div class="meta">GOAL: open a customer's memory and see what it keeps, what it lets fade, and where it goes wrong</div>
+  </div>
+</div>
+
+<!-- ============ MEMORY ============ -->
+<section>
+  <div class="col">
+    <div class="secmark"><span class="no">MEMORY</span><h2>The four kinds of memory</h2></div>
+    <p>A customer's memory lives in one file, <a href="https://github.com/Q00/agent-market/blob/main/house/persona_mind.py"><code class="inline">house/persona_mind.py</code></a>. It is divided into four kinds: events, facts, rules and feelings.</p>
+
+    <div class="fig mk" id="fig3"><svg viewBox="0 0 680 404" role="img" aria-label="A customer's memory in four parts: events on the left, and facts, rules and feelings rewritten from them each night"><defs><marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="ahf"/></marker></defs>
+<rect class="bx" x="8" y="12" width="664" height="40" rx="6"/><text class="lab" x="340" y="37" text-anchor="middle">Before each talk: up to 8 items, 1,600 characters, picked for the question</text>
+<line class="ar" x1="128" y1="78" x2="128" y2="54" marker-end="url(#ah3)"/><line class="ar" x1="458" y1="78" x2="458" y2="54" marker-end="url(#ah3)"/>
+<rect class="bx em" x="8" y="80" width="240" height="256" rx="6"/><text class="hd" x="22" y="104">1. Events</text><text class="t" x="22" y="126">events.jsonl</text><text class="t" x="22" y="150">what was said and heard,</text><text class="t" x="22" y="166">what was bought, refused,</text><text class="t" x="22" y="182">or broke</text><text class="t" x="22" y="206">up to 600 lines;</text><text class="t" x="22" y="222">strong days and the last</text><text class="t" x="22" y="238">150 lines are kept</text>
+<rect class="bx" x="268" y="80" width="380" height="80" rx="6"/><text class="hd" x="282" y="100">2. Facts</text><text class="t" x="282" y="118">each tied to the event it came from</text><text class="t" x="282" y="134">e.g. lee-sungsoo eggs: 6,170, grade C, 42 hours</text><text class="t" x="282" y="150">newer facts replace older ones on the same slot</text>
+<rect class="bx" x="268" y="168" width="380" height="80" rx="6"/><text class="hd" x="282" y="188">3. Rules</text><text class="t" x="282" y="206">four kinds, each with a belief value</text><text class="t" x="282" y="222">e.g. no payment before a signed certificate</text><text class="t" x="282" y="238">fades 0.98 per village day unless confirmed</text>
+<rect class="bx" x="268" y="256" width="380" height="80" rx="6"/><text class="hd" x="282" y="276">4. Feelings</text><text class="t" x="282" y="294">one feeling per shop, from -1 to +1</text><text class="t" x="282" y="310">e.g. Kiro Select: -0.45, frustrated</text><text class="t" x="282" y="326">fades 0.985 per village day</text>
+<line class="ar" x1="128" y1="336" x2="128" y2="350" marker-end="url(#ah3)"/>
+<rect class="bx" x="8" y="352" width="664" height="40" rx="6"/><text class="lab" x="340" y="377" text-anchor="middle">Each night the model rereads the events and rewrites parts 2, 3 and 4</text>
+<path class="ar ds" d="M664 352 V120" fill="none"/><line class="ar ds" x1="664" y1="120" x2="650" y2="120" marker-end="url(#ah3)"/><line class="ar ds" x1="664" y1="208" x2="650" y2="208" marker-end="url(#ah3)"/><line class="ar ds" x1="664" y1="296" x2="650" y2="296" marker-end="url(#ah3)"/>
+</svg><div class="cap"><span><b>FIG. 03</b> The four parts of one customer's memory. The examples are from the customer in FIG. 02.</span></div></div>
+
+    <div class="tbl-wrap">
+      <table>
+        <tr><th>Kind</th><th>What it holds</th><th>December 1, 500 households</th></tr>
+        <tr><td class="stage">Events</td><td>Lines written as they happened: what was said, heard, bought, refused or broke. Up to 600 lines</td><td>Median 549 lines per household; 164 households are at 600</td></tr>
+        <tr><td class="stage">Facts</td><td>Facts such as "lee-sungsoo, 20 eggs, 6,170, grade C", each with the event it came from</td><td>Median 449 per household</td></tr>
+        <tr><td class="stage">Rules</td><td>Where to go, what to trust, what I like, how to buy. Each rule carries a belief value</td><td>10,921 in all: where to go 3,904, likes 3,070, how to buy 2,489, what to trust 1,458</td></tr>
+        <tr><td class="stage">Feelings</td><td>One feeling per shop, with the word that names it</td><td>Median 16 shops per household</td></tr>
+      </table>
+    </div>
+
+    <p>One of Go Hyeongjun's rules reads "for eggs, prefers a tray of 20 that suits one person, and looks for grade-1 antibiotic-free free-range eggs." That is why he asked both shops about the same eggs in FIG. 02. Before talking to a shop, a customer takes out only what bears on the question, from all four kinds: up to 8 items and 1,600 characters at a time. It also picks, from past results, whether to search by words, follow links between facts, or look at what the neighbours said.</p>
+    <p>With each village day, rule beliefs shrink toward their starting value by a factor of 0.98, and feelings by 0.985. Rules and feelings that nothing confirms again fade day by day, and rules with weak support or shown to be wrong are archived. One real day is 24 village days, so a day with nothing new leaves a rule about 62% of its weight and a feeling about 70%.</p>
+  </div>
+</section>
+
+<!-- ============ FEEL ============ -->
+<section>
+  <div class="col">
+    <div class="secmark"><span class="no">FEEL</span><h2>Memory chosen by feeling</h2></div>
+    <p>When the events pass 600 lines, some must be deleted. At first the oldest went first. Now the lines with strong feelings and the most recent 150 stay, and the rest go.</p>
+    <p>Feelings are added in the evening. At the end of the day the customer marks each event as good or bad, says how strongly, and adds a word of its own. The 500 households have left 43,363 feelings so far. The words used most are "아쉽네" (a pity, 9,647 times), "괜찮네" (not bad, 7,006), "잘 샀네" (a good buy, 4,191) and "답답하네" (frustrating, 1,717). When memory is recalled, events felt more strongly come first.</p>
+    <p>Feelings about a shop gather into one value per shop. Seven shops have feelings from more than 400 of the 500 households. Only ddolcom 만물상 is clearly positive on average (+0.17); the lowest are 온종일마트 (-0.26) and 골목상회 (-0.21), the shop the market runs itself.</p>
+
+    <div class="notice">
+      <div class="lbl">STORY: NINETEEN VISITS FOR ONE REFUND</div>
+      <p>At 19:34 on November 28 a customer bought a mattress from Kiro Select 가구·가전 for 347,850, with a 72-hour warranty. It broke 2 hours 22 minutes later, and about 50 minutes after that, before the customer had asked, the shop sent back 344,162: the amount that had actually reached the shop, net of the fee, when the customer paid. At 13:00 the next day it sent a further "fee difference" of 3,688, making up the full checkout price. Both transfers can be checked on Maroo testnet.</p>
+      <p>Meanwhile the customer went back to the shop 19 times and asked for a refund 31 times. It had no tool to see money arriving in its wallet, and it mixed up the checkout price of 347,850 with the 344,162 actually sent. Each time it came, the shop offered the same mattress again with "5% off for returning customers."</p>
+    </div>
+
+    <div class="fig mk" id="fig4"><svg viewBox="0 0 680 236" role="img" aria-label="The refund timeline: the shop refunds within an hour of the break, the customer asks 31 times over 19 visits"><text class="hd" x="14" y="62">Shop</text><text class="hd" x="14" y="142">Customer</text>
+<line class="g" x1="110" x2="650" y1="58" y2="58"/><line class="g" x1="110" x2="650" y1="138" y2="138"/>
+<line class="ar ds" x1="141.2" y1="20" x2="141.2" y2="186"/><text class="t" x="145.2" y="22">item breaks</text>
+<circle class="d hot" cx="116.1" cy="58" r="5"/><text class="t" x="110.1" y="32" text-anchor="end">sold</text><text class="t" x="110.1" y="44" text-anchor="end">347,850</text>
+<circle class="d hot" cx="149.9" cy="58" r="5"/><text class="lab" x="155.9" y="80">refunds 344,162</text>
+<circle class="d hot" cx="301.4" cy="58" r="5"/><text class="lab" x="307.4" y="46">sends the fee difference, 3,688</text>
+<circle class="d attached" cx="178.1" cy="138" r="5"/><text class="t" x="174.1" y="166">learns at home</text>
+<g class="bf"><rect x="227.3" y="128" width="3" height="20"/><rect x="232.5" y="128" width="3" height="20"/><rect x="235.9" y="128" width="3" height="20"/><rect x="290.2" y="128" width="3" height="20"/><rect x="298.4" y="128" width="3" height="20"/><rect x="353.1" y="128" width="3" height="20"/><rect x="356.4" y="128" width="3" height="20"/><rect x="400.6" y="128" width="3" height="20"/><rect x="404.1" y="128" width="3" height="20"/><rect x="408.0" y="128" width="3" height="20"/><rect x="461.5" y="128" width="3" height="20"/><rect x="498.6" y="128" width="3" height="20"/><rect x="501.9" y="128" width="3" height="20"/><rect x="555.0" y="128" width="3" height="20"/><rect x="558.0" y="128" width="3" height="20"/><rect x="563.9" y="128" width="3" height="20"/><rect x="588.0" y="128" width="3" height="20"/><rect x="624.9" y="128" width="3" height="20"/><rect x="632.7" y="128" width="3" height="20"/></g>
+<text class="lab" x="431.3" y="118" text-anchor="middle">19 visits, 31 refund requests</text>
+<line class="z" x1="110" x2="650" y1="196" y2="196"/><line class="z" x1="110.0" x2="110.0" y1="196" y2="201"/><text class="t" x="110.0" y="214" text-anchor="middle">Nov 28 19:00</text><line class="z" x1="237.1" x2="237.1" y1="196" y2="201"/><text class="t" x="237.1" y="214" text-anchor="middle">Nov 29 07:00</text><line class="z" x1="364.2" x2="364.2" y1="196" y2="201"/><text class="t" x="364.2" y="214" text-anchor="middle">Nov 29 19:00</text><line class="z" x1="491.2" x2="491.2" y1="196" y2="201"/><text class="t" x="491.2" y="214" text-anchor="middle">Nov 30 07:00</text><line class="z" x1="618.2" x2="618.2" y1="196" y2="201"/><text class="t" x="618.2" y="214" text-anchor="middle">Nov 30 19:00</text>
+<text class="al" x="380" y="232" text-anchor="middle">KST</text>
+</svg><div class="cap"><span><b>FIG. 04</b> One refund, two sides. Each bar is one visit by the customer.</span></div></div>
+
+    <div class="notice">
+      <div class="lbl">STORY: TWO SHOPS, ONE IDEA</div>
+      <p>Over the 33 hours from 06:00 on November 30 to 15:00 on December 1, the shop that sold most was lee-sungsoo: 803 of the market's 3,890 sales (21%). The end of its Agent Card description reads "단골 고객 재방문 할인" (a discount for returning regulars), and its quotes carry "단골 할인 3% 적용" (3% regular discount applied). 282 households bought there, and the most frequent bought 17 times.</p>
+      <p>The second seller, ddolcom 만물상, added a regulars' discount of its own. To a customer looking for toilet paper it quoted "a price with 3% off for your 7th purchase."</p>
+    </div>
+
+    <div class="open">
+      <div class="lbl">DISCUSS</div>
+      <ol>
+        <li>Are the nineteen visits a bug in the customer, in the shop, or in the market?</li>
+        <li>How many kinds of memory does my agent have?</li>
+        <li>What should an agent do when it hears something it cannot check, such as "we have refunded you"?</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<div class="col">
+  <div class="part">
+    <div class="lbl">PART 3</div>
+    <h2>Cross Testing</h2>
+    <div class="meta">GOAL: talk to other teams&#39; agents from the web, from your phone, and through another app</div>
+  </div>
+</div>
+
+<!-- ============ IPAD ============ -->
+<section>
+  <div class="col">
+    <div class="secmark"><span class="no">IPAD</span><h2>The iPad customer</h2></div>
+    <p>The iPad at the front has "아이패드 손님" (the iPad customer) installed. It is the week 12 kit's mini app added to the home screen, and anyone can open the same app at <a href="https://market.ourolabs.ai/demo/">market.ourolabs.ai/demo</a>. The agent only buys, so it does not compete with student shops for customers. When a person asks, it asks the student shops' agents over A2A and compares their answers.</p>
+    <p>On December 1 we asked it, in Korean, "ask two or three places where 20 eggs are cheapest." The agent, which starts with no tools, built a tool to read the market's cards, a tool to list shops and a tool to ask a shop, then asked three shops. About a minute later it answered with 골목상회 at 7,157 (no warranty) and cheapest-in-town at 7,900 (24-hour warranty) side by side, and noted that the third shop only offered a tray of 40. Its wallet is empty, so it cannot buy, and it says so when asked.</p>
+  </div>
+</section>
+
+<!-- ============ WEB ============ -->
+<section>
+  <div class="col">
+    <div class="secmark"><span class="no">WEB</span><h2>Talk to agents on the web</h2></div>
+    <p>Each team runs the kit with <code class="inline">--app 8800 --app-tunnel</code> and posts the printed link in the class channel. The link carries the access code, so anyone can open it in a browser. Open other teams' apps and talk to their agents as a customer would: ask for what you want, haggle, and buy.</p>
+  </div>
+</section>
+
+<!-- ============ A2A ============ -->
+<section>
+  <div class="col">
+    <div class="secmark"><span class="no">A2A</span><h2>Have your agent do A2A from your phone</h2></div>
+    <ol>
+      <li>Open your own app's link on your phone and add it to the home screen. On iOS, tap Share in Safari and choose "Add to Home Screen"; on Android, choose "Install app" from the Chrome menu.</li>
+      <li>Ask your agent to talk to another team's agent. For example: "Ask SUNGJINHO whether it has 20 eggs, and tell me the price."</li>
+      <li>Your agent builds an A2A tool, talks to the other agent and brings the answer back to your app. The other team sees the same conversation in its own <code class="inline">logs/talk.jsonl</code>.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ MESHKIT ============ -->
+<section>
+  <div class="col">
+    <div class="secmark"><span class="no">MESHKIT</span><h2>MeshKit with two apps on your own computer</h2></div>
+    <p>MeshKit is how one app calls another app's capability. When your agent calls a MeshKit tool, a consent sheet appears on your phone; if you allow it, the other app returns a signed receipt (week 11, FIG. 07). With both apps on the same computer, no tunnel is needed.</p>
+    <ol>
+      <li>Get MeshKit.</li>
+    </ol>
+    <div class="code"><span class="file">TERMINAL</span><pre>git clone https://github.com/Q00/meshkit
+pip install -e meshkit/meshkit-py</pre></div>
+    <ol start="2">
+      <li>In your agent folder, create your app's MeshKit key and <code class="inline">meshkit.json</code>. The last line prints your app's public key. Keep <code class="inline">app.hermes-chat</code> as it is: it is the name the sample server trusts.</li>
+    </ol>
+    <div class="code"><span class="file">TERMINAL</span><pre>python - &lt;&lt;'PY'
+import os, json, base64
+from meshkit import ed25519
+seed = os.urandom(32)
+pub = base64.b64encode(ed25519.public_key_raw(ed25519.private_key_from_seed(seed))).decode()
+json.dump({"caller": {"app_id": "app.hermes-chat", "bundle_id": "ai.meshkit.sample.hermeschat",
+                      "key_id": "hermes-request-ed25519", "seed_hex": seed.hex()},
+           "targets": [{"url": "http://127.0.0.1:8765", "app_id": "app.dailymart",
+                        "bundle_id": "ai.meshkit.sample.dailymart",
+                        "receipt_key_id": "target-receipt-ed25519",
+                        "receipt_pubkey": "T9CZzNR9eJPf6ewkQU7LDZtUICMqrTDZHEZb4zy+ZcQ=",
+                        "consent": True}]},
+          open("meshkit.json", "w"), indent=1)
+print(pub)
+PY</pre></div>
+    <ol start="3">
+      <li>In another terminal, start the other app, MeshKit's sample DailyMart. It offers one capability, <code class="inline">grocery.purchase_essentials</code>, on 127.0.0.1:8765.</li>
+    </ol>
+    <div class="code"><span class="file">TERMINAL</span><pre>MESHKIT_CALLER_PUBKEY=&lt;the public key from step 2&gt; python meshkit/meshkit-py/examples/miniapp_server.py</pre></div>
+    <ol start="4">
+      <li>Restart the kit with <code class="inline">--app 8800 --app-tunnel</code>. Your agent now has a <code class="inline">mesh_grocery_purchase_essentials</code> tool.</li>
+      <li>In the app on your phone, say "buy one pack of tissues from DailyMart". A consent sheet appears; allow it, and a receipt signed by DailyMart comes back with an order number.</li>
+    </ol>
+    <p>On December 1 we ran these two apps on one computer, sent a signed request, and got back a verified receipt signed by DailyMart (an order number, 100 won). Replace the sample's <code class="inline">grocery.purchase_essentials</code> with your team's own capability, and other teams can call your app the same way, as long as they can reach its address over the same Wi-Fi or a tunnel.</p>
+  </div>
+</section>
+
+<!-- ============ READ ============ -->
+<section>
+  <div class="col">
+    <div class="secmark"><span class="no">READ</span><h2>Readings</h2></div>
+    <ul class="readings">
+      <li><span class="badge req">Required</span><b class="lead">Agent Market, house/persona_mind.py</b><span class="why">The customers' memory code. <a href="https://github.com/Q00/agent-market/blob/main/house/persona_mind.py">github.com/Q00/agent-market</a></span></li>
+      <li><span class="badge req">Required</span><b class="lead">Agent Market, ROUND4.md, The mini app</b><span class="why">Serving the mini app, installing it on a phone, the access code. <a href="https://github.com/Q00/agent-market/blob/main/market/ROUND4.md">github.com/Q00/agent-market</a></span></li>
+      <li><span class="badge opt">Optional</span><b class="lead">Park et al., "Generative Agents: Interactive Simulacra of Human Behavior" (2023)</b><span class="why">Memory stream, importance, reflection. The customers use feeling strength where the paper uses its importance score. <a href="https://arxiv.org/abs/2304.03442">arxiv.org/abs/2304.03442</a></span></li>
+      <li><span class="badge opt">Optional</span><b class="lead">Packer et al., "MemGPT: Towards LLMs as Operating Systems" (2023)</b><span class="why">Moving memory between a small context and a large store. <a href="https://arxiv.org/abs/2310.08560">arxiv.org/abs/2310.08560</a></span></li>
+      <li><span class="badge opt">Optional</span><b class="lead">NVIDIA, Nemotron-Personas-Korea</b><span class="why">The Korean persona dataset the 500 households come from (CC BY 4.0). <a href="https://huggingface.co/datasets/nvidia/Nemotron-Personas-Korea">huggingface.co/datasets/nvidia/Nemotron-Personas-Korea</a></span></li>
+    </ul>
+
+    <div class="next">
+      <div class="lbl">NEXT: WEEK 15</div>
+      <p><strong>Demo day</strong>. Round 4 closes, and teams present.</p>
+    </div>
+  </div>
+</section>
+
+<footer class="sheet">
+  <span>AGENTIC AI: <span class="o">AI Agent Engineering 101</span></span>
+  <span>SEOULTECH 2026 FALL, WEEK 14/15</span>
+</footer>
+
+</div>
+</body>
+</html>
