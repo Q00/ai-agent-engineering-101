@@ -1299,6 +1299,59 @@ TUNE_REST = 4 * 3600                     # a knob just moved waits this long bef
 PINNED_KNOBS = {"min_unit_profit"}
 
 
+# 12/8: the tuner learned the wind-down (stale_after_h 12->6, stock_hold_min 60->30, bundle_bps 2.5%->0) from 12/6 19:00,
+# and those values stayed when the close moved to 12/14 and normal trading came back. Knob values and the tuner's
+# memory now belong to a regime: "normal", or "wind-down" from shop/assortment.NO_NEW_SKU_AFTER on. A regime switch
+# saves the old regime's knobs and memory and brings back the new one's; a verdict whose window reaches back past the
+# switch teaches nothing and rolls nothing back; the tuner waits REGIME_SETTLE into a regime before its next step.
+REGIME_SETTLE = 2 * 3600 * 2             # two judging windows (MIN_WINDOW each side) inside the new regime
+_REGIME_CACHE = {}
+
+
+def wind_down_start():
+    """NO_NEW_SKU_AFTER from shop/assortment.py, re-read when that file changes (the close has moved twice)."""
+    path = ROOT / "shop" / "assortment.py"
+    try:
+        stamp = path.stat().st_mtime
+        if _REGIME_CACHE.get("mtime") != stamp:
+            found = re.search(r"^NO_NEW_SKU_AFTER = (\d+)", path.read_text(encoding="utf-8"), re.M)
+            _REGIME_CACHE.update(mtime=stamp, start=int(found.group(1)) if found else None)
+    except OSError:
+        pass
+    return _REGIME_CACHE.get("start")
+
+
+def current_regime(now):
+    start = wind_down_start()
+    return "wind-down" if start is not None and now >= start else "normal"
+
+
+def switch_regime(policy, now, strategy):
+    """On a regime change, keep the old regime's knobs and tuner memory and bring back the new regime's own."""
+    regime, old = current_regime(now), policy.get("regime")
+    if regime == old:
+        return False
+    regimes = policy.setdefault("regimes", {})
+    values = policy.setdefault("values", {})
+    if old:
+        regimes[old] = {"values": {k: values[k] for k in KNOBS if k in values}, "tuning": policy.get("tuning", {}),
+                        "left_at": int(now)}
+    saved = regimes.get(regime) or {}
+    policy["tuning"] = saved.get("tuning", {})
+    policy["regime"], policy["regime_at"] = regime, int(now)
+    restore = {k: v for k, v in (saved.get("values") or {}).items() if k not in PINNED_KNOBS and values.get(k) != v}
+    if restore:
+        apply_policy(policy, restore, f"체제 전환 {old}→{regime}: 그 체제에서 배운 값으로", now, strategy, "체제")
+    return True
+
+
+def in_regime(policy, results):
+    """Verdicts judged wholly inside the current regime (a window reaching back past the switch is left out)."""
+    since = policy.get("regime_at", 0)
+    return [r for r in results
+            if (r.get("changed_at") or 0) - (r.get("window_h") or 0) * 3600 >= since]
+
+
 def tune_knobs(policy, results, now):
     """One knob step toward the adopted objective, or None. Learns from the verdicts of its own earlier steps."""
     from shop.live import BOUNDS
@@ -1463,7 +1516,9 @@ def close_loop(state, data, now):
         changed |= apply_policy(policy, approval.get("param") or {}, str(approval.get("title") or "승인"), now,
                                 strategy, "승인")
     # 4c. the meta-harness acts on its verdicts
-    results = experiments(strategy, data.get("_own_settles") or [], now, data.get("_own_supplies") or [])
+    changed |= switch_regime(policy, now, strategy)
+    results = in_regime(policy, experiments(strategy, data.get("_own_settles") or [], now,
+                                            data.get("_own_supplies") or []))
     changed |= rollback_worse(policy, results, now, strategy)
     changed |= abandon_cut_rejudge(policy, results, now, strategy)
     changed |= schedule_rejudge(policy, results, now, strategy)
@@ -1474,7 +1529,9 @@ def close_loop(state, data, now):
         data["autopilot_wait"] = int(MIN_WINDOW - (now - last_change))
         data["insights"] = [dict(i, auto=False) if i.get("auto") else i for i in data["insights"]]
     proposals = list(data["insights"])
-    if now - last_change >= MIN_WINDOW:
+    settled = now - policy.get("regime_at", 0) >= REGIME_SETTLE
+    watched = all(w.get("alive") for w in data.get("watchers") or [])      # 12/5: an outage taught 800
+    if now - last_change >= MIN_WINDOW and settled and watched:
         step = tune_knobs(policy, results, now)
         if step:
             proposals.append(step)

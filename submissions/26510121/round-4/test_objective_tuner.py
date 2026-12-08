@@ -105,5 +105,40 @@ class TunerTests(unittest.TestCase):
         self.assertEqual(policy["values"]["min_unit_profit"], 300)
 
 
+
+class RegimeTests(unittest.TestCase):
+    """12/8: wind-down tuning (stale_after_h 6, stock_hold_min 30, bundle_bps 0) stayed after the close moved."""
+    def test_each_regime_keeps_its_own_knobs_and_memory(self):
+        policy = {"values": {"stale_after_h": 12, "bundle_bps": 250, "min_unit_profit": 250}, "history": [],
+                  "tuning": {"stale_after_h": {"dir": 1, "score": 2}}, "regime": "normal", "regime_at": 0}
+        strategy = {}
+        with patch.object(dw, "current_regime", return_value="wind-down"):
+            self.assertTrue(dw.switch_regime(policy, 1000, strategy))
+        self.assertEqual(policy["tuning"], {})                               # the wind-down learns on its own
+        policy["values"].update(stale_after_h=6, bundle_bps=0)               # what the tuner did in the wind-down
+        policy["tuning"] = {"stale_after_h": {"dir": -1, "score": 3}}
+        with patch.object(dw, "current_regime", return_value="normal"):
+            self.assertTrue(dw.switch_regime(policy, 5000, strategy))
+        self.assertEqual((policy["values"]["stale_after_h"], policy["values"]["bundle_bps"]), (12, 250))
+        self.assertEqual(policy["tuning"], {"stale_after_h": {"dir": 1, "score": 2}})
+        self.assertEqual(policy["regimes"]["wind-down"]["values"]["stale_after_h"], 6)
+        self.assertEqual(policy["history"][-1]["source"], "체제")
+        with patch.object(dw, "current_regime", return_value="normal"):
+            self.assertFalse(dw.switch_regime(policy, 6000, strategy))      # no switch, no change
+
+    def test_a_verdict_reaching_back_past_the_switch_is_left_out(self):
+        policy = {"regime_at": 10_000}
+        results = [{"title": "a", "changed_at": 12_000, "window_h": 1.0},      # window starts 8,400: crosses
+                   {"title": "b", "changed_at": 20_000, "window_h": 2.0}]      # starts 12,800: inside
+        self.assertEqual([r["title"] for r in dw.in_regime(policy, results)], ["b"])
+
+    def test_the_regime_follows_the_wind_down_start_in_assortment(self):
+        start = dw.wind_down_start()
+        self.assertIsInstance(start, int)
+        self.assertEqual(dw.current_regime(start - 1), "normal")
+        self.assertEqual(dw.current_regime(start), "wind-down")
+
+
+
 if __name__ == "__main__":
     unittest.main()
