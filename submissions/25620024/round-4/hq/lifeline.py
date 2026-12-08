@@ -19,6 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import golden  # noqa: E402
+LIMIT_WORDS = re.compile(r"usage limit|hit your limit|rate limit|limit reached|Failed to authenticate|OAuth|credit balance", re.I)
 
 FILES = ("permission.yml", "logic.py", "test.py")
 
@@ -204,6 +205,13 @@ def main():
             if asked >= 3: extra = ("no_quotes", f"{len(v60)} customers in 60 min, {asked} asked for what is on the shelf ({', '.join(ours)[:60]}), none was quoted")
         vs = vs[-10:]
         fb = sum(1 for v in vs if v.get("step") == "fallback")
+        try: hl0 = json.loads((root / "data" / "clerk-health.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError): hl0 = {}
+        lim = sorted(p for p, e in hl0.items() if int(e.get("fails") or 0) >= 1 and now - int(e.get("at") or 0) < 1800 and LIMIT_WORDS.search(str(e.get("why", ""))))
+        if lim and now - st.get("limit_at", 0) > 1800:   # 12-09 (diagnosis): both clerks share one claude account; a limit stops both at once
+            st["limit_at"] = int(now)
+            incident("clerk_limit", "URGENT: " + "; ".join(f"{p}: {hl0[p].get('why', '')}" for p in lim), "other port only if it still answers", "owner called now")
+            call_owner("clerk_limit", "긴급: 점장 모델 한도·인증 오류 " + ", ".join(lim) + " · " + str(hl0[lim[0]].get("why", ""))[:60])
         if len(vs) == 10 and fb > 5 and now - st.get("clerk_at", 0) > 3600:
             import socket
             def port(p):

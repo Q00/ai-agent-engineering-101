@@ -50,7 +50,7 @@ def measure(root, t0, t1):
         m[f"sold_{nm}"] = sum(1 for s in sales if nm in str(s.get("name")))
     fun = jl(root / "hq" / "funnel.jsonl", 1)            # hq/funnel.py: the latest count of where visitors went (its own window)
     if fun and not fun[0].get("warning"): m.update({k: v for k, v in (fun[0].get("metrics") or {}).items() if k.startswith("f_")})
-    m["refused_by_reason"] = dict(collections.Counter(str(r.get("skipped")) for r in sup if r.get("skipped")))
+    m["refused_by_reason"] = dict(collections.Counter(str(r.get("skipped")) for r in sup if r.get("skipped") and r.get("skipped") != "견적 429"))   # 12-09: a 429 is logged before its retry (374/374 retried, 0 lost); "견적 실패 429" is the loss
     m["missing_top"] = collections.Counter(str(x)[:16] for v in vis for x in v.get("missing") or []).most_common(5)
     return m
 
