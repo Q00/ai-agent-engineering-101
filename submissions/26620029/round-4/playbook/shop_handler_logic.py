@@ -420,7 +420,9 @@ def _run(args, kit):
     cheap = bool(re.search(r"(싼|저렴|할인|떨이)", text) or (re.search(r"C\s*등급", text) and not re.search(r"(안|않|말|빼|제외|싫)", text)))
     k = bought_before(kit, who, sim.get("bought") if sim else None) + 1       # this would be purchase number k here
     found = pick(units, words(text) or words(hist), need, now, others, cheap, text, first=(k == 1))
-    if not found and hist:   # "issue a new checkout": the product is in the earlier messages (11-27 00:16)
+    # 12-09 01:59: "작업용 장갑 … 치약 … 흰우유 재고 있습니까?" got the 고등어 of the earlier message: a new ask that names
+    # other products is not a request to reissue; a message that asks what is in stock does not use the history
+    if not found and hist and not re.search(r"(있습니까|있습니꺼|있나요|있어요|있소|있을까요|있는지|재고\s*있)", text):   # "issue a new checkout": the product is in the earlier messages (11-27 00:16)
         found = pick(units, words(hist), need, now, others, cheap, text, first=(k == 1))
     # 11-29 11:50: "더 싼 B등급 6,675원짜리로 살게요" and "서명 확인 안 됨, 결제서를 다시 보내 주세요" name no product, the
     # history did not carry it, and both got "we do not have it". The product last offered to this customer (20 min) is meant.
