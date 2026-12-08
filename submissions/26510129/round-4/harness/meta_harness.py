@@ -18,6 +18,7 @@ What it does, and only this:
   every 10 min  tool audit (added 12-08, harness/tool_audit.py): scores the agent's tools and writes lifecycle tickets to
                 out/tool_audit.json under the owner's rules in harness/tool_policy.json; the agent reads them with its own
                 forged tool_maintenance and does any retire or repair itself with forge_tool. The report gets the section.
+  every 2 min   app/feed.json for the owner's mini app (added 12-08, harness/app_feed.py): market, journal, shelf, tools.
 Analysis and recommendations are Claude Code's job in the chat (its scheduled checks read these files), not this program's.
 It never reads the claim code, .kit/llm.env or the kit stdout log (which holds the app access code).
 Made 12-07 01:40 after the user asked for a monitoring and analysis meta-harness until Tuesday, with Haiku only writing
@@ -27,6 +28,7 @@ import argparse, collections, datetime, importlib, json, os, re, subprocess, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tool_audit                                       # noqa: E402  (harness/tool_audit.py, same folder)
+import app_feed                                         # noqa: E402  (harness/app_feed.py: app/feed.json for the mini app)
 
 R4 = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(R4, "harness", "out")
@@ -366,7 +368,7 @@ def main():
         st.setdefault(k, v)
     led = Ledger()
     log(f"start; ledger seq {led.seq}, {len(led.rows)} rows in memory, until {a.until}")
-    last_snap = 0
+    last_snap = last_feed = 0
     while True:
         try:
             hl = health(st)
@@ -377,6 +379,12 @@ def main():
                 except Exception as e:                  # the audit must never stop the health checks
                     log("tool audit error:", type(e).__name__, str(e)[:200])
                 last_snap = time.time()
+            if time.time() - last_feed >= 120:          # the mini app's market, journal, shelf and tools tabs
+                try:
+                    importlib.reload(app_feed).main()
+                except Exception as e:
+                    log("app feed error:", type(e).__name__, str(e)[:200])
+                last_feed = time.time()
             hour = time.strftime("%m%d-%H")
             if a.once or (time.localtime().tm_min >= 5 and st["reported"] != hour):
                 report(st, led, hl)

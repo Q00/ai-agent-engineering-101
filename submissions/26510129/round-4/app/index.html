@@ -13,18 +13,21 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <title>마을곳간</title>
 <style>
-/* Tokens follow the Ouroboros console (github.com/Q00/ouroboros): neutral grays only, color only for status and focus. */
+/* Tokens follow the Ouroboros console (github.com/Q00/ouroboros): neutral grays only, color only for status and focus.
+   Chart series use the two first categorical slots of the dataviz reference palette (blue, orange), stepped per mode. */
 :root{--font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,Roboto,sans-serif;
   --mono:ui-monospace,"SF Mono",Menlo,"D2Coding",monospace;
   --bg:#fff;--card:#f5f5f5;--raised:#fff;--hover:#ececec;--line:#e5e5e5;--line-strong:#d4d4d4;
   --text:#171717;--text-soft:#404040;--text-mute:#666;--primary:#171717;--primary-ink:#fff;
   --ok:#10a370;--warn:#d99a00;--fail:#dc2626;--focus:#0b5fc4;--scrim:rgb(0 0 0/.32);
+  --series-1:#2a78d6;--series-2:#eb6834;--grid:#ececec;
   --shadow-2:0 8px 24px -6px rgb(0 0 0/.14),0 2px 6px rgb(0 0 0/.05);
   --shadow-3:0 24px 64px -12px rgb(0 0 0/.26),0 4px 12px rgb(0 0 0/.06);
   --ease:cubic-bezier(.22,1,.36,1);color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--bg:#0a0a0a;--card:#141414;--raised:#1a1a1a;--hover:#1f1f1f;--line:#232323;
   --line-strong:#363636;--text:#fafafa;--text-soft:#cfcfcf;--text-mute:#9a9a9a;--primary:#fafafa;--primary-ink:#0a0a0a;
   --ok:#34d399;--warn:#fbbf24;--fail:#f87171;--focus:#6eabff;--scrim:rgb(0 0 0/.64);
+  --series-1:#3987e5;--series-2:#d95926;--grid:#222;
   --shadow-2:0 10px 28px -6px rgb(0 0 0/.7),0 2px 6px rgb(0 0 0/.4);
   --shadow-3:0 28px 72px -12px rgb(0 0 0/.85),0 4px 12px rgb(0 0 0/.5);color-scheme:dark}}
 *{box-sizing:border-box}
@@ -33,7 +36,7 @@ body{background:var(--bg);color:var(--text);font:15px/1.55 var(--font);-webkit-f
   -webkit-tap-highlight-color:transparent;overscroll-behavior:none;word-break:keep-all}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.app{height:var(--app-h,100dvh);display:grid;grid-template-rows:auto auto 1fr auto;max-width:760px;margin:0 auto;background:var(--bg)}
+.app{height:var(--app-h,100dvh);display:grid;grid-template-rows:auto auto auto 1fr auto;max-width:760px;margin:0 auto;background:var(--bg)}
 @media (min-width:800px){.app{border-left:1px solid var(--line);border-right:1px solid var(--line)}}
 
 header{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
@@ -137,6 +140,100 @@ textarea::placeholder{color:var(--text-mute)}
 .ask .why{color:var(--text-soft);font-size:14px;margin:0 0 14px;white-space:pre-wrap}
 .ask .left{color:var(--text-mute);font-size:12px;margin:-6px 0 14px}
 [hidden]{display:none!important}
+
+/* Tabs (12-08): 대화 / 시장 / 일지 / 진열대 / 도구. Everything but the chat comes from app/feed.json, which
+   harness/app_feed.py writes every 2 minutes from what the harness and the agent already record. */
+.tabs{display:flex;gap:2px;padding:6px 12px;border-bottom:1px solid var(--line);background:var(--bg);overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:1 0 auto;min-height:34px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:var(--text-mute);
+  font-size:13.5px;font-weight:600;white-space:nowrap}
+.tabs.ready .tab{transition:background .12s,color .12s}
+.tab[aria-selected="true"]{background:var(--card);color:var(--text)}
+.tab .n{display:inline-block;min-width:16px;margin-left:5px;padding:0 5px;border-radius:999px;background:var(--line);font-size:11px;
+  line-height:16px;font-variant-numeric:tabular-nums;color:var(--text-soft)}
+.panel{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px 28px}
+.panel>*:first-child{margin-top:0}
+.box{background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 12px}
+.box h4{margin:0;font-size:14px;font-weight:650;letter-spacing:-.01em}
+.box .head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px;flex-wrap:wrap}
+.box .note{font-size:12px;color:var(--text-mute)}
+.big{font-size:22px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.delta{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.delta.up{color:var(--ok)}.delta.down{color:var(--fail)}.delta.flat{color:var(--text-mute)}
+.seg{display:inline-flex;background:var(--card);border-radius:8px;padding:2px}
+.seg button{border:0;background:transparent;border-radius:6px;padding:3px 9px;font-size:12px;color:var(--text-mute);font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--raised);color:var(--text);box-shadow:0 1px 2px rgb(0 0 0/.08)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--text-soft);margin:0 0 6px}
+.legend i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.chart{position:relative;width:100%;touch-action:pan-y}
+.chart svg{display:block;width:100%;overflow:visible}
+.chart text{font-family:var(--font);font-size:11px;fill:var(--text-mute);font-variant-numeric:tabular-nums}
+.chart .gl{stroke:var(--grid);stroke-width:1}
+.chart .xh{stroke:var(--line-strong);stroke-width:1}
+.tip{position:absolute;top:0;pointer-events:none;background:var(--raised);border:1px solid var(--line);box-shadow:var(--shadow-2);
+  border-radius:8px;padding:6px 9px;font-size:12px;line-height:1.45;white-space:nowrap;color:var(--text);z-index:2}
+.tip b{font-weight:650}.tip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:baseline}
+.tip .m{color:var(--text-mute)}
+table.t{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+table.t th{font-size:11px;color:var(--text-mute);font-weight:600;text-align:right;padding:0 6px 6px;border-bottom:1px solid var(--line)}
+table.t td{padding:7px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+table.t th:first-child,table.t td:first-child{text-align:left;padding-left:0;white-space:normal}
+table.t tr:last-child td{border-bottom:0}
+table.t tr.us td{font-weight:650}
+.badge{display:inline-block;font-size:10.5px;font-weight:650;padding:1px 6px;border-radius:999px;background:var(--card);color:var(--text-soft);
+  border:1px solid var(--line);vertical-align:1px;margin-left:4px;white-space:nowrap}
+.rank{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.rank:last-child{border-bottom:0}
+.rank .r{font-weight:700;color:var(--text-mute);font-variant-numeric:tabular-nums}
+.rank.us .r,.rank.us .nm{color:var(--text);font-weight:700}
+.wants{display:flex;flex-wrap:wrap;gap:6px}
+.want{background:var(--card);border-radius:999px;padding:4px 10px;font-size:12.5px;color:var(--text-soft)}
+.want b{margin-left:4px;font-variant-numeric:tabular-nums;color:var(--text)}
+.bul{margin:0;padding-left:18px;font-size:13.5px;color:var(--text-soft)}
+.bul li{margin:3px 0}
+.filters{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 12px;padding-bottom:2px}
+.filters::-webkit-scrollbar{display:none}
+.filters button{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:5px 12px;font-size:12.5px;color:var(--text-soft)}
+.filters button[aria-pressed="true"]{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+.day{position:sticky;top:-14px;background:var(--bg);padding:10px 0 6px;font-size:12px;font-weight:650;color:var(--text-soft);z-index:1;
+  display:flex;justify-content:space-between;gap:8px}
+.day span{font-weight:500;color:var(--text-mute)}
+.ev{display:grid;grid-template-columns:42px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.ev .tm{font-family:var(--mono);font-size:12px;color:var(--text-mute);padding-top:1px}
+.ev .tt{font-size:13.5px;font-weight:600}
+.ev .dd{font-size:12.5px;color:var(--text-mute);overflow-wrap:anywhere}
+.k-sale .kd{color:var(--text-soft)}
+.kd{font-size:10.5px;font-weight:700;letter-spacing:.02em;margin-right:6px;padding:1px 6px;border-radius:4px;background:var(--card);color:var(--text-soft)}
+.memo{font-size:13px;color:var(--text-soft);padding:7px 0;border-bottom:1px solid var(--line)}
+.memo:last-child{border-bottom:0}
+details>summary{cursor:pointer;list-style:none;font-size:13px;font-weight:600}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:" ▾";color:var(--text-mute)}
+details[open]>summary::after{content:" ▴"}
+.prod{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.prod:last-child{border-bottom:0}
+.prod .pn{font-size:14px;font-weight:650}
+.prod .pc{font-size:12px;color:var(--text-mute);text-align:right;font-variant-numeric:tabular-nums}
+.prod .pu{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.unit{font-size:11.5px;padding:1px 7px;border-radius:5px;background:var(--card);color:var(--text-soft);font-variant-numeric:tabular-nums}
+.unit.c{border:1px dashed var(--line-strong);background:transparent}
+.meter{display:inline-flex;gap:2px;margin-right:6px}
+.meter i{width:10px;height:6px;border-radius:2px;background:var(--line)}
+.meter i.f{background:var(--text-soft)}
+.prices{font-size:12px;color:var(--text-mute);font-variant-numeric:tabular-nums}
+.prices b{color:var(--text);font-weight:650}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 12px}
+@media (max-width:420px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{background:var(--card);border-radius:10px;padding:9px 11px}
+.stat .k{font-size:11px;color:var(--text-mute);font-weight:600}
+.stat .v{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.trow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.trow:last-child{border-bottom:0}
+.trow .a{font-family:var(--mono);font-size:12.5px;overflow-wrap:anywhere}
+.trow .b{color:var(--text-mute);font-size:12px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.trow .c{grid-column:1/-1;color:var(--text-mute);font-size:12px}
+.foot{font-size:11.5px;color:var(--text-mute);text-align:center;margin-top:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
 </head>
 <body>
@@ -151,15 +248,74 @@ textarea::placeholder{color:var(--text-mute)}
       <div class="tile"><div class="k">지갑</div><div class="v" id="l-wallet">-</div><div class="s" id="l-wallet-s">시작 5,000,000</div></div>
       <div class="tile"><div class="k">재고</div><div class="v" id="l-stock">-</div><div class="s" id="l-stock-s">원가 기준</div></div>
       <div class="tile"><div class="k">오늘 판매</div><div class="v" id="l-sales">-</div><div class="s" id="l-sales-s">매출</div></div>
-      <div class="tile"><div class="k">장부 갱신</div><div class="v" id="l-upd">-</div><div class="s" id="l-upd-s">에이전트가 씀</div></div>
+      <div class="tile"><div class="k">게시판 순위</div><div class="v" id="l-rank">-</div><div class="s" id="l-rank-s">시장 게시판</div></div>
     </div>
     <div class="lines">
       <div><span>마을이 찾는 것</span><b id="l-needs">아직 모름</b></div>
-      <div><span>못 판 요청</span><b id="l-unmet">없음</b></div>
+      <div><span>장부 갱신</span><b id="l-upd">-</b></div>
     </div>
   </section>
-  <div id="scroll"><div id="log"></div></div>
-  <footer>
+  <nav class="tabs" role="tablist" aria-label="화면">
+    <button class="tab" role="tab" data-tab="chat" aria-selected="true">대화</button>
+    <button class="tab" role="tab" data-tab="market" aria-selected="false">시장</button>
+    <button class="tab" role="tab" data-tab="journal" aria-selected="false">일지<span class="n" id="n-journal" hidden></span></button>
+    <button class="tab" role="tab" data-tab="shelf" aria-selected="false">진열대</button>
+    <button class="tab" role="tab" data-tab="tools" aria-selected="false">도구</button>
+  </nav>
+  <main style="min-height:0;display:grid;grid-template-rows:minmax(0,1fr);overflow:hidden">
+    <div id="scroll" data-panel="chat"><div id="log"></div></div>
+    <div class="panel" data-panel="market" hidden>
+      <div class="box">
+        <div class="head"><h4>지갑 흐름</h4>
+          <div class="seg" id="range"><button data-h="12">12시간</button><button data-h="24" aria-pressed="true">24시간</button><button data-h="48">48시간</button></div></div>
+        <div class="head" style="margin-bottom:4px"><div><div class="big" id="m-wallet">-</div><div class="delta" id="m-wallet-d"></div></div>
+          <div class="note" id="m-gap"></div></div>
+        <div class="legend" id="m-legend"></div>
+        <div class="chart" id="c-wallet" role="img" aria-label="지갑 흐름 그래프"></div>
+      </div>
+      <div class="box">
+        <div class="head"><h4>시간대별 판매</h4><div class="note" id="m-sales-sum"></div></div>
+        <div class="chart" id="c-sales" role="img" aria-label="최근 24시간 시간대별 판매 건수"></div>
+      </div>
+      <div class="box">
+        <div class="head"><h4>지켜보는 가게</h4><div class="note">지갑 · 1시간 · 오늘 · 게시판</div></div>
+        <div style="overflow-x:auto"><table class="t" id="m-rivals"></table></div>
+      </div>
+      <div class="box">
+        <div class="head"><h4>게시판 상위</h4><div class="note" id="m-board-note"></div></div>
+        <div id="m-board"></div>
+      </div>
+      <div class="box">
+        <div class="head"><h4>찾았는데 없던 것</h4><div class="note">최근 3시간 · 요청 수</div></div>
+        <div class="wants" id="m-unmet"></div>
+      </div>
+      <div class="box">
+        <div class="head"><h4 id="m-report-t">최근 보고서</h4><div class="note">하네스 매시 보고</div></div>
+        <ul class="bul" id="m-report"></ul>
+      </div>
+      <div class="foot" id="m-foot"></div>
+    </div>
+    <div class="panel" data-panel="journal" hidden>
+      <div class="filters" id="j-filters"></div>
+      <details class="box" id="j-memo-box"><summary>에이전트 메모 <span class="note" id="j-memo-n"></span></summary><div id="j-memo" style="margin-top:8px"></div></details>
+      <div id="j-list"></div>
+      <div class="foot" id="j-foot"></div>
+    </div>
+    <div class="panel" data-panel="shelf" hidden>
+      <div class="stats" id="s-stats"></div>
+      <div class="box"><div class="head"><h4>품목</h4><div class="note" id="s-note"></div></div><div id="s-list"></div></div>
+      <div class="foot">칸 = 목표 수량, 채운 칸 = 매입 등급의 재고. 점선 칸은 매입 등급이 아닌 재고(대개 C등급)입니다.</div>
+    </div>
+    <div class="panel" data-panel="tools" hidden>
+      <div class="stats" id="t-stats"></div>
+      <div class="box"><div class="head"><h4>자주 쓰는 도구</h4><div class="note">최근 24시간 호출 · 실패</div></div><div id="t-active"></div></div>
+      <div class="box"><div class="head"><h4>수명 관리 기록</h4><div class="note">에이전트의 결정</div></div><div id="t-life"></div></div>
+      <div class="box"><div class="head"><h4>최근 제작</h4><div class="note">forge 기록</div></div><div id="t-forges"></div></div>
+      <details class="box"><summary>은퇴한 도구 <span class="note" id="t-retired-n"></span></summary><div id="t-retired" style="margin-top:8px"></div></details>
+      <div class="foot" id="t-foot"></div>
+    </div>
+  </main>
+  <footer id="foot">
     <form id="f">
       <textarea id="t" rows="1" placeholder="메시지 보내기" enterkeyhint="send" autocomplete="off"></textarea>
       <button class="send" id="go" aria-label="보내기" disabled>
@@ -250,9 +406,9 @@ function nextAsk() {
 // The ledger strip: app/status.json is written by the agent's own tool (see agent.json, goal 8). The wallet balance is
 // read straight from the chain, so it is true even when the agent's last write is old.
 const RPC = 'https://rpc-testnet.maroo.io', CREDIT_WEI = 10n ** 15n, START = 5000000;
-let wallet = null;
+let wallet = null, liveWallet = null;
 const listText = x => (Array.isArray(x) ? x : x ? [x] : []).slice(0, 5)
-  .map(v => typeof v === 'string' ? v : (v && (v.name || v.need || v.text || v.sku)) || JSON.stringify(v)).join(' · ');
+  .map(v => typeof v === 'string' ? v : (v && (v.name || v.need || v.text || v.sku || v.word)) || JSON.stringify(v)).join(' · ');
 function ago(t) {
   const s = Math.max(0, Date.now() / 1000 - (typeof t === 'number' ? t : Date.parse(t) / 1000));
   return !isFinite(s) ? '-' : s < 90 ? `${Math.round(s)}초 전` : s < 5400 ? `${Math.round(s / 60)}분 전` : `${Math.round(s / 3600)}시간 전`;
@@ -267,9 +423,7 @@ async function ledger() {
       $('l-stock-s').textContent = s.stock_value_at_cost != null ? `원가 ${won(s.stock_value_at_cost)}` : '원가 기준';
       $('l-sales').textContent = s.sales_today != null ? `${won(s.sales_today)}건` : '-';
       $('l-sales-s').textContent = s.revenue_today != null ? `매출 ${won(s.revenue_today)}` : '매출';
-      $('l-upd').textContent = s.updated ? ago(s.updated) : '-';
-      $('l-needs').textContent = listText(s.top_needs) || '아직 모름';
-      $('l-unmet').textContent = listText(s.unmet_requests) || '없음';
+      $('l-upd').textContent = s.updated ? `에이전트가 ${ago(s.updated)} 씀` : '-';
       if (s.wallet_credits != null && !wallet) $('l-wallet').textContent = won(s.wallet_credits);
     } else {
       $('l-upd').textContent = '아직 없음';
@@ -280,6 +434,7 @@ async function ledger() {
       const r = await fetch(RPC, {method: 'POST', headers: {'content-type': 'application/json'},
         body: JSON.stringify({jsonrpc: '2.0', id: 1, method: 'eth_getBalance', params: [wallet, 'latest']})});
       const credits = Number(BigInt((await r.json()).result) / CREDIT_WEI);
+      liveWallet = credits;
       $('l-wallet').textContent = won(credits);
       $('l-wallet').className = 'v ' + (credits >= START ? 'up' : 'down');
       $('l-wallet-s').textContent = `시작 대비 ${credits >= START ? '+' : ''}${won(credits - START)}`;
@@ -410,6 +565,251 @@ if (vv) {
   vv.addEventListener('resize', fit); fit();
 }
 draw();
+
+/* ---------------- Tabs, market monitor, shop journal, shelf, tools (12-08) ---------------- */
+let feed = null, tab = 'chat', range = 24, jFilter = 'all';
+try { tab = localStorage.getItem('gotgan-tab') || 'chat'; range = +localStorage.getItem('gotgan-range') || 24 } catch (e) {}
+const TABS = ['chat', 'market', 'journal', 'shelf', 'tools'];
+if (TABS.includes(location.hash.slice(1))) tab = location.hash.slice(1);     // e.g. /#market opens the market tab
+if (!TABS.includes(tab)) tab = 'chat';
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const man = n => `${won(Math.round(n / 10000))}만`;
+const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '±') + won(Math.abs(Math.round(n)));
+const dcls = n => n > 0 ? 'up' : n < 0 ? 'down' : 'flat';
+const arrow = n => n > 0 ? '▲ ' : n < 0 ? '▼ ' : '';
+const hhmm = ts => { const d = new Date(ts * 1000); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+const dayKey = ts => { const d = new Date(ts * 1000); return `${d.getMonth() + 1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})`; };
+
+function setTab(name) {
+  tab = name;
+  try { localStorage.setItem('gotgan-tab', name) } catch (e) {}
+  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+  document.querySelectorAll('[data-panel]').forEach(p => p.hidden = p.dataset.panel !== name);
+  $('foot').hidden = name !== 'chat';
+  if (name === 'chat') { const sc = $('scroll'); sc.scrollTop = sc.scrollHeight; }
+  renderTab();
+}
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+document.querySelectorAll('#range button').forEach(b => b.onclick = () => {
+  range = +b.dataset.h;
+  try { localStorage.setItem('gotgan-range', range) } catch (e) {}
+  document.querySelectorAll('#range button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  renderMarket();
+});
+document.querySelectorAll('#range button').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.h === range)));
+
+async function loadFeed() {
+  try {
+    const r = await fetch('/feed.json', {cache: 'no-store'});
+    if (r.ok) applyFeed(await r.json());
+  } catch (e) {}
+}
+function applyFeed(f) {
+  try {
+    feed = f;
+    const m = feed.market || {}, us = (m.rivals || []).find(x => x.us);
+    if (us && us.board) { $('l-rank').textContent = `${us.board}위`; $('l-rank-s').textContent = `기록 ${ago(m.snapshot_ts)}`; }
+    const needs = (feed.unmet || []).map(u => u.word);
+    $('l-needs').textContent = needs.length ? needs.slice(0, 4).join(' · ') : '없음';
+    const fresh = (feed.journal?.events || []).filter(e => e.ts > Date.now() / 1000 - 3600).length;
+    $('n-journal').hidden = !fresh; $('n-journal').textContent = fresh;
+    renderTab();
+  } catch (e) {}
+}
+function renderTab() {
+  if (!feed) return;
+  if (tab === 'market') renderMarket();
+  else if (tab === 'journal') renderJournal();
+  else if (tab === 'shelf') renderShelf();
+  else if (tab === 'tools') renderTools();
+}
+let resizeT;
+window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(renderTab, 120); });
+
+/* A line chart of the wallet: ours and the rival we are chasing. One axis, 2px lines, end labels in text ink. */
+function lineChart(el, series, t0, t1) {
+  const W = Math.max(280, el.clientWidth), H = 190, L = 46, R = 70, T = 10, B = 24;
+  const pts = series.map(s => ({...s, p: s.points.filter(([t]) => t >= t0 && t <= t1)}));
+  const vals = pts.flatMap(s => s.p.map(p => p[1]));
+  if (!vals.length) { el.innerHTML = '<div class="none">기록이 아직 없습니다.</div>'; return; }
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  const pad = Math.max((hi - lo) * .08, 20000); lo -= pad; hi += pad;
+  const step = [50000, 100000, 200000, 250000, 500000, 1000000, 2000000].find(s => (hi - lo) / s <= 4) || 5000000;
+  const x = t => L + (t - t0) / (t1 - t0) * (W - L - R), y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  let g = '';
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step)
+    g += `<line class="gl" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${man(v)}</text>`;
+  const tick = range <= 12 ? 3 : 6;
+  for (let h = Math.ceil(t0 / 3600 / tick) * tick * 3600; h <= t1; h += tick * 3600) {
+    const d = new Date(h * 1000), lab = d.getHours() === 0 ? `${d.getMonth() + 1}/${d.getDate()}` : `${d.getHours()}시`;
+    g += `<text x="${x(h)}" y="${H - 6}" text-anchor="middle">${lab}</text>`;
+  }
+  let lines = '', ends = [];
+  pts.forEach(s => {
+    if (!s.p.length) return;
+    lines += `<polyline fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${s.p.map(([t, v]) => `${x(t).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}"/>`;
+    const [lt, lv] = s.p.at(-1);
+    ends.push({y: y(lv), x: x(lt), name: s.name, color: s.color});
+  });
+  ends.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].ly = ends[i - 1].y + 14;
+  const labels = ends.map(e => `<circle cx="${e.x}" cy="${e.y}" r="4" fill="${e.color}" stroke="${css('--raised')}" stroke-width="2"/>
+    <text x="${e.x + 8}" y="${(e.ly || e.y) + 4}" style="fill:${css('--text-soft')};font-weight:600">${esc(e.name)}</text>`).join('');
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}">${g}${lines}${labels}<line class="xh" id="xh" y1="${T}" y2="${H - B}" visibility="hidden"/><g id="xd"></g></svg><div class="tip" hidden></div>`;
+  const svg = el.querySelector('svg'), tip = el.querySelector('.tip'), xh = svg.querySelector('#xh'), xd = svg.querySelector('#xd');
+  const ref = pts.find(s => s.p.length).p;
+  const move = ev => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width;
+    if (px < L || px > W - R + 4) return leave();
+    const tt = t0 + (px - L) / (W - L - R) * (t1 - t0);
+    const near = ref.reduce((a, b) => Math.abs(b[0] - tt) < Math.abs(a[0] - tt) ? b : a);
+    const X = x(near[0]);
+    xh.setAttribute('x1', X); xh.setAttribute('x2', X); xh.setAttribute('visibility', 'visible');
+    let rows = '', dots = '';
+    pts.forEach(s => {
+      const q = s.p.length && s.p.reduce((a, b) => Math.abs(b[0] - near[0]) < Math.abs(a[0] - near[0]) ? b : a);
+      if (!q) return;
+      dots += `<circle cx="${X}" cy="${y(q[1])}" r="4" fill="${s.color}" stroke="${css('--raised')}" stroke-width="2"/>`;
+      rows += `<div><i style="background:${s.color}"></i>${esc(s.name)} <b>${won(q[1])}</b></div>`;
+    });
+    xd.innerHTML = dots;
+    tip.innerHTML = `<div class="m">${dayKey(near[0])} ${hhmm(near[0])}</div>${rows}`;
+    tip.hidden = false;
+    const tw = tip.offsetWidth, left = X * r.width / W;
+    tip.style.left = Math.min(Math.max(0, left + 12), r.width - tw) + 'px';
+    if (left + 12 + tw > r.width) tip.style.left = Math.max(0, left - tw - 12) + 'px';
+  };
+  const leave = () => { tip.hidden = true; xh.setAttribute('visibility', 'hidden'); xd.innerHTML = ''; };
+  svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move); svg.addEventListener('pointerleave', leave);
+}
+
+/* Sales per hour over 24 h: one series, thin bars with a 2px gap and rounded tops anchored to the baseline. */
+function barChart(el, hours) {
+  const W = Math.max(280, el.clientWidth), H = 150, L = 28, R = 6, T = 8, B = 22;
+  if (!hours.length) { el.innerHTML = '<div class="none">기록이 아직 없습니다.</div>'; return; }
+  const max = Math.max(4, ...hours.map(h => h.sales)), n = hours.length, bw = (W - L - R) / n;
+  const y = v => T + (1 - v / max) * (H - T - B);
+  const top = Math.ceil(max / 4) * 4;
+  let g = '';
+  for (const v of [Math.round(max / 2), max]) g += `<line class="gl" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  g += `<line class="gl" x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}"/>`;
+  let bars = '';
+  hours.forEach((h, i) => {
+    const x0 = L + i * bw + 1, w = Math.max(2, bw - 2), y0 = y(h.sales), hh = y(0) - y0, rr = Math.min(4, w / 2, hh);
+    if (h.sales > 0)
+      bars += `<path d="M${x0},${y(0)} V${y0 + rr} Q${x0},${y0} ${x0 + rr},${y0} H${x0 + w - rr} Q${x0 + w},${y0} ${x0 + w},${y0 + rr} V${y(0)} Z" fill="${css('--series-1')}"/>`;
+    const d = new Date(h.hour * 1000);
+    if (d.getHours() % 6 === 0) bars += `<text x="${x0 + w / 2}" y="${H - 6}" text-anchor="middle">${d.getHours()}시</text>`;
+  });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}">${g}${bars}<rect id="hb" fill="${css('--text')}" opacity=".06" visibility="hidden"/></svg><div class="tip" hidden></div>`;
+  const svg = el.querySelector('svg'), tip = el.querySelector('.tip'), hb = svg.querySelector('#hb');
+  const move = ev => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width, i = Math.floor((px - L) / bw);
+    if (i < 0 || i >= n) return leave();
+    const h = hours[i], d = new Date(h.hour * 1000);
+    hb.setAttribute('x', L + i * bw); hb.setAttribute('y', T); hb.setAttribute('width', bw); hb.setAttribute('height', H - T - B);
+    hb.setAttribute('visibility', 'visible');
+    tip.innerHTML = `<div class="m">${dayKey(h.hour)} ${d.getHours()}시대</div><div>판매 <b>${h.sales}건</b></div><div>매입 <b>${h.buys}개</b> <span class="m">${won(h.buy_cost)}</span></div>`;
+    tip.hidden = false;
+    const tw = tip.offsetWidth, left = (L + (i + .5) * bw) * r.width / W;
+    tip.style.left = Math.min(Math.max(0, left - tw / 2), r.width - tw) + 'px';
+  };
+  const leave = () => { tip.hidden = true; hb.setAttribute('visibility', 'hidden'); };
+  svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move); svg.addEventListener('pointerleave', leave);
+}
+
+function renderMarket() {
+  const m = feed?.market || {};
+  const series = m.series || {}, ours = series.jiseokkk || [], rival = series[m.rival] || [];
+  const now = Date.now() / 1000, t1 = Math.max(now, ours.at(-1)?.[0] || now), t0 = t1 - range * 3600;
+  const cur = liveWallet ?? ours.at(-1)?.[1];
+  const us = (m.rivals || []).find(r => r.us), them = (m.rivals || []).find(r => r.name === m.rival);
+  $('m-wallet').textContent = cur != null ? `${won(cur)} credits` : '-';
+  if (us) { const d = $('m-wallet-d'); d.className = 'delta ' + dcls(us.dmid); d.textContent = `${arrow(us.dmid)}오늘 ${signed(us.dmid)} · 1시간 ${signed(us.d1h)}`; }
+  $('m-gap').textContent = us && them ? (us.wallet >= them.wallet ? `${m.rival}보다 ${won(us.wallet - them.wallet)} 앞섬` : `${m.rival}까지 ${won(them.wallet - us.wallet)}`) : '';
+  const s1 = css('--series-1'), s2 = css('--series-2');
+  $('m-legend').innerHTML = `<span><i style="background:${s1}"></i>마을곳간 (우리)</span>` + (rival.length ? `<span><i style="background:${s2}"></i>${esc(m.rival)}</span>` : '');
+  lineChart($('c-wallet'), [{name: '우리', color: s1, points: ours}].concat(rival.length ? [{name: m.rival, color: s2, points: rival}] : []), t0, t1);
+  const hours = m.hourly || [];
+  barChart($('c-sales'), hours);
+  const sum = hours.reduce((a, h) => a + h.sales, 0), best = hours.reduce((a, h) => h.sales > (a?.sales || 0) ? h : a, null);
+  $('m-sales-sum').textContent = `24시간 ${won(sum)}건` + (best ? ` · 가장 많이 판 때 ${new Date(best.hour * 1000).getHours()}시 ${best.sales}건` : '');
+  $('m-rivals').innerHTML = `<tr><th>가게</th><th>지갑</th><th>1시간</th><th>오늘</th><th>게시판</th></tr>` + (m.rivals || []).map(r =>
+    `<tr class="${r.us ? 'us' : ''}"><td>${esc(r.us ? '마을곳간' : r.name)}${r.us ? '<span class="badge">우리</span>' : ''}</td><td>${won(r.wallet)}</td>
+     <td><span class="delta ${dcls(r.d1h)}">${signed(r.d1h)}</span></td><td><span class="delta ${dcls(r.dmid)}">${signed(r.dmid)}</span></td><td>${r.board ? r.board + '위' : '-'}</td></tr>`).join('');
+  $('m-board').innerHTML = (m.board_top || []).map(([rk, nm]) => `<div class="rank ${nm === 'jiseokkk' ? 'us' : ''}"><span class="r">${rk}</span><span class="nm">${esc(nm === 'jiseokkk' ? '마을곳간 (jiseokkk)' : nm)}</span><span>${nm === 'jiseokkk' ? '<span class="badge">우리</span>' : ''}</span></div>`).join('') || '<div class="none">기록이 아직 없습니다.</div>';
+  $('m-board-note').textContent = m.snapshot_ts ? `${ago(m.snapshot_ts)} 기록` : '';
+  $('m-unmet').innerHTML = (feed.unmet || []).map(u => `<span class="want">${esc(u.word)}<b>${u.count}</b></span>`).join('') || '<div class="none">최근 3시간에 없던 요청이 없습니다.</div>';
+  const rep = m.report || {};
+  $('m-report-t').textContent = rep.title ? rep.title.replace('마을곳간 보고서', '최근 보고서') : '최근 보고서';
+  $('m-report').innerHTML = (rep.summary || []).concat((rep.alerts || []).filter(a => !/없습니다/.test(a)).map(a => '알림: ' + a)).map(b => `<li>${esc(b)}</li>`).join('') || '<li>보고서가 아직 없습니다.</li>';
+  $('m-foot').textContent = `피드 ${ago(feed.updated)} 갱신 · 하네스가 10분마다 지갑과 게시판을 기록합니다`;
+}
+
+const KIND = {sale: '판매', buy: '매입', owner: '사장', tool: '도구', report: '보고서'};
+function renderJournal() {
+  const j = feed?.journal || {}, evs = j.events || [];
+  const counts = evs.reduce((a, e) => (a[e.kind] = (a[e.kind] || 0) + 1, a), {});
+  $('j-filters').innerHTML = [['all', '전체', evs.length]].concat(Object.entries(KIND).map(([k, v]) => [k, v, counts[k] || 0]))
+    .map(([k, v, n]) => `<button data-k="${k}" aria-pressed="${jFilter === k}">${v} ${n}</button>`).join('');
+  $('j-filters').querySelectorAll('button').forEach(b => b.onclick = () => { jFilter = b.dataset.k; renderJournal(); });
+  const notes = j.notes || [];
+  $('j-memo-n').textContent = `${notes.length}줄`;
+  $('j-memo').innerHTML = notes.map(n => `<div class="memo">${esc(n)}</div>`).join('') || '<div class="none">메모가 없습니다.</div>';
+  const shown = evs.filter(e => jFilter === 'all' || e.kind === jFilter);
+  let html = '', day = '';
+  const byDay = {};
+  for (const e of evs) { const k = dayKey(e.ts); byDay[k] = byDay[k] || {sale: 0, buy: 0}; if (e.kind in byDay[k]) byDay[k][e.kind]++; }
+  for (const e of shown) {
+    const k = dayKey(e.ts);
+    if (k !== day) { day = k; html += `<div class="day">${k}<span>판매 ${byDay[k].sale} · 매입 ${byDay[k].buy}</span></div>`; }
+    html += `<div class="ev k-${e.kind}"><div class="tm">${hhmm(e.ts)}</div><div><div class="tt"><span class="kd">${KIND[e.kind] || e.kind}</span>${esc(e.title)}</div>${e.detail ? `<div class="dd">${esc(e.detail)}</div>` : ''}</div></div>`;
+  }
+  $('j-list').innerHTML = html || '<div class="none">기록이 없습니다.</div>';
+  $('j-foot').textContent = `판매·매입은 최근 36시간, 사장 메시지·도구는 최근 7일 · 피드 ${ago(feed.updated)} 갱신`;
+}
+
+function renderShelf() {
+  const s = feed?.shelf || {}, ps = s.products || [];
+  const units = ps.reduce((a, p) => a + p.units.length, 0), targets = ps.reduce((a, p) => a + (p.target || 0), 0);
+  const empty = ps.filter(p => p.target > 0 && !p.units.some(u => p.buy.includes(u.grade))).length;
+  const m = feed.market || {};
+  $('s-stats').innerHTML = [['진열 품목', ps.filter(p => p.target > 0).length + '개'], ['재고', units + '개'], ['목표 합계', targets + '개'], ['빈 품목', empty + '개']]
+    .map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+  $('s-note').textContent = s.stock_seen ? `재고는 에이전트가 ${ago(s.stock_seen)} 읽은 값` : '';
+  $('s-list').innerHTML = ps.filter(p => p.target > 0 || p.units.length).map(p => {
+    const good = p.units.filter(u => p.buy.includes(u.grade)).length, cells = Math.max(p.target, good);
+    const meter = p.target ? `<span class="meter" aria-label="목표 ${p.target}개 중 ${good}개">${Array.from({length: Math.min(cells, 14)}, (_, i) => `<i class="${i < good ? 'f' : ''}"></i>`).join('')}</span>` : '';
+    const us = p.units.map(u => `<span class="unit ${p.buy.includes(u.grade) ? '' : 'c'}">${esc(u.grade || '?')}${u.hours_left != null ? ' ' + Math.round(u.hours_left) + 'h' : ''}</span>`).join('');
+    const pr = ['A', 'B', 'C'].filter(g => p.price[g]).map(g => p.buy.includes(g) ? `<b>${g} ${won(p.price[g])}</b>` : `${g} ${won(p.price[g])}`).join(' · ');
+    return `<div class="prod"><div class="pn">${esc(p.short)}${p.target ? '' : '<span class="badge">정리 중</span>'}</div>
+      <div class="pc">목표 ${p.target} · 재고 ${p.units.length}</div>
+      <div class="pu">${meter}${us || '<span class="note" style="font-size:12px">재고 없음</span>'}</div>
+      <div class="prices" style="grid-column:1/-1">${pr}${p.min_hours ? ` · 매입 최소 ${p.min_hours}시간` : ''}</div></div>`;
+  }).join('') || '<div class="none">진열대 기록이 없습니다.</div>';
+}
+
+const DEC = {retired: '은퇴', kept: '유지', repaired: '수리', waiting: '사장 대기', failed: '실패'};
+function renderTools() {
+  const t = feed?.tools || {}, ts = t.tools || [];
+  const live = ts.filter(x => !x.retired), open = (t.tickets || []).filter(k => !k.decision);
+  $('t-stats').innerHTML = [['사용 중', live.length], ['은퇴', ts.length - live.length], ['관찰 중', ts.filter(x => x.probation).length], ['미처리 요청서', open.length]]
+    .map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+  const busy = live.filter(x => x.calls_24h).sort((a, b) => b.calls_24h - a.calls_24h);
+  $('t-active').innerHTML = busy.map(x => `<div class="trow"><div class="a">${esc(x.tool)} <span class="note">v${x.version}</span>${x.probation ? '<span class="badge">관찰 중</span>' : ''}</div>
+    <div class="b">${won(x.calls_24h)}회 · 실패 ${x.fails_24h}</div><div class="c">${esc(x.description)}</div></div>`).join('') || '<div class="none">최근 24시간 호출이 없습니다.</div>';
+  $('t-life').innerHTML = (t.lifecycle || []).map(d => `<div class="trow"><div class="a">${esc(d.tool)} <span class="badge">${DEC[d.decision] || esc(d.decision)}</span></div>
+    <div class="b">${dayKey(d.ts).replace(/ \(.\)/, '')} ${hhmm(d.ts)}</div><div class="c">${esc(d.note)}</div></div>`).join('') || '<div class="none">아직 결정이 없습니다.</div>';
+  $('t-forges').innerHTML = (t.recent_forges || []).slice(0, 12).map(f => `<div class="trow"><div class="a">${esc(f.tool)} v${f.version}${f.passed ? '' : ' <span class="badge">시험 실패</span>'}</div>
+    <div class="b">${esc(f.at)}</div><div class="c">${f.ticket ? '요청서 ' + esc(f.ticket) : '요청서 없이 스스로'}</div></div>`).join('') || '<div class="none">최근 6시간 제작이 없습니다.</div>';
+  const ret = ts.filter(x => x.retired);
+  $('t-retired-n').textContent = `${ret.length}개`;
+  $('t-retired').innerHTML = ret.map(x => `<div class="trow"><div class="a">${esc(x.tool)} <span class="note">v${x.version}</span></div><div class="b">${x.idle_hours != null ? Math.round(x.idle_hours) + '시간 쉼' : ''}</div><div class="c">${esc(x.description)}</div></div>`).join('');
+  $('t-foot').textContent = `도구 감사 ${t.generated_at || '-'} · 하네스가 10분마다 감사하고, 은퇴와 수리는 에이전트가 직접 forge합니다`;
+}
+setTab(tab);
+loadFeed(); setInterval(loadFeed, 60000);                 // after every const above (KIND, DEC)
+requestAnimationFrame(() => document.querySelector('.tabs').classList.add('ready'));
 </script>
 </body>
 </html>
