@@ -8,12 +8,29 @@
   "max_tickets_per_list": 3,
   "keep": {
     "doc": "Rarely used but needed when something happens: never offered for retirement.",
-    "tools": ["refund_broken", "refund_record_read", "warranty_check", "write_card", "write_plan", "plan_read",
-              "source_read", "handler_source_read", "catalog_food", "stock_lookup", "checkout_docs"]
+    "tools": [
+      "refund_broken",
+      "refund_record_read",
+      "warranty_check",
+      "write_card",
+      "write_plan",
+      "plan_read",
+      "source_read",
+      "handler_source_read",
+      "catalog_food",
+      "stock_lookup",
+      "checkout_docs"
+    ]
   },
   "owner_approval": {
     "doc": "Tools that move money or speak to customers: any change to them waits for the owner (ticket owner_approval true).",
-    "tools": ["shop_handler", "window_buyer", "forum_post", "write_plan", "refund_broken"]
+    "tools": [
+      "shop_handler",
+      "window_buyer",
+      "forum_post",
+      "write_plan",
+      "refund_broken"
+    ]
   },
   "replaced_by": {
     "buy_stock": "window_buyer",
@@ -31,6 +48,7 @@
   },
   "repair_hints": {
     "timed out": "The call hit the 180 s limit, the most permission.timeout allows. Make each call do less: remember where the last call stopped (a small state file added to permission.write) and read only what is new, and stop and save before 150 s.",
+    "PermissionError": "A file the tool opens for writing is not in permission.write. Every written path counts, temporary files too: add the exact path to permission.write or stop writing that file.",
     "default": "Read the tool with source_read, find the cause in the errors above, and add a test line that fails on the old code."
   }
 }

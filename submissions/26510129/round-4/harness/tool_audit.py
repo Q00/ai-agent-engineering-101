@@ -16,6 +16,7 @@ Tickets (id = kind:tool@version, so a new version gets a fresh ticket):
   retire    unused for retire_idle_hours, not in keep or owner_approval. Carries the exact stub to forge: same name,
             no permissions, returns {"retired": true, ...}. Retiring a tool that holds wallet permission comes first.
   repair    repair_min_errors failed calls with the same error within repair_window_hours.
+  repair    also on the first failure of a version still in probation (fix forward), unless the tool is the owner's.
   rollback  a version forged within probation_hours that failed rollback_min_errors times since. Always the owner's.
   revive    a retired tool the agent called twice since retiring it. Always the owner's.
 """
@@ -134,6 +135,13 @@ def audit(now=None):
             continue
         if t["probation"]:
             bad = [x for x in since_forge if not x[1]]
+            if bad and name not in gated:            # fix forward first: the agent may repair its own new version
+                k1 = error_kind(bad[-1][2])
+                tickets.append({"id": f"repair:{vid}", "kind": "repair", "tool": name, "owner_approval": False,
+                                "reason": f"v{t['version']}을 만든 뒤 {len(since_forge)}번 중 {len(bad)}번 실패 ({k1})",
+                                "errors": [{"at": time.strftime("%m-%d %H:%M", time.localtime(x[0])), "error": x[2][:200]}
+                                           for x in bad[-3:]],
+                                "hint": pol["repair_hints"].get(k1, pol["repair_hints"]["default"])})
             if len(bad) >= pol["rollback_min_errors"]:
                 tickets.append({"id": f"rollback:{vid}", "kind": "rollback", "tool": name, "owner_approval": True,
                                 "reason": f"v{t['version']}을 만든 뒤 {len(since_forge)}번 중 {len(bad)}번 실패: "

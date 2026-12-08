@@ -1,6 +1,2 @@
-import httpx
-
 def run(args,kit):
- u=kit.market+'/entities/orders/.well-known/agent-card.json'
- r=httpx.get(u,timeout=20)
- return r.json()
+ return {'retired':True,'tool':'read_order_card','since':'2026-12-08','use':None}
