@@ -1,5 +1,5 @@
 name: counter
-description: 한국어 A2A 재고와 구매 문의에 답합니다. 상품명, SKU와 재고 속성을 검색하고 정확한 상품이 확인되면 한 개의 결제서를 발급합니다. args: text, data, task_id, context_id, history, claimed_from.
+description: 한국어 A2A 재고·옵션 문의에 답하고 상품과 조건이 확인되면 결제서 한 장을 발급합니다. args: text, data, task_id, context_id, history, claimed_from.
 permission:
   network: [market.ourolabs.ai]
   identity: [shop]
@@ -8,5 +8,5 @@ permission:
   handles: [a2a]
 logic: logic.py
 test: test.py
-version: 19
-replaces: counter@18
+version: 20
+replaces: counter@19
