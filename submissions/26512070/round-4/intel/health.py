@@ -16,6 +16,10 @@ def main():
         issues.append(("critical", "dead", "에이전트 프로세스가 없다"))
     steps = tail_jsonl(AGENT / "logs" / "react.jsonl", 300)
     last_step = max((s.get("ts", 0) for s in steps), default=0)
+    # 12-09: a chosen 'sleep 3600' is not a stall; count only from when that sleep should have ended
+    last = max(steps, key=lambda s: s.get("ts", 0), default={})
+    if last.get("action") == "sleep":
+        last_step += float((last.get("args") or {}).get("seconds") or 0)
     if alive and now - last_step > 45 * 60:
         issues.append(("critical", "stalled", f"생각 루프가 {int((now - last_step) / 60)}분째 움직이지 않는다"))
 
