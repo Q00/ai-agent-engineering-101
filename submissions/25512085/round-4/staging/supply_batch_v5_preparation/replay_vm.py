@@ -8,14 +8,15 @@ import collections
 import contextlib
 import copy
 import gzip
-import hashlib
 import itertools
 import json
 import os
 from pathlib import Path
+import re
 import runpy
 import sys
 import tempfile
+import traceback
 import uuid
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -33,7 +34,7 @@ def check(value, label):
         raise ValueError(label)
 
 
-def main(candidate):
+def main(candidate, *, diagnose_case=None):
     project = ROOT / "project"
     sys.path.insert(0, str(ROOT / "client-app/round4"))
     import agent_kit
@@ -61,6 +62,9 @@ def main(candidate):
             if r.get("handler_tool") == "sales_handler" and isinstance(t, str) and t in texts:
                 inputs.setdefault(t, t)
     check(len(inputs) == 300, "real_text_coverage")
+    if diagnose_case is not None:
+        cases = [c for c in cases if c["id"] == diagnose_case]
+        check(len(cases) == 1, "diagnostic_case")
     def active():
         reg = json.loads((project / "logs/tool_registry.json").read_bytes())["active"]
         result = {}
@@ -84,6 +88,7 @@ def main(candidate):
                  "app/market-control/shop_category_map.json", "data/catalog-map/latest.json"}
     counts = collections.Counter()
     failed = []
+    locations = []
     old = Path.cwd()
     with tempfile.TemporaryDirectory(prefix="supply-v5-replay-") as temp, contextlib.ExitStack() as stack:
         sandbox = Path(temp).resolve()
@@ -170,6 +175,12 @@ def main(candidate):
                 except Exception as exc:
                     counts[side + "_errors"] += 1
                     failed.append([case["id"], side, type(exc).__name__])
+                    if len(locations) < 2:
+                        frames = [(f.lineno, f.name) for f in traceback.extract_tb(exc.__traceback__)
+                                  if f.filename == filename]
+                        var = re.search(r"local variable '([A-Za-z_][A-Za-z0-9_]{0,60})'", str(exc)) if isinstance(exc, UnboundLocalError) else None
+                        locations.append(dict(case=case["id"], side=side, sales_frames=frames[-4:],
+                                              local_variable=var[1] if var else None))
                     outputs.append(None)
             if None not in outputs:
                 counts["matched_turns"] += outputs[0] == outputs[1]
@@ -183,6 +194,7 @@ def main(candidate):
             "v4_missing", "v5_missing", "v4_errors", "v5_errors", "matched_turns",
             "checkout_differences", "forbidden_pay_calls")
     passed = not failed and counts["matched_turns"] == 300 and not counts["forbidden_pay_calls"]
-    return dict(passed=passed, pins={"candidate": CANDIDATE, "sales": CURRENT["sales_handler"][1], "qa": QA,
-                "rules": tv.digest(rules), "tables": tv.digest(static)}, real_distinct_turns=len(inputs),
-                counts={k: counts[k] for k in keys}, failed_case_ids=failed[:12])
+    return dict(passed=passed, diagnostic_only=diagnose_case is not None,
+                pins={"candidate": CANDIDATE, "sales": CURRENT["sales_handler"][1], "qa": QA,
+                "rules": tv.digest(rules), "tables": tv.digest(static)}, real_distinct_turns=len(cases),
+                counts={k: counts[k] for k in keys}, failed_case_ids=failed[:12], first_error_locations=locations)
