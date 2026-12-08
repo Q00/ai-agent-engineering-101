@@ -1,0 +1,9 @@
+name: fix_checkout_confirmation
+description: 자동응대의 단일 주문 수량 표현이 상품 규격으로 오인되지 않도록 안전하게 정규화합니다.
+permission:
+  write: [data/merchant_v59.py]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: fix_checkout_confirmation@1

@@ -1,0 +1,9 @@
+name: patch_shelf_choice
+description: merchant_core.py 재고 선택 패치 v4. longq(기한 넉넉/오래/여유) 요청 시 SKU를 발화에서 먼저 식별(m.pick 또는 mem 또는 명시 SKU)한 뒤 같은 SKU 내 최장 잔여기한 유닛을 선택하고, 등급은 현재 발화에서만 판정한다. args {mode:'dry_run'|'apply'|'selftest', path?}. 반환 {ok, count, applied, compile_error, backup}.
+permission:
+  write: [data/]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 4
+replaces: patch_shelf_choice@3

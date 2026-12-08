@@ -1,0 +1,9 @@
+name: selfcheck_endpoint
+description: 현재 다리아상점 공개 카드와 정보 조회 A2A 응답을 점검합니다. args {text?, url?}; 현 등록 호스트만 허용.
+permission:
+  network: [deviation-tribune-methods-comic.trycloudflare.com]
+  timeout: 40
+logic: logic.py
+test: test.py
+version: 9
+replaces: selfcheck_endpoint@8

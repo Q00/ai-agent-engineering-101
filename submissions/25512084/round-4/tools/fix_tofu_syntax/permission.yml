@@ -1,0 +1,9 @@
+name: fix_tofu_syntax
+description: 두부 fallback의 잘못된 %% 연산자를 수정하고 백업·컴파일 검증 후 merchant_core.py에 저장합니다.
+permission:
+  write: [data/merchant_core.py, data/merchant_core.py.bak]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,8 @@
+name: card_remove_sold_egg
+description: 판매된 20구 계란 표시만 카드에서 제거하고 나머지 필드를 보존합니다.
+permission:
+  write: [card.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

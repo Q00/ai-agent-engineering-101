@@ -1,0 +1,7 @@
+name: core_struct
+description: data/merchant_core.py의 AST 구조를 진단합니다. args {path?:'data/merchant_core.py', func?:'answer', show?:'source'|'names'|'both', max_lines?:int}. 반환 {ok,size,functions:[{name,line,end_line}],duplicates:{name:[lines]},tail:{name,line,source},longq_hits:[{line,text}]}. 결제·쓰기 없음.
+permission:
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

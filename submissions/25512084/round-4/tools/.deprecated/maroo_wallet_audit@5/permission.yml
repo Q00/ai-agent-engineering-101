@@ -1,0 +1,11 @@
+name: maroo_wallet_audit
+description: 마루 테스트넷 읽기 전용 감사. args {mode?:balance|block|scan|selftest|checkout,address?,blocks?}. checkout은 {unit,iat,until?}로 보관된 정확한 결제서 해시를 상점 입금 데이터와 대조하며 누락 블록·범위를 표시합니다. 결제서 원문 미출력.
+permission:
+  network: [rpc-testnet.maroo.io]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 5
+replaces: maroo_wallet_audit@4

@@ -1,0 +1,9 @@
+name: recover_merchant_files
+description: 보관된 v69 자동응대 의존 소스를 복원합니다.
+permission:
+  write: [data/]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 2
+replaces: recover_merchant_files@1

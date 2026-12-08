@@ -1,0 +1,11 @@
+name: sync_card_live
+description: 공식 상점 재고 전수와 가격캡을 검증해 공개 카드를 동기화합니다. args {dry_run?:bool,caps_only?:bool}. 불완전하거나 변동 중인 스냅샷은 게시하지 않습니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  timeout: 70
+logic: logic.py
+test: test.py
+version: 6
+replaces: sync_card_live@5

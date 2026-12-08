@@ -1,0 +1,9 @@
+name: market_price_analysis
+description: 공개 장부 최근 정산의 data.amount를 SKU별로 집계하고 원가·표시가 기준 적응형 판매가를 계산합니다. 인수 {count?:장부 조회 건수, items:[{sku,list_price,cost}]}。표본 2건 미만이면 표시가를 유지합니다.
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

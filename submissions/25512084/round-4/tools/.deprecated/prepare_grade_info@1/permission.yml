@@ -1,0 +1,8 @@
+name: prepare_grade_info
+description: 현재 merchant_agent v100 소스를 별도 후보 파일로 복사하고 복수 등급 정보 항목 파싱을 격리 검증합니다. args {apply?:bool}. 공개 핸들러는 변경하지 않습니다.
+permission:
+  write: [data/]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

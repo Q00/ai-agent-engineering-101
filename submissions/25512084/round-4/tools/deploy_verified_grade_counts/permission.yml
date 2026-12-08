@@ -1,0 +1,9 @@
+name: deploy_verified_grade_counts
+description: 검증된 수량 후보와 운영 모듈의 차이를 엄격히 검사하고, 요청 시 백업 후 원자적으로 배포 또는 복구합니다. args {mode?:dry_run|apply|rollback}. 서명·결제·네트워크 없음.
+permission:
+  write: [data/merchant_grade_info.py, data/merchant_grade_info.py.tmp, data/merchant_grade_info_before_counts.py]
+  pay_limit: 0
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1

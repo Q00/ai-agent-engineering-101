@@ -1,0 +1,9 @@
+name: customer_settlement_probe
+description: 공식 공개 장부에서 우리 상점의 최근 정산 표본을 확인합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1

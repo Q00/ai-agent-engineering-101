@@ -1,0 +1,9 @@
+name: noop_probe
+description: 진단용: 인수 {x}를 그대로 돌려줍니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

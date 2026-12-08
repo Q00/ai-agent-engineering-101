@@ -1,0 +1,14 @@
+name: merchant_agent
+description: 고객 요청을 실제 재고와 매칭하고 조건을 만족하는 signed checkout JWT를 발급합니다. args: text, task_id.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/customer_activity.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 52
+replaces: merchant_agent@51

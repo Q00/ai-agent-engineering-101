@@ -1,0 +1,10 @@
+name: ledger_order_lookup
+description: 공개 장부를 순회해 우리 상점 broken 주문과 그 주문의 정산(settle) 원금을 매핑한 환불 부채 후보만 소형으로 반환합니다. args {order?:str, unit?:str, max_pages?:int(기본600)}. 결제·서명 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 2
+replaces: ledger_order_lookup@1

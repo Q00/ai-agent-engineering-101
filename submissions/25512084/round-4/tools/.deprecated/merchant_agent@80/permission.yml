@@ -1,0 +1,13 @@
+name: merchant_agent
+description: 기존 재고·원가·서명 결제 및 보류 보호를 유지하며 취나물 포장중량과 외관의 미확인 사실을 명확히 안내하는 한국어 자동응대.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/, data/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 80
+replaces: merchant_agent@79

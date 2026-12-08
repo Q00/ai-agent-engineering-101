@@ -1,0 +1,8 @@
+name: verify_rice_quote_echo
+description: 새청무 실사용 문구를 운영 래퍼와 스위치에서 가짜 재고·서명으로 확인합니다. 실제 네트워크·지갑·보류 변경 없음. args {}.
+permission:
+  write: [data/checkout_flow_test]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,13 @@
+name: merchant_agent
+description: 실재 재고 확인 후 단일 구매 결제서를 발급하며 복수 등급 재고의 무등급 주문은 선택을 요청합니다. args: text, task_id.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/, data/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 69
+replaces: merchant_agent@68

@@ -1,0 +1,9 @@
+name: live_endpoint_probe
+description: 현재 상점 공개 카드와 무서명 A2A 정보 응답 확인. args {text?, path?:'/'|'/a2a'|'/message'}
+permission:
+  network: [bulk-fragrances-satisfaction-golden.trycloudflare.com]
+  timeout: 35
+logic: logic.py
+test: test.py
+version: 4
+replaces: live_endpoint_probe@3

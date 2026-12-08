@@ -1,0 +1,8 @@
+name: clean_customer_history_test
+description: customer_history 테스트가 남긴 명백한 synthetic buyer b 및 seq 1·2 레코드만 production 동기화 파일에서 제거하고, 나머지 공개 장부 데이터는 보존합니다. args 없음.
+permission:
+  write: [data/customer_history.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

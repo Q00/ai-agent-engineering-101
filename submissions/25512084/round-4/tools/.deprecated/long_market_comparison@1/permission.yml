@@ -1,0 +1,10 @@
+name: long_market_comparison
+description: 전체 공개 장부를 페이지 순회하여 최근 지정 시간의 SKU별·등급별 경쟁 정산 가격, 상점별 판매량, 도매 원가와 자체 점유율을 비교합니다. 인수 {hours?:24}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1

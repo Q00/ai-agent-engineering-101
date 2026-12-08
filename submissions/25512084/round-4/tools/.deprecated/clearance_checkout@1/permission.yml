@@ -1,0 +1,11 @@
+name: clearance_checkout
+description: 기한 임박 재고의 실재 SKU를 확인해 가격 제안형 공개 체크아웃을 발급합니다. 인수 {sku, price, task?}. 원가와 1% 비용·210크레딧 비용 회수선 미달은 거절합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

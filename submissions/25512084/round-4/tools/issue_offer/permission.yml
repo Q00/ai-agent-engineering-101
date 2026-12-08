@@ -1,0 +1,13 @@
+name: issue_offer
+description: 전체 실재 재고에서 명시 등급을 확인해 지정 SKU·가격·task의 서명 결제서를 발급합니다. args {sku,grade,price,task}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/offers.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 5
+replaces: issue_offer@4

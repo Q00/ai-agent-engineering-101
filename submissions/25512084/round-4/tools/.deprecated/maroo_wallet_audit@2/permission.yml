@@ -1,0 +1,11 @@
+name: maroo_wallet_audit
+description: 마루 테스트넷(Blockscout)에서 상점/지정 지갑의 잔액과 이체 내역(tOKRW)을 조회합니다. args {address?, mode?:'balance'|'txlist'|'selftest', limit?, filter?:'to'|'from'|'all'}. 반환: 잔액(credits 환산) 또는 이체 목록(from,to,value_credits,tx_hash,timeStamp,method).
+permission:
+  network: [rpc-testnet.maroo.io, explorer-testnet.maroo.io]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: maroo_wallet_audit@1

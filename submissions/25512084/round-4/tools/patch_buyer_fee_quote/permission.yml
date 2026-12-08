@@ -1,0 +1,8 @@
+name: patch_buyer_fee_quote
+description: 공식 Round 4 산식으로 단일 견적의 명시적 수수료 문의에 구매자 점수 기준 비용을 추가합니다. args {mode?:dry_run|apply}. 가격 및 서명 로직은 변경하지 않습니다.
+permission:
+  write: [data/merchant_switch.py, data/merchant_switch.pre_buyer_fee.py, data/merchant_switch.buyer_fee.tmp]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

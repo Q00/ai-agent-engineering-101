@@ -1,0 +1,9 @@
+name: patch_shelf_choice
+description: merchant_core.py 재고 선택 패치 v3. answer()의 longq 블록 4곳을 '현재 발화 등급만 반영 + 같은 SKU 내 최장 잔여기한 유닛 선택'으로 교체한다. args {mode:'dry_run'|'apply'|'selftest', path?}. 반환 {ok, applied, missing, backup, compile_error, count}.
+permission:
+  write: [data/]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 3
+replaces: patch_shelf_choice@2

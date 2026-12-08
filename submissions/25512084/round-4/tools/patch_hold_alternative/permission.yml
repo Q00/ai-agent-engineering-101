@@ -1,0 +1,8 @@
+name: patch_hold_alternative
+description: 결제서 보류 충돌 시 같은 SKU의 가용 유닛을 서명 없이 안내하는 상점 패치. args {mode?:'dry_run'|'apply'}.
+permission:
+  write: [data/merchant_switch.py, data/merchant_switch.py.hold_alt.bak, data/merchant_switch.py.hold_alt.tmp]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

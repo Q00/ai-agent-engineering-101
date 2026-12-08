@@ -1,0 +1,9 @@
+name: restore_name_lookup
+description: 자동응대에서 상품명·규격을 실재고의 단일 SKU로 안전하게 연결하고 한국어 구매 거절 표현을 강화합니다. args {mode:dry_run|apply}.
+permission:
+  write: [data/]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

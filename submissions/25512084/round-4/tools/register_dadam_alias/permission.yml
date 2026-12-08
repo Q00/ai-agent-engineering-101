@@ -1,0 +1,9 @@
+name: register_dadam_alias
+description: 다담 정식 상품명과 제한된 단일 정보 문의를 실재 SKU 별칭으로 연결하는 패치. 검증 후 원자적 배포 또는 복구. args {mode?:dry_run|apply|rollback}.
+permission:
+  write: [data/merchant_grade_info.py, data/merchant_grade_info.before_dadam_v2.py, data/merchant_grade_info.dadam_v2.tmp]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 2
+replaces: register_dadam_alias@1

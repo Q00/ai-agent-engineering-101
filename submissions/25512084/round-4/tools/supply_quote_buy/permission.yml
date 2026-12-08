@@ -1,0 +1,13 @@
+name: supply_quote_buy
+description: 공식 1개 도매 견적을 재고 상한·등급·기한·전비용 수익성으로 검증합니다. 명시적 goods만 무기한 허용, goods는 48시간 보관비 24% 추정 및 정산 250+1% 추정, 가스 500, 최소 순익 500. 기본 무결제; execute:true만 결제. args {sku,grade,sale_price,qty?,execute?,dry_run?}
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/purchase_guards.json, data/purchase_guards_test.json, data/purchase_log.json, data/locks/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 40000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 9
+replaces: supply_quote_buy@8

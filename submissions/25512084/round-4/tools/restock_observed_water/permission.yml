@@ -1,0 +1,11 @@
+name: restock_observed_water
+description: 최근 정산 수요가 관찰된 몽베스트 생수 SKU G00b8acf0 한 개만 견적 후 매입합니다. 견적 총액이 판매가에서 예상 시장비(1% 내림)와 210크레딧 네트워크 비용을 뺀 금액보다 충분히 낮지 않으면 결제하지 않습니다. 인수 없음.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 10000
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

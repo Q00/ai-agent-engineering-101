@@ -1,0 +1,8 @@
+name: patch_rice_egg_info
+description: 쌀 5kg과 계란 10~20구 또는 20구 동시 재고 정보 문의를 무서명으로 분리 조회하는 코어 패치. args {mode?:dry_run|apply}
+permission:
+  write: [data/merchant_core.py, data/merchant_core.pre_rice_egg.py, data/merchant_core.rice_egg.tmp]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1

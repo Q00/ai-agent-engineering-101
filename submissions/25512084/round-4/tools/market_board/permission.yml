@@ -1,0 +1,10 @@
+name: market_board
+description: 공식 리더보드·통계·상점·에이전트 조회. args {items:[leaderboard,my_rank,stats,shops,agents]}. my_rank는 전체 응답에서 내 순위와 매칭 근거만 요약합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 50
+logic: logic.py
+test: test.py
+version: 3
+replaces: market_board@2

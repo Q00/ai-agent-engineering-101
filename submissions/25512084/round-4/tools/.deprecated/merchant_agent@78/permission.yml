@@ -1,0 +1,13 @@
+name: merchant_agent
+description: 실재 재고·원가 보호와 유닛별 원자적 180초 보류를 적용하는 한국어 자동응대 및 서명 결제서 발급.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/, data/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 78
+replaces: merchant_agent@77

@@ -1,0 +1,13 @@
+name: all_cost_buy
+description: 공식 도매 견적 전비용 검증 및 제한 매입. 실패 시 확인된 견적 등급·총액·기한을 표시. args {sku,qty?,grade?,sale_prices?,sale_price?,min_profit?,min_shelf_hours?,storage_cost_per_unit?,gas_cost?,urgency_hours?,max_units?,max_sku_units?,max_total?,execute?,quote_snapshot?}. 실행은 명시 등급·max_total 필수; 스냅샷 무결제.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/purchases.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 30000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 5
+replaces: all_cost_buy@4

@@ -1,0 +1,8 @@
+name: patch_relevant_stock_fallback
+description: 상점 스위치의 미충족 문의에 무관 상품 나열을 중단하고, 명시적 전체 재고 요청에만 목록을 유지합니다. args {mode?:dry_run|apply}.
+permission:
+  write: [data/merchant_switch.py, data/merchant_switch_stock_fallback.bak]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1

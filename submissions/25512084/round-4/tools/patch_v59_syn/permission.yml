@@ -1,0 +1,9 @@
+name: patch_v59_syn
+description: data/merchant_v59.py에 (1) 유의어 그룹 매칭 _score, (2) 기한없음(expires_at null) 유닛을 살리는 _live를 적용한다. args {mode:'dry_run'|'apply', path?}. 반환 {ok,changed,noexp,compile_error,backup}.
+permission:
+  write: [data/merchant_v59.py, data/merchant_v59.py.bak_syn, data/merchant_v59.py.tmp, data/_v59_t.py, data/_v59_t.py.bak_syn, data/_v59_t.py.tmp]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: patch_v59_syn@1

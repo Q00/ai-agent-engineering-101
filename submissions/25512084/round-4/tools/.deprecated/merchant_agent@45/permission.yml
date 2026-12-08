@@ -1,0 +1,14 @@
+name: merchant_agent
+description: 고객 대화와 them/you 이력에서 상품·SKU·선호 및 거부 등급·포장·최소 잔여기한·예산 조건을 추출해 조건에 맞는 재고만 선택하고 signed A2A checkout을 발급합니다. 인수 {text?:고객 메시지}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/customer_activity.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 45
+replaces: merchant_agent@44

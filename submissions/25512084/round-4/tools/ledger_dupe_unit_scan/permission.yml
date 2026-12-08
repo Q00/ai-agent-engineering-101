@@ -1,0 +1,9 @@
+name: ledger_dupe_unit_scan
+description: 공개 장부 전수에서 (1) 같은 unit이 2회 이상 settle된 중복 판매(동시판매 의심) 목록, (2) 같은 order가 복수 settle된 건, (3) 임의 깊이의 숫자 필드가 target과 정확히 일치하는 레코드 표본을 압축 반환합니다. args {target?:int(2166), max_pages?:int(600)}. 결제·서명 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,8 @@
+name: inspect_customer_activity
+description: 최근 customer_activity.jsonl의 고객 요청 및 오퍼 결과를 민감정보 없이 요약해 반환합니다. 인수 {limit?: 최근 기록 수}.
+permission:
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

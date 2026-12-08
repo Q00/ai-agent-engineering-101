@@ -1,0 +1,10 @@
+name: tea_trade_audit
+description: 공식 공개 장부와 로컬 로그에서 둥굴레차의 오늘 거래 및 매입 단서를 읽기 전용으로 검색합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1

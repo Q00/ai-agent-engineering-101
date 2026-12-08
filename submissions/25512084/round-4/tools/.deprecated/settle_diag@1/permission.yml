@@ -1,0 +1,9 @@
+name: settle_diag
+description: checkout_jwt를 디코드해 payload를 보여주고, /api/settle에 더미 mandate로 전송해 checks(true/false)만 읽어 서명·해시 문제를 진단합니다. args {checkout_jwt}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

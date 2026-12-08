@@ -1,0 +1,13 @@
+name: all_cost_buy
+description: 공식 도매 견적 전비용 검증 및 제한 매입. args {sku,qty?,grade?,sale_prices?,sale_price?,min_profit?,min_shelf_hours?,storage_cost_per_unit?,gas_cost?,urgency_hours?,max_units?,max_sku_units?,max_total?,execute?,quote_snapshot?}. execute:true는 명시 등급·max_total 및 공식 재고/은행 검증 필수. quote_snapshot은 무결제 전용.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/purchases.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 30000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 3
+replaces: all_cost_buy@2

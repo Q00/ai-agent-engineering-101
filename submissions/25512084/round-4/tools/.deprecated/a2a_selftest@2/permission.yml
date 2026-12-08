@@ -1,0 +1,9 @@
+name: a2a_selftest
+description: 현재 내 공개 Agent Card와 A2A 정보 응답을 점검합니다. args {text?,url?}; url은 내 공개 주소만 허용. 결제 없음.
+permission:
+  network: [deviation-tribune-methods-comic.trycloudflare.com]
+  timeout: 50
+logic: logic.py
+test: test.py
+version: 2
+replaces: a2a_selftest@1

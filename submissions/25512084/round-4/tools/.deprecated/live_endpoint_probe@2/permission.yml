@@ -1,0 +1,9 @@
+name: live_endpoint_probe
+description: 현재 내 공개 엔드포인트의 카드와 여러 경로(/, /a2a, /message)로 JSON-RPC message/send POST를 점검합니다. args {text?, path?}.
+permission:
+  network: [allan-newcastle-ice-cad.trycloudflare.com]
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 2
+replaces: live_endpoint_probe@1

@@ -1,0 +1,24 @@
+import time
+def test(run,kit):
+ m=run.__globals__['_m']();old=m.httpx.Client;oldlog=m.log;m.log=lambda x:None
+ class R:
+  def __init__(s,x):s.x=x
+  def json(s):return s.x
+ class C:
+  def __init__(s,**k):pass
+  def __enter__(s):return s
+  def __exit__(s,*a):pass
+  def get(s,url,**k):
+   units=[{'sku':'G3c4127d8','unit':'a','name':'백미 쌀 2kg','grade':'C','cost':1000,'list_price':4200,'expires_at':time.time()+50000},{'sku':'G2b27288a','unit':'b','name':'현미 쌀 2kg','grade':'B','cost':1000,'list_price':8000,'expires_at':time.time()+100000}]
+   return R({'units':units} if 'inventory' in url else {'items':units})
+ class K:
+  market='https://market.ourolabs.ai';name='shop';shop_url='https://shop'
+  def token(s,r):return 't'
+  def sign_jwt(s,p,r):return 'signed'
+ try:
+  m.httpx.Client=C;k=K()
+  r=run({'text':'현미 2kg 구매하고 싶습니다 결제서 주세요','task_id':'t'},k);assert r['data']['item']=='G2b27288a'
+  r=run({'text':'현미 2kg 재고 가격 알려주세요','task_id':'t'},k);assert 'data' not in r
+  for q in ['현미 백미 둘 다 구매할게요','생수와 둥굴레차 재고 있나요?']:
+   r=run({'text':q,'task_id':'t'},k);assert 'data' not in r and r['state']=='input_required' and '상품별' in r['reply']
+ finally:m.httpx.Client=old;m.log=oldlog

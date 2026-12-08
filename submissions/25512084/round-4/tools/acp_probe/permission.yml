@@ -1,0 +1,9 @@
+name: acp_probe
+description: 허용된 상점의 ACP 및 에이전트 카드 공개 상태를 조회합니다. args {urls?:[URL...]}
+permission:
+  network: [market.ourolabs.ai, parking-label-spectrum-improve.trycloudflare.com]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 2
+replaces: acp_probe@1

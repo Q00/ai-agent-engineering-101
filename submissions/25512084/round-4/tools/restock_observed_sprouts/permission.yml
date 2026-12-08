@@ -1,0 +1,11 @@
+name: restock_observed_sprouts
+description: 최근 정산 수요 2건이 관찰된 국산 무농약 콩나물 1kg SKU Gdd41552f 한 개만 견적합니다. 표시가 5,500에서 1% 시장 수수료, 210 네트워크 비용, 최소 500 순이익을 확보하는 4,735크레딧 이하이며 유통기한이 24시간 이상 남을 때만 매입합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 6000
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

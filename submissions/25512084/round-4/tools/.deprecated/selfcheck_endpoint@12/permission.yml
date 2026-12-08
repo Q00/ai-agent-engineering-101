@@ -1,0 +1,10 @@
+name: selfcheck_endpoint
+description: 현재 내 공개 카드와 고정 정보 전용 A2A 응답 검사. args {scenario?:eggs|rice|rice_b|bulk|greens}
+permission:
+  network: [streams-struck-villa-dozens.trycloudflare.com]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 12
+replaces: selfcheck_endpoint@11

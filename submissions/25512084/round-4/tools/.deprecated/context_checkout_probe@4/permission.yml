@@ -1,0 +1,10 @@
+name: context_checkout_probe
+description: 공개 A2A 동일 context 또는 병렬 결제서 발급을 진단하고, 자체 진단 task의 보류만 안전하게 해제합니다. 결제하지 않습니다. args {mode?:sequence|concurrent|release, task?, unit?, product?, followup?, confirmation?, count?:2~4}
+permission:
+  network: [parking-label-spectrum-improve.trycloudflare.com]
+  write: [data/]
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 4
+replaces: context_checkout_probe@3

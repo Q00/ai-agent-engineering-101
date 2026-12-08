@@ -1,0 +1,8 @@
+name: patch_explicit_grade_pair
+description: 단일 SKU의 복수 등급 무서명 비교 문구를 격리 검증하고 선택 적용. args {mode?:dry_run|apply}.
+permission:
+  write: [data/merchant_grade_info.py, data/merchant_grade_info.py.pair_v7.bak, data/merchant_grade_info.py.pair_v7.tmp]
+logic: logic.py
+test: test.py
+version: 7
+replaces: patch_explicit_grade_pair@6

@@ -1,0 +1,11 @@
+name: supply_quote_buy
+description: 명시 견적의 단일 유닛 SKU·등급·총액·기한과 보수적 수익 조건을 검증한 뒤 해당 견적을 결제 확정합니다. args {quote_data, sku, grade, sale_price, min_profit?, min_shelf_hours?}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 20000
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1
