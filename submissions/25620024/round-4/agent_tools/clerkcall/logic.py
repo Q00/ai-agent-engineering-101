@@ -44,7 +44,7 @@ def _mark(port, ok, why=''):
     h = _health(); e = h.get(str(port)) or {}
     h[str(port)] = {'fails': 0, 'at': int(time.time())} if ok else {'fails': int(e.get('fails') or 0) + 1, 'why': str(why)[:80], 'at': int(time.time())}
     try:
-        tmp = HEALTH + '.tmp'; json.dump(h, open(tmp, 'w', encoding='utf-8'), ensure_ascii=False); os.replace(tmp, HEALTH)
+        json.dump(h, open(HEALTH, 'w', encoding='utf-8'), ensure_ascii=False)   # one path: the tool permission lists it (no .tmp)
     except Exception: pass
 
 
