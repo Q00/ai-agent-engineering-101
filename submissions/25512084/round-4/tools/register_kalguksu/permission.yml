@@ -1,0 +1,8 @@
+name: register_kalguksu
+description: 운영 상점 스위치에 칼국수 및 마녀바스켓 상품명 인식을 추가합니다. args {mode?:dry_run|apply}. 격리 재고 검증 및 원자적 배포.
+permission:
+  write: [data/merchant_switch.py, data/merchant_switch.py.kalguksu.bak, data/merchant_switch.py.kalguksu.tmp]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1

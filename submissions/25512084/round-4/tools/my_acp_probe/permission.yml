@@ -1,0 +1,8 @@
+name: my_acp_probe
+description: 내 ACP 엔드포인트(.well-known/acp.json)와 카드 상태를 조회합니다. args {path?:문자열} 로 임의 경로 GET 가능.
+permission:
+  network: [burns-advisor-threatening-supplemental.trycloudflare.com, market.ourolabs.ai]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

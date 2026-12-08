@@ -1,0 +1,10 @@
+name: task_policy_manager
+description: 지속 작업·소유자 정책 관리 v4. args {mode:review|next|add|update|progress|complete|consolidate|archive|policy|active, id?, ids?, into?, title?, criteria?, detail?, priority?, text?, next_action?, status?, _path?(테스트용)}. next=저장된 active 과제를 우선 재개(없거나 닫혔으면 args.id, 그다음 우선순위 순). active=현재 active 조회/지정. review=과제당 1줄 요약·미완료 수. update=필드 갱신. consolidate=복수 과제를 into로 병합(archived). history는 최근 8개만 보존. 정책은 추가만.
+permission:
+  write: [data/]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: task_policy_manager@2

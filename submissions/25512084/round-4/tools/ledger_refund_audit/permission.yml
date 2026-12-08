@@ -1,0 +1,10 @@
+name: ledger_refund_audit
+description: 공개 장부 전수를 순회해 (1) 원문에 target 문자열이 등장하는 항목, (2) 모든 broken 항목(구매자·주문·유닛·경과시간), (3) 우리 상점 정산/공급 요약만 압축해 반환합니다(출력 소형). args {target_amount?:int(기본2166), max_pages?:int(기본600)}. 결제·서명 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 3
+replaces: ledger_refund_audit@2

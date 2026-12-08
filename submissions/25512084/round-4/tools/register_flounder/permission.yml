@@ -1,0 +1,9 @@
+name: register_flounder
+description: 실재 가자미 SKU의 상품명 별칭을 자동응대에 추가합니다.
+permission:
+  write: [data/merchant_v59.py]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

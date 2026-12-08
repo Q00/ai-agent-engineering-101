@@ -1,0 +1,9 @@
+name: jwt_signature_check
+description: 발급된 상점 EIP-191 JWT를 읽기 전용 검증. args {jwt?} 또는 {incident:true,sku?,price?,grade?,since?,until?}. 보류 파일의 JWT 및 task 원문은 출력하지 않음.
+permission:
+  identity: [shop]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 3
+replaces: jwt_signature_check@2

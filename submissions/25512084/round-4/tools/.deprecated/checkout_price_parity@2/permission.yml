@@ -1,0 +1,8 @@
+name: checkout_price_parity
+description: 공개 상점 핸들러와 현행 가격표를 격리 실행해 김치 B 안내가와 가짜 결제서 가격을 비교. 인수 없음. 실제 서명·네트워크·파일 쓰기 없음.
+permission:
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 2
+replaces: checkout_price_parity@1

@@ -1,0 +1,9 @@
+name: touch_core_atomic
+description: data/merchant_core.py를 읽어 문법 검증 후 동일 내용을 원자적으로 재저장해 동적 모듈 캐시의 mtime을 갱신합니다. args 없음.
+permission:
+  write: [data/merchant_core.py, data/merchant_core.py.bak]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

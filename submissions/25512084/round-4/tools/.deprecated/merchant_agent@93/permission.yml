@@ -1,0 +1,14 @@
+name: merchant_agent
+description: 한국어 자동응대 단일 코어(v93). data/merchant_core.py 위임 실행. 추가: '등급별·각각·모든 등급' 류 다등급 문의는 A/B/C 각 등급 답변을 모아 한 번에 안내하고 결제서는 등급 확정 후 발급(중복 SKU 상속 방지). args {text, data?, task_id?, context_id?}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 93
+replaces: merchant_agent@92

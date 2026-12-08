@@ -1,0 +1,9 @@
+name: market_lookup
+description: 시장 /api/shops 등 목록을 조회해 상점 이름·URL·보유 SKU를 나열하거나, 지정 이름/URL/지갑으로 항목을 찾습니다. args {list?:true, name?:부분일치, url?:부분일치, pubkey?:부분일치, items?:['shops','agents']}
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: market_lookup@1

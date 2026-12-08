@@ -1,0 +1,8 @@
+name: patch_short_shelf_confirmation
+description: 24시간 이내 상품에서 상태·기한 확인이 선행 조건인 요청에 무서명 재확인을 추가합니다. args {mode?:dry_run|apply}
+permission:
+  write: [data/merchant_switch.py, data/merchant_switch.py.bak_short_shelf, data/merchant_switch.py.tmp_short_shelf]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1

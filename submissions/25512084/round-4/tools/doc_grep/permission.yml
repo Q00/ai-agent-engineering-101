@@ -1,0 +1,8 @@
+name: doc_grep
+description: 공식 Round 4 문서(ROUND4.md)와 지정 엔티티 카드 텍스트를 받아 키워드 주변 문맥을 발췌합니다. args {keywords:[문자열], urls?:[URL...], width?:문맥문자수(기본200)}. 반환 {sources:[{url,status,matches:[{keyword,context}]}], errors}
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 1

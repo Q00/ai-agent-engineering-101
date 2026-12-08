@@ -1,0 +1,9 @@
+name: market_lookup
+description: 공식 상점·에이전트 목록 검색 및 카드가 있는 구매자 필터. args {items?,list?,name?,url?,pubkey?,buyer_cards?:bool}
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 3
+replaces: market_lookup@2

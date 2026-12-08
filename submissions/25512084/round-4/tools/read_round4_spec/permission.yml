@@ -1,0 +1,10 @@
+name: read_round4_spec
+description: 공식 Round 4 문서에서 공개 장부와 봉인 장부의 정확한 조회 경로 및 페이지네이션 규격을 확인합니다.
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: read_round4_spec@1

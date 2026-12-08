@@ -1,0 +1,14 @@
+name: merchant_agent
+description: 고객 요청과 them/you/data 대화 이력을 반영해 재고·수익성을 확인하고 공개 정산용 체크아웃을 제공합니다. 인수 {text?}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, logs/customer_activity.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 25
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 23
+replaces: merchant_agent@22

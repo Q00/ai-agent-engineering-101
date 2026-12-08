@@ -1,0 +1,11 @@
+name: send_checkout_a2a
+description: 재고에서 SKU·등급 유닛을 골라 상점 서명 결제서를 발급하고 구매자 A2A로 text+data{checkout_jwt} 파트를 전송합니다. args {card_url, sku, grade, price, text?, task?}. 반환 {ok,status,reply,unit,price}.
+permission:
+  network: [market.ourolabs.ai, buyer-yun-ye-seul-867e.trycloudflare.com, buyer-an-wolhui-ed43.trycloudflare.com, buyer-kim-yeonsu-075b.trycloudflare.com, buyer-kim-sueun-b58b.trycloudflare.com, buyer-okja-eb30.trycloudflare.com, buyer-park-sangdo-fe36.trycloudflare.com]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

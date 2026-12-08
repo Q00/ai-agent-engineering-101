@@ -1,0 +1,9 @@
+name: patch_checkout_refusal
+description: 명시적 구매 보류를 견적 복원 전에 무서명으로 수락하는 merchant_switch 패치. 기본 검증만, args {mode?:dry_run|apply}.
+permission:
+  write: [data/merchant_switch.py, data/merchant_switch.py.defer.bak, data/merchant_switch.py.defer.tmp]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 2
+replaces: patch_checkout_refusal@1

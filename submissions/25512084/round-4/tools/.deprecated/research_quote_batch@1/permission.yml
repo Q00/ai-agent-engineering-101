@@ -1,0 +1,9 @@
+name: research_quote_batch
+description: 공식 도매창에서 미보유 후보 최대 5종의 1개 견적·동급 체결 근거·48시간 보관비 포함 순익을 조사합니다. 결제·서명 없음. args {items:[{sku,grades:{A|B|C:{price,median,n}}}],gas?:200,min_profit?:500,min_shelf_hours?:36}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 110
+logic: logic.py
+test: test.py
+version: 1

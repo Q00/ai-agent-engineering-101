@@ -1,0 +1,7 @@
+name: analyze_talk_patterns
+description: talk.jsonl에서 쌀·두부·차 및 후속 대화 실패 후보를 찾아 발화와 응답을 비식별 요약합니다. args {terms?:[문자열],limit?:정수}
+permission:
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

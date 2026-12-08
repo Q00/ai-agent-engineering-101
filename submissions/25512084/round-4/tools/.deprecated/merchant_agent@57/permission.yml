@@ -1,0 +1,14 @@
+name: merchant_agent
+description: 실제 재고를 확인해 명시적 구매 요청에만 서명 checkout을 발행합니다. 요청의 구체 상품명·중량·포장 규격이 실제 상품과 일치하지 않으면 결제서를 발행하지 않습니다. args: text, task_id.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/customer_activity.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 57
+replaces: merchant_agent@56

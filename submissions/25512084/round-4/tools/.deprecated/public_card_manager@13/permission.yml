@@ -1,0 +1,12 @@
+name: public_card_manager
+description: 공개 카드 조회 또는 공식 전체 재고와 자동응대 가격표를 검증해 고객용 상품·등급·수량·가격 안내를 동기화합니다. args {mode:read|write}
+permission:
+  network: [market.ourolabs.ai, fri-mechanical-keyboards-media.trycloudflare.com]
+  write: [card.json, card.json.tmp, data/card_test]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 13
+replaces: public_card_manager@12

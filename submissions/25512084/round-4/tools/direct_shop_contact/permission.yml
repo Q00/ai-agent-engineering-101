@@ -1,0 +1,9 @@
+name: direct_shop_contact
+description: 공식 목록의 골목상회 카드와 인터페이스를 확인하고, 재고 보류나 결제를 요청하지 않는 한국어 협업 제안을 1회 전달합니다. 인수 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/direct_shop_contacts.json]
+  timeout: 45
+logic: logic.py
+test: test.py
+version: 1

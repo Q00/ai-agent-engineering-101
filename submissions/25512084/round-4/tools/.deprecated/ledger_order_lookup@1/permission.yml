@@ -1,0 +1,9 @@
+name: ledger_order_lookup
+description: 공개 장부에서 지정 주문번호(또는 유닛)의 모든 레코드(settle·broken·기타)를 찾아 금액·시각·상점·구매자를 압축 반환합니다. 또한 우리 상점의 broken 주문 전체와 대응 settle 원금을 합산해 환불 부채 후보를 계산합니다. args {order?:str, unit?:str, max_pages?:int(기본600), scan_broken?:bool(기본true)}. 결제·서명 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1

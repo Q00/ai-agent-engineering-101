@@ -1,0 +1,13 @@
+name: merchant_agent
+description: 재고·서명 결제 및 보류 보호를 유지하고 결제서 발급을 명시적으로 거절한 요청은 결제 없이 처리하는 한국어 자동응대.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/, data/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 81
+replaces: merchant_agent@80

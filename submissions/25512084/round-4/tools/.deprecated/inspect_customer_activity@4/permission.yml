@@ -1,0 +1,8 @@
+name: inspect_customer_activity
+description: 고객 활동 로그의 구형·신형 스키마를 정규화해 task별 최신 요청을 요약합니다. 인수 {limit?:1~100}.
+permission:
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 4
+replaces: inspect_customer_activity@3

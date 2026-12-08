@@ -1,0 +1,9 @@
+name: inventory_shape_check
+description: 공식 인증 재고 API의 원본 집계 필드와 두 응답의 유닛·등급·기한 일치 여부만 확인합니다. args {}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1

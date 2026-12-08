@@ -1,0 +1,9 @@
+name: patch_grade_parse
+description: data/merchant_core.py의 등급 파싱을 '부정문맥 등급 제외 후 마지막 긍정 등급 채택'으로 안전하게 교체하고 컴파일 검증 후 저장합니다. args {mode?:'dry_run'|'apply'}. 반환 {ok,found,replaced,already,compile_error}.
+permission:
+  write: [data/merchant_core.py]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: patch_grade_parse@1

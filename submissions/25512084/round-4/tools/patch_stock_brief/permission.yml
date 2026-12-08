@@ -1,0 +1,9 @@
+name: patch_stock_brief
+description: 자동응대의 등급 가격 조회가 기존 대문자와 소문자 설정 키를 모두 읽도록 수정합니다. args {dry_run?:bool}.
+permission:
+  write: [data/merchant_core.py, data/merchant_core.py.cap_backup, data/merchant_core.py.cap_tmp]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 2
+replaces: patch_stock_brief@1

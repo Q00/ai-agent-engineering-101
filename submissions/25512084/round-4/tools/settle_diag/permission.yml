@@ -1,0 +1,10 @@
+name: settle_diag
+description: checkout_jwt를 디코드하고 shop 토큰으로 /api/settle에 전송해 checks(true/false)를 읽어 서명·해시·재고 문제를 진단합니다. args {checkout_jwt, price?}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: settle_diag@1

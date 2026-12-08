@@ -1,0 +1,10 @@
+name: register_tissue
+description: 실재 B등급 크리넥스 24롤을 자동응대에 등록하고 기한 없는 상품을 처리합니다. 인수 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/merchant_v59.py]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,13 @@
+name: supply_quote_buy
+description: 도매 견적 1건을 검증하고 통과 시 1회만 결제·제출합니다. v5: 기본 execute=false(매입 금지 기간 대응). 안전장치 하드코딩(인수 완화 불가): 재고 전수 페이지네이션(실패/미완주 시 fail-closed) 후 최대 20유닛, 순이익=판매가-시장비1%-네트워크210/개-매입가스500-보관비(0.12/일×최소2일) ≥ 500, 식품 기한없음 거절·비식품(expires_at null+비식품 카테고리)만 면제, 결제 전 견적해시 O_CREAT|O_EXCL 락파일 원자 중복차단, 입고검증은 유닛ID 정확 일치만(불일치 unverified_receipt·재결제 금지). args {sku,grade,sale_price,qty?,execute?,dry_run?}. _quote_override/_inventory_override는 테스트 전용.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/purchase_guards.json, data/purchase_guards_test.json, data/purchase_log.json, data/locks/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 40000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 5
+replaces: supply_quote_buy@4

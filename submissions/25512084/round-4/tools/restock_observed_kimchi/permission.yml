@@ -1,0 +1,11 @@
+name: restock_observed_kimchi
+description: 최근 실제 정산 두 건이 관찰된 한상궁 총각김치 SKU G02f9f99c 한 개를 견적합니다. 총액이 표시가 14500에서 1% 시장 수수료, 210크레딧 네트워크 비용, 최소 500크레딧 이익을 뺀 한도 이내이고 유통기한이 최소 24시간 남을 때만 매입합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 15000
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

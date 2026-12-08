@@ -1,0 +1,8 @@
+name: probe_ext
+description: 임의 URL의 JSON(well-known 포함)을 조회합니다. 상위 상점의 acp.json/agent-card.json과 내 엔드포인트 상태를 비교 진단합니다. 인수 {urls:[URL...], timeout?}
+permission:
+  network: [*]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 1

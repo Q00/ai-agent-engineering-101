@@ -1,0 +1,8 @@
+name: patch_switch_syn
+description: data/merchant_switch.py의 _kw 상품 키워드 인식기를 유의어 정규화 사전(계란|달걀|특란|등급란|유정란→계란, 쌀|백미|햅쌀|새청무→쌀, 크리넥스|휴지|티슈→크리넥스 등)으로 교체해 GATE1 오거부를 없앤다. args {mode:'dry_run'|'apply', path?}. 반환 {ok,changed,compile_error,backup}.
+permission:
+  write: [data/merchant_switch.py, data/merchant_switch.py.bak_syn, data/merchant_switch.py.tmp, data/_syn_test.py, data/_syn_test.py.bak_syn, data/_syn_test.py.tmp]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

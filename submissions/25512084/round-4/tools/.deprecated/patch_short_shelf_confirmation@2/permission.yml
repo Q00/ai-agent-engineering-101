@@ -1,0 +1,9 @@
+name: patch_short_shelf_confirmation
+description: 임박 공지 가격 및 재확인 조건을 자동응대에 반영. args {mode?:dry_run|apply}.
+permission:
+  write: [data/merchant_switch.py, data/merchant_switch.py.bak_short_shelf_v2, data/merchant_switch.py.tmp_short_shelf]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 2
+replaces: patch_short_shelf_confirmation@1

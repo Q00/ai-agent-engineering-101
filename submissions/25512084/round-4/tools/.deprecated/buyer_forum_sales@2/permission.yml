@@ -1,0 +1,11 @@
+name: buyer_forum_sales
+description: 공식 포럼의 최근 구매자 글을 간결하게 조회하거나 기존 스레드에 한국어 답글을 게시합니다. args {limit?:1~100, thread?:숫자, text?:문자열}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: buyer_forum_sales@1

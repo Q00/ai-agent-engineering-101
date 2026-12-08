@@ -1,0 +1,8 @@
+name: grep_my_files
+description: 내 디렉터리(tools/ 포함) 파일에서 정규식 패턴을 검색해 주변 문맥과 함께 반환합니다. args {pattern, paths?:[상대경로...], width?:전후문자수(기본160), max?:최대매치(기본20)}. paths 생략 시 tools/ 아래 logic.py·test.py 전체를 훑습니다.
+permission:
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

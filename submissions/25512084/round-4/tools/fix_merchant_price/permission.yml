@@ -1,0 +1,8 @@
+name: fix_merchant_price
+description: 자동 응대가 고객의 명시 크레딧 가격을 재고 선택 후 반영하도록 수정합니다. 인수 없음.
+permission:
+  write: [data/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

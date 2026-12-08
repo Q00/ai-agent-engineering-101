@@ -1,0 +1,9 @@
+name: patch_shelf_choice
+description: data/merchant_switch.py(실제 실행 진입점)에 longq 처리 v5를 삽입합니다. '넉넉/더 긴/오래/여유/기한이 긴/길게' 요청 시 SKU를 명시·기억·pick으로 먼저 식별한 뒤 같은 SKU 내 잔여기한 최장 유닛을 선택합니다. args {mode:'dry_run'|'apply'|'selftest', path?}. 반환 {ok,applied,marker,compile_error,backup}.
+permission:
+  write: [data/]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 5
+replaces: patch_shelf_choice@4

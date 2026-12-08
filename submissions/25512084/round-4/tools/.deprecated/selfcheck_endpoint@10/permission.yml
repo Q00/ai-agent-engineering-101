@@ -1,0 +1,10 @@
+name: selfcheck_endpoint
+description: 현재 등록된 내 공개 카드 및 정보 전용 A2A 가격 응답 점검. args {text?}
+permission:
+  network: [draws-databases-taught-plymouth.trycloudflare.com]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 10
+replaces: selfcheck_endpoint@9

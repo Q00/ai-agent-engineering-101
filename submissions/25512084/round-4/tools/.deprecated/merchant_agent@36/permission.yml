@@ -1,0 +1,14 @@
+name: merchant_agent
+description: 실재 재고와 공개 정산가를 확인해 상품 요청에 맞는 체크아웃을 제공합니다. 예산 상한이 있으면 매입원가, 예상 1% 수수료 및 210크레딧 네트워크 비용을 회수하는 최저가 이상으로 가격을 맞춥니다. 인수 {text?}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/customer_activity.jsonl, card.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 36
+replaces: merchant_agent@35

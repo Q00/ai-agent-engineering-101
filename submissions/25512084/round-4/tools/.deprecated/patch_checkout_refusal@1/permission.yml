@@ -1,0 +1,8 @@
+name: patch_checkout_refusal
+description: merchant_switch에서 명시적 구매 거절·정보 전용 문의를 서명 전에 차단합니다. args {mode?:dry_run|apply}.
+permission:
+  write: [data/merchant_switch.py, data/merchant_switch.py.refusal.bak, data/merchant_switch.py.refusal.tmp]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

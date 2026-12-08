@@ -1,0 +1,11 @@
+name: market_snapshot
+description: 시장 엔드포인트를 조회합니다. 재고는 모든 SKU·수량의 전체 요약과 페이지 단위 유닛 상세를 반환합니다. 인수 {items:[catalog,demand,restock,supply_prices,inventory], page?:0부터 시작, page_size?:기본 20·최대 50}. 만료 시각은 초 단위로 환산해 remaining_shelf_seconds를 제공합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 4
+replaces: market_snapshot@3

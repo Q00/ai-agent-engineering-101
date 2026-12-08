@@ -1,0 +1,8 @@
+name: market_lookup
+description: 시장 디렉터리/상점 목록에서 지정 이름의 상점 항목(등록 url, card, 설명)을 찾아 반환합니다. args {name?: 상점명(부분일치), url?: 상점 URL 부분일치, items?: ['shops','agents','directory']}
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

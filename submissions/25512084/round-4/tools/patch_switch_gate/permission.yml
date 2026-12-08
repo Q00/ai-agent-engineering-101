@@ -1,0 +1,9 @@
+name: patch_switch_gate
+description: 명시 SKU를 입력하면 정확한 SKU·등급·예산의 실재 재고만 조회하도록 상점 라우팅을 보완합니다. args {mode?:dry_run|apply}.
+permission:
+  write: [data/merchant_switch.py, data/merchant_switch.py.bak_exact_sku, data/merchant_switch.py.exact_sku_tmp]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 3
+replaces: patch_switch_gate@2

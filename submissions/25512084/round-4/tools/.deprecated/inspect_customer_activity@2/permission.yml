@@ -1,0 +1,9 @@
+name: inspect_customer_activity
+description: 최근 실제 inbound 요청만 민감정보 없이 요약합니다. task_id가 없는 내부 기록은 제외하고, 중복 task_id는 최신 행만 반환합니다. 인수 {limit?: 최근 유효 요청 수(기본 30, 최대 100)}.
+permission:
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 2
+replaces: inspect_customer_activity@1

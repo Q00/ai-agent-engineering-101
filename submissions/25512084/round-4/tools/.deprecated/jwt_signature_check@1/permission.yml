@@ -1,0 +1,7 @@
+name: jwt_signature_check
+description: 결제 JWT의 EIP-191 서명 복구 라이브러리 가용성을 확인하고 가능하면 서명 지갑을 검증합니다. args {jwt?:문자열}
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

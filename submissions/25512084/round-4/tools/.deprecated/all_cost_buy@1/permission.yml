@@ -1,0 +1,12 @@
+name: all_cost_buy
+description: 도매 SKU·수량 견적을 받아 전비용(총액+시장수수료 1%내림+네트워크 210/개)과 잔여기한·최소이익(개당)을 검증한 뒤에만 shop 지갑으로 결제·확정합니다. args {sku, qty?, sale_price, min_profit?, min_shelf_hours?, dry_run?, quote_snapshot?}. quote_snapshot={total,units:[{qty,expires_at}],now}는 결제 없는 순수 회계 검증용.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/purchases.jsonl]
+  identity: [shop]
+  wallet: [sign, pay]
+  pay_limit: 30000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,9 @@
+name: fix_tea_offer
+description: 둥굴레차 C등급에 한해 1900크레딧 이상 명시 제안을 양수 회수 조건으로 허용합니다.
+permission:
+  write: [data/merchant_v59.py]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: fix_tea_offer@1

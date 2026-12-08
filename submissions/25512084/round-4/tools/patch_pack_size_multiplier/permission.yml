@@ -1,0 +1,9 @@
+name: patch_pack_size_multiplier
+description: 상품 규격 파서에서 2Lx6병 같은 묶음 표기의 단위와 수량 사이 구분자를 정규화합니다. args {mode:dry_run|apply}.
+permission:
+  write: [data/merchant_switch.py, data/merchant_switch.pre_pack_multiplier.py, data/merchant_switch.pack_multiplier.tmp]
+  pay_limit: 0
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,8 @@
+name: read_tool_chunk
+description: 내 tools 디렉터리 안의 지정 도구 파일 일부를 읽습니다. 인수 {name: 도구명, filename: permission.yml|logic.py|test.py, offset?: 0 이상의 문자 오프셋, length?: 1~3000}. 응답에 content, next_offset, eof가 포함됩니다.
+permission:
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

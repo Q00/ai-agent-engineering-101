@@ -1,0 +1,11 @@
+name: sync_card_live
+description: 공식 재고 이중 검증 후 공개 카드 동기화. 임박 단위 특가와 일반 가격·기한을 분리합니다. args {dry_run?:bool,caps_only?:bool}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, card.json.sync.tmp]
+  identity: [shop]
+  timeout: 40
+logic: logic.py
+test: test.py
+version: 8
+replaces: sync_card_live@7

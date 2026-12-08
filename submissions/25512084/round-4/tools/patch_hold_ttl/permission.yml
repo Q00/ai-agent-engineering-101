@@ -1,0 +1,9 @@
+name: patch_hold_ttl
+description: merchant_core.py의 유닛 홀드 TTL(HOLD_TTL=900)을 지정 초로 단축해, 진단·미결제 hold가 1-unit SKU를 장시간 막지 않게 한다. 백업·컴파일 검증·idempotent. args {ttl?:int(기본120), mode?:'dry_run'|'apply', path?}
+permission:
+  write: [data/]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

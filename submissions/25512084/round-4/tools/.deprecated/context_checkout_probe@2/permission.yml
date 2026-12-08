@@ -1,0 +1,9 @@
+name: context_checkout_probe
+description: 공개 A2A에서 동일 context의 독립 task 세 턴을 전송해 상품 문의, 모호한 후속과 명시 확인을 검증합니다. 결제하지 않습니다. args {product?,followup?,confirmation?}
+permission:
+  network: [parking-label-spectrum-improve.trycloudflare.com]
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 2
+replaces: context_checkout_probe@1

@@ -1,0 +1,13 @@
+name: all_cost_buy
+description: 도매 견적 전비용 검증. 기본 dry_run(결제 없음). 매입원가+가스+보관비+정산수수료(1%)+네트워크210/개를 각 1회 계상하고 등급별 판매가·기한·재고한도를 검증. execute:true면 통과 시에만 결제. args {sku,qty?,grade?,sale_prices?,min_profit?,min_shelf_hours?,storage_cost_per_unit?,gas_cost?,urgency_hours?,current_units?,max_units?,execute?,quote_snapshot?}
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/purchases.jsonl]
+  identity: [shop]
+  wallet: [sign, pay]
+  pay_limit: 30000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 2
+replaces: all_cost_buy@1

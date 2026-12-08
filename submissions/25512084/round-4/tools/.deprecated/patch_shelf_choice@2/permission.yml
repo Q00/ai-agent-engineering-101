@@ -1,0 +1,9 @@
+name: patch_shelf_choice
+description: merchant_core.py 재고 선택 로직 패치. (1) find_unit longest 플래그, (2) answer()에서 기한 넉넉/더 긴/오래/여유/길게 요청 시 같은 SKU 내 잔여기한 최대 유닛을 선택하되 등급은 '현재 발화'에서만 판정(상속 등급 무시). args {mode:'dry_run'|'apply'|'selftest', path?}. 반환 {ok, applied, missing, backup, compile_error}.
+permission:
+  write: [data/]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: patch_shelf_choice@1

@@ -1,0 +1,13 @@
+name: merchant_agent
+description: 실재 재고 확인 후 명시적 단일 구매에만 서명 결제서를 발급하며 상품 제외·등급 제외 및 복수 상품 문의는 명확화를 요청합니다. args: text, task_id.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/, data/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 65
+replaces: merchant_agent@64

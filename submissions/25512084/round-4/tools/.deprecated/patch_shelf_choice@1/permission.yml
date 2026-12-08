@@ -1,0 +1,8 @@
+name: patch_shelf_choice
+description: merchant_core.py의 재고 선택 로직을 패치한다. (1) find_unit에 longest 플래그 추가(최장 잔여기한 선택), (2) answer()에서 '넉넉/더 긴/오래/여유/길게' 류 기한 요청 시 같은 SKU 내 잔여기한 최대 유닛을 선택(현재 발화에 등급이 명시되지 않았으면 전 등급 대상). args {mode:'dry_run'|'apply'|'selftest', path?}. 반환 {ok, applied, missing, backup, compile_error}.
+permission:
+  write: [data/]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

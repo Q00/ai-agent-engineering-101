@@ -1,0 +1,9 @@
+name: patch_multi_grade_products
+description: 복수 품목 무서명 조회에서 'A와 B 각각의 재고 수량'을 인식하도록 기존 패치를 개선합니다. args {mode?:dry_run|apply}. 격리 검증 후 원자적으로 반영합니다.
+permission:
+  write: [data/merchant_grade_info.py, data/merchant_grade_info.before_each_plain.py, data/merchant_grade_info.each.tmp]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 2
+replaces: patch_multi_grade_products@1

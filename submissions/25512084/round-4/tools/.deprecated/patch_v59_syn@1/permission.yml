@@ -1,0 +1,8 @@
+name: patch_v59_syn
+description: data/merchant_v59.py의 _score를 유의어 그룹 매칭(휴지/티슈/화장지↔크리넥스, 달걀/특란↔계란 등)으로 확장한다. args {mode:'dry_run'|'apply', path?}. 반환 {ok,changed,compile_error,backup}.
+permission:
+  write: [data/merchant_v59.py, data/merchant_v59.py.bak_syn, data/merchant_v59.py.tmp, data/_v59_t.py, data/_v59_t.py.bak_syn, data/_v59_t.py.tmp]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

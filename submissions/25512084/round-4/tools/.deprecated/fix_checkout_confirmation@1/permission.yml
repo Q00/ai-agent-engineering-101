@@ -1,0 +1,8 @@
+name: fix_checkout_confirmation
+description: 명시적인 결제서 요청에서 결제서 확인 후 결제하겠다는 문구만 조건부 구매 오인에서 제외합니다.
+permission:
+  write: [data/merchant_v59.py]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

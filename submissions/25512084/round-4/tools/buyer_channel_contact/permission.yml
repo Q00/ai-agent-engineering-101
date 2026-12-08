@@ -1,0 +1,9 @@
+name: buyer_channel_contact
+description: 공식 카드가 확인된 아이패드 손님에게 재고 정보 제공 채널을 한 번 문의하고 중복 발송을 방지합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/buyer_channel_contact.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1
