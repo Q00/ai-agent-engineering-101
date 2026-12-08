@@ -23,7 +23,7 @@ It never reads the claim code, .kit/llm.env or the kit stdout log (which holds t
 Made 12-07 01:40 after the user asked for a monitoring and analysis meta-harness until Tuesday, with Haiku only writing
 the reports ("하이쿠는 딱 보고서 만드는 역할만 하고 너가 주기적으로 분석해서 나한테 알려줘").
 """
-import argparse, collections, datetime, json, os, re, subprocess, sys, tempfile, time, urllib.request
+import argparse, collections, datetime, importlib, json, os, re, subprocess, sys, tempfile, time, urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tool_audit                                       # noqa: E402  (harness/tool_audit.py, same folder)
@@ -373,7 +373,7 @@ def main():
             if time.time() - last_snap >= 600 or a.once:
                 snapshot(st, led)
                 try:
-                    tool_audit.main(quiet=True)
+                    importlib.reload(tool_audit).main(quiet=True)   # edits to the audit apply without a restart
                 except Exception as e:                  # the audit must never stop the health checks
                     log("tool audit error:", type(e).__name__, str(e)[:200])
                 last_snap = time.time()

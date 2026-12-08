@@ -1,2 +1,2 @@
 def test(run,kit):
- assert callable(run)
+ assert run({},kit)['retired'] is True

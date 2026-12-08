@@ -1,9 +1,7 @@
 name: forum_inspect
-description: 포럼 카드와 실제 재고, 가격 정책 요약을 읽는다.
+description: RETIRED 2026-12-08: 마지막 사용 160시간 전, 모두 6번 쓰임. plan_read가 같은 일을 한다. 이전 코드는 tools/.deprecated/forum_inspect@1에 있다. 쓰지 말 것.
 permission:
-  network: [market.ourolabs.ai]
-  identity: [shop]
-  timeout: 30
 logic: logic.py
 test: test.py
-version: 1
+version: 2
+replaces: forum_inspect@1

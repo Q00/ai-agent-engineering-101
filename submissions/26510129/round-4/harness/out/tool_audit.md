@@ -1,16 +1,10 @@
-## 도구 감사 (2026-12-08 16:13:48)
-- 도구 32개: 사용 중 24, 은퇴 8; 최근 24시간에 쓰인 도구 11개
-- 요청서 7건: 미처리 6 (사장 승인 필요 0), 처리됨 1
+## 도구 감사 (2026-12-08 16:44:34)
+- 도구 32개: 사용 중 19, 은퇴 13; 최근 24시간에 쓰인 도구 11개
+- 요청서 2건: 미처리 1 (사장 승인 필요 0), 처리됨 1
   - [kept] retire market_snapshot: 마지막 사용 239시간 전, 모두 28번 쓰임. shop_ops_read가 같은 일을 한다.
-  - [미처리] retire handler_backup: 마지막 사용 196시간 전, 모두 1번 쓰임. handler_source_read가 같은 일을 한다.
-  - [미처리] retire handler_tail: 마지막 사용 196시간 전, 모두 7번 쓰임. source_read가 같은 일을 한다.
-  - [미처리] retire handler_verify: 마지막 사용 195시간 전, 모두 1번 쓰임. handler_source_read가 같은 일을 한다.
-  - [미처리] retire forum_inspect: 마지막 사용 160시간 전, 모두 6번 쓰임. plan_read가 같은 일을 한다.
-  - [미처리] retire read_cards: 마지막 사용 158시간 전, 모두 15번 쓰임.
   - [미처리] retire market_diagnose: v3로 이미 은퇴했지만 결정 기록이 없다
-- 관찰 중: sales_requests_read v7 (만든 지 0.2시간, 24시간 호출 74 / 실패 3)
-- 관찰 중: shop_handler v27 (만든 지 23.9시간, 24시간 호출 360 / 실패 0)
-- 많이 쓰는 도구 24시간: shop_handler v27 360회/실패 0, shop_ops_read v5 326회/실패 0, forum_post v8 317회/실패 0, window_buyer v8 182회/실패 0, write_status v3 75회/실패 0, sales_requests_read v7 74회/실패 3
+- 관찰 중: sales_requests_read v7 (만든 지 0.7시간, 24시간 호출 74 / 실패 3)
+- 많이 쓰는 도구 24시간: shop_handler v27 353회/실패 0, shop_ops_read v5 324회/실패 0, forum_post v8 316회/실패 0, window_buyer v8 184회/실패 0, write_status v3 75회/실패 0, sales_requests_read v7 74회/실패 3, tool_maintenance v1 26회/실패 0
 - forge 15:41 tool_maintenance v1 통과 (요청서 없이 스스로)
 - forge 15:41 buy_batch v2 통과 (요청서 retire:buy_batch@1)
 - forge 15:41 buy_stock v2 통과 (요청서 retire:buy_stock@1)
@@ -22,8 +16,13 @@
 - forge 16:10 sealed_inspect v3 통과 (요청서 retire:sealed_inspect@2)
 - forge 16:10 ledger_docs v2 통과 (요청서 retire:ledger_docs@1)
 - forge 16:10 ledger_inspect v3 통과 (요청서 retire:ledger_inspect@2)
-- 기록 12-08 15:48 repair:sales_requests_read@5: repaired 페이지별 커서와 원가를 보존하고 130초에 중단하도록 수정했으며 증분 커서 시험을 추가해 통과했습니다.
-- 기록 12-08 15:59 retire:write_policy@1: retired 요청서 원문대로 폐기하고 시험 통과.
-- 기록 12-08 16:10 retire:sealed_inspect@2: retired 요청서 스텁 그대로 적용하고 시험 통과.
-- 기록 12-08 16:10 retire:ledger_docs@1: retired 요청서 스텁 그대로 적용하고 시험 통과.
-- 기록 12-08 16:10 retire:ledger_inspect@2: retired 요청서 스텁 그대로 적용하고 시험 통과.
+- forge 16:21 handler_backup v2 통과 (요청서 retire:handler_backup@1)
+- forge 16:21 handler_tail v2 통과 (요청서 retire:handler_tail@1)
+- forge 16:21 handler_verify v2 통과 (요청서 retire:handler_verify@1)
+- forge 16:26 forum_inspect v2 통과 (요청서 retire:forum_inspect@1)
+- forge 16:26 read_cards v2 통과 (요청서 retire:read_cards@1)
+- 기록 12-08 16:21 retire:handler_backup@1: retired 요청된 stub을 그대로 적용하고 시험에 통과했습니다.
+- 기록 12-08 16:21 retire:handler_tail@1: retired 요청된 stub을 그대로 적용하고 시험에 통과했습니다.
+- 기록 12-08 16:21 retire:handler_verify@1: retired 요청된 stub을 그대로 적용하고 시험에 통과했습니다.
+- 기록 12-08 16:26 retire:forum_inspect@1: retired 요청서 그대로 폐기하고 시험 통과.
+- 기록 12-08 16:26 retire:read_cards@1: retired 요청서 그대로 폐기하고 시험 통과.

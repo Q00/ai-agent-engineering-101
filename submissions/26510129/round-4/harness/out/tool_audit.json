@@ -1,5 +1,5 @@
 {
- "generated": 1796714028,
+ "generated": 1796715874,
  "recent_forges": [
   {
    "at": "15:41",
@@ -77,9 +77,44 @@
    "version": 3,
    "passed": true,
    "ticket": "retire:ledger_inspect@2"
+  },
+  {
+   "at": "16:21",
+   "tool": "handler_backup",
+   "version": 2,
+   "passed": true,
+   "ticket": "retire:handler_backup@1"
+  },
+  {
+   "at": "16:21",
+   "tool": "handler_tail",
+   "version": 2,
+   "passed": true,
+   "ticket": "retire:handler_tail@1"
+  },
+  {
+   "at": "16:21",
+   "tool": "handler_verify",
+   "version": 2,
+   "passed": true,
+   "ticket": "retire:handler_verify@1"
+  },
+  {
+   "at": "16:26",
+   "tool": "forum_inspect",
+   "version": 2,
+   "passed": true,
+   "ticket": "retire:forum_inspect@1"
+  },
+  {
+   "at": "16:26",
+   "tool": "read_cards",
+   "version": 2,
+   "passed": true,
+   "ticket": "retire:read_cards@1"
   }
  ],
- "generated_at": "2026-12-08 16:13:48",
+ "generated_at": "2026-12-08 16:44:34",
  "policy": {
   "retire_idle_hours": 96,
   "probation_hours": 24,
@@ -107,7 +142,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 262.2,
+   "idle_hours": 262.8,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -130,7 +165,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 260.9,
+   "idle_hours": 261.4,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -144,14 +179,14 @@
    "wallet": "",
    "pay_limit": "0",
    "handles": "",
-   "uses": 17,
+   "uses": 18,
    "fails": 0,
-   "last": 1796564168,
+   "last": 1796714153,
    "chars": 567,
    "old_versions": [],
-   "calls_24h": 0,
+   "calls_24h": 1,
    "fails_24h": 0,
-   "idle_hours": 41.6,
+   "idle_hours": 0.5,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -172,28 +207,30 @@
    "old_versions": [],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 60.8,
+   "idle_hours": 61.3,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
   },
   {
    "tool": "forum_inspect",
-   "version": 1,
-   "forged_at": 1795783147,
-   "description": "포럼 카드와 실제 재고, 가격 정책 요약을 읽는다.",
-   "retired": false,
+   "version": 2,
+   "forged_at": 1796714800,
+   "description": "RETIRED 2026-12-08: 마지막 사용 160시간 전, 모두 6번 쓰임. plan_read가 같은 일을 한다. 이전 코드는 tools/.deprecated/forum_inspect@1에 있다. 쓰지 말 것.",
+   "retired": true,
    "wallet": "",
    "pay_limit": "",
    "handles": "",
    "uses": 6,
    "fails": 0,
    "last": 1796138778,
-   "chars": 402,
-   "old_versions": [],
+   "chars": 106,
+   "old_versions": [
+    1
+   ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 159.8,
+   "idle_hours": 160.3,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -207,9 +244,9 @@
    "wallet": "",
    "pay_limit": "0",
    "handles": "",
-   "uses": 3484,
+   "uses": 3491,
    "fails": 0,
-   "last": 1796713974,
+   "last": 1796715798,
    "chars": 4736,
    "old_versions": [
     1,
@@ -220,7 +257,7 @@
     6,
     7
    ],
-   "calls_24h": 317,
+   "calls_24h": 316,
    "fails_24h": 0,
    "idle_hours": 0.0,
    "forge_fails_72h": 0,
@@ -229,21 +266,23 @@
   },
   {
    "tool": "handler_backup",
-   "version": 1,
-   "forged_at": 1796010335,
-   "description": "기존 핸들러 소스와 시험을 보존한다.",
-   "retired": false,
+   "version": 2,
+   "forged_at": 1796714491,
+   "description": "RETIRED 2026-12-08: 마지막 사용 196시간 전, 모두 1번 쓰임. handler_source_read가 같은 일을 한다. 이전 코드는 tools/.deprecated/handler_backup@1에 있다. 쓰지 말 것.",
+   "retired": true,
    "wallet": "",
    "pay_limit": "",
    "handles": "",
    "uses": 1,
    "fails": 0,
    "last": 1796010337,
-   "chars": 233,
-   "old_versions": [],
+   "chars": 117,
+   "old_versions": [
+    1
+   ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 195.5,
+   "idle_hours": 196.0,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -264,51 +303,55 @@
    "old_versions": [
     1
    ],
-   "calls_24h": 4,
+   "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 23.9,
+   "idle_hours": 24.4,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
   },
   {
    "tool": "handler_tail",
-   "version": 1,
-   "forged_at": 1795859088,
-   "description": "기존 shop_handler의 후반부와 시험을 읽는다.",
-   "retired": false,
+   "version": 2,
+   "forged_at": 1796714497,
+   "description": "RETIRED 2026-12-08: 마지막 사용 196시간 전, 모두 7번 쓰임. source_read가 같은 일을 한다. 이전 코드는 tools/.deprecated/handler_tail@1에 있다. 쓰지 말 것.",
+   "retired": true,
    "wallet": "",
    "pay_limit": "",
    "handles": "",
    "uses": 7,
    "fails": 0,
    "last": 1796010329,
-   "chars": 235,
-   "old_versions": [],
+   "chars": 107,
+   "old_versions": [
+    1
+   ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 195.5,
+   "idle_hours": 196.0,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
   },
   {
    "tool": "handler_verify",
-   "version": 1,
-   "forged_at": 1796010461,
-   "description": "핸들러 소스가 보존 원본에 지정된 한 줄만 추가된 것인지 확인한다.",
-   "retired": false,
+   "version": 2,
+   "forged_at": 1796714503,
+   "description": "RETIRED 2026-12-08: 마지막 사용 196시간 전, 모두 1번 쓰임. handler_source_read가 같은 일을 한다. 이전 코드는 tools/.deprecated/handler_verify@1에 있다. 쓰지 말 것.",
+   "retired": true,
    "wallet": "",
    "pay_limit": "",
    "handles": "",
    "uses": 1,
    "fails": 0,
    "last": 1796010462,
-   "chars": 613,
-   "old_versions": [],
+   "chars": 117,
+   "old_versions": [
+    1
+   ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 195.4,
+   "idle_hours": 195.9,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -331,7 +374,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 195.7,
+   "idle_hours": 196.2,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -355,7 +398,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 195.7,
+   "idle_hours": 196.2,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -379,7 +422,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 237.4,
+   "idle_hours": 237.9,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -402,7 +445,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 238.6,
+   "idle_hours": 239.1,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -423,28 +466,30 @@
    "old_versions": [],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 24.2,
+   "idle_hours": 24.8,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
   },
   {
    "tool": "read_cards",
-   "version": 1,
-   "forged_at": 1795764268,
-   "description": "도매시장, 주문 데스크, 포럼, 청산소의 Agent Card를 조회한다. args 없음.",
-   "retired": false,
+   "version": 2,
+   "forged_at": 1796714805,
+   "description": "RETIRED 2026-12-08: 마지막 사용 158시간 전, 모두 15번 쓰임. 이전 코드는 tools/.deprecated/read_cards@1에 있다. 쓰지 말 것.",
+   "retired": true,
    "wallet": "",
-   "pay_limit": "0",
+   "pay_limit": "",
    "handles": "",
    "uses": 15,
    "fails": 0,
    "last": 1796146346,
-   "chars": 388,
-   "old_versions": [],
+   "chars": 96,
+   "old_versions": [
+    1
+   ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 157.7,
+   "idle_hours": 158.2,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -467,7 +512,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 259.6,
+   "idle_hours": 260.1,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -493,7 +538,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 88.2,
+   "idle_hours": 88.7,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -514,7 +559,7 @@
    "old_versions": [],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 88.2,
+   "idle_hours": 88.7,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -528,9 +573,9 @@
    "wallet": "",
    "pay_limit": "",
    "handles": "",
-   "uses": 925,
+   "uses": 927,
    "fails": 8,
-   "last": 1796713446,
+   "last": 1796715477,
    "chars": 5299,
    "old_versions": [
     1,
@@ -542,7 +587,7 @@
    ],
    "calls_24h": 74,
    "fails_24h": 3,
-   "idle_hours": 0.2,
+   "idle_hours": 0.1,
    "forge_fails_72h": 0,
    "last_error": "PermissionError: write: logs/sales_cursor.json.tmp is not in permission.write",
    "probation": true
@@ -566,7 +611,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 209.8,
+   "idle_hours": 210.4,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -580,9 +625,9 @@
    "wallet": "[sign_jwt]",
    "pay_limit": "0",
    "handles": "[a2a]",
-   "uses": 3757,
+   "uses": 3767,
    "fails": 0,
-   "last": 1796713978,
+   "last": 1796715748,
    "chars": 10302,
    "old_versions": [
     1,
@@ -612,13 +657,13 @@
     25,
     26
    ],
-   "calls_24h": 360,
+   "calls_24h": 353,
    "fails_24h": 0,
    "deferred_24h": 6,
    "idle_hours": 0.0,
    "forge_fails_72h": 1,
    "last_error": null,
-   "probation": true
+   "probation": false
   },
   {
    "tool": "shop_ops_read",
@@ -629,9 +674,9 @@
    "wallet": "",
    "pay_limit": "0",
    "handles": "",
-   "uses": 3586,
+   "uses": 3593,
    "fails": 1,
-   "last": 1796713977,
+   "last": 1796715801,
    "chars": 1514,
    "old_versions": [
     1,
@@ -639,7 +684,7 @@
     3,
     4
    ],
-   "calls_24h": 326,
+   "calls_24h": 324,
    "fails_24h": 0,
    "idle_hours": 0.0,
    "forge_fails_72h": 0,
@@ -660,9 +705,9 @@
    "last": 1796713510,
    "chars": 343,
    "old_versions": [],
-   "calls_24h": 8,
+   "calls_24h": 7,
    "fails_24h": 0,
-   "idle_hours": 0.1,
+   "idle_hours": 0.7,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -683,7 +728,7 @@
    "old_versions": [],
    "calls_24h": 1,
    "fails_24h": 0,
-   "idle_hours": 13.5,
+   "idle_hours": 14.0,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -697,14 +742,14 @@
    "wallet": "",
    "pay_limit": "",
    "handles": "",
-   "uses": 16,
+   "uses": 26,
    "fails": 0,
-   "last": 1796713847,
+   "last": 1796715805,
    "chars": 1799,
    "old_versions": [],
-   "calls_24h": 16,
+   "calls_24h": 26,
    "fails_24h": 0,
-   "idle_hours": 0.1,
+   "idle_hours": 0.0,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -728,7 +773,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 88.2,
+   "idle_hours": 88.7,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -742,9 +787,9 @@
    "wallet": "[pay]",
    "pay_limit": "150000",
    "handles": "",
-   "uses": 1880,
+   "uses": 1889,
    "fails": 1,
-   "last": 1796713016,
+   "last": 1796715483,
    "chars": 5637,
    "old_versions": [
     1,
@@ -755,9 +800,9 @@
     6,
     7
    ],
-   "calls_24h": 182,
+   "calls_24h": 184,
    "fails_24h": 0,
-   "idle_hours": 0.3,
+   "idle_hours": 0.1,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -781,7 +826,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 85.5,
+   "idle_hours": 86.0,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -803,9 +848,9 @@
     1,
     2
    ],
-   "calls_24h": 4,
+   "calls_24h": 3,
    "fails_24h": 0,
-   "idle_hours": 4.2,
+   "idle_hours": 4.7,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -828,7 +873,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 237.7,
+   "idle_hours": 238.2,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -842,9 +887,9 @@
    "wallet": "",
    "pay_limit": "",
    "handles": "",
-   "uses": 915,
+   "uses": 917,
    "fails": 0,
-   "last": 1796713027,
+   "last": 1796715480,
    "chars": 1106,
    "old_versions": [
     1,
@@ -852,7 +897,7 @@
    ],
    "calls_24h": 75,
    "fails_24h": 0,
-   "idle_hours": 0.3,
+   "idle_hours": 0.1,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -866,7 +911,7 @@
    "owner_approval": false,
    "reason": "마지막 사용 239시간 전, 모두 28번 쓰임. shop_ops_read가 같은 일을 한다.",
    "wallet": false,
-   "idle_hours": 238.6,
+   "idle_hours": 239.1,
    "stub": {
     "name": "market_snapshot",
     "description": "RETIRED 2026-12-08. 대신 shop_ops_read. 쓰지 말 것.",
@@ -875,91 +920,6 @@
     "permission": {}
    },
    "decision": "kept"
-  },
-  {
-   "id": "retire:handler_backup@1",
-   "kind": "retire",
-   "tool": "handler_backup",
-   "owner_approval": false,
-   "reason": "마지막 사용 196시간 전, 모두 1번 쓰임. handler_source_read가 같은 일을 한다.",
-   "wallet": false,
-   "idle_hours": 195.5,
-   "stub": {
-    "name": "handler_backup",
-    "description": "RETIRED 2026-12-08. 대신 handler_source_read. 쓰지 말 것.",
-    "logic": "def run(args,kit):\n return {'retired':True,'tool':'handler_backup','since':'2026-12-08','use':'handler_source_read'}\n",
-    "test": "def test(run,kit):\n assert run({},kit)['retired'] is True\n",
-    "permission": {}
-   },
-   "decision": null
-  },
-  {
-   "id": "retire:handler_tail@1",
-   "kind": "retire",
-   "tool": "handler_tail",
-   "owner_approval": false,
-   "reason": "마지막 사용 196시간 전, 모두 7번 쓰임. source_read가 같은 일을 한다.",
-   "wallet": false,
-   "idle_hours": 195.5,
-   "stub": {
-    "name": "handler_tail",
-    "description": "RETIRED 2026-12-08. 대신 source_read. 쓰지 말 것.",
-    "logic": "def run(args,kit):\n return {'retired':True,'tool':'handler_tail','since':'2026-12-08','use':'source_read'}\n",
-    "test": "def test(run,kit):\n assert run({},kit)['retired'] is True\n",
-    "permission": {}
-   },
-   "decision": null
-  },
-  {
-   "id": "retire:handler_verify@1",
-   "kind": "retire",
-   "tool": "handler_verify",
-   "owner_approval": false,
-   "reason": "마지막 사용 195시간 전, 모두 1번 쓰임. handler_source_read가 같은 일을 한다.",
-   "wallet": false,
-   "idle_hours": 195.4,
-   "stub": {
-    "name": "handler_verify",
-    "description": "RETIRED 2026-12-08. 대신 handler_source_read. 쓰지 말 것.",
-    "logic": "def run(args,kit):\n return {'retired':True,'tool':'handler_verify','since':'2026-12-08','use':'handler_source_read'}\n",
-    "test": "def test(run,kit):\n assert run({},kit)['retired'] is True\n",
-    "permission": {}
-   },
-   "decision": null
-  },
-  {
-   "id": "retire:forum_inspect@1",
-   "kind": "retire",
-   "tool": "forum_inspect",
-   "owner_approval": false,
-   "reason": "마지막 사용 160시간 전, 모두 6번 쓰임. plan_read가 같은 일을 한다.",
-   "wallet": false,
-   "idle_hours": 159.8,
-   "stub": {
-    "name": "forum_inspect",
-    "description": "RETIRED 2026-12-08. 대신 plan_read. 쓰지 말 것.",
-    "logic": "def run(args,kit):\n return {'retired':True,'tool':'forum_inspect','since':'2026-12-08','use':'plan_read'}\n",
-    "test": "def test(run,kit):\n assert run({},kit)['retired'] is True\n",
-    "permission": {}
-   },
-   "decision": null
-  },
-  {
-   "id": "retire:read_cards@1",
-   "kind": "retire",
-   "tool": "read_cards",
-   "owner_approval": false,
-   "reason": "마지막 사용 158시간 전, 모두 15번 쓰임.",
-   "wallet": false,
-   "idle_hours": 157.7,
-   "stub": {
-    "name": "read_cards",
-    "description": "RETIRED 2026-12-08. 쓰지 말 것.",
-    "logic": "def run(args,kit):\n return {'retired':True,'tool':'read_cards','since':'2026-12-08','use':None}\n",
-    "test": "def test(run,kit):\n assert run({},kit)['retired'] is True\n",
-    "permission": {}
-   },
-   "decision": null
   },
   {
    "id": "retire:market_diagnose@2",
@@ -1034,6 +994,41 @@
    "tool": "ledger_inspect",
    "decision": "retired",
    "note": "요청서 스텁 그대로 적용하고 시험 통과."
+  },
+  {
+   "ts": 1796714494,
+   "ticket": "retire:handler_backup@1",
+   "tool": "handler_backup",
+   "decision": "retired",
+   "note": "요청된 stub을 그대로 적용하고 시험에 통과했습니다."
+  },
+  {
+   "ts": 1796714499,
+   "ticket": "retire:handler_tail@1",
+   "tool": "handler_tail",
+   "decision": "retired",
+   "note": "요청된 stub을 그대로 적용하고 시험에 통과했습니다."
+  },
+  {
+   "ts": 1796714505,
+   "ticket": "retire:handler_verify@1",
+   "tool": "handler_verify",
+   "decision": "retired",
+   "note": "요청된 stub을 그대로 적용하고 시험에 통과했습니다."
+  },
+  {
+   "ts": 1796714802,
+   "ticket": "retire:forum_inspect@1",
+   "tool": "forum_inspect",
+   "decision": "retired",
+   "note": "요청서 그대로 폐기하고 시험 통과."
+  },
+  {
+   "ts": 1796714807,
+   "ticket": "retire:read_cards@1",
+   "tool": "read_cards",
+   "decision": "retired",
+   "note": "요청서 그대로 폐기하고 시험 통과."
   }
  ]
 }
