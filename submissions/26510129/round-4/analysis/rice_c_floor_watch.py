@@ -13,6 +13,8 @@ Rule approved by the user 12-07 13:4x ("응"): C <= 1 -> C buying on; C >= 2 -> 
 import json, os, re, sys, time, urllib.request
 
 MODE, RICE, REACT = sys.argv[1], "G08f8a849", "logs/react.jsonl"
+START = time.time()   # 12-08 20:52: only stock reads made after the watcher started count (the off-watcher fired on the
+                      # pre-message read that had triggered the on-message, C 2 with one unit already sold)
 UA = {"user-agent": "market-study/1.0"}
 hm = lambda t: time.strftime("%m-%d %H:%M:%S", time.localtime(t))
 
@@ -26,6 +28,8 @@ def grades():
             continue
         try:
             d = json.loads(l)
+            if d.get("ts", 0) < START:
+                return None
             o = d.get("observation") or ""
         except ValueError:
             continue
