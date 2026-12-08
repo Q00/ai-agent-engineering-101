@@ -206,7 +206,7 @@ def markdown(a):
     return "\n".join(lines) + "\n"
 
 
-def main():
+def main(quiet=False):
     a = audit()
     os.makedirs(OUT, exist_ok=True)
     tmp = os.path.join(OUT, "tool_audit.json.tmp")
@@ -214,7 +214,9 @@ def main():
     os.replace(tmp, os.path.join(OUT, "tool_audit.json"))
     md = markdown(a)
     open(os.path.join(OUT, "tool_audit.md"), "w", encoding="utf-8").write(md)
-    print(md)
+    if not quiet:
+        print(md)
+    return a
 
 
 if __name__ == "__main__":

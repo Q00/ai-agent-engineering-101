@@ -15,12 +15,18 @@ What it does, and only this:
   every hour    a digest of facts built by code -> Haiku (claude -p --model haiku, no tools, no files, no session) turns it
                 into a Korean report -> out/reports/report-MMDD-HH.md and out/latest.md. Haiku is told not to interpret
                 or recommend; a reply that carries numbers not in the digest is thrown away and the digest is the report.
+  every 10 min  tool audit (added 12-08, harness/tool_audit.py): scores the agent's tools and writes lifecycle tickets to
+                out/tool_audit.json under the owner's rules in harness/tool_policy.json; the agent reads them with its own
+                forged tool_maintenance and does any retire or repair itself with forge_tool. The report gets the section.
 Analysis and recommendations are Claude Code's job in the chat (its scheduled checks read these files), not this program's.
 It never reads the claim code, .kit/llm.env or the kit stdout log (which holds the app access code).
 Made 12-07 01:40 after the user asked for a monitoring and analysis meta-harness until Tuesday, with Haiku only writing
 the reports ("하이쿠는 딱 보고서 만드는 역할만 하고 너가 주기적으로 분석해서 나한테 알려줘").
 """
-import argparse, collections, datetime, json, os, re, subprocess, tempfile, time, urllib.request
+import argparse, collections, datetime, json, os, re, subprocess, sys, tempfile, time, urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import tool_audit                                       # noqa: E402  (harness/tool_audit.py, same folder)
 
 R4 = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(R4, "harness", "out")
@@ -334,6 +340,10 @@ def report(st, led, hl, tag=None):
     stamp = tag or time.strftime("%m%d-%H")
     head = f"<!-- written {time.strftime('%m-%d %H:%M')} by harness/meta_harness.py; Haiku: {why} -->\n"
     text = head + (body if body else "# 마을곳간 보고서 (Haiku 없이 원본 숫자)\n") + "\n\n## 원본 숫자 (코드가 만든 요약)\n```\n" + d + "\n```\n"
+    try:
+        text += "\n" + open(os.path.join(OUT, "tool_audit.md"), encoding="utf-8").read()
+    except OSError:
+        pass
     os.makedirs(os.path.join(OUT, "reports"), exist_ok=True)
     for p in (os.path.join(OUT, "reports", f"report-{stamp}.md"), os.path.join(OUT, "latest.md")):
         open(p, "w", encoding="utf-8").write(text)
@@ -362,6 +372,10 @@ def main():
             hl = health(st)
             if time.time() - last_snap >= 600 or a.once:
                 snapshot(st, led)
+                try:
+                    tool_audit.main(quiet=True)
+                except Exception as e:                  # the audit must never stop the health checks
+                    log("tool audit error:", type(e).__name__, str(e)[:200])
                 last_snap = time.time()
             hour = time.strftime("%m%d-%H")
             if a.once or (time.localtime().tm_min >= 5 and st["reported"] != hour):
