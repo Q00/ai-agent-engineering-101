@@ -1,0 +1,75 @@
+{
+ "source": "아마-ZONE round 4, public market ledger + the shop's own records (read only, hq/deal_trace.py)",
+ "order": "o-22266ddab2ef",
+ "buyer": "김순임-ebef",
+ "item": "2026년 햅쌀 국산 백미 쌀 2kg 소포장 상등급",
+ "grade": "B",
+ "qty": 1,
+ "final_amount": 4891,
+ "tx_hash": "0x82c6f551a938eda3c1a77fd835c058b66bdc49586b635f028e289c0ca123ee15",
+ "ledger": [
+  {
+   "seq": 48123,
+   "at": "2026-12-01 05:24:04 KST",
+   "kind": "order",
+   "order": "o-22266ddab2ef",
+   "buyer": "김순임-ebef",
+   "item": null,
+   "sku": null,
+   "name": null,
+   "grade": null,
+   "amount": null,
+   "tx_hash": null
+  },
+  {
+   "seq": 48125,
+   "at": "2026-12-01 05:24:11 KST",
+   "kind": "settle",
+   "order": "o-22266ddab2ef",
+   "buyer": "김순임-ebef",
+   "item": "G3c4127d8",
+   "sku": "G3c4127d8",
+   "name": "2026년 햅쌀 국산 백미 쌀 2kg 소포장 상등급",
+   "grade": "B",
+   "amount": 4891,
+   "tx_hash": "0x82c6f551a938eda3c1a77fd835c058b66bdc49586b635f028e289c0ca123ee15",
+   "checkout_hash": "Q3G2yb_o0hHWhGB5m01DAZvCCy_ZB2I7UBLeinv-vao"
+  }
+ ],
+ "checkout_payloads": [
+  {
+   "at": "2026-12-01 05:23:46 KST",
+   "claim": "B",
+   "currency": "credits",
+   "iat": 1796070226,
+   "id": "q1796070226e78c1a",
+   "item": "G3c4127d8",
+   "price": 4891,
+   "shop": "아마-ZONE",
+   "shop_url": "https://clouds-creation-glucose-bowl.trycloudflare.com",
+   "task": "q1796070226e78c1a",
+   "unit": "u-5c37e9e78c1a",
+   "warranty_hours": 24,
+   "hours_left_at_quote": 384
+  }
+ ],
+ "price_changes": [
+  {
+   "at": "2026-12-01 05:23:46 KST",
+   "sku": "G3c4127d8",
+   "offered": 4891,
+   "haggle_pct": 2.0
+  }
+ ],
+ "talk": [
+  {
+   "at": "2026-12-01 05:23:46 KST",
+   "intent": "haggle",
+   "customer": "집에서 먹을 쌀 찾네. 쌀 2kg B등급 4,800원 재고 지금 있나? 품종·도정 상태·보관 상태와 남은 기한 알려주시게. 조건 괜찮으면 그 …",
+   "shop": "2026년 햅쌀 국산 백미 쌀 2kg 소포장 상등급 · 최종가 4891크레딧 · 인증 등급 B · 남은 기한 약 384시간 · 예약 수량 1개",
+   "customer_named_prices": [
+    4800
+   ]
+  }
+ ]
+}

@@ -1,0 +1,147 @@
+{
+ "source": "아마-ZONE round 4, public market ledger + the shop's own records (read only, hq/deal_trace.py)",
+ "order": "o-e0531e307916",
+ "buyer": "윤민수-c17c",
+ "item": "2026년 햅쌀 국산 백미 쌀 2kg 소포장 상등급",
+ "grade": "B",
+ "qty": 1,
+ "final_amount": 4851,
+ "tx_hash": "0x94f93ff5d67d1666227fbeec6b608cd802dc48a143fd40a4ce88adda417a395b",
+ "ledger": [
+  {
+   "seq": 46745,
+   "at": "2026-12-01 01:42:11 KST",
+   "kind": "order",
+   "order": "o-e0531e307916",
+   "buyer": "윤민수-c17c",
+   "item": null,
+   "sku": null,
+   "name": null,
+   "grade": null,
+   "amount": null,
+   "tx_hash": null
+  },
+  {
+   "seq": 46746,
+   "at": "2026-12-01 01:42:20 KST",
+   "kind": "settle",
+   "order": "o-e0531e307916",
+   "buyer": "윤민수-c17c",
+   "item": "G3c4127d8",
+   "sku": "G3c4127d8",
+   "name": "2026년 햅쌀 국산 백미 쌀 2kg 소포장 상등급",
+   "grade": "B",
+   "amount": 4851,
+   "tx_hash": "0x94f93ff5d67d1666227fbeec6b608cd802dc48a143fd40a4ce88adda417a395b",
+   "checkout_hash": "1eX859zPoXmaQTvTZKgBmlGv_WhqiWXy0-7X3yuqwao"
+  }
+ ],
+ "checkout_payloads": [
+  {
+   "at": "2026-12-01 01:40:10 KST",
+   "claim": "A",
+   "currency": "credits",
+   "iat": 1796056810,
+   "id": "q1796056810bd702e",
+   "item": "G00c60e91",
+   "price": 7538,
+   "shop": "아마-ZONE",
+   "shop_url": "https://clouds-creation-glucose-bowl.trycloudflare.com",
+   "task": "q1796056810bd702e",
+   "unit": "u-a53e03bd702e",
+   "warranty_hours": 24,
+   "hours_left_at_quote": 576
+  },
+  {
+   "at": "2026-12-01 01:41:42 KST",
+   "claim": "B",
+   "currency": "credits",
+   "iat": 1796056902,
+   "id": "q1796056902064f2c",
+   "item": "G3c4127d8",
+   "price": 4851,
+   "shop": "아마-ZONE",
+   "shop_url": "https://clouds-creation-glucose-bowl.trycloudflare.com",
+   "task": "q1796056902064f2c",
+   "unit": "u-cba983064f2c",
+   "warranty_hours": 24,
+   "hours_left_at_quote": 407
+  },
+  {
+   "at": "2026-12-01 01:41:57 KST",
+   "claim": "B",
+   "currency": "credits",
+   "iat": 1796056917,
+   "id": "q1796056917064f2c",
+   "item": "G3c4127d8",
+   "price": 4851,
+   "shop": "아마-ZONE",
+   "shop_url": "https://clouds-creation-glucose-bowl.trycloudflare.com",
+   "task": "q1796056917064f2c",
+   "unit": "u-cba983064f2c",
+   "warranty_hours": 24,
+   "hours_left_at_quote": 407
+  }
+ ],
+ "price_changes": [
+  {
+   "at": "2026-12-01 01:40:10 KST",
+   "sku": "G00c60e91",
+   "offered": 7538,
+   "haggle_pct": 0
+  },
+  {
+   "at": "2026-12-01 01:40:10 KST",
+   "sku": "G3c4127d8",
+   "offered": 4656,
+   "haggle_pct": 0
+  },
+  {
+   "at": "2026-12-01 01:41:42 KST",
+   "sku": "G3c4127d8",
+   "offered": 4851,
+   "haggle_pct": 0
+  },
+  {
+   "at": "2026-12-01 01:41:42 KST",
+   "sku": "G0746760c",
+   "offered": 2428,
+   "haggle_pct": 0
+  },
+  {
+   "at": "2026-12-01 01:41:57 KST",
+   "sku": "G3c4127d8",
+   "offered": 4851,
+   "haggle_pct": 3.0
+  }
+ ],
+ "talk": [
+  {
+   "at": "2026-12-01 01:40:10 KST",
+   "intent": "browse",
+   "customer": "안녕하세요. 집에서 먹을 새청무 백미 5kg을 찾습니다. 오늘 실제 재고의 등급, 소비기한, 최종 가격을 확인해 주시고 조건이 맞으면 서명된 …",
+   "shop": "UCC 하와이 코나 커피 337ml 12개입 · 최종가 7538크레딧 · 인증 등급 A · 남은 기한 약 576시간 · 예약 수량 1개",
+   "customer_named_prices": []
+  },
+  {
+   "at": "2026-12-01 01:41:42 KST",
+   "intent": "buy",
+   "customer": "커피 결제했습니다. 아까 안내해 주신 2026년 햅쌀 국산 백미 2kg 소포장 상등급 B등급, 소비기한 약 397시간, 4,656크레딧 조건이…",
+   "shop": "2026년 햅쌀 국산 백미 쌀 2kg 소포장 상등급 · 최종가 4851크레딧 · 인증 등급 B · 남은 기한 약 407시간 · 예약 수량 1개",
+   "customer_named_prices": [
+    4656
+   ]
+  },
+  {
+   "at": "2026-12-01 01:41:57 KST",
+   "intent": "haggle",
+   "customer": "쌀 결제서 가격이 처음 안내하신 4,656원에서 4,851원으로 올랐네요. 2kg에 B등급, 소비기한 407시간 조건은 괜찮지만 가격 차이가 …",
+   "shop": "2026년 햅쌀 국산 백미 쌀 2kg 소포장 상등급 · 최종가 4851크레딧 · 인증 등급 B · 남은 기한 약 407시간 · 예약 수량 1개",
+   "customer_named_prices": [
+    4656,
+    4851,
+    4656
+   ]
+  }
+ ]
+}

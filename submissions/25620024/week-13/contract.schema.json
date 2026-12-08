@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "meshkit.transaction-contract/v1",
+  "title": "Signed contract wrapper: the body is sealed by its sha256 (mock_payment.digest), the hash is never recomputed into the body",
+  "type": "object",
+  "required": ["body", "hash", "auth_tags"],
+  "additionalProperties": false,
+  "properties": {
+    "auth_tags": {
+      "type": "object",
+      "required": ["platform"],
+      "properties": {"platform": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "mock_payment.auth_tag(body): HMAC-SHA256 with the lecture's public demo key"}}
+    },
+    "hash": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "sha256 of canonical(body): sorted keys, no spaces, UTF-8"},
+    "body": {
+      "type": "object",
+      "required": ["schema", "contract_id", "parties", "item", "offer", "agreement", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "schema": {"const": "meshkit.transaction-contract/v1"},
+        "contract_id": {"type": "string", "minLength": 1, "description": "also the ledger txn id"},
+        "parties": {
+          "type": "object",
+          "required": ["buyer", "seller"],
+          "additionalProperties": false,
+          "properties": {"buyer": {"type": "string"}, "seller": {"type": "string"}}
+        },
+        "item": {
+          "type": "object",
+          "required": ["sku", "name", "grade", "qty"],
+          "additionalProperties": false,
+          "properties": {
+            "sku": {"type": "string"},
+            "name": {"type": "string"},
+            "grade": {"enum": ["A", "B", "C"]},
+            "qty": {"type": "integer", "minimum": 1},
+            "hours_left": {"type": "number", "minimum": 0}
+          }
+        },
+        "offer": {
+          "type": "object",
+          "required": ["unit_price", "total", "currency"],
+          "additionalProperties": false,
+          "properties": {
+            "unit_price": {"type": "integer", "minimum": 1},
+            "total": {"type": "integer", "minimum": 1, "description": "route_payment and settle_and_receipt read this"},
+            "currency": {"const": "credits"}
+          }
+        },
+        "agreement": {
+          "type": "object",
+          "required": ["first_price", "agreed_price", "turns"],
+          "additionalProperties": false,
+          "description": "the negotiation result the contract seals (week 11)",
+          "properties": {
+            "first_price": {"type": "integer", "minimum": 1},
+            "agreed_price": {"type": "integer", "minimum": 1},
+            "turns": {"type": "integer", "minimum": 1}
+          }
+        },
+        "source": {
+          "type": "object",
+          "required": ["market", "order", "checkout_hash"],
+          "additionalProperties": false,
+          "description": "where a third party checks the real trade: the public Round 4 ledger",
+          "properties": {
+            "market": {"type": "string"},
+            "order": {"type": "string"},
+            "checkout_hash": {"type": "string"},
+            "settle_tx_hash": {"type": "string"}
+          }
+        }
+      }
+    }
+  }
+}
