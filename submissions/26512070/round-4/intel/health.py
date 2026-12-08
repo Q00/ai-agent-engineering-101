@@ -27,6 +27,15 @@ def main():
         issues.append(("warn", "no_inquiry", "6시간 동안 손님 문의가 0건이다: 카드와 재고 목록(/api/shops stock)을 의심한다"))
     if len(t24) >= 3 and len(sales24) == 0:
         issues.append(("warn", "no_conversion", f"24시간 문의 {len(t24)}건, 판매 0건: 첫 답과 영수증을 의심한다"))
+    # 12-08: story_host v17 line 87 answers every message with '결제서' (the customer's word for 'send me the
+    # receipt, I'll buy') by asking for an original order number; deferred ones time out as '잠시 바빠서'
+    t72 = talks(now - 3 * 86400)
+    lost = [t for t in t72 if "원래 주문번호" in str(t.get("reply")) or "바빠서" in str(t.get("reply"))]
+    if lost:
+        ex = next((t for t in lost if "원래 주문번호" in str(t.get("reply"))), lost[0])
+        issues.append(("critical", "first_reply", f"72시간 손님 메시지 {len(t72)}개 중 {len(lost)}개가 '원래 주문번호를 알려 주세요'·'잠시 바빠서'로 끝났다. "
+                       f"예: {ex.get('from')} '{str(ex.get('text'))[-50:]}' → '{str(ex.get('reply'))[:30]}'. story_host 87행이 '결제서'라는 말만 보고 "
+                       "재발급으로 처리한다: 원래 주문 표시(data.original_task·order)가 없으면 새 문의로 재고에서 찾아 completed 영수증을 주고, 없으면 없다고 답한다"))
 
     card = read_json(AGENT / "card.json", {}) or {}
     card_age = (now - os.path.getmtime(AGENT / "card.json")) / 60 if (AGENT / "card.json").exists() else 1e9
