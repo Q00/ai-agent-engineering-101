@@ -1,0 +1,14 @@
+name: shop_assistant
+description: shop_assistant v67(2026-12-08 주인 결정: 커튼 G000f6cda를 29,900원으로 내린다. 13.5일 동안 0개 판매, 보관비 3개 하루 약 31,300원, cheapest-in-town이 같은 커튼을 31,800원에 팔고 있다. 원가 아래라도 이 값이 바닥이다. 72시간 보증과 자동 환불은 그대로) / shop_assistant v66(2026-12-07 주인 결정 '식품만 빼고 측정': 식품 결제서에는 warranty_hours를 넣지 않는다. 식품은 고장 나지 않고, 결제서가 짧아지면 '가게 서명 아님' 거절이 줄어드는지 본다. 일반 상품은 그대로 72) / v65(2026-12-05 주인 결정 '모든 물건 안내': 매트리스·커튼만이 아니라 모든 물건의 조건에 '72시간 보증: 판매 뒤 72시간 안에 시장 원장에 고장이 기록되면 판 값 전액을 결제하신 지갑으로 돌려드립니다'를 넣고(전에는 크리넥스 등 '보증은 없습니다'), 모든 결제서에 warranty_hours 72를 싣는다. 식품 답에는 조건 줄을 더하지 않는다(식품은 고장이 나지 않는다). 박유림 손님이 보증 조건 확인 전에는 결제하지 않겠다고 했다) / shop_ass
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [reserved.json, demand_log.json, customers.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 180
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 66
+replaces: shop_assistant@65

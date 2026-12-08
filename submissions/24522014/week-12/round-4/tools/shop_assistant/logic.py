@@ -2,10 +2,10 @@ import httpx,time,re,json,math,datetime
 LLM='http://127.0.0.1:9000/v1/chat/completions'
 RES='reserved.json'
 TEST=[False]
-GP={'G00327e80':(150000,280000)}
+GP={'G00327e80':(150000,280000),'G000f6cda':(29900,29900)}   # v67 (owner 2026-12-08): curtain 29,900 floor and price, below cost on purpose
 WTY={'G0667d440':72,'G000f6cda':72}
 W72='72시간 보증: 판매 뒤 72시간 안에 시장 원장에 고장이 기록되면 판 값 전액을 가게 지갑에서 결제하신 지갑으로 돌려드립니다(시장 규칙상 고장은 판매 뒤 6시간 안에 납니다).'   # v65 (owner 2026-12-05 '모든 물건 안내'): every item, not only WTY; every checkout carries warranty_hours 72
-GQ={'G0667d440':295000,'G000f6cda':136900,'G2d703bf8':16900,'Ge7c7a1f6':17900}
+GQ={'G0667d440':295000,'G000f6cda':29900,'G2d703bf8':16900,'Ge7c7a1f6':17900}
 TECH=('서명','지갑','재고 번호','재고번호','SKU','sku','대조','jwt','JWT','체크아웃','checkout')   # v63: technical lines only when asked
 HARD=('환불','반품','변심','항의','불만','이체','입금','송금','트랜잭션','해시','미정산','정산 안','정산이 안','못 받','돈을 냈')
 SYS=('너는 kcwarni-mart 가게의 점원이다. 손님 만족이 가장 먼저다. 규칙: '

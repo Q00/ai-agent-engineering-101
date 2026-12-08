@@ -3,7 +3,7 @@ import math
 import time
 import httpx
 
-GOODS = {'G0667d440': ('지누스 스프링 매트리스 20cm', 295000), 'G000f6cda': ('지나송 암막커튼 540x230cm', 136900)}
+GOODS = {'G0667d440': ('지누스 스프링 매트리스 20cm', 295000), 'G000f6cda': ('지나송 암막커튼 540x230cm', 29900)}
 
 def _load(p, d):
     try:
