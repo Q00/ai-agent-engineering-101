@@ -111,6 +111,26 @@ def check():
                     "why": f"대화한 14명 중 인물 글 {len(done)}명 (전체 {len(have)}명)"})
     else:
         out.append({"item": "인물 글", "ok": False, "why": "portraits 표가 없다"})
+
+    # 5) favorite shops (12-08 operator, goal 12): top shops by name from the ledger, plus what they said about shops
+    if "traits" in tables:
+        try:
+            idb = sqlite3.connect(f"file:{AGENT / 'data' / 'intel.db'}?mode=ro", uri=True)
+            names = [r[0] for r in idb.execute("select name from shops") if r[0]]
+        except sqlite3.Error:
+            names = []
+        fav = dict(db.execute("select person, value from traits where trait='좋아하는 가게'").fetchall())
+        mood = {r[0] for r in db.execute("select person from traits where trait='가게 기분'")}
+        good = [x for x in TALKED if x in fav and "http" not in str(fav[x]) and any(n in str(fav[x]) for n in names)]
+        bad = [x for x in TALKED if x in fav and x not in good]
+        why = (f"대화한 14명 중 trait '좋아하는 가게'가 가게 이름(intel.db shops)으로 적힌 사람 {len(good)}명, "
+               f"'가게 기분' {len([x for x in TALKED if x in mood])}명 (전체 '좋아하는 가게' {len(fav)}명)")
+        if bad:
+            why += f". 예: {bad[0]}='{str(fav[bad[0]])[:60]}' → 주소가 아니라 가게 이름과 횟수로"
+        elif not good:
+            why += (". 장부 settle의 data.shop 주소를 data/intel.db shops(name, url)로 이름으로 바꿔 사람마다 세고, "
+                    "상위 3곳을 '가게 이름 n회'로 trait '좋아하는 가게'에 쓴다 (people_evidence 또는 people_infer에 더한다)")
+        out.append({"item": "좋아하는 가게", "ok": len(good) >= 10, "why": why})
     return out
 
 
