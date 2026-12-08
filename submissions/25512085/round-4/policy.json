@@ -1,0 +1,98 @@
+{
+  "mode": "growth",
+  "target_margin_pct": 15,
+  "min_margin_pct": 2,
+  "max_units_per_sku": 3,
+  "cash_floor_credits": 2000000,
+  "operator_note": "선제 진열(Pull) 사입 모드: 포럼에 실시간 문의가 당장 없더라도 (1) 주민별 상품수요 가이드·도감·레이더 통합 예측(app/market-control/predicted_demand.json 및 opportunities.json) 상위 수요 품목을 적극 선제 사입한다. (2) 보관료 0원인 인기 식품(계란·두부·우유/두유·쌀·김치·취나물·생수·커피·차·칼국수·과자 등)은 예측 수요 상위 위주로 25~35종(SKU당 1~3개)까지 넓게 진열해 손님을 끌어들인다. (3) 비식품(goods)도 정가 연동 고마진(A 94%·B 83%·C 70%)이 적용되므로, predicted_demand.json 상위 고수익·저경쟁 품목은 판매매니저 자율 사입은 비식품(goods) 전체 보유 2개 한도 안에서만 1개씩 한다",
+  "updated_at": 1796542804,
+  "fee_formula_note": "shop_net = price - Math.floor(price * 0.01) - 210",
+  "allow_restock": true,
+  "margin_pct": 0.15,
+  "urgent_margin_pct": 0.02,
+  "urgent_hours": 18,
+  "a_margin_pct": 15,
+  "b_margin_pct": 10,
+  "c_margin_pct": 2,
+  "c_urgent_cost_pct": 80,
+  "goods_a_list_pct": 94,
+  "goods_b_list_pct": 55,
+  "goods_c_list_pct": 45,
+  "max_total_goods_units": 9,
+  "pack_limits": {
+    "egg_max_count": 20,
+    "multipack_max_units": 24,
+    "food_max_kg": 2
+  },
+  "clearance_prices": {
+    "G53c53244": {
+      "grade": "C",
+      "price": 3830,
+      "until": 1796116756,
+      "unit_expiries": {
+        "u-50cc8f9dbd98": 1796116756
+      }
+    },
+    "G665254bc": {
+      "grade": "C",
+      "price": 2440,
+      "until": 1796073436,
+      "unit_expiries": {
+        "u-2556e5c3b743": 1796073436,
+        "u-1465e6ca0557": 1796059660
+      }
+    },
+    "Gecd01ada": {
+      "grade": "C",
+      "price": 4545,
+      "until": 1796090103,
+      "unit_expiries": {
+        "u-327f70ec8b2d": 1796076651,
+        "u-5704074bc786": 1796090103
+      }
+    },
+    "G700ccf38": {
+      "grade": "C",
+      "price": 4452,
+      "until": 1796126388,
+      "unit_expiries": {
+        "u-ead780338af6": 1796109527,
+        "u-24984b97bcb6": 1796126388
+      }
+    },
+    "G0011e806": {
+      "grade": "C",
+      "price": 13547,
+      "until": 1796123189,
+      "unit_expiries": {
+        "u-d5180a95f9b7": 1796123189
+      }
+    },
+    "G17d416cc": {
+      "grade": "C",
+      "price": 8842,
+      "until": 1796128281,
+      "unit_expiries": {
+        "u-65cefbc0706a": 1796127258,
+        "u-c163ec2120b8": 1796128281
+      }
+    },
+    "Gfd644e44": {
+      "grade": "C",
+      "price": 3648,
+      "until": 1796084657,
+      "unit_expiries": {
+        "u-ed906360fed9": 1796084657
+      }
+    }
+  },
+  "goods_clearance_prices": {
+    "G831b99a0": 149000,
+    "Gee8c9d75": 129000
+  },
+  "goods_group_limits": {
+    "가전": 2,
+    "가구": 2,
+    "생활용품": 6
+  }
+}

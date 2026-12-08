@@ -1,0 +1,13 @@
+name: supply_batch
+description: 입고창에서 한 번만 호출합니다. allow_restock=false이면 즉시 멈추며, 활성 상태에서는 사장 지정·결재와 최신 규격 일치 근거가 있는 자동 큐를 순서대로 검증합니다. 선택 인자 exclude_skus 배열, max_items 1~12, qty_override SKU별 수량 객체.
+permission:
+  network: [market.ourolabs.ai]
+  write: [market_input/owner_goods_usage.jsonl, market_input/supply_batch_progress.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 5000000
+  timeout: 150
+logic: logic.py
+test: test.py
+version: 4
+replaces: supply_batch@3
