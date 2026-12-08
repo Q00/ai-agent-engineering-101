@@ -3,7 +3,7 @@ agent every run by the kit copy) and appends ops/health_history.jsonl.
 
     python -I -X utf8 health.py
 """
-import hashlib, json, os, sys, time
+import hashlib, json, os, re, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ops_common import AGENT, OPS, ROUTINE, kit_alive, our_sales, read_json, tail_jsonl, talks, hm
 
@@ -38,6 +38,20 @@ def main():
         issues.append(("critical", "first_reply", f"{'마지막 story_host 수정 뒤' if fixed > now - 3 * 86400 else '72시간'} 손님 메시지 {len(t72)}개 중 {len(lost)}개가 '원래 주문번호를 알려 주세요'·'잠시 바빠서'로 끝났다. "
                        f"예: {ex.get('from')} '{str(ex.get('text'))[-50:]}' → '{str(ex.get('reply'))[:30]}'. story_host 87행이 '결제서'라는 말만 보고 "
                        "재발급으로 처리한다: 원래 주문 표시(data.original_task·order)가 없으면 새 문의로 재고에서 찾아 completed 영수증을 주고, 없으면 없다고 답한다"))
+
+    # 12-09: v23 said '지금 kg은(는) 없어요' to '쌀 2kg' while listing 쌀 2kg twice (two skus tie on '쌀', so no sku)
+    said_none = []
+    for t in talks(now - 3 * 86400):
+        rep, txt = str(t.get("reply")), str(t.get("text"))
+        if "없어요. 현재 살 수 있는 것은" in rep:
+            shown = set(re.findall(r"[가-힣]+", rep.split("현재 살 수 있는 것은", 1)[1])) - {"등급", "상등급", "년", "입니다", "크레딧"}
+            if any(w in txt for w in shown):
+                said_none.append(t)
+    if said_none:
+        ex = said_none[-1]
+        issues.append(("critical", "said_none", f"손님이 찾은 물건이 재고에 있는데 '없어요'라고 답한 메시지 {len(said_none)}개. 예: {ex.get('from')} "
+                       f"'{str(ex.get('text'))[:40]}' → '{str(ex.get('reply'))[:40]}'. story_host 46~48행: 같은 이름 sku가 둘 이상 같은 점수면 sku를 "
+                       "고르지 않는다. 같은 점수면 기한이 가장 이른(또는 싼) 하나를 고르고, 한 글자 품목(쌀·물)도 requested로 쓴다"))
 
     card = read_json(AGENT / "card.json", {}) or {}
     card_age = (now - os.path.getmtime(AGENT / "card.json")) / 60 if (AGENT / "card.json").exists() else 1e9
