@@ -44,12 +44,21 @@ def main():
                        "재발급으로 처리한다: 원래 주문 표시(data.original_task·order)가 없으면 새 문의로 재고에서 찾아 completed 영수증을 주고, 없으면 없다고 답한다"))
 
     # 12-09: v23 said '지금 kg은(는) 없어요' to '쌀 2kg' while listing 쌀 2kg twice (two skus tie on '쌀', so no sku)
+    # 12-09 15:26: '커피·차' got '지금 용량은(는) 없어요' while 둥굴레차·허브차 (category 커피/차) were in stock;
+    # the reply list shows only 3 items, so also match the customer's words against every unit's category
+    cats = set()
+    try:
+        inv = json.loads((AGENT / "data" / "inventory.jsonl").read_text(encoding="utf-8").splitlines()[-1])["body"]["units"]
+        for u in inv:
+            cats |= {w for w in str(u.get("category", "")).split(">")[-1].split("/") if w}
+    except (OSError, ValueError, KeyError, IndexError, TypeError):
+        pass
     said_none = []
     for t in t72:   # only since the latest story_host forge, so a fix clears it
         rep, txt = str(t.get("reply")), str(t.get("text"))
         if "없어요. 현재 살 수 있는 것은" in rep:
             shown = set(re.findall(r"[가-힣]+", rep.split("현재 살 수 있는 것은", 1)[1])) - {"등급", "상등급", "년", "입니다", "크레딧"}
-            if any(w in txt for w in shown):
+            if any(w in txt for w in shown) or any(tok.startswith(w) for tok in re.findall(r"[가-힣]+", txt) for w in cats):
                 said_none.append(t)
     if said_none:
         ex = said_none[-1]
