@@ -76,6 +76,12 @@ def main():
     sched = read_json(AGENT / "schedule.json")
     if not sched:
         issues.append(("warn", "no_schedule", "schedule.json이 없다: 기록 작업이 생각 루프 단계를 먹는다"))
+    elif not sched.get("tools"):
+        # 12-09 10:11: the schedule tool overwrote the list with [] when called without args.tools
+        issues.append(("critical", "empty_schedule", "schedule.json의 tools가 비었다: 재고·예약 해제·장부·포럼 기록이 돌지 않는다. "
+                       "schedule 도구는 목록 전체로 덮어쓰니 tools 목록 전체(6개 한도)로 다시 부른다"))
+    elif not any((t.get("args") or {}).get("op") == "card" for t in sched["tools"]):
+        issues.append(("info", "no_card_job", "스케줄에 shop_presence {op: card}가 없어 카드는 손으로만 갱신된다"))
     mem = AGENT / "memory.md"
     if not mem.exists():
         issues.append(("warn", "no_memory", "memory.md가 없다"))
