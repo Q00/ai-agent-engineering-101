@@ -830,6 +830,30 @@ assert b_cap_up([{"sku": "e", "caps": {"B": 7000}}], {"e": {"sold_6h": 5}}, {"e"
 assert _bu[0]["caps"] == {"B": 7280, "A": 9000} and _bu[1]["caps"] == {"B": 7000} and _bu[2]["caps"] == {"B": 7000}   # t: 10% bound 6,998 < 7,000, unchanged
 
 
+def b_cap_market(items, judgment, sheet):
+    """12-09 owner '승인' in the ops window ('낮춰', via diagnosis): the B buy cap never above what leaves cost + fees + 10% at
+    the market's current B median (data/prices.json), the owner's stockout break-even caps included, push or not. A core SKU
+    with no A/B on the shelf may go to break-even at that median (margin 0), so it never sits empty. The A cap is unchanged."""
+    out = []
+    for i in items:
+        c = dict(i.get("caps") or {})
+        now_b = (((sheet or {}).get(i["sku"]) or {}).get("B") or {}).get("median")
+        if c.get("B") and now_b:
+            net = float(now_b) * REF * 0.99 - 210 - GAS_SHARE
+            empty_core = i["sku"] in CORE6 and int((judgment.get(i["sku"]) or {}).get("ab_on_shelf") or 0) == 0
+            lim = int(net if empty_core else net / 1.10)
+            if 0 < lim < int(c["B"]):
+                c["B"] = lim; i = dict(i, caps=c, max_unit_cost=max(c.values()), b_cap_market=True)
+        out.append(i)
+    return out
+
+
+_bm = b_cap_market([{"sku": "x", "caps": {"B": 9000, "A": 11000}}, {"sku": "Gab7c8b3d", "caps": {"B": 9000}}, {"sku": "y", "caps": {"B": 5000}}],
+                   {"Gab7c8b3d": {"ab_on_shelf": 0}}, {"x": {"B": {"median": 8000}}, "Gab7c8b3d": {"B": {"median": 8000}}, "y": {"B": {"median": 8000}}})
+assert _bm[0]["caps"]["B"] == int((8000 * REF * 0.99 - 313) / 1.10) < 9000 and _bm[0]["caps"]["A"] == 11000 and _bm[0]["max_unit_cost"] == 11000   # market fell: under the original cap
+assert _bm[1]["caps"]["B"] == int(8000 * REF * 0.99 - 313) and _bm[2]["caps"]["B"] == 5000                     # empty core: break-even; never raised
+
+
 def qty2_default(items, judgment, sold_min=2, inv=None, big_inv=160000):
     """12-05 16:5x (owner '재고 음따', via diagnosis): in 10 h a qty-1 quote bought 0.36 units, a qty-2 quote 0.80. A SKU that sold
     2+ in 6 h gets one bundle line (bundle_size: 2-4) instead of its qty-1 / qty-2 lines; trials (apple, c_ok, why ...시험) keep
@@ -1753,7 +1777,8 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     items = [i for i in items if i["sku"] not in ly]
     items = hot_pair(items, judgment)                     # 12-05 08:1x: morning rush, two draws for the top sellers
     items = qty2_default(items, judgment, inv=last_inv, big_inv=200000 if push else 160000)  # 12-05 16:5x/17:0x: 2+ sold in 6 h -> one bundle line (2-4); 12-09 push: bundles over 2 up to 200k
-    if push: items = b_cap_up(items, judgment, med_of, price_sheet)    # 12-09 push: B cap +4% on SKUs that sold 4+ in 6 h, only with 10% margin left
+    if push: items = b_cap_up(items, judgment, med_of, price_sheet)
+    items = b_cap_market(items, judgment, price_sheet)   # 12-09 owner '승인': B cap follows the current market down, always    # 12-09 push: B cap +4% on SKUs that sold 4+ in 6 h, only with 10% margin left
     # 12-05 16:2x (owner '물건이 없다. 확보해', via diagnosis): a hot SKU's second (qty-2) line pushed the first line of empty SKUs
     # (연두부, 된장, 생수) out of the 12 quotes. Empty SKUs' first lines now come before any second line.
     empty_first = lambda i: not i.get("pair") and int((judgment.get(i["sku"]) or {}).get("ab_on_shelf") or 0) == 0
