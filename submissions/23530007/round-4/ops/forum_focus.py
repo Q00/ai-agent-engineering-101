@@ -124,6 +124,13 @@ def policy_price(u, shelf_h, P, now):
         if p2 > cp:
             p2 = max(cp, floor)
         price = min(price, p2)
+    # 12-09: the price tool sells the A/B units of clear.ab_out_sku at cost x ratio (owner 12-08 "16개 30%로"), but the sign
+    # still printed the standard price (전자레인지 선반 B 132,000 on the forum, 37,280 in the quote), so the cut was
+    # never seen before the unit turned C. Print what the tool quotes.
+    r_ = ((P.get("clear") or {}).get("ab_out_sku") or {}).get(u.get("sku"))
+    if r_ is not None and g != "C" and cost:
+        p3 = max(int(round(cost * float(r_) / 10.0)) * 10, 100)
+        price = min(price, min(p3, lp) if lp else p3)
     return price
 
 

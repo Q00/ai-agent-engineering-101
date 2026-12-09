@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 4935,
+  "version": 4938,
   "price": {
     "long_life": {
       "d14": 0.931,
@@ -1134,61 +1134,65 @@
     "match_gap": 0.0,
     "match_min_margin": 1.05,
     "market_avg": {
-      "Gab7c8b3d": {
-        "avg": 8040,
-        "n": 23
-      },
-      "G0746760c": {
-        "avg": 2940,
-        "n": 24
-      },
-      "G08f8a849": {
-        "avg": 16240,
-        "n": 38
-      },
-      "G02f9f99c": {
-        "avg": 9680,
-        "n": 18
-      },
-      "G045659e8": {
-        "avg": 8560,
-        "n": 13
-      },
       "G159be1f8": {
-        "avg": 2660,
+        "avg": 2650,
         "n": 33
       },
-      "G82c2dc86": {
-        "avg": 6280,
-        "n": 11
-      },
       "G35745411": {
-        "avg": 6650,
-        "n": 15
+        "avg": 6670,
+        "n": 18
+      },
+      "G08f8a849": {
+        "avg": 16230,
+        "n": 38
+      },
+      "G0746760c": {
+        "avg": 2860,
+        "n": 25
       },
       "G36ca7485": {
-        "avg": 4470,
-        "n": 7
+        "avg": 4540,
+        "n": 8
       },
       "G1f5bc355": {
-        "avg": 5920,
-        "n": 9
+        "avg": 5860,
+        "n": 11
+      },
+      "G02f9f99c": {
+        "avg": 9560,
+        "n": 16
+      },
+      "G045659e8": {
+        "avg": 8150,
+        "n": 14
       },
       "G5c96ee78": {
         "avg": 2950,
-        "n": 14
+        "n": 15
       },
       "G7debc60c": {
         "avg": 2420,
-        "n": 7
+        "n": 8
+      },
+      "Gab7c8b3d": {
+        "avg": 8140,
+        "n": 20
+      },
+      "G82c2dc86": {
+        "avg": 6320,
+        "n": 10
       },
       "G00c60e91": {
-        "avg": 5590,
-        "n": 6
+        "avg": 5680,
+        "n": 7
       },
       "G42d033fd": {
-        "avg": 5560,
-        "n": 8
+        "avg": 5530,
+        "n": 9
+      },
+      "Ge7c7a1f6": {
+        "avg": 18030,
+        "n": 5
       },
       "G010b96aa": {
         "avg": 4030,
@@ -2026,7 +2030,7 @@
     "stale_c_mode": "optin"
   },
   "forum_minutes": 5,
-  "updated": "2026-12-09T15:34:24+09:00",
+  "updated": "2026-12-09T15:44:42+09:00",
   "updated_by": "operator",
   "shelf": {
     "min_units": 25,
@@ -2362,11 +2366,11 @@
         ],
         [
           6,
-          0.8
+          0.6
         ],
         [
           3,
-          0.5
+          0.1
         ]
       ],
       "why": "owner 12-04 12:10 'C가 되기 전에 쭉 다 팔아. 무조건 C가 되기 전에 다 없애야해': an A/B food unit is never hidden for being close to C. Hours to C = (expires - now) - 0.45 x shelf hours. Under first_h it is the first line of its SKU; its price is min(normal, cost x ratio) of the first step it is under: < 12 h cost x 1.0, < 6 h x 0.8, < 3 h x 0.5 (min 100). At 12:05: 15 A/B units turn C within 12 h, 29 within 24 h.",
@@ -2796,7 +2800,7 @@
       "Gb3bfc35e": 0.3,
       "G0439d6b5": 0.3,
       "G2be2b4f9": 0.3,
-      "G05a7a0ed": 0.3
+      "G05a7a0ed": 0.05
     },
     "c_out": {
       "on": true,
@@ -4903,7 +4907,18 @@
       "G6c17800f": "none sold 48h, held 2, asked 0/24h"
     },
     "at": 1796797601,
-    "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings; no_buy = slow lines held back (slow) + the owner's (no_buy_owner); other keys (e.g. extra_paused) are kept"
+    "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings; no_buy = slow lines held back (slow) + the owner's (no_buy_owner); other keys (e.g. extra_paused) are kept",
+    "goods_allow": {
+      "on": true,
+      "skus": [
+        "Ge7c7a1f6",
+        "G4e4eabdb",
+        "G0667d440",
+        "Gb09cd76b",
+        "G51cdde1a"
+      ],
+      "why": "owner 12-09 15:50 'B급인데 C급으로 변하는게 제일 문제야. 이거 어떻게 안되려나': goods turn C ~96 h after purchase and never expire; in 9 days every goods unit that sold (135 of 152) sold within 48 h, all from 크리넥스 81/81, 지누스 매트리스 22/23, 삼성 냉장고 21/22, 비스트로 프라이팬 6/6, 일회용물걸레 2/2; the 15 goods C held are one-off lines that never sold (발매트, 노즈워크, 원예 still had targets 2/2/1). Only these five goods lines are bought (ops/depth.py)"
+    }
   },
   "experiments": {},
   "member": {
@@ -5623,6 +5638,7 @@
       "Gbc2bb5b9": "마늘 바게트",
       "G0033fd0a": "갈비탕 750g×10"
     },
-    "why": "owner 12-08 ~16:10 '응 올려줘' to the C clearance sign drafts (goods: '[yms979] C등급 창고 정리: ... — 창고 비우느라 이 값입니다. 각 1개, 말씀하시면 바로 결제서 드려요.'; food: '[yms979] C등급 식품 정리(기한 그대로 알려 드려요): ... — 말씀하시면 바로 결제서 드려요.'); prices and dates are filled from the shelf (clear.c_out), sold items drop out; rotation key clear_text; one item name in the draft was wrong (G074ae16a is 멸치액젓, not 포기김치) and is printed as it is"
+    "why": "owner 12-08 ~16:10 '응 올려줘' to the C clearance sign drafts (goods: '[yms979] C등급 창고 정리: ... — 창고 비우느라 이 값입니다. 각 1개, 말씀하시면 바로 결제서 드려요.'; food: '[yms979] C등급 식품 정리(기한 그대로 알려 드려요): ... — 말씀하시면 바로 결제서 드려요.'); prices and dates are filled from the shelf (clear.c_out), sold items drop out; rotation key clear_text; one item name in the draft was wrong (G074ae16a is 멸치액젓, not 포기김치) and is printed as it is",
+    "tail_approved": true
   }
 }

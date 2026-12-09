@@ -905,6 +905,20 @@ def update(cfg, ctx=None, dry=False):
     # 6 days; 12-24 h 3%, 24 h+ 0.1%). A 24 h line is at most 13 h from C even brand new, and the bar's .80 cap lets it in
     # at 8 h: 18 of the 23 such expiries were 24 h lines (mackerel, tofu, 30 eggs, flatfish, 유부초밥). So a food line that
     # keeps 24 h or less is bought only while a customer is promised it, and no more units than customers waiting.
+    # owner 12-09 15:50 "B급인데 C급으로 변하는게 제일 문제야": a goods unit turns C about 96 h after it is bought (cert A;
+    # sooner when bought as B) and never expires. Of 152 goods units bought in 9 days, all 135 sold went within 48 h
+    # (크리넥스 81/81, mattress 22/23, fridge 21/22, frying pan 6/6); the 15 goods C held are one-off lines that never
+    # sold. depth.goods_allow.skus are the only goods lines bought; every other goods SKU leaves the targets.
+    ga_ = dp.get("goods_allow") or {}
+    if ga_.get("on"):
+        try:
+            ok_g_ = set(ga_.get("skus") or [])
+            cut_g_ = {s__ for s__ in new if (c.cat.get(s__) or (None,) * 5)[3] == "goods" and s__ not in ok_g_}
+            for s__ in cut_g_:
+                del new[s__]
+            nb_new = sorted(set(nb_new) | cut_g_)
+        except Exception as e:  # noqa: BLE001
+            print("depth goods_allow", e)
     h24_ = dp.get("h24_promised_only") or {}
     if h24_.get("on"):
         try:
