@@ -9,7 +9,7 @@ import httpx
 SKU = r'g[0-9a-f]{8}'
 PRICE = r'(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)'
 PURCHASE = re.compile(rf'({SKU})(?:\s+([ABC])\s*(?:등급|급))?(?:\s+({PRICE})\s*(?:원|credits)(?:에)?)?\s+구매할게요[.!]?', re.I)
-INQUIRY = re.compile(r'재고|사이즈|270|상태|등급|가격|결제서|크기|치수')
+INQUIRY = re.compile(r'재고|판매|사이즈|270|상태|등급|가격|결제서|크기|치수|보증')
 GRADES = ('A', 'B', 'C')
 KST = timezone(timedelta(hours=9))
 
@@ -28,26 +28,38 @@ def inquiry(text, data, kit):
     skus = set(re.findall(rf'(?<![a-z0-9]){SKU}(?![a-z0-9])', text.lower()))
     if data.get('sku'):
         skus.add(str(data['sku']).lower())
-    if len(skus) != 1 or not INQUIRY.search(text):
+    if len(skus) > 1 or not INQUIRY.search(text):
         return defer('단일 상품의 재고 문의나 명시적인 구매 요청을 확인하지 못했습니다.')
-    sku = skus.pop()
-    if not re.fullmatch(SKU, sku):
+    if any(not re.fullmatch(SKU, sku) for sku in skus):
         return defer('유효한 SKU가 없습니다.')
     try:
-        units = [unit for unit in inventory(kit) if str(unit.get('sku', '')).lower() == sku]
+        stock = inventory(kit)
     except Exception:
         return defer('시장 재고를 조회하지 못했습니다.')
+    if not skus:
+        normalized_text = ' '.join(text.casefold().split())
+        for unit in stock:
+            name = ' '.join(str(unit.get('name') or '').casefold().split())
+            candidate = str(unit.get('sku') or '').lower()
+            if name and name in normalized_text and re.fullmatch(SKU, candidate):
+                skus.add(candidate)
+    if len(skus) != 1:
+        return defer('문의하신 상품을 하나로 특정하지 못했습니다.')
+    sku = skus.pop()
     now = int(time.time())
-    units = [unit for unit in units if not unit.get('expires_at') or unit['expires_at'] > now]
+    units = [unit for unit in stock if str(unit.get('sku', '')).lower() == sku and (not unit.get('expires_at') or unit['expires_at'] > now)]
     if not units:
         return {'reply': f'상품 G{sku[1:]}의 현재 시장 재고가 없어요.', 'state': 'completed'}
     counts = Counter(unit.get('grade') for unit in units)
-    levels = ', '.join(f'{grade}급 {counts[grade]}개' for grade in GRADES if counts[grade])
     if any(grade not in GRADES for grade in counts):
         return defer('재고에 확인이 필요한 등급이 있습니다.')
+    levels = ', '.join(f'{grade}급 {counts[grade]}개' for grade in GRADES if counts[grade])
     prices = ', '.join(f'{price:,}원' for price in sorted({unit['list_price'] for unit in units}))
     message = f"{units[0]['sku']}는 시장 재고 기록에 {levels} 있어요. 기록상 개당 가격은 {prices}입니다. 결제서를 발급할 때 보류 여부를 확인해요."
-    message += ' 사이즈별 재고와 실물 상태는 확인할 수 없어요. 결제서에는 상품 코드와 발급 시점의 시장 등급이 들어갑니다.'
+    message += ' 사이즈 선택 가능 여부, 신품·중고 구분, 실물 상태는 확인되지 않았어요.'
+    if '코트' in text or '농구' in text:
+        message += ' 실내코트에 적합한지도 확인되지 않았어요.'
+    message += ' 보증은 없어요. 결제서에는 상품 코드와 발급 시점의 시장 등급이 들어갑니다.'
     return {'reply': message, 'state': 'completed'}
 
 

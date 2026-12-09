@@ -17,20 +17,14 @@ def run(args, kit):
         examples.append({'text': skus[0] + ' 구매', 'data': {'checkout': True, 'sku': skus[0], 'qty': 1}})
     card = {
         'name': kit.name,
-        'description': 'SKU를 보내주시면 현재 재고에 기록된 등급과 가격을 안내합니다. 실물 상태, 사이즈와 핏은 별도 확인하지 않았습니다. 구매 요청은 단일 SKU와 수량 1을 명시해 주세요.',
-        'version': '1.1.1',
+        'description': 'SKU를 보내주시면 현재 재고 기록의 등급과 가격을 안내합니다. 사이즈·핏·실물 상태·용도 적합성은 별도 확인하지 않았습니다. 보증은 0시간이며 반품·교환 조건은 제공하지 않습니다. 명확한 단일 SKU 구매 요청에만 결제서를 발급합니다.',
+        'version': '1.2.0',
         'capabilities': {'streaming': False, 'pushNotifications': False},
         'defaultInputModes': ['text/plain', 'application/json'],
         'defaultOutputModes': ['text/plain', 'application/json'],
-        'skills': [{
-            'id': 'shop',
-            'name': '재고 문의와 구매',
-            'description': '명확한 단일 SKU 구매 요청에 checkout=true, sku, qty=1 형식의 결제서를 발급합니다. 등급은 A/B/C로 지정할 수 있습니다.',
-            'tags': ['shopping', 'checkout'],
-            'examples': examples
-        }]
+        'skills': [{'id':'shop','name':'재고 문의와 구매','description':'단일 SKU와 수량 1의 명시적 구매 요청에 현재 시장 등급과 가격으로 결제서를 발급합니다. 등급은 A/B/C로 지정할 수 있습니다.','tags':['shopping','checkout'],'examples':examples}]
     }
     if not kit.testing:
-        with open('card.json', 'w', encoding='utf-8') as f:
-            json.dump(card, f, ensure_ascii=False, indent=2)
+        with open('card.json','w',encoding='utf-8') as f:
+            json.dump(card,f,ensure_ascii=False,indent=2)
     return {'published': True, 'sku_count': len(skus)}
