@@ -1171,85 +1171,6 @@ def _fish_alternative(text,units,known_units,policy,now,offered):
  names="·".join(dict.fromkeys(_r89_pattern("mismatch","fish_base").findall(text)))
  return _info_choice(list(dict.fromkeys(u["sku"]for u in alternatives)),alternatives,policy,now,offered,
  [f"요청하신 {names} 재고는 없습니다. 아래는 대체 후보 안내이며 결제서는 발급하지 않았습니다."])
-def _ready_meal_reply(text,units,reservations,buyer,task,kit,rules,policy,now,offered,quote_only):
- clauses=[part.strip()for part in _CLAUSE.split(text)if part.strip()]
- focus=next(((i,part,found)for i,part in enumerate(clauses)if(found := _READY_MEAL.search(part))),None)
- if not focus:
-  return None
- i,part,marker=focus
- local=part[marker.end():]
- if i+1<len(clauses):
-  following=clauses[i+1]
-  if(_READY_ADJACENT_BUY.fullmatch(following)or
-  (_purchase_intent(following)and _PAY_WORD.search(following)
-  and not(_sku_mentions(following,rules,units)[0]or _READY_MEAL.search(following)
-  or _NUT_QUERY.search(following)or _r89_pattern("mismatch","fish_base").search(following)))):
-   local += " "+following
- if(_ITEM_REFUSAL.search(_C_EXCLUDED.sub("",local))or _declines_checkout(local)
- or re.match(r"\s*(?:은|는|도)?\s*(?:말고|제외|빼고)",local)):
-  return None
- live=_sellable_units(units,reservations,buyer,now)
- allowed=_allowed_grades(local)
- if allowed is None and re.search(r"(?<![a-z])C\s*등급",local,re.I):
-  allowed={"C"}
- eligible=[]
- for u in live:
-  name=str(u.get("name")or "")
-  category=str(u.get("category")or "").rsplit(">",1)[-1]
-  if(_hours_left(u,now)is not None
-  and(u["sku"]in _READY_SKUS or _READY_LEAF.fullmatch(category)and not _NOT_READY.search(name)
-  or _READY_NAME.search(name)and not _NOT_READY.search(name))
-  and(allowed is None or str(u["grade"]).upper()in allowed)
-  and not _condition_failure(u,local,"",now)[0]):
-   eligible.append(u)
- if "국" in marker[0]:
-  eligible=[u for u in eligible if re.search(r"국|탕|곰탕|설렁탕",str(u.get("name")or ""))and
-  not re.search(r"칼국수",str(u.get("name")or ""))]
- if re.search(r"빵|식빵|카스테라|베이커리",local):
-  return None
- if re.search(r"큰\s*묶음|소포장|혼자|한두\s*끼",local):
-  small_elig=[u for u in eligible if not re.search(r"(?:10\s*봉|12\s*(?:개|\(1박스\))|x\s*12)",str(u.get("name")or ""),re.I)]
-  if small_elig:
-   eligible=small_elig
- dish=re.search(r"떡볶이|치킨|피자|만두|라면|우동|스파게티|파스타|카레|짜장",local)
- if dish:
-  eligible=[u for u in eligible if dish[0] in str(u.get("name")or "")]
-  if not eligible:
-   return _choice_prompt(f"{dish[0]}: 현재 매장에 재고가 없습니다.")
- by_sku={u["sku"]for u in eligible}
- skus=[sku for sku in _READY_SKUS if sku in by_sku]
- skus.extend(sorted(by_sku-set(skus)))
- lines=_nut_info(_nut_stock(text,live,now),policy,now,offered)
- if "우유" in text:
-  milk=[u for u in live if "우유" in str(u.get("name")or "")and "두유" not in str(u.get("name")or "")]
-  lines.append("우유: 지금 품절입니다." if not milk else "우유: 요청하신 상품명과 포장이 일치하는지 별도로 확인해 주세요.")
-  if not milk:
-   lines.extend(_soy_alternative(live,text,policy,now))
- buy=not quote_only and not _QUOTE_ONLY_REQUEST.search(local)and _purchase_intent(local)
- if buy and skus:
-  named,_=_sku_mentions(local,rules,units)
-  named_skus=list(dict.fromkeys(s for _,_,s in named))
-  if len(named_skus)>1 or named_skus and named_skus[0]not in skus:
-   return _choice_prompt("요청하신 간편식 품목과 조건을 확인해 주세요. 아직 결제서는 발급하지 않았습니다.")
-  selected=named_skus[0]if named_skus else skus[0]
-  result=_sell_impl(local,buyer,task,selected,"",kit,rules,now,offered,{},
-  verify_purchase=True,purchase_confirmed=True,prepared=(units,policy,reservations),
-  eligible_units={u["unit"]for u in eligible if u["sku"]==selected})
-  if result.get("data"):
-   others=[s for s in skus if s!=selected][:3]
-   other=_quote_inventory(others,eligible,policy,now,offered)[:3]
-   if other:
-    result["reply"]+= "\n다른 간편식 재고:\n"+"\n".join(other)
-  if lines and result.get("reply"):
-   result["reply"]="\n".join(lines+[result["reply"]])
-  return result
- quotes=_quote_inventory(skus[:5],eligible,policy,now,offered)
- if quotes:
-  name=eligible[0].get("name")or skus[0]
-  lines.extend(["현재 간편식 재고:",*quotes,f"원하시면 '{name} 결제서 주세요'라고 말씀해 주세요."])
- else:
-  lines.append("요청 조건으로 안내할 수 있는 간편식 재고가 없습니다. 상품명을 알려 주시면 확인해 드릴게요.")
- return{"reply":"\n".join(lines),"state":"input_required"}
 def _soy_alternative(units,text,policy,now):
  if re.search(r"두유|대체.{0,10}(?:말고|필요\s*없|원치\s*않)|우유만",text):
   return[]
@@ -1352,12 +1273,9 @@ def _run_sales(args,kit):
  catalog_answer=_category_catalog_answer(args,kit)
  if catalog_answer is not None:
   return catalog_answer
- first=_first_conditional_offer(args,kit)
- if first is not None:
-  return first
  result=_catalog_info_only(args,_repair_milk_commit(args,_run(args,kit),kit))
  result=_narrow_readonly_copy(args,_narrow_exact_checkout(args,result,kit))
- return _market_notice(args,_repair_response(args,result))
+ return _market_notice(args,_repair_response(args,result),defer_unavailable=False)
 def _positive_lanes(text):
  parts=[p.strip()for p in _CLAUSE.split(text)if p.strip()]
  dropped=[p for p in parts if(_ITEM_REFUSAL.search(_C_EXCLUDED.sub("",p))or _declines_checkout(p)or re.search(r"잘\s*(?:샀|받)|결제서\s*(?:고맙|감사)",p))
@@ -1725,11 +1643,6 @@ soft_reference=False,recover_request=False):
   return _budget_reply(text,buyer,task_id,explicit_sku,explicit_unit,kit,rules,now_ts,
   offered,previous,units,policy,res,quote_only=quote_only)
  live=None
- if not(explicit_sku or explicit_unit or retry or approved_quote)and _READY_MEAL.search(text):
-  category_reply=_ready_meal_reply(text,units,res,buyer,task_id,kit,rules,policy,now_ts,
-  offered,quote_only)
-  if category_reply is not None:
-   return category_reply
  if not(explicit_sku or explicit_unit or retry or approved_quote)and _NUT_QUERY.search(text):
   live=_sellable_units(units,res,buyer,now_ts)
   nuts=_nut_stock(text,live,now_ts)
@@ -2727,64 +2640,6 @@ def _repair_milk_commit(args,legacy,kit):
  test={"state":"input_required","reply":"요청하신 우유의 상품명과 포장 규격을 확인해 주세요."}
  result=_narrow_exact_checkout(dict(args,text=clean),test,kit)
  return result if result.get("data")is not None else legacy
-def _repair_soy_kimchi_info(text,rows):
- lanes=list(re.finditer(r"두유|김치",text))
- if not lanes or any(x in text for x in("환불","재발급","거절","취소"))or not re.search(
- r"소\s*포장|작은\s*포장|\d+\s*(?:팩|g|kg)\s*(?:이하|이내)|최소\s*\d+\s*(?:일|시간)",text):
-  return[]
- anchors={}
- for i,m in enumerate(lanes):
-  stop=lanes[i+1].start()if i+1<len(lanes)else len(text)
-  anchors.setdefault(m[0],[]).append(text[m.end():stop])
- global_minima=[]
- for part in _CLAUSE.split(text):
-  marker=re.search(r"(?:둘 다|모두|소비\s*기한은|남은\s*기한은)\s*[^.!?\n]{0,26}최소",part)
-  if marker:
-   global_minima.extend(_constraints(part)[2])
- out=[]
- for term,chunks in anchors.items():
-  chunk=" ".join(chunks)
-  matched=[r for r in rows if term in r["name"]and r.get("available_quantity",0)>0]
-  if not matched:
-   out.append(f"{term}: 현재 보유 재고가 없습니다.")
-   continue
-  lines=[]
-  seen=set()
-  for row in matched:
-   if row["sku"]not in seen and len(seen)>=5:continue
-   seen.add(row["sku"])
-   prices=row.get("sell_price")
-   if type(prices)is not int:continue
-   specs=_exact_pack(row["name"])
-   h=row.get("min_hours_left")
-   rejected=[]
-   qty=next((int(n)for u,n,_ in specs if u in("팩","개","개입")and n>1),None)
-   grams=next((int(n)for u,n,_ in specs if u=="g"),None)
-   max_pack=re.search(r"(\d+)\s*팩\s*(?:이하|이내)",chunk)
-   max_mass=re.search(r"(\d+(?:\.\d+)?)\s*(kg|g)\s*(?:이하|이내)",chunk,re.I)
-   if term=="두유" and max_pack and(qty is None or qty>int(max_pack[1])):
-    rejected.append(f"{qty}개 묶음이라 {max_pack[1]}팩 이하가 아님" if qty else "포장 낱개 수를 확인할 수 없음")
-   if term=="김치" and max_mass:
-    max_g=float(max_mass[1])*(1000 if max_mass[2].lower()=="kg" else 1)
-    if grams is None or grams>max_g:
-     rejected.append(f"{grams}g 포장이라 {max_g:g}g 이하가 아님" if grams else "포장 중량 확인 불가")
-   if re.search(r"소\s*포장|작은\s*포장",chunk):
-    if((term=="두유" and qty and qty>6)or(term=="김치" and grams and grams>500)):
-     rejected.append(f"{qty}개 묶음으로 소포장이 아님" if term=="두유" else f"{grams}g 포장으로 소포장이 아님")
-   limits=_constraints(chunk)[2]+global_minima
-   if limits:
-    limit=max(m[0]for m in limits)
-    if h is None or h<limit:
-     rejected.append(f"남은 기한 {h}시간 < 요청 {limit:g}시간" if h is not None else "남은 기한 확인 불가")
-   asked_grade=_allowed_grades(chunk)
-   if asked_grade is not None and row["grade"]not in asked_grade:
-    rejected.append("요청 등급과 다름")
-   detail="조건 불충족: "+", ".join(dict.fromkeys(rejected))if rejected else "확인된 요청 조건 충족"
-   lines.append(f"• {row['name']} — {row['grade']}등급 · {prices:,}원"+
-   (f" · 약 {h}시간" if h is not None else "")+f" ({detail})")
-  if lines:
-   out.append(term+":\n"+"\n".join(lines))
- return out
 def _repair_response(args,result):
  if(not isinstance(args,dict)or not isinstance(result,dict)or result.get("data")is not None
  or not isinstance(result.get("reply"),str)or result.get("defer")):
@@ -2796,10 +2651,6 @@ def _repair_response(args,result):
  if not(fallback or reask):
   return result
  rows,cfg=_repair_catalog_view()
- if reask:
-  lines=_repair_soy_kimchi_info(text,rows)
-  if lines:
-   return dict(result,reply="\n\n".join(lines)+"\n결제서는 발급하지 않았습니다.")
  if not fallback or _REPAIR_READONLY.search(text):
   return result
  notices=[]
@@ -2907,116 +2758,6 @@ def _first_pack_allowed(u,text,specs):
  if re.search(r"낱\s*개|한\s*팩만",text):
   return False
  return True
-def _first_conditional_offer(args,kit):
- if not isinstance(args,dict)or args.get("sku")or args.get("unit")or args.get("data"):
-  return None
- hist=args.get("history")
- if not isinstance(hist,list)or hist:
-  return None
- original=args.get("text")
- if(not isinstance(original,str)or len(original)>800 or not _FIRST_COMMIT.search(original)
- or _FIRST_NO_COMMIT.search(original)or _NO_CHECKOUT_REQUEST.search(original)
- or _QUOTE_ONLY_REQUEST.search(original)or _REISSUE_HARD.search(original)):
-  return None
- buyer=str(args.get("claimed_from")or args.get("from")or args.get("buyer")or "").strip()
- task=str(args.get("task_id")or args.get("task")or "").strip()
- if not _audit_buyer(buyer)or not _audit_task(task):
-  return None
- text,excludes,grade_not=_first_exclusions(original)
- if re.search(r"말고|제외|피하|빼고|않(?:는|은)|처럼|^\s*아니",text):
-  return None
- now=_now()
- try:
-  if _recent_checkout(buyer,task,now)or _checkout_cancelled(buyer,task):
-   return None
-  official=_fetch_inventory(kit)
-  rows,cfg=_repair_catalog_view()
-  if not rows:
-   return None
-  scope=_first_goods_scope(text,rows)
-  if scope is None:
-   return None
-  group,detail,selected=scope
-  allowed={g.upper()for g in _FIRST_GRADE_IS.findall(text)}or set("ABC")
-  allowed-=grade_not
-  found_prices={int(x.replace(",",""))for x in _EXACT_MONEY.findall(text)}
-  if len(found_prices)>1 or re.search(r"\d+\s*(?:만원|천원|백원)",text):
-   return None
-  upper=next(iter(found_prices),None)
-  if re.search(r"예산|상한|최대\s*(?:가격|금액)",text)and upper is None:
-   return None
-  _,_,minima,small,vague=_constraints(text)
-  small=small or bool(re.search(r"소량|한두\s*끼|1인분만",text))
-  if vague and not minima:
-   return _choice_prompt(f"{group}: 명시하신 조건에 맞는 실물을 확인하지 못했습니다. 결제서는 발급하지 않았습니다.")
-  exact_hours={int(m[1]or m[2])for m in _EXACT_HOURS.finditer(text)}
-  if len(exact_hours)>1 or re.search(r"\d+\s*(?:시간|일)",text)and not(exact_hours or minima):
-   return None
-  h_exact=next(iter(exact_hours),None)
-  spec=_exact_pack(text)
-  holds=_clean_reservations(_read_json(RESERVE_FILE,{}),now)
-  policy=_read_json(POLICY_FILE,{})
-  highest=_highest_grade_costs(official,holds,now)
-  units=[_with_grade_cost(u,highest)for u in official]
-  index={(r["sku"],r["grade"]):r for r in selected if r.get("available_quantity",0)>0}
-  eligible=[]
-  for u in units:
-   sku,grade,uid=u.get("sku"),u.get("grade"),u.get("unit")
-   row=index.get((sku,grade))
-   if(not row or grade not in allowed or not uid or uid in holds or u.get("cert")is None
-   or u.get("expired")or u.get("is_expired")):
-    continue
-   name=str(u.get("name")or "")
-   if(any(re.search(x,name)for x in excludes)or
-   detail.get("named")and not re.search(detail["named"],name)or
-   small and "소포장" not in row.get("tags",[])or
-   re.search(r"신선(?:한)?\s*(?:야채|채소)|제철\s*채소",text)and group=="채소"
-   and re.search(r"말린|건취|건조|냉동|분말",name)or
-   "무가당" in text and "무가당" not in name or
-   not _first_pack_allowed(u,text,spec)):
-    continue
-   h=_hours_left(u,now)
-   if h is not None and(not math.isfinite(h)or h<=0)or u.get("kind")=="food" and(h is None or h<1):
-    continue
-   if h_exact is not None and(h is None or abs(h-h_exact)>.51):
-    continue
-   if any(h is None or h<n or strict and h==n for n,strict,_ in minima):
-    continue
-   price=_compute_price(u,now,policy)[0]
-   if upper is not None and(price>upper or price==upper and re.search(r"(?:원|크레딧)\s*미만",text)):
-    continue
-   eligible.append((h if h is not None else math.inf,str(uid),u,price))
-  if not eligible:
-   per_item=_repair_soy_kimchi_info(text,rows)
-   if per_item:
-    return _choice_prompt("\n\n".join(per_item)+"\n결제서는 발급하지 않았습니다.")
-   offers=_cat_info_offer(text if _r89_scopes(group,text) else group+" 재고",rows,cfg)
-   return _choice_prompt("\n".join(["요청 조건에 맞는 판매 가능 재고가 없습니다. 결제서는 발급하지 않았습니다.",*offers]))
-  eligible.sort(key=lambda item:(item[0],item[1]))
-  _,uid,unit,price=eligible[0]
-  sku,grade=unit["sku"],unit["grade"]
-  command=f"{sku} {grade}등급 구매할게요 {price:,}원"
-  if minima:
-   command+=" "+" ".join(desc for _,_,desc in minima)
- except(OSError,ValueError,TypeError,KeyError,AttributeError,OverflowError):
-  return None
- purchase=_sell(command,buyer,task,sku,uid,kit,_load_rules(),now,
- prepared=(units,policy,holds),eligible_units={uid},verify_purchase=True,purchase_confirmed=True)
- if purchase.get("data")is None:
-  return _choice_prompt("요청 조건에 맞는 실물을 지금 예약하지 못해 결제서를 발급하지 않았습니다.")
- alternatives=[]
- seen={sku}
- for _,other_uid,u,_ in eligible[1:]:
-  if u["sku"]in seen:continue
-  seen.add(u["sku"])
-  quotes=_stock_groups([u],now,policy)
-  if quotes:
-   alternatives.append("• "+_stock_line(quotes[0],now))
-  if len(alternatives)==2:break
- if alternatives:
-  purchase=dict(purchase,reply=purchase["reply"]+"\n같은 상품군의 다른 선택지:\n"+"\n".join(alternatives)
-  +"\n다른 상품을 원하시면 말씀해 주세요.")
- return purchase
 _MARKET_QUERY_TERMS=_TB["_MARKET_QUERY_TERMS"]
 _MARKET_EQUIV=_TB["_MARKET_EQUIV"]
 _MARKET_ASK=re.compile(r"재고|있나요|있어요|있습니까|판매\s*가능|취급|찾(?:습|고|아)|구매|결제서")
@@ -3834,110 +3575,17 @@ def _v81_reference(args,kit):
   return result
  except(OSError,ValueError,TypeError,KeyError,AttributeError,OverflowError):
   return None
-def _v81_rice(args,kit):
- text=args["text"]
- match=_V81_RICE.search(text)
- if(not match or _CAT_GROUP_EXTERNAL.search(text)or _CAT_INFO_NO_ALT.search(text)
- or not(_CAT_GROUP_QUERY.search(text)or _purchase_intent(text))):
-  return None
- buyer,_=_v81_context(args)
- now=_now()
- try:
-  _,live,policy,_=_v81_stock(kit,buyer,now)
-  requested=_cat_info_key(match[0])
-  title_rules={"오뚜기밥":r"오뚜기\s*밥","햇반":r"햇반","컵밥":r"컵\s*밥",
-  "즉석밥":r"즉석\s*(?:쌀\s*)?밥|오뚜기\s*밥|햇반|찰기가득"}
-  specs=_exact_pack(text)
-  variant=next((p for p in("흑미","잡곡","현미","곤약","찰기가득","작은밥","큰밥","백미")
-  if re.search(p+r"\s*(?:밥|쌀밥|\d|재고|있)",text)),None)
-  def matches(u):
-   name=u["name"]
-   if not re.search(title_rules[requested],name)or requested!="컵밥" and re.search(r"컵\s*밥",name):
-    return False
-   if variant and variant not in name:
-    return False
-   name=re.sub(r"(?<=g)\s*[xX×]\s*(\d+)(?![\d가-힣])",r" \1개",name)
-   return _exact_pack_matches(text,specs,name)
-  if any(matches(u)for u in live):
-   return None
-  options=[u for u in live if u["sku"]=="Gca37a3a4"]
-  lines=["요청하신 즉석밥 상품·규격은 현재 판매 가능 재고가 없습니다."]
-  if options:
-   lines+=_v81_quote_lines("같은 즉석밥 대안 (포장 규격 다름)",options,now,policy)
-   lines.append("대안의 결제서는 발급하지 않았습니다.")
-  return _choice_prompt("\n".join(lines))
- except(OSError,ValueError,TypeError,KeyError,AttributeError,OverflowError):
-  return None
-def _v81_paste_quotes(args,kit):
- text=args["text"]
- if(not _V81_PASTE.search(text)or _CAT_GROUP_EXTERNAL.search(text)
- or re.search(r"샘표|꽃게|토장|달걀|계란|두부",text)
- or not(_CAT_GROUP_QUERY.search(text)or _purchase_intent(text))):
-  return None
- buyer,_=_v81_context(args)
- now=_now()
- try:
-  _,live,policy,_=_v81_stock(kit,buyer,now)
-  cfg=_catalog_json(_CATEGORY_MAP,128*1024)
-  facet=cfg.get("query_facets",{}).get("찌개 끓일 재료")
-  if not facet:
-   return None
-  bases=[u for u in live if _catalog_facet_match("양념·소스",u["name"],facet)]
-  pure=_V81_PURE_PASTE.search(text)is not None
-  if pure and any(re.search(r"된장(?!\s*(?:찌개|양념))",u["name"])and
-  not re.search(r"쌈장|찌개|국|양념|분말|키트",u["name"])for u in live):
-   return None
-  if not pure and bases and(_r89_pattern("intent","checkout").search(text)or _r89_pattern("intent","purchase").search(text))and not _checkout_information_only(text):
-   return None
-  lines=["된장 자체는 현재 매장 재고가 없습니다. 아래는 된장 베이스 찌개양념 대안으로, 장류 된장과 다릅니다."]if pure and bases else[
-  "된장 자체는 현재 매장 재고가 없습니다."]if pure else[]
-  if not pure or bases:
-   lines+=_v81_quote_lines("된장찌개 끓일 재료",bases,now,policy)
-  return _choice_prompt("\n".join(lines+["결제서는 발급하지 않았습니다."]))
- except(OSError,ValueError,TypeError,KeyError,AttributeError,OverflowError):
-  return None
-def _v81_stew_quotes(args,kit,result):
- text=args["text"]
- if(not _V81_STEW.search(text)or not re.search(r"두부",text)
- or not re.search(r"달걀|계란",text)or not result.get("reply")
- or _CAT_GROUP_EXTERNAL.search(text)):
-  return result
- buyer,_=_v81_context(args)
- now=_now()
- try:
-  _,live,policy,_=_v81_stock(kit,buyer,now)
-  extra=[]
-  reply=result["reply"]
-  if not re.search(r"찌개\s*양념|찌개 끓일 재료:",reply):
-   ingredients=[u for u in live if re.search(r"찌개\s*양념|찌개\s*베이스",u["name"])]
-   extra+=_v81_quote_lines("된장찌개 끓일 재료 (재고 안내)",ingredients,now,policy)
-  if "두부" not in reply:
-   tofu=[u for u in live if "두부" in u["name"]and not re.search(r"연두부|순두부|두부과자",u["name"])
-   and not _condition_failure(u,"두부 한 모","",now)[0]]
-   extra+=_v81_quote_lines("일반 두부 한 모",tofu,now,policy)
-  return dict(result,reply=reply+"\n\n"+"\n".join(extra))if extra else result
- except(OSError,ValueError,TypeError,KeyError,AttributeError,OverflowError):
-  return result
 def _run_sales_v84(args,kit):
  if not isinstance(args,dict)or not isinstance(args.get("text"),str):
   return _run_sales(args,kit)
  text=args["text"]
  if not any(args.get(k)for k in("sku","unit","data")):
-  milk=_confirmed_named_milk(args,kit)
-  if milk is not None:
-   return milk
   exact=_v84_explicit_checkout(args,kit)
   if exact is not None:
    return exact
   ref=_v81_reference(args,kit)
   if ref is not None:
    return ref
-  rice=_v81_rice(args,kit)
-  if rice is not None:
-   return rice
-  paste=_v81_paste_quotes(args,kit)
-  if paste is not None:
-   return paste
  result=_run_sales(args,kit)
  if(_V81_TOOLS.search(text)and not result.get("data")and _MARKET_ASK.search(text)
  and not _MARKET_FINANCE.search(text)and(result.get("defer")or re.search(
@@ -3947,68 +3595,6 @@ def _run_sales_v84(args,kit):
   if "두부" in text:
    labels+="\n일반 냉장 두부: 요청한 규격의 판매 가능 재고를 확인하지 못했습니다."
   return _choice_prompt(labels+"\n결제서는 발급하지 않았습니다.")
- return _v81_stew_quotes(args,kit,result)
-def _confirmed_named_milk(args,kit):
- text=args["text"]
- if("우유" not in text or "두유" in text or len(text)>900 or not _PURCHASE_REQUEST.search(text)
- or not _PAY_WORD.search(text)or _NO_CHECKOUT_REQUEST.search(text)or _SC_GLOBAL_STOP.search(text)
- or _QUOTE_ONLY_REQUEST.search(text)or _EXACT_STOP.search(text)or _declines_checkout(text)
- or _checkout_information_only(text)or _REISSUE_ASK.search(text)
- or re.search(r"인증서\s*(?:내부|안)|(?:cert|인증서)\s*\.\s*grade",text,re.I)):
-  return None
- wanted=_exact_constraints(text)
- if wanted is None:
-  return None
- price,grade,hours,minima,specs=wanted
- if price is None or grade is None or not{k for k,_,_ in specs}>={"ml","개"}:
-  return None
- def key(s):
-  return _cat_info_key(re.sub(r"(?<!\d)\d{1,2}\.\s*(?=[가-힣])","",s))
- query=key(text)
- buyer,task=_v81_context(args)
- if not _audit_buyer(buyer)or not _audit_task(task):
-  return None
- now=_now()
- try:
-  units,live,policy,holds=_v81_stock(kit,buyer,now)
-  named={u["sku"]for u in units if "우유" in u.get("name","")and _is_milk(u)
-  and len(k:=key(u["name"]))>=12 and k in query
-  and _exact_pack_matches(text,specs,u["name"])}
-  if len(named)!=1:
-   return None
-  sku=next(iter(named))
-  if _checkout_cancelled(buyer,task)or _recent_checkout(buyer,task,now):
-   return None
-  matches=[]
-  expiry_requested=hours is not None and bool(re.search(r"인증|표시",text))
-  for u in live:
-   if(u["sku"]!=sku or u["grade"]!=grade or u["unit"]in holds or u.get("cert")is None
-   or not _price_matches(u,now,policy,price)):
-    continue
-   left=_hours_left(u,now)
-   if left is None or left<1 or hours is not None and abs(left-hours)>.51:
-    continue
-   if any(left<x or strict and left==x for x,strict,_ in minima):
-    continue
-   if expiry_requested:
-    cert=u["cert"]
-    cert=cert.get("cert",cert)if isinstance(cert,dict)else None
-    exp=cert.get("expires_at")if isinstance(cert,dict)else None
-    if type(exp)not in(int,float)or not math.isfinite(exp)or abs((exp-now)/3600-left)>.05:
-     continue
-   matches.append(u)
-  if len(matches)!=1:
-   return _choice_prompt("선택하신 흰우유의 동일 가격·등급·소비기한 조건을 충족하는 인증 실물 1개를 확인하지 못해 결제서는 발급하지 않았습니다.")
-  u=matches[0]
- except(OSError,ValueError,TypeError,KeyError,AttributeError,OverflowError):
-  return None
- command=f"{sku} {grade}등급 {price:,}원 결제서 부탁드립니다."
- result=_sell(command,buyer,task,sku,u["unit"],kit,_load_rules(),now,
- prepared=(units,policy,holds),eligible_units={u["unit"]},verify_purchase=True,purchase_confirmed=True)
- if result.get("data")and expiry_requested:
-  result=dict(result,reply=result["reply"]+
-  f" 현재 {grade}등급은 서명 결제서의 claim에, 소비기한 만료 시각은 포함된 장터 원본 인증서에 있습니다. "
-  "남은 시간은 만료 시각 기준 안내이며, 식품 원본 인증서의 등급 칸은 비어 있습니다.")
  return result
 _CLEARANCE_SKUS=frozenset(("G53c53244","G665254bc","Gecd01ada","G700ccf38",
 "G0011e806","G17d416cc","Gfd644e44","G78043c87"))
@@ -4472,13 +4058,19 @@ def _v85_pack_guard(text,unit,units,res,buyer,now,policy):
  if state is not None:
   state["blocked"]=result
  return result
+_COMPLEX_REACT_DEFER=re.compile(r"말고|제외해|빼고|더\s*묻지\s*않|없으면\s*안\s*사|있으면[^.!?\n]{0,25}없으면")
+def _should_defer_complex(args):
+ if not isinstance(args,dict)or any(args.get(k)for k in("sku","unit","data")):
+  return False
+ text=str(args.get("text")or "").strip()
+ return bool(text and _COMPLEX_REACT_DEFER.search(text))
 def _run_sales_v87(args,kit):
  state={"args":args if isinstance(args,dict)else{},"blocked":None}
  token=_V85_REQUEST.set(state)
  try:
-  result=_tofu_offer(state["args"],kit,state)
-  if result is None:
-   result=_tofu_compose(state,_run_sales_v84(args,kit))
+  if _should_defer_complex(state["args"]):
+   return {"defer":True}
+  result=_run_sales_v84(args,kit)
   if state["blocked"]and isinstance(result,dict)and not result.get("data"):
    return state["blocked"]
   if not isinstance(result,dict)or not result.get("data")or not isinstance(result.get("reply"),str):
@@ -4499,102 +4091,6 @@ def _run_sales_v87(args,kit):
   _V85_REQUEST.reset(token)
 _TOFU_ONE="G5c96ee78"
 _TOFU_MSG="찌개에 쓸 수 있는 실큰두부 300g"
-_TOFU_COLD=_TB["_TOFU_COLD"]
-_TOFU_DENIED=re.compile(r"실큰\s*두부[^.!?\n]{0,40}(?:말고|제외|필요\s*없|안\s*(?:살|사)|사지\s*않|찾지\s*않|거절)")
-_TOFU_SELECTED=re.compile(r"실큰\s*두부|\bG5c96ee78\b",re.I)
-_TOFU_OTHER=re.compile(r"[48]\s*팩|300\s*g\s*[x×]\s*[48](?!\d)")
-_TOFU_MIX=re.compile(r"세탁세제|치약|칫솔|셔틀콕|전구|카스텔라|섬유유연제|애호박")
-def _tofu_one_rows(live,now):
- return[u for u in live if u.get("sku")==_r89_value('alternatives','tofu') and _hours_left(u,now)is not None
- and _hours_left(u,now)>=1 and("팩",1)in _v85_specs(str(u.get("name")or ""))
- and("g",300)in _v85_specs(str(u.get("name")or ""))]
-def _tofu_offer(args,kit,state):
- text=args.get("text")
- if not isinstance(text,str)or not re.search(r"두부(?!면)|\bG5c96ee78\b",text,re.I)or _CAT_GROUP_EXTERNAL.search(text):
-  return None
- if args.get("sku")and args["sku"]!=_r89_value('alternatives','tofu'):
-  return None
- # A specific variety being excluded is not a refusal of all tofu.
- variety_request=(_TOFU_COLD.search(text) or
-  re.search(r"(?:순두부|연두부)[^.!?\n]{0,24}말고",text) and "찌개" in text)
- if(re.search(r"두부[^.!?\n]{0,28}(?:안\s*(?:살|사)|사지\s*않|필요\s*없|제외|말고|보류|패스|구매하지\s*않)",text)
- and not variety_request
- and re.search(r"결제서|부탁|구매하|구매할|살게요|있나요|알려|가격|등급",re.sub(r"[^.!?\n]*두부[^.!?\n]*","",text))):
-  return None
- named=bool(_TOFU_SELECTED.search(text)or(re.search(r"두부[^.!?\n]{0,16}300\s*g",text,re.I)and(_EXACT_MONEY.search(text)or re.search(r"안내하신",text))))
- if named and _TOFU_OTHER.search(text)and not _TOFU_COLD.search(text):
-  return None
- if re.search(r"안동생명콩|국산콩\s*연두부",text)and not named:
-  return None
- buyer,task=_v81_context(args)
- now=_now()
- blocked=_TOFU_COLD.search(text)or _TOFU_DENIED.search(text)
- mixed=bool(_v85_lanes(text)-{"tofu","sauce"}or _TOFU_MIX.search(text)or "된장찌개 재료" in text)
- if blocked:
-  if _TOFU_COLD.search(text):
-   # A sellable chilled tofu item must be handled by the normal stock path.
-   _,available,_,_=_v81_stock(kit,buyer,now)
-   if any("두부" in str(u.get("name")or "") and "냉장" in str(u.get("name")or "") for u in available):
-    return None
-  return _tofu_finish(state,"일반 냉장 두부는 장터에서 취급하지 않습니다." if _TOFU_COLD.search(text)
-  else "요청하신 두부 규격의 판매 가능 재고가 없습니다.",mixed)
- try:
-  units,live,policy,holds=_v81_stock(kit,buyer,now)
-  live=_tofu_one_rows(live,now)
-  if not live:
-   return _tofu_finish(state,"현재 요청하신 두부 재고가 없습니다.",mixed)
-  def label(group):
-   text=_stock_line(group,now)
-   return re.sub(r"^.*?(?=[ABC]등급)","",text,count=1)
-  quote=_r89_value("templates","tofu_alternative")+" — "+" / ".join(label(g)for g in _stock_groups(live,now,policy)[:4])
-  tofu_part=" ".join(s for s in re.split(r"[.!?\n]+",text)if re.search(r"두부|G5c96ee78|결제서",s,re.I)and not(re.search(r"계란|달걀|우유|쌀|김치|생수",s)and not re.search(r"두부|G5c96ee78",s,re.I)))or text
-  commit=(named and(_r89_pattern("intent","checkout").search(tofu_part)or _r89_pattern("intent","purchase").search(tofu_part))
-  and not(_V84_DEFER.search(_strip_jwt_verify_clause(tofu_part))or _NO_CHECKOUT_REQUEST.search(tofu_part)or
-  _checkout_information_only(tofu_part)or _declines_checkout(tofu_part)))
-  if not commit:
-   if _declines_checkout(text)and not re.search(r"있나요|알려|가격|등급|결제서|부탁|구매할|구매하|살게요",text):
-    return _choice_prompt("알겠습니다. 이번 건은 구매하지 않으시는 것으로 확인했습니다. 결제서는 발급하지 않았습니다.")
-   return _tofu_finish(state,quote,mixed)
-  if not _audit_buyer(buyer)or not _audit_task(task)or _checkout_cancelled(buyer,task)or _recent_checkout(buyer,task,now):
-   return _choice_prompt(quote)
-  if any(_TOFU_DENIED.search(x)for x in _v85_history(args,buyer,now))and not re.search(r"생각을?\s*바꿔|그래도\s*실큰두부|이번에는\s*실큰두부",text):
-   return _choice_prompt("앞서 거절하신 실큰두부는 다시 구매하겠다고 명시하기 전에는 결제서를 발급하지 않습니다.")
-  prices={int(x.replace(",",""))for x in _EXACT_MONEY.findall(text)}
-  grades={x.upper()for x in _FIRST_GRADE_IS.findall(text)}
-  _,_,minima,_,vague=_constraints(text)
-  hours={int(m[1]or m[2])for m in _EXACT_HOURS.finditer(text)}
-  if(len(prices)>1 or len(hours)>1 or vague or re.search(r"\d+\s*(?:시간|일)",text)and not(minima or hours)
-  or re.search(r"(?:[2-9]\d*|두|세|네)\s*(?:개|팩|묶음)(?:를|씩)?\s*(?:살|사겠|구매|주문)",text)):
-   return _choice_prompt(quote)
-  eligible=[]
-  for u in live:
-   h=_hours_left(u,now)
-   price=_compute_price(u,now,policy)[0]
-   if(u["unit"]in holds or not u.get("cert")or grades and u["grade"]not in grades or prices and price not in prices
-   or hours and abs(h-next(iter(hours)))>1 or any(h<n or strict and h==n for n,strict,_ in minima)):
-    continue
-   eligible.append((h,price,str(u["unit"]),u["grade"]))
-  if not eligible or not prices and len({(x[1],x[3])for x in eligible})>1 and not grades:
-   return _choice_prompt(quote)
-  _,price,uid,grade=min(eligible)
-  state["tofu_accept"]=True
-  command=f"{_r89_value('alternatives','tofu')} {grade}등급 {price:,}원 결제서 부탁드립니다."
-  return _sell(command,buyer,task,_r89_value('alternatives','tofu'),uid,kit,_load_rules(),now,prepared=(units,policy,holds),
-  eligible_units={uid},verify_purchase=True,purchase_confirmed=True)
- except(OSError,ValueError,KeyError,TypeError,AttributeError,OverflowError):
-  return _tofu_finish(state,"현재 두부 재고를 확인하지 못했습니다.",mixed)
-def _tofu_finish(state,reply,mixed):
- state["tofu_info"]=reply
- return None if mixed else _choice_prompt(reply)
-def _tofu_compose(state,result):
- info=state.get("tofu_info")
- if not info:
-  return result
- if not isinstance(result,dict)or not isinstance(result.get("reply"),str):
-  return _choice_prompt(info)
- lines=[line for line in result["reply"].splitlines()if not re.search(
- r"^\s*(?:일반\s*)?(?:냉장\s*)?(?:연)?두부[^:]{0,18}:|^\s*•\s*[^—\n]{0,110}두부",line)]
- return dict(result,reply="\n".join([*lines,info]).strip())
 _V87_PETS=re.compile(r"강아지|반려견|반려동물|고양이|사료|배변\s*(?:패드|봉투)")
 _V87_INFO=re.compile(r"알려|안내|확인|말씀|추천|비교|있나요|있습니까|가격|재고")
 _V87_FISH=re.compile(_FISH_SPECIES.pattern+r"|멸치|정어리|꽁치|전어|민어|농어|방어|송어|장어|오징어|문어")
