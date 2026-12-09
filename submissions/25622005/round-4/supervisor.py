@@ -441,7 +441,15 @@ def diagnose_issues(health: dict, market: dict, ops: dict, pol: dict, tool_audit
     cfo_buy_ok = isinstance(cfo, dict) and cfo.get("buy_allowed") is True
     burn = int(cfo.get("hourly_storage_burn") or 0) if isinstance(cfo, dict) else 0
     cash = cfo.get("cash_credits") if isinstance(cfo, dict) else None
-    if cfo_mode == "SELECTIVE_RECOVERY" and cfo_buy_ok:
+    if cfo_mode == "ENDGAME_LIQUIDATION":
+        h_left = cfo.get("hours_to_close", 0)
+        phase = cfo.get("endgame_phase", "EARLY_ENDGAME")
+        issues.append({
+            "level": "info", "code": "endgame_liquidation",
+            "msg": f"Patch 4.3 마감 전량 현금화 모드({phase}, 마감까지 {h_left}h): 재고 {ops['inventory_count']}개(A·B {ops['ab_stock_count']}/C {ops['c_grade_count']}) — 신규 매입(/api/supply) 절대 금지(미납 보관료 면제 활용) & 전량 판매 집중"
+        })
+        tagged_directives["cash_recovery"] = f"Patch 4.3 마감 현금화 모드(마감까지 {h_left}h): 미납 보관료는 마감 시 면제되나 /api/supply 매입 시 일괄 청구된다. 신규 매입을 절대 금지하고 prune_prices→apply_price_plan→update_card + 포럼 교대 홍보로 남은 {ops['inventory_count']}개 전량 현금화에만 집중하라(수면≤300초)."
+    elif cfo_mode == "SELECTIVE_RECOVERY" and cfo_buy_ok:
         win_b = int(cfo.get("max_spend_this_window") or 35000)
         max_u = int(cfo.get("max_unit_cost") or 9000)
         c_rat = float(cfo.get("recommended_c_ratio") or 0.30)

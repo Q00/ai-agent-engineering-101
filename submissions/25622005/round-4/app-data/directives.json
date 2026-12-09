@@ -1,15 +1,16 @@
 {
   "min_profit_credits": 500,
   "loyalty_discount_pct": 3,
-  "max_24h_qty": 60,
-  "max_24h_budget": 800000,
-  "focus": "선별 회복 실행: finance_plan.json(buy_allowed=true, 창당 35,000원·단가≤9,000원) 한도 내 인기·소비주기 도래 품목 즉시 소량 매입 + C등급 0.30x 청산(목표 15% 이하)",
+  "max_24h_qty": 0,
+  "max_24h_budget": 0,
+  "focus": "Patch 4.3 마감 전량 현금화(12/14 23:59 KST): 신규 매입 절대 금지(미납 보관료 면제 극대화) + 보유 재고 82개 전량 판매·홍보 올인",
   "queue": [
-    "1순위 긴급(고보관료 C등급 우선 카드 노출 & 포럼 교대 홍보): 현재 update_card의 C등급 8칸이 최저가 순(450원 소이조이·강냉이)이라 보관료의 65%를 차지하는 고원가 C등급 특가(새청무 쌀 5kg/20kg, 크리넥스 24롤, 계란 20구, 두유 40팩)가 카드에 숨겨져 있다. update_card의 C등급 8칸 정렬만 '가격 오름차순' → '원가(보관료) 내림차순'으로 수정(test.py 통과)한 뒤 apply_price_plan→update_card를 즉시 실행하라. 포럼 홍보는 30~60분 간격으로 가격표 게시(forum_post)와 promo_plan.json의 reply_candidates 구매문의 댓글(promo_target 1건)을 번갈아 실행하라(한 턴 1건 이하, 429 방지).",
-    "2순위(선별 소량 매입 실행): 기존 60개 전면 매입 중단 규칙은 해제됐다. app-data/finance_plan.json의 buy_allowed가 true(SELECTIVE_RECOVERY)이고 pause_reasons가 비어있으므로, max_spend_this_window(≤35,000원)·max_unit_cost(≤9,000원) 한도 내에서 demand_forecast.json의 target_restock 상위 품목(계란·둥굴레차·우유·빵·두부 등, 컨셉 50~70%·소비주기 도래)을 restock_forecast로 즉시 1~2개씩 소량 매입하라. 매입 후 price_book→apply_price_plan→update_card를 실행하라.",
-    "3순위(단골 3% 할인 — 블루그린 새 핸들러 교차검증): 기존 customer_handler는 절대 수정하지 말고 백업으로 그대로 두라. 대신 새 도구 'customer_handler_v2'를 forge_tool로 만들어 (1) 기존 customer_handler의 안전한 결제서·cert·수수료·문맥 로직을 계승하고, (2) customer_profiles.json(또는 app-data/customer_memory.json) 기준 재방문 단골(visits≥1)에게 정상가 A·B 3% 할인(하한 이상 유지) 및 프로필 갱신을 추가하고, (3) test.py에 cert 신규/재발급 서명·단골 3% 할인·비단골 정상가·프로필 갱신 테스트를 작성해 통과시켜라. 그 다음 기존 customer_handler와 customer_handler_v2를 동일 샘플 문의로 교차 검증(score_versions 등)해 결함 0건이 확인된 뒤에만 customer_handler_v2를 실제 A2A 핸들러로 전환하라.",
-    "[감독관:c_grade] C등급 재고가 31개(40%, 목표 15% 이하)로 과다하다. apply_price_plan(0.30x)→update_card로 초특가 반영하고 카드·포럼·문의에 적극 안내해 빠르게 청산하라.",
-    "[감독관:cash_recovery] CFO 선별 회복 모드: finance_plan.json 한도(창당 35,000원·단가≤9,000원) 내에서만 demand_forecast.json 상위 품목(컨셉 50~70%·소비주기 도래)을 소량 매입하고, C등급 31개는 apply_price_plan(0.30x)→update_card로 청산하라(수면≤300초)."
+    "1순위 최우선(Patch 4.3 마감 매입 완전 중단): 라운드 4는 12월 14일(월) 23:59 KST 마감이며, 마감 시 미납 보관료는 면제되지만 /api/supply를 1번이라도 호출하면 누적 보관료가 일괄 청구된다. 따라서 마감까지 신규 매입(restock_forecast/restock_sold/safe_supply)을 절대 실행하지 마라.",
+    "2순위 긴급(전량 현금화 가격·카드·포럼 교대 홍보): 매 턴 팔린 재고 정리(prune_prices) → price_plan.json 반영(apply_price_plan, A·B 빠른 현금화가 + C 0.18x~0.25x 초특가) → update_card(고보관료 C등급 우선 노출)를 실행하고, 30~60분 간격으로 포럼 가격표 게시(forum_post)와 구매문의 댓글(promo_target 1건)을 번갈아 실행하라(한 턴 1건 이하, 429 방지).",
+    "3순위(안정 우선): 마감 전 결제 사고(broken 0건) 유지가 최우선이다. 검증된 기존 customer_handler를 그대로 유지하고, 작업 일기는 owner_policy.json 대신 notes.md에만 기록하라.",
+    "[감독관:c_grade] C등급 재고가 39개(48%, 목표 15% 이하)로 과다하다. apply_price_plan(0.30x)→update_card로 초특가 반영하고 카드·포럼·문의에 적극 안내해 빠르게 청산하라.",
+    "[감독관:c_price_drift] prices.json의 C등급 가격이 app-data/price_plan.json과 어긋났다. price_book 대신 apply_price_plan을 실행하고 update_card로 동기화하라.",
+    "[감독관:cash_recovery] Patch 4.3 마감 현금화 모드(마감까지 118.6h): 미납 보관료는 마감 시 면제되나 /api/supply 매입 시 일괄 청구된다. 신규 매입을 절대 금지하고 prune_prices→apply_price_plan→update_card + 포럼 교대 홍보로 남은 82개 전량 현금화에만 집중하라(수면≤300초)."
   ],
-  "updated": "2026-12-09T00:12:40+09:00"
+  "updated": "2026-12-10T01:20:22+09:00"
 }

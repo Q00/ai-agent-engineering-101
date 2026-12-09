@@ -144,15 +144,36 @@ def run_once(cycle: int = 1) -> dict:
     min_profit = int(pol.get("min_expected_profit_credits") or 500)
     high_burn = int(pol.get("high_burn_threshold_per_hour") or 3000)
 
+    # Patch 4.3 Endgame countdown (storage owed at close is NOT charged unless /api/supply is called!)
+    close_iso = str(pol.get("close_iso") or "2026-12-14T23:59:00+09:00")
+    endgame_h = float(pol.get("endgame_no_buy_hours") or 120)
+    try:
+        close_ts = datetime.fromisoformat(close_iso).timestamp()
+    except ValueError:
+        close_ts = now + 86400 * 30
+    hours_to_close = round(max(0.0, (close_ts - now) / 3600.0), 1)
+    in_endgame = hours_to_close <= endgame_h
+    endgame_phase = (
+        "FINAL_24H" if hours_to_close <= 24 else
+        "FINAL_48H" if hours_to_close <= 48 else
+        "EARLY_ENDGAME" if in_endgame else "NORMAL"
+    )
+
     # Decide cash-flow mode & window budget
     reasons = []
+    if in_endgame:
+        reasons.append(f"endgame_liquidation({hours_to_close:.1f}h_left_skip_supply_to_avoid_storage_charge)")
     if total_units >= max_inv:
         reasons.append(f"overstock({total_units}>={max_inv})")
     if cash is not None and cash < min_cash:
         reasons.append(f"low_cash({cash}<{min_cash})")
 
     cash_ok = (cash is None) or (cash >= min_cash)
-    if not reasons:
+    if in_endgame:
+        buy_allowed = False
+        mode = "ENDGAME_LIQUIDATION"
+        window_budget = 0
+    elif not reasons:
         buy_allowed = True
         mode = "GROWTH"
         free_cash = max(0, (cash - min_cash)) if cash is not None else max_win
@@ -168,12 +189,18 @@ def run_once(cycle: int = 1) -> dict:
         mode = "CASH_RECOVERY"
         window_budget = 0
 
-    # Dynamic clearance aggressiveness based on C-grade share (target <= 15%) & hourly storage burn
+    # Dynamic clearance aggressiveness based on Endgame phase, C-grade share (target <= 15%) & hourly storage burn
     max_c_share = float(pol.get("max_c_grade_ratio") or 0.15)
     c_share = round(len(c_units) / total_units, 3) if total_units > 0 else 0.0
     c_over_limit = c_share > max_c_share
-    if c_share > 0.30 or len(c_units) >= 30:
-        c_ratio = 0.30
+    if endgame_phase == "FINAL_24H":
+        c_ratio = 0.12
+        clearance_urgency = "HIGH"
+    elif endgame_phase == "FINAL_48H":
+        c_ratio = 0.18
+        clearance_urgency = "HIGH"
+    elif in_endgame or c_share > 0.30 or len(c_units) >= 30:
+        c_ratio = 0.25
         clearance_urgency = "HIGH"
     elif c_over_limit or hourly_burn >= high_burn:
         c_ratio = 0.45
@@ -207,6 +234,9 @@ def run_once(cycle: int = 1) -> dict:
         "pid": os.getpid(),
         "cycle": cycle,
         "mode": mode,
+        "close_iso": close_iso,
+        "hours_to_close": hours_to_close,
+        "endgame_phase": endgame_phase,
         "shop_wallet": addr,
         "cash_credits": cash,
         "inventory_units": total_units,

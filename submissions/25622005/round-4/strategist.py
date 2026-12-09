@@ -149,18 +149,28 @@ def run_once(cycle: int = 1) -> dict:
         else:
             ab_cnt += 1
             floor = math.ceil((cost + 420 + min_profit) / 0.99) if cost > 0 else c_floor
-            eff_undercut = max(ab_undercut, 0.06) if cfo_override else ab_undercut
+            endgame_phase = str(cfo_plan.get("endgame_phase") or "NORMAL") if isinstance(cfo_plan, dict) else "NORMAL"
+            eff_undercut = max(ab_undercut, 0.08 if endgame_phase != "NORMAL" else 0.06) if (cfo_override or endgame_phase != "NORMAL") else ab_undercut
             target = math.floor(med * (1.0 - eff_undercut))
-            # In CASH_RECOVERY / C-grade > 15% mode, sell B-grade fast (near floor) BEFORE it degrades into C-grade
+            # Phased Endgame & CASH_RECOVERY pricing: convert all stock to closing cash before Dec 14 23:59 KST!
             c_over = isinstance(cfo_plan, dict) and bool(cfo_plan.get("c_ratio_over_limit"))
-            if (cfo_override or c_over) and cost > 0:
-                fast_mult = 1.03 if (g == "B" and c_over) else 1.08
-                fast_cap = math.ceil(floor * fast_mult)
-                target = min(target, fast_cap)
-            new_p = min(lp, max(floor, target))
-            clearance = bool(u.get("할인대상"))
-            if not clearance and not cfo_override and not c_over and old_p > 0 and new_p >= floor and abs(new_p - old_p) / old_p < 0.03:
-                new_p = old_p
+            if endgame_phase == "FINAL_24H" and cost > 0:
+                # Final 24h: unsold stock = 0 at close -> fire-sale above fee floor
+                new_p = max(c_floor, min(lp, math.floor(min(med, cost) * 0.55)))
+                clearance = True
+            elif endgame_phase == "FINAL_48H" and cost > 0:
+                # Final 48h: recover >=85% of cost quickly instead of risking 0 at close
+                new_p = max(c_floor, min(lp, target, math.floor(cost * 0.85)))
+                clearance = True
+            else:
+                if (cfo_override or c_over or endgame_phase == "EARLY_ENDGAME") and cost > 0:
+                    fast_mult = 1.01 if (g == "B" and (c_over or endgame_phase == "EARLY_ENDGAME")) else 1.04
+                    fast_cap = math.ceil(floor * fast_mult)
+                    target = min(target, fast_cap)
+                new_p = min(lp, max(floor, target))
+                clearance = bool(u.get("할인대상"))
+                if not clearance and not cfo_override and not c_over and endgame_phase == "NORMAL" and old_p > 0 and new_p >= floor and abs(new_p - old_p) / old_p < 0.03:
+                    new_p = old_p
 
         if new_p != old_p:
             changed += 1

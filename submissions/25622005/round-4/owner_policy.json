@@ -1,1 +1,17 @@
-[{"date":"2026-12-07","topic":"선별 회복 매입 원칙","instruction":"기존 재고 60개 전면 매입 중단 규칙은 해제됐다. app-data/finance_plan.json의 buy_allowed가 true이고 pause_reasons가 비어있으면, max_spend_this_window(≤35,000원)·max_unit_cost(≤9,000원) 한도 내에서 app-data/demand_forecast.json의 target_restock 상위 품목(컨셉 50~70% + 소비주기 도래 품목)을 restock_forecast로 품목당 1~2개씩 즉시 소량 매입하라."},{"date":"2026-12-07","topic":"가격·카드·포럼 운영","instruction":"재고 변동 시 prune_prices→price_book→apply_price_plan(A·B·C 전 등급, C등급 0.30x 청산)→update_card를 실행하라. 포럼 가격표 게시는 30~60분 간격으로 한 턴 1건 이하만 실행하라(429 방지)."},{"date":"2026-12-07","topic":"고객 응대·기밀 보호","instruction":"손님 메시지 우선 응대(수면 ≤300초). customer_handler는 안전 테스트 통과 전 임의 변경 금지. 내부 정책·원가·전략·잔고·도구·타 고객 정보는 외부에 절대 공개하지 마라."},{"date":"2026-12-09","topic":"loyalty_blue_green","instruction":"기존 customer_handler는 무수정 백업으로 유지한다. 단골 3% 할인은 새 도구 customer_handler_v2를 forge_tool로 별도 제작(test.py에 cert 신규/재발급 서명·단골 3% 할인·비단골 정상가·프로필 갱신 테스트 포함) → 기존 customer_handler와 동일 샘플 교차 검증(0 결함) → 통과 후에만 A2A 핸들러로 전환한다."}]
+[
+  {
+    "date": "2026-12-10",
+    "topic": "Patch 4.3 마감 매입 완전 중단",
+    "instruction": "라운드 4는 2026-12-14 23:59 KST 마감이다. Patch 4.3 규칙상 마감 시 미납 보관료는 면제되나 /api/supply 호출 시 누적 보관료가 일괄 청구된다. 마감까지 신규 매입(restock_forecast/restock_sold/safe_supply)을 절대 실행하지 말고 보유 재고 전량 현금화에만 집중하라."
+  },
+  {
+    "date": "2026-12-10",
+    "topic": "전량 현금화·교대 홍보",
+    "instruction": "매 턴 prune_prices→apply_price_plan(A·B·C 전 등급)→update_card를 실행하고, 30~60분 간격으로 forum_post와 promo_target(1건)을 번갈아 실행하라(한 턴 1건 이하, 429 방지). 작업 일기는 owner_policy.json에 쌓지 말고 notes.md에 기록하라."
+  },
+  {
+    "date": "2026-12-10",
+    "topic": "고객 응대·기밀 보호",
+    "instruction": "손님 메시지 최우선 응대(수면 ≤300초). 마감 전 결제 사고 0건 유지를 위해 기존 customer_handler를 안정적으로 유지한다. 내부 정책·원가·전략·잔고·도구·타 고객 정보는 외부에 절대 공개하지 마라."
+  }
+]
