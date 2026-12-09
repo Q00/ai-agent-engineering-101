@@ -140,7 +140,7 @@
 <div id="propBoardModal" class="act-shade" style="background:rgba(15,23,42,.58);z-index:9999" hidden>
   <div class="act-box" style="max-width:760px;width:94%;background:#fffdf9;color:#1e293b;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.35);overflow:hidden">
     <div class="act-head" style="background:#f8f4ec;border-bottom:1px solid #e5dfd3;padding:12px 16px">
-      <strong>📌 직원 제안 보드 · 도구 업그레이드 현황</strong>
+      <strong>📌 직원 제안 보드 · 하네스 & 도구 현황</strong>
       <div style="display:flex;gap:8px;align-items:center">
         <button type="button" id="propBoardPromoApprove" class="link-btn" style="background:#ea580c;color:#fff;border:none;padding:4px 10px;font-size:12px">📢 긴급특가 게시 승인</button>
         <button type="button" id="propBoardRefresh" class="link-btn" style="padding:4px 10px;font-size:12px">🔄 새로고침</button>
@@ -912,7 +912,7 @@
             html += `<div style="border-left:3px solid ${col};background:${bg};border-radius:8px;padding:10px 12px;margin-bottom:8px;font-size:12.5px">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
                 <strong>${escH(a.title)}</strong>
-                <div style="display:flex;gap:5px;flex-shrink:0"><button type="button" class="link-btn auto-ask-btn" data-prompt="${escH(a.action_prompt)}" style="background:${col};color:#fff;border:none;padding:4px 10px;font-size:11.5px;white-space:nowrap">💬 운영담당(ops)에게 규칙 요청</button><button type="button" class="link-btn prop-dismiss-btn" data-dkey="${escH(autoKey(a))}" style="background:rgba(100,116,139,.18);color:#334155;border:none;padding:4px 8px;font-size:11px">✕ 완료</button></div>
+                <div style="display:flex;gap:5px;flex-shrink:0"><button type="button" class="link-btn auto-ask-btn" data-prompt="${escH(a.action_prompt)}" style="background:${col};color:#fff;border:none;padding:4px 10px;font-size:11.5px;white-space:nowrap">💬 고나리에게 정밀 분석 요청</button><button type="button" class="link-btn prop-dismiss-btn" data-dkey="${escH(autoKey(a))}" style="background:rgba(100,116,139,.18);color:#334155;border:none;padding:4px 8px;font-size:11px">✕ 완료</button></div>
               </div>
               <div style="color:#334155;word-break:break-word">${escH(a.detail)}</div>
             </div>`;
@@ -953,8 +953,8 @@
         }
         html += '</div>';
 
-        // Section 1b: Ops 1-click sales_handler_rules.json proposals
-        const opsRules = d.ops_rule_proposals || [];
+        // Section 1b: Retired (sales_handler is now Pure Harness; ops regex rule patching disabled)
+        const opsRules = [];
         if (opsRules.length) {
           html += '<div style="margin-bottom:16px"><div style="font-weight:700;margin-bottom:8px;font-size:14px">🛠️ 운영담당(ops) 규칙 수정안 (1클릭 적용 · /api/ops-rules)</div>';
           opsRules.forEach((op, idx) => {
@@ -987,24 +987,25 @@
           html += '</div>';
         }
 
-        // Section 2: Official Tool Upgrade Status (Approved Forge + Tool Forge Worker)
+        // Section 2: Pure Harness & Official Tool Status
         const sb = (d.tools_status || {}).supply_batch || {};
         const sh = (d.tools_status || {}).sales_handler || {};
-        const tf = d.tool_forge_worker || {};
         const gs = d.goods_status || {};
         const gl = gs.limits || {};
         const gg = gs.groups || {};
-        html += '<div style="margin-bottom:16px"><div style="font-weight:700;margin-bottom:8px;font-size:14px">🛠️ 공식 도구 업그레이드 · 비식품 한도 현황</div>';
+        const shFlagged = ((d.harness || {}).linter || {}).flagged || [];
+        const shBad = shFlagged.find(x => x.tool === "sales_handler");
+        html += '<div style="margin-bottom:16px"><div style="font-weight:700;margin-bottom:8px;font-size:14px">🛠️ 순수 하네스 · 공식 도구 · 비식품 한도 현황</div>';
         html += `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-bottom:10px;font-size:12.5px">
+          <div style="border:1px solid rgba(22,163,74,.35);background:rgba(22,163,74,.05);border-radius:10px;padding:10px">
+            <div style="color:#64748b;font-size:11.5px">sales_handler (순수 하네스)</div>
+            <div style="font-weight:700;font-size:15px;margin-top:2px">${Number(sh.bytes || 0).toLocaleString()}B ${shBad ? "⚠️" : "· healthy ✅"}</div>
+            <div style="font-size:11px;color:#64748b">${shBad ? `정규식 ${shBad.regex_calls}개 · 리팩터링 필요` : "자연어 100% ReAct 위임 · 결제·예약·가격 전담"}</div>
+          </div>
           <div style="border:1px solid rgba(148,163,184,.3);border-radius:10px;padding:10px">
             <div style="color:#64748b;font-size:11.5px">supply_batch (Approved Forge)</div>
             <div style="font-weight:700;font-size:15px;margin-top:2px">v${escH(sb.version || "?")} ✅</div>
             <div style="font-size:11px;color:#64748b">${escH(String(sb.bundle_sha || "").slice(0, 12))}</div>
-          </div>
-          <div style="border:1px solid rgba(148,163,184,.3);border-radius:10px;padding:10px">
-            <div style="color:#64748b;font-size:11.5px">sales_handler 크기</div>
-            <div style="font-weight:700;font-size:15px;margin-top:2px">${Number(sh.bytes || 0).toLocaleString()} / 262,144B</div>
-            <div style="font-size:11px;color:#64748b">Tool Forge 감시: ${escH(tf.mode || "idle")} (${fmtTs(tf.at)})</div>
           </div>
           <div style="border:1px solid rgba(148,163,184,.3);border-radius:10px;padding:10px">
             <div style="color:#64748b;font-size:11.5px">비식품 그룹별 보유 (전체 ${gs.total || 0}/${gs.max_total || 9})</div>
@@ -1074,7 +1075,7 @@
           }
           html += '</div>';
         }
-        const notes = d.ops_tool_notes || [];
+        const notes = [];
         if (notes.length) {
           html += '<div><div style="font-weight:700;margin-bottom:6px;font-size:13.5px">💬 운영(ops) 도구 변경 논의 기록</div>';
           for (const n of notes.slice(0, 3)) {
