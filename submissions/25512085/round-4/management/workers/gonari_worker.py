@@ -1246,6 +1246,36 @@ def _sync_proposal_board(root: Path):
     except Exception:
         pass
 
+
+    # 5. Harness 3-pack live status (BDI + Tool->Tool Transitions & Top-5 + Tool Linter)
+    harness_summary = {}
+    try:
+        r4_dir = str(root / "client-app" / "round4")
+        if r4_dir not in sys.path:
+            sys.path.insert(0, r4_dir)
+        import harness_bdi, harness_tool_router, harness_tool_linter
+        bdi = harness_bdi.extract_bdi(proj)
+        trans = harness_tool_router.analyze_transitions(proj / "logs" / "react.jsonl")
+        lint = harness_tool_linter.lint_all_tools(proj)
+        avail_t = [d.name for d in sorted((proj / "tools").iterdir()) if d.is_dir() and not d.name.startswith(".")] + ["supply_batch"]
+        last_q = ((bdi.get("belief") or {}).get("last_talk") or {}).get("query") or "오늘 재고 알려주세요"
+        top5 = harness_tool_router.select_top_k(last_q, avail_t, trans, k=5)
+        hdoc = {
+            "schema": 1, "updated_at": now,
+            "bdi": bdi, "bdi_text": harness_bdi.format_bdi_context(bdi),
+            "transitions": trans["transitions"][:8],
+            "top5_sample": {"query": last_q[:80], "tools": top5},
+            "linter": {"total": lint["total_tools"], "needs_refactor": lint["needs_refactor_count"],
+                       "flagged": [r for r in lint["reports"] if r["status"] != "healthy"][:6]},
+        }
+        hp_out = proj / "app" / "market-control" / "harness_status.json"
+        htmp = hp_out.with_suffix(".json.tmp")
+        htmp.write_text(json.dumps(hdoc, ensure_ascii=False, indent=2) + chr(10), encoding="utf-8")
+        htmp.replace(hp_out)
+        harness_summary = hdoc
+    except Exception:
+        pass
+
     pending_cnt = sum(1 for x in active_proposals if not x["applied"] and not x["expired"]) + sum(1 for x in directives if not x["dispatched"]) + sum(1 for x in auto_suggestions if x.get("kind") == "live_talk_anomaly")
     doc = {
         "schema": 1,
@@ -1262,6 +1292,7 @@ def _sync_proposal_board(root: Path):
         "tool_forge_worker": tf_worker,
         "goods_status": goods_status,
         "auto_suggestions": auto_suggestions,
+        "harness": harness_summary,
         "missed_summary": missed_top,
     }
     tmp = out_p.with_suffix(".json.tmp")

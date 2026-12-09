@@ -1023,6 +1023,34 @@
         }
         html += '</div>';
 
+        // Section 2b: Harness 3-Pack Monitor (BDI + Tool->Tool Transitions & Top-5 + Tool Linter)
+        const h = d.harness || {};
+        if (h.bdi_text) {
+          const lint = h.linter || {};
+          const flagged = lint.flagged || [];
+          const trans = h.transitions || [];
+          const t5 = (h.top5_sample || {}).tools || [];
+          html += '<div style="margin-bottom:16px"><div style="font-weight:700;margin-bottom:8px;font-size:14px">🧠 하네스 모니터 (BDI · Top-5 도구 전이 · 정규식 품질 린터)</div>';
+          html += `<pre style="margin:0 0 8px 0;padding:10px;border-radius:8px;background:rgba(15,23,42,.06);font-size:11.5px;white-space:pre-wrap">${escH(h.bdi_text)}</pre>`;
+          if (t5.length) {
+            html += `<div style="font-size:12px;margin-bottom:8px;padding:8px 10px;border-radius:8px;background:rgba(14,165,233,.08)"><strong>🎯 최근 문의 Top-5 도구 선별</strong> (${escH((h.top5_sample||{}).query || "")})<br/>` +
+              t5.map((x, i) => `<span style="display:inline-block;margin:3px 6px 0 0;padding:2px 7px;border-radius:6px;background:#fff;border:1px solid rgba(14,165,233,.3)">${i+1}. ${escH(x.tool)} (${x.score})</span>`).join("") + '</div>';
+          }
+          if (trans.length) {
+            html += '<div style="font-size:12px;margin-bottom:8px"><strong>🔀 도구 → 도구 전이 성공률 (react.jsonl)</strong><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:4px;margin-top:4px">' +
+              trans.slice(0, 6).map(t => `<div style="padding:4px 8px;border-radius:6px;background:rgba(148,163,184,.1);font-size:11.5px"><code>${escH(t.flow)}</code> · ${t.count}회 · <strong style="color:${t.success_rate>=80?"#16a34a":t.success_rate>=50?"#d97706":"#dc2626"}">${t.success_rate}%</strong></div>`).join("") +
+              '</div></div>';
+          }
+          html += `<div style="font-size:12px"><strong>🧹 도구 품질 린터 (${lint.total||0}개 중 리팩터링 경고 ${lint.needs_refactor||0}개)</strong>`;
+          for (const f of flagged.slice(0, 4)) {
+            html += `<div style="margin-top:4px;padding:6px 10px;border-left:3px solid #f59e0b;border-radius:6px;background:rgba(245,158,11,.08);font-size:11.5px">
+              <strong>${escH(f.tool)}</strong> · 정규식 ${f.regex_calls}회 · ${f.lines}줄 · ${Number(f.bytes||0).toLocaleString()}B<br/>
+              <span style="color:#92400e">${escH((f.feedback||[])[0] || "")}</span>
+            </div>`;
+          }
+          html += '</div></div>';
+        }
+
         // Section 3: Missed Demand + Ops Tool Notes
         const ms = d.missed_summary || [];
         if (ms.length) {

@@ -1,0 +1,102 @@
+"""Harness 1: BDI (Belief, Desire, Intention) extractor & context formatter."""
+import json, time
+from pathlib import Path
+
+
+def extract_bdi(project: Path) -> dict:
+    now = int(time.time())
+    # Beliefs: live inventory, urgent stock, policy, recent customer & tool observations
+    beliefs = {"sampled_at": now, "total_skus": 0, "total_units": 0, "urgent_12h": [], "restock_allowed": None, "goods_units": 0, "goods_limit": 9}
+    cat_p = project / "app" / "market-control" / "shop_catalog.json"
+    if cat_p.exists():
+        try:
+            cat = json.loads(cat_p.read_text(encoding="utf-8-sig"))
+            rows = cat.get("rows") or []
+            beliefs["total_skus"] = int(cat.get("total_skus") or len({r.get("sku") for r in rows if r.get("sku")}))
+            beliefs["total_units"] = int(cat.get("total_units") or sum(int(r.get("available_quantity") or 0) for r in rows))
+            for r in rows:
+                qty = int(r.get("available_quantity") or 0)
+                if qty <= 0:
+                    continue
+                if r.get("group") in ("가전", "가구", "생활용품"):
+                    beliefs["goods_units"] += qty
+                hl = r.get("min_hours_left")
+                if isinstance(hl, (int, float)) and 0 < hl <= 12:
+                    beliefs["urgent_12h"].append({
+                        "sku": r.get("sku"), "name": str(r.get("name") or "")[:32],
+                        "grade": r.get("grade"), "hours_left": int(round(hl)), "price": r.get("sell_price"),
+                    })
+        except Exception:
+            pass
+    pol_p = project / "policy.json"
+    if pol_p.exists():
+        try:
+            pol = json.loads(pol_p.read_text(encoding="utf-8-sig"))
+            beliefs["restock_allowed"] = bool(pol.get("allow_restock"))
+            beliefs["goods_limit"] = int(pol.get("max_total_goods_units", 9))
+            beliefs["cash_floor"] = int(pol.get("cash_floor_credits", 0))
+        except Exception:
+            pass
+    # Recent customer inquiry belief
+    talk_p = project / "logs" / "talk.jsonl"
+    last_talk = None
+    if talk_p.exists():
+        try:
+            for ln in reversed(talk_p.read_text(encoding="utf-8", errors="ignore").splitlines()[-20:]):
+                if ln.strip():
+                    row = json.loads(ln)
+                    last_talk = {
+                        "buyer": row.get("from"), "age_sec": max(0, now - int(row.get("ts") or now)),
+                        "query": str(row.get("text") or "")[:100], "by": row.get("by"),
+                    }
+                    break
+        except Exception:
+            pass
+    beliefs["last_talk"] = last_talk
+
+    # Desires: prioritized goals derived from agent.json + live pressures
+    desires = [
+        {"priority": 1, "goal": "손님 문의에 정확한 실물·등급·기한·가격 안내 및 유효 결제서 발급"},
+        {"priority": 2, "goal": "역마진 방지(24h 이동평균 원가 하한) 및 단골 3% 할인으로 재방문 유지"},
+    ]
+    if beliefs["urgent_12h"]:
+        desires.insert(1, {"priority": 1, "goal": f"12시간 이내 임박 재고 {len(beliefs['urgent_12h'])}종 폐기 전 소진(마감특가·홍보)"})
+    if beliefs["goods_units"] < beliefs["goods_limit"]:
+        desires.append({"priority": 3, "goal": f"비식품 여유 슬롯({beliefs['goods_units']}/{beliefs['goods_limit']}) 활용 사입"})
+
+    # Intentions: concrete active trajectory from latest react.jsonl + live state
+    intentions = []
+    react_p = project / "logs" / "react.jsonl"
+    if react_p.exists():
+        try:
+            for ln in reversed(react_p.read_text(encoding="utf-8", errors="ignore").splitlines()[-15:]):
+                if not ln.strip():
+                    continue
+                r = json.loads(ln)
+                act = r.get("action")
+                if act and act != "sleep":
+                    intentions.append({
+                        "action": act,
+                        "ts": int(r.get("ts") or 0),
+                        "thought": str(r.get("thought") or "")[:140],
+                    })
+                if len(intentions) >= 3:
+                    break
+        except Exception:
+            pass
+    if not intentions:
+        intentions.append({"action": "serve_customers", "ts": now, "thought": "신규 손님 문의 대기 및 재고 정합성 유지"})
+
+    return {"schema": 1, "updated_at": now, "belief": beliefs, "desire": desires, "intention": intentions}
+
+
+def format_bdi_context(bdi: dict) -> str:
+    b = bdi.get("belief") or {}
+    d = bdi.get("desire") or []
+    i = bdi.get("intention") or []
+    lines = [
+        f"[BDI Belief] 보유 {b.get('total_skus',0)}종/{b.get('total_units',0)}개 · 비식품 {b.get('goods_units',0)}/{b.get('goods_limit',9)} · 임박(<=12h) {len(b.get('urgent_12h') or [])}건",
+        "[BDI Desire] " + " / ".join(x.get("goal", "") for x in d[:3]),
+        "[BDI Intention] " + " → ".join(x.get("action", "") for x in i[:3]),
+    ]
+    return "\n".join(lines)

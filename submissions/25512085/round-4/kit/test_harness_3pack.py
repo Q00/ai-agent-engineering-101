@@ -1,0 +1,64 @@
+﻿"""Unit tests for Harness 3-Pack: BDI, Top-5 Tool Router + Transitions, and Tool Quality Linter."""
+import json, sys, tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import harness_bdi, harness_tool_router, harness_tool_linter
+
+
+def test_bdi_extract_and_format():
+    with tempfile.TemporaryDirectory() as td:
+        p = Path(td)
+        (p / "app" / "market-control").mkdir(parents=True)
+        (p / "logs").mkdir(parents=True)
+        (p / "app" / "market-control" / "shop_catalog.json").write_text(json.dumps({
+            "total_skus": 2, "total_units": 3,
+            "rows": [
+                {"sku": "G1", "name": "시금치", "grade": "C", "group": "채소", "available_quantity": 1, "min_hours_left": 8, "sell_price": 2000},
+                {"sku": "G2", "name": "크리넥스", "grade": "A", "group": "생활용품", "available_quantity": 2, "sell_price": 9000},
+            ],
+        }), encoding="utf-8")
+        (p / "policy.json").write_text(json.dumps({"allow_restock": True, "max_total_goods_units": 9}), encoding="utf-8")
+        (p / "logs" / "react.jsonl").write_text(json.dumps({"ts": 100, "action": "shop_inventory", "thought": "check"}) + "\n", encoding="utf-8")
+        bdi = harness_bdi.extract_bdi(p)
+        assert bdi["belief"]["total_units"] == 3
+        assert len(bdi["belief"]["urgent_12h"]) == 1
+        assert bdi["belief"]["goods_units"] == 2
+        txt = harness_bdi.format_bdi_context(bdi)
+        assert "[BDI Belief]" in txt and "[BDI Desire]" in txt and "[BDI Intention]" in txt
+
+
+def test_router_transitions_and_top5():
+    with tempfile.TemporaryDirectory() as td:
+        rp = Path(td) / "react.jsonl"
+        rows = [
+            {"action": "shop_inventory", "observation": '{"ok": true}'},
+            {"action": "sales_handler", "observation": '{"ok": true}'},
+            {"action": "shop_inventory", "observation": '{"ok": true}'},
+            {"action": "sales_handler", "observation": '{"ok": true}'},
+        ]
+        rp.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+        an = harness_tool_router.analyze_transitions(rp)
+        assert any(t["flow"] == "shop_inventory -> sales_handler" and t["success_rate"] == 100.0 for t in an["transitions"])
+        tools = ["sales_handler", "shop_inventory", "find_refund_candidate", "refund_verified", "supply_batch", "catalog_search", "market_snapshot"]
+        top5 = harness_tool_router.select_top_k("결제한 상품 환불하고 싶어요", tools, an, k=5)
+        assert len(top5) == 5
+        top_names = [x["tool"] for x in top5]
+        assert "find_refund_candidate" in top_names and "refund_verified" in top_names
+
+
+def test_linter_flags_excessive_regex():
+    clean_src = "def run(args, kit):\n    return {'ok': True}\n"
+    r_clean = harness_tool_linter.lint_tool_source("clean_tool", clean_src)
+    assert r_clean["status"] == "healthy" and not r_clean["feedback"]
+    bad_src = "import re\ndef run(args, kit):\n" + "".join(f"    re.search(r'p{i}', '')\n" for i in range(35))
+    r_bad = harness_tool_linter.lint_tool_source("regex_monster", bad_src)
+    assert r_bad["status"] == "needs_refactor" and r_bad["regex_calls"] == 35
+    assert any("정규식" in msg for msg in r_bad["feedback"])
+
+
+if __name__ == "__main__":
+    test_bdi_extract_and_format()
+    test_router_transitions_and_top5()
+    test_linter_flags_excessive_regex()
+    print("HARNESS_3PACK_TESTS_OK")
