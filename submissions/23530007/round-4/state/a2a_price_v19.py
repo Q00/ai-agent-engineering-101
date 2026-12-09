@@ -74,6 +74,12 @@ def _cprice(unit, q, params):
             c = float(unit.get('cost') or 0)
             lp = int(unit.get('list_price') or 0)
             p = max(int(round(c * sr / 10.0)) * 10, 100)
+            try:
+                _ap = float(_pg(P, ['clear', 'c_out', 'abs_price'], 0) or 0)
+                if _ap >= 1 and _pg(P, ['clear', 'c_out', 'on'], False):
+                    p = int(_ap)
+            except Exception:
+                pass
             if lp and p > lp:
                 p = lp
             q = dict(q, price=p, floor=p, clear=True, cheap=True)
