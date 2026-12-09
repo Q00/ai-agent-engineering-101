@@ -1,4 +1,4 @@
-// 12/09 (owner): the switches, shared by 설계 › 스위치 and 개발. /api/flags lists every flag; an owner session (개발 탭's
+// 12/09 (owner): the switches, shared by 설계 › 스위치 and 운영. /api/flags lists every flag; an owner session (운영 탭's
 // 주인 로그인, .kit/owner.key) may change one, and the kit uses the new value about a second later. Anyone else — the
 // access code without the owner login, or an ally's view-only code — sees the same rows, disabled.
 (function () {
@@ -84,7 +84,7 @@
         const ui = UI[f.name] || ["기타", f.name, f.doc];
         (groups[ui[0]] = groups[ui[0]] || []).push([f, ui]);
       }
-      const lock = can ? "" : `<p class="howto flags-lock">${data.dev_ok === false ? "퀵 터널로 열린 앱이라 스위치를 바꿀 수 없어요." : "지금 값만 보여요. 바꾸려면 개발 탭에서 주인 로그인을 해 주세요."}</p>`;
+      const lock = can ? "" : `<p class="howto flags-lock">${data.dev_ok === false ? "퀵 터널로 열린 앱이라 스위치를 바꿀 수 없어요." : "지금 값만 보여요. 바꾸려면 운영 탭에서 주인 로그인을 해 주세요."}</p>`;
       const why = can && opts.why ? `<label class="flag-why">바꾸는 이유(기록에 남아요, 비워도 돼요) <input type="text" id="flag-why" maxlength="300" placeholder="예: M4 오경보 확인"></label>` : "";
       const keepWhy = box.querySelector("#flag-why")?.value || "";
       box.innerHTML = lock + why + Object.entries(groups).filter(([, rows]) => rows.length).map(([g, rows]) => `<h4 class="flag-g">${esc(g)}</h4><ul class="flag-list">${rows.map(([f, ui]) => {

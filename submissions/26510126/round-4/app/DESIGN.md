@@ -9,11 +9,11 @@ The look is webtoon-review-board's design system with Hermes orange as its one a
 
 This section overrides the older bullets below where they disagree (the 티켓 board, the five tabs, the 지시 sheet).
 
-- **Tabs: 가게 · 채팅 · 설계** (`header.js`; 12/03 reorder, 설계 was 현황). 가게 is two pages under one tab, `/stock.html` (재고) and `/ledger.html`
+- **Tabs: 가게 · 채팅 · 설계 · 운영** (`header.js`; 12/03 reorder, 설계 was 현황; 12/09 운영 added, first named 개발). 가게 is two pages under one tab, `/stock.html` (재고) and `/ledger.html`
   (장부), switched by `nav.seg` at the top of the page; their addresses did not change. `/` is still the chat.
   The 채팅 tab carries the `.badge` with consents that wait for the owner (`shell.js`); there is no ticket board and
   no 지시 sheet (gen 3 has no directives). `/board.html` forwards to `/`, `/dashboard.html` to `/status.html`.
-- **개발 (12/09, owner)** is a fourth tab (`dev.html` + `dev.js`): owner login with `.kit/owner.key` (not the access
+- **운영 (12/09, owner; 개발 → 운영 after the design review: 설계 reads how the shop is built, 운영 runs it)** is a fourth tab (`dev.html` + `dev.js`): owner login with `.kit/owner.key` (not the access
   code), the switches (`flags-ui.js`, shared with 설계 › 스위치), drain restart, A/B switchback, the agent's experiment,
   by-flag comparison, reset and the change log. Reading tabs and the operating tab stay apart. Everyone the app lets in
   sees every value; without the owner session (and always for an ally's view-only code) every control is disabled.

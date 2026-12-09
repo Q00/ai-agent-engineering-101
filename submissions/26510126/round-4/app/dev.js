@@ -1,4 +1,4 @@
-// 12/09 (owner: "전부 다 하지"; 12/02 "개발용 탭이 하나 더"): 개발 탭. Owner login (.kit/owner.key), the switches
+// 12/09 (owner: "전부 다 하지"; 12/02 "개발용 탭이 하나 더"): 운영 탭 (was 개발 until the 12/09 review). Owner login (.kit/owner.key), the switches
 // (flags-ui.js), drain restart, A/B switchback, the agent's experiment, by-flag comparison, reset, and the change log.
 // Reads work for anyone the app lets in; writes need the owner session (the server checks; buttons only follow it).
 (function () {
@@ -15,7 +15,7 @@
     await FlagsUI.session();
     const locked = sess.locked_until ? ` 틀린 코드가 많아 ${Math.ceil((sess.locked_until * 1000 - Date.now()) / 60000)}분 동안 잠겼어요.` : "";
     if (!sess.dev_ok) {
-      msg("who-text", "퀵 터널로 열린 앱이라 개발 탭은 읽기만 돼요.");
+      msg("who-text", "퀵 터널로 열린 앱이라 운영 탭은 읽기만 돼요.");
       $("login-form").hidden = true; $("logout").hidden = true;
     } else if (sess.owner) {
       msg("who-text", `주인으로 로그인했어요. ${when(sess.expires)}까지 유지돼요.`);

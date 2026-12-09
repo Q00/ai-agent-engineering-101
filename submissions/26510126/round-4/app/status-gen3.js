@@ -42,7 +42,7 @@
   load();
   setInterval(() => { if (!document.getElementById("flags-wrap")?.contains(document.activeElement)) load(); }, 30000);
 
-  // 12/09 (owner): 설계 › 스위치 (app/flags-ui.js, shared with 개발). Redrawn with the page every 30 s; a box with focus
+  // 12/09 (owner): 설계 › 스위치 (app/flags-ui.js, shared with 운영). Redrawn with the page every 30 s; a box with focus
   // in it is left alone (the 30 s redraw above skips then).
   function loadFlags() {
     const box = $("flags-box");
