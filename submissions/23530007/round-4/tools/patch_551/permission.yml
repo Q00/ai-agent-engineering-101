@@ -1,0 +1,8 @@
+name: patch_551
+description: #551: appends a _flow wrapper to state/a2a_new_v11.py: text with C등급/C급/떨이/처분/1원 and no product name, clear.c_out.on -> up to 8 distinct-SKU C units (start rotates int(now/1800)) offered via the normal flow with checkout; extra line '이 밖에 C등급 N가지가 더 있어요...'. Backup state/a2a_new_v11_bak_551.py; compiles first. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

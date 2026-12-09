@@ -1,0 +1,8 @@
+name: patch_551b
+description: #551 fix: C list path builds numbered lines and checkout directly (_list551), bypassing word matching. args {apply bool}. Backup state/a2a_new_v11_bak_551b.py
+permission:
+  write: [state/]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1
