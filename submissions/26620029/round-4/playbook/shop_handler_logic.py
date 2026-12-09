@@ -371,7 +371,7 @@ def _run(args, kit):
         if proc not in text: units = [u for u in units if proc not in re.sub(r"\[[^\]]*\]", " ", u.get("name", "")) or not any(f in u.get("name", "") for f in ("사과", "배", "귤", "감귤", "포도", "토마토"))]
     # 11-29 10:50: "부추 1kg은 양이 많아 사지 않겠습니다. 막걸리 있으면..." got the same 부추 checkout again; the customer
     # posted that the offer came twice. A product named in a sentence that declines it is not offered again.
-    dec = []
+    dec, askw = [], set()
     # 12-08 09:58: "콩나물은 1kg라서 이것도 부담인데, 두부 재고는 혹시 없나요?" got 콩나물 again: a clause ending in
     # 인데/는데/지만 plus a comma is its own sentence here, and 부담 declines
     for sn in re.split(r"[.!?。\n]|(?<=인데|는데|지만),", text):
@@ -389,10 +389,14 @@ def _run(args, kit):
             continue
         if (re.search(r"(사지 않|안 사|안 살|구매하지 않|구입하지 않|구매 안|필요 없|필요없|됐습니다|안 하겠|않을게|않겠습니다|아니라서|아니고|아닙니다|아니에요|아니예요|말고요|부담(인데|이라|스러|돼|됩|이에|이네))", sn) and "등급" not in sn) or re.search(r"결제\s*중(인|이라는|이란)\s*(거|것|건|걸)|결제\s*중이면|기다려야\s*한다는|결제\s*결과를\s*기다|사셨(군요|네요|구나|다니)|가져가셨|(잘|이미|벌써|방금)\s*(샀|구매했|결제했)", sn) or re.search(r"((5분|잠시|조금|이따).{0,4}(뒤|후|지나|지나서)에?\s*다시|기다리지 않|안 기다리|기다릴게|기다리겠|대기\s*중이(군요|네요|구나|라니)|결제\s*중이(군요|네요|라니)|(끝난|끝나는)\s*(뒤|후|다음)에?.{0,20}다시|끝나면.{0,20}다시|끝나고.{0,30}(확인|다시|알려|남는지))", sn):   # 12-02 22:40: "두유는 5분 뒤 다시 확인할게요. 먼저 시금치나 쌈채소" got the 두유 on-hold reply 3 times (2 buyers)   # 12-02 05:40: "멸치는 다른 손님 결제 중인 거 알겠심더. 그건 빼고" got the 멸치 on-hold reply twice
             dec += [w for w in words(sn) if len(w) >= 2]
+        else: askw |= set(words(sn))
     # 12-07 14:45: "그 김치가 결제 대기 중인 건 알겠습니다. 다른 김치도 있나요?" got none with 총각김치 free: "다른 X" keeps X in
     # play (the held unit itself stays excluded as someone else's)
     alt = set(words(" ".join(re.findall(r"다른\s+(\S+)", text))))
     dec = [w for w in dec if not any(w == a or w in a for a in alt)]
+    # 12-09 11:35: "이번 김수미 김치 결제서는 받지 않을게요. 다른 상품으로 말씀하신 한상궁김치 총각김치 … 살게요" got none:
+    # 김치 from the declining sentence dropped the 한상궁 kimchi named in the next one. A word asked for again stays.
+    dec = [w for w in dec if not any(w in a for a in askw)]
     if dec:
         units = [u for u in units if not any(w in re.sub(r"\[[^\]]*\]", " ", u.get("name", "")) for w in dec)]
         hist = ""      # the declined item is in the history too
