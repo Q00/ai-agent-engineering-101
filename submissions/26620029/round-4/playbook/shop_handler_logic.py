@@ -295,7 +295,7 @@ def remember(kit, args, out):
         if re.search(rx, text) and k not in e["prefs"]: e["prefs"].append(k)
     dl = {k: v for k, v in (e.get("declined_live") or {}).items() if now - v < 24 * 3600}
     if e.get("last_offer_name") and any(re.search(r"(사지 않|안 살|안 사|구매하지 않|결제하지 않|필요 없|아니라서)", sn) and not re.search(r"(^|\s)((다른|비슷한)\s+(?!손님|분|사람|가게)\S+|대체품)", sn)
-                                         for sn in re.split(r"[.!?\n]", text)): dl[e["last_offer_name"]] = now
+                                         for sn in re.split(r"(?<!\d)\.(?!\d)|[!?\n]", text)): dl[e["last_offer_name"]] = now
     e["declined_live"] = dl
     e["last_offer_name"] = rep.split(":")[0].strip()[:30] if (out.get("data") or {}).get("checkout_jwt") and ":" in rep[:60] else e.get("last_offer_name")
     ms = {k: v for k, v in (e.get("missing") or {}).items() if now - v < 72 * 3600}
@@ -384,7 +384,7 @@ def _run(args, kit):
     dec, askw = [], set()
     # 12-08 09:58: "콩나물은 1kg라서 이것도 부담인데, 두부 재고는 혹시 없나요?" got 콩나물 again: a clause ending in
     # 인데/는데/지만 plus a comma is its own sentence here, and 부담 declines
-    for sn in re.split(r"[.!?。\n]|(?<=인데|는데|지만),", text):
+    for sn in re.split(r"(?<!\d)\.(?!\d)|[!?。\n]|(?<=인데|는데|지만),", text):   # 12-09 20:44: "1.4kg" is not a sentence end
         # 12-05 09:40: "사과 결제서로 결제하려 했는데 오류가 나서 처리가 안 됐습니다" read '됐습니다' as a decline and dropped
         # the apples (3 in stock): a sentence that reports a failed payment declines nothing
         if re.search(r"(오류|실패|거절|안 ?됐|되지 않|처리가 안)", sn): continue
