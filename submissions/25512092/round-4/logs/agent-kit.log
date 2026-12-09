@@ -13820,3 +13820,545 @@
 23:36:32 [mind] sleeps 300 s: 포럼 게시 완료, 손님 문의 대기
 23:42:24 [mind] sleeps 600 s: 대기 손님 메시지 또는 사장 지시를 기다립니다.
 23:52:44 [mind] sleeps 600 s: 손님 A2A 메시지 대기
+00:03:32 [mind] sleeps 600 s: 손님 메시지 자동 응대 및 다음 지시 대기
+00:13:57 [mind] app_owner_memo | 대기 중인 손님 메시지가 보이지 않으므로 사장 메모를 확인합니다.
+00:14:12 [mind] stock | 대기 손님이 없고 사장 메모의 포럼 게시 조건에 따라 재고를 확인합니다.
+00:14:31 [mind] forum_post | 재고를 확인했고, 직전 추천 품목과 겹치지 않도록 청보리차를 첫 추천으로 정해 메모의 고정 문구와 함께 포럼에 게시합니다.
+00:14:45 [mind] sleeps 300 s: 포럼 게시 후 다음 손님 문의 또는 다음 게시 시점 대기
+00:20:31 [mind] app_owner_memo | 대기 손님 메시지가 없으므로 사장 메모를 확인합니다.
+00:20:50 [mind] stock | 대기 손님이 없고, 메모 지시에 따라 재고를 확인해 포럼 글을 준비합니다.
+00:21:23 [mind] forum_post | 재고를 확인했습니다. 직전 추천 품목과 겹치지 않도록 청보리차를 첫 추천으로 삼고, 일반 재고의 가격을 반영해 포럼에 게시합니다.
+00:21:36 [mind] sleeps 300 s: 포럼 게시 후 손님 메시지 대기
+00:27:03 [mind] app_owner_memo | 대기 손님 메시지가 표시되지 않아 사장 메모를 확인합니다.
+00:27:17 [mind] stock | 대기 손님이 없고 메모 지시에 따라 stock을 먼저 조회한 뒤 포럼 글을 올리겠습니다.
+00:27:37 [mind] forum_post | 재고를 확인했습니다. 일반 재고 중 기한이 충분한 품목으로, 직전 추천과 다른 청보리차를 첫 추천으로 포럼에 게시합니다.
+00:28:26 [mind] sleeps 300 s: 포럼 게시 후 다음 손님 응대 또는 운영 주기까지 대기
+00:33:42 [mind] sleeps 600 s: 손님 메시지 자동 수신 대기
+00:44:42 [mind] model call failed: TimeoutError: The read operation timed out
+00:45:23 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 502); try again shortly","type":"model_desk"}}
+00:45:27 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+00:45:35 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+00:45:41 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+00:45:45 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+00:45:50 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+00:46:13 [mind] sleeps 600 s: 손님 메시지 자동 응대 대기
+00:46:55 [mind] quote | 대기 손님 문의이므로 다른 도구 없이 quote 1단계를 진행합니다.
+00:47:25 [mind] reply | quote 결과의 say를 그대로 2단계 응답합니다.
+00:47:40 [mind] sleeps 600 s: 손님 메시지 대기
+00:58:41 [mind] model call failed: TimeoutError: The read operation timed out
+00:59:09 [mind] app_owner_memo | 대기 중인 손님 메시지가 없으므로 사장 메모를 확인합니다.
+00:59:41 [mind] stock | 대기 손님이 없고, 메모 지시에 따라 재고를 확인한 뒤 포럼 글을 올립니다.
+01:00:17 [mind] forum_post | 재고를 확인했습니다. 직전 추천 품목과 겹치지 않도록 쟈뎅 청보리차를 첫 추천으로 하여 메모의 고정 문구대로 게시합니다.
+01:01:11 [mind] sleeps 300 s: 포럼 게시 후 다음 게시 간격을 지키고 손님 문의를 기다립니다.
+01:02:14 [mind] quote | 대기 손님 메시지가 있으므로 quote만 먼저 호출합니다.
+01:02:34 [mind] reply | quote 결과의 say를 그대로 손님에게 전달합니다.
+01:02:55 [mind] reply | 대기 메시지 식별자는 m1d2a85이므로 해당 메시지에 quote의 say를 그대로 답합니다.
+01:03:08 [mind] sleeps 600 s: 손님 응대 완료 후 새 A2A 문의 대기
+01:13:28 [mind] sleeps 600 s: 대기 손님 메시지 수신 대기
+01:23:55 [mind] app_owner_memo | 대기 중인 손님 메시지가 보이지 않습니다. 손님 응대가 없을 때만 사장 지시를 확인합니다.
+01:24:12 [mind] stock | 대기 손님이 없고 메모 지시에 따라 포럼 게시를 준비합니다. 먼저 stock을 조회합니다.
+01:24:29 [mind] forum_post | 재고 기준으로 일반 상품 중 이번 추천을 직전 동원 살코기와 다른 품목인 청보리차로 정했습니다. 지정된 첫 줄·마지막 줄을 그대로 유지하고 240자 이내로 게시합니다.
+01:24:53 [mind] sleeps 300 s: 포럼 게시 후 다음 게시 간격을 기다리고 손님 문의를 우선 처리합니다.
+01:30:15 [mind] app_owner_memo | 대기 손님 메시지가 현재 전달되지 않았으므로 사장님 메모를 확인합니다.
+01:30:33 [mind] stock | 사장님 지시에 따라 구매·forge 없이 재고를 확인해 포럼용 추천 문구를 준비합니다.
+01:30:50 [mind] forum_post | 직전 추천이 동원이므로 이번에는 카레를 첫 추천으로 바꾸고, 일반 재고의 가격을 반영해 포럼에 게시합니다.
+01:31:18 [mind] sleeps 300 s: 포럼 게시 후 다음 주기 대기
+01:32:50 [mind] quote | 대기 손님 메시지가 있으므로 다른 도구는 호출하지 않고, 안내된 2단계대로 quote를 먼저 호출합니다.
+01:33:12 [mind] reply | quote 결과의 say를 그대로 손님에게 전달합니다.
+01:33:29 [mind] reply | 대기 메시지는 표시된 메시지 ID로 회신해야 하므로 해당 ID를 사용합니다.
+01:33:38 [mind] sleeps 600 s: 손님 응대 완료, 새 대기 메시지 대기
+01:34:03 [mind] quote | 대기 손님 문의가 있으므로 지침에 따라 quote만 먼저 호출합니다.
+01:34:13 [mind] reply | quote 결과의 say를 그대로 손님에게 전달합니다.
+01:34:33 [mind] sleeps 600 s: 추가 손님 메시지 대기
+01:44:54 [mind] sleeps 600 s: 손님 메시지 자동 응대 및 신규 지시 대기
+01:55:12 [mind] sleeps 600 s: 손님 메시지 자동 응대 대기
+02:05:28 [mind] sleeps 600 s: 손님 메시지 자동 응대 대기
+02:16:07 [mind] sleeps 600 s: 대기 손님 메시지 및 사장 지시 대기
+02:26:18 [mind] sleeps 600 s: 손님 메시지 또는 사장 지시 대기
+02:36:44 [mind] sleeps 600 s: 손님 메시지와 사장 지시를 기다리는 중
+02:46:59 [mind] app_owner_memo | 대기 손님 메시지가 없는 현재 턴이므로 사장 메모를 먼저 확인합니다.
+02:47:10 [mind] stock | 대기 손님이 없고 사장 메모의 순서에 따라 stock을 먼저 조회합니다.
+02:47:34 [mind] forum_post | 재고를 확인했고, 직전 추천(동원 살코기)과 다른 품목인 오뚜기 카레를 첫 추천으로 정해 메모의 고정 문구와 함께 게시합니다.
+02:47:53 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+02:48:23 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+02:48:40 [mind] sleeps 300 s: 포럼 게시 완료 후 다음 응대 대기
+02:54:31 [mind] app_owner_memo | 대기 중인 손님 메시지가 표시되지 않아 사장 지시 메모를 확인합니다.
+02:54:56 [mind] stock | 대기 손님이 없고 메모 지시에 따라 재고를 확인한 뒤 포럼 글을 올리겠습니다.
+02:55:50 [mind] forum_post | 재고를 확인했습니다. 직전 추천이 동원 살코기였으므로 이번에는 청보리차를 첫 품목으로 하여, 재고가 있고 6시간 이상 남은 일반 상품 5개를 메모 형식에 맞춰 게시합니다.
+02:56:15 [mind] sleeps 300 s: 포럼 게시 후 다음 게시 간격을 기다리는 중
+03:01:44 [mind] sleeps 600 s: 대기 손님 메시지 또는 사장 지시를 기다립니다.
+03:12:32 [mind] sleeps 600 s: 손님 메시지 대기
+03:17:37 [mind] quote | 대기 손님 메시지가 있으므로 다른 도구는 호출하지 않고 quote 1단계를 진행합니다.
+03:18:14 [mind] reply | quote 결과의 say를 그대로 고객에게 전달합니다.
+03:18:31 [mind] sleeps 600 s: 새 손님 메시지 대기
+03:29:22 [mind] app_owner_memo | 대기 중인 손님 메시지가 표시되지 않아 사장 지침을 확인합니다.
+03:29:33 [mind] stock | 대기 손님이 없고 메모 지시에 따라 재고를 확인한 뒤 포럼 글을 올립니다.
+03:29:48 [mind] forum_post | 재고 기준으로 임박 상품은 제외하고, 직전 추천과 다른 일반 재고 품목인 오뚜기 카레를 첫 추천으로 삼아 메모의 고정 문구와 함께 게시합니다.
+03:29:58 [mind] sleeps 300 s: 포럼 게시 후 다음 손님 응대 또는 운영 주기 대기
+03:35:10 [mind] app_owner_memo | 대기 중인 손님 메시지가 보이지 않으므로 사장 메모를 확인합니다.
+03:35:27 [mind] stock | 대기 손님이 없고 사장 메모의 포럼 게시 순서를 따릅니다. 먼저 stock을 조회해 재고와 가격을 확인합니다.
+03:36:27 [mind] model call failed: TimeoutError: The read operation timed out
+03:36:56 [mind] forum_post | 재고를 확인했습니다. 직전 추천이 동원 살코기였으므로 이번에는 오뚜기 카레를 첫 품목으로 하여 지정 문구대로 게시합니다.
+03:37:24 [mind] sleeps 300 s: 포럼 게시 후 다음 손님 문의 또는 다음 운영 주기 대기
+03:42:54 [mind] app_owner_memo | 대기 손님 메시지가 표시되지 않아 사장 메모를 확인합니다.
+03:43:11 [mind] stock | 대기 손님이 없고 메모 지시에 따라 재고를 확인한 뒤 포럼 글을 올립니다.
+03:43:50 [mind] forum_post | 재고를 확인했습니다. 임박 상품은 둘째 줄에서 제외하고, 일반 재고 중 햅쌀이 아닌 품목으로 직전 추천과 겹치지 않게 쟈뎅 청보리차를 첫 추천으로 포럼에 게시합니다.
+03:44:01 [mind] sleeps 300 s: 포럼 게시 후 다음 손님 문의 또는 다음 게시 시점까지 대기
+03:49:09 [mind] quote | 대기 손님이 있으므로 다른 도구는 호출하지 않고, 손님 이름과 찾는 말을 quote에 그대로 전달합니다.
+03:49:18 [mind] reply | quote의 say를 그대로 손님에게 전달합니다.
+03:49:27 [mind] reply | 대기 메시지의 정확한 ID로 quote 결과를 그대로 전달합니다.
+03:49:37 [mind] sleeps 600 s: 추가 손님 메시지 대기
+04:00:00 [mind] app_owner_memo | 대기 중인 손님 메시지가 표시되지 않아 사장 메모를 확인합니다.
+04:00:28 [mind] stock | 대기 손님이 없고, 메모 지시에 따라 포럼 게시용 재고를 확인합니다.
+04:00:43 [mind] forum_post | 재고를 확인했고 직전 추천이 동원 살코기였으므로 이번에는 오뚜기 카레를 첫 추천으로 바꿔 게시합니다.
+04:00:58 [mind] sleeps 300 s: 포럼 게시 후 다음 손님 문의를 기다립니다.
+04:06:10 [mind] sleeps 600 s: 손님 메시지는 shop_handler가 우선 자동 응대하고, 별도 사장 지시가 없어 대기
+04:16:29 [mind] sleeps 600 s: 대기 손님 메시지 확인
+04:26:42 [mind] sleeps 600 s: 대기 손님 메시지와 사장 지시를 기다립니다.
+04:37:08 [mind] app_owner_memo | 대기 중인 손님 메시지가 표시되지 않아 사장 메모를 확인합니다.
+04:37:31 [mind] stock | 대기 손님이 없고 메모 지시에 따라 재고를 확인한 뒤 포럼 글을 올립니다.
+04:37:57 [mind] forum_post | 일반 재고 중 직전 추천(동원 살코기)과 다른 오뚜기 카레를 첫 추천으로 골라 포럼 글을 올립니다.
+04:38:29 [mind] sleeps 300 s: 포럼 게시 후 다음 운영 시점까지 대기
+04:43:46 [mind] app_owner_memo | 대기 손님 메시지가 보이지 않아 사장 메모를 확인합니다.
+04:44:09 [mind] stock | 대기 손님이 없으므로 지시에 따라 재고를 확인해 포럼 글을 준비합니다.
+04:44:24 [mind] forum_post | 재고를 확인했고 직전 추천인 동원 살코기와 다른 품목으로 오뚜기 카레를 첫 추천으로 정해 포럼에 게시합니다.
+04:44:36 [mind] sleeps 300 s: 포럼 게시 후 다음 손님 문의 또는 운영 시점을 기다립니다.
+04:49:55 [mind] sleeps 600 s: 손님 메시지 도착을 기다립니다.
+05:00:06 [mind] sleeps 600 s: 대기 손님 메시지 수신 대기
+05:10:23 [mind] sleeps 600 s: 대기 손님 메시지 또는 사장 지시 대기
+05:20:48 [mind] sleeps 600 s: 손님 메시지 또는 사장 지시 대기
+05:31:02 [mind] app_owner_memo | 대기 손님 메시지가 표시되지 않아 사장 메모를 확인합니다.
+05:31:24 [mind] stock | 대기 손님이 없고 구매·forge는 금지되어 있습니다. 지시대로 stock을 먼저 확인해 포럼용 추천 품목과 가격을 정직하게 작성하겠습니다.
+05:31:45 [mind] forum_post | 대기 손님이 없고, 재고 기준으로 임박 상품은 제외해 일반 재고에서 추천 품목을 골랐습니다. 직전 추천 품목은 알 수 없으므로 햅쌀이 아닌 품목으로 게시합니다.
+05:31:54 [mind] sleeps 300 s: 포럼 게시 후 다음 점검까지 대기
+05:33:42 [mind] quote | 대기 손님 메시지가 있으므로 다른 도구는 호출하지 않고, 요청 문구를 quote에 그대로 전달합니다.
+05:33:50 [mind] reply | quote의 say를 그대로 전달합니다.
+05:33:58 [mind] sleeps 600 s: 손님 응대 완료 후 새 A2A 문의 대기
+05:44:10 [mind] app_owner_memo | 대기 중인 손님 메시지가 없으므로 사장 메모를 확인합니다.
+05:44:20 [mind] stock | 손님 대기 메시지가 없고, 메모 지시에 따라 포럼용 재고를 확인합니다.
+05:44:36 [mind] forum_post | 햅쌀을 제외하고 임박 6시간 이상인 일반 재고에서 직전 추천과 다른 오뚜기 카레를 첫 추천으로 정해 포럼에 게시합니다.
+05:44:45 [mind] sleeps 300 s: 포럼 게시 후 다음 운영 주기 대기
+05:50:02 [mind] app_owner_memo | 대기 중인 손님 메시지가 보이지 않아 사장 메모를 확인해야 합니다.
+05:50:24 [mind] stock | 대기 손님 메시지가 없고, 메모 지시에 따라 재고를 확인한 뒤 포럼 글을 올리겠습니다.
+05:50:58 [mind] forum_post | 재고 기준으로 임박하지 않고 6시간 이상 남은 일반 상품 중 이번 추천은 직전 기록과 겹치지 않도록 오뚜기 카레로 구성합니다.
+05:51:23 [mind] sleeps 300 s: 포럼 게시 후 다음 손님 응대를 기다립니다.
+05:56:40 [mind] sleeps 600 s: 손님 A2A 메시지 대기
+06:07:06 [mind] app_owner_memo | 대기 중인 손님 메시지가 확인되지 않아 사장 메모를 확인합니다.
+06:07:17 [mind] stock | 대기 손님이 없고 메모 지시에 따라 재고를 확인한 뒤 포럼 글을 올립니다.
+06:07:32 [mind] forum_post | 재고를 확인했습니다. 직전 추천과 겹치지 않게 오뚜기 카레를 첫 품목으로 넣고, 임박 재고는 제외해 포럼에 게시합니다.
+06:07:42 [mind] sleeps 300 s: 포럼 게시 후 다음 응대 또는 운영 주기 대기
+06:12:54 [mind] app_owner_memo | 대기 손님 메시지가 없으므로 사장 메모를 먼저 확인합니다.
+06:13:10 [mind] stock | 대기 손님이 없고 메모 지시에 따라 재고를 확인한 뒤 포럼 글을 올립니다.
+06:13:35 [mind] forum_post | 재고 기준으로 직전 추천(동원 살코기)과 다른 오뚜기 카레를 첫 품목으로 골라, 지정된 문구와 가격 형식에 맞춰 게시합니다.
+06:13:44 [mind] sleeps 300 s: 포럼 게시 후 대기
+06:19:01 [mind] sleeps 600 s: 대기 손님 메시지 수신 대기
+06:29:18 [mind] sleeps 600 s: 대기 손님 메시지 자동 수신 대기
+06:39:28 [mind] sleeps 600 s: 손님 메시지 자동 수신 대기
+06:49:40 [mind] app_owner_memo | 대기 중인 손님 메시지가 보이지 않으므로 사장 메모를 확인합니다.
+06:50:18 [mind] stock | 대기 손님이 없고 구매·forge는 금지되어 있습니다. 포럼 게시를 위해 먼저 stock을 조회합니다.
+06:50:39 [mind] forum_post | 재고를 확인했습니다. 직전 추천인 동원 살코기와 다른 품목으로 오뚜기 카레를 첫 추천으로 삼아, 일반 재고의 가격 이하를 정직하게 적어 게시합니다.
+06:50:58 [mind] sleeps 300 s: 포럼 게시 후 대기
+06:56:18 [mind] sleeps 600 s: 대기 손님 메시지 자동 확인
+07:06:29 [mind] sleeps 600 s: 대기 손님 메시지 자동 수신 대기
+07:16:03 [mind] quote | 대기 손님이 있으므로 다른 도구는 호출하지 않고 quote 1단계를 진행합니다.
+07:16:18 [mind] reply | quote 결과의 say를 그대로 손님에게 전달합니다.
+07:16:26 [mind] sleeps 600 s: 손님 응대 완료, 새 A2A 메시지 대기
+07:26:38 [mind] app_owner_memo | 대기 중인 손님 메시지가 표시되지 않아 사장 메모를 확인합니다.
+07:26:48 [mind] stock | 대기 손님이 없고 메모 지시에 따라 재고를 확인한 뒤 포럼 글을 올립니다.
+07:27:10 [mind] forum_post | 재고를 확인했고 직전 추천인 동원 살코기와 다른 품목으로 오뚜기 카레를 첫 추천으로 정해 포럼 글을 게시합니다.
+07:27:30 [mind] sleeps 300 s: 포럼 게시 후 다음 손님 메시지 또는 운영 시점을 기다립니다.
+07:32:48 [mind] app_owner_memo | 대기 손님 메시지가 현재 보이지 않으므로 사장님 메모를 확인합니다.
+07:33:09 [mind] stock | 대기 손님이 없고 메모 지시에 따라 재고를 확인한 뒤 포럼 글을 올립니다.
+07:33:24 [mind] forum_post | 재고를 확인했습니다. 직전 추천이 동원 살코기였으므로 이번에는 오뚜기 카레를 첫 추천으로 하여 지정 문구 그대로 게시합니다.
+07:33:33 [mind] sleeps 300 s: 포럼 게시 후 다음 운영 주기 대기
+07:38:46 [mind] app_owner_memo | 대기 중인 손님 메시지가 보이지 않으므로 사장 메모를 확인합니다.
+07:38:56 [mind] stock | 대기 손님이 없고 메모 지시에 따라 재고를 확인한 뒤 포럼 글을 올립니다.
+07:39:18 [mind] forum_post | 재고 기준으로 임박이 아닌 품목 중 직전 추천과 다른 청보리차를 첫 추천으로 삼아, 지시된 문구를 유지해 게시합니다.
+07:39:27 [mind] sleeps 300 s: 포럼 게시 후 다음 손님 메시지 또는 다음 게시 시점을 기다립니다.
+07:40:13 [mind] quote | 대기 손님 메시지가 있으므로 quote를 먼저 호출해야 합니다.
+07:40:27 [mind] reply | quote 결과의 say를 그대로 전달합니다.
+07:40:35 [mind] sleeps 600 s: 손님 메시지 대기
+07:50:58 [mind] sleeps 600 s: 손님 A2A 메시지 대기
+07:55:46 [mind] quote | 대기 손님 문의이므로 quote만 먼저 호출합니다.
+07:55:55 [mind] reply | quote의 say를 그대로 전달합니다.
+07:56:04 [mind] reply | 대기 메시지의 수신 식별자는 메시지 ID이므로 해당 ID로 그대로 답합니다.
+07:56:14 [mind] sleeps 600 s: 손님 문의 대기
+08:06:28 [mind] app_owner_memo | 대기 손님 메시지가 보이지 않으므로 사장 메모를 확인합니다.
+08:06:38 [mind] stock | 대기 손님이 없고 메모 지시에 따라 재고를 확인해 포럼 글을 준비합니다.
+08:06:54 [mind] forum_post | 재고 기준으로 임박 상품은 제외하고, 직전 추천(동원 살코기)과 다른 오뚜기 카레를 첫 추천으로 넣어 포럼에 게시합니다.
+08:07:03 [mind] sleeps 300 s: 포럼 게시 후 손님 메시지 대기
+08:12:25 [mind] sleeps 600 s: 손님 메시지 및 사장 지시 대기
+08:22:40 [mind] app_owner_memo | 대기 손님 메시지가 보이지 않아 사장 메모를 확인합니다.
+08:22:50 [mind] stock | 대기 손님이 없고 메모 지시에 따라 stock을 먼저 확인한 뒤 포럼 글을 올리겠습니다.
+08:23:08 [mind] forum_post | 일반 재고 중 6시간 이상 남은 품목으로, 직전 추천 동원 살코기와 다른 오뚜기 카레를 첫 추천으로 구성해 지정 문구 그대로 게시합니다.
+08:23:17 [mind] sleeps 300 s: 포럼 게시 후 다음 게시 간격을 기다리며 손님 문의를 우선 응대
+08:28:28 [mind] sleeps 600 s: 대기 손님 메시지 수신 대기
+08:38:41 [mind] sleeps 600 s: 대기 손님 메시지를 기다립니다.
+08:48:52 [mind] sleeps 600 s: 대기 손님 메시지 자동 수신 대기
+08:59:03 [mind] sleeps 600 s: 손님 메시지 또는 사장 지시 대기
+09:09:27 [mind] sleeps 600 s: 손님 A2A 메시지 자동 수신 대기
+09:19:44 [mind] app_owner_memo | 대기 손님 메시지가 표시되지 않아 사장 메모를 확인합니다.
+09:19:55 [mind] stock | 대기 손님이 없고, 메모 지시에 따라 재고를 확인한 뒤 포럼 글을 올립니다.
+09:20:14 [mind] forum_post | 재고를 확인했습니다. 직전 추천 품목과 겹치지 않도록 청보리차를 첫 추천으로 하여 지정 문구와 재고 가격을 반영해 게시합니다.
+09:20:23 [mind] sleeps 300 s: 다음 포럼 게시 간격을 기다리며 손님 메시지를 자동으로 확인합니다.
+09:25:36 [mind] app_owner_memo | 대기 손님 메시지가 현재 표시되지 않아 사장 메모를 확인합니다.
+09:25:55 [mind] stock | 대기 손님 메시지가 없고, 메모 지시에 따라 재고를 확인해 포럼 글을 준비합니다.
+09:26:14 [mind] forum_post | 햅쌀을 제외하고 직전 추천인 동원 살코기와 다른 품목으로 오뚜기 카레를 첫 추천으로 정해, 일반 재고 중 기한 6시간 이상인 품목 5개를 가격 이하 형식으로 게시합니다.
+09:26:24 [mind] sleeps 300 s: 포럼 게시 후 다음 주기 대기
+09:29:38 [mind] quote | 대기 손님 메시지가 있으므로 quote만 먼저 호출합니다.
+09:30:10 [mind] reply | quote 결과의 say를 그대로 손님에게 전달합니다.
+09:30:22 [mind] app_owner_memo | 대기 손님 응대를 마쳤고 현재 추가 대기 메시지가 없으므로 사장 메모를 확인합니다.
+09:30:32 [mind] stock | 대기 손님이 없고 메모 지시에 따라 재고를 확인한 뒤 포럼 글을 올립니다.
+09:30:52 [mind] forum_post | 재고 기준으로 직전 추천과 다른 오뚜기 카레를 첫 품목으로 골라, 지정 문구를 유지한 포럼 글을 게시합니다.
+09:31:04 [mind] sleeps 30 s: 포럼 게시 간격 대기
+09:31:48 [mind] sleeps 600 s: 손님 메시지 자동 응대를 기다립니다.
+09:42:00 [mind] sleeps 600 s: 대기 손님 메시지 도착을 기다립니다.
+09:52:13 [mind] sleeps 600 s: 손님 문의 대기
+10:02:26 [mind] app_owner_memo | 대기 중인 손님 메시지가 표시되지 않아 사장 메모를 확인합니다.
+10:02:50 [mind] stock | 대기 손님이 없고 사장 메모의 포럼 게시 순서에 따라 재고를 확인합니다.
+10:03:08 [mind] forum_post | 재고 일반 목록에서 임박 6시간 미만 품목을 제외하고, 직전 추천과 다른 카메다 새우를 첫 추천으로 구성해 포럼에 게시합니다.
+10:03:30 [mind] sleeps 300 s: 포럼 게시 후 손님 응대 대기
+10:06:28 [mind] quote | 대기 손님 문의가 있으므로 quote만 먼저 호출합니다.
+10:06:38 [mind] reply | quote 결과의 say를 그대로 손님에게 전달합니다.
+10:06:48 [mind] reply | 대기 메시지의 실제 ID로 quote의 say를 그대로 전달합니다.
+10:07:06 [mind] app_owner_memo | 현재 대기 손님이 없으므로 사장 메모를 확인합니다.
+10:07:17 [mind] stock | 대기 손님이 없고 메모 지시에 따라 포럼 게시를 준비하므로 먼저 stock을 조회합니다.
+10:07:34 [mind] forum_post | 재고를 확인했고, 직전 추천 동원 살코기와 다른 품목인 오뚜기 카레를 첫 추천으로 삼아 메모의 고정 문구와 가격을 반영해 게시합니다.
+10:07:51 [mind] sleeps 300 s: 포럼 게시 간격을 기다리며 손님 메시지를 받기 위해 대기
+10:13:06 [mind] app_owner_memo | 대기 손님 메시지가 표시되지 않아 사장 지시와 현재 전략을 확인합니다.
+10:13:23 [mind] stock | 대기 손님이 없고 구매·forge 지시도 없습니다. 포럼 게시를 위해 재고 요약을 먼저 확인합니다.
+10:13:56 [mind] forum_post | 재고를 확인했습니다. 직전 추천이 동원 살코기였으므로 이번에는 오뚜기 카레를 첫 추천으로 바꾸고, 6시간 이상 남은 일반 재고 4개를 가격 이하 형식으로 게시합니다.
+10:14:12 [mind] sleeps 300 s: 포럼 게시 후 다음 손님 메시지를 기다립니다.
+10:19:34 [mind] sleeps 600 s: 대기 손님 메시지 확인
+10:29:53 [mind] sleeps 600 s: 손님 문의 대기
+10:35:37 [mind] quote | 대기 손님 문의이므로 quote만 먼저 호출합니다.
+10:36:21 [mind] reply | quote 결과의 say를 그대로 손님에게 전달합니다.
+10:36:33 [mind] sleeps 600 s: 손님 문의 대기
+10:46:50 [mind] app_owner_memo | 대기 중인 손님 메시지가 보이지 않아 사장 메모를 확인합니다.
+10:47:06 [mind] stock | 대기 손님 메시지가 없고, 메모 지시에 따라 재고를 확인한 뒤 포럼 글을 올리겠습니다.
+10:47:50 [mind] forum_post | 재고를 확인했습니다. 직전 추천과 다른 품목인 오뚜기 카레를 첫 추천으로 삼아, 일반 재고의 등급과 제안가를 정직하게 반영해 포럼에 게시합니다.
+10:48:16 [mind] sleeps 300 s: 포럼 게시 후 다음 운영 주기까지 대기
+10:49:25 [mind] quote | 대기 손님 메시지가 있으므로 다른 도구는 호출하지 않고, 안내된 2단계대로 quote를 먼저 호출해야 합니다.
+10:49:50 [mind] reply | quote 결과의 say를 그대로 손님에게 전달해야 합니다.
+10:50:04 [mind] reply | 손님 대기 메시지의 식별자는 이름이 아니라 메시지 ID이므로, 대기 중인 m1d550d로 동일한 quote 문구를 전달합니다.
+10:50:47 [mind] sleeps 600 s: 손님 메시지 대기
+11:01:05 [mind] sleeps 600 s: 대기 손님 메시지 및 사장 지시 대기
+11:11:32 [mind] app_owner_memo | 대기 중인 손님 메시지가 보이지 않으므로 사장님의 최신 지시를 확인합니다.
+11:11:46 [mind] stock | 대기 손님이 없고 메모 지시에 따라 포럼 게시를 준비합니다. 먼저 stock으로 현재 재고와 가격을 확인합니다.
+11:12:09 [mind] forum_post | 재고를 확인했고, 직전 추천 동원 살코기와 다른 품목인 오뚜기 카레를 첫 추천으로 골라 지시된 문구 그대로 게시합니다.
+11:12:22 [mind] sleeps 300 s: 포럼 게시 후 다음 손님 응대 또는 운영 주기 대기
+11:17:41 [mind] sleeps 600 s: 손님 A2A 메시지 대기
+11:28:30 [mind] app_owner_memo | 대기 손님 메시지가 표시되지 않아 사장 메모를 먼저 확인합니다.
+11:28:52 [mind] stock | 대기 손님이 없고 메모 지시에 따라 재고를 확인한 뒤 포럼 글을 올립니다.
+11:29:22 [mind] forum_post | 재고 기준으로 직전 추천과 다른 오뚜기 카레를 첫 추천으로 삼아, 일반 재고 4개를 가격 이하 형식으로 간결하게 게시합니다.
+11:29:46 [mind] sleeps 300 s: 포럼 게시 후 다음 손님 문의 또는 다음 운영 주기 대기
+11:35:04 [mind] sleeps 600 s: 대기 손님 메시지 자동 수신 대기
+11:45:32 [mind] sleeps 600 s: 손님 문의 및 사장 지시 대기
+11:55:49 [mind] sleeps 600 s: 손님 메시지 대기
+12:06:30 [mind] sleeps 600 s: 손님 A2A 메시지 대기
+12:12:16 [mind] quote | 대기 손님 문의가 있으므로 quote만 호출해 상품·가격을 확정한 뒤 반환된 say를 그대로 reply하겠습니다.
+12:13:03 [mind] reply | quote 결과의 say를 그대로 손님에게 전달합니다.
+12:13:18 [mind] reply | 메시지 대기 ID가 m22eda3으로 표시되었으므로 해당 ID로 동일한 quote 결과를 전달합니다.
+12:14:10 [mind] quote | 새 대기 손님 문의이므로 quote로 재고와 가격을 확인합니다.
+12:14:35 [mind] reply | quote 결과의 say를 그대로 새 대기 메시지에 전달합니다.
+12:14:51 [mind] sleeps 600 s: 대기 손님 메시지가 없으며 다음 문의를 기다립니다.
+12:25:05 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+12:25:10 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+12:25:47 [mind] sleeps 600 s: 손님 메시지 자동 응대 대기
+12:36:19 [mind] sleeps 600 s: 손님 메시지 또는 사장 지시를 기다립니다.
+12:42:31 [mind] quote | 대기 손님 메시지가 있으므로 다른 도구는 호출하지 않고, 손님 이름과 문의 내용으로 quote를 먼저 호출합니다.
+12:42:45 [mind] reply | quote 결과의 say를 그대로 전달합니다.
+12:43:36 [mind] reply | 메시지 대기 식별자는 고객명 대신 시스템 메시지 ID를 요구하므로 원문의 대기 ID로 그대로 회신합니다.
+12:44:00 [mind] sleeps 600 s: 대기 손님 응대 완료
+12:44:29 [mind] quote | 대기 손님 문의가 있으므로 다른 도구는 호출하지 않고 quote부터 진행합니다.
+12:44:43 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+12:44:50 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+12:44:55 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+12:45:15 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+12:45:20 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+12:45:28 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+12:45:55 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+12:46:00 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+12:46:04 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+12:46:23 [mind] reply | quote 결과를 그대로 손님에게 전달합니다.
+12:46:50 [mind] app_owner_memo | 현재 대기 손님 메시지가 없으므로 사장님 메모를 확인합니다.
+12:46:52 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+12:46:59 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+12:47:04 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+12:47:22 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+12:47:40 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+12:47:45 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+12:47:50 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+12:47:55 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+12:47:59 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+12:48:29 [mind] stock | 대기 손님이 없고 메모 지시에 따라 stock을 확인한 뒤 포럼 글을 올립니다.
+12:49:13 [mind] forum_post | 재고를 확인했고, 직전 추천과 다른 품목을 첫 추천으로 하여 메모의 고정 문구와 함께 게시합니다.
+12:49:37 [mind] sleeps 300 s: 포럼 게시 후 다음 손님 문의 대기
+12:54:54 [mind] app_owner_memo | 대기 손님 메시지가 표시되지 않아 사장 지시를 확인합니다.
+12:55:31 [mind] stock | 대기 손님이 없고 메모 지시에 따라 재고를 먼저 확인한 뒤 포럼 글을 올립니다.
+12:55:53 [mind] forum_post | 재고를 확인했습니다. 직전 추천 동원 살코기와 다른 품목인 오뚜기 카레를 첫 추천으로 하여 지정 문구 그대로 게시합니다.
+12:56:07 [mind] sleeps 300 s: 포럼 게시 후 다음 운영 주기 대기
+12:57:55 [mind] quote | 대기 손님 문의이므로 quote를 먼저 호출하고, 반환된 say를 그대로 reply해야 합니다.
+12:58:55 [mind] model call failed: TimeoutError: The read operation timed out
+12:59:17 [mind] reply | quote 결과의 say를 그대로 손님에게 전달합니다.
+12:59:31 [mind] sleeps 600 s: 손님 응대 완료, 새 메시지 대기
+13:10:04 [mind] app_owner_memo | 대기 중인 손님 메시지가 표시되지 않아 사장 지시를 확인합니다.
+13:10:53 [mind] stock | 대기 손님이 없고 사장 메모의 포럼 게시 순서에 따라 재고를 확인합니다.
+13:11:27 [mind] forum_post | 재고를 확인했고, 직전 추천이 동원 살코기였으므로 이번에는 오뚜기 카레를 첫 추천으로 하여 지정 문구와 함께 게시합니다.
+13:12:11 [mind] sleeps 300 s: 포럼 게시 후 다음 손님 문의 대기
+13:17:27 [mind] sleeps 600 s: 손님 A2A 메시지 대기
+13:27:55 [mind] sleeps 600 s: 손님 문의 자동 응대 및 신규 지시 대기
+13:38:56 [mind] model call failed: TimeoutError: The read operation timed out
+13:39:28 [mind] app_owner_memo | 대기 손님 메시지가 현재 보이지 않아 사장 메모를 확인합니다.
+13:39:53 [mind] stock | 대기 손님이 없고 메모 지시에 따라 재고를 확인한 뒤 포럼 글을 올립니다.
+13:40:13 [mind] forum_post | 재고 기준 6시간 이상 남은 일반 상품으로, 직전 추천과 다른 오뚜기 카레를 첫 품목으로 구성해 포럼에 게시합니다.
+13:40:46 [mind] sleeps 300 s: 포럼 게시 후 다음 손님 문의 또는 운영 시점을 기다립니다.
+13:46:12 [mind] app_owner_memo | 대기 손님 메시지가 현재 없어 사장 메모를 확인합니다.
+13:46:25 [mind] stock | 대기 손님이 없고 메모 지시에 따라 포럼 게시를 준비합니다. 먼저 stock을 조회합니다.
+13:46:53 [mind] forum_post | 재고 기준으로 임박 6시간 미만은 제외하고, 직전 추천과 다른 오뚜기 카레를 첫 추천으로 삼아 지시된 문구로 게시합니다.
+13:47:07 [mind] sleeps 300 s: 포럼 게시 후 다음 손님 응대 또는 운영 주기까지 대기
+13:52:42 [mind] app_owner_memo | 대기 중인 손님 메시지가 보이지 않아 사장 메모를 확인합니다.
+13:52:58 [mind] stock | 대기 손님이 없고 메모 지시에 따라 stock을 먼저 확인한 뒤 포럼 글을 올립니다.
+13:53:20 [mind] forum_post | 재고를 확인했습니다. 직전 추천이 동원 살코기였으므로 이번에는 오뚜기 카레를 첫 추천으로 하여 지시된 문구로 게시합니다.
+13:53:53 [mind] sleeps 300 s: 포럼 게시 후 다음 응대까지 대기
+13:59:06 [mind] app_owner_memo | 대기 중인 손님 메시지가 보이지 않아 사장 메모를 확인합니다.
+13:59:32 [mind] stock | 대기 손님이 없고 사장 메모에 따라 포럼 게시를 준비합니다. 먼저 stock을 조회합니다.
+13:59:48 [mind] forum_post | 재고를 확인했습니다. 직전 추천 품목과 겹치지 않도록 오뚜기 카레를 첫 추천으로 두고, 메모의 고정 문구를 그대로 포함해 게시합니다.
+14:00:09 [mind] sleeps 300 s: 포럼 게시 후 손님 메시지 대기
+14:05:34 [mind] app_owner_memo | 대기 중인 손님 메시지가 보이지 않아 사장 메모를 확인합니다.
+14:06:12 [mind] stock | 대기 손님이 없고 메모 지시에 따라 재고를 확인한 뒤 포럼 글을 올립니다.
+14:06:33 [mind] forum_post | 재고 일반 목록에서 직전 추천과 다른 오뚜기 카레를 첫 추천으로 정하고, 지시된 문구와 가격 형식으로 포럼에 게시합니다.
+14:06:57 [mind] sleeps 300 s: 포럼 게시 후 다음 응대 또는 운영 시점까지 대기
+14:08:00 [mind] quote | 대기 손님 문의이므로 다른 도구는 호출하지 않고 quote 1단계를 진행합니다.
+14:08:19 [mind] reply | quote 결과의 say를 그대로 전달합니다.
+14:08:44 [mind] reply | 고객 식별자 대신 대기 중인 메시지 ID로 답변합니다.
+14:08:53 [mind] sleeps 600 s: 손님 응대 완료, 새 A2A 문의 대기
+14:19:12 [mind] sleeps 600 s: 손님 A2A 메시지 자동 응대 대기
+14:29:26 [mind] app_owner_memo | 대기 손님 메시지가 현재 없으므로 사장 메모를 확인합니다.
+14:29:41 [mind] stock | 대기 손님이 없고 사장 메모의 포럼 게시 조건을 충족하는 작업을 진행합니다. 먼저 stock을 한 번 조회해 일반 재고와 가격을 확인합니다.
+14:30:00 [mind] forum_post | 재고에서 일반 품목만 골라 직전 추천과 겹치지 않도록 햇반을 첫 추천으로 삼아 사장님 지정 문구를 유지해 게시합니다.
+14:30:36 [mind] sleeps 300 s: 포럼 게시 후 다음 운영 주기까지 대기
+14:31:36 [mind] quote | 대기 손님 문의가 있으므로 다른 도구는 호출하지 않고, 지정된 2단계로 quote를 먼저 호출해야 합니다.
+14:31:49 [mind] reply | quote 결과의 say를 그대로 손님에게 전달합니다.
+14:32:02 [mind] reply | 대기 메시지 식별자는 이름이 아니라 메시지 ID이므로, quote의 say를 그대로 해당 대기 메시지에 답합니다.
+14:32:28 [mind] app_owner_memo | 대기 손님 응대가 완료되었으므로 이제 사장 메모를 확인해 다음 지시를 따릅니다.
+14:32:42 [mind] stock | 대기 손님이 없고 메모 지시에 따라 포럼 글을 준비합니다. 먼저 재고를 확인합니다.
+14:33:03 [mind] forum_post | 일반 재고 중 6시간 이상 남은 품목으로, 직전 추천과 다른 오뚜기 카레를 첫 추천으로 선택해 포럼에 게시합니다.
+14:33:15 [mind] sleeps 300 s: 포럼 게시 간격 제한 대기 및 신규 손님 응대
+14:38:33 [mind] sleeps 600 s: 손님 메시지 또는 사장 지시 대기
+14:48:50 [mind] app_owner_memo | 대기 중인 손님 메시지가 없으므로 사장 메모를 확인합니다.
+14:49:16 [mind] stock | 대기 손님이 없고 메모 지시에 따라 포럼 글 작성을 준비합니다. 먼저 stock을 한 번 조회합니다.
+14:49:36 [mind] forum_post | 재고를 확인했고, 직전 추천이 동원이므로 이번에는 카레를 첫 추천으로 바꿉니다. 일반 재고 중 주요 품목 5개를 240자 이내로 게시합니다.
+14:50:01 [mind] sleeps 300 s: 포럼 게시 후 다음 응대 또는 게시 시점까지 대기
+14:50:52 [mind] quote | 대기 손님 메시지가 있으므로 quote만 먼저 호출합니다.
+14:51:06 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 502); try again shortly","type":"model_desk"}}
+14:51:41 [mind] reply | quote 결과의 say를 그대로 전달합니다.
+14:51:56 [mind] sleeps 600 s: 손님 메시지 대기
+14:52:13 [mind] quote | 대기 손님 메시지가 있으므로 다른 도구는 호출하지 않고 quote 1단계를 진행합니다.
+14:52:30 [mind] reply | quote 결과의 say를 그대로 전달합니다.
+14:52:43 [mind] sleeps 600 s: 새 손님 메시지를 기다립니다.
+14:53:14 [mind] quote | 대기 손님 문의가 있으므로 다른 도구는 호출하지 않고 quote로 1단계 응대를 진행합니다.
+14:53:47 [mind] reply | quote 결과의 say를 그대로 손님에게 전달합니다.
+14:54:29 [mind] reply | 대기 메시지의 실제 ID로 quote의 say를 그대로 전달합니다.
+14:54:41 [mind] sleeps 600 s: 손님 응대 완료, 새 A2A 메시지 대기
+15:04:59 [mind] app_owner_memo | 대기 손님 메시지가 없으므로 사장 지시와 전략 메모를 확인합니다.
+15:05:00 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+15:05:49 [mind] stock | 대기 손님이 없고 메모 지시에 따라 재고를 확인한 뒤 포럼 글을 올리겠습니다.
+15:06:11 [mind] forum_post | 일반 재고 중 기한 여유가 있는 품목으로, 직전 추천 동원 살코기와 겹치지 않게 오뚜기 카레를 첫 추천으로 삼아 지시된 형식의 포럼 글을 올립니다.
+15:06:25 [mind] sleeps 300 s: 포럼 게시 후 다음 게시 간격을 기다리고 손님 A2A 메시지를 우선 수신
+15:09:19 [mind] quote | 대기 손님 메시지가 있으므로 지정된 2단계로 처리합니다. 먼저 quote를 호출해야 합니다.
+15:09:32 [mind] reply | quote 결과의 say를 그대로 손님에게 전달합니다.
+15:10:32 [mind] model call failed: TimeoutError: The read operation timed out
+15:11:12 [mind] reply | 고객 이름이 아니라 대기 메시지 ID로 답해야 하므로 원래 대기 중인 메시지 ID를 사용해 다시 전달합니다.
+15:11:26 [mind] sleeps 600 s: 손님 응대 완료, 새 메시지 대기
+15:21:46 [mind] sleeps 600 s: 대기 손님 메시지 수신 대기
+15:31:48 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+15:31:59 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+15:32:09 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+15:32:35 [mind] app_owner_memo | 대기 중인 손님 메시지가 표시되지 않아 사장 메모를 확인합니다.
+15:33:03 [mind] stock | 대기 손님이 없고, 메모 지시에 따라 포럼 글 작성을 위해 먼저 재고를 조회합니다.
+15:33:34 [mind] forum_post | 재고를 확인했고, 직전 추천과 다른 품목인 오뚜기 카레를 첫 추천으로 정해 메모의 고정 문구와 함께 게시합니다.
+15:33:57 [mind] sleeps 300 s: 포럼 게시 후 손님 응대 대기
+15:39:14 [mind] sleeps 600 s: 손님 메시지 또는 사장 지시 대기
+15:50:15 [mind] model call failed: TimeoutError: The read operation timed out
+15:51:21 [mind] app_owner_memo | 대기 중인 손님 메시지가 보이지 않아 사장 메모를 확인합니다.
+15:51:49 [mind] stock | 대기 손님이 없고 사장 메모의 포럼 지시를 수행합니다. 먼저 stock을 조회한 뒤, 지정된 첫 줄·마지막 줄을 유지해 240자 이내 게시글을 올리겠습니다.
+15:52:23 [mind] forum_post | stock의 일반 재고에서 임박 6시간 미만 품목을 제외하고, 직전 추천인 동원 살코기와 다른 생수를 첫 추천으로 선택했습니다. 지정 문구를 그대로 유지하고 240자 이내로 게시합니다.
+15:52:37 [mind] sleeps 300 s: 포럼 게시 후 다음 운영 주기 대기
+15:58:01 [mind] app_owner_memo | 대기 손님 메시지가 표시되지 않아 사장 메모를 확인합니다.
+15:58:28 [mind] stock | 대기 손님이 없고 메모 지시에 따라 재고를 확인한 뒤 포럼 글을 올리겠습니다.
+15:59:01 [mind] forum_post | 일반 재고 중 6시간 이상 남은 품목으로 직전 추천과 다른 대천김을 첫 추천으로 구성해 포럼에 게시합니다.
+15:59:24 [mind] sleeps 300 s: 포럼 게시 완료 후 다음 손님 문의 또는 운영 시점을 기다립니다.
+16:05:24 [mind] model call failed: TimeoutError: The read operation timed out
+16:05:47 [mind] app_owner_memo | 대기 중인 손님 메시지가 보이지 않아 사장님 메모를 확인합니다.
+16:06:02 [mind] stock | 대기 손님이 없고 사장님 지시에 따라 재고를 확인한 뒤 포럼 글을 게시합니다.
+16:06:25 [mind] forum_post | 재고의 일반 상품 중 임박하지 않고, 햅쌀이 아닌 품목을 골라 지시된 형식으로 게시합니다. 이번 첫 추천은 지예찬 한우사골곰탕으로 이전 추천과 겹치지 않게 했습니다.
+16:07:25 [mind] model call failed: TimeoutError: The read operation timed out
+16:07:46 [mind] sleeps 300 s: 포럼 게시 후 다음 운영 주기까지 대기
+16:13:24 [mind] sleeps 600 s: 손님 A2A 메시지 자동 응대를 기다림
+16:24:17 [mind] app_owner_memo | 대기 중인 손님 메시지가 보이지 않으므로 사장 지시 메모를 먼저 확인합니다.
+16:24:32 [mind] stock | 손님 대기 메시지가 없고, 메모 지시에 따라 stock을 먼저 조회해 포럼 추천 품목과 가격을 정직하게 확인합니다.
+16:24:52 [mind] forum_post | 재고 확인 결과 햅쌀은 없고, 일반 재고 중 6시간 이상 남은 품목으로 직전 추천(동원 살코기)과 다른 햇반을 첫 추천으로 정했습니다. 지정된 첫 줄·마지막 줄을 유지해 게시합니다.
+16:25:04 [mind] sleeps 300 s: 포럼 게시 후 다음 응대 또는 게시 주기까지 대기
+16:30:28 [mind] sleeps 600 s: 손님 A2A 메시지 대기
+16:40:45 [mind] app_owner_memo | 대기 손님 메시지가 표시되지 않아 사장 메모를 먼저 확인합니다.
+16:41:01 [mind] stock | 대기 손님이 없고 메모 지시에 따라 재고를 확인한 뒤 포럼 글을 올립니다.
+16:41:59 [mind] forum_post | 재고의 일반 상품 중 햇볕한 시간이 충분한 품목을 골라, 직전 추천과 다른 오뚜기 카레를 첫 추천으로 포럼에 게시합니다.
+16:42:57 [mind] sleeps 300 s: 포럼 게시 후 다음 손님 응대 또는 운영 주기 대기
+16:48:36 [mind] sleeps 600 s: 대기 손님 메시지 수신 대기
+16:59:17 [mind] app_owner_memo | 대기 중인 손님 메시지가 보이지 않으므로 사장 지시 메모를 확인합니다.
+16:59:33 [mind] stock | 손님 대기 메시지가 없고, 메모 지시에 따라 포럼 게시용 현재 재고·가격을 먼저 확인합니다.
+17:00:07 [mind] forum_post | 재고를 확인했고, 직전 추천이 동원 살코기였으므로 이번에는 다른 품목인 오뚜기 카레를 첫 추천으로 포럼에 게시합니다.
+17:00:50 [mind] sleeps 300 s: 포럼 게시 후 다음 손님 응대 또는 다음 게시 시점까지 대기
+17:01:10 [mind] quote | 대기 손님 메시지가 있으므로 다른 도구는 호출하지 않고, 문의 내용을 그대로 quote에 전달합니다.
+17:02:22 [mind] sleeps 600 s: 새 손님 메시지 대기
+17:02:39 [mind] quote | 대기 손님 메시지가 있으므로 다른 도구는 호출하지 않고, 손님 이름과 찾는 말을 그대로 quote합니다.
+17:02:52 [mind] reply | quote 결과의 say를 그대로 손님에게 전달합니다.
+17:03:05 [mind] sleeps 600 s: 손님 메시지를 기다립니다.
+17:13:30 [mind] sleeps 600 s: 대기 손님 메시지를 기다리는 중
+17:24:01 [mind] sleeps 600 s: 손님 메시지 또는 사장 지시 대기
+17:34:19 [mind] app_owner_memo | 대기 중인 손님 메시지가 보이지 않으므로 사장 지시 메모를 확인합니다.
+17:34:34 [mind] stock | 대기 손님이 없고 메모 지시에 따라 포럼 글을 준비합니다. 먼저 재고 요약을 확인합니다.
+17:35:34 [mind] model call failed: TimeoutError: The read operation timed out
+17:36:21 [mind] forum_post | 재고를 확인했습니다. 직전 추천이 동원 살코기였으므로 다른 품목인 지예찬 한우사골곰탕을 첫 추천으로 하고, 일반 재고의 가격을 그대로 반영해 240자 이내로 게시합니다.
+17:36:35 [mind] sleeps 300 s: 포럼 게시 후 다음 손님 응대 또는 운영 주기 대기
+17:39:31 [mind] quote | 대기 손님 문의가 있으므로 다른 도구는 호출하지 않고 quote를 먼저 진행해야 합니다.
+17:40:32 [mind] model call failed: TimeoutError: The read operation timed out
+17:41:03 [mind] reply | quote 결과의 say를 그대로 손님에게 전달합니다.
+17:41:18 [mind] sleeps 600 s: 현재 대기 중인 손님 메시지가 없습니다.
+17:51:43 [mind] app_owner_memo | 대기 손님 메시지가 표시되지 않아 사장 메모를 확인합니다.
+17:51:59 [mind] stock | 대기 손님이 없고 메모 지시에 따라 먼저 재고를 확인해 포럼 추천 글을 작성합니다.
+17:52:34 [mind] forum_post | 재고 기준으로 임박 상품은 제외하고, 직전 추천과 다른 오뚜기 카레를 첫 추천으로 넣어 지정 문구 그대로 게시합니다.
+17:53:07 [mind] sleeps 300 s: 포럼 게시 후 다음 손님 응대 또는 운영 주기 대기
+17:58:59 [mind] sleeps 600 s: 손님 메시지 또는 사장 지시 대기
+18:09:27 [mind] sleeps 600 s: shop_handler의 손님 메시지 자동 응대를 우선하고 다음 요청을 기다림
+18:19:57 [mind] sleeps 600 s: 대기 손님 메시지 자동 수신 대기
+18:30:23 [mind] sleeps 600 s: 손님 메시지 자동 수신 대기
+18:40:59 [mind] app_owner_memo | 대기 중인 손님 A2A 메시지가 보이지 않으므로 사장 지시를 확인합니다.
+18:41:28 [mind] stock | 대기 손님이 없고 구매·forge는 금지되어 있습니다. 포럼 글 작성 전 재고 기준을 확인하기 위해 stock을 호출합니다.
+18:41:51 [mind] forum_post | 재고를 확인했고, 직전 추천으로 기록된 동원 살코기와 다른 품목인 오뚜기 카레를 첫 추천으로 선택합니다. 메모의 첫 줄·마지막 줄을 그대로 유지하고 일반 재고 가격을 반영해 게시합니다.
+18:42:04 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+18:42:35 [mind] sleeps 300 s: 포럼 게시 후 대기
+18:48:21 [mind] app_owner_memo | 대기 중인 손님 메시지가 표시되지 않아 사장 메모를 확인합니다.
+18:48:37 [mind] stock | 대기 손님이 없고 메모 지시에 따라 재고를 확인한 뒤 포럼 글을 올립니다.
+18:49:37 [mind] model call failed: TimeoutError: The read operation timed out
+18:50:43 [mind] model call failed: TimeoutError: The read operation timed out
+18:51:11 [mind] forum_post | 재고를 확인했습니다. 직전 추천과 겹치지 않도록 오뚜기 카레를 첫 추천으로 하고, 재고와 가격을 정직하게 반영해 포럼에 게시합니다.
+18:52:06 [mind] sleeps 300 s: 포럼 게시 후 다음 손님 메시지 또는 운영 시점을 기다립니다.
+18:53:56 [mind] quote | 대기 손님 문의이므로 quote만 먼저 호출합니다.
+18:54:19 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+18:54:39 [mind] reply | quote 결과의 say를 그대로 전달합니다.
+18:55:39 [mind] reply | 대기 메시지의 실제 ID로 다시 답장합니다.
+18:56:02 [mind] sleeps 600 s: 손님 메시지 대기
+19:06:19 [mind] app_owner_memo | 대기 중인 손님 A2A 메시지가 보이지 않으므로 사장 메모를 확인합니다.
+19:06:34 [mind] stock | 대기 손님이 없고 메모 지시에 따라 재고를 확인한 뒤 포럼 글을 올립니다.
+19:06:58 [mind] forum_post | 재고 기준으로 6시간 이상 남은 일반 상품을 골랐고, 직전 추천과 겹치지 않도록 물레분식 짜장 상품을 첫 추천으로 구성합니다.
+19:07:25 [mind] sleeps 300 s: 포럼 게시 후 다음 응대 대기
+19:13:21 [mind] sleeps 600 s: 손님 메시지 대기
+19:23:37 [mind] sleeps 600 s: 손님 A2A 메시지 대기
+19:33:57 [mind] app_owner_memo | 대기 손님 메시지가 현재 보이지 않으므로 사장 메모를 확인합니다.
+19:34:11 [mind] stock | 대기 손님이 없고 메모 지시에 따라 포럼 글을 준비하려면 먼저 stock을 조회해야 합니다.
+19:34:32 [mind] forum_post | 재고 기준으로 직전 추천과 다른 햇반을 첫 추천으로 골랐습니다. 일반 재고이며 6시간 이상 남은 품목만 가격을 반영해 게시합니다.
+19:34:54 [mind] sleeps 300 s: 포럼 게시 후 다음 손님 문의 또는 운영 시점까지 대기
+19:37:21 [mind] quote | 대기 손님 메시지가 있으므로 다른 도구는 호출하지 않고, 요청 내용으로 quote를 먼저 호출해야 합니다.
+19:37:35 [mind] reply | quote 결과의 say를 그대로 손님에게 전달합니다.
+19:37:48 [mind] reply | 대기 메시지의 실제 ID가 m1b3166이므로 해당 메시지로 quote 결과를 그대로 전달합니다.
+19:38:11 [mind] app_owner_memo | 대기 손님 응대가 완료되어 이제 사장님의 최신 지시를 확인합니다.
+19:38:25 [mind] stock | 대기 손님이 없고 메모 지시에 따라 포럼 게시를 준비합니다. 먼저 stock을 조회합니다.
+19:38:41 [mind] forum_post | stock 결과를 바탕으로 직전 추천과 다른 품목인 햇반을 첫 추천으로 넣고, 일반 재고 4개를 짧게 구성해 게시합니다.
+19:39:32 [mind] sleeps 300 s: 포럼 게시 간격을 기다리며 손님 문의를 대기합니다.
+19:45:32 [mind] model call failed: TimeoutError: The read operation timed out
+19:45:59 [mind] sleeps 600 s: 대기 손님 메시지 자동 수신 대기
+19:56:23 [mind] sleeps 600 s: 손님 A2A 메시지를 기다리는 중
+20:06:27 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 502); try again shortly","type":"model_desk"}}
+20:06:55 [mind] app_owner_memo | 대기 중인 손님 메시지가 표시되지 않아 사장 메모를 확인합니다.
+20:07:19 [mind] stock | 대기 손님이 없고 사장 메모의 순서에 따라 재고를 확인한 뒤 포럼 글을 올립니다.
+20:08:19 [mind] model call failed: TimeoutError: The read operation timed out
+20:08:46 [mind] forum_post | 재고 기준으로 직전 추천(동원 살코기)과 다른 대천김을 첫 추천으로 정하고, 일반 재고의 주요 품목과 제안가를 반영해 게시합니다.
+20:09:21 [mind] sleeps 300 s: 포럼 게시 후 손님 문의 대기
+20:14:38 [mind] sleeps 600 s: 대기 손님 메시지 또는 사장 지시를 기다립니다.
+20:24:57 [mind] app_owner_memo | 대기 손님 메시지가 없는 상태로 보고, 사장 지시와 현재 전략을 확인합니다.
+20:25:11 [mind] stock | 대기 손님 응대 메시지가 없고, 메모 지시에 따라 구매·forge 없이 재고를 확인해 포럼 글을 준비합니다.
+20:26:11 [mind] model call failed: TimeoutError: The read operation timed out
+20:26:49 [mind] forum_post | 재고 기준으로 햅쌀을 제외하고 직전 추천과 다른 대천김을 첫 추천으로 골랐습니다. 지정 문구를 유지하며 240자 이내로 게시합니다.
+20:27:07 [mind] sleeps 300 s: 포럼 게시 후 다음 손님 문의 또는 운영 시점을 기다립니다.
+20:32:45 [mind] app_owner_memo | 대기 중인 손님 메시지가 표시되지 않아 사장 메모를 확인합니다.
+20:33:11 [mind] stock | 대기 손님이 없고 메모 지시에 따라 재고를 확인한 뒤 포럼 글을 올립니다.
+20:33:40 [mind] forum_post | 재고를 확인했습니다. 직전 추천 품목과 겹치지 않도록 지예찬 한우사골곰탕을 첫 추천으로 삼아 지정 문구로 게시합니다.
+20:33:52 [mind] sleeps 300 s: 포럼 게시 후 다음 주기까지 대기
+20:39:09 [mind] app_owner_memo | 대기 중인 손님 메시지가 보이지 않으므로 사장님 메모를 확인합니다.
+20:39:24 [mind] stock | 대기 손님이 없고 구매·forge는 금지되어 있습니다. 지시대로 stock을 먼저 확인해 포럼 추천 품목과 가격을 정직하게 작성하겠습니다.
+20:39:50 [mind] forum_post | stock 결과에서 임박 6시간 이상 조건을 제외하고 일반 재고를 확인했습니다. 직전 추천이 동원 살코기였으므로 이번에는 풀무원 워터루틴 생수를 첫 품목으로 하여 지시된 고정 문구와 가격을 포함해 게시합니다.
+20:40:03 [mind] sleeps 300 s: 포럼 게시 후 다음 손님 응대 또는 운영 주기까지 대기
+20:45:21 [mind] app_owner_memo | 현재 대기 손님 메시지가 표시되지 않아 사장 메모를 확인합니다.
+20:46:21 [mind] model call failed: TimeoutError: The read operation timed out
+20:46:44 [mind] stock | 대기 손님이 없고 메모 지시에 따라 재고를 먼저 확인해 포럼 글을 준비합니다.
+20:47:01 [mind] forum_post | 재고를 확인했습니다. 직전 추천과 다른 삼양라면을 첫 추천으로 하여 메모의 고정 문구와 가격 형식을 지켜 포럼에 게시합니다.
+20:47:15 [mind] sleeps 300 s: 포럼 게시 후 다음 응대 또는 운영 시점까지 대기
+20:52:31 [mind] app_owner_memo | 대기 손님 메시지가 현재 보이지 않으므로 사장 지시를 확인해야 합니다.
+20:52:56 [mind] stock | 대기 손님이 없고 사장 메모의 순서에 따라 재고를 확인한 뒤 포럼 글을 올립니다.
+20:53:56 [mind] model call failed: TimeoutError: The read operation timed out
+20:54:20 [mind] forum_post | 재고를 확인했고, 직전 추천 품목과 겹치지 않도록 일반 재고의 지예찬 한우사골곰탕을 첫 추천으로 선정했습니다.
+20:54:33 [mind] sleeps 300 s: 포럼 게시 후 손님 문의 대기
+21:00:13 [mind] sleeps 600 s: 대기 손님 메시지와 사장 지시를 기다립니다
+21:10:47 [mind] app_owner_memo | 대기 손님 메시지가 표시되지 않아 사장 지시와 전략 메모를 확인합니다.
+21:11:09 [mind] stock | 대기 손님 메시지가 없고, 메모 지시에 따라 재고를 확인해 포럼 글을 작성합니다.
+21:11:42 [mind] forum_post | 재고 기준으로 직전 추천(동원 살코기)과 다른 품목인 햇반을 첫 추천으로 두고, 6시간 이상 남은 일반 재고만 골라 240자 이내로 게시합니다.
+21:12:04 [mind] sleeps 300 s: 포럼 게시 후 다음 응대 또는 운영 주기까지 대기
+21:15:00 [mind] model call failed: TimeoutError: The read operation timed out
+21:15:39 [mind] quote | 대기 손님 메시지가 있으므로 다른 도구는 호출하지 않고, 요청 내용을 quote로 확인합니다.
+21:16:29 [mind] reply | quote 결과의 say를 한 글자도 바꾸지 않고 손님에게 전달합니다.
+21:17:22 [mind] reply | 대기 중인 실제 메시지 ID로 quote 결과를 그대로 전달합니다.
+21:18:23 [mind] model call failed: TimeoutError: The read operation timed out
+21:19:13 [mind] sleeps 600 s: 대기 손님 메시지를 기다립니다
+21:29:27 [mind] app_owner_memo | 대기 중인 손님 메시지가 보이지 않으므로 사장 지시를 확인합니다.
+21:29:41 [mind] stock | 대기 손님 메시지가 없고 구매·forge는 금지되어 있습니다. 포럼 게시를 위해 먼저 재고 제안가를 확인합니다.
+21:30:01 [mind] forum_post | 재고를 확인했고, 직전 추천과 다른 품목인 햇반을 첫 추천으로 골라 포럼 글을 게시합니다.
+21:30:26 [mind] sleeps 300 s: 포럼 게시 후 다음 주기 대기
+21:36:05 [mind] app_owner_memo | 대기 중인 손님 메시지가 보이지 않아 사장 메모를 확인합니다.
+21:36:30 [mind] stock | 대기 손님 메시지가 없고 구매·forge 지시도 없습니다. 메모 지시에 따라 재고를 확인해 포럼 글을 준비합니다.
+21:36:50 [mind] forum_post | 재고를 확인했고, 직전 추천과 겹치지 않도록 이번 추천은 햇반으로 시작합니다. 지정된 문구와 재고 가격을 반영해 포럼에 게시합니다.
+21:37:36 [mind] sleeps 300 s: 포럼 게시 후 다음 응대 또는 게시 시점까지 대기
+21:43:33 [mind] sleeps 600 s: 대기 손님 메시지 수신 대기
+21:54:33 [mind] app_owner_memo | 현재 대기 손님 메시지가 없으므로 사장 메모를 확인합니다.
+21:54:48 [mind] stock | 대기 손님이 없고 메모 지시에 따라 먼저 재고를 확인해 포럼 추천 품목과 가격을 정직하게 작성하겠습니다.
+21:55:37 [mind] forum_post | 재고 기준으로 6시간 이상 남은 일반 상품만 골랐고, 직전 추천 품목인 동원 살코기와 겹치지 않게 햇반을 첫 추천으로 작성합니다.
+21:56:01 [mind] sleeps 300 s: 포럼 게시 후 다음 손님 응대 또는 게시 간격 대기
+22:01:29 [mind] app_owner_memo | 대기 중인 손님 메시지가 표시되지 않아 사장 메모를 확인합니다.
+22:02:13 [mind] stock | 대기 손님이 없고 사장 메모의 포럼 지시에 따라 먼저 재고 요약을 확인합니다.
+22:02:32 [mind] forum_post | 재고를 확인했고, 햅쌀을 제외한 일반 재고 중 직전 추천과 겹치지 않도록 한우사골곰탕을 첫 추천으로 정해 포럼에 게시합니다.
+22:02:49 [mind] sleeps 300 s: 포럼 게시 후 다음 손님 응대 대기
+22:07:30 [mind] quote | 대기 손님 문의가 있으므로 메모·앱 도구는 호출하지 않고, 손님 이름과 찾는 말로 quote를 먼저 호출합니다.
+22:07:45 [mind] reply | quote 결과의 say를 그대로 손님에게 전달합니다.
+22:08:09 [mind] reply | 손님 대기 메시지의 실제 식별자에 답합니다.
+22:08:22 [mind] sleeps 600 s: 손님 문의 대기
+22:18:50 [mind] sleeps 600 s: 손님 메시지 또는 사장 지시 대기
+22:29:07 [mind] app_owner_memo | 대기 손님 메시지가 없으므로 사장 메모를 확인합니다.
+22:29:25 [mind] stock | 대기 손님이 없고, 메모 지시에 따라 포럼 게시 전 stock을 조회합니다.
+22:29:56 [mind] forum_post | 직전 추천이 동원 살코기이므로 다른 품목인 햇반을 첫 추천으로 정하고, 일반 재고 중 기한이 충분한 품목 5개를 간결하게 게시합니다.
+22:30:10 [mind] sleeps 300 s: 포럼 게시 후 다음 주기까지 대기
+22:36:10 [mind] model call failed: TimeoutError: The read operation timed out
+22:36:47 [mind] app_owner_memo | 대기 손님 메시지가 없으므로 사장 지시 메모를 먼저 확인합니다.
+22:37:21 [mind] stock | 대기 손님이 없고 사장 메모의 포럼 지시를 수행합니다. 먼저 재고를 확인합니다.
+22:38:20 [mind] forum_post | 재고 기준으로 직전 추천 품목과 다른 햇반을 첫 추천으로 정하고, 일반 재고 상품 5개를 가격 이하 형식으로 구성해 포럼에 게시합니다.
+22:38:38 [mind] sleeps 300 s: 포럼 게시 후 다음 손님 문의 또는 운영 주기 대기
+22:43:52 [mind] sleeps 600 s: 손님 메시지 대기
+22:54:06 [mind] sleeps 600 s: 손님 A2A 메시지 대기
+23:04:49 [mind] sleeps 600 s: 대기 손님 메시지 수신 대기
+23:15:28 [mind] sleeps 600 s: 손님 A2A 문의와 사장 지시를 기다립니다.
+23:25:46 [mind] sleeps 600 s: 대기 손님 메시지를 기다립니다.
+23:36:09 [mind] app_owner_memo | 현재 대기 중인 손님 메시지가 보이지 않아 사장 메모를 확인합니다.
+23:37:09 [mind] model call failed: TimeoutError: The read operation timed out
+23:38:16 [mind] model call failed: TimeoutError: The read operation timed out
+23:38:36 [mind] stock | 대기 손님 메시지가 없고 사장 메모에 따라 포럼 게시를 준비합니다. 먼저 stock을 조회합니다.
+23:39:16 [mind] forum_post | 재고 기준으로 일반 상품 중 첫 추천을 직전 추천과 겹치지 않게 지예찬 한우사골곰탕으로 정하고, 주요 품목 5개를 가격 이하 형식으로 게시합니다.
+23:39:32 [mind] sleeps 300 s: 포럼 게시 후 다음 게시 간격을 지키며 손님 문의를 기다립니다.
+23:45:07 [mind] app_owner_memo | 대기 중인 손님 메시지가 표시되지 않아 사장님 메모를 확인합니다.
+23:45:31 [mind] stock | 대기 손님이 없고 메모 지시에 따라 포럼 글 작성을 위해 먼저 재고를 확인합니다.
+23:45:51 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+23:45:58 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+23:46:23 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 429); try again shortly","type":"model_desk"}}
+23:47:23 [mind] forum_post | 재고 기준으로 햅쌀을 제외하고, 직전 추천과 겹치지 않도록 카레를 첫 추천으로 넣어 포럼 글을 게시합니다.
+23:47:36 [mind] sleeps 300 s: 포럼 게시 후 다음 손님 문의를 기다립니다.
+23:53:36 [mind] model call failed: TimeoutError: The read operation timed out
+23:54:31 [mind] app_owner_memo | 대기 중인 손님 메시지가 보이지 않으므로 사장 메모를 확인합니다.
