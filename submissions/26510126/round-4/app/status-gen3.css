@@ -275,49 +275,121 @@ main.g3 .pulse-line .mascot{flex:none;width:40px;height:40px}
 main.g3 .pulse-line b{color:var(--text)}
 main.g3 .pulse-line .to-sign{display:inline-block;margin-left:6px;font-size:13px;font-weight:700;color:var(--accent-ink);white-space:nowrap}
 
-/* 12/09 (owner): 설계 › 스위치. Live toggles; an ally's view-only code sees them disabled (can_edit from /api/flags) */
-main.g3 .flag-g{font:400 15px/1.3 var(--hand);margin:14px 2px 6px;color:var(--text-soft)}
-main.g3 .flag-g:first-child{margin-top:4px}
-main.g3 .flag-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-main.g3 .flag{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1.5px solid var(--line-strong);border-radius:var(--wob-s);background:var(--surface)}
-main.g3 .flag-t{display:flex;flex-direction:column;gap:2px;min-width:0}
-main.g3 .flag-t .nm{font:400 16px/1.3 var(--hand)}
-main.g3 .flag-t .cq{font-size:12.5px;color:var(--text-soft);line-height:1.5}
-main.g3 .tag-agent{align-self:flex-start;font-size:11.5px;font-weight:700;color:var(--accent-ink);border:1px solid currentColor;border-radius:999px;padding:0 7px;line-height:18px}
+/* 12/09 (owner): 운영 탭 (dev.html) and the switches (flags-ui.js). Rewritten after the design trio + KWCAG review:
+   rows in one drawn panel with dashed rules (no card in a card), a drawn switch (ink outline, pastel fill when on, no
+   iOS pill), buttons from the .btn recipe, forms without the chat composer's border, values readable when locked. */
+main.g3 .lat{font-family:var(--font);font-size:.9em;letter-spacing:0}
+main.g3 .howto.top{margin:0 2px 10px}
+main.g3 .flag-grp{border-bottom:1.4px dashed var(--line)}
+main.g3 .flag-grp:last-child{border-bottom:0}
+main.g3 .flag-gh{margin:0;font:inherit}
+main.g3 .flag-gbtn{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 2px;border:0;background:none;color:var(--text);text-align:left;cursor:pointer;font:inherit}
+main.g3 .flag-gbtn::after,main.g3.dev .dev-more>summary::after{content:"";flex:none;width:9px;height:9px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(45deg) translateY(-3px);margin-left:6px}
+main.g3 .flag-gbtn[aria-expanded=true]::after,main.g3.dev .dev-more[open]>summary::after{transform:rotate(-135deg) translateY(-2px)}
+main.g3 .flag-g{font:400 19px/1.25 var(--hand);color:var(--text);margin:0}
+main.g3 .flag-grp .g-sum{margin-left:auto;font-size:13.5px;color:var(--text-soft)}
+main.g3 .flag-list{list-style:none;margin:0 0 6px;padding:0}
+main.g3 .flag{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 2px;border-top:1.2px dashed var(--line)}
+main.g3 .flag.is-busy{background:var(--card)}
+main.g3 .flag-t{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
+main.g3 .flag-t .nm{font:400 17px/1.3 var(--hand)}
+main.g3 .flag-t .cq{font-size:13px;color:var(--text-soft);line-height:1.5}
+main.g3 .flag-st{font-size:13px;color:var(--text);line-height:1.4}
+main.g3 .flag-st:empty{display:none}
+main.g3 .tag-agent{font-size:12px;color:var(--text-soft);border:1px solid var(--ink-soft);border-radius:var(--wob-pill);padding:0 8px;line-height:20px}
 main.g3 .flag-c{flex:none}
-main.g3 .flag-c input,main.g3 .flag-c select{font:inherit;font-size:14px;min-height:44px;padding:0 10px;border:1.5px solid var(--line-strong);border-radius:10px;background:var(--bg);color:var(--text);max-width:12em}
-main.g3 .flag-c input.num{width:6.5em}
-main.g3 .flag-sw{display:inline-flex;align-items:center;gap:8px;min-height:44px;min-width:44px;padding:0 4px;border:0;background:none;color:var(--text);font:inherit;font-size:14px;cursor:pointer}
-main.g3 .flag-sw .knob{position:relative;width:44px;height:26px;border-radius:999px;background:var(--line-strong);transition:background .15s}
-main.g3 .flag-sw .knob::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .15s}
-main.g3 .flag-sw[aria-checked=true] .knob{background:var(--primary)}
-main.g3 .flag-sw[aria-checked=true] .knob::after{transform:translateX(18px)}
+main.g3 .flag-field{display:inline-flex;gap:6px;align-items:center}
+main.g3 .flag-c input,main.g3 .flag-c select,main.g3.dev input,main.g3.dev select{font:inherit;font-size:15px;min-height:44px;padding:0 10px;border:1.6px solid var(--ink);border-radius:var(--wob-s);background:var(--surface);color:var(--text);min-width:0}
+main.g3 .flag-c input,main.g3 .flag-c select{max-width:11em}
+main.g3 .flag-c input.num,main.g3.dev input.num{width:6.5em}
+main.g3 [aria-invalid=true]{border-color:var(--danger)!important;border-style:dashed!important}
+/* the switch: a drawn track; on = pastel orange under the ink, off = paper. The words 켜짐/꺼짐 always carry the state */
+main.g3 .flag-sw{display:inline-flex;align-items:center;gap:8px;min-height:44px;min-width:44px;padding:0 4px;border:0;background:none;color:var(--text);font:inherit;font-size:15px;cursor:pointer}
+main.g3 .flag-sw .knob{position:relative;width:46px;height:26px;border:1.6px solid var(--ink);border-radius:var(--wob-pill);background:var(--surface);transition:background .15s}
+main.g3 .flag-sw .knob::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;border:1.6px solid var(--ink);background:var(--surface);transition:transform .15s}
+main.g3 .flag-sw[aria-checked=true] .knob{background:var(--pa-orange)}
+main.g3 .flag-sw[aria-checked=true] .knob::after{transform:translateX(19px);background:var(--ink)}
 main.g3 .flag-sw .sw-t{min-width:2.6em;text-align:left}
-main.g3 .flag-sw:disabled,main.g3 .flag-c input:disabled,main.g3 .flag-c select:disabled{cursor:not-allowed;opacity:.55}
-main.g3 .flags-msg{font-size:13px;color:var(--text-soft);margin:6px 2px 0;min-height:1.5em}
-@media (prefers-reduced-motion:reduce){main.g3 .flag-sw .knob,main.g3 .flag-sw .knob::after{transition:none}}
-
-/* 12/09 (owner): 개발 탭 (dev.html) and the switches' why field */
-main.g3 .flag-why{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--text-soft);margin:4px 2px 10px}
-main.g3 .flag-why input,main.g3.dev input,main.g3.dev select{font:inherit;font-size:15px;min-height:44px;padding:0 10px;border:1.5px solid var(--line-strong);border-radius:10px;background:var(--bg);color:var(--text)}
-main.g3.dev .dev-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:10px 0}
-main.g3.dev .dev-row label,main.g3.dev .dev-grid label{font-size:14px;color:var(--text-soft)}
-main.g3.dev .dev-row label small,main.g3.dev .dev-grid label small{display:block;font-size:12px;color:var(--text-mute)}
-main.g3.dev .dev-row input[type=text],main.g3.dev .dev-row input[type=password]{flex:1 1 14em;min-width:0}
-main.g3.dev .dev-grid{display:grid;grid-template-columns:minmax(7em,auto) 1fr;gap:8px 12px;align-items:center;margin:10px 0}
-main.g3.dev .dev-grid input.num{width:7em}
+main.g3 .flag-sw:disabled,main.g3 .flag-apply:disabled,main.g3 .flag-c input:disabled,main.g3 .flag-c select:disabled{cursor:not-allowed}
+main.g3 .flag-sw:disabled .knob{border-style:dashed}
+main.g3 .flag-c input:disabled,main.g3 .flag-c select:disabled,main.g3.dev input:disabled,main.g3.dev select:disabled{border-style:dashed;color:var(--text);background:var(--bg)}
+main.g3 .flag-apply{min-height:44px;padding:0 12px;border:1.6px solid var(--ink);border-radius:var(--wob-pill);background:var(--surface);color:var(--text);font:400 16px/1 var(--hand);cursor:pointer}
+main.g3 .flag-apply:disabled{border-style:dashed;color:var(--text-mute)}
+main.g3 .flag-why{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--text-soft);margin:0 2px 12px}
+main.g3 .flag-why small{color:var(--text-mute)}
+/* 설계 › 스위치: values only */
+main.g3 .flags-to{margin:0 2px 8px}
+main.g3 .flags-to a{display:inline-flex;align-items:center;min-height:44px}
+main.g3 .flag-ro{list-style:none;margin:0 0 10px;padding:0}
+main.g3 .flag-ro li{display:flex;justify-content:space-between;gap:12px;padding:7px 2px;border-top:1.2px dashed var(--line);font-size:14px}
+main.g3 .flag-ro .nm{font-family:var(--font)}
+main.g3 .flag-ro .v{font-weight:700;white-space:nowrap}
+main.g3 .flag-ro .v.on{background:linear-gradient(transparent 55%,var(--pa-orange) 55%)}
+main.g3 h4.flag-g{font-size:16px;margin:10px 2px 4px;color:var(--text-soft)}
+/* the 운영 page */
+main.g3 :focus-visible{outline:2px dashed var(--sel);outline-offset:3px}
+main.g3.dev form{background:none!important;border:0!important;border-radius:0!important;padding:0!important;box-shadow:none!important}
+main.g3.dev .dev-form{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+main.g3.dev .dev-form label,main.g3.dev .dev-pair label{font-size:14px;color:var(--text-soft);margin-top:4px}
+main.g3.dev .dev-form label small,main.g3.dev .dev-pair label small{display:block;font-size:12.5px;color:var(--text-mute)}
+main.g3.dev .dev-inline{display:flex;gap:8px;flex-wrap:wrap}
+main.g3.dev .dev-inline input{flex:1 1 12em}
+main.g3.dev .dev-pair{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+main.g3.dev .dev-pair>div{display:flex;flex-direction:column;gap:4px}
+main.g3.dev .sb-values{border:0;padding:0;margin:4px 0 0;display:flex;flex-direction:column;gap:6px}
+main.g3.dev .sb-values legend{font-size:14px;color:var(--text-soft);padding:0}
+main.g3.dev #sb-values{display:flex;flex-wrap:wrap;gap:8px}
+main.g3.dev .chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1.4px solid var(--ink);border-radius:var(--wob-pill);font-size:14px;color:var(--text)}
+main.g3.dev .dev-preview{font-size:14px;margin:6px 2px;color:var(--text)}
+main.g3.dev .dev-preview.is-bad{color:var(--danger)}
 main.g3.dev .dev-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
-main.g3.dev .dev-btn{min-height:44px;padding:0 16px;border:1.5px solid var(--line-strong);border-radius:999px;background:var(--surface);color:var(--text);font:inherit;font-size:15px;cursor:pointer}
-main.g3.dev .dev-btn.primary{background:var(--primary);border-color:var(--primary);color:var(--primary-ink);font-weight:700}
-main.g3.dev .dev-btn.danger{border-color:var(--danger);color:var(--danger);font-weight:700}
-main.g3.dev .dev-btn:disabled{opacity:.5;cursor:not-allowed}
-main.g3.dev .dev-msg{font-size:14px;color:var(--text-soft);min-height:1.5em;margin:6px 2px}
-main.g3.dev .dev-now{font-size:14px;line-height:1.6;margin:6px 2px}
-main.g3.dev .dev-h3{font:400 16px/1.3 var(--hand);margin:14px 2px 6px}
-main.g3.dev .dev-list{margin:0;padding-left:18px;font-size:14px;line-height:1.7}
-main.g3.dev .dev-list small{color:var(--text-mute)}
+main.g3.dev .dev-actions.end{align-self:flex-end;margin:0}
+main.g3.dev .dev-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:1.6px solid var(--ink);border-radius:var(--wob-pill);background:var(--surface);color:var(--text);font:400 17px/1 var(--hand);cursor:pointer}
+main.g3.dev .dev-btn.primary{background:var(--primary);color:var(--primary-ink)}
+main.g3.dev .dev-btn.danger{color:var(--danger);border-color:var(--danger)}
+main.g3.dev .dev-btn:hover{filter:brightness(1.05)}
+main.g3.dev .dev-btn:active{transform:translateY(1px)}
+main.g3.dev .dev-btn:disabled{background:var(--bg);color:var(--text-mute);border-style:dashed;border-color:var(--ink-soft);cursor:not-allowed;filter:none;transform:none}
+main.g3.dev .dev-msg{font-size:14px;color:var(--text);margin:6px 2px}
+main.g3.dev .dev-msg:empty{display:none}
+main.g3.dev .dev-now{font-size:15px;line-height:1.6;margin:4px 2px}
+main.g3.dev .dev-now small{color:var(--text-mute)}
+main.g3.dev .drain-now{display:flex;align-items:center;gap:10px}
+main.g3.dev .drain-mascot{flex:none;width:52px;height:52px}
+main.g3.dev .drain-mascot svg{width:100%;height:100%}
+main.g3.dev .owner-note{margin:0 2px 8px}
+main.g3.dev .dev-h3{font:400 17px/1.3 var(--hand);margin:12px 2px 6px}
+main.g3.dev .dev-cols{display:grid;gap:4px 18px}
+@media (min-width:700px){main.g3.dev .dev-cols{grid-template-columns:1fr 1fr}}
+main.g3.dev .dev-ul{margin:0;padding-left:18px;font-size:14px;line-height:1.75}
+main.g3.dev .dev-ul small{color:var(--text-mute)}
+main.g3.dev .dev-log{list-style:none;margin:0;padding:0;font-size:14px}
+main.g3.dev .dev-log li{display:grid;grid-template-columns:7.2em 1fr;gap:8px;padding:7px 2px;border-top:1.2px dashed var(--line);line-height:1.5}
+main.g3.dev .dev-log li:first-child{border-top:0}
+main.g3.dev .dev-log .src{font-size:12.5px;color:var(--text-soft);margin-left:6px}
+main.g3.dev .dev-log .why{display:block;font-size:13px;color:var(--text-soft)}
+main.g3.dev .dev-more{margin-top:10px}
+main.g3.dev .dev-more>summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;font:400 16px/1 var(--hand);cursor:pointer;list-style:none}
+main.g3.dev .dev-more>summary::-webkit-details-marker{display:none}
+main.g3.dev .dev-kv{margin:6px 0;display:grid;grid-template-columns:max-content 1fr}
+main.g3.dev .dev-kv>div{display:grid;grid-template-columns:subgrid;grid-column:1/-1;gap:10px;padding:7px 2px;border-top:1.2px dashed var(--line);font-size:14px}
+main.g3.dev .dev-kv>div:first-child{border-top:0}
+main.g3.dev .dev-kv dt{color:var(--text-soft)}
+main.g3.dev .dev-kv dd{margin:0}
+main.g3.dev .toc{display:flex;grid-template-columns:none;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+main.g3.dev .toc a{width:auto;padding-inline:14px;white-space:nowrap}
+main.g3.dev .toc li{flex:none}
+main.g3.dev #sb-values{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5em,1fr))}
 main.g3.dev .dev-table-wrap{overflow-x:auto;margin:8px 0}
-main.g3.dev .dev-table{border-collapse:collapse;font-size:13.5px;min-width:100%}
-main.g3.dev .dev-table th,main.g3.dev .dev-table td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
-main.g3.dev .dev-table th:first-child{text-align:left}
+main.g3.dev .dev-table{border-collapse:collapse;font-size:14px;min-width:100%}
+main.g3.dev .dev-table caption{text-align:left;font-size:13px;color:var(--text-soft);padding:0 2px 6px}
+main.g3.dev .dev-table th,main.g3.dev .dev-table td{padding:6px 8px;border-bottom:1.2px dashed var(--line);text-align:right;white-space:nowrap}
+main.g3.dev .dev-table th[scope=row],main.g3.dev .dev-table th:first-child{text-align:left}
 main.g3.dev .kvs{margin:6px 0}
+@media (max-width:520px){
+  main.g3 .flag:has(.flag-field){flex-direction:column;align-items:stretch}
+  main.g3 .flag-field{display:flex}
+  main.g3 .flag-field input,main.g3 .flag-field select{flex:1;max-width:none}
+  main.g3.dev .dev-log li{grid-template-columns:1fr;gap:0}
+}
+@media (prefers-reduced-motion:reduce){main.g3 .flag-sw .knob,main.g3 .flag-sw .knob::after{transition:none}}

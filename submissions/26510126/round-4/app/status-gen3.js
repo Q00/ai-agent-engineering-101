@@ -48,6 +48,7 @@
     const box = $("flags-box");
     if (!box || !window.FlagsUI) return;
     FlagsUI.session().then(() => FlagsUI.mount(box, {
+      readonly: true, level: 3,                      // 12/09 review: 설계 reads the values; 운영 changes them
       onSummary: (t) => { $("sum-flags").textContent = t; },
       onLoad: (ok) => { $("flags-wrap").hidden = !ok; },
     }));
