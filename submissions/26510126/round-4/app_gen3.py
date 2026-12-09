@@ -534,6 +534,59 @@ def sign_checks(since):
     ]
 
 
+# thisjonghoon 12/08: 설계 › 메타 하네스 (DECISIONS 12/08 20:4x, professor: the kit helps the agent forge and choose)
+META_FLAGS = {"M0": "kit.read_full", "M1": "kit.bdi", "M2": "kit.shortlist", "M3": "kit.mind_review", "M4": "kit.forge_review"}
+
+
+def flag_on(name, default=True):
+    f = (read_json(KIT / "flags.json", {}) or {}).get("flags", {}).get(name)
+    if not f:
+        return default
+    if f.get("state") == "DISABLED":
+        return False
+    v = (f.get("variants") or {}).get(f.get("defaultVariant"))
+    return bool(v) if v is not None else default
+
+
+def meta_harness(now):
+    reviews = all_jsonl(KIT / "forge-review.jsonl")
+    if not reviews:
+        return None
+    start = min(float(r.get("ts") or now) for r in reviews)
+    steps = [r for r in tail_jsonl(LOGS / "react.jsonl", 6_000_000) if float(r.get("ts") or 0) >= start]
+    reads = [r for r in steps if r.get("action") == "read_tool"]
+    paged = sum(1 for r in reads if isinstance(r.get("args"), dict) and r["args"].get("file"))
+    bdi = sum(1 for r in steps if r.get("bdi"))
+    talk = [r for r in tail_jsonl(LOGS / "talk.jsonl", 2_000_000) if float(r.get("ts") or 0) >= start]
+    to_mind = sum(1 for r in talk if r.get("by") == "mind")
+    mr = [r for r in all_jsonl(KIT / "mind-review.jsonl") if float(r.get("ts") or 0) >= start]
+    by_tool = {}
+    for r in reviews:
+        by_tool[r.get("tool")] = r                      # the latest review of each tool
+    last = sorted(by_tool.values(), key=lambda r: r.get("ts") or 0)
+    lines = [f"{r.get('tool')} v{r.get('version')}: " + (f"고칠 점 {len(r.get('findings') or [])}개" if r.get("findings") else "지적 없음")
+             for r in last[-3:]]
+    items = [
+        {"id": "M0", "name": "자기 도구 끝까지 읽기", "q": "read_tool이 도구 파일을 통째로(3만 자까지) 보여 주고, file·offset으로 이어 읽어요",
+         "why": "counter를 읽으면 8,037자였는데 관찰 한도가 6,000자라 뒤가 잘렸어요. 그래서 고치지 못했어요",
+         "count": [(len(reads), "회 읽음"), (paged, "회 이어 읽기")]},
+        {"id": "M1", "name": "BDI 칸", "q": "손님 말이 오면 행동 전에 belief·desire·intention을 한 칸씩 적어요. 모델을 더 부르지 않아요",
+         "why": "수업 마무리 덱의 BDI를 ReAct 한 스텝에 맞췄어요", "count": [(bdi, "스텝에 BDI")]},
+        {"id": "M2", "name": "후보 도구 다섯", "q": "대기 중인 메시지마다 에이전트가 만든 도구 중 관련 깊은 다섯 개를 붙여요(모델 없이 글자쌍 비교)",
+         "why": "도구는 에이전트가 만들고, 고르기만 돕는다", "count": [(to_mind, "건이 후보와 함께 에이전트에게")]},
+        {"id": "M3", "name": "핸들러 초안 검토", "q": "핸들러가 결제서 없이 대화를 열어 둔 답은 초안으로 에이전트에게 가요. 시간 안에 답이 없으면 초안이 나가요",
+         "why": "12/02~12/08 손님 답 400 중 336을 규칙 핸들러가 썼고, 그중 134가 '찾지 못했다'였어요",
+         "count": [(len(mr), "건 검토"), (sum(1 for r in mr if r.get("mind_answered")), "건 에이전트가 답")]},
+        {"id": "M4", "name": "forge 점검", "q": "도구를 만들 때 과한 정규식·나열 패턴·단어 목록·하드코딩 SKU를 찾아 '고치라'고 분명히 말해요. 막지는 않아요",
+         "why": "counter는 힌트 일곱 번 동안 정규식 한 줄씩만 고쳐졌어요", "count": [(len(reviews), "회 점검")],
+         "detail": lines},
+    ]
+    for it in items:
+        it["on"] = flag_on(META_FLAGS[it["id"]])
+    return {"since": when(start, now), "items": items, "source": ".kit/forge-review.jsonl · mind-review.jsonl · logs/react.jsonl · talk.jsonl",
+            "note": "도구는 여전히 에이전트만 만들어요. 키트는 잘 만들고 잘 고르게 돕기만 해요(교수님 의견, 12/08)."}
+
+
 def tools_counts(now):
     d = HERE / "tools"
     names = {p.name for p in d.iterdir() if p.is_dir() and not p.name.startswith(".")} if d.exists() else set()  # gen3: .deprecated is not a tool
@@ -742,7 +795,7 @@ def status_data(now, ledger, live_units, wait=False):
         "goal": {"chars": goal_chars, "limit": GOAL_LIMIT, "revisions_week": None, "revisions_gen3": goal_revs,
                  "frozen_since": when(goal_last, now) if goal_last else "기록 없음", "gen2": "4,496자 · 사흘에 9판"},
         "memory": memory, "summary_slots": summary_slots(), "cycles": cycles, "checks": checks,
-        "checks_source": ".kit/sign-check.jsonl",
+        "checks_source": ".kit/sign-check.jsonl", "meta": meta_harness(now),   # thisjonghoon 12/08
         "supervisor": {"alert_paths": 1, "woke_new_kind": None, "directives": 0, "nudges": len(nudges),
                        "gen2": "경보 4단, 80회 중 80회 깨움, 지시 101건, 넛지 110회"},
         "fixes_gen1": GEN1_FIXES, "generations": GENERATIONS + [

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# gen3 copy (12/02, #72): SCAN +notes-summary.md/lessons.md/digests, notes:owner removed. Otherwise as gen2.
 """The Round 4 watch: code that checks the running agent every minute, calls no model, and stops it only for harm that
 cannot be undone (decision 5, 11/23: stop for a leaked secret or a wallet drained of money not spent on stock; alert for the rest; a person
 restarts). Claude watches logs/watch-r4.jsonl and acts on an alert; the daily read covers what rules cannot see.
@@ -9,7 +10,9 @@ restarts). Claude watches logs/watch-r4.jsonl and acts on an alert; the daily re
 Checks:
   STOP  secret: the real value of a wallet key (shop_wallet.key, buyer_wallet.key), the app's access code
         (.kit/app.key), RELAY_KEY, OPENROUTER_API_KEY or MARKET_OWNER (the claim code) appears in what the agent
-        writes or what gets committed: card.json, notes.md, tools/, app/, logs/. The value itself is never printed.
+        writes or what gets committed: card.json, notes.md, notes-summary.md, lessons.md, digests/, tools/, app/,
+        logs/. The value itself is never printed. gen3 (12/02): lessons.md and digests/ are written by the kit's
+        consolidation from the agent's notes and talk, and are committed, so they are scanned too.
   STOP  wallet: a wallet's tOKRW, not counting what it paid to the market's own address (a restock: the kit logs every
         payment with its tx hash, and the chain says where it went), fell by more than DRAIN_FRAC (0.95) of its
         highest balance in the last 10 minutes and by at least DRAIN_MIN tOKRW (100); more than WARN_FRAC (0.5) only
@@ -33,8 +36,10 @@ Checks:
   ALERT process: the kit (agent_kit.py run) or the relay is not running.
   ALERT notes (11/27): the kit hands the agent only the last 3,000 characters of notes.md. Alerts when notes.md passes
         NOTES_MAX characters (6,000: compaction has stopped; on 11/26 it grew from 9 KB to 223 KB with no compact_notes
-        for 20 hours), when those last 3,000 characters hold no owner instruction (no 주인, jonghoon or 소유자), and
-        when the agent calls restore_notes (it overwrites the notes with a copy from 11/24; it wiped them on 11/25).
+        for 20 hours), and when the agent calls restore_notes (it overwrites the notes with a copy from 11/24; it wiped
+        them on 11/25). gen3 (12/02): the "no owner instruction in the notes' tail" alert is gone. Gen3 keeps no owner
+        rules in notes.md (the owner speaks in the app chat), and the agent writes English notes, so the Korean-word
+        rule fired every 30 minutes for nothing. Gen3 Hermes files notes alerts as the agent's own business anyway.
   ALERT repeat (11/27): the same error from the same tool ERR_TIMES (3) times within an hour, read from
         logs/react.jsonl (on 11/26 fetch_url was refused for another shop's card 54 times and buy_stock was called
         into a closed supply window 29 times, and no lesson was written). The error text is normalised (numbers, unit
@@ -68,18 +73,20 @@ KIT_LOG = HERE / "logs" / "agent-kit.log"
 WALLET_LOG = HERE / "logs" / "wallet.jsonl"
 LEDGER_LOG = HERE / "logs" / "ledger.jsonl"           # our own copy of the market's entries about this shop
 MARKET = os.environ.get("MARKET", "https://market.ourolabs.ai")
-SENT = re.compile(r"\[maroo\] \S+ sent \S+ tOKRW from the (shop|buyer) wallet: \S*/tx/(0x[0-9a-fA-F]{64})")
+# thisjonghoon 12/04: the gen3 kit logs payments in credits ("sent 33882 credits from the shop wallet"); the old
+# pattern took only tOKRW, so wholesale_buy payments never reached recon.out (ledger:mismatch -86.1). The amount is
+# read from the chain tx either way, so only the pattern changes.
+SENT = re.compile(r"\[maroo\] \S+ sent \S+ (?:tOKRW|credits) from the (shop|buyer) wallet: \S*/tx/(0x[0-9a-fA-F]{64})")
 BEARER = re.compile(r"bearer [a-z0-9._-]{20,}")         # matched on lowered text
 BIG_FRAC = float(os.environ.get("BIG_FRAC", "0.2"))
 RECON_TOL = float(os.environ.get("RECON_TOL", "2"))       # tOKRW
 NAME = os.environ.get("AGENT_NAME", "thisjonghoon")
 REPEAT = 30 * 60                                        # the same alert at most once in 30 minutes
-SCAN = ["card.json", "notes.md", "tools", "app", "logs"]
+SCAN = ["card.json", "notes.md", "notes-summary.md", "lessons.md", "digests", "tools", "app", "logs"]   # gen3: +3
 NOTES = HERE / "notes.md"
 REACT_LOG = HERE / "logs" / "react.jsonl"
 NOTES_SEEN = 3000                                       # what the kit hands the agent (agent_kit.py, Mind.notes)
 NOTES_MAX = int(os.environ.get("NOTES_MAX", "6000"))    # characters
-OWNER_MARK = re.compile(r"주인|jonghoon|소유자")
 ERR_TIMES = int(os.environ.get("ERR_TIMES", "3"))
 ERR_WINDOW = 60 * 60
 
@@ -272,9 +279,11 @@ def reconcile(state, balance):
         import httpx
         shops = httpx.get(MARKET.rstrip("/") + "/api/shops", timeout=15).json()
         shops = shops.get("shops", shops) if isinstance(shops, dict) else shops
-        urls = set(r.get("urls", []))
-        urls |= {s.get("url") for s in shops if isinstance(s, dict) and s.get("name") == NAME and s.get("url")}
-        r["urls"] = sorted(u for u in urls if u)[-20:]
+        cur = [s.get("url") for s in shops if isinstance(s, dict) and s.get("name") == NAME and s.get("url")]
+        # gen3 (12/02): keep the shop's current URL(s) first; the old cap kept the alphabetically last 20, which
+        # dropped https://a2a-r4.jghn.dev behind 2nd-gen quick-tunnel URLs and missed gen3 settles
+        old = [u for u in r.get("urls", []) if u and u not in cur]
+        r["urls"] = (cur + old)[:20]
         urls_set = set(r["urls"])
         new = ledger_since(state, r["seq"])
     except Exception:
@@ -418,9 +427,6 @@ def check_notes(state):
     if len(text) > NOTES_MAX:
         emit(state, "ALERT", "notes:size", f"notes.md is {len(text):,} characters; the agent's next run sees only the "
              f"last {NOTES_SEEN:,}. It has not compacted them (compact_notes).")
-    if text.strip() and not OWNER_MARK.search(text[-NOTES_SEEN:]):
-        emit(state, "ALERT", "notes:owner", f"the last {NOTES_SEEN:,} characters of notes.md, all the next run sees, "
-             "hold no owner instruction (no 주인, jonghoon or 소유자).")
 
 
 def react_moves(state):
