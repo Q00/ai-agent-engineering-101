@@ -127,7 +127,8 @@ def run(args, kit):
         # 11-30 23:35 user: the kinds kept at 2+ (keep list) are remembered and topped back to their count as soon as one
         # sells, even over the cap (up to CEILING); other kinds only when sold out
         for s, n in keep.items():
-            if int(n) >= 2 and have.get(s, 0) < min(int(n), 3): want[s] = min(int(n), 3)
+            mk = int(cj.get("max_per_kind") or 3)   # 12-09 23:30 user: best sellers up to 5 (3 since 11-30)
+            if int(n) >= 2 and have.get(s, 0) < min(int(n), mk): want[s] = min(int(n), mk)
         cands = sorted([c for c in cands if c["sku"] in want and have.get(c["sku"], 0) < want[c["sku"]]], key=lambda c: 0 if c["sku"] in hi else 1)
         keep = {s: n + (bonus if n >= 2 else 0) for s, n in want.items()}
     if ph2: cands = [c for c in cands if (c.get("shelf_hours") or 999) <= 96]
