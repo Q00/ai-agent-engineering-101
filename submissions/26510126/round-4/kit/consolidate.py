@@ -313,9 +313,12 @@ class Consolidator:
             parts.append(f"## Numbers\n(metrics.py could not run: {why})")
         talk = [t for t in jsonl(self.root / "logs" / "talk.jsonl") if a <= t.get("ts", 0) < b]
         tl = []
+        def clip(x, n):                                 # thisjonghoon 12/09: an unmarked clip read as "cut off"
+            x = str(x or "")
+            return x if len(x) <= n else x[:n] + f" [input clipped here: the full text is {len(x)} characters]"
         for t in talk[-30:]:
-            tl.append(f"{clock(t['ts'])} {str(t.get('from'))[:24]}: {str(t.get('text'))[:180]!r} -> "
-                      f"{str(t.get('reply'))[:180]!r}" + (" [checkout sent]" if t.get("checkout") else ""))
+            tl.append(f"{clock(t['ts'])} {str(t.get('from'))[:24]}: {clip(t.get('text'), 300)!r} -> "
+                      f"{clip(t.get('reply'), 400)!r}" + (" [checkout sent]" if t.get("checkout") else ""))
         parts.append(f"## Talk ({len(talk)} messages; the last {len(tl)})\n" + ("\n".join(tl) or "(none)"))
         sc = [r for r in jsonl(self.root / ".kit" / "sign-check.jsonl") if a <= r.get("ts", 0) < b]
         counts = {}
