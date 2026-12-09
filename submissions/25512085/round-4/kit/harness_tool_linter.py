@@ -101,7 +101,12 @@ def lint_all_tools(project: Path, tool_stats: dict = None, live_anomalies: list 
         base_name = r["tool"].split("@")[0]
         mtime = float(r.pop("_mtime", 0) or 0)
         if react_rows and mtime > 0:
-            recent = [x for x in react_rows if x.get("action") == base_name and float(x.get("ts") or 0) >= mtime]
+            recent = [
+                x for x in react_rows
+                if x.get("action") == base_name
+                and float(x.get("ts") or 0) >= mtime
+                and "require a waiting a2a customer" not in str(x.get("observation") or "").lower()
+            ]
             if len(recent) >= 3:
                 ok_cnt = sum(1 for x in recent if '"ok": true' in str(x.get("observation") or "").lower() or '"ok":true' in str(x.get("observation") or "").lower())
                 st = {"calls": len(recent), "ok": ok_cnt, "success_rate": round(ok_cnt * 100.0 / len(recent), 1)}

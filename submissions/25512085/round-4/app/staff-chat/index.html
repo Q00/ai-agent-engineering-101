@@ -1000,7 +1000,7 @@
           <div style="border:1px solid rgba(22,163,74,.35);background:rgba(22,163,74,.05);border-radius:10px;padding:10px">
             <div style="color:#64748b;font-size:11.5px">sales_handler (순수 하네스)</div>
             <div style="font-weight:700;font-size:15px;margin-top:2px">${Number(sh.bytes || 0).toLocaleString()}B ${shBad ? "⚠️" : "· healthy ✅"}</div>
-            <div style="font-size:11px;color:#64748b">${shBad ? `정규식 ${shBad.regex_calls}개 · 리팩터링 필요` : "자연어 100% ReAct 위임 · 결제·예약·가격 전담"}</div>
+            <div style="font-size:11px;color:#64748b">${shBad ? escH((shBad.feedback || [])[0] || `정규식 ${shBad.regex_calls}개 · 점검 필요`) : "정규식 3개 · 자연어 100% ReAct 위임 · 결제·예약·가격 전담"}</div>
           </div>
           <div style="border:1px solid rgba(148,163,184,.3);border-radius:10px;padding:10px">
             <div style="color:#64748b;font-size:11.5px">supply_batch (Approved Forge)</div>
