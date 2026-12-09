@@ -76,5 +76,23 @@ def test(run, kit):
             if why: res.append(out['skipped'][0]['why']==why)
     finally:
         g.update(keep)
+    # v11 round end: nothing after 12-14 18:00; from 12-12 00:00 target = min(target, ceil(sold24 x days left))
+    n0=g['_now']
+    try:
+        g['_now']=lambda: g['ALL_STOP']
+        C.update(open=True,inv=[],q={'quote':'q','total':5000,'units':[base()],'pay':{'to':'M','wei':5000,'data':'0x'}})
+        g['httpx']=H(); pays.clear()
+        out=run({},kk); res.append(out.get('status')=='round_end_stop' and not pays)
+        B=g['ROUND_B']; g['_now']=lambda: B
+        u=base(expires_at=B+20*86400)
+        for s24,tg,exp in (({'a':0},3,0),({},3,0),({'a':1},9,3),({'a':5},2,2)):
+            pays.clear(); C.pop('qs',None)
+            C.update(open=True,inv=[],q={'quote':'q','total':5000,'units':[u],'pay':{'to':'M','wei':5000,'data':'0x'}})
+            g['httpx']=H()
+            g['_load']=lambda p,d,s24=s24,tg=tg: [{'sku':'a','target':tg,'max_unit_cost':20000}] if p=='stock_plan.json' else ({'sold24':s24} if p=='review.json' else {})
+            g['_save']=lambda p,o: None
+            run({},kk); res.append(len(pays)==exp)
+    finally:
+        g.update(keep); g['_now']=n0
     assert all(res), res
     return res

@@ -9,6 +9,11 @@ import httpx, json, time
 # v5 (owner 2026-12-03): the mattress is bought at grade A only. Defect chance A 3% / B 12% (customer code): the 72 h
 # warranty refund is expected at ~8,600 per sale at A and ~34,300 at B, more than B's ~17,000 lower cost.
 A_ONLY = ('G0667d440',)
+# v6 (owner 2026-12-09, Round 4 ends 12-14 23:59 KST): stop buying before the end. Stock left at the end is money spent.
+# Mattress: 0.3 sold a day, cost ~191k plus 23k/day storage, so no new mattress from 12-09 10:00 (the one in stock still sells).
+# Kleenex: ~5.7 a day, sells within a day, so it is bought until 12-14 00:00. Nothing at all after 12-14 18:00.
+STOP_AT = {'G0667d440': 1796778000, 'Ge7c7a1f6': 1797174000}   # 12-09 10:00, 12-14 00:00 KST
+ALL_STOP = 1797238800                                           # 12-14 18:00 KST
 SPEC = [  # sku, short name, max unit cost, keep in stock, buys per 24 h
     ('G0667d440', '지누스 스프링 매트리스 20cm', 240000, 1, 2),
     ('Ge7c7a1f6', '크리넥스 3겹 24롤', 16500, 2, 6),
@@ -51,12 +56,13 @@ def run(args, kit):
     for u in j['units']: have[u.get('sku')] = have.get(u.get('sku'), 0) + 1
     todo, out = [], {}
     for sku, name, maxc, keep, cap in SPEC:
+        if now >= min(STOP_AT.get(sku, ALL_STOP), ALL_STOP): out[sku] = 'round_end_stop'; continue
         day = [b for b in rec.get(sku, {}).get('buys', []) if now - float(b.get('at') or 0) < 86400]
         room = min(keep - have.get(sku, 0), cap - len(day))
         if have.get(sku, 0) >= keep: out[sku] = 'in_stock'
         elif room <= 0: out[sku] = 'day_cap'
         else: todo.append((sku, name, maxc, room))
-    if not todo: return {'status': 'nothing_to_buy', 'items': out}
+    if not todo: return {'status': 'nothing_to_buy', 'items': out, 'round_end': 'mattress stopped 12-09 10:00, kleenex 12-14 00:00, all 12-14 18:00 KST'}
     rs = H.get(kit.market + '/api/restock', headers=h, timeout=20).json()
     if not rs.get('open'): return {'status': 'closed', 'opens_at': rs.get('opens_at'), 'items': out}
     closes = float(rs['closes_at']); spent = 0.0

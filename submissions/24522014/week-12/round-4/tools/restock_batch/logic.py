@@ -1,4 +1,11 @@
-import httpx, time, json
+import httpx, time, json, math
+
+# v11 (owner 2026-12-09, Round 4 ends 12-14 23:59 KST; stock left at the end is money spent):
+# from 12-12 00:00 each SKU's target is cut to what we sold of it in the last 24 h (review.json sold24) times the days
+# left until 12-14 18:00, rounded up (0 sold -> 0 bought); from 12-14 18:00 nothing is bought.
+ROUND_B = 1797001200    # 12-12 00:00 KST
+ALL_STOP = 1797238800   # 12-14 18:00 KST
+def _now(): return time.time()
 
 PLAN='stock_plan.json'
 LOG='restock_log.json'
@@ -12,6 +19,7 @@ def _save(p, o):
     with open(p, 'w', encoding='utf-8') as f: json.dump(o, f, ensure_ascii=False, indent=2)
 
 def run(args, kit):
+    if _now()>=ALL_STOP: return {'status':'round_end_stop','note':'12-14 18:00 KST 뒤에는 매입하지 않는다 (12-14 23:59 종료)'}
     h={'authorization':'Bearer '+kit.token('shop')}
     rs=httpx.get(kit.market+'/api/restock',headers=h,timeout=20).json()
     if not rs.get('open'): return {'status':'closed','opens_at':rs.get('opens_at')}
@@ -20,7 +28,11 @@ def run(args, kit):
     if rec.get('stopped'): return {'status':'stopped','detail':rec['stopped']}
     plan=_load(PLAN,[])
     inv=httpx.get(kit.market+'/api/inventory',headers=h,timeout=20).json().get('units',[])
-    now=time.time()
+    now=_now()
+    if now>=ROUND_B:
+        s24=(_load('review.json',{}) or {}).get('sold24') or {}
+        left=max(0.0,(ALL_STOP-now)/86400)
+        plan=[dict(t,target=min(int(t.get('target',0)),math.ceil(float(s24.get(t.get('sku'),0) or 0)*left))) for t in plan]
     unsold=sum(float(u.get('cost',0)) for u in inv if u.get('kind')=='food' and float(u.get('expires_at',0))>now)
     have={}
     for u in inv:

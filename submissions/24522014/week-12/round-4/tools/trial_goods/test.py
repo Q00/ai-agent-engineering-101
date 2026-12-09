@@ -84,4 +84,16 @@ def _body(run, kit):
     paid.clear()
     r, _ = go(H({B: [quote(B)]}), rec=s4)
     assert r['status'] == 'stopped' and not paid, r
+    # v6 round end: no mattress from 12-09 10:00; kleenex until 12-14 00:00; nothing from 12-14 18:00
+    r, _ = go(H({M: [quote(M, 'A', 200000)], K: [quote(K, 'B', 15400)]}, inv=[FOOD, unit(B), unit(B), unit(K)]), now=1796778000)
+    assert r['items'][M] == 'round_end_stop' and r['items'][K]['bought'] == 1 and paid == [15400], (r, paid)
+    paid.clear()
+    h = H({M: [quote(M, 'A', 200000)], K: [quote(K, 'B', 15400)]}, inv=[FOOD, unit(B), unit(B)])
+    r, _ = go(h, now=1797174000)
+    assert r['status'] == 'nothing_to_buy' and r['items'][M] == r['items'][K] == 'round_end_stop' and not paid and not any(g.endswith('/api/restock') for g in h.gets), r
+    r, _ = go(H({B: [quote(B)]}, inv=[FOOD]), now=1797174000 - 1)
+    assert r['items'][B]['bought'] >= 1 and r['items'][M] == 'round_end_stop', r
+    paid.clear()
+    r, _ = go(H({B: [quote(B)]}, inv=[FOOD]), now=1797238800)
+    assert r['status'] == 'nothing_to_buy' and set(r['items'].values()) == {'round_end_stop'} and not paid, r
     return 'ok'

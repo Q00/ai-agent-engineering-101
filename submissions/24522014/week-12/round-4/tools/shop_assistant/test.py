@@ -189,5 +189,17 @@ def test(run,kit):
  try:x=run({'text':'아마-zone에 쌀 5kg 값 물어봐줘','claimed_from':'buyer-1'},kit)
  finally:G.update(keep);G['_a2a']=a2
  res.append(x.get('reply')!='A2A')
+ # v69 round end: from 12-14 00:00 food with 0 sold in 24 h is priced at cost (break-even), never below; fast food unchanged
+ c0,j0=G['_clock'],G['_jc'];M=__import__('math')
+ try:
+  G['_jc']=lambda p,d:{'sold24':{'Gslow':0,'Gfast':2}} if p=='review.json' else {}
+  G['_clock']=lambda:G['CLR']
+  u=dict(sku='Gslow',kind='food',cost=5000,expires_at=G['CLR']+5*86400,grade='B',list_price=9000)
+  res.append(G['fp'](u)==(M.ceil(5210/.99),M.ceil(5210/.99)))
+  res.append(G['fp'](dict(u,sku='Gnone'))==(M.ceil(5210/.99),M.ceil(5210/.99)))
+  res.append(G['fp'](dict(u,sku='Gfast'))[0]==M.ceil((5000*1.05+210)/.99))
+  G['_clock']=lambda:G['CLR']-1
+  res.append(G['fp'](u)[0]==M.ceil((5000*1.05+210)/.99))
+ finally:G['_clock']=c0;G['_jc']=j0
  assert all(res),res
  return res
