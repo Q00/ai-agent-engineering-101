@@ -99,9 +99,7 @@
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="tabs" aria-label="직원 역할">
-      <button type="button" class="rnr-btn" id="rnrBtn" aria-expanded="false" aria-controls="rnrPanel">📋 R&amp;R 보기</button>
-    </div>
+    <div class="tabs" aria-label="직원 역할"></div>
     <div class="tools">
       <a class="link-btn" id="dashLink" href="/market-control/index.html" target="_top">📡 시장 관측기</a>
       <button type="button" class="link-btn" id="staffActBtn">🕒 활동</button>
@@ -112,7 +110,6 @@
   <div id="restockStrip" class="restock-strip" hidden>
     <span id="restockPill" class="restock-pill" data-state="stale" title="장터 입고창 · 한국시간(KST)">사입창 정보 확인 중</span>
   </div>
-  <section id="rnrPanel" class="rnr-panel" hidden aria-label="직원 담당 업무(R&amp;R)"></section>
 
   <main class="log" id="chatLog" aria-live="polite"></main>
 
@@ -1182,7 +1179,12 @@
       });
     }
     modal.addEventListener("click", (e) => { if (e.target === modal) modal.hidden = true; });
-    loadBoard(false);
+    if (new URLSearchParams(location.search).get("board") === "1") {
+      modal.hidden = false;
+      loadBoard(true);
+    } else {
+      loadBoard(false);
+    }
     setInterval(() => loadBoard(false), 60000);
   })();
 

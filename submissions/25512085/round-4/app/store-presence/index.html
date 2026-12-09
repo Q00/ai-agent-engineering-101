@@ -18,6 +18,10 @@
 .live-trade-badge[data-state="off"] .dot{background:#9a8f80}
 .hero-policy-btn{display:inline-flex;align-items:center;gap:4px;padding:4px 11px;border-radius:999px;border:1px solid #d7c7ad;background:#fffaf0;color:#4e3a20;font-size:12.5px;font-weight:700;text-decoration:none}
 .hero-policy-btn:hover{background:#f7ebd6}
+.staff-roster .staff-grid{display:grid !important;grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:10px !important;width:100%}
+.staff-roster .staff-grid .staff-card{width:100% !important;min-width:0;box-sizing:border-box;padding:12px 10px 11px !important}
+.staff-roster .staff-grid .staff-card img{width:84px;height:84px;object-fit:cover}
+.staff-roster .staff-grid .staff-card b{font-size:13.5px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -30,28 +34,30 @@
       <div class="hero-title-row"><h1>매장 현황</h1><span id="liveTradeBadge" class="live-trade-badge" data-state="on"><span class="dot"></span><span id="liveTradeText">시장에서 거래 중</span></span><a class="hero-policy-btn" href="/policy.html">⚙️ 운영 정책</a></div>
     </div>
     <section class="staff-roster" aria-label="근무 중인 직원과 매장 도구">
-      <div class="staff-head"><span class="staff-dot" aria-hidden="true"></span><span>근무 중인 직원 <strong>4명</strong> · 기계 <strong>1대</strong> · 도감 <strong>1권</strong></span></div>
+      <div class="staff-head"><span class="staff-dot" aria-hidden="true"></span><span>근무 중인 에이전트 <strong>2명</strong> · 기계 <strong>1대</strong> · 도감 <strong>1권</strong></span></div>
       <div class="staff-grid">
         <a class="staff-card" href="/chat.html" data-title="메인 에이전트" data-sub="ReAct 본체 · 응대·사입·결제" data-img="./manager.jpg">
-          <img src="./manager.jpg" alt="메인 에이전트 캐릭터" width="76" height="76">
+          <img src="./manager.jpg" alt="메인 에이전트 캐릭터" width="84" height="84">
           <b>메인 에이전트</b>
+          <small>응대·사입·결제</small>
         </a>
         <a class="staff-card" href="/staff-chat/index.html?room=gonari" data-title="고나리" data-sub="독립 감사관 · 제안보드 · 하네스" data-img="./gonari.jpg">
-          <img src="./gonari.jpg" alt="고나리 캐릭터" width="76" height="76">
+          <img src="./gonari.jpg" alt="고나리 캐릭터" width="84" height="84">
           <b>고나리</b>
+          <small>감사·하네스</small>
         </a>
         <a class="staff-card" href="/market-control/index.html" data-title="시장 관측기" data-sub="마을 시황·체결 자동 수집" data-img="./observer_machine.jpg">
-          <img src="./observer_machine.jpg" alt="시장 관측기 기계" width="76" height="76">
+          <img src="./observer_machine.jpg" alt="시장 관측기 기계" width="84" height="84">
           <b>시장 관측기</b>
           <small>시황·수집</small>
         </a>
         <a class="staff-card" href="/catalog-map/index.html" data-title="도감" data-sub="분류·수요" data-img="./catalog_book.jpg" data-full-page>
-          <img src="./catalog_book.jpg" alt="" width="76" height="76" onerror="this.onerror=null;this.src='./observer_machine.jpg'">
+          <img src="./catalog_book.jpg" alt="" width="84" height="84" onerror="this.onerror=null;this.src='./observer_machine.jpg'">
           <b>도감</b>
           <small>분류·수요</small>
         </a>
       </div>
-      <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px"><a class="staff-card" href="/market-control/index.html#mc-buyers-heading" data-title="🕵️ 고객 추적 · 틈새 레이더" data-sub="지갑 잔고·장터 출현·공급 공백" data-img="./observer_machine.jpg" style="display:inline-flex;flex-direction:row;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:#eef6ff;border:1px solid #bfdbfe;font-weight:700;font-size:12.5px;color:#1e40af;text-decoration:none">🕵️ 고객 추적 · 틈새 레이더</a><a class="staff-card" href="/market-board/index.html" data-title="🏆 실시간 랭킹 · 매장별 손님" data-sub="1등~내 등수 자산·이익·손님 현황" data-img="./observer_machine.jpg" style="display:inline-flex;flex-direction:row;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:#fef3c7;border:1px solid #fcd34d;font-weight:700;font-size:12.5px;color:#92400e;text-decoration:none">🏆 실시간 랭킹 · 매장별 손님</a></div>
+      <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px"><a class="staff-card" href="/staff-chat/index.html?room=gonari&amp;board=1" data-title="📌 제안 보드 · 하네스 모니터" data-sub="고나리 감사 · BDI · 도구 린터" data-img="./gonari.jpg" style="display:inline-flex;flex-direction:row;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:#ecfdf5;border:1px solid #86efac;font-weight:700;font-size:12.5px;color:#166534;text-decoration:none">📌 제안 보드 · 하네스 모니터</a><a class="staff-card" href="/market-control/index.html#mc-buyers-heading" data-title="🕵️ 고객 추적 · 틈새 레이더" data-sub="지갑 잔고·장터 출현·공급 공백" data-img="./observer_machine.jpg" style="display:inline-flex;flex-direction:row;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:#eef6ff;border:1px solid #bfdbfe;font-weight:700;font-size:12.5px;color:#1e40af;text-decoration:none">🕵️ 고객 추적 · 틈새 레이더</a><a class="staff-card" href="/market-board/index.html" data-title="🏆 실시간 랭킹 · 매장별 손님" data-sub="1등~내 등수 자산·이익·손님 현황" data-img="./observer_machine.jpg" style="display:inline-flex;flex-direction:row;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:#fef3c7;border:1px solid #fcd34d;font-weight:700;font-size:12.5px;color:#92400e;text-decoration:none">🏆 실시간 랭킹 · 매장별 손님</a></div>
     </section>
   </header>
   <div class="scene-layout">
