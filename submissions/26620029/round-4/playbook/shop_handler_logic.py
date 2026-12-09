@@ -582,7 +582,7 @@ def _run(args, kit):
         held = [x for x in held if not other_brand(text, x[0][2].get("name", ""), units)]
         # 12-10 04:4x: "그 상품은 다른 분 결제 중이면 괜찮습니다. 제가 찾던 방울토마토 … 무가당 두유" got the same hold reply
         # twice: a customer who already acknowledged the hold is not told again
-        ack = bool(re.search(r"결제\s*중(이면|인\s*거|인\s*건|이라면|이라니|이라고)|결제\s*중이(군요|네요)", text))
+        ack = bool(re.search(r"결제\s*중(이면|인\s*거|인\s*건|이라면|이라니|이라고)|결제\s*중이(군요|네요)|기다리지 않|안 기다리|기다릴게|기다리겠", text))   # 12-10 08:13: "그 상품은 일단 기다리지 않을게요. 실제로 살 수 있는 고등어나 …"
         if held and not ack and all(x[0][2]["unit"] in others for x in held):   # 11-27 02:20: the fish was on another customer's checkout
             nm = " ".join(held[0][0][2].get("name", "").replace("[", " ").replace("]", " ").split()[:3])
             return {"reply": f"{nm}은(는) 지금 다른 손님이 결제하는 중입니다(최대 3분). 그 손님이 사면 품절되고, 결제하지 않으면 3분 뒤 다시 드릴 수 있습니다. 남을지는 약속드리기 어려워, 급하시면 다른 상품도 함께 봐 주세요.", "state": "input_required"}
