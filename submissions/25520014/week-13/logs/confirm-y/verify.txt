@@ -1,0 +1,23 @@
+== verify logs/confirm-y/trade-record.jsonl: 9 lines
+PASS  hash chain over 9 lines, head 6e798481717bd7b53c5561e44ac961bccb4023ab00d81ba992d90f37720e7e97
+PASS  [1] negotiation cooker: rounds replay to the same result (seller accepts buyer's bid, unit 168000)
+PASS  [1] agreement total 168000 = qty x unit, agreement_hash matches
+PASS  [2] contract ctr-20261130T175806-cooker-38cf: schema, hash, buyer/seller auth tags ok
+PASS  [2] contract terms equal the negotiated agreement
+PASS  [3] state ctr-20261130T175806-cooker-38cf: None -> created is a legal transition
+PASS  [4] routing ctr-20261130T175806-cooker-38cf: recomputed decision confirm == recorded confirm (amount 168000, auto_limit 50000)
+PASS  [4] mandate in the record equals the published mandate.json
+PASS  [5] human answer 'y' recorded only for a confirm routing
+PASS  [6] state ctr-20261130T175806-cooker-38cf: created -> paid is a legal transition
+PASS  [6] paid only after routing auto, or confirm + human y
+PASS  [7] settle post ctr-20261130T175806-cooker-38cf: moves {'user': -168000, 'seller': 162960, 'platform': 5040} == rule for amount 168000, fee 5040
+PASS  [7] this post sums to 0
+PASS  [7] settle post happens in state paid
+PASS  [7] recorded balances match replay {'user': -168000, 'seller': 162960, 'platform': 5040}, sum of all 3 entries 0
+PASS  [7] entries only grow (0 -> 3)
+PASS  [8] settled event ctr-20261130T175806-cooker-38cf: schema, contract id+hash, amount, fee, platform_auth_tag
+PASS  [9] state ctr-20261130T175806-cooker-38cf: paid -> settled is a legal transition
+PASS  [9] settled only after a settle ledger post and a settled event
+PASS  final: sum of all 3 ledger entries = 0
+final states: {'ctr-20261130T175806-cooker-38cf': 'settled'}
+== 20 PASS, 0 FAIL

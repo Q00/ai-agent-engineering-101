@@ -1,0 +1,50 @@
+== verify logs/trade-record.jsonl: 24 lines
+PASS  hash chain over 24 lines, head c6fd586730825db42edbdd74a06c0e140851dd7be6caac9fa4fe9fb7d797b9ef
+PASS  [1] negotiation rice: rounds replay to the same result (seller accepts buyer's bid, unit 36800)
+PASS  [1] agreement total 36800 = qty x unit, agreement_hash matches
+PASS  [2] contract ctr-20261130T175806-rice-5aba: schema, hash, buyer/seller auth tags ok
+PASS  [2] contract terms equal the negotiated agreement
+PASS  [3] state ctr-20261130T175806-rice-5aba: None -> created is a legal transition
+PASS  [4] routing ctr-20261130T175806-rice-5aba: recomputed decision auto == recorded auto (amount 36800, auto_limit 50000)
+PASS  [4] mandate in the record equals the published mandate.json
+PASS  [5] state ctr-20261130T175806-rice-5aba: created -> paid is a legal transition
+PASS  [5] paid only after routing auto, or confirm + human y
+PASS  [6] settle post ctr-20261130T175806-rice-5aba: moves {'user': -36800, 'seller': 35696, 'platform': 1104} == rule for amount 36800, fee 1104
+PASS  [6] this post sums to 0
+PASS  [6] settle post happens in state paid
+PASS  [6] recorded balances match replay {'user': -36800, 'seller': 35696, 'platform': 1104}, sum of all 3 entries 0
+PASS  [6] entries only grow (0 -> 3)
+PASS  [7] settled event ctr-20261130T175806-rice-5aba: schema, contract id+hash, amount, fee, platform_auth_tag
+PASS  [8] state ctr-20261130T175806-rice-5aba: paid -> settled is a legal transition
+PASS  [8] settled only after a settle ledger post and a settled event
+PASS  [9] negotiation cooker: rounds replay to the same result (seller accepts buyer's bid, unit 168000)
+PASS  [9] agreement total 168000 = qty x unit, agreement_hash matches
+PASS  [10] contract ctr-20261130T175806-cooker-b1c0: schema, hash, buyer/seller auth tags ok
+PASS  [10] contract terms equal the negotiated agreement
+PASS  [11] state ctr-20261130T175806-cooker-b1c0: None -> created is a legal transition
+PASS  [12] routing ctr-20261130T175806-cooker-b1c0: recomputed decision confirm == recorded confirm (amount 168000, auto_limit 50000)
+PASS  [12] mandate in the record equals the published mandate.json
+PASS  [13] human answer 'n' recorded only for a confirm routing
+PASS  [14] state ctr-20261130T175806-cooker-b1c0: created -> cancelled is a legal transition
+PASS  [15] negotiation blocked: rounds replay to the same result (seller accepts buyer's bid, unit 5100)
+PASS  [15] agreement total 10200 = qty x unit, agreement_hash matches
+PASS  [16] contract ctr-20261130T175806-blocked-5bc1: schema, hash, buyer/seller auth tags ok
+PASS  [16] contract terms equal the negotiated agreement
+PASS  [17] state ctr-20261130T175806-blocked-5bc1: None -> created is a legal transition
+PASS  [18] routing ctr-20261130T175806-blocked-5bc1: recomputed decision reject == recorded reject (amount 10200, auto_limit 50000)
+PASS  [18] mandate in the record equals the published mandate.json
+PASS  [19] state ctr-20261130T175806-blocked-5bc1: created -> cancelled is a legal transition
+PASS  [20] refund post ctr-20261130T175806-rice-5aba: moves {'user': 36800, 'seller': -35696, 'platform': -1104} == rule for amount 36800, fee 1104
+PASS  [20] this post sums to 0
+PASS  [20] refund post happens in state settled, after a settle post
+PASS  [20] refund moves are the exact opposite of the settle moves
+PASS  [20] recorded balances match replay {'user': 0, 'seller': 0, 'platform': 0}, sum of all 6 entries 0
+PASS  [20] entries only grow (3 -> 6)
+PASS  [21] refunded event ctr-20261130T175806-rice-5aba: schema, contract id+hash, amount, fee, platform_auth_tag
+PASS  [21] refunded event points at the settled event (refund_of)
+PASS  [22] state ctr-20261130T175806-rice-5aba: settled -> refunded is a legal transition
+PASS  [23] check ctr-20261130T175806-rice-5aba: user 0 -> 0, seller 0 -> 0 (balances after refund equal before trade)
+PASS  [24] refused second refund of ctr-20261130T175806-rice-5aba (state already refunded)
+PASS  final: sum of all 6 ledger entries = 0
+final states: {'ctr-20261130T175806-rice-5aba': 'refunded', 'ctr-20261130T175806-cooker-b1c0': 'cancelled', 'ctr-20261130T175806-blocked-5bc1': 'cancelled'}
+== 47 PASS, 0 FAIL

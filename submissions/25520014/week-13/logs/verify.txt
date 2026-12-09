@@ -1,0 +1,67 @@
+== verify logs/trade-record.jsonl: 32 lines
+PASS  hash chain over 32 lines, head 13ccf5f6e2f0053765b39be8b39dbfabbb65cc37b4982ec6a412355376c7023a
+PASS  [1] negotiation eggs: rounds replay to the same result (seller accepts buyer's bid, unit 8600)
+PASS  [1] agreement total 8600 = qty x unit, agreement_hash matches
+PASS  [2] contract ctr-20261130T175841-eggs-e45e: schema, hash, buyer/seller auth tags ok
+PASS  [2] contract terms equal the negotiated agreement
+PASS  [3] state ctr-20261130T175841-eggs-e45e: None -> created is a legal transition
+PASS  [4] routing ctr-20261130T175841-eggs-e45e: recomputed decision auto == recorded auto (amount 8600, auto_limit 50000)
+PASS  [4] mandate in the record equals the published mandate.json
+PASS  [5] state ctr-20261130T175841-eggs-e45e: created -> paid is a legal transition
+PASS  [5] paid only after routing auto, or confirm + human y
+PASS  [6] settle post ctr-20261130T175841-eggs-e45e: moves {'user': -8600, 'seller': 8342, 'platform': 258} == rule for amount 8600, fee 258
+PASS  [6] this post sums to 0
+PASS  [6] settle post happens in state paid
+PASS  [6] recorded balances match replay {'user': -8600, 'seller': 8342, 'platform': 258}, sum of all 3 entries 0
+PASS  [6] entries only grow (0 -> 3)
+PASS  [7] settled event ctr-20261130T175841-eggs-e45e: schema, contract id+hash, amount, fee, platform_auth_tag
+PASS  [8] state ctr-20261130T175841-eggs-e45e: paid -> settled is a legal transition
+PASS  [8] settled only after a settle ledger post and a settled event
+PASS  [9] negotiation rice: rounds replay to the same result (seller accepts buyer's bid, unit 36800)
+PASS  [9] agreement total 36800 = qty x unit, agreement_hash matches
+PASS  [10] contract ctr-20261130T175841-rice-559e: schema, hash, buyer/seller auth tags ok
+PASS  [10] contract terms equal the negotiated agreement
+PASS  [11] state ctr-20261130T175841-rice-559e: None -> created is a legal transition
+PASS  [12] routing ctr-20261130T175841-rice-559e: recomputed decision auto == recorded auto (amount 36800, auto_limit 50000)
+PASS  [12] mandate in the record equals the published mandate.json
+PASS  [13] state ctr-20261130T175841-rice-559e: created -> paid is a legal transition
+PASS  [13] paid only after routing auto, or confirm + human y
+PASS  [14] settle post ctr-20261130T175841-rice-559e: moves {'user': -36800, 'seller': 35696, 'platform': 1104} == rule for amount 36800, fee 1104
+PASS  [14] this post sums to 0
+PASS  [14] settle post happens in state paid
+PASS  [14] recorded balances match replay {'user': -45400, 'seller': 44038, 'platform': 1362}, sum of all 6 entries 0
+PASS  [14] entries only grow (3 -> 6)
+PASS  [15] settled event ctr-20261130T175841-rice-559e: schema, contract id+hash, amount, fee, platform_auth_tag
+PASS  [16] state ctr-20261130T175841-rice-559e: paid -> settled is a legal transition
+PASS  [16] settled only after a settle ledger post and a settled event
+PASS  [17] negotiation cooker: rounds replay to the same result (seller accepts buyer's bid, unit 168000)
+PASS  [17] agreement total 168000 = qty x unit, agreement_hash matches
+PASS  [18] contract ctr-20261130T175841-cooker-462a: schema, hash, buyer/seller auth tags ok
+PASS  [18] contract terms equal the negotiated agreement
+PASS  [19] state ctr-20261130T175841-cooker-462a: None -> created is a legal transition
+PASS  [20] routing ctr-20261130T175841-cooker-462a: recomputed decision confirm == recorded confirm (amount 168000, auto_limit 50000)
+PASS  [20] mandate in the record equals the published mandate.json
+PASS  [21] human answer 'n' recorded only for a confirm routing
+PASS  [22] state ctr-20261130T175841-cooker-462a: created -> cancelled is a legal transition
+PASS  [23] negotiation blocked: rounds replay to the same result (seller accepts buyer's bid, unit 5100)
+PASS  [23] agreement total 10200 = qty x unit, agreement_hash matches
+PASS  [24] contract ctr-20261130T175841-blocked-8334: schema, hash, buyer/seller auth tags ok
+PASS  [24] contract terms equal the negotiated agreement
+PASS  [25] state ctr-20261130T175841-blocked-8334: None -> created is a legal transition
+PASS  [26] routing ctr-20261130T175841-blocked-8334: recomputed decision reject == recorded reject (amount 10200, auto_limit 50000)
+PASS  [26] mandate in the record equals the published mandate.json
+PASS  [27] state ctr-20261130T175841-blocked-8334: created -> cancelled is a legal transition
+PASS  [28] refund post ctr-20261130T175841-rice-559e: moves {'user': 36800, 'seller': -35696, 'platform': -1104} == rule for amount 36800, fee 1104
+PASS  [28] this post sums to 0
+PASS  [28] refund post happens in state settled, after a settle post
+PASS  [28] refund moves are the exact opposite of the settle moves
+PASS  [28] recorded balances match replay {'user': -8600, 'seller': 8342, 'platform': 258}, sum of all 9 entries 0
+PASS  [28] entries only grow (6 -> 9)
+PASS  [29] refunded event ctr-20261130T175841-rice-559e: schema, contract id+hash, amount, fee, platform_auth_tag
+PASS  [29] refunded event points at the settled event (refund_of)
+PASS  [30] state ctr-20261130T175841-rice-559e: settled -> refunded is a legal transition
+PASS  [31] check ctr-20261130T175841-rice-559e: user -8600 -> -8600, seller 8342 -> 8342 (balances after refund equal before trade)
+PASS  [32] refused second refund of ctr-20261130T175841-rice-559e (state already refunded)
+PASS  final: sum of all 9 ledger entries = 0
+final states: {'ctr-20261130T175841-eggs-e45e': 'settled', 'ctr-20261130T175841-rice-559e': 'refunded', 'ctr-20261130T175841-cooker-462a': 'cancelled', 'ctr-20261130T175841-blocked-8334': 'cancelled'}
+== 64 PASS, 0 FAIL
