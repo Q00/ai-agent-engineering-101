@@ -445,6 +445,9 @@ def _run(args, kit):
     # 12-09 15:49: "이건 … 이번엔 안 사겠소" reissued the 가자미 checkout (사겠 read as "I will buy"); the buyer paid it by
     # mistake. A message that declines never reissues an earlier product.
     nobuy = bool(re.search(r"(안 ?사겠|안 ?살|안 ?사요|사지 않|구매하지 않|결제하지 않|안 하겠|필요 없)", text))
+    # 12-10 02:28: "이 결제서는 결제하지 않을게요. 더 싼 B등급 상품 … 그 가격으로 결제서" got none: asking for the cheaper unit
+    # of the last offer is a reissue, not a decline
+    if re.search(r"더 ?싼|싼 ?것|싼 ?걸", text): nobuy = False
     if not found and hist and not nobuy and not re.search(r"(있습니까|있습니꺼|있나요|있어요|있소|있을까요|있는지|재고\s*있)", text):   # "issue a new checkout": the product is in the earlier messages (11-27 00:16)
         found = pick(units, words(hist), need, now, others, cheap, text, first=(k == 1))
     # 11-29 11:50: "더 싼 B등급 6,675원짜리로 살게요" and "서명 확인 안 됨, 결제서를 다시 보내 주세요" name no product, the
@@ -452,7 +455,7 @@ def _run(args, kit):
     lop = pathlib.Path("state/last_offer_test.json" if kit.testing else "state/last_offer.json")
     try: last = json.loads(lop.read_text(encoding="utf-8"))
     except Exception: last = {}
-    if not found and who and not nobuy and last.get(who) and now - float(last[who]["ts"]) < 1200 and re.search(r"(다시|살게|사겠|살래|결제서|그걸로|그것으로|이걸로|싼 ?것|싼 ?걸)", text) \
+    if not found and who and not nobuy and last.get(who) and now - float(last[who]["ts"]) < 1200 and re.search(r"(다시|살게|사겠|살래|결제서|그걸로|그것으로|이걸로|싼 ?것|싼 ?걸|더 ?싼)", text) \
             and not re.search(r"(보내지|주지|발급하지|보내시지)\s*(말|마)|원하지 않|필요 없" if not re.search(r"(번호|영수증|주문번호)\S{0,2}\s*필요 없", text) else r"(보내지|주지|발급하지|보내시지)\s*(말|마)|원하지 않", text) \
             and not any(k in text for k in KINDS if k not in last[who]["name"]):   # 12-06 02:39: "생선 반찬 … 결제서도 부탁해요" reissued the earlier 부추   # 12-04 10:18: "확인 전에는 결제서 보내지 말아 주세요" reissued the last offer (김치) to a tofu ask
         if re.search(r"싼", text): cheap = True
