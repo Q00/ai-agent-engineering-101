@@ -224,7 +224,7 @@ def pick(units, ws, need, now, hold, cheap=False, text="", first=False):
         nm, ct = u.get("name", ""), u.get("_cat", "").split(">")[-1]   # the leaf only: '과일' must not match 야채/과일>신선야채
         nm = re.sub(r"\[[^\]]*\]", " ", nm)   # brand tags such as [반찬천국] are not product words (11-28 12:00: 취나물 asked, 장아찌 offered)
         # longer words count more; a word that names the category counts double ("마실 커피" is 커피/차, not 커피콩빵, 11-25 21:35)
-        hit = lambda w, m: (w in m) if len(w) > 1 else bool(re.search((r"" if w == "김" else r"(^|[\s\[(/·])") + w + r"($|[\s\]),/·0-9])", m))   # 12-08 23:01: 김 never hit 조미김/도시락김 (a 김 ask got none with 도시락김 in stock)   # '쌀' must not match '찹쌀'
+        hit = lambda w, m: (w in m) if len(w) > 1 else bool(re.search((r"" if w == "김" else r"(?<!찹)" if w == "쌀" else r"(^|[\s\[(/·])") + w + r"($|[\s\]),/·0-9])", m))   # 12-08 23:01: 김 never hit 조미김/도시락김 (a 김 ask got none with 도시락김 in stock)   # '쌀' must not match '찹쌀'
         # 12-04 09:10: "된장찌개에 넣을 두부" was offered 곤약 순두부'면': a word that only appears with more Hangul after it
         # in the name (두부 in 순두부면, 두부과자) names another product (Korean names end with the head noun)
         nhit = lambda w: hit(w, nm) and bool(re.search(re.escape(w) + r"(?![가-힣])", nm))   # 12-08 16:06: one-letter 김 hit 총각김치 (now all words)
@@ -382,7 +382,11 @@ def _run(args, kit):
         if re.search(r"면\s*(안 ?살|안 ?사|사지 않|구매하지 않|필요 없)", sn): continue
         # 12-06 19:49: "실큰두부 … 있나요? 다른 두부나 대체품은 필요 없어요" dropped the tofu itself (3 in stock): a sentence
         # about OTHER products declines the alternatives, not what was asked
-        if re.search(r"(^|\s)((다른|비슷한)\s+(?!손님|분|사람|가게)\S+|대체품)", sn) and re.search(r"(필요 없|안 사|안 살|사지 않|권하지|괜찮)", sn): continue
+        if re.search(r"(^|\s)((다른|비슷한)\s+(?!손님|분|사람|가게)\S+|대체품)", sn) and re.search(r"(필요 없|안 사|안 살|사지 않|권하지|괜찮)", sn):
+            # 12-09 10:23: "생선이나 다른 물건은 필요 없어요" got 가자미: the product before "…나 다른" is declined too
+            mo = re.search(r"(\S+?)(이나|나|와|과|랑|이랑)\s+(다른|비슷한)", sn)
+            if mo: dec += [w for w in words(mo.group(1)) if len(w) >= 2]
+            continue
         if (re.search(r"(사지 않|안 사|안 살|구매하지 않|구입하지 않|구매 안|필요 없|필요없|됐습니다|안 하겠|않을게|않겠습니다|아니라서|아니고|아닙니다|아니에요|아니예요|말고요|부담(인데|이라|스러|돼|됩|이에|이네))", sn) and "등급" not in sn) or re.search(r"결제\s*중(인|이라는|이란)\s*(거|것|건|걸)|결제\s*중이면|기다려야\s*한다는|결제\s*결과를\s*기다|사셨(군요|네요|구나|다니)|가져가셨|(잘|이미|벌써|방금)\s*(샀|구매했|결제했)", sn) or re.search(r"((5분|잠시|조금|이따).{0,4}(뒤|후|지나|지나서)에?\s*다시|기다리지 않|안 기다리|기다릴게|기다리겠|대기\s*중이(군요|네요|구나|라니)|결제\s*중이(군요|네요|라니)|(끝난|끝나는)\s*(뒤|후|다음)에?.{0,20}다시|끝나면.{0,20}다시|끝나고.{0,30}(확인|다시|알려|남는지))", sn):   # 12-02 22:40: "두유는 5분 뒤 다시 확인할게요. 먼저 시금치나 쌈채소" got the 두유 on-hold reply 3 times (2 buyers)   # 12-02 05:40: "멸치는 다른 손님 결제 중인 거 알겠심더. 그건 빼고" got the 멸치 on-hold reply twice
             dec += [w for w in words(sn) if len(w) >= 2]
     # 12-07 14:45: "그 김치가 결제 대기 중인 건 알겠습니다. 다른 김치도 있나요?" got none with 총각김치 free: "다른 X" keeps X in
@@ -404,7 +408,7 @@ def _run(args, kit):
     try: book = (sim.get("book") if sim and sim.get("book") is not None else json.loads(pathlib.Path("state/customers_test.json" if kit.testing else "state/customers.json").read_text(encoding="utf-8")).get("customers", {})).get(who) or {}
     except Exception: book = {}
     book = dict(book, declined=list(book.get("declined", [])) + list((book.get("declined_live") or {}).keys()))
-    said = set(w for w in words(text) if len(w) >= 2)
+    said = set(w for w in words(text) if len(w) >= 2 or w in SYN)   # 12-09 10:40: "마른 김" named again did not lift the 23:04 decline of 도시락김
     # 12-05 18:27: "더 싼 것으로 살게요" right after a 고등어 offer got "none": 고등어 was declined at 14:12, and the follow-up
     # names no product. A follow-up to the offer of the last 20 minutes names that offer.
     try:
@@ -419,7 +423,9 @@ def _run(args, kit):
         units = [u for u in units if str(u.get("grade")).upper() != "C"]
     cheap = bool(re.search(r"(싼|저렴|할인|떨이)", text) or (re.search(r"C\s*등급", text) and not re.search(r"(안|않|말|빼|제외|싫)", text)))
     k = bought_before(kit, who, sim.get("bought") if sim else None) + 1       # this would be purchase number k here
-    found = pick(units, words(text) or words(hist), need, now, others, cheap, text, first=(k == 1))
+    # a declined kind word (생선, 과일 …) is not asked for: it matched 가자미 by category (12-09 10:23)
+    wq = [w for w in words(text) if not (w in KINDS and w in dec)]
+    found = pick(units, wq or words(hist), need, now, others, cheap, text, first=(k == 1))
     # 12-09 01:59: "작업용 장갑 … 치약 … 흰우유 재고 있습니까?" got the 고등어 of the earlier message: a new ask that names
     # other products is not a request to reissue; a message that asks what is in stock does not use the history
     if not found and hist and not re.search(r"(있습니까|있습니꺼|있나요|있어요|있소|있을까요|있는지|재고\s*있)", text):   # "issue a new checkout": the product is in the earlier messages (11-27 00:16)
