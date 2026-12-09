@@ -708,6 +708,7 @@ def core_room(now, until=1796288400):
 assert core_room(1796288399) == 50000 and core_room(1796288400) == 30000
 
 CORE6 = ("Gab7c8b3d", "G5c96ee78", "G159be1f8", "G02f9f99c", "G08f8a849", "G3c4127d8")
+BANNED_WORDS = ("사과", "가자미", "우유")                  # owner: no apple, no flatfish, milk on hold (trial words never buy them)
 CORE7 = CORE6 + ("G0746760c",)                            # 12-09 owner '승인': + 둥굴레차, for the safety stock
 TOFU, TAIL_ASK_ONLY = "G5c96ee78", ("G00c60e91", "G0e81481b")   # 두부 (24 h shelf); UCC 코나, 떡볶이 (profit under gas)
 
@@ -1573,7 +1574,13 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
                       "expected_unit_cost": int(x["list_price"] * 0.5), "market_median": x["market_median"], "sold_6h": 0, "expected_margin": None,
                       "why": f'prebuy (forum): {x["people_6h"]} customers asked for {x["family"]} in six hours and we hold none; one unit at {x["band"]}, never a C-priced quote'})
     if pb.get("on"): (root / "hq" / "prebuy_state.json").write_text(json.dumps({"skus": sorted(pbs)}), encoding="utf-8")
-    for t in ([] if focus else ranked):
+    # 12-09 19:4x (diagnosis: push trials were 0 lines because focus mode skipped this loop): in focus, while the push is on,
+    # only an asked-for food whose word names exactly one catalog food SKU goes through (no 사과·가자미·우유, not on no_buy)
+    food_names = [str((v or {}).get("name") or "") for v in (catalog or {}).values() if (v or {}).get("kind", "food") == "food"]
+    focus_trial = lambda t: any(w in str(t.get("name")) and sum(w in n for n in food_names) == 1 for w in wanted) \
+        and not any(b in str(t.get("name")) for b in BANNED_WORDS) and t["sku"] not in (st.get("no_buy") or [])
+    for t in (ranked if (push or not focus) else []):
+        if focus and not focus_trial(t): continue
         lp = t.get("list_price") or 0
         if t["sku"] in (st.get("no_buy") or []):         # policy.stock.no_buy: sold at or under cost on this market (owner's rule: cash first)
             why(t, 'no_buy (policy): the market sells it at or under what it costs'); continue
