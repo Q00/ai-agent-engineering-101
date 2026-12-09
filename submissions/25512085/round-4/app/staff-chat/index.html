@@ -900,14 +900,14 @@
         const dis = disNow;
         const autos = visAutos;
         if (autos.length) {
-          html += '<div style="margin-bottom:16px"><div style="font-weight:700;margin-bottom:8px;font-size:14px">🤖 자동 감지 개선 안건 (토큰 0원 · 60초 자동 갱신)</div>';
+          html += '<div style="margin-bottom:16px"><div style="font-weight:700;margin-bottom:8px;font-size:14px">🤖 실시간 매장 감지 알림 (토큰 0원 · 60초 자동 갱신)</div>';
           for (const a of autos) {
             const col = a.severity === "high" ? "#dc2626" : a.severity === "med" ? "#d97706" : "#0284c7";
             const bg = a.severity === "high" ? "rgba(220,38,38,.08)" : a.severity === "med" ? "rgba(217,119,6,.08)" : "rgba(2,132,199,.08)";
             html += `<div style="border-left:3px solid ${col};background:${bg};border-radius:8px;padding:10px 12px;margin-bottom:8px;font-size:12.5px">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
                 <strong>${escH(a.title)}</strong>
-                <div style="display:flex;gap:5px;flex-shrink:0"><button type="button" class="link-btn auto-ask-btn" data-prompt="${escH(a.action_prompt)}" style="background:${col};color:#fff;border:none;padding:4px 10px;font-size:11.5px;white-space:nowrap">💬 고나리에게 정밀 분석 요청</button><button type="button" class="link-btn prop-dismiss-btn" data-dkey="${escH(autoKey(a))}" style="background:rgba(100,116,139,.18);color:#334155;border:none;padding:4px 8px;font-size:11px">✕ 완료</button></div>
+                <button type="button" class="link-btn prop-dismiss-btn" data-dkey="${escH(autoKey(a))}" style="background:rgba(100,116,139,.18);color:#334155;border:none;padding:4px 8px;font-size:11px;flex-shrink:0">✕ 확인</button>
               </div>
               <div style="color:#334155;word-break:break-word">${escH(a.detail)}</div>
             </div>`;
