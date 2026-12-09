@@ -707,7 +707,19 @@ def core_room(now, until=1796288400):
 
 assert core_room(1796288399) == 50000 and core_room(1796288400) == 30000
 
-CORE6 = ("Gab7c8b3d", "G5c96ee78", "G159be1f8", "G02f9f99c", "G08f8a849", "G3c4127d8")   # 계란 두부 취나물 김치 새청무 쌀2kg
+CORE6 = ("Gab7c8b3d", "G5c96ee78", "G159be1f8", "G02f9f99c", "G08f8a849", "G3c4127d8")
+CORE7 = CORE6 + ("G0746760c",)                            # 12-09 owner '승인': + 둥굴레차, for the safety stock
+TOFU, TAIL_ASK_ONLY = "G5c96ee78", ("G00c60e91", "G0e81481b")   # 두부 (24 h shelf); UCC 코나, 떡볶이 (profit under gas)
+
+
+def safety_min(sku, rate):
+    """12-09 owner '승인': least A/B on the shelf of a core-7 SKU = one hour of its 24 h sales, rounded up; tofu at most 2."""
+    if sku not in CORE7: return 0
+    n = max(1, math.ceil(float(rate or 0) - 1e-9))
+    return min(n, 2) if sku == TOFU else n
+
+
+assert safety_min("G0746760c", 0.3) == 1 and safety_min("Gab7c8b3d", 1.6) == 2 and safety_min(TOFU, 3.2) == 2 and safety_min("x", 5) == 0   # 계란 두부 취나물 김치 새청무 쌀2kg
 _ri = [{"sku": s, "zero": True} for s in ("Gab7c8b3d", "G159be1f8", "x1", "x2", "x3", "x4", "x5", "x6")] + [{"sku": s, "range": True} for s in ("n1", "n2", "n3", "n4")]
 _ro = reserve_new(_ri, 8, 0)
 assert [i["sku"] for i in _ro[:8]].count("n1") == 1 and sum(1 for i in _ro[:8] if i.get("range")) == 2 and [i["sku"] for i in _ro[:2]] == ["Gab7c8b3d", "G159be1f8"]   # core short: 2
@@ -795,16 +807,20 @@ assert step_extra(_rows, 1, 0) == 195 + 10100 and cap_factor({"step": 1, "factor
 assert cap_factor({"step": 1, "factor": 1.03, "since": 0}, _rows, False)[1] == 1.0 and cap_factor({"step": 1, "factor": 1.03}, [], True)[1] == 1.0
 
 
-def bundle_size(sold6, want, inv, big_inv=160000):
+def bundle_size(sold6, want, inv, big_inv=160000, shelf_h=None):
     """12-05 17:0x (owner '잘 팔리는 물건은 3개나, 4개씩 물어', via diagnosis): 6 h sales 8+ -> 4, 5-7 -> 3, 2-4 -> 2, else 1; one step
     smaller while the bundle passes the target by more than 2; over 160,000 of stock, 2 at most."""
-    n = 4 if sold6 >= 8 else 3 if sold6 >= 5 else 2 if sold6 >= 2 else 1
+    # 12-09 owner '승인' ('둘 다 적용', via diagnosis: gas 85k a day, 20% of profit): two hours of sales, 1-4; shelf life 48 h
+    # or less at most 2 (두부 24 h, 감귤 48 h), 96 h or less at most 3 (계란, 요거트)
+    n = min(4, max(1, int(sold6 / 6 * 2 + 0.5)))
+    if shelf_h is not None: n = min(n, 2 if shelf_h <= 48 else 3 if shelf_h <= 96 else 4)
     if inv is not None and inv > big_inv: n = min(n, 2)
     while n > 2 and want is not None and n - int(want) > 2: n -= 1
     return n
 
 
-assert [bundle_size(s, 9, 100000) for s in (10, 6, 3, 1)] == [4, 3, 2, 1] and bundle_size(10, 1, 100000) == 3 and bundle_size(10, 9, 170000) == 2
+assert [bundle_size(s, 9, 100000) for s in (12, 9, 5, 2)] == [4, 3, 2, 1] and bundle_size(12, 1, 100000) == 3 and bundle_size(12, 9, 170000) == 2
+assert bundle_size(12, 9, 100000, shelf_h=24) == 2 and bundle_size(12, 9, 100000, shelf_h=96) == 3 and bundle_size(12, 9, 100000, shelf_h=720) == 4
 
 
 def b_cap_up(items, judgment, med_of, sheet=None, pct=0.04, sold_min=4):
@@ -854,7 +870,7 @@ assert _bm[0]["caps"]["B"] == int((8000 * REF * 0.99 - 313) / 1.10) < 9000 and _
 assert _bm[1]["caps"]["B"] == int(8000 * REF * 0.99 - 313) and _bm[2]["caps"]["B"] == 5000                     # empty core: break-even; never raised
 
 
-def qty2_default(items, judgment, sold_min=2, inv=None, big_inv=160000):
+def qty2_default(items, judgment, sold_min=2, inv=None, big_inv=160000, shelf=None):
     """12-05 16:5x (owner '재고 음따', via diagnosis): in 10 h a qty-1 quote bought 0.36 units, a qty-2 quote 0.80. A SKU that sold
     2+ in 6 h gets one bundle line (bundle_size: 2-4) instead of its qty-1 / qty-2 lines; trials (apple, c_ok, why ...시험) keep
     qty 1. The caps and the C refusal are the supply tool's as before."""
@@ -865,12 +881,12 @@ def qty2_default(items, judgment, sold_min=2, inv=None, big_inv=160000):
         s6 = int((judgment.get(k) or {}).get("sold_6h") or 0)
         if trial or s6 < sold_min: out.append(i); continue
         if k in done: continue
-        out.append(dict(i, qty=bundle_size(s6, i.get("want"), inv, big_inv), second=True)); done.add(k)
+        out.append(dict(i, qty=bundle_size(s6, i.get("want"), inv, big_inv, (shelf or {}).get(k)), second=True)); done.add(k)
     return out
 
 
 _q2 = qty2_default([{"sku": "e", "qty": 1, "want": 9}, {"sku": "e", "qty": 2, "pair": True}, {"sku": "x", "qty": 1}, {"sku": APPLE, "qty": 1}],
-                   {"e": {"sold_6h": 3}, "x": {"sold_6h": 1}, APPLE: {"sold_6h": 5}})
+                   {"e": {"sold_6h": 6}, "x": {"sold_6h": 1}, APPLE: {"sold_6h": 5}})
 assert [(i["sku"], i["qty"]) for i in _q2] == [("e", 2), ("x", 1), (APPLE, 1)]
 
 
@@ -1648,6 +1664,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     cash_why = boost_off(root, {"stop_spend_ratio": 1e9, "revert_cash": float(tiers.get("stop_cash", -50000))}, now) if tiers else ""
     kept = money_stop(kept, cash_why)
     exc_planned, leads_now, tgt_on, tgt_hi = 0, {}, False, 140000
+    safe_low = set()                                      # 12-09: core-7 SKUs under their safety stock (set in the targets block)
     st_fz = {}                                            # 12-07: the skip label below reads its targets even when the block fails
     try:                                                  # 15:5x: stock over 140,000 -> the A floor only (back under 130,000)
         fz_p = root / "hq" / "freeze_state.json"
@@ -1681,7 +1698,9 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
                 if x[0] > now - 86400: rates[x[1]] = rates.get(x[1], 0) + 1 / 24
             pmap = {k: (v or {}).get("list_price") for k, v in (catalog or {}).items()}
             nm = {k: (v or {}).get("name") for k, v in (catalog or {}).items()}
-            tg = item_targets(rates, set(CORE6), pmap)
+            tg = item_targets(rates, set(CORE7), pmap)
+            if TOFU in tg: tg[TOFU] = min(tg[TOFU], 2)   # 12-09: tofu keeps a day, at most 2 on the shelf
+            safe_low = {k for k in CORE7 if int(have.get(k, 0)) < safety_min(k, rates.get(k))}
             mcaps = {}
             if flags.get("range_expand"):                   # market-sold SKUs we never carried (C quotes still refused, break-even caps)
                 # 16:5x: a SKU our own sales already judged slow and dear (씻어나온쌀) is not brought back by the market's count
@@ -1694,7 +1713,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
                 o = ours.get(k) or {}
                 paid = {"B": {"cap": int(o["cost_sum"] / o["cost_qty"])}} if int(o.get("cost_qty") or 0) >= 3 else None
                 ln = next((i for i in items if i["sku"] == k), None) or core_line(k, nm.get(k), pmap.get(k), cstate.get(k) or paid or mcaps.get(k))
-                if ln: new.append(dict(ln, range=k in mcaps, qty=min(2, lack), want=lack, tier=tier_of(tiers, k, expired6), zero=zero, lack_ratio=round(ratio, 2), rank=0 if zero and k in CORE6 else 0.4 if zero else 1,
+                if ln: new.append(dict(ln, range=k in mcaps, qty=min(2, lack), want=lack, tier=tier_of(tiers, k, expired6), zero=zero, lack_ratio=round(ratio, 2), rank=0 if (zero and k in CORE6) or k in safe_low else 0.4 if zero else 1,
                                        no_hold=zero or k in CORE6 or rates.get(k, 0) * 24 >= 5))   # 12-04 03:43 쌀2kg, 08:05 커피 (24h 7): core or 5+ sold in 24 h is not held
             # rank 0: a core SKU at zero passes the ratio guard, as the stockout exception did (owner 12-02 20:0x '네, 지시해')
             # 12-03 20:4x: the 새청무 C trial (flags c_trial_rice5): a C unit may be bought on its line under c_trial_cap
@@ -1776,12 +1795,16 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         if i["sku"] in ly: skipped.setdefault(i["sku"], "6시간 수율 낮음: 상한 초과·C만, 견적을 잘 사는 품목에 넘김")
     items = [i for i in items if i["sku"] not in ly]
     items = hot_pair(items, judgment)                     # 12-05 08:1x: morning rush, two draws for the top sellers
-    items = qty2_default(items, judgment, inv=last_inv, big_inv=200000 if push else 160000)  # 12-05 16:5x/17:0x: 2+ sold in 6 h -> one bundle line (2-4); 12-09 push: bundles over 2 up to 200k
+    items = qty2_default(items, judgment, inv=last_inv, big_inv=200000 if push else 160000, shelf={k: (v or {}).get("shelf_hours") for k, v in (catalog or {}).items()})  # 12-05 16:5x/17:0x: 2+ sold in 6 h -> one bundle line (2-4); 12-09 push: bundles over 2 up to 200k
     if push: items = b_cap_up(items, judgment, med_of, price_sheet)
-    items = b_cap_market(items, judgment, price_sheet)   # 12-09 owner '승인': B cap follows the current market down, always    # 12-09 push: B cap +4% on SKUs that sold 4+ in 6 h, only with 10% margin left
+    items = b_cap_market(items, judgment, price_sheet)
+    for i in items:                                       # 12-09 owner '승인': tail SKUs (profit under gas) only when a customer asked
+        if i["sku"] in TAIL_ASK_ONLY and "시험" not in str(i.get("why") or "") and "trial" not in str(i.get("why") or ""):
+            skipped.setdefault(i["sku"], "꼬리 품목: 이익이 송금 가스보다 작음, 손님 요청 때만 매입")
+    items = [i for i in items if i["sku"] not in TAIL_ASK_ONLY or "시험" in str(i.get("why") or "") or "trial" in str(i.get("why") or "")]   # 12-09 owner '승인': B cap follows the current market down, always    # 12-09 push: B cap +4% on SKUs that sold 4+ in 6 h, only with 10% margin left
     # 12-05 16:2x (owner '물건이 없다. 확보해', via diagnosis): a hot SKU's second (qty-2) line pushed the first line of empty SKUs
     # (연두부, 된장, 생수) out of the 12 quotes. Empty SKUs' first lines now come before any second line.
-    empty_first = lambda i: not i.get("pair") and int((judgment.get(i["sku"]) or {}).get("ab_on_shelf") or 0) == 0
+    empty_first = lambda i: not i.get("pair") and (int((judgment.get(i["sku"]) or {}).get("ab_on_shelf") or 0) == 0 or i["sku"] in safe_low)   # 12-09: core 7 under safety stock too
     # 12-06 09:5x (diagnosis): the window's money goes in this order; an empty core SKU (새청무) comes before an empty other one
     items = [i for i in items if empty_first(i) and i["sku"] in CORE6] + [i for i in items if empty_first(i) and i["sku"] not in CORE6] + [i for i in items if not empty_first(i)]   # the rest keep their order
     nlines = qmax - retry_room([i for i in items[:qmax] if not i.get("second")], judgment, qmax)   # 12-04 20:4x: room for supply's second quotes, total stays qmax
