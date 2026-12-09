@@ -68,7 +68,9 @@ def lint_all_tools(project: Path, tool_stats: dict = None, live_anomalies: list 
                 continue
             lp = d / "logic.py"
             if lp.is_file():
-                reports.append(lint_tool_source(d.name, lp.read_text(encoding="utf-8", errors="ignore")))
+                rep = lint_tool_source(d.name, lp.read_text(encoding="utf-8", errors="ignore"))
+                rep["_mtime"] = lp.stat().st_mtime
+                reports.append(rep)
     # Also lint active versioned tools (e.g. supply_batch)
     act_dir = tools_dir / ".active"
     if act_dir.exists():
@@ -79,15 +81,34 @@ def lint_all_tools(project: Path, tool_stats: dict = None, live_anomalies: list 
                 vp = tools_dir / ".versions" / str(tname) / str(sha) / "logic.py"
                 if vp.is_file():
                     rep = lint_tool_source(f"{tname}@v{meta.get('version')}", vp.read_text(encoding="utf-8", errors="ignore"))
+                    rep["_mtime"] = vp.stat().st_mtime
                     reports.append(rep)
             except Exception:
                 continue
-    # Attach live runtime failure rates (react.jsonl) & real-time talk anomalies (proposals/semantic audit)
+    # Attach live runtime failure rates (only calls AFTER each tool's current logic.py mtime) & post-mtime anomalies
     tstats = tool_stats or {}
     anoms = live_anomalies or []
+    react_rows = []
+    react_p = project / "logs" / "react.jsonl"
+    if react_p.is_file():
+        try:
+            for ln in react_p.read_text(encoding="utf-8", errors="ignore").splitlines()[-400:]:
+                if ln.strip():
+                    react_rows.append(json.loads(ln))
+        except Exception:
+            react_rows = []
     for r in reports:
         base_name = r["tool"].split("@")[0]
-        st = tstats.get(base_name)
+        mtime = float(r.pop("_mtime", 0) or 0)
+        if react_rows and mtime > 0:
+            recent = [x for x in react_rows if x.get("action") == base_name and float(x.get("ts") or 0) >= mtime]
+            if len(recent) >= 3:
+                ok_cnt = sum(1 for x in recent if '"ok": true' in str(x.get("observation") or "").lower() or '"ok":true' in str(x.get("observation") or "").lower())
+                st = {"calls": len(recent), "ok": ok_cnt, "success_rate": round(ok_cnt * 100.0 / len(recent), 1)}
+            else:
+                st = None
+        else:
+            st = tstats.get(base_name)
         if st and st.get("calls", 0) >= 3:
             r["calls"] = st["calls"]
             r["success_rate"] = st["success_rate"]
@@ -95,10 +116,12 @@ def lint_all_tools(project: Path, tool_stats: dict = None, live_anomalies: list 
                 r["feedback"].append(f"실시간 호출 성공률이 {st['success_rate']}%({st['ok']}/{st['calls']}회)로 낮습니다. 실패 원인을 확인해 도구를 고치세요.")
                 r["status"] = "needs_refactor"
         if base_name == "sales_handler" and anoms:
-            r["live_anomaly_count"] = len(anoms)
-            sample_titles = ", ".join(str(a.get("title") or "")[:36] for a in anoms[:2])
-            r["feedback"].append(f"실시간 응대 이상 {len(anoms)}건 감지({sample_titles}) — 매칭·응대 분기를 점검해 고치세요.")
-            r["status"] = "needs_refactor"
+            fresh_anoms = [a for a in anoms if float(a.get("ts") or a.get("talk_ts") or 0) >= mtime] if mtime > 0 else anoms
+            if fresh_anoms:
+                r["live_anomaly_count"] = len(fresh_anoms)
+                sample_titles = ", ".join(str(a.get("title") or "")[:36] for a in fresh_anoms[:2])
+                r["feedback"].append(f"실시간 응대 이상 {len(fresh_anoms)}건 감지({sample_titles}) — 매칭·응대 분기를 점검해 고치세요.")
+                r["status"] = "needs_refactor"
     needs = [r for r in reports if r["status"] != "healthy"]
     return {
         "schema": 1,
