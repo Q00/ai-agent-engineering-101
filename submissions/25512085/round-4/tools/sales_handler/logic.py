@@ -9,7 +9,7 @@ import time
 import urllib.request
 import uuid
 
-RESERVE_FILE = "logs/reserved_units.json"
+RESERVE_FILE = "reserved_units.json"
 RESERVE_TMP = RESERVE_FILE + ".tmp"
 CHECKOUT_AUDIT = "logs/checkout_audit.jsonl"
 POLICY_FILE = "policy.json"
