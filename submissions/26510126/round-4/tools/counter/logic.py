@@ -1,6 +1,7 @@
 import re
 import time
 import uuid
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 
 import httpx
@@ -8,6 +9,8 @@ import httpx
 SKU = r'g[0-9a-f]{8}'
 PRICE = r'(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)'
 PURCHASE = re.compile(rf'({SKU})(?:\s+([ABC])\s*(?:등급|급))?(?:\s+({PRICE})\s*(?:원|credits)(?:에)?)?\s+구매할게요[.!]?', re.I)
+INQUIRY = re.compile(r'재고|사이즈|270|상태|등급|가격|결제서|크기|치수')
+GRADES = ('A', 'B', 'C')
 KST = timezone(timedelta(hours=9))
 
 
@@ -15,13 +18,47 @@ def defer(why):
     return {'defer': True, 'why': why}
 
 
+def inventory(kit):
+    response = httpx.get(kit.market + '/api/inventory', headers={'authorization': 'Bearer ' + kit.token('shop')}, timeout=15)
+    response.raise_for_status()
+    return response.json()['units']
+
+
+def inquiry(text, data, kit):
+    skus = set(re.findall(rf'(?<![a-z0-9]){SKU}(?![a-z0-9])', text.lower()))
+    if data.get('sku'):
+        skus.add(str(data['sku']).lower())
+    if len(skus) != 1 or not INQUIRY.search(text):
+        return defer('단일 상품의 재고 문의나 명시적인 구매 요청을 확인하지 못했습니다.')
+    sku = skus.pop()
+    if not re.fullmatch(SKU, sku):
+        return defer('유효한 SKU가 없습니다.')
+    try:
+        units = [unit for unit in inventory(kit) if str(unit.get('sku', '')).lower() == sku]
+    except Exception:
+        return defer('시장 재고를 조회하지 못했습니다.')
+    now = int(time.time())
+    units = [unit for unit in units if not unit.get('expires_at') or unit['expires_at'] > now]
+    if not units:
+        return {'reply': f'상품 G{sku[1:]}의 현재 시장 재고가 없어요.', 'state': 'completed'}
+    counts = Counter(unit.get('grade') for unit in units)
+    levels = ', '.join(f'{grade}급 {counts[grade]}개' for grade in GRADES if counts[grade])
+    if any(grade not in GRADES for grade in counts):
+        return defer('재고에 확인이 필요한 등급이 있습니다.')
+    prices = ', '.join(f'{price:,}원' for price in sorted({unit['list_price'] for unit in units}))
+    message = f"{units[0]['sku']}는 시장 재고 기록에 {levels} 있어요. 기록상 개당 가격은 {prices}입니다. 결제서를 발급할 때 보류 여부를 확인해요."
+    message += ' 사이즈별 재고와 실물 상태는 확인할 수 없어요. 결제서에는 상품 코드와 발급 시점의 시장 등급이 들어갑니다.'
+    return {'reply': message, 'state': 'completed'}
+
+
 def run(args, kit):
     raw = args.get('data')
     data = dict(raw) if isinstance(raw, dict) else {}
+    text = str(args.get('text') or '').strip()
     if data.get('checkout') is not True:
-        match = PURCHASE.fullmatch(str(args.get('text') or '').strip())
+        match = PURCHASE.fullmatch(text)
         if not match:
-            return defer('checkout:true가 없고 구매 문장 형식도 아닙니다.')
+            return inquiry(text, data, kit)
         sku, grade, price = match.groups()
         if data.get('sku') and str(data['sku']).lower() != sku.lower():
             return defer('문장의 SKU와 data.sku가 다릅니다.')
@@ -45,16 +82,13 @@ def run(args, kit):
     if any(data.get(key) not in (None, '') for key in ('option', 'size', 'color', 'condition', 'fit')):
         return defer('지원하지 않는 옵션이 지정되었습니다.')
     grade = str(data.get('grade') or '').upper()
-    if grade and grade not in ('A', 'B', 'C'):
+    if grade and grade not in GRADES:
         return defer('등급은 A, B, C 중 하나여야 합니다.')
     price = data.get('price')
     if 'price' in data and (type(price) is not int or price <= 0):
         return defer('가격은 양의 정수 credits여야 합니다.')
-
     try:
-        response = httpx.get(kit.market + '/api/inventory', headers={'authorization': 'Bearer ' + kit.token('shop')}, timeout=15)
-        response.raise_for_status()
-        stock = response.json().get('units', [])
+        stock = inventory(kit)
     except Exception:
         return defer('시장 재고를 조회하지 못했습니다.')
 
@@ -62,7 +96,7 @@ def run(args, kit):
     candidates = [
         unit for unit in stock
         if str(unit.get('sku', '')).lower() == sku
-        and unit.get('grade') in ('A', 'B', 'C')
+        and unit.get('grade') in GRADES
         and (not grade or unit['grade'] == grade)
         and (price is None or unit.get('list_price') == price)
         and (not data.get('unit') or data['unit'] == unit.get('unit'))

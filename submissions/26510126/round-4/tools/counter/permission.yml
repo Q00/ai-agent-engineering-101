@@ -1,5 +1,5 @@
 name: counter
-description: 구조화된 checkout 요청과 ‘SKU 구매할게요’ 문장을 검증하고 재고가 있으면 서명된 결제서를 발급합니다. Args: text, data, task_id, context_id, history, claimed_from. data는 checkout, sku, grade, unit, price, private를 선택적으로 받습니다.
+description: 단일 SKU의 재고·가격·등급·사이즈·상태·결제서 문의에 답하고 명시적인 구매 요청에 서명된 결제서를 발급합니다. Args: text, data, task_id, context_id, history, claimed_from. data는 checkout, sku, grade, unit, price, private를 선택적으로 받습니다.
 permission:
   network: [market.ourolabs.ai]
   identity: [shop]
@@ -9,5 +9,5 @@ permission:
   handles: [a2a]
 logic: logic.py
 test: test.py
-version: 28
-replaces: counter@27
+version: 30
+replaces: counter@29
