@@ -1759,6 +1759,8 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
             nm = {k: (v or {}).get("name") for k, v in (catalog or {}).items()}
             tg = item_targets(rates, set(CORE7), pmap)
             if TOFU in tg: tg[TOFU] = min(tg[TOFU], 2)   # 12-09: tofu keeps a day, at most 2 on the shelf
+            # 12-10 08:3x: our own 24 h sales gave the apple trial's SKU (no_buy) a target line of its own; the trial line (1 unit) stays
+            tg = {k: v for k, v in tg.items() if k not in (st.get("no_buy") or []) and not any(b in str(nm.get(k, "")) for b in BANNED_WORDS)}
             safe_low = {k for k in CORE7 if int(have.get(k, 0)) < safety_min(k, rates.get(k))}
             mcaps = {}
             if flags.get("range_expand"):                   # market-sold SKUs we never carried (C quotes still refused, break-even caps)
