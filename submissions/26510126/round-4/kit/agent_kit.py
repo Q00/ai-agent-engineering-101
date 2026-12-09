@@ -90,6 +90,25 @@ NAME = re.compile(r"[a-z][a-z0-9_]{1,40}")
 # the buyer writes again in it. Was "잠시 바빠서 답을 못 했어요. 같은 대화로 다시 말씀해 주세요." (an answer thrown away).
 WAIT_REPLY = "확인하는 데 조금 더 걸리고 있어요. 1분쯤 뒤 같은 대화로 다시 말씀해 주시면 바로 답해 드릴게요."
 LATE_KEEP = 20 * 60                # seconds a late answer waits for the buyer's next message in the same talk
+LATE_FILE = ".kit/late-answers.json"   # thisjonghoon 12/09 (owner): kept answers survive a kit restart (.kit: tools cannot read it)
+
+
+def late_save(root, ctx):
+    """Write the kept answers (those still inside LATE_KEEP) so a restarted kit can still send them."""
+    keep = {k: v for k, v in (ctx.get("late_answers") or {}).items() if time.time() - v["ts"] <= LATE_KEEP}
+    ctx["late_answers"] = keep
+    try:
+        ops.write_json(Path(root) / LATE_FILE, keep)
+    except OSError as e:
+        log(f"[a2a] kept answers not written: {e}")
+
+
+def late_load(root):
+    d = ops.read_json(Path(root) / LATE_FILE, {}) or {}
+    keep = {k: v for k, v in d.items() if isinstance(v, dict) and time.time() - float(v.get("ts") or 0) <= LATE_KEEP}
+    if keep:
+        log(f"[a2a] {len(keep)} kept answers from before the restart wait for their buyers ({LATE_FILE})")
+    return keep
 A2A_WAIT = 80                      # seconds a buyer's message waits for the agent before a "busy" answer (a
                                    # Cloudflare tunnel gives up on an origin after 100 s)
 TOOL_TIMEOUT = 30                  # default seconds a tool may run; permission.timeout raises it up to 180
@@ -1285,6 +1304,7 @@ class Mind:
             state = args.get("state") if args.get("state") in ("input_required", "completed", "rejected") else "input_required"
             ev.answer = {"reply": str(args.get("text") or "")[:4000], "data": args.get("data"), "state": state}
             self.ctx.setdefault("late_answers", {})[ev.task] = {"answer": ev.answer, "ts": time.time(), "claim": ev.claim}
+            late_save(self.root, self.ctx)              # thisjonghoon 12/09: survives a restart
             warn = exposure(ev.answer["reply"]) if ev.kind == "a2a" else []
             return (f"kept: the {A2A_WAIT} s window had passed, so the buyer was told to write again in this talk; "
                     f"they get this answer the moment they do (within {LATE_KEEP // 60} minutes)"
@@ -1651,6 +1671,8 @@ def agent_app(root, name, mind, toolbox, public):
             hist = histories.setdefault(task.id, [])
             answer, why, draft, by = None, None, None, None
             late = (toolbox.ctx.get("late_answers") or {}).pop(task.id, None)   # thisjonghoon 12/09: see WAIT_REPLY
+            if late:
+                late_save(root, toolbox.ctx)
             if late and time.time() - late["ts"] <= LATE_KEEP:
                 answer, by = dict(late["answer"], reply="기다려 주셔서 고마워요. " + str(late["answer"].get("reply") or "")), "mind"
                 notice(toolbox.ctx, f"your kept answer went to {str(claim)[:40]!r} when they wrote again: {text[:120]!r}")
@@ -1897,8 +1919,10 @@ def cmd_run(a):
     ctx = {"market": market.base, "name": a.name, "tokens": {}, "addresses": {r: k.address for r, k in keys.items()},
            "signer": Signer(keys, d)}
     drain = ops.Drain(d, log)                           # thisjonghoon 12/09: see ops.py
+    late_answers = late_load(d)                         # thisjonghoon 12/09: kept answers from before the restart
     drain.startup()
     ctx["drain"] = drain
+    ctx["late_answers"] = late_answers
     ctx["experiments"] = ops.Experiments(d, flags, log, lambda line: notice(ctx, line))
     ctx["switchback"] = ops.Switchback(d, flags, log)
     if getattr(flags, "DEFS", None) is not None:
