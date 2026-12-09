@@ -807,12 +807,14 @@ def bundle_size(sold6, want, inv, big_inv=160000):
 assert [bundle_size(s, 9, 100000) for s in (10, 6, 3, 1)] == [4, 3, 2, 1] and bundle_size(10, 1, 100000) == 3 and bundle_size(10, 9, 170000) == 2
 
 
-def b_cap_up(items, judgment, med_of, pct=0.04, sold_min=4):
+def b_cap_up(items, judgment, med_of, sheet=None, pct=0.04, sold_min=4):
     """12-09 owner '승인' (매출 확대안): B cap +4% on SKUs that sold 4+ in 6 h, never above the cost that still leaves 10% after
     fees at the market median (the max_unit_cost rule). The A cap is unchanged."""
     out = []
     for i in items:
         c, med = dict(i.get("caps") or {}), med_of.get(i["sku"])
+        now_b = (((sheet or {}).get(i["sku"]) or {}).get("B") or {}).get("median")   # 12-09 14:5x (diagnosis): a falling market (취나물 3,662 -> 2,392) is not followed by the window median
+        if med and now_b: med = min(med, float(now_b))
         s6 = int((judgment.get(i["sku"]) or {}).get("sold_6h") or 0)
         if s6 >= sold_min and c.get("B") and med:
             bound = int((med * REF * 0.99 - 210 - GAS_SHARE) / 1.10)
@@ -824,6 +826,7 @@ def b_cap_up(items, judgment, med_of, pct=0.04, sold_min=4):
 
 _bu = b_cap_up([{"sku": "e", "caps": {"B": 7000, "A": 9000}, "max_unit_cost": 9000}, {"sku": "s", "caps": {"B": 7000}}, {"sku": "t", "caps": {"B": 7000}}],
                {"e": {"sold_6h": 5}, "s": {"sold_6h": 3}, "t": {"sold_6h": 6}}, {"e": 9000, "s": 9000, "t": 8000})
+assert b_cap_up([{"sku": "e", "caps": {"B": 7000}}], {"e": {"sold_6h": 5}}, {"e": 9000}, {"e": {"B": {"median": 8000}}})[0]["caps"] == {"B": 7000}   # now 8,000: bound 6,992, no raise
 assert _bu[0]["caps"] == {"B": 7280, "A": 9000} and _bu[1]["caps"] == {"B": 7000} and _bu[2]["caps"] == {"B": 7000}   # t: 10% bound 6,998 < 7,000, unchanged
 
 
@@ -1750,7 +1753,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     items = [i for i in items if i["sku"] not in ly]
     items = hot_pair(items, judgment)                     # 12-05 08:1x: morning rush, two draws for the top sellers
     items = qty2_default(items, judgment, inv=last_inv, big_inv=200000 if push else 160000)  # 12-05 16:5x/17:0x: 2+ sold in 6 h -> one bundle line (2-4); 12-09 push: bundles over 2 up to 200k
-    if push: items = b_cap_up(items, judgment, med_of)    # 12-09 push: B cap +4% on SKUs that sold 4+ in 6 h, only with 10% margin left
+    if push: items = b_cap_up(items, judgment, med_of, price_sheet)    # 12-09 push: B cap +4% on SKUs that sold 4+ in 6 h, only with 10% margin left
     # 12-05 16:2x (owner '물건이 없다. 확보해', via diagnosis): a hot SKU's second (qty-2) line pushed the first line of empty SKUs
     # (연두부, 된장, 생수) out of the 12 quotes. Empty SKUs' first lines now come before any second line.
     empty_first = lambda i: not i.get("pair") and int((judgment.get(i["sku"]) or {}).get("ab_on_shelf") or 0) == 0
