@@ -79,7 +79,10 @@
           ${r.watcher ? `<span class="auto-w">멈추면: ${esc(r.watcher)}</span>` : ""}</div><div class="auto-s">${state(r)}</div></li>`).join("")}</ul>`;
       }).join("");
       $("auto-note").textContent = `${d.note} ${t(d.generated_at)} 기준, Hermes가 10분마다 새로 써요.`;
-      $("sum-auto").textContent = down ? `멈춘 것 ${down}개` : "모두 도는 중";
+      // 12/09 Fable 8: the watcher's watcher. This table is written by Hermes; an old table means Hermes stopped.
+      const age = Math.round((Date.now() / 1000 - d.generated_at) / 60);
+      $("sum-auto").textContent = age > 30 ? `Hermes가 ${age}분째 멈춤: 경보·감시도 멈췄을 수 있어요` : down ? `멈춘 것 ${down}개` : "모두 도는 중";
+      $("sum-auto").classList.toggle("bad", age > 30 || down > 0);
       $("auto-wrap").hidden = false;
     }).catch(() => {});
   }

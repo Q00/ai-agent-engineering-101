@@ -154,11 +154,27 @@ trap cleanup INT TERM
 relay_loop &
 [ "$A2A_NAMED" = 1 ] && { a2a_tunnel_loop & }   # gen3 (B1); gen3 F: flag tunnel.a2a: up before the kit, which waits up to 120 s for its URL
 sleep 3                                   # the relay takes its port before the kit picks a free one
+# 12/09 (Fable 구조 점검 2): the watch and the app data had no restart loop; now like the relay. The watch is not
+# restarted when it stopped the agent on purpose: that sets .kit/STOP, and stopped() ends the loop.
+watch_loop() {
+  while ! stopped; do
+    "$PY" watch_r4.py >> .kit/watch-terminal.log 2>&1
+    echo "[run $(stamp)] watch exited ($?); restarting in 15 s"
+    sleep 15
+  done
+}
+app_data_loop() {
+  while ! stopped; do
+    "$PY" app_gen3.py >> .kit/app-terminal.log 2>&1   # gen3 (#71): the mini app's data every 30 s
+    echo "[run $(stamp)] app data exited ($?); restarting in 15 s"
+    sleep 15
+  done
+}
 kit_loop &
-"$PY" watch_r4.py >> .kit/watch-terminal.log 2>&1 &
+watch_loop &
 backup_loop &
 app_tunnel_loop &
-"$PY" app_gen3.py >> .kit/app-terminal.log 2>&1 &   # gen3 (#71): the mini app's data every 30 s (status, shelf, ledger, buy, menu)
+app_data_loop &
 echo "[run $(stamp)] started. Links with the app's code: grep '\[app\] open' .kit/kit-terminal.log"
 caffeinate -is -w $$ &
 wait
