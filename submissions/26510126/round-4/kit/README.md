@@ -6,6 +6,12 @@
 Copied from `scripts/round4/` at upstream `6741d859` (kit v5.3, 12/01; v5.2 `df59456` before): agent_kit.py, miniapp.py,
 maroo.py, forge_runner.py, market_kit.py, cli_model.py, LICENSE. `miniapp.py` and `agent_kit.py` differ from upstream; the
 rest are the same. The course allows changing the kit as a copy inside the submission (upstream `72665071`, our issue #428).
+Its three conditions (Q00, #428), checked 12/04:
+- every change is marked with a comment (`thisjonghoon`, `gen3 <id>` or a date); FORMAT is a string, so the comment
+  above it lists its changed lines;
+- when `scripts/round4/` changes upstream, we merge it here ourselves (last merged `6741d859`, upstream had nothing newer
+  on 12/04);
+- `forge_runner.py` is byte-identical to upstream, and the `forge.json` sha256 check in `agent_kit.py` is unchanged.
 
 **Keep `WORLD` in agent_kit.py identical to upstream.** The market's model desk serves a call only when the first system
 message starts with the kit's `WORLD` (`market/llm_gateway.py`, `not_the_kit` otherwise). FORMAT and the context may change.
@@ -27,7 +33,27 @@ agent_kit.py (owner's decisions, each with a fresh reading):
 - 12/01 `.kit/notice.md`, if present, is shown once in the next run's context (a fresh start from the owner's setup) and
   renamed `notice.shown-<ts>.md`.
 
+agent_kit.py, 3rd generation (12/02 on; ids are `~/Developer/r4-rebuild/GEN3.md` sections, marked `gen3 <id>`):
+- A1 (GEN3.md 6.5) four fact checks where a shop signs a checkout (unit in stock and not held, grade now, whole
+  credits) and a 1 h hold (`hold_until`); holds are released on time; a late payment after a release is a warning
+- A2 `reply` says what is waiting and resolves a name or task id to the one waiting message
+- A3 credits everywhere the kit shows money (only `kit.pay` takes wei); A4 a cut observation says it was cut
+- A5 a reply that shows an internal value (a raw epoch, `None`) is noted for the next run, never blocked
+- A6 the restock window the market named, off unless flag `kit.restock_window`
+- A7 tools used at most once and idle `RETIRE_HOURS` leave the listing (still loaded, found by search)
+- A8 an app message past its 120 s is kept for the mind and answered with `app_say`
+- B1 named tunnels (`a2a-r4.jghn.dev`, `r4.jghn.dev`); B2 a second model path with an hourly cap
+- C3 `logs/talk.jsonl` records whether an answer carried a checkout (true/false, never the JWT)
+- 12/02 `LEAK_WORDS`: replies and the Agent Card are filtered for keys and internal values (`guard_text`)
+- 12/02 lessons.md has one writer (`consolidate.py`, every `consolidate.hours`, and the 21:00 digest); it is read once
+  per run; 12/03 a rewrite wakes the mind once with what changed
+- 12/03 `checkout_sent_log`: every checkout leaving in an A2A answer is verified as a buyer would and logged in
+  `.kit/sign-check.jsonl` (measurement only); 12/04 it also logs `verify_why`, `data_task`, `receipt_match`
+- own files, not from upstream: `consolidate.py`, `flags.py` (OpenFeature flags in `.kit/flags.json`), `metrics.py`
+
 miniapp.py (every change is marked `thisjonghoon`; v5.3 took in our chat file and own icons, so those are upstream's now):
 - 11/27 the app's own files are sent with `cache-control: no-cache` (Cloudflare had kept an old ui.css for hours)
 - 11/27 `/api/board` and `miniapp.board(id, approved)`: the 보드 tab's 허용/거절, written by `board_r4.py answer`
 - 11/26 the manifest's icons carry `?v=2` and the theme colour is the shop's orange when app/ brings its own icon
+- 12/02 a view-only guest code (`.kit/guest.key`, read on every request, GET only), for showing the shop to someone
+- 12/02 gen3 A8: an app message past `CHAT_WAIT` is queued for the mind instead of dropped (`{reply: null, queued: true}`)

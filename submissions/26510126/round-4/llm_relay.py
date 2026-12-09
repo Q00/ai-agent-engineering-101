@@ -22,6 +22,7 @@ request's model "claude-<alias>", else sonnet), RELAY_GPT_MODEL (gpt-6.1-sol), R
 """
 import json
 import os
+import re
 import signal
 import subprocess
 import tempfile
@@ -36,6 +37,24 @@ LOG = HERE / "logs" / "llm-relay.jsonl"
 EMPTY = tempfile.mkdtemp(prefix="round4-relay-")      # no project CLAUDE.md, AGENTS.md or settings are picked up
 PORT = int(os.environ.get("RELAY_PORT", "8790"))
 ORDER = [b.strip() for b in os.environ.get("RELAY_ORDER", "claude,claude-alt,codex,copilot,openrouter").split(",") if b.strip()]
+# gen3 F: the order is flag relay.order in .kit/flags.json (RELAY_ORDER, when set, still wins), read for every request
+# so a change needs no restart. The kit logs its changes to logs/flags.jsonl; the relay only reads. Without flags.py
+# (a gen2 kit folder) ORDER above is used as before.
+try:
+    import sys
+    sys.path[:0] = [str(HERE / "kit"), str(HERE)]       # the shop has kit/flags.py; kit-gen3 has it next to this file
+    import flags
+    flags.init(HERE, log=lambda line: print(line, flush=True))
+except Exception as e:                                  # never a reason for the relay not to answer
+    flags = None
+    print(f"[relay] flags not read ({type(e).__name__}: {e}); order from RELAY_ORDER or the default", flush=True)
+
+
+def order():
+    """gen3 F: the backends for this request."""
+    if flags is None:
+        return ORDER
+    return [b.strip() for b in flags.get("relay.order").split(",") if b.strip() in BACKENDS] or ORDER
 GPT_MODEL = os.environ.get("RELAY_GPT_MODEL", "gpt-6.2-sol")             # the newest of the sol line (11/24)
 COPILOT_MODEL = os.environ.get("RELAY_COPILOT_MODEL", "auto")           # the user's choice (11/24): Copilot picks
 FREE_MODEL = os.environ.get("RELAY_FREE_MODEL", "nvidia/nemotron-3.5-super-vl:free")
@@ -77,8 +96,21 @@ def run(cmd, timeout, stdin_text=None):
         raise RuntimeError(f"{cmd[0]} did not answer within {timeout:.0f} s") from None
     out = (out or "").strip()
     if p.returncode != 0 or not out:
-        raise RuntimeError(f"exit {p.returncode}: {(err or out).strip()[:300]}")
+        raise RuntimeError(f"exit {p.returncode}: {error_lines(err or out)}")
     return out
+
+
+def error_lines(text):
+    """gen3 (B2): the CLI's own error lines, never its head. codex prints a banner ("Reading additional input from
+    stdin...", workdir, model, ...) and then echoes the whole prompt to stderr, so the first 300 characters were the
+    banner on every failure (418 of 419 codex failures, 11/29-11/30) and the real reason sat after the prompt. Only lines
+    that name an error are kept, so the prompt echo never reaches logs/llm-relay.jsonl."""
+    lines = [l.strip() for l in (text or "").splitlines()]
+    errs = [l for l in lines                             # a line that starts like an error: a prompt line seldom does
+            if re.match(r"(?i)^(error|fatal)\b|^\[?\d{4}-\d\d-\d\dT[\d:.]+Z?\]? +error\b|^thread '.*' panicked", l)]
+    if errs:
+        return " | ".join(dict.fromkeys(errs))[-300:]   # the last 300 characters: the final error is the one to read
+    return f"no error line in {len(text or '')} characters of output (prompt echo not logged)"
 
 
 def claude_models(model):
@@ -96,7 +128,7 @@ def claude_models(model):
 def cli_model(model):
     """A full model id goes to the CLI as is; the short names of the first setup map to the CLI's aliases."""
     short = {"claude-sonnet": "sonnet", "claude-opus": "opus", "claude-haiku": "haiku"}
-    return short.get(model) or (model if model.startswith("claude-") else os.environ.get("RELAY_CLAUDE_MODEL", "sonnet"))
+    return short.get(model) or (model if model.startswith("claude-") else (flags.get("relay.claude_model") if flags is not None else os.environ.get("RELAY_CLAUDE_MODEL", "sonnet")))   # 12/09 flag
 
 
 def claude_alt(messages, model, timeout):
@@ -120,9 +152,23 @@ def claude(messages, model, timeout, resolved=False):
 
 
 def codex(messages, model, timeout):
+    # gen3 (B2, GEN3.md 6.8): the prompt on stdin ("-") and the answer from -o, as the course kit's cli_model.py does
+    # (12/02: 45/45 calls of 20k characters answered, median 5.6 s). The answer file is per call (calls run in parallel).
+    fd, last = tempfile.mkstemp(prefix="codex-last-", suffix=".txt", dir=EMPTY)
+    os.close(fd)
     cmd = ["codex", "exec", "-m", GPT_MODEL, "--skip-git-repo-check", "-s", "read-only", "--ephemeral",
-           "--ignore-user-config", "-c", "project_doc_max_bytes=0", transcript(messages)]
-    return run(cmd, timeout)
+           "--ignore-user-config", "-c", "project_doc_max_bytes=0", "--color", "never", "-o", last, "-"]
+    try:
+        out = run(cmd, timeout, stdin_text=transcript(messages))
+        try:
+            return Path(last).read_text(encoding="utf-8").strip() or out
+        except OSError:
+            return out
+    finally:
+        try:
+            os.unlink(last)
+        except OSError:
+            pass
 
 
 def copilot(messages, model, timeout):
@@ -161,10 +207,11 @@ def model_of(name, model):
 
 def answer(messages, model):
     """The first backend that answers within the deadline: (text, backend), or (None, None)."""
-    order = ORDER if not model.startswith("gpt") else ["codex"] + [b for b in ORDER if b != "codex"]
+    now = order()                                       # gen3 F
+    order_ = now if not model.startswith("gpt") else ["codex"] + [b for b in now if b != "codex"]
     start, size = time.time(), sum(len(str(m.get("content") or "")) for m in messages)
-    for i, name in enumerate(order):
-        left = DEADLINE - (time.time() - start)
+    for i, name in enumerate(order_):
+        left = (flags.get("relay.deadline") if flags is not None else DEADLINE) - (time.time() - start)   # 12/09 flag
         if left < 10:
             log({"backend": name, "ok": False, "why": "no time left", "chars_in": size})
             break
@@ -242,5 +289,6 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     if not os.environ.get("RELAY_KEY"):
         raise SystemExit("[relay] set RELAY_KEY first (the kit sends it as the bearer token)")
-    print(f"[relay] http://127.0.0.1:{PORT}/v1, order {', '.join(ORDER)}, log {LOG}", flush=True)
+    print(f"[relay] http://127.0.0.1:{PORT}/v1, order {', '.join(order())} (flag relay.order, read per request), "
+          f"log {LOG}", flush=True)   # gen3 F
     ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

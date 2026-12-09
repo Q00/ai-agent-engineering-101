@@ -284,6 +284,36 @@ def kclock(ts):
 
 # ---------- C3: which answers carried a checkout ----------
 
+# thisjonghoon 12/07 (morning read, approved): a checkout for another item than the one asked for counted as delivered
+# (12/06 11:30 Kenya AA asked, crackers signed). A checkout "matches" when a word of the signed item's name, minus
+# generic words, is in the customer's message (or a word of the message is in the name). None: the item name could
+# not be read from the reply (mind replies in free words).
+MATCH_GENERIC = set("소비기한 유통기한 국산 국내산 상등급 등급 정품 상품 제품 신상 특가 할인 무료 배송 실제 재고 가격 "
+                    "확인 부탁 결제서 결제 서명 구매 문의 안녕하세요 있나요 찾습니다 찾고 그리고 아니라".split())
+CHECKOUT_NAME = re.compile(r"^(.+?)\s+[\d,]+원입니다")
+
+
+def _words(text):
+    out = set()
+    for w in re.findall(r"[가-힣A-Za-z0-9]+", str(text or "").lower()):
+        w = re.sub(r"\d+", "", w)                      # 228g, 2팩, 소비기한2027 -> g, 팩, 소비기한
+        w = re.sub(r"^(?:kg|g|ml|l|t|개입|개|팩|봉|롤|구|병|세트|입|x)$", "", w)
+        if len(w) >= 2 and w not in MATCH_GENERIC:
+            out.add(w)
+    return out
+
+
+def checkout_match(text, reply):
+    """True / False / None (item name not readable)."""
+    m = CHECKOUT_NAME.search(str(reply or "").strip())
+    if not m:
+        return None
+    name = re.sub(r"[^가-힣a-z0-9]", "", m.group(1).lower())
+    ask = re.sub(r"[^가-힣a-z0-9]", "", str(text or "").lower())
+    nw, aw = _words(m.group(1)), _words(text)
+    return any(w in ask for w in nw) or any(w in name for w in aw if len(w) >= 3)
+
+
 def classify_talk(talk, mind_replies, auto):
     """Each talk row gets intent (bool) and checkout (True/False) with the source that decided it."""
     by_text = defaultdict(list)
@@ -304,6 +334,7 @@ def classify_talk(talk, mind_replies, auto):
             row["checkout"], row["source"] = True, "auto_checkout"
         else:
             row["checkout"], row["source"] = bool(SENT_WORDS.search(reply)), "reply words"
+        row["match"] = checkout_match(t.get("text"), reply) if row["checkout"] else None
         out.append(row)
     return out
 
@@ -449,7 +480,19 @@ class Shop:
         allh = sorted(self.holds_now(), key=lambda x: x[1])
         holds = [h for h in allh if h[0] not in gone]   # a lock on a sold or expired unit holds nothing back
         oldest = holds[0] if holds else None
+        # thisjonghoon 12/07: a live hold with no "sent" row in .kit/sign-check.jsonl within 10 minutes of its signing
+        # holds a unit for a checkout no customer has (12/07 08:04 mind said "issued", nothing was sent)
+        sent = [(r.get("unit"), r.get("ts")) for r in jsonl(self.root / ".kit" / "sign-check.jsonl")
+                if r.get("event") == "sent" and isinstance(r.get("ts"), (int, float))]
+        unsent = [h for h in holds if not any(u == h[0] and h[1] - 60 <= t <= h[1] + 600 for u, t in sent)
+                  and self.now - h[1] > 600]
+        rows = [t for t in self.talk_rows if t["checkout"] and isinstance(t.get("ts"), (int, float)) and t["ts"] <= self.now]
+        lastrow = max(rows, key=lambda t: t["ts"]) if rows else None
         return {
+            "unsent_holds": len(unsent),
+            "unsent_max_h": round((self.now - min(h[1] for h in unsent)) / 3600, 1) if unsent else 0.0,
+            "last_talk_checkout": lastrow["ts"] if lastrow else None,
+            "last_talk_checkout_match": lastrow.get("match") if lastrow else None,
             "last_checkout": last,
             "no_checkout_h": round((self.now - last) / 3600, 1) if last else None,
             "live_units": live_n,
@@ -469,6 +512,8 @@ class Shop:
         hold = f"홀딩 최장 {c['hold_max_h']}시간({c['hold_unit']})" if c["hold_unit"] else "홀딩 없음"
         if c["stale_locks"]:
             hold += f", 팔렸거나 만료된 유닛의 잠금 {c['stale_locks']}개(최장 {c['stale_max_h']}시간)"
+        if c["unsent_holds"]:
+            hold += f", 손님에게 가지 않은 서명 홀딩 {c['unsent_holds']}개(최장 {c['unsent_max_h']}시간)"
         return f"{no} · {hold} · 살아 있는 유닛 {c['live_units']}개"
 
     # --- uptime (가동) ---
@@ -645,6 +690,8 @@ class Shop:
             "search": acts["search"], "forge": acts["forge"],
             "nudges": sum(1 for r in self.nudges if a <= r["ts"] < b),
             "talk": len(talk), "intent": len(intent), "intent_with_checkout": len(sent),
+            "intent_checkout_match": sum(1 for t in sent if t.get("match") is True),     # 12/07
+            "intent_checkout_unsure": sum(1 for t in sent if t.get("match") is None),
             "delivery_pct": round(100 * len(sent) / len(intent)) if intent else None,
             "intent_paused": sum(1 for t in intent if t["pause"] and not t["checkout"]),
             "checkout_sources": dict(Counter(t["source"] for t in sent)),
@@ -665,7 +712,9 @@ class Shop:
                 y = min(h + 3600, end)
                 busy[h] += y - x
                 x = y
-        per_h = sorted(100 * v / (min(h + 3600, b) - max(h, a)) for h, v in busy.items())
+        # thisjonghoon 12/07: only clock hours wholly inside [a, b); a few minutes of the current hour made p90 jump
+        # (12/06 09:00 run 93.4 % vs 09:03 run 37.0 %; 12/07 95.8 % vs 26.6 %)
+        per_h = sorted(100 * v / 3600 for h, v in busy.items() if h >= a and h + 3600 <= b)
         secs = sorted(s for _, s in calls)
         talk = [t for t in self.talk if a <= t.get("ts", 0) < b]
         nbusy = sum(1 for t in talk if BUSY_REPLY in str(t.get("reply") or ""))
@@ -697,6 +746,8 @@ def report(shop, days):
              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for name, w in days + [("최근 24시간", last24)]:
         dp = f"{w['intent_with_checkout']}/{w['intent']}" + (f" ({w['delivery_pct']}%)" if w["intent"] else "")
+        if w["intent_with_checkout"]:                   # 12/07: how many of those checkouts were for the item asked for
+            dp += f" · 맞음 {w['intent_checkout_match']}" + (f"(판정 못함 {w['intent_checkout_unsure']})" if w["intent_checkout_unsure"] else "")
         if shop.talk and w["to"] <= shop.talk[0]["ts"]:
             dp = "기록 전"                               # logs/talk.jsonl begins 11/26 in gen2
         st = f"{w['settles']} (봉인 {w['sealed_settles']}, 금액 미상)" if w["sealed_settles"] else w["settles"]
@@ -873,6 +924,64 @@ def by_flag_report(r):
                              f"정산 {x['settles']}, 판매 가능 {x['sellable_pct']}%" for x in r["spans"]]
     lines.append("시간당·%·원가/일은 값별로 합친 시간에 대한 비율이다. 구간이 짧거나 시간대가 다르면 비교가 기울어진다.")
     return "\n".join(lines)
+
+
+# ---------- by arm (thisjonghoon 12/09: the agent's own experiment, zero-downtime-flags.md B안) ----------
+
+ARM_MIN = 30                                       # settlements per arm before a comparison sentence is written
+
+
+def by_arm(shop):
+    """The running or last experiment (.kit/experiments-state.json) split by arm: customers who wrote, messages,
+    answers with a checkout, settlements, credits and repeat customers (2+ settlements, or messages on 2+ days).
+    A settlement's arm is the buyer's arm (ops.arm_of on the buyer's name), the same split the kit used."""
+    st = read_json(shop.root / ".kit" / "experiments-state.json", None)
+    if not st or not st.get("arms"):
+        return None
+    try:
+        import ops
+    except ImportError:
+        return None
+    a = float(st.get("start") or 0)
+    b = min(float(st.get("closed") or st.get("until") or shop.now), shop.now)
+    arms = {k: Counter() for k in st["arms"]}
+    who, days = defaultdict(set), defaultdict(set)
+    for t in shop.talk:
+        arm = (t.get("arm") or {}) if isinstance(t.get("arm"), dict) else {}
+        if arm.get("exp") != st.get("name") or arm.get("arm") not in arms or not (a <= t.get("ts", 0) < b):
+            continue
+        g = arms[arm["arm"]]
+        g["messages"] += 1
+        g["with_checkout"] += 1 if t.get("checkout") else 0
+        who[arm["arm"]].add(t.get("from"))
+        days[(arm["arm"], t.get("from"))].add(time.strftime("%Y%m%d", time.localtime(t["ts"])))
+    buys = defaultdict(int)
+    for r in shop.kind("settle", a, b):
+        buyer = (r.get("data") or {}).get("buyer")
+        if not buyer:
+            continue
+        arm = ops.arm_of(st["name"], st["arms"], buyer)
+        arms[arm]["settles"] += 1
+        arms[arm]["credits"] += int((r.get("data") or {}).get("amount") or 0)
+        buys[(arm, buyer)] += 1
+        who[arm].add(buyer)
+    for arm, g in arms.items():
+        g["customers"] = len(who[arm] - {None})
+        g["repeat"] = sum(1 for c in who[arm] if buys[(arm, c)] >= 2 or len(days[(arm, c)]) >= 2)
+    small = min(g["settles"] for g in arms.values()) < ARM_MIN
+    return {"name": st.get("name"), "from": a, "to": b, "closed": bool(st.get("closed")),
+            "values": st["arms"], "by_arm": {k: dict(v) for k, v in arms.items()}, "sample_small": small,
+            "note": (f"표본 부족: 후보마다 정산 {ARM_MIN}건이 넘어야 비교 문장을 씁니다" if small else None)}
+
+
+def by_arm_line(r):
+    """One line for the digest (English, like the rest of the agent's files)."""
+    if not r:
+        return None
+    parts = [f"{k}: {g.get('customers', 0)} customers, {g.get('settles', 0)} settlements, {g.get('repeat', 0)} repeat"
+             for k, g in r["by_arm"].items()]
+    tail = f" (too few to compare: fewer than {ARM_MIN} settlements in an arm)" if r["sample_small"] else ""
+    return f"experiment {r['name']} ({'closed' if r['closed'] else 'running'}): " + "; ".join(parts) + tail
 
 
 # ---------- replays (--check) ----------

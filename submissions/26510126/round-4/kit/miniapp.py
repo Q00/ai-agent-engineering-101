@@ -30,10 +30,11 @@ The MeshKit identity is an Ed25519 key of the app, separate from the agent's Mar
 """
 import asyncio
 import re
-import subprocess
+import subprocess                                   # thisjonghoon 11/27: post_board runs board_r4.py
 import sys
 import functools
 import json
+import os                                           # thisjonghoon 12/09: owner_key writes .kit/owner.key as 600
 import secrets
 import struct
 import threading
@@ -57,6 +58,9 @@ SAVE_MAX = 65536                                    # bytes of one app-data reco
 SAVE_NAME = re.compile(r"[a-z0-9_-]{1,40}")
 COOKIE = "miniapp_access"
 GUEST_COOKIE = "miniapp_guest"                      # thisjonghoon 12/02: view-only code, see Gate
+OWNER_COOKIE = "miniapp_owner"                      # thisjonghoon 12/09: the 개발 탭's owner session (see owner_key)
+OWNER_HOURS = 12
+OWNER_FAILS, OWNER_LOCK = 5, 600                    # wrong owner codes in a row, then seconds locked
 PUBLIC_PATHS = {"/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"}
 
 
@@ -147,6 +151,25 @@ def mesh_call(cfg, target, tool, args):
     return {"receipt": receipt.receipt_id, "status": receipt.status, "result": receipt.result}
 
 
+def owner_key(root):
+    """thisjonghoon 12/09 (gen3-flags.md 5절): the 개발 탭's own secret, apart from the access code (which was shared in
+    week 14's class channel). Made once in .kit/owner.key (600; forged tools cannot open .kit). It is never printed,
+    logged or put in a link: the owner reads the file and types it once; the browser keeps a signed 12 h cookie."""
+    f = Path(root) / ".kit" / "owner.key"
+    try:
+        k = f.read_text(encoding="utf-8").strip()
+        if k:
+            return k
+    except OSError:
+        pass
+    f.parent.mkdir(exist_ok=True)
+    k = secrets.token_urlsafe(18)
+    fd = os.open(f, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(k + "\n")
+    return k
+
+
 def access_key(root):
     """The app's access code, kept in .kit/ where the agent's tools cannot read it, so a phone stays signed in
     across runs."""
@@ -180,7 +203,7 @@ class Gate:
         if secrets.compare_digest(req.cookies.get(COOKIE, ""), self.key):
             return await self.inner(scope, receive, send)
         given = req.query_params.get("k", "")
-        rest = urllib.parse.urlencode([(k, v) for k, v in req.query_params.multi_items() if k != "k"])
+        rest = urllib.parse.urlencode([(k, v) for k, v in req.query_params.multi_items() if k != "k"])   # thisjonghoon 12/02: moved up, the guest redirect uses it too
         if given and secrets.compare_digest(given, self.key):
             resp = RedirectResponse(scope["path"] + ("?" + rest if rest else ""), status_code=303)
             resp.set_cookie(COOKIE, self.key, max_age=400 * 86400, httponly=True, samesite="lax")
@@ -226,7 +249,7 @@ def recent_moves(root, n=12):
     return out
 
 
-def app(root, mind, toolbox, Event, name="agent", key=None):
+def app(root, mind, toolbox, Event, name="agent", key=None, dev_ok=True):
     """The mini app. With key, every request needs the access code (see Gate)."""
     root = Path(root)
     bridge = Bridge()
@@ -343,12 +366,21 @@ def app(root, mind, toolbox, Event, name="agent", key=None):
             return JSONResponse({"error": "text is required"}, status_code=400)
         user = str(b.get("user") or "guest")[:40]
         say(user, text)
+        dr = toolbox.ctx.get("drain")                  # thisjonghoon 12/09: the kit is restarting; nothing new for the mind
+        if dr is not None and dr.active():
+            import ops
+            say("agent", ops.DRAIN_CHAT)
+            return JSONResponse({"reply": ops.DRAIN_CHAT, "state": "input_required"})
         ev = mind.deliver(Event("human", f"a person in your app ({user})", text))
         await asyncio.to_thread(ev.done.wait, CHAT_WAIT)
         if ev.answer is None:
-            ev.done.set()
-            say("agent", "(the agent is busy; ask again)")
-            return JSONResponse({"reply": None})
+            # gen3 A8: an app message is not dropped after CHAT_WAIT. It stays for the mind, marked late, and is shown
+            # once more (if the mind had already seen it) with a note to answer with app_say. A2A is unchanged.
+            ev.late = True
+            if ev.seen:
+                mind.inbox.put(ev)
+            say("agent", "(받았어요. 지금 다른 일을 하고 있어서 다음 차례에 답할게요)")
+            return JSONResponse({"reply": None, "queued": True})
         say("agent", ev.answer.get("reply") or "")
         return JSONResponse(ev.answer)
 
@@ -442,11 +474,270 @@ def app(root, mind, toolbox, Event, name="agent", key=None):
     async def svg(_req):
         return Response(own_icon("icon.svg") or ICON_SVG, media_type="image/svg+xml", headers={"cache-control": "public, max-age=3600"})
 
+    # thisjonghoon 12/09 (owner: 설계 › 스위치 and 개발 탭; gen3-flags.md 5절). Reading: anyone the Gate lets in (an
+    # ally's view-only code too: everything shows, disabled). Changing: only an owner session, made by typing
+    # .kit/owner.key once (a signed HttpOnly SameSite=Strict cookie for 12 h), with the session's CSRF header on every
+    # write. 5 wrong codes lock it for 10 minutes. Behind a quick tunnel (dev_ok False) nothing can be changed. Every
+    # login try goes to logs/owner-auth.jsonl (never the code), every change to logs/owner-actions.jsonl with its why.
+    import hmac as _hmac
+    import ops as _ops
+    okey = owner_key(root)
+    fails = {"n": 0, "until": 0.0}
+
+    def sign(text):
+        return _hmac.new(okey.encode(), text.encode(), "sha256").hexdigest()
+
+    def session(req):
+        """(expires, csrf) of a valid owner cookie, or None."""
+        c = req.cookies.get(OWNER_COOKIE, "")
+        exp, _, mac = c.partition(".")
+        if not exp.isdigit() or not secrets.compare_digest(mac, sign("owner:" + exp)) or int(exp) < time.time():
+            return None
+        return int(exp), sign("csrf:" + exp)
+
+    def is_owner(req):
+        return dev_ok and session(req) is not None
+
+    def write_ok(req):
+        """None, or the JSONResponse that refuses this write."""
+        if not dev_ok:
+            return JSONResponse({"error": "개발 탭은 퀵 터널로 열린 앱에서는 꺼져 있어요"}, status_code=403)
+        sess = session(req)
+        if sess is None:
+            return JSONResponse({"error": "주인 로그인이 필요해요", "login": True}, status_code=403)
+        if not secrets.compare_digest(req.headers.get("x-owner-csrf", ""), sess[1]):
+            return JSONResponse({"error": "CSRF 확인에 실패했어요. 화면을 새로 고쳐 주세요"}, status_code=403)
+        return None
+
+    def act(action, **detail):
+        _ops.append_jsonl(root / "logs" / "owner-actions.jsonl", dict({"ts": round(time.time(), 3), "action": action},
+                                                                      **detail))
+
+    def secure(req):
+        return req.headers.get("x-forwarded-proto", req.url.scheme) == "https"
+
+    async def dev_session(req: Request):
+        sess = session(req) if dev_ok else None
+        return JSONResponse({"owner": sess is not None, "csrf": sess[1] if sess else None,
+                             "expires": sess[0] if sess else None, "dev_ok": dev_ok,
+                             "locked_until": fails["until"] if fails["until"] > time.time() else None},
+                            headers={"cache-control": "no-store"})
+
+    async def dev_login(req: Request):
+        if not dev_ok:
+            return JSONResponse({"error": "개발 탭은 퀵 터널로 열린 앱에서는 꺼져 있어요"}, status_code=403)
+        now = time.time()
+        if fails["until"] > now:
+            return JSONResponse({"error": f"{int(fails['until'] - now)}초 뒤에 다시 해 주세요"}, status_code=429)
+        try:
+            given = str((await req.json()).get("key") or "").strip()
+        except ValueError:
+            given = ""
+        ok = bool(given) and secrets.compare_digest(given, okey)
+        fails["n"] = 0 if ok else fails["n"] + 1
+        if fails["n"] >= OWNER_FAILS:
+            fails["until"], fails["n"] = now + OWNER_LOCK, 0
+        _ops.append_jsonl(root / "logs" / "owner-auth.jsonl", {"ts": round(now, 3), "ok": ok,
+                                                                "locked": fails["until"] > now})
+        if not ok:
+            return JSONResponse({"error": "주인 코드가 맞지 않아요"}, status_code=403)
+        exp = str(int(now + OWNER_HOURS * 3600))
+        resp = JSONResponse({"owner": True, "csrf": sign("csrf:" + exp), "expires": int(exp)})
+        resp.set_cookie(OWNER_COOKIE, exp + "." + sign("owner:" + exp), max_age=OWNER_HOURS * 3600, httponly=True,
+                        samesite="strict", secure=secure(req))
+        return resp
+
+    async def dev_logout(req: Request):
+        resp = JSONResponse({"owner": False})
+        resp.delete_cookie(OWNER_COOKIE)
+        return resp
+
+    COMPARE_DIR = root / ".kit" / "consolidate-compare"
+    CHOICES = {"consolidate.cli": ["codex", "claude"], "tunnel.a2a": ["auto", "named", "quick"],
+               "tunnel.app": ["auto", "named", "quick"]}
+    AGENT_FACING = {"kit.read_full", "kit.bdi", "kit.shortlist", "kit.mind_review", "kit.forge_review",
+                    "kit.restock_window", "hermes.nudge", "exp.enabled"}
+
+    def flag_rows():
+        import flags as F
+        logged = F._FLAGS.last_logged() if F._FLAGS is not None else {}
+        rows = []
+        for n, f in F.DEFS.items():
+            v, src = F.resolve(n)
+            kind = f.kind.__name__
+            if n == "consolidate.compare":              # a path from the network would be a write anywhere: on/off only
+                kind, v = "bool", bool(v)
+            rows.append({"name": n, "kind": kind, "value": v, "from": src, "default": f.default, "doc": f.doc,
+                         "reader": f.reader, "hot": f.hot, "pinned": str(src).startswith("env:"),
+                         "choices": CHOICES.get(n), "agent": n in AGENT_FACING,
+                         "changed_at": (logged.get(n) or (None, None))[1]})
+        return rows
+
+    async def get_flags(req: Request):
+        try:
+            rows = await asyncio.to_thread(flag_rows)
+        except Exception as e:
+            return JSONResponse({"error": f"{type(e).__name__}: {e}"}, status_code=500)
+        return JSONResponse({"flags": rows, "can_edit": is_owner(req), "dev_ok": dev_ok},
+                            headers={"cache-control": "no-store"})
+
+    async def post_flag(req: Request):
+        refuse = write_ok(req)
+        if refuse:
+            return refuse
+        import flags as F
+        try:
+            b = await req.json()
+        except ValueError:
+            return JSONResponse({"error": "JSON body required"}, status_code=400)
+        name, value, why = str(b.get("flag") or ""), b.get("value"), str(b.get("why") or "")[:300]
+        f = F.DEFS.get(name)
+        if f is None:
+            return JSONResponse({"error": f"no flag {name!r}"}, status_code=404)
+        if not f.hot:
+            return JSONResponse({"error": f"{name}은 run_r4.sh를 다시 켤 때만 읽어요"}, status_code=409)
+        if str(F.resolve(name)[1]).startswith("env:"):
+            return JSONResponse({"error": f"{name}은 환경변수 {f.env}로 고정돼 있어요"}, status_code=409)
+        if F._FLAGS is None:
+            return JSONResponse({"error": "키트의 플래그가 아직 없어요"}, status_code=503)
+        if name == "consolidate.compare":
+            if not isinstance(value, bool):
+                return JSONResponse({"error": "consolidate.compare는 켜기·끄기만 받아요"}, status_code=400)
+            value = str(COMPARE_DIR) if value else ""
+        before = F.get(name)
+        try:
+            v = await asyncio.to_thread(F._FLAGS.set, name, value, "app:owner")
+        except (ValueError, KeyError) as e:
+            return JSONResponse({"error": str(e)}, status_code=400)
+        except SystemExit as e:                         # a broken flags.json: say so, change nothing
+            return JSONResponse({"error": str(e)}, status_code=500)
+        act("flag", flag=name, frm=before, to=v, why=why)
+        return JSONResponse({"ok": True, "flag": name, "value": v})
+
+    async def dev_history(req: Request):
+        flag, n = req.query_params.get("flag"), max(1, min(int(req.query_params.get("n") or 50), 300))
+
+        def read():
+            out = []
+            for fn, kind in (("flags.jsonl", "flag"), ("owner-actions.jsonl", "owner"), ("deploy.jsonl", "deploy")):
+                try:
+                    with open(root / "logs" / fn, encoding="utf-8") as fh:
+                        for line in fh.readlines()[-2000:]:
+                            try:
+                                r = json.loads(line)
+                            except ValueError:
+                                continue
+                            if flag and r.get("flag") != flag:
+                                continue
+                            out.append(dict(r, _file=kind))
+                except OSError:
+                    pass
+            return sorted(out, key=lambda r: r.get("ts") or 0)[-n:]
+        return JSONResponse({"rows": await asyncio.to_thread(read)}, headers={"cache-control": "no-store"})
+
+    compare_cache = {}
+
+    async def dev_compare(req: Request):
+        flag = req.query_params.get("flag") or ""
+        days = max(1, min(int(req.query_params.get("days") or 3), 14))
+        hit = compare_cache.get((flag, days))
+        if hit and time.time() - hit[0] < 300:
+            return JSONResponse(hit[1])
+
+        def run():
+            import metrics
+            shop = metrics.Shop(root, cache=metrics.ledger_cache_path(root))
+            if flag == "exp":
+                return {"experiment": metrics.by_arm(shop)}
+            import flags as F
+            if flag not in F.DEFS:
+                return {"error": f"no flag {flag!r}"}
+            return {"by_flag": metrics.by_flag(shop, flag, shop.now - days * 86400, shop.now)}
+        try:
+            out = await asyncio.to_thread(run)
+        except Exception as e:
+            return JSONResponse({"error": f"{type(e).__name__}: {e}"[:300]}, status_code=500)
+        compare_cache[(flag, days)] = (time.time(), out)
+        return JSONResponse(out)
+
+    async def dev_ops(req: Request):
+        def read():
+            dr = toolbox.ctx.get("drain")
+            sb = toolbox.ctx.get("switchback")
+            ex = toolbox.ctx.get("experiments")
+            deploy = []
+            try:
+                with open(root / "logs" / "deploy.jsonl", encoding="utf-8") as fh:
+                    deploy = [json.loads(x) for x in fh.readlines()[-10:]]
+            except (OSError, ValueError):
+                pass
+            declared, err = (ex.declared() if ex else (None, None))
+            return {"drain": dr.state(mind) if dr else None, "deploy": deploy,
+                    "switchback": {"plan": sb.plan() if sb else None,
+                                   "last": _ops.read_json(root / ".kit" / "switchback-last.json")},
+                    "experiment": {"declared": declared, "error": err,
+                                   "state": _ops.read_json(root / ".kit" / "experiments-state.json")},
+                    "reset": _ops.reset_preview(root), "owner": is_owner(req), "dev_ok": dev_ok}
+        return JSONResponse(await asyncio.to_thread(read), headers={"cache-control": "no-store"})
+
+    async def dev_restart(req: Request):
+        refuse = write_ok(req)
+        if refuse:
+            return refuse
+        dr = toolbox.ctx.get("drain")
+        if dr is None:
+            return JSONResponse({"error": "이 키트에는 drain이 없어요"}, status_code=503)
+        b = await req.json()
+        if b.get("cancel"):
+            ok = dr.cancel("app:owner")
+            act("restart-cancel", ok=ok)
+            return JSONResponse({"ok": ok})
+        info = dr.request("app:owner", force=bool(b.get("force")), why=str(b.get("why") or ""))
+        act("restart", force=bool(b.get("force")), why=str(b.get("why") or "")[:300])
+        return JSONResponse({"ok": True, "drain": info})
+
+    async def dev_reset(req: Request):
+        refuse = write_ok(req)
+        if refuse:
+            return refuse
+        dr = toolbox.ctx.get("drain")
+        b = await req.json()
+        if str(b.get("confirm") or "").strip() != "초기화":
+            return JSONResponse({"error": "확인 칸에 '초기화'를 그대로 적어 주세요"}, status_code=400)
+        info = dr.request("app:owner", reset=True, why=str(b.get("why") or ""))
+        act("reset", why=str(b.get("why") or "")[:300], items=[x["path"] for x in _ops.reset_preview(root)["items"]])
+        return JSONResponse({"ok": True, "drain": info})
+
+    async def dev_switchback(req: Request):
+        refuse = write_ok(req)
+        if refuse:
+            return refuse
+        sb = toolbox.ctx.get("switchback")
+        b = await req.json()
+        try:
+            if b.get("stop"):
+                p = sb.stop("app:owner")
+                act("switchback-stop", plan=p)
+                return JSONResponse({"ok": True, "stopped": p})
+            p = sb.set_plan(str(b.get("flag") or ""), list(b.get("values") or []), b.get("hours"),
+                            b.get("total_hours"), by="app:owner")
+        except (ValueError, TypeError, KeyError) as e:
+            return JSONResponse({"error": str(e)}, status_code=400)
+        act("switchback", plan=p, why=str(b.get("why") or "")[:300])
+        return JSONResponse({"ok": True, "plan": p})
+
     web = Starlette(routes=[Route("/miniapp.js", sdk), Route("/api/chat", post_chat, methods=["POST"]),
                             Route("/api/state", get_state), Route("/api/offer", post_offer, methods=["POST"]),
                             Route("/api/answer", post_answer, methods=["POST"]),
                             Route("/api/save", post_save, methods=["POST"]), Route("/api/load", get_load),
-                            Route("/api/board", post_board, methods=["POST"]),
+                            Route("/api/board", post_board, methods=["POST"]),   # thisjonghoon 11/27
+                            Route("/api/flags", get_flags), Route("/api/flags", post_flag, methods=["POST"]),   # 12/09
+                            Route("/api/dev/session", dev_session), Route("/api/dev/login", dev_login, methods=["POST"]),
+                            Route("/api/dev/logout", dev_logout, methods=["POST"]), Route("/api/dev/ops", dev_ops),
+                            Route("/api/dev/history", dev_history), Route("/api/dev/compare", dev_compare),
+                            Route("/api/dev/restart", dev_restart, methods=["POST"]),
+                            Route("/api/dev/reset", dev_reset, methods=["POST"]),
+                            Route("/api/dev/switchback", dev_switchback, methods=["POST"]),
                             Route("/manifest.webmanifest", manifest), Route("/icon.svg", svg),
                             Route("/icon-192.png", png(192, "icon-192.png")), Route("/icon-512.png", png(512, "icon-512.png")),
                             Route("/apple-touch-icon.png", png(180, "apple-touch-icon.png")),
@@ -454,7 +745,7 @@ def app(root, mind, toolbox, Event, name="agent", key=None):
     web.state.page_seen = page_seen
     web.state.page_token = page_token
     if key:
-        gated = Gate(web, key, guest_file=root / ".kit" / "guest.key")
+        gated = Gate(web, key, guest_file=root / ".kit" / "guest.key")   # thisjonghoon 12/02: view-only guest code
         gated.state = web.state
         return gated
     return web
@@ -500,7 +791,7 @@ def icon_png(size):
 
 
 SDK = """// miniapp.js: the mini app's link to its agent. Load it with <script src="/miniapp.js"></script>.
-//   miniapp.chat(text, user)                 -> Promise of the agent's answer {reply, data, state} (or {reply: null} if busy)
+//   miniapp.chat(text, user)                 -> Promise of the agent's answer {reply, data, state} (or {reply: null, queued: true}: answered later with app_say; gen3 A8, thisjonghoon)
 //   miniapp.offer(name, description, fn)     -> gives the agent a tool app_<name>; fn(args) runs here and returns its result
 //   miniapp.onState(fn)                      -> fn({agent, chat, consents, moves, app_tools, forged}) every 1.5 s
 //   miniapp.consent(id, approved)            -> answer a MeshKit call the agent wants to make
