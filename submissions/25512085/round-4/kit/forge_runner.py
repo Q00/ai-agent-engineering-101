@@ -194,7 +194,21 @@ def main():
             _lint_tool_source = None
     guard(p, root, req.get("signer"), tuple(req.get("deny_ports") or ()), tuple(req.get("deny_hosts") or ()))
     kit = Kit(req, p, mode == "test")
+    args = req.get("args") or {}
     try:
+        if verified and tool.name == "sales_handler":
+            args = dict(args)
+            for key in ("_waiting_text", "_waiting_from", "_waiting_manager", "waiting_manager"):
+                args.pop(key, None)
+            turn = req.get("confirmed_turn")
+            if turn is not None:
+                if (not isinstance(turn, dict) or not isinstance(turn.get("task"), str) or not turn["task"].strip()
+                    or turn["task"] != args.get("task_id") or not isinstance(turn.get("buyer"), str)
+                    or not turn["buyer"].strip() or turn["buyer"] != args.get("claimed_from")
+                    or not isinstance(turn.get("text"), str) or not 0 < len(turn["text"].strip()) <= 4000):
+                    raise ValueError("Pending customer context mismatch; checkout was not issued.")
+                args.update(_waiting_text=turn["text"], _waiting_from=turn["buyer"])
+                kit.waiting_manager = True
         ns = {"__name__": "logic", "__file__": str(tool / "logic.py")}
         exec(compile(text("logic.py"), "logic.py", "exec"), ns)
         if not callable(ns.get("run")):
@@ -219,7 +233,7 @@ def main():
                 except Exception:
                     pass
         else:
-            out = {"ok": True, "result": ns["run"](req.get("args") or {}, kit)}
+            out = {"ok": True, "result": ns["run"](args, kit)}
     except BaseException as e:                       # the agent reads this and fixes its tool
         tb = traceback.format_exc().splitlines()
         out = {"ok": False, "error": f"{type(e).__name__}: {e}", "trace": "\n".join(tb[-8:])}

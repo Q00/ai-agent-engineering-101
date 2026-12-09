@@ -425,9 +425,15 @@ class Toolbox:
             # ONJONGIL: Pass verified files in-memory via --verified (avoids LOCAL SERVICE temp-dir ACL timeouts).
             if manager_waiting is not None:
                 live = manager_waiting()
-                if live is None or live["task_id"] != args.get("task_id"):
+                if (not live or not live.get("task_id") or live["task_id"] != args.get("task_id")
+                    or not isinstance(live.get("_waiting_text"), str) or not live["_waiting_text"].strip()
+                    or not live.get("_waiting_from") or live["_waiting_from"] != live.get("claimed_from")
+                    or live["_waiting_from"] != args.get("claimed_from")
+                    or (deadline is not None and deadline <= time.monotonic())):
                     return {"ok": False, "error": "customer no longer waiting", "_handler": provenance}
-                req["args"] = {**args, **live}
+                # Private runner input from the dispatcher callback, never model/tool args.
+                req["confirmed_turn"] = {"task": live["task_id"], "buyer": live["_waiting_from"],
+                                         "text": live["_waiting_text"]}
             p = subprocess.run([sys.executable, "-I", "-X", "utf8", str(RUNNER), name, mode, "--verified"],
                                input=json.dumps(req), capture_output=True, text=True, timeout=timeout,
                                cwd=self.root, env=env, encoding="utf-8")
@@ -809,6 +815,10 @@ class Mind:
         out = self.toolbox.call(name, call_args, deadline=ev.reply_by, manager_waiting=bind_live_waiting)
         safe = _model_safe(out)
         result = out.get("result") if out.get("ok") else None
+        if isinstance(result, dict) and result.get("defer"):
+            return {"ok": False, "error": "Checkout was not issued. No follow-up is scheduled; do not promise a link."}
+        if isinstance(result, dict) and result.get("ok") is False:
+            return {"ok": False, "error": _model_safe(result.get("error") or "Checkout not issued.")}
         data = result.get("data") if isinstance(result,dict) and not result.get("defer") else None
         if not isinstance(data,dict) or "checkout_jwt" not in data:
             return safe
@@ -895,7 +905,9 @@ class Mind:
                 if waiting:
                     messages = [
                         {"role": "system", "content": system + "\\nA2A customers are waiting. Answer them before operating work. "
-                         "Use reply promptly; use only customer-specific sales or stock tools if necessary."},
+                         "Use shop_inventory for information only. Only for a confirmed purchase, call sales_handler "
+                         "with the waiting task_id, sku, grade, quantity and agreed price. If no checkout_ref is "
+                         "returned, do not claim issuance or promise later delivery."},
                         {"role": "user", "content": self.context(waiting)},
                     ]
                 else:
