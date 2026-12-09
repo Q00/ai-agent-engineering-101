@@ -2857,7 +2857,7 @@ def _auto_unaddressed_notice(text,reply):
  cands=[]
  def _add(w):
   w=re.sub(r"(?:이나|이랑|하고|부터|까지|에서|으로|예요|이에요|입니다|은|는|이|가|을|를|도|만|와|과|랑|나)$","",w.strip())
-  if len(w)<2 or len(w)>12 or w in _AUTO_SKIP or _AUTO_BAD_END.search(w):return
+  if len(w)<2 or len(w)>12 or w in _AUTO_SKIP or w in("찾고","있어","있고","알려")or _AUTO_BAD_END.search(w):return
   if w in reply or w in cands:return
   if w=="세탁용품" and ("세탁세제" in reply or "표백제" in reply):return
   cands.append(w)
@@ -4058,9 +4058,9 @@ def _v85_pack_guard(text,unit,units,res,buyer,now,policy):
  if state is not None:
   state["blocked"]=result
  return result
-_COMPLEX_REACT_DEFER=re.compile(r"말고|제외해|빼고|더\s*묻지\s*않|없으면\s*안\s*사|있으면[^.!?\n]{0,25}없으면")
+_COMPLEX_REACT_DEFER=re.compile(r"말고|제외해|빼고|더\s*묻지\s*않|없으면\s*안\s*사|있으면[^.!?\n]{0,25}없으면|[가-힣]{2,}(?:이랑|하고)\s+[가-힣]|도\s*(?:있으면|재고가)|함께\s*알려")
 def _should_defer_complex(args):
- if not isinstance(args,dict)or any(args.get(k)for k in("sku","unit","data")):
+ if not isinstance(args,dict)or any(args.get(k)for k in("sku","item","unit","data")):
   return False
  text=str(args.get("text")or "").strip()
  return bool(text and _COMPLEX_REACT_DEFER.search(text))
@@ -4345,7 +4345,7 @@ def run(args,kit):
 def _v90_fail(reason):
  return{"ok":False,"error":reason,"reason":reason}
 def _v90_manager(args,kit):
- if not isinstance(args,dict)or not (("sku" in args or "query" in args)and
+ if not isinstance(args,dict)or not (("sku" in args or "item" in args or "query" in args)and
  ("grade" in args or "quantity" in args or "query" in args)):
   return None
  task=args.get("task_id")
@@ -4354,13 +4354,15 @@ def _v90_manager(args,kit):
  if not isinstance(task,str)or not _audit_task(task):
   return _v90_fail("Waiting A2A task required.")
  if(getattr(kit,"waiting_manager",False)is not True or not isinstance(text,str)or not 0<len(text.strip())<=4000
- or not isinstance(buyer,str)or not _audit_buyer(buyer)or buyer!=args.get("claimed_from")):
+ or not isinstance(buyer,str)or not _audit_buyer(buyer)or(args.get("claimed_from")is not None and buyer!=args.get("claimed_from"))):
   return _v90_fail("대기원문 없음")
  grade,qty,ask=args.get("grade"),args.get("quantity"),args.get("price")
  if grade not in ("A","B","C")or type(qty)is not int or qty!=1 or(
  "price" in args and(type(ask)is not int or ask<1)):
   return _v90_fail("등급/수량 오류")
- sku,query=args.get("sku"),args.get("query")
+ _item=args.get("item")
+ sku=args.get("sku")or(_item if isinstance(_item,str)and re.fullmatch(r"G[0-9a-f]{8}",_item,re.I)else None)
+ query=args.get("query")or(_item if not sku and isinstance(_item,str)else None)
  if(sku is not None and(not isinstance(sku,str)or not re.fullmatch(r"G[0-9a-f]{8}",sku,re.I))
  or query is not None and(not isinstance(query,str)or not 0<len(query.strip())<=400)
  or not(sku or query)):
