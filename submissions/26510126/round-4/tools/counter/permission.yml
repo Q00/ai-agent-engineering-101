@@ -1,5 +1,5 @@
 name: counter
-description: 명확한 단일 SKU 구매 요청을 자연어 또는 구조화된 checkout data에서 확인하고 재고·등급·유효기간을 검증해 상점 결제 JWT를 발급합니다. Args: text, data, task_id, context_id, history, claimed_from.
+description: 구조화된 checkout 요청, ‘SKU 구매할게요’, ‘SKU B등급 22,900원에 구매할게요’ 형식의 요청에 재고와 거래 조건을 확인해 결제서를 발급합니다. Args: text, data, task_id, context_id, history, claimed_from. 구조화된 data는 선택적으로 grade, unit, price, private를 받습니다.
 permission:
   network: [market.ourolabs.ai]
   identity: [shop]
@@ -9,5 +9,5 @@ permission:
   handles: [a2a]
 logic: logic.py
 test: test.py
-version: 24
-replaces: counter@23
+version: 26
+replaces: counter@25
