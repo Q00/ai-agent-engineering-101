@@ -82,7 +82,8 @@ def test(run=None, kit=None):
             assert r_nl == {"defer": True} and not os.path.exists(logic.RESERVE_FILE), r_nl
             dk.waiting_manager = True
 
-            # 1b. Manager text-only checkout call (waiting_manager=True) resolves SKU & grade cleanly
+            # 1b. Manager text-only checkout call (even when kit.waiting_manager is False, agent_kit injects _waiting_text/_waiting_from)
+            dk.waiting_manager = False
             r_mgr_txt = fn({
                 "text": "한계란 난각1번 20구 C등급 1개 구매합니다. 서명된 결제서 발행해 주세요.",
                 "task_id": "t-mgr-txt", "claimed_from": "엄승필-d1bd",
@@ -90,6 +91,7 @@ def test(run=None, kit=None):
                 "_waiting_from": "엄승필-d1bd",
             }, dk)
             assert r_mgr_txt.get("data") and r_mgr_txt["data"]["unit"] == "u-egg-c", r_mgr_txt
+            dk.waiting_manager = True
 
             # 2. Explicit sku + grade checkout issues valid JWT + 120s reservation
             r_ok = fn({

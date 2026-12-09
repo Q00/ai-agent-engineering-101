@@ -352,6 +352,13 @@ def _fail(reason: str) -> dict:
     return {"ok": False, "error": reason, "reason": reason}
 
 
+def _is_manager_call(args: dict, kit) -> bool:
+    return (
+        getattr(kit, "waiting_manager", False) is True
+        or (isinstance(args.get("_waiting_text"), str) and isinstance(args.get("_waiting_from"), str))
+    )
+
+
 def _issue_checkout(args: dict, kit) -> dict:
     task = args.get("task_id")
     text = args.get("_waiting_text")
@@ -359,7 +366,7 @@ def _issue_checkout(args: dict, kit) -> dict:
     if not isinstance(task, str) or not task.strip():
         return _fail("Waiting A2A task required.")
     if (
-        getattr(kit, "waiting_manager", False) is not True
+        not _is_manager_call(args, kit)
         or not isinstance(text, str) or not 0 < len(text.strip()) <= 4000
         or not isinstance(buyer, str) or not buyer.strip()
         or (args.get("claimed_from") is not None and buyer != args.get("claimed_from"))
@@ -501,8 +508,8 @@ def _issue_checkout(args: dict, kit) -> dict:
 def run(args, kit):
     if not isinstance(args, dict):
         return {"defer": True}
-    # Auto A2A customer trigger (waiting_manager is False) -> always defer to main ReAct loop
-    if getattr(kit, "waiting_manager", False) is not True:
+    # Auto A2A customer trigger (no _waiting_text/_waiting_from injected by agent_kit) -> defer to main ReAct loop
+    if not _is_manager_call(args, kit):
         return {"defer": True}
     buyer = str(args.get("_waiting_from") or args.get("claimed_from") or "")
     rt = _REG_BUYER.set(_reg_lookup(buyer))
