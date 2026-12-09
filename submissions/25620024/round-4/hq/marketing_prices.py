@@ -1103,6 +1103,18 @@ assert money_stop(_L, "cash_round -60000 (median of 3)") == [] and money_stop(_L
 assert [i["sku"] for i in cash_cut(_L, 0.95, _T)] == ["egg", "rice5"] and [i["sku"] for i in cash_cut(_L, 1.1, _T)] == ["rice5"]   # C goes first
 
 
+QUOTE_MAX = 2
+
+
+def quote_size(items, n=QUOTE_MAX):
+    """12-10 07:5x (diagnosis: stock 96k -> 50k in 40 min): six hours of quotes, C drawn on 31% of units, and one C refuses the
+    whole quote: A/B units a quote were 0.73 at qty 1, 1.05 at 2, 0.93 at 3, 0.55 at 4. A line is quoted at two units at most."""
+    return [dict(i, qty=n, want=i.get("want", i["qty"])) if int(i.get("qty") or 0) > n else i for i in items]
+
+
+assert [i["qty"] for i in quote_size([{"sku": "a", "qty": 4}, {"sku": "b", "qty": 1}, {"sku": "c", "qty": 2}])] == [2, 1, 2] and quote_size([{"sku": "a", "qty": 4}])[0]["want"] == 4
+
+
 def own_a_cap(items, own_priced, sold_rows, now, min_n=3):
     """12-10 (diagnosis): an own_top SKU's A cap from our own six-hour A median, as b_cap_market does B (net / 1.10); under three
     A sales of ours, no A is bought in this window. SKUs with a market price keep the old rule."""
@@ -1844,6 +1856,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     items = hot_pair(items, judgment)                     # 12-05 08:1x: morning rush, two draws for the top sellers
     items = qty2_default(items, judgment, inv=last_inv, big_inv=200000 if push else 160000, shelf={k: (v or {}).get("shelf_hours") for k, v in (catalog or {}).items()})  # 12-05 16:5x/17:0x: 2+ sold in 6 h -> one bundle line (2-4); 12-09 push: bundles over 2 up to 200k
     if push: items = b_cap_up(items, judgment, med_of, price_sheet)
+    items = quote_size(items)
     # 12-10: a core SKU priced by our own sales (own_top) has no market B median, so the B cap would go unchecked: ours stands in
     own_b = {k: {"B": {"median": int(statistics.median(v))}} for k in own_priced
              for v in [[int(x[3]) for x in own_sold if x[1] == k and x[2] == "B" and x[0] > now - 6 * 3600]] if len(v) >= 3}
