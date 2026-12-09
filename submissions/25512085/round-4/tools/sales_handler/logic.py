@@ -1211,7 +1211,7 @@ def _ready_meal_reply(text,units,reservations,buyer,task,kit,rules,policy,now,of
   small_elig=[u for u in eligible if not re.search(r"(?:10\s*봉|12\s*(?:개|\(1박스\))|x\s*12)",str(u.get("name")or ""),re.I)]
   if small_elig:
    eligible=small_elig
-  dish=re.search(r"떡볶이|치킨|피자|만두|라면|우동|스파게티|파스타|카레|짜장",local)
+ dish=re.search(r"떡볶이|치킨|피자|만두|라면|우동|스파게티|파스타|카레|짜장",local)
  if dish:
   eligible=[u for u in eligible if dish[0] in str(u.get("name")or "")]
   if not eligible:
@@ -3150,7 +3150,7 @@ def _auto_unaddressed_notice(text,reply):
    lines.append(f"• {term}: 현재 매장 재고가 없어 품절입니다.")
  if not lines:return reply
  return reply.rstrip()+"\n\n함께 문의하신 미보유·품절 품목 안내:\n"+"\n".join(lines)
-def _market_notice(args,result):
+def _market_notice(args,result,*,defer_unavailable=True):
  if(not isinstance(args,dict)or not isinstance(result,dict)
  or result.get("defer")or not isinstance(result.get("reply"),str)):
   return result
@@ -3222,7 +3222,7 @@ def _market_notice(args,result):
    retained=[line for line in reply.splitlines()if not obsolete(line)]
    out=retained+out
   _clean_out=[x for x in out if x.strip()]
-  if _clean_out and not result.get("checkout_jwt") and all(("취급하지 않는" in x or "품절" in x or "재고가 없" in x or "확인되지 않았" in x) for x in _clean_out):
+  if defer_unavailable and _clean_out and not result.get("checkout_jwt") and all(("취급하지 않는" in x or "품절" in x or "재고가 없" in x or "확인되지 않았" in x) for x in _clean_out):
    return{"defer":True}
   return dict(result,reply="\n".join(_clean_out))
  except(OSError,ValueError,TypeError,KeyError,OverflowError,AttributeError):
@@ -3372,6 +3372,8 @@ def _catalog_group_lines(group,rows,text,refused,budget,mode,facet=None,meal_lan
     return[_r89_value("templates","pack_fallback").replace("{request}",label).replace("{spec}",spec),
     f"• {name} — {v}"]
    return[_r89_value("templates","pack_unverified").replace("{request}",label)]
+  if _exact_pack(text):
+   return[f"{group}: 요청하신 포장 규격과 조건에 맞는 재고를 확인하지 못했습니다."]
   return[f"{group}: 요청 조건으로 안내할 수 있는 현재 재고가 없습니다."]
  ranked=sorted((min(options.values())[0],name,options)for name,options in candidates.values())
  lines=[f"{group}: 빵류는 원래 기한이 짧은 편이지만, 현재 아래 상품이 있습니다." if group=="빵" and bread_short else f"{group}:"]
@@ -3760,7 +3762,8 @@ def _v81_quote_lines(label,items,now,policy):
  rows=_stock_groups(items,now,policy)[:4]
  return[label+":",*["• "+_stock_line(g,now)for g in rows]]if rows else[label+": 현재 조건에 맞는 매장 재고가 없습니다."]
 def _v81_market_lines(text):
- result=_market_notice({"text":text},_choice_prompt("요청하신 품목의 현재 판매 가능 재고가 없습니다."))
+ result=_market_notice({"text":text},_choice_prompt("요청하신 품목의 현재 판매 가능 재고가 없습니다."),
+ defer_unavailable=False)
  return result["reply"]
 def _v81_prior_unit(buyer,text,now):
  prices={int(x.replace(",",""))for x in _EXACT_MONEY.findall(text)}
@@ -4511,7 +4514,11 @@ def _tofu_offer(args,kit,state):
   return None
  if args.get("sku")and args["sku"]!=_r89_value('alternatives','tofu'):
   return None
+ # A specific variety being excluded is not a refusal of all tofu.
+ variety_request=(_TOFU_COLD.search(text) or
+  re.search(r"(?:순두부|연두부)[^.!?\n]{0,24}말고",text) and "찌개" in text)
  if(re.search(r"두부[^.!?\n]{0,28}(?:안\s*(?:살|사)|사지\s*않|필요\s*없|제외|말고|보류|패스|구매하지\s*않)",text)
+ and not variety_request
  and re.search(r"결제서|부탁|구매하|구매할|살게요|있나요|알려|가격|등급",re.sub(r"[^.!?\n]*두부[^.!?\n]*","",text))):
   return None
  named=bool(_TOFU_SELECTED.search(text)or(re.search(r"두부[^.!?\n]{0,16}300\s*g",text,re.I)and(_EXACT_MONEY.search(text)or re.search(r"안내하신",text))))
@@ -4524,6 +4531,11 @@ def _tofu_offer(args,kit,state):
  blocked=_TOFU_COLD.search(text)or _TOFU_DENIED.search(text)
  mixed=bool(_v85_lanes(text)-{"tofu","sauce"}or _TOFU_MIX.search(text)or "된장찌개 재료" in text)
  if blocked:
+  if _TOFU_COLD.search(text):
+   # A sellable chilled tofu item must be handled by the normal stock path.
+   _,available,_,_=_v81_stock(kit,buyer,now)
+   if any("두부" in str(u.get("name")or "") and "냉장" in str(u.get("name")or "") for u in available):
+    return None
   return _tofu_finish(state,"일반 냉장 두부는 장터에서 취급하지 않습니다." if _TOFU_COLD.search(text)
   else "요청하신 두부 규격의 판매 가능 재고가 없습니다.",mixed)
  try:
@@ -4634,6 +4646,8 @@ def _v87_sign_gate(original,unit,price,now,policy):
  details="\n"+_stock_line(_stock_groups([unit],now,policy)[0],now)
  if _v87_quote_separate(original,name):
   reply="이 품목은 재고 안내만 요청하셔서 결제서를 발급하지 않았습니다."+details
+ elif re.search(r"확인[^.!?;\n]{0,16}전(?:에는|에|까지)?[^.!?;\n]{0,16}결제(?:는|를)?\s*(?:하지\s*않|안\s*(?:할|합|해|하)|하지\s*말)",original):
+  reply="요청하신 조건을 확인하기 전에는 결제서를 발급하지 않습니다."+details
  elif _r89_pattern("intent","wait").search(original) and not (exact_prices and _FIRST_GRADE_IS.search(original)):
   reply="조건을 먼저 확인해 주세요. 결제서는 발급하지 않았습니다."+details
  elif exact_prices and not any(ep==price or _price_matches(unit,now,policy,ep)for ep in exact_prices):
