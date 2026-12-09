@@ -1,16 +1,39 @@
-def run(args,kit):
-    p='notes.md'
+def run(args, kit):
+    p = 'notes.md'
     try:
-        with open(p,encoding='utf-8') as f: old=f.read()
+        with open(p, encoding='utf-8') as f:
+            old = f.read()
     except FileNotFoundError:
-        old=''
-    heading='지금까지 배운 것\n'
-    lessons='- 요청 상품·포장·등급·기한이 정확히 일치하는 실제 재고만 안내하고 결제서를 발급한다. 없거나 조건이 다르면 대체품을 억지로 권하지 않는다.\n- 앱 주인 승인과 응답 없이는 신규 매입하지 않는다.\n- 쌀·계란·채소·생활용품 문의가 반복되어도 현재 부재 품목에는 허위 재고나 결제서를 만들지 않는다.\n'
-    if old.startswith(heading):
-        body=old[len(heading):]
-        new=heading+lessons+body
-    else:
-        new=heading+lessons+'\n'+old
-    if new!=old:
-        with open(p,'w',encoding='utf-8') as f:f.write(new)
-    return {'updated':new!=old}
+        old = ''
+    good = '5만 크레딧이 넘는 매입만 앱으로 주인 허락을 받는다.'
+    bad = {
+        '앱 주인 승인과 응답 없이는 신규 매입하지 않는다.',
+        '앱 승인 없이는 신규 매입하지 않는다.',
+        '앱이 열리고 주인 승인이 확인되기 전까지 신규 매입 금지.',
+        '앱이 열리고 승인되기 전까지 신규 매입 금지.'
+    }
+    lines = old.splitlines()
+    result = []
+    found = False
+    for line in lines:
+        s = line.strip()
+        if s in bad:
+            continue
+        if s == good or s == '- ' + good:
+            if found:
+                continue
+            found = True
+            result.append('- ' + good if s.startswith('- ') else good)
+        else:
+            result.append(line)
+    if not found:
+        heading = '지금까지 배운 것'
+        if heading in result:
+            result.insert(result.index(heading) + 1, '- ' + good)
+        else:
+            result = [heading, '- ' + good, ''] + result
+    new = '\n'.join(result) + ('\n' if result else '')
+    if new != old:
+        with open(p, 'w', encoding='utf-8') as f:
+            f.write(new)
+    return {'updated': new != old, 'correct_count': new.count(good)}
