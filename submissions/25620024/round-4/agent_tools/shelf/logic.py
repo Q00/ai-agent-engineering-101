@@ -21,6 +21,7 @@ def c_rule():
     return d
 
 
+PUSH_SHARE = 0.97                                    # 12-09 15:2x (diagnosis): sales 16 -> 5 an hour at ref x 1.00; before the push 0.95
 PUSH_CORE = ("Gab7c8b3d", "G5c96ee78", "G159be1f8", "G02f9f99c", "G08f8a849", "G3c4127d8")   # 계란 두부 취나물 김치 새청무 쌀2kg
 
 
@@ -77,7 +78,7 @@ def shelf(inv, used, now):
         # (quote/ref 0.95 -> 1.00, our sales -62% vs market -24%). While the push is on, a core A/B unit sells at the market
         # ref at most, never under cost + fees; no haggle under that price.
         if g in ('A', 'B') and not clear and ref and sku in PUSH_CORE and push_on():
-            price = min(price, max(closeout_floor(cost), int(ref * ref_share()))); floor = min(floor, price)
+            price = min(price, max(closeout_floor(cost), int(ref * min(ref_share(), PUSH_SHARE)))); floor = min(floor, price)
         mp = (MP.get(sku) or {}).get(g)
         if mp and not clear: price = min(listed, max(price, int(mp)))
         if g == 'C' and not clear and hours is not None and hours < 24:
