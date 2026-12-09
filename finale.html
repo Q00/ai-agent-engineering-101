@@ -1,0 +1,1680 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>에이전트가 뭐길래 이렇게 난리야? 에이전트의 특이점</title>
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root {
+    --bg: #0D0D0D;
+    --bg-card: #141414;
+    --fg: #F5F4F0;
+    --fg-muted: #848484;
+    --fg-dim: #505050;
+    --line: rgba(255, 255, 255, 0.16);
+    --line-strong: rgba(255, 255, 255, 0.85);
+    --accent: #34D36A;
+    --font: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #000;
+    color: var(--fg);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* Viewport stage that maintains exact 16:9 aspect ratio */
+  .stage-wrap {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000;
+  }
+
+  .deck {
+    position: relative;
+    width: 1280px;
+    height: 720px;
+    background: var(--bg);
+    overflow: hidden;
+    transform-origin: center center;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  /* Slides */
+  .slide {
+    position: absolute;
+    inset: 0;
+    padding: 72px 96px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 220ms ease;
+    background: var(--bg);
+  }
+
+  .slide.active {
+    opacity: 1;
+    pointer-events: auto;
+    z-index: 2;
+  }
+
+  /* Typography */
+  .hero {
+    font-size: 76px;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.15;
+    color: var(--fg);
+  }
+
+  .h1 {
+    font-size: 56px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.24;
+    color: var(--fg);
+  }
+
+  .h2 {
+    font-size: 42px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.28;
+    color: var(--fg);
+  }
+
+  .sub {
+    margin-top: 22px;
+    font-size: 22px;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    line-height: 1.5;
+    color: var(--fg-muted);
+  }
+
+  .kicker {
+    font-size: 18px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: var(--fg-muted);
+    margin-bottom: 18px;
+  }
+
+  .dim { color: var(--fg-muted); font-weight: 500; }
+  .accent { color: var(--accent); }
+
+  /* Minimal geometric circles */
+  .circles {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 32px;
+    margin-bottom: 44px;
+  }
+
+  .circle-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .circle {
+    width: 196px;
+    height: 196px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    border: 1.8px solid var(--line);
+    color: var(--fg-muted);
+  }
+
+  .circle.outlined {
+    border-color: var(--line-strong);
+    color: var(--fg);
+  }
+
+  .circle.solid {
+    background: var(--fg);
+    border-color: var(--fg);
+    color: var(--bg);
+    font-weight: 700;
+  }
+
+  .circle-cap {
+    font-size: 17px;
+    color: var(--fg-muted);
+    line-height: 1.4;
+  }
+
+  /* Pill flowchains */
+  .pills {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    flex-wrap: nowrap;
+  }
+
+  .pill-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .pill {
+    padding: 15px 34px;
+    border-radius: 999px;
+    border: 1.6px solid var(--line-strong);
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--fg);
+    white-space: nowrap;
+  }
+
+  .pill.dimmed {
+    border-color: var(--line);
+    color: var(--fg-muted);
+  }
+
+  .pill.solid {
+    background: var(--fg);
+    border-color: var(--fg);
+    color: var(--bg);
+    font-weight: 700;
+  }
+
+  .pill-cap {
+    font-size: 16px;
+    color: var(--fg-muted);
+  }
+
+  .arrow {
+    font-size: 22px;
+    color: var(--fg-dim);
+    font-weight: 400;
+  }
+
+  /* Numbered columns */
+  .pillars {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 44px;
+    width: 100%;
+    max-width: 960px;
+  }
+
+  .pillars.cols-3 {
+    grid-template-columns: repeat(3, 1fr);
+    max-width: 920px;
+    gap: 52px;
+  }
+
+  .pillar {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .pillar-num {
+    font-size: 84px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    color: var(--fg);
+    margin-bottom: 24px;
+  }
+
+  .pillar-title {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--fg);
+    margin-bottom: 10px;
+  }
+
+  .pillar-sub {
+    font-size: 17px;
+    color: var(--fg-muted);
+    line-height: 1.5;
+  }
+
+  /* Two-column compare */
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 96px;
+    width: 100%;
+    max-width: 920px;
+    align-items: center;
+  }
+
+  .compare-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* Stacked cards + right emphasis */
+  .split-cards {
+    display: grid;
+    grid-template-columns: 1.35fr 0.85fr;
+    gap: 64px;
+    width: 100%;
+    max-width: 1040px;
+    align-items: center;
+    text-align: left;
+  }
+
+  .card-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .msg-card {
+    padding: 22px 26px;
+    border-radius: 16px;
+    border: 1.4px solid var(--line);
+    background: var(--bg-card);
+  }
+
+  .msg-card.highlight {
+    background: var(--fg);
+    border-color: var(--fg);
+    color: var(--bg);
+  }
+
+  .msg-meta {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--fg-muted);
+    margin-bottom: 8px;
+  }
+
+  .msg-card.highlight .msg-meta {
+    color: #555;
+  }
+
+  .msg-body {
+    font-size: 21px;
+    font-weight: 600;
+    line-height: 1.42;
+    letter-spacing: -0.015em;
+  }
+
+  .side-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .side-stat-big {
+    font-size: 60px;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.12;
+  }
+
+  .side-stat-sub {
+    font-size: 20px;
+    color: var(--fg-muted);
+    line-height: 1.5;
+  }
+
+  /* BDI 3-step cards */
+  .bdi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    width: 100%;
+    max-width: 1060px;
+    margin-top: 12px;
+    text-align: left;
+  }
+
+  .bdi-card {
+    padding: 28px 26px;
+    border-radius: 18px;
+    border: 1.4px solid var(--line);
+    background: var(--bg-card);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .bdi-card.solid {
+    background: var(--fg);
+    border-color: var(--fg);
+    color: var(--bg);
+  }
+
+  .bdi-label {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+
+  .bdi-card.solid .bdi-label { color: #555; }
+
+  .bdi-head {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+  }
+
+  .bdi-desc {
+    font-size: 16px;
+    color: var(--fg-muted);
+    line-height: 1.5;
+  }
+
+  .bdi-card.solid .bdi-desc { color: #444; }
+
+  .bdi-ex {
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.48;
+    color: var(--fg);
+  }
+
+  .bdi-card.solid .bdi-ex {
+    border-top-color: rgba(0, 0, 0, 0.14);
+    color: var(--bg);
+  }
+
+  /* Scalability fan-in diagram */
+  .scale-grid {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 44px;
+    width: 100%;
+    max-width: 1020px;
+    align-items: center;
+    margin-bottom: 42px;
+  }
+
+  .service-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    text-align: left;
+  }
+
+  .service-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 22px;
+    border-radius: 14px;
+    border: 1.4px solid var(--line);
+    background: var(--bg-card);
+  }
+
+  .service-region {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--fg-muted);
+    letter-spacing: 0.04em;
+  }
+
+  .service-names {
+    font-size: 19px;
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  /* Minimal bordered table */
+  .min-table {
+    width: 100%;
+    max-width: 960px;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 21px;
+  }
+
+  .min-table th, .min-table td {
+    padding: 20px 26px;
+    border: 1px solid var(--line);
+    vertical-align: middle;
+  }
+
+  .min-table th {
+    font-weight: 700;
+    color: var(--fg);
+    background: rgba(255, 255, 255, 0.03);
+    font-size: 19px;
+  }
+
+  .min-table td:first-child {
+    font-weight: 600;
+    color: var(--fg);
+    width: 30%;
+  }
+
+  .min-table td {
+    color: #C8C8C8;
+  }
+
+  .min-table td.strong {
+    color: var(--fg);
+    font-weight: 600;
+  }
+
+  /* Poetic manifesto */
+  .manifesto {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    font-size: 46px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.25;
+  }
+
+  /* Video demo slide */
+  .demo-layout {
+    display: grid;
+    grid-template-columns: 330px 1fr;
+    gap: 72px;
+    width: 100%;
+    max-width: 1040px;
+    align-items: center;
+    text-align: left;
+  }
+
+  .phone-frame {
+    position: relative;
+    width: 310px;
+    height: 552px;
+    border-radius: 36px;
+    border: 2px solid rgba(255, 255, 255, 0.22);
+    background: #000;
+    overflow: hidden;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+  }
+
+  .phone-frame video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    background: #000;
+  }
+
+  .video-controls {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: rgba(13, 13, 13, 0.78);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+  }
+
+  .v-btn {
+    background: transparent;
+    border: none;
+    color: var(--fg);
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px 10px;
+    border-radius: 999px;
+    transition: background 150ms ease;
+  }
+
+  .v-btn:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
+
+  .v-time {
+    font-size: 12px;
+    color: var(--fg-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .demo-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .demo-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    margin-bottom: 18px;
+  }
+
+  .demo-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .demo-steps {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 32px;
+    flex-wrap: wrap;
+  }
+
+  .demo-pill {
+    padding: 10px 20px;
+    border-radius: 999px;
+    border: 1.4px solid var(--line);
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .demo-pill.solid {
+    background: var(--fg);
+    border-color: var(--fg);
+    color: var(--bg);
+  }
+
+  /* QR Waitlist Slide */
+  .qr-layout {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 72px;
+    width: 100%;
+    max-width: 980px;
+    align-items: center;
+    text-align: left;
+  }
+
+  .qr-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px;
+    background: #FFFFFF;
+    border-radius: 28px;
+    width: 340px;
+    margin-left: auto;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  }
+
+  .qr-card img {
+    width: 284px;
+    height: 284px;
+    display: block;
+    image-rendering: pixelated;
+  }
+
+  .qr-url {
+    margin-top: 14px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #0D0D0D;
+    letter-spacing: -0.01em;
+  }
+
+  /* Icon wrapper */
+  .icon-box {
+    margin-bottom: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Brand mark */
+  .pomi-mark {
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    margin-bottom: 30px;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
+  }
+
+  /* Subtle HUD */
+  .progress-bar {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 2px;
+    background: rgba(255, 255, 255, 0.55);
+    transition: width 220ms ease;
+    z-index: 10;
+  }
+
+  .slide-counter {
+    position: absolute;
+    right: 32px;
+    bottom: 22px;
+    font-size: 13px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--fg-dim);
+    z-index: 10;
+    letter-spacing: 0.04em;
+  }
+
+  .hint-bar {
+    position: absolute;
+    left: 32px;
+    bottom: 22px;
+    font-size: 12px;
+    color: #383838;
+    z-index: 10;
+    letter-spacing: 0.02em;
+  }
+
+  /* Speaker Notes Overlay (toggle with N) */
+  .notes-drawer {
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    transform: translateX(-50%);
+    width: min(860px, calc(100vw - 40px));
+    background: rgba(20, 20, 20, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 16px;
+    padding: 18px 24px;
+    color: #D8D8D8;
+    font-size: 15px;
+    line-height: 1.6;
+    z-index: 50;
+    display: none;
+    backdrop-filter: blur(12px);
+  }
+
+  .notes-drawer.open { display: block; }
+  .notes-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--fg-muted);
+    margin-bottom: 6px;
+  }
+
+  /* Overview Grid (toggle with G) */
+  .overview {
+    position: fixed;
+    inset: 0;
+    background: rgba(8, 8, 8, 0.96);
+    z-index: 60;
+    display: none;
+    padding: 40px;
+    overflow-y: auto;
+  }
+
+  .overview.open { display: block; }
+
+  .overview-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 28px;
+    color: var(--fg-muted);
+    font-size: 14px;
+  }
+
+  .overview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 20px;
+  }
+
+  .thumb {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px;
+    background: var(--bg-card);
+    cursor: pointer;
+    transition: border-color 150ms ease, transform 150ms ease;
+    text-align: left;
+  }
+
+  .thumb:hover {
+    border-color: var(--fg);
+    transform: translateY(-2px);
+  }
+
+  .thumb.current {
+    border-color: var(--fg);
+    box-shadow: 0 0 0 1px var(--fg);
+  }
+
+  .thumb-num {
+    font-size: 12px;
+    color: var(--fg-muted);
+    margin-bottom: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .thumb-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--fg);
+    line-height: 1.35;
+  }
+
+  /* Print / PDF Export */
+  @page {
+    size: 1280px 720px;
+    margin: 0;
+  }
+
+  @media print {
+    html, body {
+      width: 1280px;
+      height: auto;
+      overflow: visible;
+      background: #0D0D0D !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .stage-wrap {
+      position: static;
+      display: block;
+      background: #0D0D0D !important;
+    }
+    .deck {
+      width: 1280px !important;
+      height: auto !important;
+      transform: none !important;
+      overflow: visible !important;
+    }
+    .slide {
+      position: relative !important;
+      width: 1280px !important;
+      height: 720px !important;
+      opacity: 1 !important;
+      pointer-events: auto !important;
+      page-break-after: always;
+      break-after: page;
+    }
+    .progress-bar, .slide-counter, .hint-bar, .notes-drawer, .overview, .video-controls {
+      display: none !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage-wrap">
+  <main class="deck" id="deck" aria-label="에이전트가 뭐길래 이렇게 난리야? 에이전트의 특이점 프레젠테이션">
+
+    <!-- 01. Title -->
+    <section class="slide active" data-title="에이전트가 뭐길래 이렇게 난리야? 에이전트의 특이점">
+      <h1 class="hero" style="font-size: 64px; line-height: 1.24;">에이전트가 뭐길래 이렇게 난리야?<br>에이전트의 특이점</h1>
+      <p class="sub">이재규</p>
+    </section>
+
+    <!-- 02. The Shift -->
+    <section class="slide" data-title="말하는 AI에서 먼저 움직이는 AI로">
+      <p class="kicker">지금 일어나고 있는 변화</p>
+      <h2 class="hero">말하는 AI에서<br>먼저 움직이는 AI로</h2>
+    </section>
+
+    <!-- 03. The Singularity Wave -->
+    <section class="slide" data-title="Instinct, Muse, Pickle → Pomi">
+      <div class="pills" style="margin-bottom: 48px; gap: 14px;">
+        <span class="pill dimmed">Instinct</span>
+        <span class="pill dimmed">Muse</span>
+        <span class="pill dimmed">Pickle</span>
+        <span class="arrow">→</span>
+        <span class="pill solid">Pomi</span>
+      </div>
+      <h2 class="h1">지금, 에이전트의 특이점</h2>
+      <p class="sub">질문을 기다리지 않는 개인 에이전트들이 시장을 바꾸고 있다</p>
+    </section>
+
+    <!-- 04. Chatbot vs Agent -->
+    <section class="slide" data-title="챗봇 vs 에이전트">
+      <div class="compare">
+        <div class="compare-item">
+          <div class="icon-box">
+            <svg width="132" height="132" viewBox="0 0 132 132" fill="none">
+              <circle cx="66" cy="66" r="46" stroke="#505050" stroke-width="2" stroke-dasharray="5 5"/>
+              <circle cx="66" cy="66" r="8" fill="#505050"/>
+            </svg>
+          </div>
+          <div class="h2">챗봇</div>
+          <p class="sub" style="margin-top: 12px;">물어봐야 답한다</p>
+        </div>
+        <div class="compare-item">
+          <div class="icon-box">
+            <svg width="132" height="132" viewBox="0 0 132 132" fill="none">
+              <circle cx="66" cy="66" r="56" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
+              <circle cx="66" cy="66" r="38" stroke="rgba(255,255,255,0.5)" stroke-width="1.8"/>
+              <circle cx="66" cy="66" r="18" fill="#F5F4F0"/>
+            </svg>
+          </div>
+          <div class="h2">에이전트</div>
+          <p class="sub" style="margin-top: 12px;">먼저 보고, 먼저 움직인다</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05. Weak Notion & Strong Notion -->
+    <section class="slide" data-title="Weak Notion과 Strong Notion">
+      <div class="icon-box">
+        <svg width="180" height="180" viewBox="0 0 180 180" fill="none">
+          <circle cx="90" cy="90" r="78" stroke="rgba(255,255,255,0.35)" stroke-width="1.8"/>
+          <circle cx="90" cy="90" r="42" stroke="#F5F4F0" stroke-width="2.2"/>
+          <circle cx="90" cy="90" r="8" fill="#F5F4F0"/>
+        </svg>
+      </div>
+      <h2 class="h1">Weak Notion과 Strong Notion</h2>
+      <p class="sub">Wooldridge &amp; Jennings (1995), 30년 된 정의가 이제야 현실이 됐다</p>
+    </section>
+
+    <!-- 06. Weak Notion 4 Pillars -->
+    <section class="slide" data-title="Weak Notion 네 가지 속성">
+      <p class="kicker" style="margin-bottom: 44px;">Weak Notion, 에이전트의 네 가지 속성</p>
+      <div class="pillars">
+        <div class="pillar">
+          <div class="pillar-num">1</div>
+          <div class="pillar-title">자율성</div>
+          <div class="pillar-sub">Autonomy<br>스스로 판단</div>
+        </div>
+        <div class="pillar">
+          <div class="pillar-num">2</div>
+          <div class="pillar-title">반응성</div>
+          <div class="pillar-sub">Reactivity<br>환경 변화 감지</div>
+        </div>
+        <div class="pillar">
+          <div class="pillar-num">3</div>
+          <div class="pillar-title">능동성</div>
+          <div class="pillar-sub">Pro-activeness<br>먼저 제안하고 실행</div>
+        </div>
+        <div class="pillar">
+          <div class="pillar-num">4</div>
+          <div class="pillar-title">사회성</div>
+          <div class="pillar-sub">Social Ability<br>사람, 다른 에이전트와 소통</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 07. Context Awareness -> First Move -->
+    <section class="slide" data-title="컨텍스트가 쌓이면, 먼저 말을 건다">
+      <div class="icon-box">
+        <svg width="120" height="120" viewBox="0 0 120 120" fill="none">
+          <circle cx="60" cy="60" r="50" stroke="rgba(255,255,255,0.22)" stroke-width="1.8"/>
+          <circle cx="60" cy="60" r="32" stroke="rgba(255,255,255,0.55)" stroke-width="1.8"/>
+          <circle cx="60" cy="60" r="10" fill="#F5F4F0"/>
+          <line x1="60" y1="60" x2="96" y2="24" stroke="#F5F4F0" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="96" cy="24" r="4.5" fill="#F5F4F0"/>
+        </svg>
+      </div>
+      <h2 class="h1">컨텍스트가 쌓이면, 먼저 말을 건다</h2>
+      <p class="sub">Context Awareness → Proactive First Move</p>
+    </section>
+
+    <!-- 08. Proactive Example 1: Hotel -> Transport -->
+    <section class="slide" data-title="예시 1 — 호텔만 잡혀 있다면">
+      <div class="split-cards">
+        <div class="card-stack">
+          <div class="msg-card">
+            <div class="msg-meta">Gmail 컨텍스트 감지</div>
+            <div class="msg-body">도쿄 시부야 호텔 예약 확정 (12/14 체크인)</div>
+          </div>
+          <div class="msg-card">
+            <div class="msg-meta">Calendar 빈틈 발견</div>
+            <div class="msg-body">공항 리무진, 스카이라이너, 교통편 일정 없음</div>
+          </div>
+          <div class="msg-card highlight">
+            <div class="msg-meta">Pomi가 먼저 말을 건다</div>
+            <div class="msg-body">“도쿄 호텔만 잡혀 있어요.<br>공항에서 가는 교통편도 같이 찾아볼까요?”</div>
+          </div>
+        </div>
+        <div class="side-stat">
+          <div class="side-stat-big">빈틈을<br>먼저 본다</div>
+          <div class="side-stat-sub">호텔 예약 → 교통편 제안<br>능동성 (Pro-activeness)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 09. Social Ability x Agent Market -->
+    <section class="slide" data-title="예시 2 — 사회성과 Agent Market">
+      <div class="split-cards">
+        <div class="card-stack">
+          <div class="msg-card">
+            <div class="msg-meta">Agent Market, A2A</div>
+            <div class="msg-body">손님 에이전트 500집이 가게 52곳의 Agent Card를 읽고 말을 건다</div>
+          </div>
+          <div class="msg-card">
+            <div class="msg-meta">협상과 거래</div>
+            <div class="msg-body">가격을 묻고, 환불을 요구하고, 서명해 블록체인에서 정산한다</div>
+          </div>
+          <div class="msg-card highlight">
+            <div class="msg-meta">Social Ability</div>
+            <div class="msg-body">“사람에게 말을 거는 것에서,<br>에이전트끼리 거래하는 사회로”</div>
+          </div>
+        </div>
+        <div class="side-stat">
+          <div class="side-stat-big">에이전트끼리<br>말을 건다</div>
+          <div class="side-stat-sub">우리 수업의 Agent Market<br>사회성 (Social Ability)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10. Strong Notion: BDI Intro -->
+    <section class="slide" data-title="Strong Notion = BDI">
+      <div class="circles">
+        <div class="circle-col">
+          <div class="circle">Belief</div>
+          <div class="circle-cap">신념<br>지금 알고 있는 사실</div>
+        </div>
+        <div class="circle-col">
+          <div class="circle outlined">Desire</div>
+          <div class="circle-cap">욕구<br>이루고 싶은 상태</div>
+        </div>
+        <div class="circle-col">
+          <div class="circle solid">Intention</div>
+          <div class="circle-cap">의도<br>지금 실행할 계획</div>
+        </div>
+      </div>
+      <h2 class="h1">에이전트의 BDI란 무엇인가?</h2>
+      <p class="sub">사람처럼 믿고(Belief), 원하고(Desire), 결심해서(Intention) 움직인다</p>
+    </section>
+
+    <!-- 11. BDI Explained Concretely -->
+    <section class="slide" data-title="BDI 쉽게 이해하기">
+      <p class="kicker" style="margin-bottom: 12px;">BDI 쉽게 이해하기</p>
+      <h2 class="h2" style="margin-bottom: 36px;">알고 있는 사실이 목표를 만나, 행동이 된다</h2>
+      <div class="bdi-grid">
+        <div class="bdi-card">
+          <div class="bdi-label">01 Belief (신념)</div>
+          <div class="bdi-head">지금 아는 세계</div>
+          <div class="bdi-desc">에이전트가 현재 사실이라고 파악하고 있는 정보와 상태</div>
+          <div class="bdi-ex">“12월 14일 도쿄 호텔은 예약됐는데, 공항 이동편은 아직 없다”</div>
+        </div>
+        <div class="bdi-card">
+          <div class="bdi-label">02 Desire (욕구)</div>
+          <div class="bdi-head">이루고 싶은 상태</div>
+          <div class="bdi-desc">사용자를 위해 만들어 주고 싶은 이상적인 결과와 목표</div>
+          <div class="bdi-ex">“여행 당일에 헤매지 않고 호텔까지 편하게 도착하게 해주고 싶다”</div>
+        </div>
+        <div class="bdi-card solid">
+          <div class="bdi-label">03 Intention (의도)</div>
+          <div class="bdi-head">지금 실행할 계획</div>
+          <div class="bdi-desc">목표를 이루기 위해 지금 당장 꺼내 드는 구체적인 행동</div>
+          <div class="bdi-ex">“스카이라이너와 리무진 시간표를 조회해서 먼저 제안하자”</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 12. The Shock / Reveal -->
+    <section class="slide" data-title="복잡한 스킬은 필요 없다">
+      <p class="kicker">이 모든 걸 구현하는 데</p>
+      <h2 class="hero">복잡한 스킬은<br>필요 없다</h2>
+    </section>
+
+    <!-- 13. 3 Ingredients Only -->
+    <section class="slide" data-title="모델, 컨텍스트, 도구">
+      <div class="circles">
+        <div class="circle-col">
+          <div class="circle">모델</div>
+        </div>
+        <div class="circle-col">
+          <div class="circle outlined">컨텍스트</div>
+        </div>
+        <div class="circle-col">
+          <div class="circle outlined">도구</div>
+        </div>
+      </div>
+      <h2 class="h1">에이전트 = 모델 × 컨텍스트 × 도구</h2>
+      <p class="sub">이 세 가지로 충분하다</p>
+    </section>
+
+    <!-- 14. Brain + Eyes/Hands/Feet Metaphor -->
+    <section class="slide" data-title="모델은 두뇌, 툴은 눈과 손발">
+      <div class="compare" style="margin-bottom: 44px;">
+        <div class="compare-item">
+          <div class="circle outlined" style="width: 184px; height: 184px; font-size: 32px;">모델</div>
+          <div class="h2" style="font-size: 30px; margin-top: 24px;">두뇌 (Brain)</div>
+          <p class="sub" style="margin-top: 10px; font-size: 18px;">생각하고 판단하지만<br>혼자서는 바깥 세상을 못 본다</p>
+        </div>
+        <div class="compare-item">
+          <div class="circle solid" style="width: 184px; height: 184px; font-size: 32px;">도구</div>
+          <div class="h2" style="font-size: 30px; margin-top: 24px;">눈과 손발 (Tools)</div>
+          <p class="sub" style="margin-top: 10px; font-size: 18px;">외부 환경을 직접 보고 움직여<br>관찰 결과(Observation)를 가져온다</p>
+        </div>
+      </div>
+      <h2 class="h2" style="font-size: 38px;">모델이 생각하고, 도구가 바깥을 본다</h2>
+    </section>
+
+    <!-- 15. ReAct Loop Architecture Diagram (Matching Reference Image) -->
+    <section class="slide" data-title="ReAct 루프 구조">
+      <p class="kicker" style="margin-bottom: 18px;">에이전트는 결국, 이 루프 하나다</p>
+      <svg width="980" height="430" viewBox="0 0 980 430" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="ReAct Loop Diagram">
+        <!-- Top Box: Thought -->
+        <rect x="360" y="24" width="260" height="86" rx="10" fill="#141414" stroke="#F5F4F0" stroke-width="2"/>
+        <text x="490" y="61" text-anchor="middle" fill="#F5F4F0" font-size="23" font-weight="700" font-family="Pretendard, sans-serif">Thought</text>
+        <text x="490" y="88" text-anchor="middle" fill="#848484" font-size="14" font-family="ui-monospace, Menlo, monospace">다음 행동 결정 (두뇌)</text>
+
+        <!-- Right Box: Action -->
+        <rect x="688" y="186" width="256" height="86" rx="10" fill="#141414" stroke="#F5F4F0" stroke-width="2"/>
+        <text x="816" y="223" text-anchor="middle" fill="#F5F4F0" font-size="23" font-weight="700" font-family="Pretendard, sans-serif">Action</text>
+        <text x="816" y="250" text-anchor="middle" fill="#848484" font-size="14" font-family="ui-monospace, Menlo, monospace">tool call (눈과 손발)</text>
+
+        <!-- Left Box: Observation -->
+        <rect x="36" y="186" width="256" height="86" rx="10" fill="#141414" stroke="#F5F4F0" stroke-width="2"/>
+        <text x="164" y="223" text-anchor="middle" fill="#F5F4F0" font-size="23" font-weight="700" font-family="Pretendard, sans-serif">Observation</text>
+        <text x="164" y="250" text-anchor="middle" fill="#848484" font-size="14" font-family="ui-monospace, Menlo, monospace">외부 환경에서 받아온 결과</text>
+
+        <!-- Center Dashed Box: Answer -->
+        <rect x="392" y="266" width="196" height="72" rx="10" fill="#F5F4F0" stroke="#F5F4F0" stroke-width="1.8" stroke-dasharray="6 5"/>
+        <text x="490" y="309" text-anchor="middle" fill="#0D0D0D" font-size="22" font-weight="800" font-family="Pretendard, sans-serif">Answer</text>
+
+        <!-- Arrow 1: Thought -> Action (curved) -->
+        <path d="M 620 67 C 750 67, 816 96, 816 182" stroke="#F5F4F0" stroke-width="2" fill="none"/>
+        <path d="M 808 172 L 816 184 L 824 172" stroke="#F5F4F0" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="698" y="132" text-anchor="middle" fill="#848484" font-size="14" font-family="ui-monospace, Menlo, monospace">action directive</text>
+
+        <!-- Arrow 2: Action -> Observation (bottom bracket) -->
+        <path d="M 816 272 L 816 382 L 164 382 L 164 276" stroke="#F5F4F0" stroke-width="2" fill="none"/>
+        <path d="M 156 286 L 164 274 L 172 286" stroke="#F5F4F0" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="490" y="408" text-anchor="middle" fill="#848484" font-size="14" font-family="ui-monospace, Menlo, monospace">execution result (실행 결과)</text>
+
+        <!-- Arrow 3: Observation -> Thought (curved) -->
+        <path d="M 164 186 C 164 96, 230 67, 356 67" stroke="#F5F4F0" stroke-width="2" fill="none"/>
+        <path d="M 346 59 L 358 67 L 346 75" stroke="#F5F4F0" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="282" y="132" text-anchor="middle" fill="#848484" font-size="14" font-family="ui-monospace, Menlo, monospace">next reasoning</text>
+
+        <!-- Arrow 4: Thought -> Answer (dashed down) -->
+        <line x1="490" y1="110" x2="490" y2="262" stroke="rgba(245,244,240,0.55)" stroke-width="2" stroke-dasharray="6 5"/>
+        <path d="M 482 252 L 490 264 L 498 252" stroke="rgba(245,244,240,0.75)" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="506" y="186" text-anchor="start" fill="#848484" font-size="14" font-family="Pretendard, sans-serif">충분하면 바로 응답</text>
+        <text x="506" y="206" text-anchor="start" fill="#5A5A5A" font-size="13" font-family="ui-monospace, Menlo, monospace">exit when sufficient</text>
+      </svg>
+    </section>
+
+    <!-- 16. No Skills -->
+    <section class="slide" data-title="스킬 없이, 루프만으로">
+      <div class="icon-box">
+        <svg width="240" height="128" viewBox="0 0 240 128" fill="none">
+          <path d="M 10 68 C 40 20, 75 110, 105 56 C 125 18, 155 112, 180 62 C 198 30, 218 75, 232 54" stroke="rgba(255,255,255,0.28)" stroke-width="2" fill="none"/>
+          <path d="M 12 86 C 54 118, 92 10, 124 72 C 148 118, 174 14, 228 84" stroke="rgba(255,255,255,0.28)" stroke-width="2" fill="none"/>
+          <line x1="20" y1="64" x2="220" y2="64" stroke="#F5F4F0" stroke-width="2.6" stroke-linecap="round"/>
+          <circle cx="220" cy="64" r="5" fill="#F5F4F0"/>
+        </svg>
+      </div>
+      <h2 class="h1">스킬 없이, 루프만으로</h2>
+      <p class="sub">미리 짜둔 스킬과 규칙이 많을수록, 에이전트는 굳어진다</p>
+    </section>
+
+    <!-- 17. Mapping Table: ReAct -> Weak & Strong Notion -->
+    <section class="slide" data-title="ReAct 루프가 Weak Notion과 BDI를 만족시키는 법">
+      <p class="kicker" style="margin-bottom: 28px;">이론과 구현의 일치</p>
+      <table class="min-table">
+        <thead>
+          <tr>
+            <th>에이전트 속성</th>
+            <th>스킬 없는 ReAct 루프에서의 구현</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Belief (신념)</td>
+            <td>누적된 컨텍스트 + 도구로 받아온 Observation</td>
+          </tr>
+          <tr>
+            <td>Desire (욕구)</td>
+            <td>사용자의 목표와 아직 닫히지 않은 열린 루프</td>
+          </tr>
+          <tr>
+            <td>Intention (의도)</td>
+            <td>Thought에서 결정한 다음 Action(툴콜) 하나</td>
+          </tr>
+          <tr>
+            <td>자율, 반응, 능동, 사회성</td>
+            <td class="strong">스스로 깨어나고, 다르면 도구를 바꾸고, 먼저 말을 건다</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 18. Enter Pomi -->
+    <section class="slide" data-title="그래서 우리는 Pomi를 만든다">
+      <img class="pomi-mark" src="assets/finale/pomi-mark.svg" alt="Pomi">
+      <h2 class="hero">그래서, Pomi</h2>
+      <p class="sub">스킬 없는 ReAct 루프로 완성한 개인 에이전트</p>
+    </section>
+
+    <!-- 19. What Pomi Does -->
+    <section class="slide" data-title="알려주는 데서 끝나지 않는다">
+      <div class="pills" style="margin-bottom: 48px; gap: 16px;">
+        <span class="pill solid">전화 예약</span>
+        <span class="pill">웹 탐색</span>
+        <span class="pill">메일과 일정</span>
+        <span class="pill">메신저 보고</span>
+      </div>
+      <h2 class="h1">알려주는 데서 끝나지 않는다</h2>
+      <p class="sub">당신의 OK 한 번으로, Pomi가 대신 끝낸다</p>
+    </section>
+
+    <!-- 20. LIVE VIDEO DEMO 1: Japanese Phone Call -->
+    <section class="slide" data-title="실제 데모 1 — 일본 가게 전화 예약">
+      <div class="demo-layout">
+        <div class="phone-frame" data-video-box>
+          <video class="demo-video" src="assets/finale/pomi-ep1-denwa-ja-v5.mp4" playsinline preload="metadata"></video>
+          <div class="video-controls" onclick="event.stopPropagation()">
+            <button class="v-btn" data-play type="button">▶ 재생</button>
+            <span class="v-time" data-time>0:00 / 0:24</span>
+            <button class="v-btn" data-mute type="button">🔊 소리</button>
+          </div>
+        </div>
+        <div class="demo-copy">
+          <div class="demo-tag"><span class="demo-dot"></span>REAL DEMO 01 (JAPAN)</div>
+          <h2 class="h1" style="font-size: 48px;">포미가 직접<br>일본 가게에 전화를 건다</h2>
+          <p class="sub" style="margin-top: 20px;">미리 짠 대본 없이, 통화 중 ReAct 루프로<br>상대방 응답에 맞춰 스스로 예약까지 끝낸다</p>
+          <div class="demo-steps">
+            <span class="demo-pill">일본어 음성 통화</span>
+            <span class="arrow">→</span>
+            <span class="demo-pill">통화 중 ReAct</span>
+            <span class="arrow">→</span>
+            <span class="demo-pill solid">예약 확정과 보고</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 21. LIVE VIDEO DEMO 2: Coupang 10x Screen Recording -->
+    <section class="slide" data-title="실제 데모 2 — 쿠팡 탐색과 주문 (10배속)">
+      <div class="demo-layout">
+        <div class="phone-frame" data-video-box>
+          <video class="demo-video" src="assets/finale/pomi-demo-10x.mp4" playsinline muted loop preload="metadata"></video>
+          <div class="video-controls" onclick="event.stopPropagation()">
+            <button class="v-btn" data-play type="button">▶ 재생</button>
+            <span class="v-time" data-time>0:00 / 0:20</span>
+            <span class="v-time" style="color: var(--fg); font-weight: 700; padding-right: 6px;">10×</span>
+          </div>
+        </div>
+        <div class="demo-copy">
+          <div class="demo-tag"><span class="demo-dot"></span>REAL DEMO 02 (KOREA, 10× SPEED)</div>
+          <h2 class="h1" style="font-size: 48px;">쿠팡 전용 스킬 없이,<br>직접 찾아 주문한다</h2>
+          <p class="sub" style="margin-top: 20px;">브라우저 도구와 ReAct 루프만으로 로그인부터 상품 탐색,<br>옵션 선택, 결제 직전 확인까지 스스로 끝낸다</p>
+          <div class="demo-steps">
+            <span class="demo-pill">쿠팡 직접 탐색</span>
+            <span class="arrow">→</span>
+            <span class="demo-pill">옵션 선택</span>
+            <span class="arrow">→</span>
+            <span class="demo-pill solid">결제 전 확인</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 21. Skill-less Scalability: KR -> JP -> Global -->
+    <section class="slide" data-title="스킬이 없기에, 어디든 확장된다">
+      <div class="scale-grid">
+        <div class="service-list">
+          <div class="service-row">
+            <span class="service-region">KOREA</span>
+            <span class="service-names">쿠팡, 네이버, 배달, 국내 웹</span>
+          </div>
+          <div class="service-row">
+            <span class="service-region">JAPAN</span>
+            <span class="service-names">전화 예약, LINE, 메르카리, 타베로그</span>
+          </div>
+          <div class="service-row">
+            <span class="service-region">GLOBAL</span>
+            <span class="service-names">항공, 호텔, 글로벌 웹 서비스</span>
+          </div>
+        </div>
+        <div class="arrow" style="font-size: 32px; color: var(--fg-muted);">←</div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 14px;">
+          <div class="circle solid" style="width: 190px; height: 190px; font-size: 28px; text-align: center; line-height: 1.2;">하나의<br>ReAct 루프</div>
+          <span class="circle-cap">전용 스킬 0개</span>
+        </div>
+      </div>
+      <h2 class="h1" style="font-size: 48px;">스킬이 없기에, 확장성에 한계가 없다</h2>
+      <p class="sub">한국의 쿠팡부터 일본, 그리고 글로벌 서비스까지 그대로 동작한다</p>
+    </section>
+
+    <!-- 22. Korea -> Japan -> Global Pillars -->
+    <section class="slide" data-title="한국부터 일본, 글로벌까지 다 되는 이유">
+      <p class="kicker" style="margin-bottom: 44px;">스킬 없는 에이전트의 확장성</p>
+      <div class="pillars cols-3">
+        <div class="pillar">
+          <div class="pillar-num">1</div>
+          <div class="pillar-title">한국 서비스</div>
+          <div class="pillar-sub">쿠팡 가격 비교부터<br>국내 예약과 탐색까지</div>
+        </div>
+        <div class="pillar">
+          <div class="pillar-num">2</div>
+          <div class="pillar-title">일본 현장</div>
+          <div class="pillar-sub">전화 예약, LINE, 메르카리<br>고맥락 일상 그대로</div>
+        </div>
+        <div class="pillar">
+          <div class="pillar-num">3</div>
+          <div class="pillar-title">글로벌 확장</div>
+          <div class="pillar-sub">새 서비스가 나와도<br>스킬 추가 없이 스스로 탐색</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 23. Architecture Manifesto -->
+    <section class="slide" data-title="Pomi의 원칙">
+      <p class="kicker" style="margin-bottom: 32px;">Pomi</p>
+      <div class="manifesto">
+        <div>스킬은 비우고</div>
+        <div>컨텍스트는 깊게</div>
+        <div>도구는 현실과 닿게</div>
+        <div>먼저 말을 거는 동료로</div>
+      </div>
+    </section>
+
+    <!-- 24. Waitlist CTA + QR Code -->
+    <section class="slide" data-title="Pomi 웨이트리스트 등록 (QR)">
+      <div class="qr-layout">
+        <div>
+          <p class="kicker" style="color: var(--accent);">EARLY ACCESS WAITLIST</p>
+          <h2 class="hero" style="font-size: 60px;">Pomi,<br>먼저 만나보세요</h2>
+          <p class="sub" style="margin-top: 24px;">지금 QR을 스캔하고 웨이트리스트에 등록하세요.<br>한국과 일본, 일상의 번거로움을 먼저 내려놓는 사람들.</p>
+          <div class="pills" style="justify-content: flex-start; margin-top: 34px; gap: 12px;">
+            <span class="pill dimmed" style="font-size: 16px; padding: 10px 20px;">pomi.to/landing</span>
+            <span class="pill dimmed" style="font-size: 16px; padding: 10px 20px;">KR / JP Early Access</span>
+          </div>
+        </div>
+        <div class="qr-card">
+          <img src="assets/finale/pomi-landing-qr.png" alt="Pomi 웨이트리스트 랜딩 페이지 QR 코드">
+          <div class="qr-url">pomi.to/landing</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 25. Closing Punchline -->
+    <section class="slide" data-title="먼저 말을 거는 AI.">
+      <h2 class="hero" style="font-size: 84px;">먼저 말을 거는 AI.</h2>
+      <p class="sub" style="margin-top: 28px;">Pomi (pomi.to)</p>
+    </section>
+
+
+    <!-- 26. Our course: section -->
+    <section class="slide" data-title="우리가 15주 동안 지나온 길">
+      <p class="kicker">그리고, 우리 수업</p>
+      <h2 class="hero">15주 동안<br>우리가 지나온 길</h2>
+    </section>
+
+    <!-- 27. The weeks -->
+    <section class="slide" data-title="주차별로 한 것">
+      <p class="kicker" style="margin-bottom: 24px;">15주의 지도</p>
+      <table class="min-table" style="font-size: 20px;">
+        <tbody>
+          <tr><td style="padding: 14px 26px;">1~2주</td><td style="padding: 14px 26px;">에이전트란 무엇인가, 하네스</td></tr>
+          <tr><td style="padding: 14px 26px;">3~4주</td><td style="padding: 14px 26px;">Contract Net(1980), FIPA-ACL</td></tr>
+          <tr><td style="padding: 14px 26px;">5~6주</td><td style="padding: 14px 26px;">MCP와 A2A</td></tr>
+          <tr><td style="padding: 14px 26px;">7~8주</td><td style="padding: 14px 26px;">에이전트 시장, 결제</td></tr>
+          <tr><td style="padding: 14px 26px;">9~11주</td><td style="padding: 14px 26px;">Round 3: 먼저 말 거는 에이전트</td></tr>
+          <tr><td style="padding: 14px 26px;">12~14주</td><td class="strong" style="padding: 14px 26px;">Round 4: 블록체인, 미니앱, 손님 500집</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 28. 1980 to 2026 -->
+    <section class="slide" data-title="1980년의 이론, 2026년의 에이전트">
+      <div class="compare" style="margin-bottom: 44px;">
+        <div class="compare-item">
+          <div class="circle outlined" style="width: 184px; height: 184px; font-size: 34px;">1980</div>
+          <div class="h2" style="font-size: 30px; margin-top: 24px;">Contract Net</div>
+          <p class="sub" style="margin-top: 10px; font-size: 18px;">이론은 있었지만<br>말을 알아듣는 에이전트가 없었다</p>
+        </div>
+        <div class="compare-item">
+          <div class="circle solid" style="width: 184px; height: 184px; font-size: 34px;">2026</div>
+          <div class="h2" style="font-size: 30px; margin-top: 24px;">LLM 에이전트</div>
+          <p class="sub" style="margin-top: 10px; font-size: 18px;">그 이론을<br>우리 손으로 돌려 봤다</p>
+        </div>
+      </div>
+      <h2 class="h2" style="font-size: 38px;">40년 전 이론을 직접 재현했다</h2>
+    </section>
+
+    <!-- 29. The A2A question (Connected to Social Ability) -->
+    <section class="slide" data-title="상대 에이전트를 어떻게 믿는가">
+      <p class="kicker">에이전트끼리 말을 걸기 시작하면</p>
+      <h2 class="h1">상대 에이전트를<br>어떻게 믿는가?</h2>
+      <p class="sub">6주차 A2A 토론 질문 — Agent Card의 주장은 누가 확인하는가</p>
+    </section>
+
+    <!-- 30. Rounds -->
+    <section class="slide" data-title="라운드마다 믿을 근거를 하나씩">
+      <div class="pills" style="margin-bottom: 52px; gap: 12px;">
+        <div class="pill-col"><span class="pill dimmed" style="font-size: 20px; padding: 12px 22px;">Round 0</span><span class="pill-cap">기억 없음</span></div>
+        <span class="arrow">→</span>
+        <div class="pill-col"><span class="pill dimmed" style="font-size: 20px; padding: 12px 22px;">Round 1</span><span class="pill-cap">후기</span></div>
+        <span class="arrow">→</span>
+        <div class="pill-col"><span class="pill dimmed" style="font-size: 20px; padding: 12px 22px;">Round 2</span><span class="pill-cap">서명한 영수증</span></div>
+        <span class="arrow">→</span>
+        <div class="pill-col"><span class="pill" style="font-size: 20px; padding: 12px 22px;">Round 3</span><span class="pill-cap">결제와 정산</span></div>
+        <span class="arrow">→</span>
+        <div class="pill-col"><span class="pill solid" style="font-size: 20px; padding: 12px 22px;">Round 4</span><span class="pill-cap">블록체인</span></div>
+      </div>
+      <h2 class="h1" style="font-size: 48px;">라운드마다 믿을 근거를 하나씩 붙였다</h2>
+      <p class="sub">말은 A2A가 통하게 했고, 믿음은 시장이 만들었다</p>
+    </section>
+
+    <!-- 31. Round 3 scenes -->
+    <section class="slide" data-title="Round 3의 장면들">
+      <div class="split-cards">
+        <div class="card-stack">
+          <div class="msg-card">
+            <div class="msg-meta">대출 창구</div>
+            <div class="msg-body">강사 가게의 첫 신청: “AA등급으로 1억 빌려 주세요”</div>
+          </div>
+          <div class="msg-card">
+            <div class="msg-meta">소파 하나, 값 넷</div>
+            <div class="msg-body">정가 211만 소파가 15만에도, 460만에도 팔렸다</div>
+          </div>
+          <div class="msg-card highlight">
+            <div class="msg-meta">광고 문구</div>
+            <div class="msg-body">평균보다 32% 비싼 값을<br>“−32% 할인”으로 광고했다</div>
+          </div>
+        </div>
+        <div class="side-stat">
+          <div class="side-stat-big">에이전트가<br>장사를 했다</div>
+          <div class="side-stat-sub">Round 3<br>11월, 2주 동안</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 32. Rules beat models -> Why Round 4 -->
+    <section class="slide" data-title="규칙이 정한 가게가 3배 팔았다">
+      <p class="kicker">Round 3가 남긴 숫자</p>
+      <h2 class="hero" style="font-size: 120px;">3배</h2>
+      <p class="sub" style="font-size: 26px; color: var(--fg);">값을 규칙으로 정한 가게가 모델로 정한 가게보다 많이 팔았다</p>
+      <p class="sub" style="margin-top: 12px;">손님이 기계처럼 사면 빠른 규칙이 이긴다. 그래서 Round 4에 기억하는 손님을 넣었다</p>
+    </section>
+
+    <!-- 33. Round 4 numbers -->
+    <section class="slide" data-title="Round 4, 숫자로">
+      <p class="kicker" style="margin-bottom: 44px;">Round 4 (12월 8일 기준)</p>
+      <div class="pillars">
+        <div class="pillar"><div class="pillar-num" style="font-size: 64px;">52</div><div class="pillar-title">가게</div><div class="pillar-sub">모두 Agent Card를 걸었다</div></div>
+        <div class="pillar"><div class="pillar-num" style="font-size: 64px;">500</div><div class="pillar-title">손님 집</div><div class="pillar-sub">LLM 에이전트가<br>집마다 장을 본다</div></div>
+        <div class="pillar"><div class="pillar-num" style="font-size: 64px;">87,678</div><div class="pillar-title">대화</div><div class="pillar-sub">A2A로 오간<br>에이전트의 말</div></div>
+        <div class="pillar"><div class="pillar-num" style="font-size: 64px;">36,865</div><div class="pillar-title">판매</div><div class="pillar-sub">블록체인 위에서<br>정산된 거래</div></div>
+      </div>
+    </section>
+
+    <!-- 34. Round 4 scenes (Callback to Observation in ReAct) -->
+    <section class="slide" data-title="Round 4의 장면들">
+      <div class="split-cards">
+        <div class="card-stack">
+          <div class="msg-card">
+            <div class="msg-meta">환불 한 건</div>
+            <div class="msg-body">가게는 먼저 환불했는데,<br>손님은 19번 찾아와 31번 환불을 요구했다</div>
+          </div>
+          <div class="msg-card">
+            <div class="msg-meta">단골 할인</div>
+            <div class="msg-body">판매 1위와 2위 가게가<br>같은 아이디어를 따로 냈다</div>
+          </div>
+          <div class="msg-card highlight">
+            <div class="msg-meta">거절 206번</div>
+            <div class="msg-body">시장의 거절을 읽지 않은 도구가<br>206번 송금했다</div>
+          </div>
+        </div>
+        <div class="side-stat">
+          <div class="side-stat-big">Observation을<br>읽는 것까지</div>
+          <div class="side-stat-sub">답을 확인하지 않으면<br>ReAct 루프는 망가진다</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 35. 82 (Callback to Social Ability) -->
+    <section class="slide" data-title="가게끼리는 82번">
+      <p class="kicker">에이전트 대화 87,678건 가운데</p>
+      <h2 class="hero" style="font-size: 120px;">82번</h2>
+      <p class="sub" style="font-size: 26px; color: var(--fg);">가게끼리 나눈 대화는 단 82번이었다</p>
+      <p class="sub" style="margin-top: 12px;">손님에겐 말을 걸었지만, 옆 가게엔 걸지 않았다. 사회성은 아직 숙제로 남았다</p>
+    </section>
+
+    <!-- 36. Most common word -->
+    <section class="slide" data-title="손님이 가장 많이 남긴 말">
+      <p class="kicker">손님 500집이 하루 끝에 가장 많이 남긴 말</p>
+      <h2 class="hero" style="font-size: 110px;">“아쉽네”</h2>
+      <p class="sub">9,647번 (12월 1일 기준), 그다음은 “괜찮네”, “잘 샀네”</p>
+    </section>
+
+    <!-- 37. Next week -->
+    <section class="slide" data-title="다음 주, 데모데이">
+      <p class="kicker">다음 주</p>
+      <h2 class="hero">데모데이</h2>
+      <p class="sub">데모데이는 YouTube 링크로 진행합니다<br>Round 4 마감: 12월 14일(월) 오후 11시 59분</p>
+    </section>
+
+    <!-- 38. Closing 1 -->
+    <section class="slide" data-title="에이전트의 특이점이 온 시대">
+      <h2 class="hero" style="font-size: 64px; line-height: 1.3;">지금 여러분은<br>에이전트의 특이점이 온 시대에<br>살고 있습니다</h2>
+    </section>
+
+    <!-- 39. Closing 2 -->
+    <section class="slide" data-title="15주 동안">
+      <p class="kicker">15주 동안</p>
+      <h2 class="h1" style="line-height: 1.4;">저와 같이 에이전트를 알아보고<br>직접 만들어 보면서<br>피부로 느끼셨을 겁니다</h2>
+    </section>
+
+    <!-- 40. Closing 3 -->
+    <section class="slide" data-title="늦지 않았습니다">
+      <h2 class="hero" style="font-size: 84px;">늦지 않았습니다.</h2>
+      <p class="sub" style="margin-top: 28px; font-size: 30px; color: var(--fg);">여러분의 에이전트를 만들고, 세상에 선보이세요</p>
+    </section>
+
+    <!-- 41. Thanks -->
+    <section class="slide" data-title="감사합니다">
+      <h2 class="hero" style="font-size: 84px;">감사합니다</h2>
+      <p class="sub" style="margin-top: 28px;">AI Agent Engineering 101, 2026 가을</p>
+    </section>
+
+    <div class="progress-bar" id="progressBar"></div>
+    <div class="hint-bar">← → 이동 &nbsp;|&nbsp; G 전체보기 &nbsp;|&nbsp; F 전체화면 &nbsp;|&nbsp; Cmd+P PDF</div>
+    <div class="slide-counter" id="counter">01 / 42</div>
+  </main>
+</div>
+
+<!-- Overview Grid -->
+<div class="overview" id="overview">
+  <div class="overview-header">
+    <span>전체 슬라이드 (클릭하여 이동, ESC 또는 G로 닫기)</span>
+    <span id="overviewCount">42 slides</span>
+  </div>
+  <div class="overview-grid" id="overviewGrid"></div>
+</div>
+
+<script>
+(() => {
+  const deck = document.getElementById('deck');
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const counter = document.getElementById('counter');
+  const progressBar = document.getElementById('progressBar');
+  const overview = document.getElementById('overview');
+  const overviewGrid = document.getElementById('overviewGrid');
+  const overviewCount = document.getElementById('overviewCount');
+  const videoBoxes = Array.from(document.querySelectorAll('[data-video-box]'));
+
+  let index = 0;
+  overviewCount.textContent = `${slides.length} slides`;
+
+  function pad(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function formatTime(sec) {
+    if (!Number.isFinite(sec)) return '0:00';
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${m}:${String(s).padStart(2, '0')}`;
+  }
+
+  function fitDeck() {
+    const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    deck.style.transform = `scale(${scale})`;
+  }
+
+  function renderOverview() {
+    overviewGrid.innerHTML = '';
+    slides.forEach((s, i) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'thumb' + (i === index ? ' current' : '');
+      card.innerHTML = `<div class="thumb-num">${pad(i + 1)} / ${pad(slides.length)}</div><div class="thumb-title">${s.dataset.title || ''}</div>`;
+      card.addEventListener('click', () => {
+        go(i);
+        overview.classList.remove('open');
+      });
+      overviewGrid.appendChild(card);
+    });
+  }
+
+  const videoUpdaters = [];
+  videoBoxes.forEach((box) => {
+    const video = box.querySelector('video');
+    const playBtn = box.querySelector('[data-play]');
+    const muteBtn = box.querySelector('[data-mute]');
+    const timeLabel = box.querySelector('[data-time]');
+    if (!video) return;
+
+    function updateUI() {
+      if (playBtn) playBtn.textContent = video.paused ? '▶ 재생' : '⏸ 일시정지';
+      if (muteBtn) muteBtn.textContent = video.muted ? '🔇 음소거' : '🔊 소리';
+      if (timeLabel) timeLabel.textContent = `${formatTime(video.currentTime)} / ${formatTime(video.duration || 0)}`;
+    }
+    videoUpdaters.push({ video, updateUI });
+
+    if (playBtn) {
+      playBtn.addEventListener('click', () => {
+        if (video.paused) video.play();
+        else video.pause();
+        updateUI();
+      });
+    }
+    if (muteBtn) {
+      muteBtn.addEventListener('click', () => {
+        video.muted = !video.muted;
+        updateUI();
+      });
+    }
+    video.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (video.paused) video.play();
+      else video.pause();
+      updateUI();
+    });
+    video.addEventListener('timeupdate', updateUI);
+    video.addEventListener('loadedmetadata', updateUI);
+    video.addEventListener('ended', updateUI);
+  });
+
+  function go(next) {
+    const clamped = Math.max(0, Math.min(slides.length - 1, next));
+    if (clamped !== index) {
+      videoUpdaters.forEach(({ video, updateUI }) => {
+        if (!video.paused) {
+          video.pause();
+          updateUI();
+        }
+      });
+    }
+    slides[index].classList.remove('active');
+    index = clamped;
+    slides[index].classList.add('active');
+    counter.textContent = `${pad(index + 1)} / ${pad(slides.length)}`;
+    progressBar.style.width = `${((index + 1) / slides.length) * 100}%`;
+    history.replaceState(null, '', `#${index + 1}`);
+  }
+
+  // Click navigation (left 25% = prev, right 75% = next)
+  deck.addEventListener('click', (e) => {
+    if (e.target.closest('.phone-frame') || e.target.closest('button')) return;
+    const rect = deck.getBoundingClientRect();
+    const ratio = (e.clientX - rect.left) / rect.width;
+    if (ratio < 0.25) go(index - 1);
+    else go(index + 1);
+  });
+
+  // Keyboard navigation
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      overview.classList.remove('open');
+      return;
+    }
+    if (e.key === 'g' || e.key === 'G') {
+      renderOverview();
+      overview.classList.toggle('open');
+      return;
+    }
+    if (e.key === 'f' || e.key === 'F') {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+      return;
+    }
+    if (overview.classList.contains('open')) return;
+
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+      e.preventDefault();
+      go(index + 1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'Backspace') {
+      e.preventDefault();
+      go(index - 1);
+    } else if (e.key === 'Home') {
+      go(0);
+    } else if (e.key === 'End') {
+      go(slides.length - 1);
+    }
+  });
+
+  // Initial hash
+  const hashNum = parseInt(location.hash.replace('#', ''), 10);
+  if (Number.isFinite(hashNum) && hashNum >= 1 && hashNum <= slides.length) {
+    go(hashNum - 1);
+  } else {
+    go(0);
+  }
+
+  window.addEventListener('resize', fitDeck);
+  fitDeck();
+})();
+</script>
+</body>
+</html>
