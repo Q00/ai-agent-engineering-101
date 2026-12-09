@@ -41,7 +41,7 @@ DEFAULT_POLICY = {
     "c_clearance_ratio": 0.70,
     "c_floor_credits": 450,
     "c_notice": "C등급 특가(보증 없음)",
-    "loyalty_notice": "재방문 단골 고객 3% 추가 할인(정상가 기준) · A2A로 물으시면 결제서를 바로 보냅니다.",
+    "loyalty_notice": "실재고·등급·유통기한 투명 안내 · A2A로 물으시면 서명된 결제서를 바로 보냅니다.",
 }
 
 

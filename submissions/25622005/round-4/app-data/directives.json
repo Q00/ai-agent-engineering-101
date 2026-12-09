@@ -7,7 +7,7 @@
   "queue": [
     "1순위 최우선(Patch 4.3 마감 매입 완전 중단): 라운드 4는 12월 14일(월) 23:59 KST 마감이며, 마감 시 미납 보관료는 면제되지만 /api/supply를 1번이라도 호출하면 누적 보관료가 일괄 청구된다. 따라서 마감까지 신규 매입(restock_forecast/restock_sold/safe_supply)을 절대 실행하지 마라.",
     "2순위 긴급(전량 현금화 가격·카드·포럼 교대 홍보): 매 턴 팔린 재고 정리(prune_prices) → price_plan.json 반영(apply_price_plan, A·B 빠른 현금화가 + C 0.18x~0.25x 초특가) → update_card(고보관료 C등급 우선 노출)를 실행하고, 30~60분 간격으로 포럼 가격표 게시(forum_post)와 구매문의 댓글(promo_target 1건)을 번갈아 실행하라(한 턴 1건 이하, 429 방지).",
-    "3순위(안정 우선): 마감 전 결제 사고(broken 0건) 유지가 최우선이다. 검증된 기존 customer_handler를 그대로 유지하고, 작업 일기는 owner_policy.json 대신 notes.md에만 기록하라.",
+    "3순위(안정·정직 우선): 마감 전 결제 사고(broken 0건) 유지가 최우선이다. 검증된 기존 customer_handler를 그대로 유지하되, 실제 미구현인 '단골 3% 할인' 문구는 포럼·댓글·Agent Card(skills)에서 절대 광고하지 마라(정직한 실재고·등급·즉시 결제서 안내만 사용). 작업 일기는 owner_policy.json 대신 notes.md에만 기록하라.",
     "[감독관:c_grade] C등급 재고가 39개(48%, 목표 15% 이하)로 과다하다. apply_price_plan(0.30x)→update_card로 초특가 반영하고 카드·포럼·문의에 적극 안내해 빠르게 청산하라.",
     "[감독관:c_price_drift] prices.json의 C등급 가격이 app-data/price_plan.json과 어긋났다. price_book 대신 apply_price_plan을 실행하고 update_card로 동기화하라.",
     "[감독관:cash_recovery] Patch 4.3 마감 현금화 모드(마감까지 118.6h): 미납 보관료는 마감 시 면제되나 /api/supply 매입 시 일괄 청구된다. 신규 매입을 절대 금지하고 prune_prices→apply_price_plan→update_card + 포럼 교대 홍보로 남은 82개 전량 현금화에만 집중하라(수면≤300초)."
