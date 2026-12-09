@@ -21,6 +21,14 @@ def c_rule():
     return d
 
 
+PUSH_CORE = ("Gab7c8b3d", "G5c96ee78", "G159be1f8", "G02f9f99c", "G08f8a849", "G3c4127d8")   # 계란 두부 취나물 김치 새청무 쌀2kg
+
+
+def push_on(path='hq/flags.json'):
+    try: return json.load(open(path, encoding='utf-8')).get('push_1209') is True
+    except Exception: return False
+
+
 def shelf(inv, used, now):
     """The sellable stock as lines for the clerk: one line per SKU and grade, with every free unit behind it."""
     rr, pr, lines, cl = ratios(), load_prices(), {}, c_rule()
@@ -65,6 +73,11 @@ def shelf(inv, used, now):
             if off: price = max(floor, int(price * (1 - float(off))))
         # owner 11-29 16:35: a lowest price by SKU and grade (policy.price.min_price_by_sku {sku: {grade: price}}): rice 2kg B sold
         # at 4,403 while the market's B median was 4,805. Not in a unit's clearance hours; never above list.
+        # 12-09 14:5x (diagnosis, push_1209): the B cap +4% bought dearer units and cost + 10% put core prices over the market
+        # (quote/ref 0.95 -> 1.00, our sales -62% vs market -24%). While the push is on, a core A/B unit sells at the market
+        # ref at most, never under cost + fees; no haggle under that price.
+        if g in ('A', 'B') and not clear and ref and sku in PUSH_CORE and push_on():
+            price = min(price, max(closeout_floor(cost), int(ref * ref_share()))); floor = min(floor, price)
         mp = (MP.get(sku) or {}).get(g)
         if mp and not clear: price = min(listed, max(price, int(mp)))
         if g == 'C' and not clear and hours is not None and hours < 24:
