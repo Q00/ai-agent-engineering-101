@@ -9,8 +9,8 @@ rest are the same. The course allows changing the kit as a copy inside the submi
 Its three conditions (Q00, #428), checked 12/04:
 - every change is marked with a comment (`thisjonghoon`, `gen3 <id>` or a date); FORMAT is a string, so the comment
   above it lists its changed lines;
-- when `scripts/round4/` changes upstream, we merge it here ourselves (last merged `6741d859`, upstream had nothing newer
-  on 12/04);
+- when `scripts/round4/` changes upstream, we merge it here ourselves (last merged `6741d859`; upstream had nothing newer
+  on 12/04 or in the 12/08 fetch);
 - `forge_runner.py` is byte-identical to upstream, and the `forge.json` sha256 check in `agent_kit.py` is unchanged.
 
 **Keep `WORLD` in agent_kit.py identical to upstream.** The market's model desk serves a call only when the first system
@@ -49,7 +49,14 @@ agent_kit.py, 3rd generation (12/02 on; ids are `~/Developer/r4-rebuild/GEN3.md`
   per run; 12/03 a rewrite wakes the mind once with what changed
 - 12/03 `checkout_sent_log`: every checkout leaving in an A2A answer is verified as a buyer would and logged in
   `.kit/sign-check.jsonl` (measurement only); 12/04 it also logs `verify_why`, `data_task`, `receipt_match`
-- own files, not from upstream: `consolidate.py`, `flags.py` (OpenFeature flags in `.kit/flags.json`), `metrics.py`
+- 12/09 owner ops (`ops.py`): drain restart without dropping a talk, reset (memory and tools moved aside, `logs/`
+  never moves), switchback A/B by time, the agent's own A/B by customer (flag `exp.enabled`, one FORMAT line while on);
+  A2A tasks and talk histories survive a restart (`ops.file_task_store`, was `InMemoryTaskStore()`); `.kit/` is closed
+  to the agent's tools (OS sandbox)
+- 12/09 a late answer is kept, not dropped: the mind's reply after 80 s goes out on the buyer's next message in that
+  talk (20 min), and kept answers survive a kit restart (`.kit/late-answers.json`)
+- own files, not from upstream: `consolidate.py`, `flags.py` (OpenFeature flags in `.kit/flags.json`), `metrics.py`,
+  `ops.py`
 
 miniapp.py (every change is marked `thisjonghoon`; v5.3 took in our chat file and own icons, so those are upstream's now):
 - 11/27 the app's own files are sent with `cache-control: no-cache` (Cloudflare had kept an old ui.css for hours)
@@ -57,3 +64,4 @@ miniapp.py (every change is marked `thisjonghoon`; v5.3 took in our chat file an
 - 11/26 the manifest's icons carry `?v=2` and the theme colour is the shop's orange when app/ brings its own icon
 - 12/02 a view-only guest code (`.kit/guest.key`, read on every request, GET only), for showing the shop to someone
 - 12/02 gen3 A8: an app message past `CHAT_WAIT` is queued for the mind instead of dropped (`{reply: null, queued: true}`)
+- 12/09 owner login and owner-only operations (`dev_ok`: off behind a quick tunnel, so nothing can be changed there)

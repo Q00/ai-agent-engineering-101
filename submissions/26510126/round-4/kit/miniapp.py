@@ -185,7 +185,7 @@ class Gate:
     """Every request needs the access code: from the cookie, or once from ?k= (which sets the cookie and is then
     dropped from the address). The manifest and icons stay open so a phone can install the app."""
 
-    def __init__(self, inner, key, guest_file=None):
+    def __init__(self, inner, key, guest_file=None):     # thisjonghoon 12/02: guest_file added (view-only code)
         self.inner, self.key, self.guest_file = inner, key, guest_file
 
     def guest_key(self):
@@ -249,7 +249,7 @@ def recent_moves(root, n=12):
     return out
 
 
-def app(root, mind, toolbox, Event, name="agent", key=None, dev_ok=True):
+def app(root, mind, toolbox, Event, name="agent", key=None, dev_ok=True):   # thisjonghoon 12/09: dev_ok added (owner ops)
     """The mini app. With key, every request needs the access code (see Gate)."""
     root = Path(root)
     bridge = Bridge()
