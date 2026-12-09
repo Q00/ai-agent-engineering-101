@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 4151,
+  "version": 4935,
   "price": {
     "long_life": {
       "d14": 0.931,
@@ -25,26 +25,26 @@
     "second_item": 0.03,
     "floor_margin": 1.05,
     "adj": {
-      "신선야채": -0.05,
-      "신선과일": 0.0,
-      "빵": -0.04,
+      "신선야채": 0.06,
+      "신선과일": 0.02,
+      "빵": 0.01,
       "곡물": 0.06,
-      "우유/두유": -0.06,
-      "요거트": -0.06,
+      "우유/두유": -0.04,
+      "요거트": -0.04,
       "신선생선": -0.06,
       "과자": -0.06,
-      "반찬/젓갈": 0.06,
+      "반찬/젓갈": 0.05,
       "즉석조리식품": -0.12,
       "계란": 0.06,
       "한과/떡": -0.06,
-      "커피/차": -0.02,
+      "커피/차": 0.06,
       "찌개/탕류/장류": -0.06,
       "국수/파스타/누들": -0.06,
       "주스/코코아/생수": -0.06,
       "가공/조리 생선": -0.06,
       "조리/가공 견과류": -0.06,
       "가공/조리 해조류": -0.06,
-      "김치": 0.04,
+      "김치": 0.06,
       "소스/양념/조미료": -0.06,
       "티슈/면봉/데오그란트": 0.03,
       "기타 육류": -0.06,
@@ -56,321 +56,362 @@
     },
     "match": {
       "G08f8a849": {
-        "B": 0.716,
-        "*": 0.716,
-        "n": 34,
-        "by": "아마-ZONE",
-        "A": 0.848,
-        "C": 0.598,
+        "B": 0.703,
+        "*": 0.703,
+        "n": 33,
+        "by": "SUNGJINHO",
+        "A": 0.871,
         "A_by": "market median A, 24 h, n 89",
         "cheap_off": 0.03,
         "mkt": {
           "B": [
-            0.682,
-            149,
+            0.703,
+            190,
             "top6"
           ],
           "A": [
-            0.848,
-            73,
-            "top6"
-          ]
-        },
-        "under": -0.05
-      },
-      "Gab7c8b3d": {
-        "A": 0.698,
-        "B": 0.637,
-        "*": 0.637,
-        "n": 0,
-        "by": "owner 11-28 11:30 '계란 가격은 낮춰줘': ours sold at 0.69 vs market 0.62 (골목상회 ~0.55); B 0.56, A 0.68 after the gap, floor = break-even",
-        "cheap_off": 0.03,
-        "mkt": {
-          "B": [
-            0.607,
-            93,
-            "top6"
-          ],
-          "A": [
-            0.698,
-            32,
-            "top6"
-          ]
-        },
-        "under": -0.05
-      },
-      "G045659e8": {
-        "B": 0.789,
-        "*": 0.789,
-        "n": 17,
-        "by": "ddolcom 만물상",
-        "A": 0.816,
-        "cheap_off": 0.03,
-        "mkt": {
-          "B": [
-            0.751,
-            58,
-            "top6"
-          ],
-          "A": [
-            0.816,
-            14,
+            0.871,
+            85,
             "top6"
           ]
         },
         "under": -0.05
       },
       "G159be1f8": {
-        "B": 0.658,
-        "*": 0.658,
-        "n": 15,
-        "by": "SUNGJINHO",
-        "A": 0.754,
+        "A": 0.806,
+        "*": 0.659,
+        "n": 27,
+        "by": "아마-ZONE",
+        "B": 0.659,
+        "A_by": "market median A, 24 h, n 38",
         "cheap_off": 0.03,
         "mkt": {
-          "B": [
-            0.626,
-            76,
+          "A": [
+            0.806,
+            26,
             "top6"
           ],
-          "A": [
-            0.754,
-            25,
+          "B": [
+            0.659,
+            117,
             "top6"
           ]
         },
         "under": -0.05
       },
-      "G5c96ee78": {
-        "A": 0.683,
-        "B": 0.62,
-        "*": 0.62,
+      "Gab7c8b3d": {
+        "A": 0.704,
+        "B": 0.629,
+        "*": 0.629,
         "n": 0,
-        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05",
+        "by": "owner 11-28 11:30 '계란 가격은 낮춰줘': ours sold at 0.69 vs market 0.62 (골목상회 ~0.55); B 0.56, A 0.68 after the gap, floor = break-even",
         "cheap_off": 0.03,
         "mkt": {
           "B": [
-            0.59,
-            66,
+            0.629,
+            104,
             "top6"
           ],
           "A": [
-            0.683,
-            12,
+            0.704,
+            30,
             "top6"
           ]
         },
         "under": -0.05
       },
       "G0746760c": {
-        "A": 0.688,
-        "B": 0.611,
-        "*": 0.611,
+        "A": 0.783,
+        "B": 0.595,
+        "*": 0.595,
         "n": 0,
         "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)",
         "cheap_off": 0.03,
         "mkt": {
           "B": [
-            0.582,
-            30,
+            0.595,
+            35,
             "top6"
           ],
           "A": [
-            0.688,
+            0.783,
             14,
             "top6"
           ]
         },
         "under": -0.05
       },
-      "G42d033fd": {
-        "B": 0.612,
-        "*": 0.612,
-        "n": 10,
-        "by": "ddolcom 만물상",
-        "A": 0.652,
-        "A_by": "market median A, 24 h, n 5",
+      "G02f9f99c": {
+        "A": 0.759,
+        "*": 0.668,
+        "n": 13,
+        "by": "SUNGJINHO",
+        "B": 0.668,
         "cheap_off": 0.03,
         "mkt": {
-          "B": [
-            0.583,
-            38,
+          "A": [
+            0.759,
+            15,
             "top6"
           ],
-          "A": [
-            0.652,
-            18,
+          "B": [
+            0.668,
+            48,
             "top6"
           ]
         },
         "under": -0.05
       },
-      "G36ca7485": {
-        "B": 0.613,
-        "*": 0.613,
-        "n": 9,
+      "G045659e8": {
+        "B": 0.773,
+        "*": 0.773,
+        "n": 13,
         "by": "ddolcom 만물상",
-        "A": 0.66,
-        "A_by": "market median A, 24 h, n 16",
+        "A": 0.816,
+        "A_by": "market median A, 24 h, n 27",
         "cheap_off": 0.03,
         "mkt": {
           "B": [
-            0.584,
-            33,
+            0.773,
+            68,
             "top6"
           ],
           "A": [
-            0.66,
-            12,
+            0.816,
+            26,
             "top6"
           ]
         },
         "under": -0.05
       },
-      "Ge7c7a1f6": {
-        "A": 0.706,
-        "*": 0.706,
-        "n": 9,
-        "by": "cheapest-in-town",
-        "A_by": "market median A, 24 h, n 34",
+      "G35745411": {
+        "A": 0.697,
+        "*": 0.557,
+        "n": 12,
+        "by": "ddolcom 만물상",
+        "B": 0.557,
         "cheap_off": 0.03,
         "mkt": {
-          "A": [
-            0.675,
-            12,
+          "B": [
+            0.557,
+            29,
             "top6"
           ],
-          "B": [
-            0.673,
+          "A": [
+            0.697,
             10,
             "top6"
           ]
         },
-        "B": 0.706,
-        "under": 0.01
+        "under": -0.05
       },
       "G82c2dc86": {
-        "A": 0.662,
-        "*": 0.602,
-        "n": 8,
+        "B": 0.613,
+        "*": 0.613,
+        "n": 11,
         "by": "ddolcom 만물상",
-        "B": 0.602,
-        "A_by": "market median A, 24 h, n 11",
+        "A": 0.653,
         "cheap_off": 0.03,
         "mkt": {
           "B": [
-            0.573,
-            62,
+            0.613,
+            88,
             "top6"
           ],
           "A": [
-            0.662,
-            11,
+            0.653,
+            17,
+            "top6"
+          ]
+        },
+        "under": -0.05
+      },
+      "G5c96ee78": {
+        "A": 0.66,
+        "B": 0.589,
+        "*": 0.589,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05",
+        "cheap_off": 0.03,
+        "mkt": {
+          "B": [
+            0.589,
+            66,
             "top6"
           ]
         },
         "under": -0.05
       },
       "G1f5bc355": {
-        "B": 0.614,
-        "*": 0.614,
+        "B": 0.583,
+        "*": 0.583,
         "n": 7,
         "by": "ddolcom 만물상",
-        "A": 0.642,
-        "A_by": "market median A, 24 h, n 15",
+        "A": 0.619,
+        "A_by": "market median A, 24 h, n 8",
         "cheap_off": 0.03,
         "mkt": {
           "B": [
-            0.585,
-            42,
-            "top6"
-          ],
-          "A": [
-            0.642,
-            15,
+            0.583,
+            43,
             "top6"
           ]
         },
         "under": -0.05
       },
-      "G02f9f99c": {
-        "B": 0.601,
-        "*": 0.601,
+      "G42d033fd": {
+        "B": 0.58,
+        "*": 0.58,
         "n": 6,
-        "by": "아마-ZONE",
-        "C": 0.448,
-        "A": 0.696,
-        "A_by": "market median A, 24 h, n 16",
+        "by": "ddolcom 만물상",
+        "A": 0.655,
+        "A_by": "market median A, 24 h, n 6",
         "cheap_off": 0.03,
         "mkt": {
           "B": [
-            0.572,
-            58,
-            "top6"
-          ],
-          "A": [
-            0.696,
-            13,
-            "top6"
-          ]
-        },
-        "under": -0.05
-      },
-      "G3c4127d8": {
-        "B": 0.622,
-        "*": 0.622,
-        "n": 6,
-        "by": "lee-sungsoo",
-        "A": 0.742,
-        "A_by": "market median A, 24 h, n 13",
-        "cheap_off": 0.03,
-        "mkt": {
-          "B": [
-            0.592,
-            23,
-            "top6"
-          ],
-          "A": [
-            0.742,
-            10,
-            "top6"
-          ]
-        },
-        "under": -0.05
-      },
-      "G6e208aec": {
-        "A": 0.66,
-        "B": 0.659,
-        "*": 0.659,
-        "n": 0,
-        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05",
-        "cheap_off": 0.03,
-        "mkt": {
-          "B": [
-            0.627,
-            10,
+            0.58,
+            26,
             "top6"
           ]
         },
         "under": -0.05
       },
       "G7debc60c": {
-        "B": 0.664,
-        "*": 0.664,
-        "n": 4,
+        "B": 0.585,
+        "*": 0.585,
+        "n": 5,
         "by": "ddolcom 만물상",
-        "A": 0.664,
+        "A": 0.643,
+        "A_by": "market median A, 24 h, n 7",
+        "cheap_off": 0.03,
+        "mkt": {
+          "B": [
+            0.585,
+            20,
+            "top6"
+          ],
+          "A": [
+            0.643,
+            7,
+            "top6"
+          ]
+        },
+        "under": -0.05
+      },
+      "G00c60e91": {
+        "B": 0.579,
+        "*": 0.579,
+        "n": 5,
+        "by": "SUNGJINHO",
+        "A": 0.66,
         "A_by": "B match + 0.12",
         "cheap_off": 0.03,
         "mkt": {
           "B": [
-            0.633,
-            13,
+            0.579,
+            20,
+            "top6"
+          ],
+          "A": [
+            0.66,
+            11,
+            "top6"
+          ]
+        },
+        "under": -0.05
+      },
+      "G010b96aa": {
+        "A": 0.661,
+        "B": 0.533,
+        "*": 0.533,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)",
+        "cheap_off": 0.03,
+        "mkt": {
+          "B": [
+            0.533,
+            19,
             "top6"
           ],
           "A": [
             0.661,
+            9,
+            "top6"
+          ]
+        },
+        "under": -0.05
+      },
+      "Ge7c7a1f6": {
+        "A": 0.708,
+        "*": 0.633,
+        "n": 4,
+        "by": "ddolcom 만물상",
+        "A_by": "market median A, 24 h, n 37",
+        "cheap_off": 0.03,
+        "mkt": {
+          "A": [
+            0.708,
+            24,
+            "top6"
+          ],
+          "B": [
+            0.633,
+            15,
+            "top6"
+          ]
+        },
+        "B": 0.633,
+        "under": 0.01
+      },
+      "G36ca7485": {
+        "B": 0.583,
+        "*": 0.583,
+        "n": 4,
+        "by": "ddolcom 만물상",
+        "A": 0.636,
+        "A_by": "market median A, 24 h, n 11",
+        "cheap_off": 0.03,
+        "mkt": {
+          "B": [
+            0.583,
+            42,
+            "top6"
+          ],
+          "A": [
+            0.636,
+            7,
+            "top6"
+          ]
+        },
+        "under": -0.05
+      },
+      "Gdd41552f": {
+        "A": 0.66,
+        "B": 0.601,
+        "*": 0.601,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05",
+        "cheap_off": 0.03,
+        "mkt": {
+          "A": [
+            0.66,
             6,
+            "top6"
+          ]
+        },
+        "under": -0.05
+      },
+      "G3314c8d9": {
+        "A": 0.737,
+        "B": 0.594,
+        "*": 0.594,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)",
+        "cheap_off": 0.03,
+        "mkt": {
+          "B": [
+            0.594,
+            5,
             "top6"
           ]
         },
@@ -378,174 +419,35 @@
       },
       "Gee21123c": {
         "A": 0.708,
-        "B": 0.602,
-        "*": 0.602,
+        "B": 0.577,
+        "*": 0.577,
         "n": 0,
         "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)",
         "cheap_off": 0.03,
         "mkt": {
           "B": [
-            0.573,
-            8,
+            0.577,
+            6,
             "top6"
           ]
         },
         "under": -0.05
       },
       "Gd0204ca5": {
-        "A": 0.662,
-        "B": 0.662,
-        "*": 0.662,
+        "A": 0.625,
+        "B": 0.621,
+        "*": 0.621,
         "n": 0,
         "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)",
         "cheap_off": 0.03,
         "mkt": {
           "B": [
-            0.63,
+            0.621,
             10,
             "top6"
           ],
           "A": [
-            0.644,
-            11,
-            "top6"
-          ]
-        },
-        "under": -0.05
-      },
-      "G35745411": {
-        "B": 0.619,
-        "*": 0.619,
-        "n": 3,
-        "by": "ddolcom 만물상",
-        "A": 0.654,
-        "A_by": "market median A, 24 h, n 5",
-        "cheap_off": 0.03,
-        "mkt": {
-          "B": [
-            0.59,
-            36,
-            "top6"
-          ],
-          "A": [
-            0.654,
-            16,
-            "top6"
-          ]
-        },
-        "under": -0.05
-      },
-      "G180066f2": {
-        "*": 0.693,
-        "n": 3,
-        "by": "정직한 Daintlab마트",
-        "A": 0.748,
-        "A_by": "market median A, 24 h, n 6",
-        "cheap_off": 0.03,
-        "B": 0.693,
-        "mkt": {
-          "B": [
-            0.66,
-            13,
-            "top6"
-          ]
-        },
-        "under": -0.05
-      },
-      "G31fa8ab6": {
-        "*": 0.693,
-        "n": 3,
-        "by": "ddolcom 만물상",
-        "B": 0.693,
-        "A": 0.693,
-        "A_by": "B match + 0.12",
-        "cheap_off": 0.03,
-        "mkt": {
-          "B": [
-            0.66,
-            12,
-            "top6"
-          ],
-          "A": [
-            0.666,
-            9,
-            "top6"
-          ]
-        },
-        "under": -0.05
-      },
-      "G5e1cf31d": {
-        "B": 0.656,
-        "*": 0.656,
-        "n": 3,
-        "by": "아마-ZONE",
-        "A": 0.723,
-        "A_by": "B match + 0.12",
-        "cheap_off": 0.03,
-        "mkt": {
-          "B": [
             0.625,
-            13,
-            "top6"
-          ]
-        },
-        "under": -0.05
-      },
-      "Gdd41552f": {
-        "A": 0.679,
-        "B": 0.627,
-        "*": 0.627,
-        "n": 0,
-        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05",
-        "cheap_off": 0.03,
-        "mkt": {
-          "B": [
-            0.597,
-            18,
-            "top6"
-          ]
-        },
-        "under": -0.05
-      },
-      "G51044bd3": {
-        "C": 0.45,
-        "A": 0.698,
-        "A_by": "market median A, 24 h, n 7",
-        "cheap_off": 0.03,
-        "B": 0.589,
-        "mkt": {
-          "B": [
-            0.561,
-            8,
-            "top6"
-          ]
-        },
-        "*": 0.589,
-        "under": -0.05
-      },
-      "G3314c8d9": {
-        "A": 0.737,
-        "B": 0.64,
-        "*": 0.64,
-        "n": 0,
-        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)",
-        "cheap_off": 0.03
-      },
-      "G010b96aa": {
-        "A": 0.66,
-        "B": 0.578,
-        "*": 0.578,
-        "n": 0,
-        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)",
-        "cheap_off": 0.03,
-        "mkt": {
-          "B": [
-            0.55,
-            11,
-            "top6"
-          ],
-          "A": [
-            0.66,
             6,
             "top6"
           ]
@@ -553,15 +455,20 @@
         "under": -0.05
       },
       "G62e663e3": {
-        "A": 0.834,
-        "B": 0.56,
-        "*": 0.56,
+        "A": 0.67,
+        "B": 0.556,
+        "*": 0.556,
         "n": 0,
         "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05",
         "cheap_off": 0.03,
         "mkt": {
           "B": [
-            0.533,
+            0.556,
+            5,
+            "top6"
+          ],
+          "A": [
+            0.67,
             5,
             "top6"
           ]
@@ -569,25 +476,12 @@
         "under": -0.05
       },
       "G31c40343": {
-        "A": 0.726,
-        "B": 0.554,
-        "*": 0.554,
+        "A": 0.834,
+        "B": 0.737,
+        "*": 0.737,
         "n": 0,
         "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)",
-        "cheap_off": 0.03,
-        "mkt": {
-          "B": [
-            0.528,
-            5,
-            72
-          ],
-          "A": [
-            0.726,
-            1238,
-            "all"
-          ]
-        },
-        "under": -0.05
+        "cheap_off": 0.03
       },
       "Gf11a31cc": {
         "A": 0.757,
@@ -599,19 +493,11 @@
       },
       "Gdd48d3dc": {
         "A": 0.786,
-        "B": 0.641,
-        "*": 0.641,
+        "B": 0.708,
+        "*": 0.708,
         "n": 0,
         "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05",
-        "cheap_off": 0.03,
-        "mkt": {
-          "B": [
-            0.611,
-            3804,
-            "all"
-          ]
-        },
-        "under": -0.05
+        "cheap_off": 0.03
       },
       "Ge6ac564b": {
         "A": 0.805,
@@ -639,19 +525,11 @@
       },
       "Gf79a566a": {
         "A": 0.689,
-        "B": 0.592,
-        "*": 0.592,
+        "B": 0.611,
+        "*": 0.611,
         "n": 0,
         "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05",
-        "cheap_off": 0.03,
-        "mkt": {
-          "B": [
-            0.564,
-            7,
-            "top6"
-          ]
-        },
-        "under": -0.05
+        "cheap_off": 0.03
       },
       "G15c40a40": {
         "A": 0.766,
@@ -668,6 +546,22 @@
         "n": 0,
         "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying",
         "cheap_off": 0.03
+      },
+      "G6e208aec": {
+        "A": 0.66,
+        "B": 0.627,
+        "*": 0.627,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05",
+        "cheap_off": 0.03,
+        "mkt": {
+          "B": [
+            0.627,
+            18,
+            "top6"
+          ]
+        },
+        "under": -0.05
       },
       "G0e7161d7": {
         "A": 0.786,
@@ -719,19 +613,11 @@
       },
       "G6d1c997b": {
         "A": 0.854,
-        "B": 0.641,
-        "*": 0.641,
+        "B": 0.776,
+        "*": 0.776,
         "n": 0,
         "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05",
-        "cheap_off": 0.03,
-        "mkt": {
-          "B": [
-            0.611,
-            3804,
-            "all"
-          ]
-        },
-        "under": -0.05
+        "cheap_off": 0.03
       },
       "G1ba9b0de": {
         "A": 0.825,
@@ -743,19 +629,11 @@
       },
       "G0467ce40": {
         "A": 0.834,
-        "B": 0.598,
-        "*": 0.598,
+        "B": 0.718,
+        "*": 0.718,
         "n": 0,
         "by": "review 11-27 23:40: 씻어나온쌀 5kg sold A 19,467-20,610 and B 14,198-17,630 market-wide in 14 h; the forum-price ratchet had it at 13,620 (cost + 8%). A cap 0.84 = 19,240, B cap 0.72 = 16,490",
-        "cheap_off": 0.03,
-        "mkt": {
-          "B": [
-            0.57,
-            14,
-            72
-          ]
-        },
-        "under": -0.05
+        "cheap_off": 0.03
       },
       "G4e4eabdb": {
         "A": 0.88,
@@ -999,19 +877,11 @@
       },
       "Gb3bfc35e": {
         "A": 0.68,
-        "B": 0.605,
-        "*": 0.605,
+        "B": 0.68,
+        "*": 0.68,
         "by": "owner 12-06 clearance: cost x 1.05 (the tool's floor)",
         "n": 0,
-        "cheap_off": 0.03,
-        "mkt": {
-          "B": [
-            0.611,
-            3804,
-            "all"
-          ]
-        },
-        "under": 0.01
+        "cheap_off": 0.03
       },
       "G071929a7": {
         "A": 0.525,
@@ -1036,179 +906,101 @@
         "n": 0,
         "cheap_off": 0.03
       },
-      "G00c60e91": {
-        "n": 0,
-        "by": "market median",
-        "B": 0.608,
-        "mkt": {
-          "B": [
-            0.579,
-            11,
-            "top6"
-          ],
-          "A": [
-            0.655,
-            12,
-            "top6"
-          ]
-        },
-        "A": 0.655,
-        "*": 0.608,
-        "under": -0.05
-      },
       "G00b8acf0": {
         "n": 0,
         "by": "market median",
-        "B": 0.716,
+        "A": 0.725,
         "mkt": {
-          "B": [
-            0.681,
+          "A": [
+            0.725,
             6,
             "top6"
           ],
-          "A": [
-            0.786,
-            12,
+          "B": [
+            0.648,
+            8,
             "top6"
           ]
         },
-        "A": 0.786,
-        "*": 0.716,
+        "B": 0.648,
+        "*": 0.648,
+        "under": -0.05
+      },
+      "G3c4127d8": {
+        "n": 0,
+        "by": "market median",
+        "B": 0.693,
+        "mkt": {
+          "B": [
+            0.693,
+            21,
+            "top6"
+          ],
+          "A": [
+            0.807,
+            13,
+            "top6"
+          ]
+        },
+        "A": 0.807,
+        "*": 0.693,
+        "under": -0.05
+      },
+      "G31fa8ab6": {
+        "n": 0,
+        "by": "market median",
+        "B": 0.66,
+        "mkt": {
+          "B": [
+            0.66,
+            23,
+            "top6"
+          ],
+          "A": [
+            0.668,
+            6,
+            "top6"
+          ]
+        },
+        "A": 0.668,
+        "*": 0.66,
         "under": -0.05
       },
       "G0102056d": {
         "n": 0,
         "by": "market median",
-        "B": 0.56,
+        "B": 0.575,
         "mkt": {
           "B": [
-            0.534,
-            7,
+            0.575,
+            5,
             "top6"
           ]
         },
-        "*": 0.56,
-        "under": -0.05
-      },
-      "G53c53244": {
-        "n": 0,
-        "by": "market median",
-        "B": 0.598,
-        "mkt": {
-          "B": [
-            0.569,
-            5,
-            72
-          ]
-        },
-        "*": 0.598,
-        "under": -0.05
-      },
-      "Gb61fc4ea": {
-        "n": 0,
-        "by": "market level",
-        "B": 0.605,
-        "mkt": {
-          "B": [
-            0.611,
-            3804,
-            "all"
-          ]
-        },
-        "*": 0.605,
-        "under": 0.01
-      },
-      "G0df4f56f": {
-        "n": 0,
-        "by": "market level",
-        "B": 0.605,
-        "mkt": {
-          "B": [
-            0.611,
-            3804,
-            "all"
-          ]
-        },
-        "*": 0.605,
-        "under": 0.01
-      },
-      "G05a64f22": {
-        "n": 0,
-        "by": "market level",
-        "B": 0.605,
-        "mkt": {
-          "B": [
-            0.611,
-            3804,
-            "all"
-          ]
-        },
-        "*": 0.605,
-        "under": 0.01
-      },
-      "G07089bfb": {
-        "n": 0,
-        "by": "market level",
-        "B": 0.605,
-        "mkt": {
-          "B": [
-            0.611,
-            3804,
-            "all"
-          ]
-        },
-        "*": 0.605,
-        "under": 0.01
-      },
-      "G0439d6b5": {
-        "n": 0,
-        "by": "market level",
-        "B": 0.605,
-        "mkt": {
-          "B": [
-            0.611,
-            3804,
-            "all"
-          ]
-        },
-        "*": 0.605,
-        "under": 0.01
-      },
-      "G2be2b4f9": {
-        "n": 0,
-        "by": "market level",
-        "A": 0.718,
-        "mkt": {
-          "A": [
-            0.726,
-            1238,
-            "all"
-          ]
-        },
-        "under": 0.01
-      },
-      "G1e6600a6": {
-        "n": 0,
-        "by": "market level",
-        "B": 0.641,
-        "mkt": {
-          "B": [
-            0.611,
-            3804,
-            "all"
-          ]
-        },
-        "*": 0.641,
+        "*": 0.575,
         "under": -0.05
       },
       "G1bea14ec": {
         "n": 0,
         "by": "market level",
-        "A": 0.726,
+        "A": 0.744,
         "mkt": {
           "A": [
-            0.726,
-            1238,
+            0.744,
+            1206,
+            "all"
+          ]
+        },
+        "under": -0.05
+      },
+      "G78043c87": {
+        "n": 0,
+        "by": "market level",
+        "A": 0.744,
+        "mkt": {
+          "A": [
+            0.744,
+            1206,
             "all"
           ]
         },
@@ -1217,11 +1009,11 @@
       "Ge0830546": {
         "n": 0,
         "by": "market level",
-        "A": 0.726,
+        "A": 0.744,
         "mkt": {
           "A": [
-            0.726,
-            1238,
+            0.744,
+            1206,
             "all"
           ]
         },
@@ -1230,235 +1022,68 @@
       "Ga723d200": {
         "n": 0,
         "by": "market level",
-        "A": 0.768,
+        "B": 0.673,
         "mkt": {
-          "A": [
-            0.768,
-            124,
+          "B": [
+            0.641,
+            444,
             "category"
           ]
         },
-        "under": -0.05
-      },
-      "G074ae16a": {
-        "n": 0,
-        "by": "market level",
-        "B": 0.641,
-        "mkt": {
-          "B": [
-            0.611,
-            3804,
-            "all"
-          ]
-        },
-        "*": 0.641,
-        "under": -0.05
-      },
-      "G0033fd0a": {
-        "n": 0,
-        "by": "market level",
-        "B": 0.641,
-        "mkt": {
-          "B": [
-            0.611,
-            3804,
-            "all"
-          ]
-        },
-        "*": 0.641,
-        "under": -0.05
-      },
-      "G0ea39f51": {
-        "n": 0,
-        "by": "market level",
-        "B": 0.631,
-        "mkt": {
-          "B": [
-            0.601,
-            323,
-            "category"
-          ]
-        },
-        "*": 0.631,
-        "under": -0.05
-      },
-      "Gaca696c2": {
-        "n": 0,
-        "by": "market level",
-        "B": 0.633,
-        "mkt": {
-          "B": [
-            0.603,
-            41,
-            "category"
-          ]
-        },
-        "*": 0.633,
-        "under": -0.05
-      },
-      "G12f6a85e": {
-        "n": 0,
-        "by": "market level",
-        "B": 0.631,
-        "mkt": {
-          "B": [
-            0.601,
-            323,
-            "category"
-          ]
-        },
-        "*": 0.631,
-        "under": -0.05
-      },
-      "G6c17800f": {
-        "n": 0,
-        "by": "market level",
-        "B": 0.693,
-        "mkt": {
-          "B": [
-            0.66,
-            61,
-            "category"
-          ]
-        },
-        "*": 0.693,
-        "under": -0.05
-      },
-      "G02b99b0c": {
-        "n": 0,
-        "by": "market level",
-        "B": 0.631,
-        "mkt": {
-          "B": [
-            0.601,
-            323,
-            "category"
-          ]
-        },
-        "*": 0.631,
-        "under": -0.05
-      },
-      "G81fa6027": {
-        "n": 0,
-        "by": "market level",
-        "B": 0.641,
-        "mkt": {
-          "B": [
-            0.611,
-            3804,
-            "all"
-          ]
-        },
-        "*": 0.641,
-        "under": -0.05
-      },
-      "Gdfbdecc3": {
-        "n": 0,
-        "by": "market level",
-        "B": 0.641,
-        "mkt": {
-          "B": [
-            0.611,
-            3804,
-            "all"
-          ]
-        },
-        "*": 0.641,
+        "*": 0.673,
         "under": -0.05
       },
       "Ga8d81688": {
         "n": 0,
         "by": "market level",
-        "B": 0.693,
+        "B": 0.673,
         "mkt": {
           "B": [
-            0.66,
-            61,
+            0.641,
+            69,
             "category"
           ]
         },
-        "*": 0.693,
-        "under": -0.05
-      },
-      "G4896d826": {
-        "n": 0,
-        "by": "market level",
-        "B": 0.641,
-        "mkt": {
-          "B": [
-            0.611,
-            3804,
-            "all"
-          ]
-        },
-        "*": 0.641,
+        "*": 0.673,
         "under": -0.05
       },
       "G40318adc": {
         "n": 0,
         "by": "market level",
-        "B": 0.641,
+        "B": 0.658,
         "mkt": {
           "B": [
-            0.611,
-            3804,
+            0.626,
+            3906,
             "all"
           ]
         },
-        "*": 0.641,
+        "*": 0.658,
         "under": -0.05
       },
       "G1e6de766": {
         "n": 0,
         "by": "market level",
-        "B": 0.641,
+        "B": 0.658,
         "mkt": {
           "B": [
-            0.611,
-            3804,
+            0.626,
+            3906,
             "all"
           ]
         },
-        "*": 0.641,
+        "*": 0.658,
         "under": -0.05
       },
-      "Gb55ae7dc": {
-        "n": 0,
-        "by": "market level",
-        "B": 0.641,
-        "mkt": {
-          "B": [
-            0.611,
-            3804,
-            "all"
-          ]
-        },
-        "*": 0.641,
-        "under": -0.05
-      },
-      "G096c38d0": {
-        "n": 0,
-        "by": "market level",
-        "B": 0.641,
-        "mkt": {
-          "B": [
-            0.611,
-            3804,
-            "all"
-          ]
-        },
-        "*": 0.641,
-        "under": -0.05
-      },
-      "G8b4f7884": {
+      "G81fa6027": {
         "n": 0,
         "by": "market level",
         "B": 0.658,
         "mkt": {
           "B": [
-            0.627,
-            93,
-            "category"
+            0.626,
+            3906,
+            "all"
           ]
         },
         "*": 0.658,
@@ -1467,52 +1092,39 @@
       "G8764390a": {
         "n": 0,
         "by": "market level",
-        "B": 0.641,
+        "B": 0.658,
         "mkt": {
           "B": [
-            0.611,
-            3804,
+            0.626,
+            3906,
             "all"
           ]
         },
-        "*": 0.641,
+        "*": 0.658,
         "under": -0.05
       },
       "G5386a241": {
         "n": 0,
         "by": "market level",
-        "B": 0.641,
+        "B": 0.658,
         "mkt": {
           "B": [
-            0.611,
-            3804,
+            0.626,
+            3906,
             "all"
           ]
         },
-        "*": 0.641,
-        "under": -0.05
-      },
-      "G2b27288a": {
-        "n": 0,
-        "by": "market level",
-        "A": 0.826,
-        "mkt": {
-          "A": [
-            0.826,
-            290,
-            "category"
-          ]
-        },
+        "*": 0.658,
         "under": -0.05
       },
       "G0522439a": {
         "n": 0,
         "by": "market level",
-        "A": 0.726,
+        "A": 0.744,
         "mkt": {
           "A": [
-            0.726,
-            1238,
+            0.744,
+            1206,
             "all"
           ]
         },
@@ -1522,80 +1134,64 @@
     "match_gap": 0.0,
     "match_min_margin": 1.05,
     "market_avg": {
-      "G08f8a849": {
-        "avg": 14950,
-        "n": 42
-      },
-      "G65142db1": {
-        "avg": 13340,
-        "n": 5
-      },
-      "G159be1f8": {
-        "avg": 2590,
-        "n": 22
+      "Gab7c8b3d": {
+        "avg": 8040,
+        "n": 23
       },
       "G0746760c": {
-        "avg": 2710,
+        "avg": 2940,
         "n": 24
       },
-      "G3c4127d8": {
-        "avg": 4790,
-        "n": 10
-      },
-      "G0467ce40": {
-        "avg": 15110,
-        "n": 6
-      },
-      "G36ca7485": {
-        "avg": 4830,
-        "n": 14
-      },
-      "G045659e8": {
-        "avg": 8700,
-        "n": 17
-      },
-      "G82c2dc86": {
-        "avg": 5570,
-        "n": 9
-      },
-      "Gab7c8b3d": {
-        "avg": 8510,
-        "n": 36
-      },
-      "Gee21123c": {
-        "avg": 8090,
-        "n": 7
+      "G08f8a849": {
+        "avg": 16240,
+        "n": 38
       },
       "G02f9f99c": {
-        "avg": 8700,
+        "avg": 9680,
+        "n": 18
+      },
+      "G045659e8": {
+        "avg": 8560,
+        "n": 13
+      },
+      "G159be1f8": {
+        "avg": 2660,
+        "n": 33
+      },
+      "G82c2dc86": {
+        "avg": 6280,
+        "n": 11
+      },
+      "G35745411": {
+        "avg": 6650,
+        "n": 15
+      },
+      "G36ca7485": {
+        "avg": 4470,
+        "n": 7
+      },
+      "G1f5bc355": {
+        "avg": 5920,
         "n": 9
       },
       "G5c96ee78": {
-        "avg": 2960,
+        "avg": 2950,
         "n": 14
       },
       "G7debc60c": {
-        "avg": 3010,
+        "avg": 2420,
+        "n": 7
+      },
+      "G00c60e91": {
+        "avg": 5590,
         "n": 6
       },
       "G42d033fd": {
-        "avg": 5310,
-        "n": 13
+        "avg": 5560,
+        "n": 8
       },
-      "Ge7c7a1f6": {
-        "avg": 17720,
-        "n": 10
-      },
-      "G35745411": {
-        "avg": 6420,
-        "n": 5
-      },
-      "G1f5bc355": {
-        "avg": 6130,
-        "n": 10
-      },
-      "G5e1cf31d": {
-        "avg": 6360,
+      "G010b96aa": {
+        "avg": 4030,
         "n": 6
       }
     },
@@ -2285,7 +1881,7 @@
         "hours": 24,
         "step": {
           "A": 0.0,
-          "B": -0.05
+          "B": 0.0
         },
         "why": "owner 12-06 ~02:00 '가격 책정은 평균으로 보지마 상위 6명만을 봐': the price reference of a SKU in a grade is the median of what the board's top 6 student shops (mean rank 24 h, ours left out; now SUNGJINHO, Daintlab, 아마-ZONE, jiseokkk, lee-sungsoo, Kiro Select) sold it for (5+ sales in 24 h, else 72 h); our price = that median (step 0). With fewer top-6 sales the whole market's median and the 12-05 steps (B +5%, A 0) stay. Dry run at 02:10: 30 of 105 rows on the top-6 reference; B 19 rows: 14 down, 4 up, middle -3.4% (새청무 B 12,920 -> 12,310, eggs B 8,290 -> 8,130, tofu B +12%); A 11 rows: 6 up, middle +0.6%. Off: on false.",
         "exclude": [
@@ -2310,11 +1906,11 @@
     "floor": 400000,
     "ceiling": 1200000,
     "wallet_reserve": 1500000,
-    "fast_budget": 150000,
+    "fast_budget": 690000,
     "fast_top": 0,
     "fast_cover_hours": 2,
     "fast_share": 0.33,
-    "window_budget": 150000,
+    "window_budget": 300000,
     "flow": {
       "min_window": 100000,
       "cash_ok": 5050000,
@@ -2430,7 +2026,7 @@
     "stale_c_mode": "optin"
   },
   "forum_minutes": 5,
-  "updated": "2026-12-07T11:56:18+09:00",
+  "updated": "2026-12-09T15:34:24+09:00",
   "updated_by": "operator",
   "shelf": {
     "min_units": 25,
@@ -2483,77 +2079,94 @@
     "c_list_why": "owner 11-27 21:20: C with 24 h+ left at max(cost x c_any_ratio, list x 0.30); under 24 h cost x c_any_ratio. Offers met by the customer's freshness bar sold 10% at 0.30-0.45 of list (best credits per offer)",
     "c_list_why2": "review 11-27 23:40: grade C goods that keep a month sold 187 units in 48 h market-wide at a median 0.50 of list (tea 0.46, rice 5 kg 0.77, water 0.55, pork 0.45); ours went out at 0.19-0.30 (tea 700, rice 2 kg 1,460) and customers still hesitated over the grade, not the price",
     "c_sell_sku": {
-      "G0102056d": 0,
-      "G80f0cac4": 0,
-      "G00b8acf0": 0.528,
-      "G527d0404": 0.515,
-      "Gbdf2bd7b": 0,
-      "Gf23d2f3d": 0.515,
-      "Gdc598357": 0.515,
-      "G86138c89": 0,
-      "G039c88c1": 0,
+      "Gf23d2f3d": 0,
       "Gfeba49e6": 0,
       "Gdfbdecc3": 0,
       "G0132317a": 0,
       "G72c7387e": 0,
-      "G6e208aec": 0.515,
-      "G0e7161d7": 0.515,
-      "G31c40343": 0,
+      "G6e208aec": 0,
+      "G0e7161d7": 0,
       "Gca37a3a4": 0,
-      "G07add4b9": 0.515,
-      "G1c0f495a": 0.515,
-      "G037beb68": 0.515,
+      "G00b8acf0": 0,
+      "G1c0f495a": 0,
+      "G037beb68": 0,
       "G7a51113b": 0,
-      "Gaca696c2": 0,
       "Gb9fc84d4": 0,
-      "G2d62ec8f": 0,
       "Gbc787d0d": 0,
-      "G074ae16a": 0.515,
-      "G09b4f5ce": 0.515,
+      "G074ae16a": 0,
       "G81fa6027": 0,
       "G006670f7": 0,
       "G8764390a": 0,
       "Gae4ac358": 0,
-      "G6c17800f": 0.515,
+      "G6c17800f": 0,
       "Gbc2bb5b9": 0,
-      "min_left_h": 24.0
+      "Gaca696c2": 0,
+      "min_left_h": 1.0,
+      "G84e88e11": 0,
+      "Gb61fc4ea": 0,
+      "G0df4f56f": 0,
+      "G05a64f22": 0,
+      "G41500ce3": 0,
+      "G047a6f51": 0,
+      "G07089bfb": 0,
+      "Gb3bfc35e": 0,
+      "G0439d6b5": 0,
+      "G071929a7": 0,
+      "G2be2b4f9": 0,
+      "G4e4eabdb": 0,
+      "G0102056d": 0,
+      "G86138c89": 0,
+      "G039c88c1": 0
     },
     "c_list_why3": "owner 11-28 23:58 '응 C등급 0.30으로 정리해줘' (rank: stock cost/shelf; 195 C units, 680k cost, ~8 sold/24 h at 0.45): long-life C at max(cost x 0.6, list x 0.30); rice c_sell_sku unchanged (it sells)",
     "c_list_why4": "owner 11-29 00:05 '그럼 그냥 0.1-0.2로 줘': C at max(cost x 0.3, list x 0.15) ~ 0.15 of list (cost is ~0.5 of list); rice c_sell_sku kept (rice C sells at 0.55-0.75)",
     "c_list_why5": "owner 11-29 01:05: back to max(cost x 0.6, list x 0.45): at ~0.15 of list 53 of 185 answers offered C in 1 h and 1 sold - customers avoid the grade, not the price",
     "c_hold_why_1129": "owner 11-29 16:20: C units are left until they expire - no further markdowns (stay at max(cost x 0.6, list x 0.45)), sold only when asked or when C is all we have, never pitched first; buy A/B sized to sales (B turns C in 48 h)",
     "c_any_ratio_sku": {
-      "G2d62ec8f": 0.92,
-      "Gbc787d0d": 1.05,
-      "G81fa6027": 0.93,
-      "G006670f7": 0.91,
-      "G00b8acf0": 0.1,
-      "G7a51113b": 0.86,
+      "Gbc787d0d": 0.01,
+      "G81fa6027": 0.01,
+      "G006670f7": 0.01,
+      "G00b8acf0": 0.01,
+      "G7a51113b": 0.01,
       "G8165655f": 0.1,
-      "Gaca696c2": 0.91,
-      "Gb9fc84d4": 1.02,
+      "Gb9fc84d4": 0.01,
       "Ge23b68f5": 0.1,
-      "G8764390a": 0.95,
-      "G0102056d": 1.04,
-      "G80f0cac4": 0.93,
-      "Gbdf2bd7b": 0.94,
-      "G86138c89": 0.99,
-      "Gfeba49e6": 0.98,
-      "Gdfbdecc3": 0.75,
-      "G0132317a": 0.99,
-      "G72c7387e": 0.87,
-      "G31c40343": 0.9,
-      "Gca37a3a4": 1.03,
-      "Gae4ac358": 0.79,
+      "G8764390a": 0.01,
+      "G0102056d": 0.01,
+      "G86138c89": 0.01,
+      "Gfeba49e6": 0.01,
+      "Gdfbdecc3": 0.01,
+      "G0132317a": 0.01,
+      "G72c7387e": 0.01,
+      "Gca37a3a4": 0.01,
+      "Gae4ac358": 0.01,
       "G00c60e91": 0.1,
       "G08cbcee7": 0.1,
-      "G074ae16a": 0.1,
+      "G074ae16a": 0.01,
       "G09b4f5ce": 0.1,
-      "G1c0f495a": 0.1,
-      "Gbc2bb5b9": 1.1,
-      "G039c88c1": 0.69,
-      "G037beb68": 0.1,
-      "G07add4b9": 0.1
+      "G1c0f495a": 0.01,
+      "G039c88c1": 0.01,
+      "G037beb68": 0.01,
+      "G07add4b9": 0.1,
+      "G2d62ec8f": 0.1,
+      "Gaca696c2": 0.01,
+      "G84e88e11": 0.01,
+      "Gb61fc4ea": 0.01,
+      "G0df4f56f": 0.01,
+      "G05a64f22": 0.01,
+      "G41500ce3": 0.01,
+      "G047a6f51": 0.01,
+      "Gb3bfc35e": 0.01,
+      "G071929a7": 0.01,
+      "G4e4eabdb": 0.01,
+      "Gf23d2f3d": 0.01,
+      "G6e208aec": 0.01,
+      "G0e7161d7": 0.01,
+      "G6c17800f": 0.01,
+      "Gbc2bb5b9": 0.01,
+      "G07089bfb": 0.01,
+      "G0439d6b5": 0.01,
+      "G2be2b4f9": 0.01
     },
     "c_any_ratio_sku_why": "owner 12-03 16:55 '그럼 그 8-15개만 떨이로 완전 낮은 가격으로 팔아': the round closes 12-15 24:00 KST and the grade is the board rank then (shelf size and recent waste move with our rank). The 9 C units that would still be on the shelf in the last 6 h (8 SKUs: anchovy x2, barley, black rice, caramel, 330 mL water, apple vinegar, sparkling water, drip coffee) sell as clearance at cost x 0.1 (min 100); every other C unit keeps c_any_ratio 0.6 and waits for expiry (owner: C does not sell, wait for disposal). Read by tools/a2a_price _cprice (agent task).",
     "c_any_ratio_sku_why_b": "owner 12-03 17:00 '혹시 모르니 14일까지 남는 얘들도 팔아줘': every C unit still on hand at 12-14 00:00 KST (22 units, 17 SKUs, cost 96,653; in case the close is the earlier midnight) at cost x 0.1; the SKU-level ratio also covers 10 earlier-expiring C units of the same SKUs (cost ~26k) that would be thrown away anyway.",
@@ -3160,50 +2773,130 @@
     },
     "c_market_ratio_skus": [
       "G006670f7",
-      "G0102056d",
-      "G0132317a",
-      "G039c88c1",
-      "G2d62ec8f",
-      "G31c40343",
+      "G074ae16a",
       "G72c7387e",
       "G7a51113b",
-      "G80f0cac4",
       "G81fa6027",
-      "G86138c89",
       "G8764390a",
-      "Gaca696c2",
       "Gae4ac358",
       "Gb9fc84d4",
-      "Gbc2bb5b9",
-      "Gbc787d0d",
-      "Gbdf2bd7b",
-      "Gca37a3a4",
       "Gdfbdecc3",
       "Gfeba49e6"
     ],
     "ab_out_sku": {
-      "Gdfbdecc3": 0.6,
-      "G074ae16a": 0.6,
-      "G0033fd0a": 0.6,
-      "Gdd48d3dc": 0.6,
-      "G6c17800f": 0.6,
-      "Gaca696c2": 0.6,
-      "G81fa6027": 0.6,
-      "Ga8d81688": 0.6,
-      "G4896d826": 0.6,
-      "G40318adc": 0.6,
-      "G1e6de766": 0.6,
-      "Gb55ae7dc": 0.6,
-      "G8b4f7884": 0.6,
-      "G8764390a": 0.6,
+      "G6c17800f": 0.3,
+      "G81fa6027": 0.3,
+      "Ga8d81688": 0.3,
+      "G40318adc": 0.3,
+      "G1e6de766": 0.3,
+      "G8764390a": 0.3,
       "G5386a241": 0.6,
       "G0522439a": 0.6,
-      "G02b99b0c": 0.6,
-      "G12f6a85e": 0.6,
-      "G1e6600a6": 0.6,
-      "G0ea39f51": 0.6,
-      "G31c40343": 0.6
-    }
+      "G07089bfb": 0.3,
+      "Gb3bfc35e": 0.3,
+      "G0439d6b5": 0.3,
+      "G2be2b4f9": 0.3,
+      "G05a7a0ed": 0.3
+    },
+    "c_out": {
+      "on": true,
+      "ratio": 0.01,
+      "big_cost": 100000,
+      "big_ratio": 0.01,
+      "big_after_h": 24,
+      "since": 1796711515,
+      "min_left_h": 1,
+      "why": "owner 12-08 15:40 '잡화 C도 원가 아래로 팔아버려 그리고 마감 뒤까지 기한이 남는 얘들도 헐값에 팔아버려. C를 없애는걸 최우선으로 해. 손해봐도 되고, 무료로 줘도 돼': every held C SKU (food and goods) at cost x 0.1 (tool floor 100 credits); the dryer and fridge (cost 100k+) at cost x 0.3 for the first 24 h, then 0.1. ops/pricer.py c_out writes clear.c_sell_sku / c_any_ratio_sku; supersedes the 12-05 market C price and the 11-29 'C left as is' for held C",
+      "ask_words": {
+        "G84e88e11": [
+          "건조기"
+        ],
+        "G4e4eabdb": [
+          "냉장고"
+        ],
+        "G0df4f56f": [
+          "가습기"
+        ],
+        "G41500ce3": [
+          "독서대",
+          "북스탠드"
+        ],
+        "G047a6f51": [
+          "발매트",
+          "규조토"
+        ],
+        "Gb3bfc35e": [
+          "세탁망",
+          "빨래망"
+        ],
+        "G05a64f22": [
+          "거치대"
+        ],
+        "Gb61fc4ea": [
+          "칫솔꽂이",
+          "칫솔걸이",
+          "칫솔거치대"
+        ],
+        "G071929a7": [
+          "핸드폰 케이스",
+          "폰케이스",
+          "휴대폰 케이스"
+        ]
+      },
+      "abs_price": 1
+    },
+    "c_out_skus": [
+      "G006670f7",
+      "G00b8acf0",
+      "G0102056d",
+      "G0132317a",
+      "G037beb68",
+      "G039c88c1",
+      "G0439d6b5",
+      "G047a6f51",
+      "G05a64f22",
+      "G07089bfb",
+      "G071929a7",
+      "G074ae16a",
+      "G0df4f56f",
+      "G0e7161d7",
+      "G1c0f495a",
+      "G2be2b4f9",
+      "G41500ce3",
+      "G4e4eabdb",
+      "G6c17800f",
+      "G6e208aec",
+      "G72c7387e",
+      "G7a51113b",
+      "G81fa6027",
+      "G84e88e11",
+      "G86138c89",
+      "G8764390a",
+      "Gaca696c2",
+      "Gae4ac358",
+      "Gb3bfc35e",
+      "Gb61fc4ea",
+      "Gb9fc84d4",
+      "Gbc2bb5b9",
+      "Gbc787d0d",
+      "Gca37a3a4",
+      "Gdfbdecc3",
+      "Gf23d2f3d",
+      "Gfeba49e6"
+    ],
+    "ab_out_hold": [
+      "G6c17800f",
+      "G81fa6027",
+      "Ga8d81688",
+      "G40318adc",
+      "G1e6de766",
+      "G8764390a",
+      "G07089bfb",
+      "Gb3bfc35e",
+      "G0439d6b5",
+      "G2be2b4f9",
+      "G05a7a0ed"
+    ]
   },
   "depth": {
     "top_fresh": [
@@ -3257,11 +2950,11 @@
       "expand_why": "user 11-27: category leaders that keep 30 days (sweet-potato sticks, spaghetti, pork belly) always held, sized by sales",
       "ramp": {
         "on": true,
-        "at": 1796610114,
-        "near_c": 0.11,
-        "conv": 0.47,
-        "fresh_ab": 18,
-        "short_asks": 0
+        "at": 1796797600,
+        "near_c": 0.0,
+        "conv": 0.31,
+        "fresh_ab": 14,
+        "short_asks": 7
       },
       "scale": 1.6,
       "staples": [
@@ -3498,12 +3191,14 @@
       "retry_sku": {
         "G08f8a849": 3,
         "G0467ce40": 2,
-        "G0746760c": 2,
-        "Gab7c8b3d": 2,
+        "G0746760c": 3,
+        "Gab7c8b3d": 3,
         "_why": "owner 12-04 11:00 '응 그렇게 해줘': 새청무 쌀, 씻어나온쌀, 둥굴레차, 계란 may re-quote up to 4 times a window after a C/short-dated/margin refusal (was 2); targets already at the cap 6, the limit was quotes (새청무: 17 quotes in 16 windows, 7 bought, 8 C)",
         "_why_1204b": "owner 12-04 23:55 '쌀 재견적 2번으로 줄여줘': 4 -> 2. With 4, 새청무 took 396 quote rows in 12 h (53 bought) and the window's ~15 quotes ran out; 씻어나온쌀 (22nd in draw_order) got none from 11:42 to 23:50 and sat at 0 units. The four also draw first when empty (ops/depth.py write_draw_order top_ |= retry_sku).",
-        "G1f5bc355": 3,
-        "G00c60e91": 3
+        "G36ca7485": 3,
+        "G159be1f8": 3,
+        "G3c4127d8": 3,
+        "G42d033fd": 3
       }
     },
     "no_big_goods": {
@@ -3523,8 +3218,6 @@
       "why": "owner 12-05 ~23:00 '2번 적용해주고' (2 = stop buying the food that does not sell): food outside our top 50 sellers of 72 h and under 20 market sales a day is not bought (ops/depth.py, applied last). 72 h per day: top 50 = 395 sales, +110k; the other 78 SKUs = 20 sales, -55k (expiry 54k). keep_promised true: SKUs promised to a customer are still bought (owner 12-02) - 22 of the 37 tail lines; turning it false needs the handler to stop promising those SKUs first. Off: on false."
     },
     "loop_no_buy": {
-      "G0011e806": 1796790049,
-      "G1e6600a6": 1796790049,
       "G6e208aec": 1797394849,
       "G010b96aa": 1797394849,
       "G31fa8ab6": 1797394849,
@@ -3535,52 +3228,57 @@
       "G6d1c997b": 1797419115,
       "G096c38d0": 1797440839,
       "G65142db1": 1797440839,
-      "G82c2dc86": 1796871260
+      "G82c2dc86": 1796871260,
+      "G5c96ee78": 1797491437,
+      "Gdd41552f": 1797491437,
+      "G2b27288a": 1797491437,
+      "G1bea14ec": 1797599884,
+      "Ga723d200": 1797636064
     },
-    "top_lines": {},
+    "top_lines": {
+      "G00c60e91": 2
+    },
+    "h24_promised_only": {
+      "on": true,
+      "why": "owner 12-09 11:10 '응 그렇게 바꿔줘': a food line that keeps 24 h or less is bought only while a customer is promised it, at most as many units as customers waiting (ops/depth.py). Food bought under 12 h from grade C expired 21% (53 of 248 in 6 days) and 18 of the last 23 such expiries were 24 h lines; expiry is the number that moves with our rank (r .56 on 12-h blocks, n 16)"
+    },
     "targets": {
       "G08f8a849": 6,
-      "Gab7c8b3d": 6,
-      "G0746760c": 7,
       "G159be1f8": 6,
-      "G36ca7485": 5,
-      "G42d033fd": 5,
-      "G3c4127d8": 2,
-      "G02f9f99c": 2,
-      "G5e1cf31d": 1,
+      "G0746760c": 6,
+      "Gab7c8b3d": 6,
+      "G02f9f99c": 6,
+      "G35745411": 6,
+      "G1f5bc355": 5,
+      "G5e1cf31d": 5,
+      "G36ca7485": 6,
       "G78043c87": 5,
-      "G010b96aa": 1,
-      "G180066f2": 0,
-      "Gee21123c": 4,
-      "G65142db1": 5,
-      "G00c60e91": 1,
-      "G0467ce40": 5,
-      "Ge7c7a1f6": 2,
+      "Ga723d200": 4,
+      "G180066f2": 5,
+      "Gee21123c": 5,
+      "G00c60e91": 2,
+      "G31fa8ab6": 3,
       "G047a6f51": 2,
-      "G096c38d0": 4,
-      "G2be2b4f9": 1,
-      "Gb61fc4ea": 1,
-      "G2b27288a": 5,
-      "G4e4eabdb": 2,
+      "G3c4127d8": 5,
+      "G0467ce40": 6,
+      "G2be2b4f9": 2,
+      "G0f9ab7c7": 1,
+      "Ge7c7a1f6": 2,
+      "G4e4eabdb": 3,
       "G59e3e5ff": 0,
       "G82f7c287": 0,
       "G7f82f04e": 0,
-      "Gdd41552f": 0,
-      "G35745411": 5,
       "G0667d440": 1,
       "Ga1c3b24e": 0,
       "G4426cc8a": 0,
-      "G82c2dc86": 2,
-      "G1f5bc355": 5,
-      "G5c96ee78": 5,
+      "G5c96ee78": 3,
+      "G42d033fd": 6,
       "G045659e8": 4,
-      "Ge0830546": 5,
-      "G53c53244": 1,
       "G51044bd3": 2,
-      "G7debc60c": 5,
-      "G1bea14ec": 2,
-      "G0102056d": 3,
-      "Ga723d200": 1
+      "Ge0830546": 5,
+      "G0102056d": 2,
+      "G1bea14ec": 5,
+      "G7debc60c": 5
     },
     "extra": {
       "G5e1cf31d": 1,
@@ -3592,7 +3290,6 @@
     "no_buy": [
       "G0011e806",
       "G002c5cfb",
-      "G0033fd0a",
       "G005a5efb",
       "G006670f7",
       "G0069861f",
@@ -3602,6 +3299,7 @@
       "G00dbe580",
       "G00dc7411",
       "G0104e1ee",
+      "G010b96aa",
       "G0132317a",
       "G0134a6bd",
       "G013cad55",
@@ -3616,7 +3314,6 @@
       "G02595b69",
       "G0260b9fc",
       "G029208b2",
-      "G02b99b0c",
       "G02bbfa6b",
       "G02c176e4",
       "G02e0fda0",
@@ -3673,10 +3370,10 @@
       "G090ed35b",
       "G095c4f1b",
       "G095d6b29",
+      "G096c38d0",
       "G09a52e88",
       "G09b22acc",
       "G09b2dcbe",
-      "G09b4f5ce",
       "G09baba13",
       "G09ce09e1",
       "G09ddb328",
@@ -3720,7 +3417,6 @@
       "G0e628d48",
       "G0e7161d7",
       "G0e96fe9e",
-      "G0ea39f51",
       "G0ee1cf1b",
       "G0f3273aa",
       "G0f47e78a",
@@ -3737,7 +3433,6 @@
       "G11f46f1b",
       "G120b7ed1",
       "G12dfb671",
-      "G12f6a85e",
       "G131ff393",
       "G13a3ae3b",
       "G13c40588",
@@ -3876,6 +3571,7 @@
       "G2a35e5e9",
       "G2a507219",
       "G2a963d48",
+      "G2b27288a",
       "G2bae9783",
       "G2bc008b9",
       "G2c32386d",
@@ -3910,7 +3606,6 @@
       "G31b4a261",
       "G31c40343",
       "G31dfb09b",
-      "G31fa8ab6",
       "G323c0369",
       "G32462704",
       "G329bcb14",
@@ -4051,7 +3746,6 @@
       "G48275165",
       "G4837e3d2",
       "G48768b25",
-      "G4896d826",
       "G489b8d96",
       "G48d367d5",
       "G48eb75cd",
@@ -4113,6 +3807,7 @@
       "G5386a241",
       "G53ab6501",
       "G53c2b8ae",
+      "G53c53244",
       "G5405f442",
       "G5407d76e",
       "G54563be7",
@@ -4197,12 +3892,14 @@
       "G622673a2",
       "G6286ebcc",
       "G629237f0",
+      "G62e663e3",
       "G62fad491",
       "G6347edaa",
       "G63638f5f",
       "G6391446d",
       "G639bf31e",
       "G64170af0",
+      "G65142db1",
       "G65152ab6",
       "G651a5242",
       "G6523a961",
@@ -4272,6 +3969,7 @@
       "G70ad5fc0",
       "G70d7c07c",
       "G71121b9e",
+      "G711ab88a",
       "G71507ac8",
       "G71e6aaf5",
       "G7203c507",
@@ -4377,7 +4075,6 @@
       "G8050a55d",
       "G80875b94",
       "G80adb6b4",
-      "G80f0cac4",
       "G80fe5a1d",
       "G817c46f4",
       "G81a123b2",
@@ -4392,6 +4089,7 @@
       "G8290d259",
       "G82adf88c",
       "G82bc8248",
+      "G82c2dc86",
       "G83710fa8",
       "G837cc9ad",
       "G8396ad3f",
@@ -4565,6 +4263,7 @@
       "Ga31c3ecb",
       "Ga3762b06",
       "Ga3a8ec56",
+      "Ga3ccc1d0",
       "Ga4307872",
       "Ga4467c25",
       "Ga45ecd9a",
@@ -4595,7 +4294,6 @@
       "Ga8223e3b",
       "Ga88cdf77",
       "Ga89d3c4b",
-      "Ga8d81688",
       "Ga90228f0",
       "Ga9538ef3",
       "Ga97eec59",
@@ -4603,6 +4301,7 @@
       "Gaa526a3f",
       "Gaa8c4d86",
       "Gaaf6111a",
+      "Gab156951",
       "Gab2a68f0",
       "Gab2c6917",
       "Gab366943",
@@ -4667,10 +4366,10 @@
       "Gb50db1e0",
       "Gb52f6bb0",
       "Gb553d0e5",
-      "Gb55ae7dc",
       "Gb5ae25ec",
       "Gb5f1ef48",
       "Gb5f9005b",
+      "Gb61fc4ea",
       "Gb641c5d4",
       "Gb6588600",
       "Gb6ddeb82",
@@ -4714,7 +4413,6 @@
       "Gbda0cbdf",
       "Gbdc2db3b",
       "Gbde75cf1",
-      "Gbdf2bd7b",
       "Gbe037c52",
       "Gbe38471a",
       "Gbe5cf0b1",
@@ -4778,6 +4476,7 @@
       "Gc80e3fb9",
       "Gc87d51f3",
       "Gc8816c3c",
+      "Gc89e0a89",
       "Gc8bf2425",
       "Gc8c4464d",
       "Gc8e4e488",
@@ -4909,7 +4608,7 @@
       "Gdceb14da",
       "Gdd0036dd",
       "Gdd08788a",
-      "Gdd48d3dc",
+      "Gdd41552f",
       "Gdd8e5aa9",
       "Gde02e105",
       "Gde841c62",
@@ -5037,6 +4736,7 @@
       "Gf75c302f",
       "Gf7846093",
       "Gf784b610",
+      "Gf79a566a",
       "Gf7b9a36f",
       "Gf7caff37",
       "Gf7ea5f54",
@@ -5160,70 +4860,49 @@
       "G51cdde1a"
     ],
     "slow": {
-      "G071929a7": "none sold 48h, held 1, asked 0/24h",
+      "G07089bfb": "none sold 48h, held 3, asked 0/24h",
+      "G074ae16a": "none sold 48h, held 3, asked 0/24h",
+      "G0102056d": "slow 3/48h, held 2",
+      "Gbc2bb5b9": "none sold 48h, held 1, asked 0/24h",
       "Gae4ac358": "none sold 48h, held 2, asked 0/24h",
+      "G7a51113b": "none sold 48h, held 1, asked 0/24h",
+      "G071929a7": "none sold 48h, held 1, asked 0/24h",
+      "G0132317a": "none sold 48h, held 1, asked 0/24h",
+      "G72c7387e": "none sold 48h, held 1, asked 0/24h",
+      "Gb3bfc35e": "none sold 48h, held 2, asked 0/24h",
+      "G8764390a": "none sold 48h, held 3, asked 0/24h",
+      "G037beb68": "none sold 48h, held 3, asked 0/24h",
+      "G2be2b4f9": "none sold 48h, held 1, asked 1/24h",
       "G05a64f22": "none sold 48h, held 1, asked 0/24h",
-      "G7a51113b": "none sold 48h, held 2, asked 0/24h",
-      "G31c40343": "none sold 48h, held 3, asked 0/24h",
+      "G0df4f56f": "none sold 48h, held 1, asked 0/24h",
+      "Gb9fc84d4": "none sold 48h, held 1, asked 0/24h",
+      "Gb61fc4ea": "none sold 48h, held 1, asked 0/24h",
+      "G047a6f51": "none sold 48h, held 1, asked 0/24h",
+      "Gaca696c2": "none sold 48h, held 1, asked 0/24h",
+      "G00b8acf0": "slow 1/48h, held 3",
+      "Gf23d2f3d": "none sold 48h, held 1, asked 0/24h",
+      "G86138c89": "none sold 48h, held 1, asked 0/24h",
       "G0522439a": "none sold 48h, held 1, asked 0/24h",
       "G1c0f495a": "none sold 48h, held 2, asked 0/24h",
-      "G0ea39f51": "none sold 48h, held 1, asked 0/24h",
-      "G039c88c1": "none sold 48h, held 1, asked 0/24h",
-      "G8764390a": "none sold 48h, held 3, asked 0/24h",
-      "Gfeba49e6": "none sold 48h, held 2, asked 0/24h",
-      "Ga8d81688": "none sold 48h, held 2, asked 0/24h",
-      "G0033fd0a": "none sold 48h, held 1, asked 0/24h",
-      "G6e208aec": "none sold 48h, held 5, asked 0/24h",
-      "G07089bfb": "none sold 48h, held 3, asked 0/24h",
-      "G2d62ec8f": "none sold 48h, held 1, asked 0/24h",
-      "Gbc2bb5b9": "none sold 48h, held 1, asked 0/24h",
-      "G81fa6027": "none sold 48h, held 3, asked 0/24h",
-      "Gdfbdecc3": "none sold 48h, held 3, asked 0/24h",
-      "G80f0cac4": "none sold 48h, held 1, asked 0/24h",
-      "G096c38d0": "slow 3/48h, held 3",
-      "G047a6f51": "none sold 48h, held 1, asked 1/24h",
-      "Gbc787d0d": "none sold 48h, held 1, asked 0/24h",
-      "G1e6de766": "none sold 48h, held 1, asked 0/24h",
-      "G0102056d": "slow 3/48h, held 3",
-      "Gdc598357": "none sold 48h, held 1, asked 0/24h",
-      "G05a7a0ed": "none sold 48h, held 1, asked 0/24h",
-      "G54a4944b": "none sold 48h, held 0, asked 1/24h",
-      "G0132317a": "none sold 48h, held 1, asked 0/24h",
       "G0e7161d7": "none sold 48h, held 1, asked 0/24h",
-      "Gaca696c2": "none sold 48h, held 2, asked 0/24h",
-      "G1e6600a6": "none sold 48h, held 2, asked 0/24h",
-      "G2be2b4f9": "none sold 48h, held 1, asked 0/24h",
-      "G09b4f5ce": "none sold 48h, held 1, asked 0/24h",
-      "G037beb68": "none sold 48h, held 3, asked 0/24h",
-      "Gb55ae7dc": "none sold 48h, held 1, asked 0/24h",
-      "G41500ce3": "none sold 48h, held 1, asked 0/24h",
-      "G074ae16a": "none sold 48h, held 3, asked 0/24h",
-      "G0134a6bd": "none sold 48h, held 1, asked 1/24h",
-      "Gb3bfc35e": "slow 1/48h, held 2",
-      "G00b8acf0": "slow 3/48h, held 5",
-      "G31b4a261": "none sold 48h, held 1, asked 0/24h",
-      "G86138c89": "none sold 48h, held 1, asked 0/24h",
-      "G0df4f56f": "none sold 48h, held 1, asked 0/24h",
-      "Gf23d2f3d": "none sold 48h, held 2, asked 0/24h",
-      "G5386a241": "none sold 48h, held 1, asked 0/24h",
-      "G40318adc": "none sold 48h, held 3, asked 0/24h",
-      "G4e4eabdb": "slow 1/48h, held 2",
-      "G12f6a85e": "none sold 48h, held 1, asked 0/24h",
-      "Gb61fc4ea": "none sold 48h, held 1, asked 10/24h",
-      "G6c17800f": "slow 1/48h, held 2",
-      "Gb9fc84d4": "none sold 48h, held 1, asked 0/24h",
-      "G02b99b0c": "none sold 48h, held 1, asked 0/24h",
-      "G8b4f7884": "none sold 48h, held 1, asked 0/24h",
-      "G527d0404": "none sold 48h, held 1, asked 0/24h",
-      "G84e88e11": "none sold 48h, held 1, asked 0/24h",
-      "G72c7387e": "none sold 48h, held 1, asked 0/24h",
+      "Gdfbdecc3": "none sold 48h, held 2, asked 0/24h",
       "G006670f7": "none sold 48h, held 1, asked 0/24h",
-      "G0439d6b5": "none sold 48h, held 1, asked 0/24h",
-      "Gbdf2bd7b": "none sold 48h, held 1, asked 0/24h",
+      "G81fa6027": "slow 1/48h, held 2",
+      "G05a7a0ed": "none sold 48h, held 1, asked 0/24h",
+      "Gbc787d0d": "none sold 48h, held 1, asked 0/24h",
       "Gca37a3a4": "none sold 48h, held 1, asked 0/24h",
-      "G4896d826": "none sold 48h, held 1, asked 0/24h"
+      "G41500ce3": "none sold 48h, held 1, asked 0/24h",
+      "G84e88e11": "none sold 48h, held 1, asked 0/24h",
+      "G1e6de766": "none sold 48h, held 1, asked 0/24h",
+      "Gfeba49e6": "none sold 48h, held 2, asked 0/24h",
+      "G5386a241": "none sold 48h, held 1, asked 0/24h",
+      "G0439d6b5": "none sold 48h, held 1, asked 0/24h",
+      "G039c88c1": "none sold 48h, held 1, asked 0/24h",
+      "G40318adc": "none sold 48h, held 3, asked 0/24h",
+      "G6e208aec": "none sold 48h, held 2, asked 0/24h",
+      "G6c17800f": "none sold 48h, held 2, asked 0/24h"
     },
-    "at": 1796612023,
+    "at": 1796797601,
     "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings; no_buy = slow lines held back (slow) + the owner's (no_buy_owner); other keys (e.g. extra_paused) are kept"
   },
   "experiments": {},
@@ -5370,7 +5049,8 @@
       "G1e6600a6": 0.7,
       "G0134a6bd": 0.7,
       "G1bea14ec": 0.7,
-      "G28ab4af2": 0.8
+      "G28ab4af2": 0.8,
+      "G7e33da25": 0.7
     },
     "fresh_min_default": 0.5,
     "fresh_min_default_by_shelf_1127": {
@@ -5540,7 +5220,7 @@
     "reserve_usd": 5,
     "daily_usd": 28,
     "starve_h": 1,
-    "grant_now": 1796533806,
+    "grant_now": 1796798064,
     "why": "owner 11-27: Sonnet decides when Opus is needed and asks with '[Opus 요청] #id'; guards: budget (spend+5 <= 33.33/day), 60 min gap, no 02-08 KST, open task named; owner grant_now overrides; starving owner task 3 h",
     "grant_why": "owner 11-27 15:15: one more heavy slot today, over the daily budget, if #387/#385 (handler bugs) were not done by 15:31",
     "granted_at": 1795762119,
@@ -5901,5 +5581,48 @@
       },
       "keep_owner": false
     }
+  },
+  "forum_cout": {
+    "approved": true,
+    "close_ts": 1797346800,
+    "labels": {
+      "G84e88e11": "삼성 건조기 9kg",
+      "Gb61fc4ea": "칫솔걸이",
+      "G0df4f56f": "미니가습기",
+      "G05a64f22": "핸드폰 거치대",
+      "G41500ce3": "독서대",
+      "G047a6f51": "규조토 발매트",
+      "Gb3bfc35e": "세탁망 2P",
+      "G071929a7": "갤럭시 케이스",
+      "G4e4eabdb": "삼성 냉장고 298L",
+      "G0102056d": "총각김치 2kg",
+      "G80f0cac4": "생수 500mL×20",
+      "G00b8acf0": "생수 2L×6",
+      "Gbdf2bd7b": "동원샘물 2L×6",
+      "G86138c89": "월계수 잎 90g",
+      "G039c88c1": "절임배추 20kg",
+      "Gf23d2f3d": "귀리깨강정 3봉",
+      "Gfeba49e6": "새우 과자 70g",
+      "Gdfbdecc3": "피클링스파이스 50g",
+      "G0132317a": "프링글스 6개",
+      "G72c7387e": "현미뻥튀기",
+      "G6e208aec": "삼겹살 500g",
+      "G0e7161d7": "캔김 세트",
+      "Gca37a3a4": "햇반 12개",
+      "G1c0f495a": "밀크카라멜 350g",
+      "G037beb68": "스파클 생수 500mL×60",
+      "G7a51113b": "풀무원 생수 500mL×20",
+      "Gb9fc84d4": "몽베스트 생수 500mL×20",
+      "Gbc787d0d": "찰흑미 2kg",
+      "G074ae16a": "멸치액젓 1kg",
+      "G81fa6027": "사과식초 500mL×2",
+      "G006670f7": "귀리 2kg",
+      "G8764390a": "타피오카 전분 1kg",
+      "Gae4ac358": "감자 전분 1kg",
+      "G6c17800f": "전복내장죽",
+      "Gbc2bb5b9": "마늘 바게트",
+      "G0033fd0a": "갈비탕 750g×10"
+    },
+    "why": "owner 12-08 ~16:10 '응 올려줘' to the C clearance sign drafts (goods: '[yms979] C등급 창고 정리: ... — 창고 비우느라 이 값입니다. 각 1개, 말씀하시면 바로 결제서 드려요.'; food: '[yms979] C등급 식품 정리(기한 그대로 알려 드려요): ... — 말씀하시면 바로 결제서 드려요.'); prices and dates are filled from the shelf (clear.c_out), sold items drop out; rotation key clear_text; one item name in the draft was wrong (G074ae16a is 멸치액젓, not 포기김치) and is printed as it is"
   }
 }

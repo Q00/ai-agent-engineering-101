@@ -415,8 +415,10 @@ def build(cfg, now=None):
     # close (with its date), food that outlasts it. Key clear_text: the price tool treats a clear_text post as a C post, so
     # its prices cap C quotes only. Empty when clear.c_out is off or no C unit is left (the slot then shows `text`).
     clear_text, pm_clear = "", {}
+    c_tail_names, c_abs = [], 0
     try:
         fco, clr_ = P.get("forum_cout") or {}, P.get("clear") or {}
+        c_abs = int((clr_.get("c_out") or {}).get("abs_price") or 0)     # owner 12-09 "모든 C 재고를 1원에": one price for all C
         if fco.get("approved") and (clr_.get("c_out") or {}).get("on"):
             rs_, lab_ = clr_.get("c_any_ratio_sku") or {}, fco.get("labels") or {}
             close_ = float(fco.get("close_ts") or 0)
@@ -428,6 +430,8 @@ def build(cfg, now=None):
                 pr = max(int(round(float(u["cost"]) * float(rs_[k]) / 10.0)) * 10, 100)
                 if u.get("list_price"):
                     pr = min(pr, int(u["list_price"]))
+                if c_abs >= 1:
+                    pr = c_abs
                 c_ = cu.setdefault(k, {"n": 0, "price": pr, "exp": [], "food": u.get("kind") == "food", "cost": 0.0})
                 c_["n"] += 1
                 c_["price"], c_["cost"] = min(c_["price"], pr), max(c_["cost"], float(u["cost"]))
@@ -444,6 +448,7 @@ def build(cfg, now=None):
                            else f"({a_.tm_mon}/{a_.tm_mday}~{b_.tm_mon}/{b_.tm_mday})")
                 return t_
             order = sorted(cu, key=lambda k_: -cu[k_]["cost"])
+            c_tail_names = [lab_.get(k_) or short_name(names.get(k_) or "") for k_ in order]
             parts = [("[yms979] C등급 창고 정리: ", lambda ks: " — 창고 비우느라 이 값입니다. " + ("각 1개, " if all(cu[k_]["n"] == 1 for k_ in ks) else "")
                       + "말씀하시면 바로 결제서 드려요.", False, [k for k in order if not cu[k]["food"]]),
                      ("[yms979] C등급 식품 정리(기한 그대로 알려 드려요): ", lambda ks: " — 말씀하시면 바로 결제서 드려요.", True,
@@ -477,7 +482,27 @@ def build(cfg, now=None):
     shelf_text = shelf_draft if fsh.get("approved") else ""
     incoming_text = incoming_draft if finc.get("approved") else ""
     newin_text = new_draft if (P.get("forum_newin") or {}).get("approved") else ""
+    # owner 12-09 15:30 "모든 C 재고를 1원에 팔고, 포럼에 마지막부분에 그 부분을 추가해줘": one closing sentence on every
+    # rotation text while C is held at clear.c_out.abs_price, with as many C item names as fit in LIMIT (goods C are shown
+    # only when named, so the names tell customers what to ask for). Off until forum_cout.tail_approved (owner sees the
+    # text first); a text with no room keeps its old form. tail_draft always shows what would be added to `text`.
+    def c_tail(t_):
+        if not (t_ and c_abs >= 1 and c_tail_names):
+            return ""
+        base, best = f" ※ C등급은 전 품목 {c_abs:,}원", ""
+        i0_ = (int(now // 1800) * 5) % len(c_tail_names)                 # other names every half hour: all C items get named
+        ns_ = c_tail_names[i0_:] + c_tail_names[:i0_]
+        for n_ in range(len(ns_) + 1):
+            cand = base + (f"({'·'.join(ns_[:n_])}{' 등' if n_ < len(ns_) else ''}), 이름으로 찾아 주세요." if n_ else ".")
+            if len(t_) + len(cand) > LIMIT:
+                break
+            best = cand
+        return best
+    tail_draft = c_tail(text)
+    if (P.get("forum_cout") or {}).get("tail_approved"):
+        text, core_text, shelf_text, newin_text, member_text = (t_ + c_tail(t_) for t_ in (text, core_text, shelf_text, newin_text, member_text))
     out = {"built_at": int(now), "in_town": len(town), "due_in_town": sum(1 for n in town if due.get(n)),
+           "c_tail_draft": tail_draft,
            "text": text, "ab_text": abtext, "ab_mix": mix, "core_draft": core_draft, "core_text": core_text,
            "member_text": member_text, "arrive_text": arrive_text,
            "shelf_draft": shelf_draft, "shelf_text": shelf_text, "incoming_draft": incoming_draft, "incoming_text": incoming_text,
