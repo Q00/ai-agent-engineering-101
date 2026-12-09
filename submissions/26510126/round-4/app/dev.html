@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0f10" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<title>개발 | thisjonghoon</title>
+<meta name="description" content="thisjonghoon 가게 개발: 스위치, 재시작, A/B 교대, 실험, 초기화">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="/ui.css?v=47">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poor+Story&display=swap">
+<link rel="stylesheet" href="/sketch.css?v=1">
+<link rel="stylesheet" href="/status-gen3.css?v=6">
+</head>
+<body class="screen">
+<header class="wide app-head" data-page="dev"></header>
+<script src="/header.js?v=5"></script>
+<div id="pane"><main class="g3 dev" id="main" tabindex="-1">
+  <h1 class="sr-only">개발: 가게의 스위치와 재시작</h1>
+
+  <section class="q first" id="who" aria-labelledby="h-who">
+    <div class="qhead"><h2 id="h-who">주인 확인</h2><span class="asof" id="who-asof"></span></div>
+    <div class="panel" id="login-panel">
+      <p class="howto" id="who-text">읽는 중…</p>
+      <form id="login-form" class="dev-row" hidden>
+        <label for="owner-key">주인 코드 <small>.kit/owner.key에 있어요</small></label>
+        <input id="owner-key" type="password" autocomplete="current-password" required>
+        <button type="submit" class="dev-btn primary">로그인</button>
+      </form>
+      <p class="dev-msg" id="login-msg" role="status" aria-live="polite"></p>
+      <button type="button" class="dev-btn" id="logout" hidden>로그아웃</button>
+    </div>
+  </section>
+
+  <section class="q" id="sw" aria-labelledby="h-sw">
+    <div class="qhead"><h2 id="h-sw">스위치</h2><span class="asof" id="sum-sw"></span></div>
+    <div class="panel"><div id="flags-box"></div>
+      <p class="howto">바꾸면 바로 저장되고 키트가 1초 안에 새 값을 써요. 재시작은 없어요. 스위치는 환경만 바꿔요. 목적·하지 말 것·전략은 여기 없어요.</p>
+    </div>
+  </section>
+
+  <section class="q" id="restart" aria-labelledby="h-restart">
+    <div class="qhead"><h2 id="h-restart">키트 재시작</h2></div>
+    <div class="panel">
+      <p class="howto">손님 대화가 비기를 기다렸다가(drain) 키트만 다시 켜요. 기다리는 동안 새 손님에게는 "1분 뒤 다시"를 답하고, 결제서 홀딩은 기다리지 않아요(파일에 남아 이어져요). 3분이 지나도 비지 않으면 남은 것을 보여 주고 계속 기다려요.</p>
+      <dl class="kvs" id="drain-state"></dl>
+      <div class="dev-row">
+        <label for="restart-why">이유 <small>기록에 남아요</small></label>
+        <input id="restart-why" type="text" maxlength="300" placeholder="예: 키트 수정 반영">
+      </div>
+      <div class="dev-actions">
+        <button type="button" class="dev-btn primary owner-only" id="restart-go">재시작</button>
+        <button type="button" class="dev-btn owner-only" id="restart-force" hidden>기다리지 않고 재시작</button>
+        <button type="button" class="dev-btn owner-only" id="restart-cancel" hidden>재시작 취소</button>
+      </div>
+      <p class="dev-msg" id="restart-msg" role="status" aria-live="polite"></p>
+      <h3 class="dev-h3">최근 배포</h3>
+      <ul class="dev-list" id="deploy"></ul>
+    </div>
+  </section>
+
+  <section class="q" id="ab" aria-labelledby="h-ab">
+    <div class="qhead"><h2 id="h-ab">A/B 교대</h2></div>
+    <div class="panel">
+      <p class="howto">스위치 하나를 정해진 시간마다 번갈아 바꿔요(switchback). 끝나면 첫 값으로 돌아가요. 결과는 아래 "구간 비교"에서 값별로 봐요.</p>
+      <p id="sb-now" class="dev-now"></p>
+      <form id="sb-form" class="dev-grid">
+        <label for="sb-flag">스위치</label><select id="sb-flag"></select>
+        <label for="sb-values">값 <small>쉼표로 2~4개</small></label><input id="sb-values" type="text" placeholder="true,false">
+        <label for="sb-hours">한 값의 시간</label><input id="sb-hours" class="num" type="number" step="0.25" min="0.25" max="24" value="3">
+        <label for="sb-total">전체 시간</label><input id="sb-total" class="num" type="number" step="1" min="1" max="168" value="24">
+        <label for="sb-why">이유</label><input id="sb-why" type="text" maxlength="300">
+        <span></span><div class="dev-actions"><button type="submit" class="dev-btn primary owner-only">교대 시작</button>
+          <button type="button" class="dev-btn owner-only" id="sb-stop" hidden>교대 멈추기</button></div>
+      </form>
+      <p class="dev-msg" id="sb-msg" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="q" id="exp" aria-labelledby="h-exp">
+    <div class="qhead"><h2 id="h-exp">에이전트 실험</h2></div>
+    <div class="panel">
+      <p class="howto">무엇을 실험할지는 에이전트가 experiments.json에 정해요. 키트는 손님을 이름으로 나누고, 후보를 도구에 넘기고, 후보별 숫자를 하루 정리로 돌려줘요. 주인은 위 스위치의 "에이전트 실험 나누기"만 쥐어요. 후보마다 정산 30건이 넘기 전에는 비교 문장을 쓰지 않아요.</p>
+      <div id="exp-box"></div>
+    </div>
+  </section>
+
+  <section class="q" id="cmp" aria-labelledby="h-cmp">
+    <div class="qhead"><h2 id="h-cmp">구간 비교</h2></div>
+    <div class="panel">
+      <form id="cmp-form" class="dev-row">
+        <label for="cmp-flag">스위치</label><select id="cmp-flag"></select>
+        <label for="cmp-days">최근 며칠</label><input id="cmp-days" class="num" type="number" min="1" max="14" value="3">
+        <button type="submit" class="dev-btn">보기</button>
+      </form>
+      <div id="cmp-out" class="dev-table-wrap"></div>
+      <p class="howto">값마다 그 값이었던 시간을 합쳐 셉니다. 구간이 짧거나 시간대가 다르면 비교가 기울어요.</p>
+    </div>
+  </section>
+
+  <section class="q" id="reset" aria-labelledby="h-reset">
+    <div class="qhead"><h2 id="h-reset">초기화</h2></div>
+    <div class="panel">
+      <p class="howto">에이전트의 메모·교훈·도구·하루 정리를 지우지 않고 .kit/archive/로 옮긴 뒤 키트를 다시 켜요. 에이전트 도구는 .kit/를 못 읽으니 옛 기록을 보지 못해요.</p>
+      <h3 class="dev-h3">옮기는 것</h3><ul class="dev-list" id="reset-items"></ul>
+      <h3 class="dev-h3">그대로 두는 것</h3><ul class="dev-list" id="reset-stays"></ul>
+      <div class="dev-row">
+        <label for="reset-confirm">확인 <small>'초기화'라고 적어 주세요</small></label>
+        <input id="reset-confirm" type="text" autocomplete="off">
+      </div>
+      <div class="dev-row">
+        <label for="reset-why">이유</label><input id="reset-why" type="text" maxlength="300">
+      </div>
+      <button type="button" class="dev-btn danger owner-only" id="reset-go">옮기고 다시 켜기</button>
+      <p class="dev-msg" id="reset-msg" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="q" id="hist" aria-labelledby="h-hist">
+    <div class="qhead"><h2 id="h-hist">변경 이력</h2></div>
+    <div class="panel"><ul class="dev-list" id="history"></ul></div>
+  </section>
+</main></div>
+<script src="/shell.js?v=7" defer></script>
+<script src="/flags-ui.js?v=1"></script>
+<script src="/dev.js?v=1"></script>
+<script src="/vendor/rough.js?v=1"></script>
+<script src="/sketch.js?v=1"></script>
+</body>
+</html>

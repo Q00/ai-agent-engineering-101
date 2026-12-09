@@ -18,12 +18,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poor+Story&display=swap">
 <link rel="stylesheet" href="/sketch.css?v=1">
-<link rel="stylesheet" href="/status-gen3.css?v=5">
+<link rel="stylesheet" href="/status-gen3.css?v=6">
 <link rel="stylesheet" href="/cards.css?v=3">
 </head>
 <body class="screen">
 <header class="wide app-head" data-page="status"></header>
-<script src="/header.js?v=4"></script>
+<script src="/header.js?v=5"></script>
 <div id="pane"><main class="g3" id="main" tabindex="-1">
   <h1 class="sr-only">설계: 우리 가게가 무엇을 지키고, 어떤 구조로, 잘 배우고 있는가</h1>
   <p class="sample" id="sample" hidden><b>표본</b><span id="sampletext"></span></p>
@@ -70,6 +70,16 @@
       <summary><span class="ft">키트 사실 검사 넷</span><span class="fs" id="sum-checks"></span></summary>
       <div class="checks" id="checks"></div>
       <p class="howto">이유는 도구 결과로 에이전트에게 돌아가요. 한 번도 안 걸리는 검사는 지울 후보, 자주 걸리면 에이전트가 아직 못 배운다는 신호로 함께 읽어요. 검사는 넷까지만 둬요.</p>
+    </details></div>
+    <div class="sk-frame fold-wrap" data-sk="fold-meta" id="meta-wrap" hidden><details class="fold" id="fold-meta">
+      <summary><span class="ft">메타 하네스: forge 돕기 다섯</span><span class="fs" id="sum-meta"></span></summary>
+      <div class="checks" id="meta"></div>
+      <p class="howto" id="meta-note"></p>
+    </details></div>
+    <div class="sk-frame fold-wrap" data-sk="fold-flags" id="flags-wrap" hidden><details class="fold" id="fold-flags">
+      <summary><span class="ft">스위치</span><span class="fs" id="sum-flags"></span></summary>
+      <div id="flags-box"></div>
+      <p class="howto">바꾸면 바로 저장되고, 키트가 1초 안에 새 값을 써요. 재시작은 없어요. 바꾸려면 <a href="/dev.html">개발 탭</a>에서 주인 로그인을 해요. 재시작·초기화·A/B 교대·변경 이력도 거기 있어요. 스위치는 환경만 바꿔요. 목적·하지 말 것·전략은 여기 없어요.</p>
     </details></div>
     <div class="sk-frame fold-wrap" data-sk="fold-sup"><details class="fold" id="fold-sup">
       <summary><span class="ft">감독: 감시만</span><span class="fs" id="sum-sup"></span></summary>
@@ -126,7 +136,8 @@
 </div></div>
 <noscript><p class="failed">이 화면은 자바스크립트로 자료를 읽어 그려요.</p></noscript>
 <script src="/shell.js?v=7" defer></script>
-<script src="/status-gen3.js?v=6"></script>
+<script src="/flags-ui.js?v=1"></script>
+<script src="/status-gen3.js?v=7"></script>
 <script src="/vendor/rough.js?v=1"></script>
 <script src="/cards.js?v=7" defer></script>
 <script src="/sketch.js?v=1"></script>

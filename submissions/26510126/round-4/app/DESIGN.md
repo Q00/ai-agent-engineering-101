@@ -13,6 +13,10 @@ This section overrides the older bullets below where they disagree (the 티켓 b
   (장부), switched by `nav.seg` at the top of the page; their addresses did not change. `/` is still the chat.
   The 채팅 tab carries the `.badge` with consents that wait for the owner (`shell.js`); there is no ticket board and
   no 지시 sheet (gen 3 has no directives). `/board.html` forwards to `/`, `/dashboard.html` to `/status.html`.
+- **개발 (12/09, owner)** is a fourth tab (`dev.html` + `dev.js`): owner login with `.kit/owner.key` (not the access
+  code), the switches (`flags-ui.js`, shared with 설계 › 스위치), drain restart, A/B switchback, the agent's experiment,
+  by-flag comparison, reset and the change log. Reading tabs and the operating tab stay apart. Everyone the app lets in
+  sees every value; without the owner session (and always for an ally's view-only code) every control is disabled.
 - **현황 is a reading screen, not a scoreboard** (`status.html` + `status-gen3.js` + `status-gen3.css`, the last scoped
   to `main.g3`). Order: 지금 (can it sell, last settlement, wallet and rank, self-stop hours) · 무엇을 지키나 (purpose,
   three principles, three nevers, goal length) · 어떤 구조로 (four folds: memory layers with the summary's slots,

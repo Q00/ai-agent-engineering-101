@@ -25,6 +25,7 @@
       const y = document.getElementById("pane")?.scrollTop;
       document.getElementById("main").innerHTML = BLANK;
       render(d);
+      loadFlags();
       open.forEach((id) => { const x = document.getElementById(id); if (x) x.open = true; });
       if (origs) document.querySelectorAll(".orig-all").forEach((b) => b.click());
       if (y != null) document.getElementById("pane").scrollTop = y;
@@ -39,7 +40,19 @@
     });
   }
   load();
-  setInterval(load, 30000);
+  setInterval(() => { if (!document.getElementById("flags-wrap")?.contains(document.activeElement)) load(); }, 30000);
+
+  // 12/09 (owner): 설계 › 스위치 (app/flags-ui.js, shared with 개발). Redrawn with the page every 30 s; a box with focus
+  // in it is left alone (the 30 s redraw above skips then).
+  function loadFlags() {
+    const box = $("flags-box");
+    if (!box || !window.FlagsUI) return;
+    FlagsUI.session().then(() => FlagsUI.mount(box, {
+      onSummary: (t) => { $("sum-flags").textContent = t; },
+      onLoad: (ok) => { $("flags-wrap").hidden = !ok; },
+    }));
+  }
+  loadFlags();
 
   function render(d) {
     if (d.sample) { $("sample").hidden = false; $("sampletext").textContent = d.sample_note; }
@@ -110,6 +123,20 @@
       </div>`).join("");
     const tot = d.checks.reduce((a, c) => a + (c.refused || 0) + (c.released || 0) + (c.warned || 0), 0);
     $("sum-checks").innerHTML = `${d.sample ? "표본 " : ""}${num(tot)}회 걸림`;
+
+    // 12/08: 메타 하네스 (도구는 에이전트가 만들고, 키트는 잘 만들고 고르게 돕는다)
+    const m = d.meta;
+    $("meta-wrap").hidden = !m;
+    if (m) {
+      $("meta").innerHTML = m.items.map((it) => `<div class="check" id="meta-${esc(it.id)}">
+          <span class="nm">${esc(it.name)}${it.on ? "" : ' <span class="u">(꺼짐)</span>'}</span>
+          <span class="cq">${esc(it.q)}.</span>
+          <div class="cnt">${it.count.map(([n, u]) => `${num(n)}<span class="u">${esc(u)}</span>`).join(" ")}</div>
+          <span class="basis">${esc(it.why)}${(it.detail || []).length ? " · " + it.detail.map(esc).join(" · ") : ""}</span>
+        </div>`).join("");
+      $("meta-note").textContent = m.note + " " + m.since + "부터 센 숫자예요.";
+      $("sum-meta").innerHTML = `${m.items.filter((it) => it.on).length}개 켜짐, ${esc(m.since)}부터`;
+    }
 
     const s = d.supervisor;
     $("sup").innerHTML = [["경보 경로", s.alert_paths, "길"], ["새 종류로 깨움", s.woke_new_kind, "회"], ["지시", s.directives, "건"], ["넛지", s.nudges, "회 (보류)"]]
