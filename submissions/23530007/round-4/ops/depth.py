@@ -900,6 +900,26 @@ def update(cfg, ctx=None, dry=False):
             nb_new = sorted((set(nb_new) | (rest_ - prom_r_)))
         except Exception as e:  # noqa: BLE001
             print("depth loop_no_buy", e)
+    # owner 12-09 11:10 "응 그렇게 바꿔줘" (24 h food only when promised): expiry moves with our rank more than any other number
+    # (24-h expired units vs 12-h mean rank r .56, n 16) and food bought under 12 h from grade C expired 21% (53 of 248 in
+    # 6 days; 12-24 h 3%, 24 h+ 0.1%). A 24 h line is at most 13 h from C even brand new, and the bar's .80 cap lets it in
+    # at 8 h: 18 of the 23 such expiries were 24 h lines (mackerel, tofu, 30 eggs, flatfish, 유부초밥). So a food line that
+    # keeps 24 h or less is bought only while a customer is promised it, and no more units than customers waiting.
+    h24_ = dp.get("h24_promised_only") or {}
+    if h24_.get("on"):
+        try:
+            pj_h_ = S.read_json(cfg["dir"] / "state" / "promises.json", {}) or {}
+            prom_h_ = (pj_h_.get("skus") or {}) if time.time() - float(pj_h_.get("built_at") or 0) < 3600 else None
+            if prom_h_ is not None:                        # a stale promise file must not cut a promised line
+                is24_ = lambda s__: (lambda v__: v__[3] == "food" and v__[4] and float(v__[4]) <= 24)(c.cat.get(s__) or (None,) * 5)
+                cut_h_ = {s__ for s__ in new if is24_(s__) and int((prom_h_.get(s__) or {}).get("n") or 0) <= 0}
+                for s__ in cut_h_:
+                    del new[s__]
+                for s__ in [s__ for s__ in new if is24_(s__)]:
+                    new[s__] = max(1, min(int(new[s__]), int((prom_h_.get(s__) or {}).get("n") or 1)))
+                nb_new = sorted(set(nb_new) | cut_h_)
+        except Exception as e:  # noqa: BLE001
+            print("depth h24_promised_only", e)
     # 11-28 14:00: a big-ticket line moves on any change (the owner cut the fridge to 3 at 12:50, the stored target stayed
     # 5 because the change was under 3 units, and restock kept buying 400k fridges)
     if not dry:
