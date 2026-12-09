@@ -1,8 +1,0 @@
-name: audit_checkout_logs
-description: 발급 checkout JWT와 답장 시도를 비교하고 실제 전송 성공 여부를 표시합니다. args {unit optional}.
-permission:
-  timeout: 30
-logic: logic.py
-test: test.py
-version: 2
-replaces: audit_checkout_logs@1

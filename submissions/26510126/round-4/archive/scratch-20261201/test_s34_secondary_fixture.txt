@@ -1,4 +1,0 @@
-more=re.findall(r'([가-힣]{2,})\s*재고도',text); extra='';
-     for term in more:
-      found=[x for x in inv.get('units',[]) if term in x.get('name','') and price(x) is not None]; extra+=' '+(info(found[0]) if found else term+' 재고는 확인되지 않았습니다.')
-     return {'reply':info(u)+' 결제서를 보내드립니다.'+extra+' 보관·포장 상태는 확인하지 않았습니다.'

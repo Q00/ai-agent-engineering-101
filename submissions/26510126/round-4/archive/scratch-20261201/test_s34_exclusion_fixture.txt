@@ -1,2 +1,0 @@
-excluded=re.findall(r'([가-힣A-Za-z0-9]+)\s*말고',text); text=re.sub(r'[가-힣A-Za-z0-9]+\s*말고\s+(?=[가-힣A-Za-z0-9])','',text);
-if quantities and hits and sum(map(len,hits))>=4 and not any(x in name for x in excluded) and any(

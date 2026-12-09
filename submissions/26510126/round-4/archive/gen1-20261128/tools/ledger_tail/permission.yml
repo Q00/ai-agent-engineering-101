@@ -1,9 +1,0 @@
-name: ledger_tail
-description: 공개 원장의 최신 이벤트를 조회합니다. args {n: 0-500, 기본 20}.
-permission:
-  network: [market.ourolabs.ai]
-  timeout: 30
-logic: logic.py
-test: test.py
-version: 2
-replaces: ledger_tail@1

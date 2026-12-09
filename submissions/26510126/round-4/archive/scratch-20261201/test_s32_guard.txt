@@ -1,3 +1,0 @@
-    if re.search(r'빵|소보로', text) and any('고기' in str(u.get('name', '')) for u in named) and not re.search(r'하겠습니다[.。].{0,80}결제서', text):
-        return completed(message + ' 구매할 상품을 정확히 골라 주세요.' + unchecked)
-    asked = re.search(r'결제서.{0,30}(부탁|보내|발급|주세요|요청)', text)
