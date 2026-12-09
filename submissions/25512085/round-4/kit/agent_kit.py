@@ -104,7 +104,7 @@ FORMAT = """Answer each turn with one JSON object and nothing else:
 {"thought": "<your reasoning>", "action": "<tool name>", "args": {...}}
 
 Fixed moves:
-- forge_tool: submit a review proposal only, not a test or deployment. args {name (lowercase, a-z0-9_), description (what it does and its args),
+- forge_tool: create or update safe read-only/analysis tools directly (runs test.py + quality linter; protected/wallet tools like sales_handler, supply_batch, supply_stock, refund_verified still require operator approval). args {name (lowercase, a-z0-9_), description (what it does and its args),
   permission: {network: [hosts], write: [paths under your directory], identity: [shop|buyer], wallet: [sign|sign_jwt|pay],
   pay_limit: <credits per call>, timeout: <seconds up to 180>, handles: [a2a]}, logic: <logic.py source>,
   test: <test.py source>, fixture_id (optional known synthetic reproduction label)}. Do not include private message text or credentials.
@@ -490,6 +490,25 @@ class Toolbox:
                 return queued
             except (OSError, ValueError, KeyError, subprocess.SubprocessError, RecursionError) as exc:
                 return {"test": "failed", "tool": owner_name, "error": f"{type(exc).__name__}: {exc}"}
+        # Hybrid autonomous forge: allow main agent to forge safe non-wallet, non-protected tools directly
+        req_name = args.get("name")
+        perm = args.get("permission") if isinstance(args.get("permission"), dict) else {}
+        if isinstance(req_name, str) and not perm.get("wallet") and not perm.get("pay") and not perm.get("handles") and not perm.get("exec"):
+            try:
+                route = routing(self.root, req_name, perm)
+                if route == "direct":
+                    with self.lock:
+                        result = direct_forge_runtime.publish(self.root, args, KIT_VERSION)
+                        if result.get("test") == "passed":
+                            self._refresh(req_name)
+                            self._write_status()
+                        return result
+            except DirectForgeDenied as exc:
+                queued = self.request_forge(args)
+                queued["denied_reason"] = str(exc)
+                return queued
+            except (OSError, ValueError, KeyError, subprocess.SubprocessError, RecursionError) as exc:
+                return {"test": "failed", "tool": req_name, "error": f"{type(exc).__name__}: {exc}"}
         return self.request_forge(args)
 
     def request_forge(self, args):
