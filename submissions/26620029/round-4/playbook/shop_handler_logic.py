@@ -60,7 +60,7 @@ def clearance(u, price, now, conf=None, listed=0, med=None):
         cost = int(u.get("cost") or 0)
         left = (float(u["expires_at"]) - now) / 3600 if u.get("expires_at") else None
         if now >= float(wd.get("phase3", 9e18)): p = min(p, max(round(cost * float(wd.get("phase3_cost", 0.7))), 300))
-        elif now >= float(wd.get("phase2", 9e18)) and (left is None or left > 96): p = min(p, max(round(listed * float(wd.get("phase2_list", 0.55))), round(cost * float(wd.get("phase2_cost", 1.0)))))   # 12-09 23:30 user: deeper (0.5 of list, 90% of cost)
+        elif now >= float(wd.get("phase2", 9e18)) and (left is None or left > 96) and u.get("sku") not in (wd.get("exempt") or []): p = min(p, max(round(listed * float(wd.get("phase2_list", 0.55))), round(cost * float(wd.get("phase2_cost", 1.0)))))   # 12-09 23:30 user: deeper (0.5 of list, 90% of cost); 12-10 01:20: exempt best sellers keep their price
     return p
 
 def _clearance(u, price, now, conf=None, listed=0, med=None):

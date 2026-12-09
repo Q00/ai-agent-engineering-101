@@ -131,7 +131,8 @@ def run(args, kit):
             if int(n) >= 2 and have.get(s, 0) < min(int(n), mk): want[s] = min(int(n), mk)
         cands = sorted([c for c in cands if c["sku"] in want and have.get(c["sku"], 0) < want[c["sku"]]], key=lambda c: 0 if c["sku"] in hi else 1)
         keep = {s: n + (bonus if n >= 2 else 0) for s, n in want.items()}
-    if ph2: cands = [c for c in cands if (c.get("shelf_hours") or 999) <= 96]
+    # 12-10 01:20: the best sellers with a long shelf (둥굴레차, 코나커피, 크리넥스) are not wind-down stock: kept at 2+ or listed
+    if ph2: cands = [c for c in cands if (c.get("shelf_hours") or 999) <= 96 or c["sku"] in (wd.get("exempt") or [])]
     p = pathlib.Path("state/restock_test.json" if kit.testing else REC)
     rec = json.loads(p.read_text()) if p.exists() else []
     out, t0, last, waited = [], time.monotonic(), 0.0, False
