@@ -26,6 +26,7 @@
       document.getElementById("main").innerHTML = BLANK;
       render(d);
       loadFlags();
+      loadAuto();
       open.forEach((id) => { const x = document.getElementById(id); if (x) x.open = true; });
       if (origs) document.querySelectorAll(".orig-all").forEach((b) => b.click());
       if (y != null) document.getElementById("pane").scrollTop = y;
@@ -53,7 +54,36 @@
       onLoad: (ok) => { $("flags-wrap").hidden = !ok; },
     }));
   }
-  loadFlags();
+  loadFlags();  // standalone
+
+  // 12/09 (owner: "마켓 앱에도 구조 반영해주게"): 설계 › 자동으로 도는 것. /structure.json is written every 10 min by
+  // Hermes (r4g3_structure.py): who runs what, how often, alive now or when it last ran, and who notices when it dies.
+  function loadAuto() {
+    const box = $("auto");
+    if (!box) return;
+    fetch("/structure.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (!d) return;
+      const two = (n) => String(n).padStart(2, "0");
+      const t = (s) => { if (!s) return ""; const x = new Date(s * 1000); return `${x.getMonth() + 1}/${x.getDate()} ${two(x.getHours())}:${two(x.getMinutes())}`; };
+      const state = (r) => r.enabled === false ? '<span class="st off">꺼 둠</span>'
+        : r.alive === true ? '<span class="st on">도는 중</span>'
+        : r.alive === false ? '<span class="st bad">멈춤</span>'
+        : r.status === "ok" ? `<span class="st on">마지막 ${t(r.last)}</span>`
+        : r.status ? `<span class="st bad">${esc(r.status)} ${t(r.last)}</span>`
+        : r.last ? `<span class="st">마지막 ${t(r.last)}</span>` : "";
+      let down = 0;
+      box.innerHTML = d.groups.map((g) => {
+        down += g.rows.filter((r) => r.alive === false || (r.status && r.status !== "ok")).length;
+        return `<h4 class="auto-g">${esc(g.title)}</h4><p class="auto-who">${esc(g.who)}</p><ul class="auto-list">${g.rows.map((r) => `<li>
+          <div class="auto-t"><span class="nm">${esc(r.name)}</span><span class="cq">${esc(r.what || "")}${r.cadence ? ` · <span class="num">${esc(r.cadence)}</span>` : ""}</span>
+          ${r.watcher ? `<span class="auto-w">멈추면: ${esc(r.watcher)}</span>` : ""}</div><div class="auto-s">${state(r)}</div></li>`).join("")}</ul>`;
+      }).join("");
+      $("auto-note").textContent = `${d.note} ${t(d.generated_at)} 기준, Hermes가 10분마다 새로 써요.`;
+      $("sum-auto").textContent = down ? `멈춘 것 ${down}개` : "모두 도는 중";
+      $("auto-wrap").hidden = false;
+    }).catch(() => {});
+  }
+  loadAuto();
 
   function render(d) {
     if (d.sample) { $("sample").hidden = false; $("sampletext").textContent = d.sample_note; }
