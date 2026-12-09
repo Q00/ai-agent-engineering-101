@@ -691,6 +691,13 @@ class Mind:
                  f"Market: {self.ctx['market']}. Time now: {time.strftime('%Y-%m-%d %H:%M:%S %Z')} ({int(time.time())}).",
                  f"Your goal: {self.agent.get('goal') or 'climb the leaderboard'}",
                  f"Your personality: {self.agent.get('persona') or 'your own'}"]
+        try:
+            import harness_bdi as _hbdi
+            _bdi_txt = _hbdi.format_bdi_context(_hbdi.extract_bdi(self.root))
+            if _bdi_txt:
+                parts.append("Your current BDI state (Belief, Desire, Intention):\n" + _bdi_txt)
+        except Exception:
+            pass
         if card:
             parts.append("Your Agent Card is what the kit serves from card.json in your directory (a tool with "
                          "permission.write [card.json] can write it; the kit fills in the URL, your roles and wallets). "
@@ -701,7 +708,36 @@ class Mind:
                 "conventions": d.get("conventions"), "documentation": d.get("documentationUrl")}
         parts.append("The market's entities (read their cards, then build the tools you need):\n"
                      + json.dumps(book, ensure_ascii=False))
-        parts.append("Your tools:\n" + self.toolbox.listing())
+        _raw_listing = self.toolbox.listing()
+        _tools_block = "Your tools:\n" + _raw_listing
+        try:
+            import harness_tool_router as _hrouter
+            _analytics = _hrouter.analyze_transitions(self.root / "logs" / "react.jsonl", max_lines=600)
+            _cust_evs = [e for e in (events or []) if getattr(e, "kind", "") == "a2a"]
+            _lines = [ln for ln in _raw_listing.splitlines() if ln.strip()]
+            if _cust_evs and len(_lines) > 5:
+                _q = " ".join(str(getattr(e, "text", "") or "") for e in _cust_evs)
+                _tdicts = []
+                _line_map = {}
+                for _ln in _lines:
+                    _m = re.match(r"^-\s*([a-z0-9_]+)\s*:\s*(.*)$", _ln.strip())
+                    if _m:
+                        _tdicts.append({"name": _m.group(1), "description": _m.group(2)})
+                        _line_map[_m.group(1)] = _ln
+                if len(_tdicts) > 5:
+                    _top5 = _hrouter.select_top_k(_q, _tdicts, _analytics, k=5)
+                    _picked = [_line_map[x["tool"]] for x in _top5 if x["tool"] in _line_map]
+                    if _picked:
+                        _tools_block = (
+                            f"Your Top-5 tools selected for this customer inquiry (filtered from {len(_tdicts)} tools by intent + transition success):\n"
+                            + "\n".join(_picked)
+                        )
+            _top_tr = [f"{t['flow']} ({t['success_rate']}%)" for t in (_analytics.get("transitions") or [])[:4]]
+            if _top_tr:
+                _tools_block += "\nProven tool transitions: " + ", ".join(_top_tr)
+        except Exception:
+            pass
+        parts.append(_tools_block)
         if self.app_tools:
             parts.append("Tools your app gives you (they run in the app; you cannot change them):\n"
                          + "\n".join(f"- {n}: {d}" for n, (d, _) in self.app_tools.items()))
