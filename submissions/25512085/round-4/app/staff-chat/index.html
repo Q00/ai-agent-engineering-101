@@ -185,7 +185,7 @@
       dash: "/store-presence/index.html",
       dashLabel: "매장 현황",
       intro: "최근 기록으로 판매·운영·홍보를 점검합니다. 변경은 diff 검토 후 적용할 수 있습니다.",
-      chips: ["판매·운영·홍보 담당의 최근 업무를 근거와 함께 점검해 줘"]
+      chips: ["메인 에이전트의 최근 응대·결제·하네스 상태를 근거와 함께 점검해 줘"]
     },
     meeting: {
       title: "직원 회의 (전체)",
@@ -970,7 +970,7 @@
         }
 
         // Section 1c: Isolated Codex Sandbox Verified Code Patch Drafts
-        const cpd = (d.code_patch_drafts || []).filter(cp => !dis.has("cp:" + (cp.id || "")));
+        const cpd = [];
         if (cpd.length) {
           html += '<div style="margin-bottom:16px"><div style="font-weight:700;margin-bottom:8px;font-size:14px">🧪 격리 샌드박스 검증 패치 초안 (Codex 자동 분석 · test.py 검증)</div>';
           cpd.forEach((cp, idx) => {
