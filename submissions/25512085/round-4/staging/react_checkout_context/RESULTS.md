@@ -30,3 +30,17 @@ read the pinned sales bundle. Import the candidate agent kit before installed
 dependencies in a temporary working directory. This checks a deterministic
 ReAct tool call and reply path, not live model selection, settlement, or
 concurrent duplicate calls. No application restart or production file update.
+
+## Customer-experience miniapp route
+
+`store-presence/visitors.js` submits the operator's “손님 입장 체험” form to
+`POST /api/test-a2a`. On the live installation this is a real A2A message,
+not a dry run. No production test message was sent.
+
+`verify_miniapp.py` exercised the installed miniapp POST route on Aquarium
+with an in-memory HTTP client, fake A2A transport, deterministic tool
+selection, the new kit pair, pinned sales handler and mock signer. Both
+requests returned HTTP 200. The stock inquiry produced no checkout; the
+B-grade tea request produced one mock signature, and the miniapp returned
+the fixture checkout at 3248 credits. This is not a live UI click, real
+LLM selection, or an observation of the production process loading new code.

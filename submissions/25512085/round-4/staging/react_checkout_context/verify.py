@@ -34,7 +34,7 @@ def child():
         runner.main()
 
 
-def verify(kit_dir, project):
+def verify(kit_dir, project, *, additional_check=None):
     import agent_kit as kit
     import tool_versions
     sales = tool_versions.read_version(project / "tools", "sales_handler")
@@ -83,5 +83,6 @@ def verify(kit_dir, project):
             assert ev.answer["data"]["price"] == 3248 and ev.answer["data"]["sku"] == SKU
             assert not mind._sales_call(name, args, wait)["ok"] and count() == 1
             assert not signer.revoke.called
+            extra = additional_check(root, tb, mind, kit, count) if additional_check else {}
     return dict(passed=True, stock_inquiry_signatures=0, purchase_signatures=1, duplicate_extra=0,
-                closed_turn_extra=0, attached_price=3248, live_wallet_calls=0, sales_bundle=SALES)
+                closed_turn_extra=0, attached_price=3248, live_wallet_calls=0, sales_bundle=SALES, **extra)
