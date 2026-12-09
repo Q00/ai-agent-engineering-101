@@ -325,7 +325,27 @@ def _resolve_sku_by_query(query: str, units: list):
     if not q:
         return None
     hits = {u["sku"] for u in units if isinstance(u.get("sku"), str) and q in str(u.get("name") or "").casefold()}
-    return next(iter(hits)) if len(hits) == 1 else None
+    if len(hits) == 1:
+        return next(iter(hits))
+    # Token overlap fallback for manager text-only checkout requests (e.g. "집밥장인 가마솥 순살갈비탕 블랙 700g B등급...")
+    q_tokens = {tok for tok in q.replace("/", " ").replace("(", " ").replace(")", " ").split() if len(tok) >= 2}
+    if not q_tokens:
+        return None
+    scored = {}
+    for u in units:
+        sku = u.get("sku")
+        if not isinstance(sku, str) or sku in scored:
+            continue
+        name = str(u.get("name") or "").casefold()
+        n_tokens = {tok for tok in name.replace("/", " ").replace("(", " ").replace(")", " ").split() if len(tok) >= 2}
+        score = sum(1 for t in n_tokens if t in q or t in q_tokens)
+        if score >= 2:
+            scored[sku] = score
+    if not scored:
+        return None
+    best = max(scored.values())
+    top = [s for s, sc in scored.items() if sc == best]
+    return top[0] if len(top) == 1 else None
 
 
 def _fail(reason: str) -> dict:
@@ -346,17 +366,26 @@ def _issue_checkout(args: dict, kit) -> dict:
     ):
         return _fail("대기원문 없음")
 
+    mgr_text = str(args.get("text") or "").strip()
     grade = str(args.get("grade") or "").upper()
+    if grade not in ("A", "B", "C") and mgr_text:
+        mg = _EXPLICIT_GRADE_RE.findall(mgr_text)
+        if len({x.upper() for x in mg}) == 1:
+            grade = mg[0].upper()
     qty = args.get("quantity", 1)
     ask = args.get("price")
     if grade not in ("A", "B", "C") or type(qty) is not int or qty != 1 or ("price" in args and (type(ask) is not int or ask < 1)):
-        return _fail("등급/수량 오류")
+        return _fail("등급/수량 오류: sku, grade(A/B/C), quantity(1)를 지정해 주세요.")
 
     raw_item = args.get("item")
     sku = args.get("sku") or (raw_item if isinstance(raw_item, str) and _SKU_RE.fullmatch(raw_item) else None)
-    query = args.get("query") or (raw_item if not sku and isinstance(raw_item, str) else None)
+    if not sku and mgr_text:
+        ms = _SKU_RE.findall(mgr_text)
+        if len({x.casefold() for x in ms}) == 1:
+            sku = ms[0]
+    query = args.get("query") or (raw_item if not sku and isinstance(raw_item, str) else None) or (mgr_text if not sku else None)
     if (sku is not None and (not isinstance(sku, str) or not _SKU_RE.fullmatch(sku))) or not (sku or query):
-        return _fail("SKU/상품명 필요")
+        return _fail("SKU/상품명 필요: sku(Gxxxxxxxx), grade(A/B/C), quantity(1)를 지정해 주세요.")
 
     if _REFUSE_CHECKOUT_RE.search(text):
         return _fail("손님 발급 거절")
@@ -472,11 +501,8 @@ def _issue_checkout(args: dict, kit) -> dict:
 def run(args, kit):
     if not isinstance(args, dict):
         return {"defer": True}
-    is_manager_checkout = (
-        ("sku" in args or "item" in args or "query" in args)
-        and ("grade" in args or "quantity" in args or "query" in args)
-    )
-    if not is_manager_checkout:
+    # Auto A2A customer trigger (waiting_manager is False) -> always defer to main ReAct loop
+    if getattr(kit, "waiting_manager", False) is not True:
         return {"defer": True}
     buyer = str(args.get("_waiting_from") or args.get("claimed_from") or "")
     rt = _REG_BUYER.set(_reg_lookup(buyer))

@@ -76,9 +76,20 @@ def test(run=None, kit=None):
         try:
             dk = DummyKit()
 
-            # 1. All natural-language customer inquiries defer cleanly to main ReAct loop
+            # 1. Auto A2A customer inquiries (waiting_manager=False) defer cleanly to main ReAct loop
+            dk.waiting_manager = False
             r_nl = fn({"text": "계란 20구랑 두부 있나요?", "claimed_from": "손님0", "task_id": "t-nl"}, dk)
             assert r_nl == {"defer": True} and not os.path.exists(logic.RESERVE_FILE), r_nl
+            dk.waiting_manager = True
+
+            # 1b. Manager text-only checkout call (waiting_manager=True) resolves SKU & grade cleanly
+            r_mgr_txt = fn({
+                "text": "한계란 난각1번 20구 C등급 1개 구매합니다. 서명된 결제서 발행해 주세요.",
+                "task_id": "t-mgr-txt", "claimed_from": "엄승필-d1bd",
+                "_waiting_text": "네, C등급 20구 한 판 진행할게요. 서명된 결제서 발행해 주세요.",
+                "_waiting_from": "엄승필-d1bd",
+            }, dk)
+            assert r_mgr_txt.get("data") and r_mgr_txt["data"]["unit"] == "u-egg-c", r_mgr_txt
 
             # 2. Explicit sku + grade checkout issues valid JWT + 120s reservation
             r_ok = fn({
