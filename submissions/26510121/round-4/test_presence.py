@@ -85,6 +85,16 @@ class PublicPresenceTests(unittest.TestCase):
         self.assertLess(card.index("계란"), card.index("상품명이나 SKU"))
         self.assertNotIn("두부", card)
 
+    def test_what_sold_in_24h_leads_and_unsold_items_stay_off(self):      # 12/9: 칫솔꽂이 led, 치약 asks followed
+        items = [PublicItem("G3314c8d9", "칫솔꽂이", 9, 100, 150, "inventory:100"),
+                 PublicItem("G11111111", "쌀 5kg", 1, 100, 150, "inventory:100"),
+                 PublicItem("G22222222", "크리넥스", 1, 100, 150, "inventory:100")]
+        card = card_description(items, 105, demand_skus=(), needs={}, sold={"G22222222": 10, "G11111111": 3})
+        self.assertLess(card.index("크리넥스"), card.index("쌀 5kg"))
+        self.assertNotIn("칫솔꽂이", card)
+        nothing_sold = card_description(items, 105, demand_skus=(), needs={}, sold={})
+        self.assertIn("칫솔꽂이", nothing_sold)                         # no sales data: the card still lists stock
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -133,7 +133,7 @@ def village_first(items, needs=None):
     return tuple(dict.fromkeys(out))
 
 
-def card_description(items, now, *, active_prices=(), demand_skus=None, needs=None):
+def card_description(items, now, *, active_prices=(), demand_skus=None, needs=None, sold=None):
     items = tuple(items)
     active_prices = tuple(offer for offer in active_prices if type(offer["price"]) is int and offer["price"] > 0
                           and offer["grade"] in ("A", "B", "C") and now < offer["valid_until"] < 4_102_444_800)
@@ -146,9 +146,20 @@ def card_description(items, now, *, active_prices=(), demand_skus=None, needs=No
                     demand_skus = (*rows[0]["body"].get("skus", ()), *demand_skus)
             except (OSError, sqlite3.OperationalError):
                 pass
-    priority = dict.fromkeys([*village_first(items, needs), *(offer["sku"] for offer in active_prices), *demand_skus])
+    if sold is None:
+        from . import live
+        sold = live.own_sold()
+    sold = {sku: n for sku, n in (sold or {}).items() if type(n) is int and n > 0}
+    # 12/9: the card led with 칫솔꽂이·교정용 버블치약·휴지통·탈취제 (village need 생활용품, none sold in days); 치약·칫솔
+    # asks rose from 1% to 14-18% of messages, all answered "재고 없음", while 쌀·크리넥스·사과 (5-10 a day) were not
+    # on it. What we sold in the last 24 h comes first, and an item we did not sell is left off while any did sell.
+    sellers = sorted(sold, key=lambda sku: (-sold[sku], sku))
+    priority = dict.fromkeys([*sellers, *village_first(items, needs), *(offer["sku"] for offer in active_prices),
+                              *demand_skus])
     order = {sku: index for index, sku in enumerate(priority)}
     valid = current_items(items, now, priority_skus=priority, limit=max(6, len(priority)))
+    if any(item.sku in sold for item in valid):
+        valid = tuple(item for item in valid if item.sku in sold)
     items = tuple(sorted(valid, key=lambda item: order.get(item.sku, len(order)))[:6])
     available = _labels(items)
     details = " 판매 확인 품목 " + ", ".join(available) + "." if available else ""

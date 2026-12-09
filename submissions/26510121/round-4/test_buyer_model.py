@@ -81,7 +81,13 @@ class UseTests(unittest.TestCase):
                    "data": {"sku": "G00000051", "shop": "east", "grade": "A", "amount": 11000}}]
         args = dict(catalog=catalog, shops=shops, ledger=ledger, posts=[], own_shop="own", now=1000)
         self.assertEqual(assortment_plan(**args), [])
-        model = {"G00000051": {"sales_h": 0.2, "unmet_h": 2.0, "sales_24h": 5}}
+        # 12/9: unserved asks alone no longer bring in a SKU the market sells under 10 a day (MARKET_MIN_SALES_24H);
+        # 치약·칫솔 asks were counted as unmet demand for 칫솔꽂이 (0 sold market-wide)
+        few = {"G00000051": {"sales_h": 0.2, "unmet_h": 2.0, "sales_24h": 5}}
+        with patch("shop.assortment.live.sku_demand", return_value=few), \
+                patch("shop.assortment.live.cover_days", return_value=1.2):
+            self.assertEqual(assortment_plan(**args), [])
+        model = {"G00000051": {"sales_h": 0.5, "unmet_h": 2.0, "sales_24h": 12}}
         with patch("shop.assortment.live.sku_demand", return_value=model), \
                 patch("shop.assortment.live.cover_days", return_value=1.2):
             plan = assortment_plan(**args)

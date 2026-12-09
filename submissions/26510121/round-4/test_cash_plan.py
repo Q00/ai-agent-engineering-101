@@ -225,6 +225,25 @@ class RebalanceTests(unittest.TestCase):
 
 
 
+class MarketFloorTests(unittest.TestCase):
+    """12/9: 탈취제 sold once market-wide in 24 h and came in at 15.5k; an item we have not sold needs 10 market sales."""
+    plan = RebalanceTests.plan
+
+    def run_plan(self, market_24h):
+        demand = {"G000a": {"sales_h": 2, "unmet_h": 0, "sales_24h": 48},
+                  "G000b": {"sales_h": 0.1, "unmet_h": 0, "sales_24h": market_24h}}
+        with patch.object(assortment.live, "sku_demand", return_value=demand):
+            return self.plan({"G000a": 6}, [])
+
+    def test_a_slow_market_item_we_never_sold_is_not_bought(self):
+        plan = self.run_plan(3)
+        self.assertNotIn("G000b", plan)
+        self.assertIn("G000a", plan)                                     # our own seller is not held to the floor
+
+    def test_a_market_seller_still_comes_in(self):
+        self.assertIn("G000b", self.run_plan(20))
+
+
 class ForecastRebuyTests(unittest.TestCase):
     """A slow SKU has no standing intent to buy; the household forecast brings it back when a buyer is likely."""
     plan = RebalanceTests.plan

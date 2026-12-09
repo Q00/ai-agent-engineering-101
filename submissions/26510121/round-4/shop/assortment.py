@@ -67,6 +67,8 @@ MIN_SHARE = 0.02                 # floor on our share of the market's sales of a
 # The shop bought 2.4x what it sold on 12/1-12/2: one-offs nobody buys (0-7 market sales a day) and 24 h food it had
 # never sold. A new SKU now needs real market velocity, short-lived food needs our own sales, and stock has a ceiling.
 NEW_SKU_MIN_SALES = 2            # rival settlements of the SKU in the last hour (about 48 a day) before we try it
+MARKET_MIN_SALES_24H = 10        # 12/9: 탈취제 (1 sold market-wide in 24 h) came in at 15.5k, 검정찰보리·두유·그릭요거트
+                                 # (1-4) too, and sat; a SKU we have not sold in 24 h needs this many market sales
 SHORT_SHELF_HOURS = 48           # food that lives less than this is only restocked after we sold it ourselves
 STOCK_SOFT_CAP = 24              # above this many units on hand, only replenish what we sold in the last 8 h
 STOCK_HARD_CAP = 40              # at or above this, buy nothing until stock sells down
@@ -320,6 +322,9 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
                     and (fc.get("confident") or 0) < SURE_BUYER):
                 continue
             target, forecast_rebuy = 1, fc
+        if (model and sku not in sold_recently and (live.own_sold().get(sku) or 0) == 0
+                and (row_v2.get("sales_24h") or 0) < MARKET_MIN_SALES_24H):
+            continue                     # whatever brought it here (a forum ask, village need, unmet asks)
         held = own_stock.get(sku, 0)
         hours = shelf_hours.get(sku)
         needed = village_need.get(sku, 0) >= VILLAGE_NEED_MIN and (hours is None or hours >= 168)
