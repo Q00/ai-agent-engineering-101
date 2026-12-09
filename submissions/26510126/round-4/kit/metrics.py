@@ -66,7 +66,7 @@ PAGE = 500
 UP_GAP = 1800                  # no line in react/calls/talk for this long: the kit was down
 ALERT_NO_CHECKOUT_H = 3        # C2 alert: no checkout this many hours while units are live
 ALERT_HOLD_H = 2               # C2 alert: a hold older than this (the gen3 kit releases at 1 hour)
-BUSY_REPLY = "잠시 바빠서 답을 못 했어요"   # agent_kit.py's answer when the mind misses A2A_WAIT (80 s)
+BUSY_REPLY = ("잠시 바빠서 답을 못 했어요", "확인하는 데 조금 더 걸리고 있어요")   # the kit's answer when the mind misses A2A_WAIT (80 s); 12/09 new wording
 REOPEN_BUSY_P90 = 80          # decision-model.md 5: reopen when a day's hourly model-busy p90 passes this (%)
 REOPEN_BUSY_REPLY = 1         # ... or busy replies pass this % of a day's messages
 REOPEN_DESK_P50 = 15          # ... or the desk's median call passes this many seconds two days in a row
@@ -717,7 +717,7 @@ class Shop:
         per_h = sorted(100 * v / 3600 for h, v in busy.items() if h >= a and h + 3600 <= b)
         secs = sorted(s for _, s in calls)
         talk = [t for t in self.talk if a <= t.get("ts", 0) < b]
-        nbusy = sum(1 for t in talk if BUSY_REPLY in str(t.get("reply") or ""))
+        nbusy = sum(1 for t in talk if any(b in str(t.get("reply") or "") for b in BUSY_REPLY))
         pct = lambda xs, q: round(xs[min(len(xs) - 1, int(q * len(xs)))], 1) if xs else None
         return {"calls": len(calls), "busy_pct": round(100 * sum(busy.values()) / (b - a), 1) if b > a else 0,
                 "busy_h_p90": pct(per_h, 0.9), "busy_h_max": round(per_h[-1], 1) if per_h else None,

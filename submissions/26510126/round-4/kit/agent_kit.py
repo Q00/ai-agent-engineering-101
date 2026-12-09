@@ -85,6 +85,11 @@ KIT_VERSION = "v5.3"
 RUNNER = HERE / "forge_runner.py"
 MARK = "@@forge-result@@ "
 NAME = re.compile(r"[a-z][a-z0-9_]{1,40}")
+# thisjonghoon 12/09 (owner: "바빠서가 아니고 기다려주세요로"): what a buyer gets when the mind misses A2A_WAIT. It
+# says the answer is coming, and it is: the mind's late reply is kept for that talk (LATE_KEEP) and sent the moment
+# the buyer writes again in it. Was "잠시 바빠서 답을 못 했어요. 같은 대화로 다시 말씀해 주세요." (an answer thrown away).
+WAIT_REPLY = "확인하는 데 조금 더 걸리고 있어요. 1분쯤 뒤 같은 대화로 다시 말씀해 주시면 바로 답해 드릴게요."
+LATE_KEEP = 20 * 60                # seconds a late answer waits for the buyer's next message in the same talk
 A2A_WAIT = 80                      # seconds a buyer's message waits for the agent before a "busy" answer (a
                                    # Cloudflare tunnel gives up on an origin after 100 s)
 TOOL_TIMEOUT = 30                  # default seconds a tool may run; permission.timeout raises it up to 180
@@ -1275,6 +1280,15 @@ class Mind:
             ev.done.set()
             return ("error: that app message's 120 s window passed, so reply cannot reach it any more; "
                     "answer the person with app_say")
+        if ev.done.is_set() and getattr(ev, "late_a2a", False) and ev.answer is None:   # thisjonghoon 12/09
+            self.pending.pop(ev.id, None)
+            state = args.get("state") if args.get("state") in ("input_required", "completed", "rejected") else "input_required"
+            ev.answer = {"reply": str(args.get("text") or "")[:4000], "data": args.get("data"), "state": state}
+            self.ctx.setdefault("late_answers", {})[ev.task] = {"answer": ev.answer, "ts": time.time(), "claim": ev.claim}
+            warn = exposure(ev.answer["reply"]) if ev.kind == "a2a" else []
+            return (f"kept: the {A2A_WAIT} s window had passed, so the buyer was told to write again in this talk; "
+                    f"they get this answer the moment they do (within {LATE_KEEP // 60} minutes)"
+                    + (f". Kit warning: {'; '.join(warn)}" if warn else ""))
         if ev.done.is_set():
             self.pending.pop(ev.id, None)
             return ("error: that message is no longer waiting (it was answered, or it waited too long and got a busy "
@@ -1635,14 +1649,18 @@ def agent_app(root, name, mind, toolbox, public):
             frm = (f"an agent that says it is {str(claim)[:60]!r} (unverified: anyone can claim a name), over A2A"
                    if claim else "an agent that did not say who it is, over A2A")
             hist = histories.setdefault(task.id, [])
-            answer, why, draft = None, None, None
+            answer, why, draft, by = None, None, None, None
+            late = (toolbox.ctx.get("late_answers") or {}).pop(task.id, None)   # thisjonghoon 12/09: see WAIT_REPLY
+            if late and time.time() - late["ts"] <= LATE_KEEP:
+                answer, by = dict(late["answer"], reply="기다려 주셔서 고마워요. " + str(late["answer"].get("reply") or "")), "mind"
+                notice(toolbox.ctx, f"your kept answer went to {str(claim)[:40]!r} when they wrote again: {text[:120]!r}")
             t_in = time.time()                          # thisjonghoon 12/08 M3: the handler's time counts against the wait
             exp = None                                  # thisjonghoon 12/09: the agent's experiment, by customer name
             try:
                 exp = exps.for_customer(str(claim)[:60]) if exps is not None and claim else None
             except Exception as e:
                 log(f"[exp] {type(e).__name__}: {e}")
-            h = toolbox.handler("a2a")
+            h = toolbox.handler("a2a") if answer is None else None   # a kept answer goes out as it is
             if h:
                 hargs = {"text": text, "data": data, "claimed_from": claim, "task_id": task.id,
                          "context_id": task.context_id, "history": hist[-20:]}
@@ -1664,7 +1682,7 @@ def agent_app(root, name, mind, toolbox, public):
                         draft, answer = r, None
                 else:
                     why = out.get("error") or "the handler deferred"
-            by = "tool" if answer is not None else "mind"   # thisjonghoon 12/08: who wrote the answer that is sent
+            by = by or ("tool" if answer is not None else "mind")   # thisjonghoon 12/08: who wrote the answer that is sent
             if answer is None and drain is not None and drain.active():   # thisjonghoon 12/09: no new talk for the mind
                 answer, by = (draft, "tool") if draft is not None else (
                     {"reply": ops.DRAIN_REPLY, "state": "input_required"}, "kit")
@@ -1691,11 +1709,12 @@ def agent_app(root, name, mind, toolbox, public):
                 wait = A2A_WAIT - (time.time() - t_in) if draft is not None else A2A_WAIT   # 12/08 M3
                 await asyncio.to_thread(ev.done.wait, max(20.0, wait))
                 if ev.answer is None:
+                    ev.late_a2a = draft is None                 # thisjonghoon 12/09: the mind may still answer it (kept)
                     ev.done.set()
                     if draft is not None:                       # thisjonghoon 12/08 M3: the handler's own answer
                         answer, by = draft, "tool"
                     else:
-                        answer = {"reply": "잠시 바빠서 답을 못 했어요. 같은 대화로 다시 말씀해 주세요.", "state": "input_required"}
+                        answer = {"reply": WAIT_REPLY, "state": "input_required"}
                 else:
                     answer = ev.answer
                 if draft is not None:
