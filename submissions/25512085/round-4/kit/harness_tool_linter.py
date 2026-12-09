@@ -59,7 +59,7 @@ def lint_tool_source(name: str, src: str) -> dict:
     }
 
 
-def lint_all_tools(project: Path) -> dict:
+def lint_all_tools(project: Path, tool_stats: dict = None, live_anomalies: list = None) -> dict:
     tools_dir = project / "tools"
     reports = []
     if tools_dir.exists():
@@ -82,6 +82,23 @@ def lint_all_tools(project: Path) -> dict:
                     reports.append(rep)
             except Exception:
                 continue
+    # Attach live runtime failure rates (react.jsonl) & real-time talk anomalies (proposals/semantic audit)
+    tstats = tool_stats or {}
+    anoms = live_anomalies or []
+    for r in reports:
+        base_name = r["tool"].split("@")[0]
+        st = tstats.get(base_name)
+        if st and st.get("calls", 0) >= 3:
+            r["calls"] = st["calls"]
+            r["success_rate"] = st["success_rate"]
+            if st["success_rate"] < 70.0:
+                r["feedback"].append(f"실시간 호출 성공률이 {st['success_rate']}%({st['ok']}/{st['calls']}회)로 낮습니다. 실패 원인을 확인해 도구를 고치세요.")
+                r["status"] = "needs_refactor"
+        if base_name == "sales_handler" and anoms:
+            r["live_anomaly_count"] = len(anoms)
+            sample_titles = ", ".join(str(a.get("title") or "")[:36] for a in anoms[:2])
+            r["feedback"].append(f"실시간 응대 이상 {len(anoms)}건 감지({sample_titles}) — 매칭·응대 분기를 점검해 고치세요.")
+            r["status"] = "needs_refactor"
     needs = [r for r in reports if r["status"] != "healthy"]
     return {
         "schema": 1,

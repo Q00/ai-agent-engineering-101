@@ -1044,8 +1044,8 @@
           html += `<div style="font-size:12px"><strong>🧹 도구 품질 린터 (${lint.total||0}개 중 리팩터링 경고 ${lint.needs_refactor||0}개)</strong>`;
           for (const f of flagged.slice(0, 4)) {
             html += `<div style="margin-top:4px;padding:6px 10px;border-left:3px solid #f59e0b;border-radius:6px;background:rgba(245,158,11,.08);font-size:11.5px">
-              <strong>${escH(f.tool)}</strong> · 정규식 ${f.regex_calls}회 · ${f.lines}줄 · ${Number(f.bytes||0).toLocaleString()}B<br/>
-              <span style="color:#92400e">${escH((f.feedback||[])[0] || "")}</span>
+              <strong>${escH(f.tool)}</strong> · 정규식 ${f.regex_calls}회 · ${f.lines}줄 · ${Number(f.bytes||0).toLocaleString()}B${f.success_rate!=null?` · 성공률 <strong>${f.success_rate}%</strong>`:""}${f.live_anomaly_count?` · <span style="color:#dc2626">실시간 오류 ${f.live_anomaly_count}건</span>`:""}<br/>
+              <span style="color:#92400e">${(f.feedback||[]).map(x=>escH(x)).join("<br/>")}</span>
             </div>`;
           }
           html += '</div></div>';

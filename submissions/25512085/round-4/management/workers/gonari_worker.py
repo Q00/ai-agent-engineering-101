@@ -1256,7 +1256,8 @@ def _sync_proposal_board(root: Path):
         import harness_bdi, harness_tool_router, harness_tool_linter
         bdi = harness_bdi.extract_bdi(proj)
         trans = harness_tool_router.analyze_transitions(proj / "logs" / "react.jsonl")
-        lint = harness_tool_linter.lint_all_tools(proj)
+        live_anoms = [a for a in auto_suggestions if a.get("kind") == "live_talk_anomaly"]
+        lint = harness_tool_linter.lint_all_tools(proj, tool_stats=trans.get("tool_stats"), live_anomalies=live_anoms)
         avail_t = [d.name for d in sorted((proj / "tools").iterdir()) if d.is_dir() and not d.name.startswith(".")] + ["supply_batch"]
         last_q = ((bdi.get("belief") or {}).get("last_talk") or {}).get("query") or "오늘 재고 알려주세요"
         top5 = harness_tool_router.select_top_k(last_q, avail_t, trans, k=5)
