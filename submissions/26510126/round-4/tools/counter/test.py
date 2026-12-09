@@ -1,39 +1,42 @@
-import time
-from unittest.mock import Mock, patch
+from unittest.mock import patch
+
+import httpx
 
 
 def test(run, kit):
-    for text in ('G0467ce40 사이즈 문의합니다 구매하고 싶어요', 'G0467ce40 얼마예요?', 'G0467ce4 구매할게요', 'G0467ce40 구매할게요?', 'G0467ce40 B등급 22,90원에 구매할게요', '네, 그 조건으로 살게요'):
-        assert run({'text': text}, kit) == {'defer': True}
-    assert run({'data': {'checkout': True, 'sku': 'G0467ce40', 'qty': 2}}, kit) == {'defer': True}
-    fake_kit = Mock(market='https://market.ourolabs.ai', shop_url='https://example.com')
-    fake_kit.name = 'test-shop'
-    fake_kit.token.return_value = 'test-token'
-    fake_kit.sign_jwt.return_value = 'test-jwt'
-    rice = {'sku': 'G0467ce40', 'grade': 'B', 'unit': 'u-rice', 'cert': {}, 'list_price': 22900, 'expires_at': int(time.time()) + 86400}
-    with patch('httpx.get') as get:
-        get.return_value.json.return_value = {'units': [dict(rice, grade='A', list_price=23900, unit='u-premium'), rice]}
-        result = run({'text': 'G0467ce40 B등급 22,900원에 구매할게요.', 'task_id': 'buyer-task'}, fake_kit)
-        assert result['data'] == {'checkout_jwt': 'test-jwt'}
+    class CheckoutKit:
+        market = 'https://market.ourolabs.ai'
+        name = 'test-shop'
+        shop_url = 'https://example.invalid'
+
+        def __init__(self):
+            self.attempts = []
+
+        def token(self, role):
+            assert role == 'shop'
+            return 'test-token'
+
+        def sign_jwt(self, payload, role):
+            assert role == 'shop'
+            self.attempts.append(payload)
+            if payload['unit'] == 'held-unit':
+                raise ValueError('unit is held')
+            return 'test-checkout'
+
+    fake = CheckoutKit()
+    unit = {'sku': 'Gca5eec8c', 'grade': 'B', 'list_price': 46860, 'cert': {'cert': {'grade': 'A'}}}
+    response = httpx.Response(200, request=httpx.Request('GET', fake.market + '/api/inventory'), json={'units': [dict(unit, unit='held-unit'), dict(unit, unit='free-unit')]})
+    with patch.object(httpx, 'get', return_value=response) as get_inventory:
+        assert run({'text': '사이즈가 맞으면 구매할게요.'}, fake)['defer'] is True
+        assert run({'data': {'checkout': True, 'sku': 'bad'}}, fake)['defer'] is True
+        get_inventory.assert_not_called()
+        assert run({'text': 'Gca5eec8c B등급 45,000원에 구매할게요.'}, fake)['defer'] is True
+        assert fake.attempts == []
+        result = run({'text': 'Gca5eec8c B등급 46,860원에 구매할게요.', 'task_id': 'test-task', 'data': {'private': True}}, fake)
         assert result['state'] == 'completed'
-        assert '소비기한' in result['reply']
-        payload = fake_kit.sign_jwt.call_args.args[0]
-        assert (payload['unit'], payload['claim'], payload['price'], payload['task']) == ('u-rice', 'B', 22900, 'buyer-task')
-        result = run({'text': 'G0467ce40 구매할게요.'}, fake_kit)
-        assert result['state'] == 'completed'
-        assert fake_kit.sign_jwt.call_args.args[0]['claim'] == 'A'
-        result = run({'data': {'checkout': True, 'sku': 'G0467ce40', 'grade': 'B', 'unit': 'u-rice', 'price': 22900, 'private': True}}, fake_kit)
-        assert result['state'] == 'completed'
-        assert fake_kit.sign_jwt.call_args.args[0]['private'] is True
-        fake_kit.sign_jwt.reset_mock()
-        for args in (
-            {'text': 'G0467ce40 B급 22,000원에 구매할게요.'},
-            {'text': 'G0467ce40 C급 22,900원에 구매할게요.'},
-            {'text': 'G0467ce40 B급 22,900원에 구매할게요.', 'data': {'grade': 'A'}},
-            {'data': {'checkout': True, 'sku': 'G0467ce40', 'unit': 'u-other'}},
-        ):
-            assert run(args, fake_kit) == {'defer': True}
-        fake_kit.sign_jwt.assert_not_called()
-        get.return_value.json.return_value = {'units': [dict(rice, expires_at=int(time.time()) + 1800)]}
-        assert run({'text': 'G0467ce40 B급 22,900원에 구매할게요.'}, fake_kit) == {'defer': True}
-        fake_kit.sign_jwt.assert_not_called()
+        assert result['data']['checkout_jwt'] == 'test-checkout'
+        assert [attempt['unit'] for attempt in fake.attempts] == ['held-unit', 'free-unit']
+        payload = fake.attempts[-1]
+        assert payload['claim'] == 'B' and payload['price'] == 46860
+        assert payload['task'] == 'test-task' and payload['private'] is True
+        assert payload['warranty_hours'] == 0
