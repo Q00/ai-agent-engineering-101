@@ -1103,6 +1103,21 @@ assert money_stop(_L, "cash_round -60000 (median of 3)") == [] and money_stop(_L
 assert [i["sku"] for i in cash_cut(_L, 0.95, _T)] == ["egg", "rice5"] and [i["sku"] for i in cash_cut(_L, 1.1, _T)] == ["rice5"]   # C goes first
 
 
+def own_a_cap(items, own_priced, sold_rows, now, min_n=3):
+    """12-10 (diagnosis): an own_top SKU's A cap from our own six-hour A median, as b_cap_market does B (net / 1.10); under three
+    A sales of ours, no A is bought in this window. SKUs with a market price keep the old rule."""
+    out = []
+    for i in items:
+        c = dict(i.get("caps") or {})
+        if i["sku"] in own_priced and c.get("A"):
+            a = [int(x[3]) for x in sold_rows if x[1] == i["sku"] and x[2] == "A" and x[0] > now - 6 * 3600]
+            lim = int((statistics.median(a) * REF * 0.99 - 210 - GAS_SHARE) / 1.10) if len(a) >= min_n else 0
+            if lim < int(c["A"]):
+                c["A"] = max(lim, 0); i = dict(i, caps=c, max_unit_cost=max(c.values()), own_a_cap=True)
+        out.append(i)
+    return out
+
+
 def own_top(sku, sold_rows, catalog, now, min_n=3):
     """12-10 05:25: rice 2kg (CORE6) lost its buy line at 04:40, 'no market sale in six hours to price it by': no other shop sold it
     in public for six hours while we sold 11. Then our own six-hour sales price it (a core SKU only, three sales or more)."""
@@ -1116,6 +1131,10 @@ def own_top(sku, sold_rows, catalog, now, min_n=3):
 _n = 1796847900
 assert own_top("G3c4127d8", [[_n - 60, "G3c4127d8", "B", 5076], [_n - 99, "G3c4127d8", "A", 5945], [_n - 9, "G3c4127d8", "B", 5100], [_n - 7 * 3600, "G3c4127d8", "B", 1]], {"G3c4127d8": {"name": "쌀", "list_price": 9900}}, _n)["median_price"] == 5100
 assert own_top("G3c4127d8", [[_n - 60, "G3c4127d8", "B", 5076]], {}, _n) is None
+_oa = own_a_cap([{"sku": "r", "caps": {"B": 4411, "A": 5930}}, {"sku": "q", "caps": {"A": 5930}}, {"sku": "m", "caps": {"A": 5930}}], {"r", "q"},
+                [[_n - 9, "r", "A", 5945]] * 3 + [[_n - 9, "q", "A", 5945]], _n)
+assert _oa[0]["caps"]["A"] == int((5945 * REF * 0.99 - 210 - GAS_SHARE) / 1.10) and math.ceil((_oa[0]["caps"]["A"] * 1.10 + 210 + GAS_SHARE) / 0.99) <= 5945 * REF + 1
+assert _oa[1]["caps"]["A"] == 0 and _oa[2]["caps"]["A"] == 5930      # q: one A sale of ours, no A; m: market-priced, unchanged
 
 
 def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=None):
@@ -1372,9 +1391,12 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     # took the money before kimchi, ours 7), then the market's count
     try: own_sold = json.loads((root / "hq" / "cash_state.json").read_text(encoding="utf-8")).get("sold", [])
     except (OSError, ValueError): own_sold = []
+    own_priced = set()                                     # SKUs priced by own_top in this plan (own_caps)
     for sku in sorted(focus, key=lambda k: ({"A": 0, "B": 1, None: 2, "C": 3}[tier_of(tiers, k, expired6)], -s6all.get(k, 0), -int((by_sku.get(k) or {}).get("sold") or 0))):
         t, mine = by_sku.get(sku), ours.get(sku) or {}
-        if (not t or not t.get("median_price")) and sku in CORE7: t = own_top(sku, own_sold, catalog, now) or t
+        if (not t or not t.get("median_price")) and sku in CORE7:
+            t = own_top(sku, own_sold, catalog, now) or t
+            if t and t.get("own"): own_priced.add(sku)
         if not t or not t.get("median_price"):
             skipped[sku] = "focus: no market sale in six hours to price it by"; continue
         # owner 11-29: an SKU is not bought while more than N units of it (any grade) stand on the shelf (policy.stock.pause_above_stock).
@@ -1823,9 +1845,9 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     items = qty2_default(items, judgment, inv=last_inv, big_inv=200000 if push else 160000, shelf={k: (v or {}).get("shelf_hours") for k, v in (catalog or {}).items()})  # 12-05 16:5x/17:0x: 2+ sold in 6 h -> one bundle line (2-4); 12-09 push: bundles over 2 up to 200k
     if push: items = b_cap_up(items, judgment, med_of, price_sheet)
     # 12-10: a core SKU priced by our own sales (own_top) has no market B median, so the B cap would go unchecked: ours stands in
-    own_b = {k: {"B": {"median": int(statistics.median(v))}} for k in CORE7 if not (((price_sheet or {}).get(k) or {}).get("B") or {}).get("median")
+    own_b = {k: {"B": {"median": int(statistics.median(v))}} for k in own_priced
              for v in [[int(x[3]) for x in own_sold if x[1] == k and x[2] == "B" and x[0] > now - 6 * 3600]] if len(v) >= 3}
-    items = b_cap_market(items, judgment, {**(price_sheet or {}), **own_b})
+    items = own_a_cap(b_cap_market(items, judgment, {**(price_sheet or {}), **own_b}), own_priced, own_sold, now)
     for i in items:                                       # 12-09 owner '승인': tail SKUs (profit under gas) only when a customer asked
         if i["sku"] in TAIL_ASK_ONLY and "시험" not in str(i.get("why") or "") and "trial" not in str(i.get("why") or ""):
             skipped.setdefault(i["sku"], "꼬리 품목: 이익이 송금 가스보다 작음, 손님 요청 때만 매입")
