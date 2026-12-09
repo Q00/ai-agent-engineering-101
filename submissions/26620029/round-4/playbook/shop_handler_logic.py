@@ -52,6 +52,15 @@ def clearance(u, price, now, conf=None, listed=0, med=None):
     if u.get("sku") in dd.get("skus", []) and listed > 0:   # dead stock (11-27 09:45 user): 0.55 of list, never under the cost floor
         cost = int(u.get("cost") or 0)
         p = min(p, max(round(listed * float(dd.get("factor", 0.55))), cost + cost // 100 + 210))
+    # 12-09 13:00 user (round ends 12-14 23:59; stock left then is not cash): phase 2 (12-13 00:00) sells long-shelf
+    # units (> 96 h left) down to 0.55 of list but not under cost; phase 3 (12-14 00:00) sells everything down to
+    # 70% of cost (the C grade floor)
+    wd = c.get("wind_down") or {}
+    if wd and listed > 0:
+        cost = int(u.get("cost") or 0)
+        left = (float(u["expires_at"]) - now) / 3600 if u.get("expires_at") else None
+        if now >= float(wd.get("phase3", 9e18)): p = min(p, max(round(cost * float(wd.get("phase3_cost", 0.7))), 300))
+        elif now >= float(wd.get("phase2", 9e18)) and (left is None or left > 96): p = min(p, max(round(listed * 0.55), cost))
     return p
 
 def _clearance(u, price, now, conf=None, listed=0, med=None):

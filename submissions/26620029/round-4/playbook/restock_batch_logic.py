@@ -16,6 +16,10 @@ def run(args, kit):
         r = httpx.post(kit.market + "/api/supply", headers=h, json=body, timeout=25)
         try: return r.status_code, r.json()
         except Exception: return r.status_code, {"text": r.text[:200]}
+    # 12-09 13:00 user (wind-down phase 1): caps from playbook/r4_candidates.json when set (new_cap 55, ceiling 60)
+    try: cj0 = (sim.get("caps") or {}) if sim else json.loads(pathlib.Path("playbook/r4_candidates.json").read_text(encoding="utf-8"))
+    except Exception: cj0 = {}
+    NEW_CAP, CEILING = int(cj0.get("new_cap") or 85), int(cj0.get("ceiling") or 95)
     inv = sim["inventory"] if sim else httpx.get(kit.market + "/api/inventory", headers=h, timeout=20).json()
     units, bal = inv.get("units", []), int(inv.get("balance") or 0)
     have = {}
@@ -26,6 +30,7 @@ def run(args, kit):
     bst = bst or {}
     on = time.time() < float(bst.get("until", 0)) or bool(bst.get("force"))
     cap = int(bst.get("max_units", MAX_UNITS)) if on else MAX_UNITS
+    if not on and len(units) >= CEILING: return {"ok": True, "bought": [], "why": f"stock {len(units)} units >= {CEILING}: sell first"}   # 12-09: the ceiling holds under the cap too
     bonus = int(bst.get("bonus", 1)) if on else 0
     room = cap - len(units)
     # 11-27 09:35: over the cap, dead stock (45 of 56 kinds unsold in 24 h) blocked the refill of the best sellers
@@ -46,6 +51,12 @@ def run(args, kit):
     s = json.loads(pathlib.Path("playbook/safety.json").read_text(encoding="utf-8"))
     floor = max(s["cash_floor_min"], int(s["cash_floor_ratio"] * (s.get("start_credits") or bal)))
     cj = {} if args.get("candidates") else json.loads(pathlib.Path("playbook/r4_candidates.json").read_text(encoding="utf-8"))
+    # 12-09 13:00 user (round ends 12-14 23:59): phase 2 (12-13 00:00) buys only short-shelf kinds (<= 96 h), phase 3
+    # (12-14 00:00) buys nothing; stock left at the end is not cash
+    wd = args.get("wind_down") if args.get("wind_down") is not None else cj.get("wind_down") or {}
+    nowt = float(args.get("_now") or time.time()) if kit.testing else time.time()
+    if wd and nowt >= float(wd.get("phase3", 9e18)): return {"ok": True, "bought": [], "why": "wind-down phase 3: no restock before the round ends"}
+    ph2 = bool(wd) and nowt >= float(wd.get("phase2", 9e18))
     base = args.get("candidates") or cj["candidates"]
     prem = [] if args.get("candidates") else cj.get("premium", [])
     fresh = [c["sku"] for c in base if (c.get("shelf_hours") or 999) <= 48][:5]     # keep only the 5 best-selling fresh goods
@@ -119,6 +130,7 @@ def run(args, kit):
             if int(n) >= 2 and have.get(s, 0) < min(int(n), 3): want[s] = min(int(n), 3)
         cands = sorted([c for c in cands if c["sku"] in want and have.get(c["sku"], 0) < want[c["sku"]]], key=lambda c: 0 if c["sku"] in hi else 1)
         keep = {s: n + (bonus if n >= 2 else 0) for s, n in want.items()}
+    if ph2: cands = [c for c in cands if (c.get("shelf_hours") or 999) <= 96]
     p = pathlib.Path("state/restock_test.json" if kit.testing else REC)
     rec = json.loads(p.read_text()) if p.exists() else []
     out, t0, last, waited = [], time.monotonic(), 0.0, False
