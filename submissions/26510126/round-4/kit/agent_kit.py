@@ -400,6 +400,14 @@ def review_logic(src, handles=False):
             strs = [e for e in node.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)]
             if len(strs) >= 15:
                 words.append(len(strs))
+    # thisjonghoon 12/09 M4b (owner: "오류라서 고치라고 명백하게"): a handler's {defer: true} with no reason. On 12/09
+    # counter v26 deferred 7 calls, the agent's own calls included, and no one could tell what was missing.
+    silent = 0
+    for node in ast.walk(tree) if tree else []:
+        if isinstance(node, ast.Dict):
+            keys = {k.value for k in node.keys if isinstance(k, ast.Constant) and isinstance(k.value, str)}
+            if "defer" in keys and not keys & {"why", "reason"}:
+                silent += 1
     skus = sorted({m.lower() for m in SKU_LIT.findall(src)})
     if n_re >= 5:
         out.append(f"{n_re} regular expressions decide what the other side means. People say the same thing in ways "
@@ -415,6 +423,9 @@ def review_logic(src, handles=False):
                    + ("defer the rest." if handles else "judge the rest yourself."))
     if skus:
         out.append(f"hardcoded SKU {', '.join(skus)}: stock changes. Fix: read SKUs from the inventory at run time.")
+    if handles and silent:
+        out.append(f"{silent} returns of {{defer: true}} say no reason, so neither you nor the kit can tell what was "
+                   "missing when it defers. This is a bug. Fix: return {defer: true, why: \"<what was missing>\"} in each.")
     return out
 
 
@@ -1417,6 +1428,12 @@ class Mind:
                 out = self.toolbox.call(name, args)
                 if restock_window_on():                 # gen3 A6: off by default (gen3 F: flag)
                     self.saw_window(out)
+                r = out.get("result") if isinstance(out, dict) and out.get("ok") else None
+                if (flags.get("kit.forge_review") and isinstance(r, dict) and r.get("defer") and not (r.get("why") or r.get("reason"))
+                        and "a2a" in (self.toolbox.tools[name]["perm"].get("handles") or [])):   # thisjonghoon 12/09 M4b
+                    out = dict(out, kit_review=f"Kit review: {name} deferred without saying why. That is a bug in your "
+                               "tool, not an answer: you cannot tell what was missing. Fix it so every defer returns "
+                               "why (what was missing), then call it again.")
             elif name in self.app_tools:
                 out = self.app_tools[name][1](args)
             else:
@@ -1703,7 +1720,8 @@ def agent_app(root, name, mind, toolbox, public):
                     if flags.get("kit.mind_review") and not has_ck and r.get("state", "input_required") == "input_required":
                         draft, answer = r, None
                 else:
-                    why = out.get("error") or "the handler deferred"
+                    why = out.get("error") or (f"the handler deferred: {str(r.get('why') or r.get('reason'))[:200]}"   # 12/09 M4b
+                                               if isinstance(r, dict) and (r.get("why") or r.get("reason")) else "the handler deferred")
             by = by or ("tool" if answer is not None else "mind")   # thisjonghoon 12/08: who wrote the answer that is sent
             if answer is None and drain is not None and drain.active():   # thisjonghoon 12/09: no new talk for the mind
                 answer, by = (draft, "tool") if draft is not None else (
