@@ -1,8 +1,13 @@
 name: publish_card
-description: Publish shop agent card.
+description: Publish a factual shop Agent Card with current inventory-derived checkout examples.
 permission:
+  network: [market.ourolabs.ai]
   write: [card.json]
+  identity: [shop]
+  pay_limit: 0
   timeout: 30
+  handles: [a2a]
 logic: logic.py
 test: test.py
-version: 1
+version: 3
+replaces: publish_card@2
