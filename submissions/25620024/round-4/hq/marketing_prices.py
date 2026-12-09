@@ -1103,6 +1103,21 @@ assert money_stop(_L, "cash_round -60000 (median of 3)") == [] and money_stop(_L
 assert [i["sku"] for i in cash_cut(_L, 0.95, _T)] == ["egg", "rice5"] and [i["sku"] for i in cash_cut(_L, 1.1, _T)] == ["rice5"]   # C goes first
 
 
+def own_top(sku, sold_rows, catalog, now, min_n=3):
+    """12-10 05:25: rice 2kg (CORE6) lost its buy line at 04:40, 'no market sale in six hours to price it by': no other shop sold it
+    in public for six hours while we sold 11. Then our own six-hour sales price it (a core SKU only, three sales or more)."""
+    a = [int(x[3]) for x in sold_rows if x[1] == sku and x[0] > now - 6 * 3600]
+    if len(a) < min_n: return None
+    c = (catalog or {}).get(sku) or {}
+    return {"sku": sku, "name": c.get("name", sku), "sold": len(a), "median_price": int(statistics.median(a)), "min_price": min(a),
+            "list_price": c.get("list_price"), "kind": c.get("kind"), "shelf_hours": c.get("shelf_hours"), "own": True}
+
+
+_n = 1796847900
+assert own_top("G3c4127d8", [[_n - 60, "G3c4127d8", "B", 5076], [_n - 99, "G3c4127d8", "A", 5945], [_n - 9, "G3c4127d8", "B", 5100], [_n - 7 * 3600, "G3c4127d8", "B", 1]], {"G3c4127d8": {"name": "쌀", "list_price": 9900}}, _n)["median_price"] == 5100
+assert own_top("G3c4127d8", [[_n - 60, "G3c4127d8", "B", 5076]], {}, _n) is None
+
+
 def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=None):
     """The rule-based buy plan the shop's supply tool executes (HQ rule, no model). An item qualifies when it is food,
     lists at or under policy.stock.never... and prefer limits, sold at least MIN_SOLD times in the window at other
@@ -1355,8 +1370,11 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     # focus SKUs the market buys most first.
     # the window's money: A first, then B, untiered, C; inside a tier what we sold in six hours (13:35: yogurt, market 9 / ours 2,
     # took the money before kimchi, ours 7), then the market's count
+    try: own_sold = json.loads((root / "hq" / "cash_state.json").read_text(encoding="utf-8")).get("sold", [])
+    except (OSError, ValueError): own_sold = []
     for sku in sorted(focus, key=lambda k: ({"A": 0, "B": 1, None: 2, "C": 3}[tier_of(tiers, k, expired6)], -s6all.get(k, 0), -int((by_sku.get(k) or {}).get("sold") or 0))):
         t, mine = by_sku.get(sku), ours.get(sku) or {}
+        if (not t or not t.get("median_price")) and sku in CORE7: t = own_top(sku, own_sold, catalog, now) or t
         if not t or not t.get("median_price"):
             skipped[sku] = "focus: no market sale in six hours to price it by"; continue
         # owner 11-29: an SKU is not bought while more than N units of it (any grade) stand on the shelf (policy.stock.pause_above_stock).
@@ -1804,7 +1822,10 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     items = hot_pair(items, judgment)                     # 12-05 08:1x: morning rush, two draws for the top sellers
     items = qty2_default(items, judgment, inv=last_inv, big_inv=200000 if push else 160000, shelf={k: (v or {}).get("shelf_hours") for k, v in (catalog or {}).items()})  # 12-05 16:5x/17:0x: 2+ sold in 6 h -> one bundle line (2-4); 12-09 push: bundles over 2 up to 200k
     if push: items = b_cap_up(items, judgment, med_of, price_sheet)
-    items = b_cap_market(items, judgment, price_sheet)
+    # 12-10: a core SKU priced by our own sales (own_top) has no market B median, so the B cap would go unchecked: ours stands in
+    own_b = {k: {"B": {"median": int(statistics.median(v))}} for k in CORE7 if not (((price_sheet or {}).get(k) or {}).get("B") or {}).get("median")
+             for v in [[int(x[3]) for x in own_sold if x[1] == k and x[2] == "B" and x[0] > now - 6 * 3600]] if len(v) >= 3}
+    items = b_cap_market(items, judgment, {**(price_sheet or {}), **own_b})
     for i in items:                                       # 12-09 owner '승인': tail SKUs (profit under gas) only when a customer asked
         if i["sku"] in TAIL_ASK_ONLY and "시험" not in str(i.get("why") or "") and "trial" not in str(i.get("why") or ""):
             skipped.setdefault(i["sku"], "꼬리 품목: 이익이 송금 가스보다 작음, 손님 요청 때만 매입")
