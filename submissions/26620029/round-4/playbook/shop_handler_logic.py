@@ -448,7 +448,9 @@ def _run(args, kit):
     # other products is not a request to reissue; a message that asks what is in stock does not use the history
     # 12-09 15:49: "이건 … 이번엔 안 사겠소" reissued the 가자미 checkout (사겠 read as "I will buy"); the buyer paid it by
     # mistake. A message that declines never reissues an earlier product.
-    nobuy = bool(re.search(r"(안 ?사겠|안 ?살|안 ?사요|사지 않|구매하지 않|결제하지 않|안 하겠|필요 없)", text))
+    # 12-10 06:15: "확인되기 전에는 결제하지 않겠습니다" is a condition, not a decline (a reissue request got none)
+    nobuy = any(re.search(r"(안 ?사겠|안 ?살|안 ?사요|사지 않|구매하지 않|결제하지 않|안 하겠|필요 없)", sn) and not re.search(r"(전에는|전엔|전까지|되기 전|확인 후|확인되면|맞으면|이면|라면)", sn)
+                for sn in re.split(r"(?<!\d)\.(?!\d)|[!?\n]", text))
     # 12-10 02:28: "이 결제서는 결제하지 않을게요. 더 싼 B등급 상품 … 그 가격으로 결제서" got none: asking for the cheaper unit
     # of the last offer is a reissue, not a decline
     if re.search(r"더 ?싼|싼 ?것|싼 ?걸", text): nobuy = False
