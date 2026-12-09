@@ -2100,7 +2100,10 @@ def _reuse_session_checkout(shop, inventory, session, sku):
     return _checkout_reply(token, shop, reused=True)
 
 
-SIGNATURE_FAILURE = re.compile(r"서명.{0,16}(?:맞지\s*않|아니|틀리|거절|거부|오류|실패|확인\s*(?:안|불가))|not signed|signature",
+SIGNATURE_FAILURE = re.compile(r"서명.{0,16}(?:맞지\s*않|아니|틀리|거절|거부|오류|실패|확인\s*(?:안|불가))|not signed|signature"
+                               # 12/8 02:53 "서명이 가게 지갑으로 검증되지 않아 결제가 거절됐어요" got the old checkout back;
+                               # a failure that happened, not "검증되지 않으면" (a condition before paying)
+                               r"|서명.{0,30}(?:검증|확인)\s*(?:이\s*)?(?:되지\s*않(?!으면|는다면)|안\s*(?:돼|됐|되(?:어|었|서|네|더))|불가|실패)",
                                re.IGNORECASE)
 NO_CHECKOUT = re.compile(r"결제서.{0,8}(?:발급|보내|만들|주|내|발행|드리).{0,6}(?:하지\s*말|말고|마세요|말아|않아도|마시오|마십시오|마이소|마소)"
                          r"|결제서는\s*(?:아직\s*)?(?:보류|필요\s*없)|결제서(?:나|는)?[^.?!]{0,12}(?:하지\s*않겠|안\s*받겠)"
@@ -2111,11 +2114,25 @@ NO_CHECKOUT = re.compile(r"결제서.{0,8}(?:발급|보내|만들|주|내|발행
                          # 12/4 14:38 "김치 결제서는 조건 확인한 뒤에 부탁드립니다" got the checkout at once
                          r"|결제서(?:는|도)?\s*[^.?!]{0,10}(?:확인|결정)(?:한|하고\s*난|하신)\s*(?:뒤|후|다음)")
 GAVE_UP = re.compile(r"포기(?:하겠|할게|합니다|했)|(?:결제|구매)(?:는|도)?\s*(?:그만|안\s*하겠|하지\s*않겠)")
+EXPLICIT_GIVE_UP = re.compile(r"포기|(?:구매|결제)(?:는|도)?\s*그만|안\s*사겠|사지\s*않겠")
+# "이 결제서는 결제하지 않겠습니다" in a message that asks for a new checkout turns down that checkout, not the
+# purchase (12/9 11:37 was told "구매하지 않으셔도 됩니다")
+NEW_CHECKOUT = re.compile(r"(?:새|새로운|유효한|정상|다른|검증\s*가능한)\s*(?:서명\s*)?결제서|(?:다시|재|새로)\s*(?:발급|발행|보내)")
+BEFORE = re.compile(r"기\s*전(?:에는|엔|까지)")      # 12/6 00:43 "유효한 결제서가 오기 전에는 구매하지 않겠습니다"
 def gave_up(text):
     """A sentence that gives up the purchase; "확인 전에는 결제하지 않겠습니다" is a condition, not giving up (12/4 08:02:
-    a signature-failure reissue request ending with it got no new checkout)."""
+    a signature-failure reissue request ending with it got no new checkout). When the message asks for a new
+    checkout, only an explicit give-up ("포기", "안 사겠") counts."""
     from .followup import CONDITIONAL, SENTENCE
-    return any(GAVE_UP.search(s) and not CONDITIONAL.search(s) for s in SENTENCE.split(text or ""))
+    text = text or ""
+    wants_new = bool(NEW_CHECKOUT.search(text))
+    for s in SENTENCE.split(text):
+        if not GAVE_UP.search(s) or CONDITIONAL.search(s) or BEFORE.search(s):
+            continue
+        if wants_new and not EXPLICIT_GIVE_UP.search(s):
+            continue
+        return True
+    return False
 
 
 _gave_up = gave_up
