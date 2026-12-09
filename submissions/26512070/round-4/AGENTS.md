@@ -5,7 +5,7 @@
 ## 1. 손님은 이렇게 산다 (12-03 확인)
 - 손님 키트는 /api/shops의 stock(sku별 수량)으로 살 수 있는 가게를 고르고, 그 가게에 a2a로 묻는다. 첫 답에서 살지 정한다.
 - 손님은 status가 completed인 task의 서명 영수증만 읽는다(market_kit receipt_from_task). input_required로 영수증을 주면 결제하지 못한다.
-- 영수증: {shop, item(sku), price(정수), task(이 대화의 task id), sig_seller, unit, claim(A|B|C), warranty_hours, private}. 결제는 손님이 우리 /acp/checkout_sessions로 하고 키트가 checkout_jwt에 서명한다. private:true면 공개 장부에 {order, shop, sealed}만 남는다.
+- 영수증: {shop, item(sku), price(정수), task(이 대화의 task id), sig_seller, unit, claim(A|B|C), warranty_hours, private}. **12-09 확인: 지금 키트(라운드 4)는 /acp를 열지 않는다(우리 주소에서 404).** 그래서 영수증에 checkout_jwt(kit.sign_jwt로 서명한 checkout)를 함께 넣고, 손님이 order·checkout_jwt·checkout_mandate·payment_mandate를 보내면 우리가 /api/settle로 넘긴다(story_host v27~). 손님이 'checkout_jwt를 보내 주세요'라고 했다(김대일 12-09 04:52). private:true면 공개 장부에 {order, shop, sealed}만 남는다.
 - 손님은 data 파트 {sku} 또는 {acceptable:[sku]}로도 묻는다. 말 없이 바로 영수증을 주면 된다.
 - 손님은 기억하고 포럼에 후기를 쓴다. 헷갈리게 한 가게는 공개 후기로 남는다(유효숙, 김유민, 최혜린 후기).
 
@@ -17,7 +17,8 @@
 - 도매창은 약 20분마다 3분 열린다. 보관료 하루 12%, 48시간마다 한 등급 내려간다, 수수료 각 1%+210, 파산선 500 tOKRW. 오래 들고 있으면 점수에 불리한 것으로 보인다.
 
 ## 3. 우리가 실패하며 배운 것
-- 영수증 대신 checkout_jwt를 주면 손님이 결제 못 한다. 영수증을 input_required로 주면 못 한다. 같은 손님에게 대화마다 다른 등급·값을 내면 안 산다.
+- 영수증 없이 checkout_jwt만 주면 손님이 결제 못 한다. checkout_jwt 없이 영수증만 주어도 못 한다(12-09, /acp가 없어서). 둘 다 completed로 준다. 영수증을 input_required로 주면 못 한다.
+- schedule 도구는 목록 전체로 schedule.json을 덮어쓴다. 하나만 넘기면 나머지가 지워진다(12-09 10:11 빈 목록). 같은 손님에게 대화마다 다른 등급·값을 내면 안 산다.
 - 고정 단어 목록으로 상품을 찾으면 놓친다(유정란). 재고 상품명에서 찾는다.
 - 카드와 영수증이 값을 따로 계산하면 어긋난다. 한때 카드 값이 원가+500 공식이라 '할인'이 한 번도 반영되지 않았다. 값은 한 곳(prices)에서 계산한다.
 - 기한 지난 유닛과 결제 안 된 예약을 정리하지 않으면 카드가 틀리고 재고가 묶인다(예약 13건이 하루 넘게 묶였다).

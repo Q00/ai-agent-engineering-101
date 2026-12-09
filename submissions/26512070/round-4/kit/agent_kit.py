@@ -813,8 +813,11 @@ class Scheduler:
                 entries, _ = self.entries()
                 now = time.time()
                 for e in entries:
-                    if now >= self.next_at.get(e["tool"], 0):
-                        self.next_at[e["tool"]] = now + e["every"]
+                    # 26512070 change: one timer per entry, not per tool name; two shop_presence entries (inventory every
+                    # 300 s, card every 1800 s) shared one timer, so the second never ran
+                    key = e["tool"] + json.dumps(e.get("args") or {}, sort_keys=True)
+                    if now >= self.next_at.get(key, 0):
+                        self.next_at[key] = now + e["every"]
                         self.run_one(e)
             except Exception as ex:                     # nothing in the schedule may end the agent
                 log(f"[schedule] {type(ex).__name__}: {ex}")
