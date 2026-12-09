@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 4972,
+  "version": 4975,
   "price": {
     "long_life": {
       "d14": 0.931,
@@ -1887,11 +1887,11 @@
     "floor": 400000,
     "ceiling": 1200000,
     "wallet_reserve": 1500000,
-    "fast_budget": 240000,
+    "fast_budget": 190000,
     "fast_top": 0,
     "fast_cover_hours": 2,
     "fast_share": 0.33,
-    "window_budget": 240000,
+    "window_budget": 190000,
     "flow": {
       "min_window": 100000,
       "cash_ok": 5050000,
@@ -2007,7 +2007,7 @@
     "stale_c_mode": "optin"
   },
   "forum_minutes": 5,
-  "updated": "2026-12-09T18:02:34+09:00",
+  "updated": "2026-12-09T18:05:03+09:00",
   "updated_by": "operator",
   "shelf": {
     "min_units": 25,
@@ -3261,6 +3261,7 @@
       "G5e1cf31d": 5,
       "G36ca7485": 5,
       "G78043c87": 5,
+      "G51044bd3": 2,
       "Ga723d200": 4,
       "G3314c8d9": 1,
       "G180066f2": 5,
@@ -3272,7 +3273,6 @@
       "Ge7c7a1f6": 2,
       "G5c96ee78": 3,
       "G045659e8": 4,
-      "G51044bd3": 2,
       "G02f9f99c": 6,
       "Ge0830546": 5,
       "G0102056d": 2,
@@ -4221,6 +4221,7 @@
       "G99f60db3",
       "G9a1dfcdc",
       "G9a2fd096",
+      "G9a4c5419",
       "G9a8c78e9",
       "G9aed1c46",
       "G9b0b67d5",
@@ -4913,7 +4914,7 @@
       "Ge7c7a1f6": "none sold 48h, held 0, asked 1/24h",
       "G3314c8d9": "none sold 48h, held 1, asked 0/24h"
     },
-    "at": 1796806902,
+    "at": 1796807108,
     "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings; no_buy = slow lines held back (slow) + the owner's (no_buy_owner); other keys (e.g. extra_paused) are kept"
   },
   "experiments": {},
@@ -5302,7 +5303,7 @@
     "text",
     "shelf_text",
     "text",
-    "newin_text",
+    "core_text",
     "text",
     "member_text"
   ],
@@ -5417,7 +5418,7 @@
         "text",
         "shelf_text",
         "text",
-        "newin_text",
+        "core_text",
         "text",
         "member_text"
       ]
@@ -5431,7 +5432,7 @@
         "text",
         "shelf_text",
         "text",
-        "newin_text",
+        "core_text",
         "text",
         "member_text"
       ]
@@ -5445,7 +5446,7 @@
         "text",
         "shelf_text",
         "text",
-        "newin_text",
+        "core_text",
         "text",
         "member_text"
       ]
