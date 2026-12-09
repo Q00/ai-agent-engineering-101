@@ -29,7 +29,8 @@ assert over_caps(24227,2,['B','A'],{'A':15142,'B':10830},mix_ok=False)   # the s
 RETRY2=('Gab7c8b3d','G08f8a849','G159be1f8')   # 12-04 20:xx (owner via diagnosis '계란 취나물 품절 대책'): 취나물 added
 def retry2(item,plan,got,bad):
  sku=item['sku']
- return (sku in RETRY2 and int(item['qty'])==1 and not item.get('second') and bad in ('C 견적','단가 상한 초과')
+ # 12-09 push: the plan may add core SKUs (retry2_extra)
+ return ((sku in RETRY2 or sku in (plan.get('retry2_extra') or [])) and int(item['qty'])==1 and not item.get('second') and bad in ('C 견적','단가 상한 초과')
          and int(((plan.get('judgment') or {}).get(sku) or {}).get('ab_on_shelf') or 0)==0
          and max(int(item.get('want') or 1),2)-got.get(sku,0)>=2)   # empty shelf: want at least 2
 _p={'judgment':{'Gab7c8b3d':{'ab_on_shelf':0}}}
@@ -37,6 +38,7 @@ assert retry2({'sku':'Gab7c8b3d','qty':1,'want':3},_p,{},'C 견적') and not ret
 assert not retry2({'sku':'Gab7c8b3d','qty':1,'want':2},_p,{'Gab7c8b3d':1},'C 견적')
 assert not retry2({'sku':'Gab7c8b3d','qty':1,'want':3},_p,{},'B 경계 견적') and not retry2({'sku':'G02f9f99c','qty':1,'want':3},_p,{},'C 견적')
 _p2={'judgment':{'G159be1f8':{'ab_on_shelf':0}}}
+assert retry2({'sku':'G5c96ee78','qty':1,'want':2},{'retry2_extra':['G5c96ee78'],'judgment':{'G5c96ee78':{'ab_on_shelf':0}}},{},'C 견적') and not retry2({'sku':'G5c96ee78','qty':1,'want':2},{'judgment':{'G5c96ee78':{'ab_on_shelf':0}}},{},'C 견적')
 assert retry2({'sku':'G159be1f8','qty':1,'want':1},_p2,{},'C 견적') and not retry2({'sku':'G159be1f8','qty':1,'want':1},_p2,{'G159be1f8':1},'C 견적')
 # 17:3x (diagnosis): the plan holds 8 lines = the window's 8 quotes, so v24 never had room. The second quote takes the place of a
 # later line not yet quoted: the same SKU's second line first, else the last non-core line; all core left -> no second quote.

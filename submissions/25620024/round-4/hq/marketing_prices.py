@@ -807,7 +807,27 @@ def bundle_size(sold6, want, inv, big_inv=160000):
 assert [bundle_size(s, 9, 100000) for s in (10, 6, 3, 1)] == [4, 3, 2, 1] and bundle_size(10, 1, 100000) == 3 and bundle_size(10, 9, 170000) == 2
 
 
-def qty2_default(items, judgment, sold_min=2, inv=None):
+def b_cap_up(items, judgment, med_of, pct=0.04, sold_min=4):
+    """12-09 owner '승인' (매출 확대안): B cap +4% on SKUs that sold 4+ in 6 h, never above the cost that still leaves 10% after
+    fees at the market median (the max_unit_cost rule). The A cap is unchanged."""
+    out = []
+    for i in items:
+        c, med = dict(i.get("caps") or {}), med_of.get(i["sku"])
+        s6 = int((judgment.get(i["sku"]) or {}).get("sold_6h") or 0)
+        if s6 >= sold_min and c.get("B") and med:
+            bound = int((med * REF * 0.99 - 210 - GAS_SHARE) / 1.10)
+            nb = max(int(c["B"]), min(int(c["B"] * (1 + pct)), bound))
+            if nb > int(c["B"]): c["B"] = nb; i = dict(i, caps=c, max_unit_cost=max(int(i.get("max_unit_cost") or 0), max(c.values())), b_cap_up=True)
+        out.append(i)
+    return out
+
+
+_bu = b_cap_up([{"sku": "e", "caps": {"B": 7000, "A": 9000}, "max_unit_cost": 9000}, {"sku": "s", "caps": {"B": 7000}}, {"sku": "t", "caps": {"B": 7000}}],
+               {"e": {"sold_6h": 5}, "s": {"sold_6h": 3}, "t": {"sold_6h": 6}}, {"e": 9000, "s": 9000, "t": 8000})
+assert _bu[0]["caps"] == {"B": 7280, "A": 9000} and _bu[1]["caps"] == {"B": 7000} and _bu[2]["caps"] == {"B": 7000}   # t: 10% bound 6,998 < 7,000, unchanged
+
+
+def qty2_default(items, judgment, sold_min=2, inv=None, big_inv=160000):
     """12-05 16:5x (owner '재고 음따', via diagnosis): in 10 h a qty-1 quote bought 0.36 units, a qty-2 quote 0.80. A SKU that sold
     2+ in 6 h gets one bundle line (bundle_size: 2-4) instead of its qty-1 / qty-2 lines; trials (apple, c_ok, why ...시험) keep
     qty 1. The caps and the C refusal are the supply tool's as before."""
@@ -818,7 +838,7 @@ def qty2_default(items, judgment, sold_min=2, inv=None):
         s6 = int((judgment.get(k) or {}).get("sold_6h") or 0)
         if trial or s6 < sold_min: out.append(i); continue
         if k in done: continue
-        out.append(dict(i, qty=bundle_size(s6, i.get("want"), inv), second=True)); done.add(k)
+        out.append(dict(i, qty=bundle_size(s6, i.get("want"), inv, big_inv), second=True)); done.add(k)
     return out
 
 
@@ -1047,6 +1067,11 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     max_unit_cost is the dearest unit cost at which the market median still covers cost + fee (1% + 210) + 5%:
     the tool must refuse a quote above it. The tool also checks the real inventory, the window and the limits."""
     policy = json.loads((root / "policy.json").read_text(encoding="utf-8"))
+    try:                                                  # 12-09 owner '승인' (매출 확대안): one flag, its own stop conditions (hq/push_guard.py)
+        import push_guard
+        push = push_guard.active(root, now)
+    except Exception as e:
+        push = False; print(f"[marketing] push guard failed, push off: {type(e).__name__}: {e}")
     global REF
     REF = float((policy.get("price") or {}).get("ref_share", 0.97))   # owner 11-29 20:05 (PRICE-1Z9): 1.00, the market median itself
     st = policy.get("stock", {})
@@ -1178,6 +1203,8 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     except (OSError, ValueError):
         pass
     trial_max, trials = int(lev.get("needs_trials_per_window", st.get("needs_trials_per_window", 2))), 0
+    trial_spend = 0
+    if push: trial_max = max(trial_max, 5)                # 12-09 push: the top 5 asked-for foods, qty 1 each, 40,000 in all (B/A only: supply refuses C)
     items, total = [], 0
     # First mover (policy.stock.first_mover, owner 11-27): what the whole market's customers ask for and nobody stocks, so no
     # market price or sales exist to qualify it. Two units, ahead of everything else. Tofu: 83 forum posts by 53 customers
@@ -1547,6 +1574,12 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
             fam[f] = fam.get(f, 0) + n
         if len(held) + len(selling) + len(items) >= max_skus + (t["sku"] in selling):
             break
+        is_trial = bool(asked) and t["sku"] not in ours and t["sku"] not in sold_out and t["sku"] not in selling
+        if push and is_trial:
+            n = 1
+            if trial_spend + expect > 40000:
+                why(t, "push trial budget 40,000 used"); continue
+            trial_spend += expect
         if total + expect * n > cap_window:
             why(t, "over this window's budget"); continue                                     # over this window's budget: a cheaper line further down may still fit
         total += expect * n
@@ -1597,7 +1630,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         # diagnosis 16:1x: more than 2 flips in 3 hours -> release only under 120,000
         fz = stock_freeze(inv_fz, was_fz, lo=120000 if len(flips) > 2 else 130000)
         tgt_on = load_flags(root / "hq" / "flags.json")["inventory_target"]
-        if tgt_on: fz, tgt_hi = target_line(inv_fz, was_fz, cash_round)   # per-item targets: 180k (140k under +300k cash), release 165k
+        if tgt_on: fz, tgt_hi = target_line(inv_fz, was_fz, cash_round, **({"hi": 220000, "lo_gap": 20000} if push else {}))   # 12-09 push: 220k, release 200k   # per-item targets: 180k (140k under +300k cash), release 165k
         if inv_fz is None: fz = True                       # 12-04 (diagnosis): stock unknown (no metrics row in 40 min) -> frozen
         if fz != was_fz: flips.append(int(now))
         exc_since = fzs.get("exc_since") or int(now)
@@ -1716,7 +1749,8 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         if i["sku"] in ly: skipped.setdefault(i["sku"], "6시간 수율 낮음: 상한 초과·C만, 견적을 잘 사는 품목에 넘김")
     items = [i for i in items if i["sku"] not in ly]
     items = hot_pair(items, judgment)                     # 12-05 08:1x: morning rush, two draws for the top sellers
-    items = qty2_default(items, judgment, inv=last_inv)  # 12-05 16:5x/17:0x: 2+ sold in 6 h -> one bundle line (2-4)
+    items = qty2_default(items, judgment, inv=last_inv, big_inv=200000 if push else 160000)  # 12-05 16:5x/17:0x: 2+ sold in 6 h -> one bundle line (2-4); 12-09 push: bundles over 2 up to 200k
+    if push: items = b_cap_up(items, judgment, med_of)    # 12-09 push: B cap +4% on SKUs that sold 4+ in 6 h, only with 10% margin left
     # 12-05 16:2x (owner '물건이 없다. 확보해', via diagnosis): a hot SKU's second (qty-2) line pushed the first line of empty SKUs
     # (연두부, 된장, 생수) out of the 12 quotes. Empty SKUs' first lines now come before any second line.
     empty_first = lambda i: not i.get("pair") and int((judgment.get(i["sku"]) or {}).get("ab_on_shelf") or 0) == 0
@@ -1755,6 +1789,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     try: caps_p.write_text(json.dumps(cstate, ensure_ascii=False), encoding="utf-8")
     except OSError: pass
     return {"generated_at": int(now), "valid_seconds": 2400, "by": "HQ marketing rule (no model)", "max_quotes": qmax, "backup": backup,
+            "push": push, "retry2_extra": ["G5c96ee78", "G02f9f99c"] if push else [],   # 12-09 push: a C on these core lines gets one qty-2 requote (supply retry2)
             "focus": focus, "judgment": judgment, "skipped": {**{k: f'{str((catalog or {}).get(k, {}).get("name"))[:18]}: ' + ("not a focus SKU: the shelf is sold, nothing new is bought" if focus else "not in the six-hour market sales sheet") for k in (sold_out | set(selling))
                              if k not in skipped and all(i["sku"] != k for i in items)}, **{k: v for k, v in skipped.items() if all(i["sku"] != k for i in items)}},
             "max_total_credits": cap_window + int(ex_planned) + int(exc_planned), "max_window_credits": min(int(base_cap), cap_window + int(exc_planned), line_room(tgt_hi if tgt_on else None, last_inv)), "replenish": replenish, "mixed_quote_sum": load_flags(root / "hq" / "flags.json")["mixed_quote_sum"], "stock20_planned": int(ex_planned), "revenue_6h": int(rev6), "bought_6h": int(bought6), "spend_ratio": spend_ratio, "cash_round": int(cash_round),
