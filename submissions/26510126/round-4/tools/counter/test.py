@@ -1,4 +1,4 @@
 def test(run, kit):
-    assert run({'text':'구매합니다','data':{'checkout':False,'sku':'Gca5eec8c'}}, kit).get('defer') is True
-    assert run({'text':'문의','data':{'checkout':True,'sku':'bad'}}, kit).get('defer') is True
-    assert run({'text':'결제','data':{'checkout':True,'sku':'Gca5eec8c','qty':2}}, kit).get('defer') is True
+    assert run({'text':'Gca5eec8 사이즈 문의합니다 구매하고 싶어요','data':{}},kit).get('defer') is True
+    assert run({'text':'Gca5eec8 얼마예요?','data':{}},kit).get('defer') is True
+    assert run({'text':'잘못된 SKU 구매할게요','data':{}},kit).get('defer') is True

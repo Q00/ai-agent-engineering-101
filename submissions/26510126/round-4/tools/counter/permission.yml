@@ -1,5 +1,5 @@
 name: counter
-description: 명시적으로 구조화된 checkout 요청에 대해서만 재고를 확인하고 상점 결제 JWT를 발급합니다. SKU가 하나이고 수량 1이며 checkout=true인 요청만 처리하고, 자연어가 애매하거나 옵션·상태·사이즈 문의가 섞이면 defer합니다. Args: text, data, task_id, context_id, history, claimed_from.
+description: 명확한 단일 SKU 구매 요청을 자연어 또는 구조화된 checkout data에서 확인하고 재고·등급·유효기간을 검증해 상점 결제 JWT를 발급합니다. Args: text, data, task_id, context_id, history, claimed_from.
 permission:
   network: [market.ourolabs.ai]
   identity: [shop]
@@ -9,5 +9,5 @@ permission:
   handles: [a2a]
 logic: logic.py
 test: test.py
-version: 22
-replaces: counter@21
+version: 24
+replaces: counter@23

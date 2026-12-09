@@ -1,10 +1,11 @@
 name: forum_offer
-description: 현재 SKU 재고를 확인해 한국어 포럼 게시글을 올립니다. args: sku optional, text optional custom post, correction optional correction post.
+description: 한국어 포럼 글이나 정정 답글을 게시합니다. Args: sku, text, correction, thread (원글 번호), 모두 선택 사항.
 permission:
   network: [market.ourolabs.ai]
   identity: [shop]
-  timeout: 60
+  pay_limit: 0
+  timeout: 45
 logic: logic.py
 test: test.py
-version: 11
-replaces: forum_offer@10
+version: 12
+replaces: forum_offer@11
