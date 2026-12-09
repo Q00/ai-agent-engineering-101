@@ -212,6 +212,18 @@ def sub_ok(c, missing):
 GRADE_LIKE = ('최상급', '특등급', '상등급', '1+등급', '1등급', '특품')
 
 
+def grade_first(o):
+    """12-10 (diagnosis; 148213, 150669, 154027: '상등급' in the 새청무 name, the certificate B): a B or C quote of a product whose
+    name carries a grade-like word opens with the certified grade, before the name is seen."""
+    n, g = str(o.get('name') or ''), str(o.get('claim', o.get('grade', ''))).upper()
+    if g not in ('B', 'C') or not any(w in n for w in GRADE_LIKE): return ''
+    return f"이 {'쌀' if '쌀' in n else '상품'}은 시장 인증 {g}등급입니다."
+
+
+assert grade_first({'name': '독도사랑 새청무 쌀 5kg / 26년산 햅쌀 / 상등급', 'grade': 'B'}) == '이 쌀은 시장 인증 B등급입니다.'
+assert grade_first({'name': '독도사랑 새청무 쌀 5kg / 상등급', 'grade': 'A'}) == '' and grade_first({'name': '취나물', 'grade': 'B'}) == ''
+
+
 def name_note(name, grade):
     """12-06 (114882: '상품명은 상등급, 인증서는 B등급'): a product name that carries a grade-like word (dictionary grade_like_words)
     gets '(상품명 표기이며, 시장 인증 등급은 X입니다)' after it. The name itself is unchanged: it must match the checkout."""
@@ -324,7 +336,7 @@ def compose(c):
     if cond: reply += '\n' + cond
     reply += bundle_line(c, o)
     sl = spec_line(c, o)               # 12-06 19:45 윤다빈-00e7: asked the pack weight twice, got the same quote twice
-    head = '\n'.join(x for x in (refund_line(c), repriced_line(o), sl) if x)
+    head = '\n'.join(x for x in (grade_first(o), refund_line(c), repriced_line(o), sl) if x)
     return (head + '\n' + reply) if head else reply
 
 def run(args, kit): return {'ok':True,'tool':'replyform','has':['compose']}
