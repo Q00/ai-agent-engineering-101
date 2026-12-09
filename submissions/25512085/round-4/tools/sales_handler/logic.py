@@ -74,17 +74,12 @@ SKU_KEYS=[('G59e3e5ff', ('청소기', '싸이킹', 'c40sfht', '진공청소기')
 STOP_TOKENS=_TB["STOP_TOKENS"]
 NAME_MODIFIERS=_TB["NAME_MODIFIERS"]
 _READY_MEAL=re.compile(r"즉석\s*(?:조리\s*식품|식품|국(?:물)?)|간편\s*식(?:품)?")
-_READY_ADJACENT_BUY=_TB["_READY_ADJACENT_BUY"]
 _FISH_SPECIES=re.compile(r"가자미|광어|고등어|연어|삼치|갈치|조기|우럭|대구(?!살이)|명태|참치(?!김밥|마요)|도미|박대")
 _FISH_CATALOG=re.compile(r"신선생선|가공/조리 생선")
 _NUT_QUERY=re.compile(r"견과류|(?<![가-힣])견과(?=$|[^가-힣]|도|나|와|랑|를|는|가)")
 _NUT_NAME=re.compile(r"견과류|아몬드|캐슈넛|호두|피스타치오|마카다미아|하루견과|한줌견과|땅콩")
 _NUT_EXCLUDE=re.compile(r"우유|두유|음료|초콜릿|카라멜|맛|오일|버터|크림|분말|소스")
 _FOLLOW_GENERIC=_TB["_FOLLOW_GENERIC"]
-_READY_SKUS=("G0033fd0a","G180066f2","Gca37a3a4")
-_READY_LEAF=re.compile(r"즉석조리식품|즉석밥|샌드위치|찌개/탕류/장류")
-_READY_NAME=_TB["_READY_NAME"]
-_NOT_READY=re.compile(r"소스|양념|육수|조미료|국물팩|건면|생면|반조리\s*재료")
 _GENERAL_RAMEN=re.compile(r"(?<![가-힣])(?:(?:봉지|컵|용기)\s*)?라면(?=$|[^가-힣]|도|은|는|이|가|을|를|과|와|랑)")
 _RAMEN_NAME=re.compile(r"라면|신라면|진라면|너구리|삼양라면|안성탕면|사리곰탕|짜파게티|불닭볶음면|컵누들")
 _RAMEN_OUT="@ramen"
@@ -1270,10 +1265,7 @@ def _run_sales(args,kit):
   return scoped
  if isinstance(args,dict)and _checkout_information_only(args.get("text")):
   return _checkout_read_only(args,kit)
- catalog_answer=_category_catalog_answer(args,kit)
- if catalog_answer is not None:
-  return catalog_answer
- result=_catalog_info_only(args,_repair_milk_commit(args,_run(args,kit),kit))
+ result=_repair_milk_commit(args,_run(args,kit),kit)
  result=_narrow_readonly_copy(args,_narrow_exact_checkout(args,result,kit))
  return _market_notice(args,_repair_response(args,result),defer_unavailable=False)
 def _positive_lanes(text):
@@ -2262,15 +2254,10 @@ def _refresh_shop_catalog(units,observed_at,policy,holds):
   if created:
    try:os.unlink(_CATALOG_TMP)
    except OSError:pass
-_CAT_INFO_OOS=_TB["_CAT_INFO_OOS"]
-_CAT_INFO_NO_CONVERT=_TB["_CAT_INFO_NO_CONVERT"]
 _CAT_INFO_SCOPE=re.compile(r"[!?;。\n]|(?<!\d)[,.]|[,.](?!\d)")
-_CAT_INFO_NEED=re.compile(r"재고|있(?:나요|어요|는|으면|을까)|찾|구매|결제서|사고|주세요|알려|원해|필요|추천|품절|보유")
 _CAT_INFO_PREF=re.compile(r"소\s*포장|작은\s*포장|소량|1\s*인|혼자|아이|어린이|가족|선물|바로\s*먹|가열")
 _CAT_INFO_EXTRA=_TB["_CAT_INFO_EXTRA"]
 _CAT_INFO_SUBTYPES=_TB["_CAT_INFO_SUBTYPES"]
-_CAT_INFO_NO_ALT=_TB["_CAT_INFO_NO_ALT"]
-_CAT_INFO_REJECT_SIZE=_TB["_CAT_INFO_REJECT_SIZE"]
 _CAT_INFO_GROUP_WORDS=_TB["_CAT_INFO_GROUP_WORDS"]
 _CAT_INFO_STRICT_GROUP={
 "계란·두부":re.compile(r"계란|달걀|유정란|등급란|난각|특란|두부"),
@@ -2406,32 +2393,6 @@ def _cat_info_offer(text,rows,config):
    if len(quotes)>5:
     result.append(f"외 {len(quotes)-5}종이 있습니다.")
  return result
-def _catalog_info_only(args,result):
- if(not isinstance(args,dict)or not isinstance(result,dict)or result.get("defer")
- or result.get("data")is not None or result.get("checkout_ref")
- or result.get("state")not in(None,"input_required")):
-  return result
- reply=result.get("reply")
- text=args.get("text")
- if(not isinstance(reply,str)or not isinstance(text,str)or len(text)>1800
- or not _CAT_INFO_NEED.search(text)or _CAT_INFO_NO_CONVERT.search(text+" "+reply)
- or _CAT_INFO_NO_ALT.search(text)
- or _CAT_INFO_REJECT_SIZE.search(text)
- or not _CAT_INFO_OOS.search(reply[:400])
- or re.search(r"(?:결제서|checkout_jwt)[^.!?]{0,32}(?:발급해\s*드렸|예약했)",reply)):
-  return result
- try:
-  doc=_catalog_json(_CATALOG_FILE,2*1024*1024)
-  if not 0<=time.time()-doc["generated_at"]<=120:
-   return result
-  config=_catalog_json(_CATEGORY_MAP,128*1024)
-  offer=_cat_info_offer(text,doc["rows"],config)
-  if not offer:
-   return result
-  return dict(result,reply="\n".join(offer+[
-  "원하시는 상품과 등급을 말씀해 주시면 결제서를 드립니다."]))
- except(OSError,ValueError,TypeError,KeyError,OverflowError,AttributeError):
-  return result
 _EXACT_REASK=_TB["_EXACT_REASK"]
 _EXACT_BUY=_TB["_EXACT_BUY"]
 _EXACT_STOP=_TB["_EXACT_STOP"]
@@ -2666,71 +2627,7 @@ def _repair_response(args,result):
  if lines:
   notices+=lines+["위 목록은 대안이며 결제서를 발급하지 않았습니다."]
  return dict(result,reply="\n".join(notices))
-_FIRST_COMMIT=_TB["_FIRST_COMMIT"]
-_FIRST_NO_COMMIT=_TB["_FIRST_NO_COMMIT"]
-_FIRST_GROUPS=_TB["_FIRST_GROUPS"]
-_FIRST_LANES=_TB["_FIRST_LANES"]
-_FIRST_ITEMS=_TB["_FIRST_ITEMS"]
-_FIRST_KNOWN_OTHER=_TB["_FIRST_KNOWN_OTHER"]
-_FIRST_GRADE_NOT=re.compile(r"(?<![A-Za-z])([ABC])\s*등급(?:은|는|을|이|도)?\s*(?:말고|제외|빼고|피하(?:고|는)|피해)",re.I)
 _FIRST_GRADE_IS=re.compile(r"(?<![A-Za-z])([ABC])\s*등급",re.I)
-def _first_word(q,term):
- return re.search(r"(?<![가-힣])"+re.escape(term)+r"(?=$|[^가-힣]|이|가|을|를|은|는|도|만|이나|나|랑|와|과|부터)",q)
-def _first_exclusions(text):
- text=re.sub(r"(?:[가-힣0-9 ]{0,35})(?:몽실이빵|경주빵|단팥빵|소금빵|치아바타)처럼","",text)
- excludes=[]
- for word,(_,rx)in _FIRST_ITEMS.items():
-  pat=re.compile(re.escape(word)+r"\s*(?:은|는|을)?\s*(?:말고|제외(?:하고)?|빼고)")
-  if pat.search(text):
-   excludes.append(rx)
-   text=pat.sub("",text)
- grades=_FIRST_GRADE_NOT.findall(text)
- text=_FIRST_GRADE_NOT.sub("",text)
- return text,excludes,{g.upper()for g in grades}
-def _first_goods_scope(text,rows):
- ids={x.lower()for x in re.findall(r"(?i)\bG[0-9a-f]{8}\b",text)}
- if ids:
-  items=[r for r in rows if r["sku"].lower()in ids]
-  if len(ids)==1 and items:
-   return items[0]["group"],{"ids":ids},items
-  return None
- titles={r["sku"]for r in rows if _exact_title(text,r["name"],r["sku"])}
- if len(titles)>1:
-  return None
- exact=[(word,group,pat)for word,(group,pat)in _FIRST_ITEMS.items()
- if word!="생수" and word in text]
- groups={g:[w for w in terms if _first_word(text,w)]for g,terms in _FIRST_GROUPS.items()}
- groups={g:words for g,words in groups.items()if words}
- if any(word=="반찬" for word in groups.get("반찬",[]))and re.search(r"반찬\s*(?:해|용|으로)",text):
-  rest=[w for w in groups["반찬"]if w!="반찬"]
-  groups["반찬"]=rest
-  if not rest:groups.pop("반찬")
- if titles:
-  items=[r for r in rows if r["sku"]in titles]
-  group=items[0]["group"]
-  if any(g!=group for g in groups)or _FIRST_KNOWN_OTHER.search(text):
-   return None
-  return group,{"ids":{s.lower()for s in titles}},items
- if exact:
-  exact=[v for v in exact if not(v[0]=="토마토" and "방울토마토" in text)]
-  e={x[1]for x in exact}
-  if len(e)!=1 or any(g not in e for g in groups)or _FIRST_KNOWN_OTHER.search(text):
-   return None
-  group=next(iter(e))
-  subgroup="|".join(x[2]for x in exact)
-  items=[r for r in rows if r["group"]==group and re.search(subgroup,r["name"])]
-  return group,{"named":subgroup},items
- if len(groups)!=1 or _FIRST_KNOWN_OTHER.search(text):
-  return None
- group,terms=next(iter(groups.items()))
- specific=[_FIRST_LANES[x]for x in terms if x in _FIRST_LANES]
- if not specific and re.search(r"(?:[가-힣]{2,}빵|콜드브루|드립백|원두|요구르트|우유|소스)",text):
-  return None
- if group=="채소" and re.search(r"국내산\s*[가-힣]{2,}(?!\s*채소)",text)and "국내산 채소" not in text:
-  return None
- pat="|".join(specific)
- return group,{"named":pat}if pat else{},[r for r in rows if r["group"]==group and
- (not pat or re.search(pat,r["name"]))]
 def _first_pack_allowed(u,text,specs):
  name=str(u.get("name")or "")
  live=[(key,n)for key,n,_ in _exact_pack(name)]
@@ -2969,220 +2866,13 @@ def _market_notice(args,result,*,defer_unavailable=True):
  except(OSError,ValueError,TypeError,KeyError,OverflowError,AttributeError):
   return result
 _CAT_GROUP_QUERY=_TB["_CAT_GROUP_QUERY"]
-_CAT_GROUP_PAY=_TB["_CAT_GROUP_PAY"]
-_CAT_GROUP_NO_PAY=_TB["_CAT_GROUP_NO_PAY"]
 _CAT_GROUP_EXTERNAL=re.compile(r"환불|취소|정산|파손|서명.{0,10}(?:실패|거절|불일치)|재발급|다시\s*발급")
 _CAT_GROUP_REFUSE=_TB["_CAT_GROUP_REFUSE"]
-_CAT_GROUP_EXTRA=_TB["_CAT_GROUP_EXTRA"]
-_CAT_GROUP_MONEY=re.compile(r"(\d[\d,]*)\s*(?:(만|천|백)\s*(?:(\d+)\s*(천|백))?\s*)?(?:원|크레딧)\s*(안팎|이하|이내|미만|정도|전후)")
-_CAT_GROUP_FRESH=re.compile(r"(?:소비\s*)?기한(?:이|은)?\s*(?:좀\s*)?넉넉|기한\s*여유|오래\s*남")
 _CAT_GROUP_SHORT=re.compile(r"소\s*포장|작은\s*포장|낱\s*포장|소량")
 _CAT_GROUP_ONE=re.compile(r"혼자|한\s*끼|1\s*인|일인분")
-def _catalog_group_mentions(text,config):
- selected=[]
- for group,aliases in config.get("groups",{}).items():
-  if group=="기타":
-   continue
-  names=(group,*aliases,*_CAT_GROUP_EXTRA.get(group,()))
-  for alias in names:
-   if alias in("차","면","쌀","빵","국","반찬","채소"):
-    present=_first_word(text,alias)
-   else:
-    present=_market_word(text,alias)
-   if not present:
-    continue
-   if group=="반찬" and alias=="반찬" and re.search(r"반찬\s*(?:용|으로)\s*(?:쓸\s*)?(?:채소|나물|야채)",text):
-    continue
-   selected.append(group)
-   break
- facets=_catalog_soup_facets(text,config)
- if "국·탕" in facets and re.search(r"(?:국이나\s*탕|국\s*·\s*탕|찌개|국물)[^,.!?]{0,10}간편식",text):
-  selected=[group for group in selected if group!="간편식"]
- return list(dict.fromkeys(selected+facets))
-def _catalog_group_budget(text):
- units={None:1,"만":10000,"천":1000,"백":100}
- expressions={(int(m[1].replace(",",""))*units[m[2]]+int(m[3]or 0)*units[m[4]],m[5])
- for m in _CAT_GROUP_MONEY.finditer(text)}
- return next(iter(expressions))if len(expressions)==1 else(None,None)
-def _catalog_group_refused(rows,text,args):
- live={r["sku"]:r["name"]for r in rows}
- known={sku:{name}for sku,name in live.items()}
- for sku,terms in SKU_KEYS:
-  if sku in known:
-   known[sku].update(w for w in terms if len(w)>=2)
- for key,(sku,expr)in{"갈비탕":("G0033fd0a","갈비탕"),"햇반":("Gca37a3a4","햇반")}.items():
-  if sku in known:known[sku].add(expr)
- broad={x for v in _FIRST_GROUPS.values()for x in v}|{"음료","곡물","쌀밥","계란","달걀","김치","포기김치","반찬"}
- for r in rows:
-  known[r["sku"]].update(x for x in r.get("aliases",[])if x not in broad and len(x)>=3)
- history=args.get("history")
- old=next((x.get("them")for x in reversed(history[-6:])if isinstance(x,dict)
- and isinstance(x.get("them"),str)),None)if isinstance(history,list)else None
- refused=set()
- for current in[old,text]:
-  if not current:continue
-  for clause in _CLAUSE.split(current):
-   if not _CAT_GROUP_REFUSE.search(clause):
-    continue
-   for sku,terms in known.items():
-    if any(term not in broad and _market_word(clause,term)for term in terms):
-     refused.add(sku)
- return refused
-def _v90_pack_measure(name):
- clean=_V84_PROMO.sub("",name)
- specs=_exact_pack(clean)
- mass=[(typ,n,m[0],m.end())for typ,n,m in specs if typ in("g","ml")]
- mult=lambda end:re.match(r"\s*[x×]\s*(\d{1,3})(?!\d)",clean[end:],re.I)
- if len(mass)==1:
-  typ,n,spec,end=mass[0]
-  m=mult(end)
-  pieces=[q for t,q,_ in specs if t not in("g","ml")]
-  if m:
-   return typ,n*int(m[1]),spec+" × "+m[1]
-  if not pieces or max(pieces)<=1:
-   return typ,n,spec
-  return None
- counts=[(typ,n,m[0])for typ,n,m in specs if typ not in("g","ml")]
- return counts[0] if not mass and len(counts)==1 else None
-def _catalog_group_lines(group,rows,text,refused,budget,mode,facet=None,meal_lane=None):
- pref_fresh=bool(_CAT_GROUP_FRESH.search(text))
- pref_small=bool(_r89_pattern("quantity_patterns","small_pack").search(text))
- pref_one=bool(_r89_pattern("quantity_patterns","single_serving").search(text))
- requested=pref_small or pref_one
- grades=_allowed_grades(text)
- minima=_constraints(text)[2]
- candidates={};fallback={};bread_short=False
- for r in rows:
-  sku,name=r["sku"],r["name"]
-  if(sku in refused or r.get("available_quantity",0)<1 or r["grade"]not in "ABC"
-  or(not _catalog_meal_match(r,meal_lane)if meal_lane is not None else
-  r["group"]!=group if facet is None else not _catalog_facet_match(r["group"],name,facet))
-  or grades is not None and r["grade"]not in grades):
-   continue
-  h=r.get("min_hours_left")
-  too_short=any(h is None or h<val or strict and h==val for val,strict,_ in minima)
-  if too_short and facet is None and group!="빵":
-   continue
-  if group=="빵" and(too_short or pref_fresh and(h is None or h<72)):
-   bread_short=True
-  value=r.get("sell_price")
-  options=r.get("price_options")or([{"price":value,"tier":None}]if type(value)is int else[])
-  for opt in options:
-   price,_rok=_reg_disc(opt.get("price"),r["grade"],r.get("group")not in("가전","가구","생활용품"))
-   if type(price)is not int or facet is None and budget is not None and price>int(budget*1.2):
-    continue
-   price_mismatch=budget is not None and(price>int(budget*1.2)
-   or mode in("안팎","정도","전후")and price<int(budget*.8)
-   or mode=="미만" and price>=budget
-   or mode in("이내","이하")and price>budget)
-   time_mismatch=too_short or pref_fresh and(h is None or h<72)
-   mismatch=facet is not None and(price_mismatch or time_mismatch)
-   small="소포장" in r.get("tags",[])
-   single="1인" in r.get("tags",[])
-   fits=(not pref_small or small)and(not pref_one or single)
-   freshness=0 if not pref_fresh or h is not None and h>=72 else 1
-   band=0 if budget is None or mode in("이하","이내","미만")or price>=int(budget*.8)else 1
-   rank=(int(mismatch),0 if not bread_short or r["grade"]in "AB" else 1,band,freshness,0 if not pref_small or small else 1,0 if not pref_one or single else 1,
-   abs(price-budget)if budget is not None else price,sku)
-   tag=f" · 약 {h}시간" if h is not None else ""
-   if budget is not None and mode in("이하","이내","미만")and price>budget:
-    tag+=" · 요청 상한 초과"
-    if price<=int(budget*1.2):
-     tag+="(20% 범위 대안)"
-   sale=(" · 마감특가" if opt.get("tier")=="임박" else "")+(" · 단골 할인 3% 적용" if _rok else "")
-   v=f"{r['grade']}등급 {price:,}원{tag}{sale}"
-   if mismatch:
-    reasons=("가격 조건" if price_mismatch else "")+("·" if price_mismatch and time_mismatch else "")+("기한 조건" if time_mismatch else "")
-    v=f"조건과 다르지만 {v} ({reasons} 불일치)"
-   if requested and not fits:
-    measure=_v90_pack_measure(name)
-    if measure is not None and not(price_mismatch or too_short):
-     payload=(measure,rank,name,v)
-     if sku not in fallback or(rank,v)<(fallback[sku][1],fallback[sku][3]):
-      fallback[sku]=payload
-    continue
-   original=candidates.setdefault(sku,(name,{}))[1]
-   ident=(r["grade"],price)
-   if ident not in original or rank<original[ident][0]:
-    original[ident]=(rank,v)
- if not candidates:
-  if requested:
-   label=_r89_value("templates","pack_both" if pref_one and pref_small else "pack_one" if pref_one else "pack_small")
-   if fallback and len({x[0][0] for x in fallback.values()})==1:
-    (unit,size,spec),_,name,v=min(fallback.values(),key=lambda x:(x[0][1],x[1],x[2]))
-    return[_r89_value("templates","pack_fallback").replace("{request}",label).replace("{spec}",spec),
-    f"• {name} — {v}"]
-   return[_r89_value("templates","pack_unverified").replace("{request}",label)]
-  if _exact_pack(text):
-   return[f"{group}: 요청하신 포장 규격과 조건에 맞는 재고를 확인하지 못했습니다."]
-  return[f"{group}: 요청 조건으로 안내할 수 있는 현재 재고가 없습니다."]
- ranked=sorted((min(options.values())[0],name,options)for name,options in candidates.values())
- lines=[f"{group}: 빵류는 원래 기한이 짧은 편이지만, 현재 아래 상품이 있습니다." if group=="빵" and bread_short else f"{group}:"]
- for _,name,options in ranked[:5]:
-  details=[detail for _,detail in sorted(options.values())]
-  lines.append("• "+name+" — "+" / ".join(details))
- return lines
-def _category_catalog_answer(args,kit):
- if not isinstance(args,dict)or args.get("sku")or args.get("unit")or args.get("data"):
-  return None
- text=args.get("text")
- if(not isinstance(text,str)or len(text)>1200 or not _CAT_GROUP_QUERY.search(text)
- or _CAT_GROUP_EXTERNAL.search(text)or re.search(r"\bG[0-9a-f]{8}\b",text,re.I)):
-  return None
- no_checkout=bool(_CAT_GROUP_NO_PAY.search(text)or _NO_CHECKOUT_REQUEST.search(text)or re.search(r"조건[^.!?\n]{0,16}(?:만|이면|맞으면)\s*살",text))
- if not no_checkout and(_CAT_GROUP_PAY.search(text)or _FIRST_COMMIT.search(text)):
-  return None
- try:
-  cfg=_catalog_json(_CATEGORY_MAP,128*1024)
-  groups=_catalog_group_mentions(text,cfg)
-  meal=_catalog_meal_lanes(text,cfg)
-  if meal:
-   groups=list(dict.fromkeys([*meal,*(g for g in groups if g not in("간편식","반찬"))]))
-  if not groups:
-   return None
-  named={x for x in _FIRST_ITEMS if x not in _FIRST_LANES and _first_word(text,x)}
-  if groups==["간편식"] and re.search(r"떡볶이|치킨|피자|만두|된장|고추장|참치",text):
-   return None
-  if len(groups)==1 and len(named)==1:
-   if not re.search(r"종류|다른|더\s*없|대신",text):
-    return None
-  rows,_=_repair_catalog_view()
-  if not rows:
-   _fetch_inventory(kit)
-   rows,_=_repair_catalog_view()
-  if not rows:
-   return _choice_prompt("상품군별 최신 매장 재고를 확인하지 못했습니다. 결제서는 발급하지 않았습니다.")
-  rows=[_catalog_effective_row(r,cfg)for r in rows]if meal else rows
-  refused=_catalog_group_refused(rows,text,args)
-  budget,mode=_catalog_group_budget(text)
-  lines=[]
-  for group in groups:
-   scopes=_r89_scopes(group,text)
-   if scopes and group not in meal:
-    for label,scope in scopes.items():
-     matching=[dict(r,group=label)for r in rows if r["group"]==group and scope.search(r["name"])]
-     lines.extend(_catalog_group_lines(label,matching,text,refused,budget,mode))
-   elif scopes or not _r89_scopes(group,text,include_refused=True):
-    lines.extend(_catalog_group_lines(group,rows,text,refused,budget,mode,
-    facet=cfg.get("query_facets",{}).get(group),meal_lane=meal.get(group)))
-  return _choice_prompt("\n".join(lines)) if lines else None
- except(OSError,ValueError,KeyError,TypeError,AttributeError,OverflowError):
-  return None
 def _catalog_facet_match(group,name,facet):
  return(group in facet.get("groups",[])and bool(re.search(facet["name_pattern"],name,re.I))
  and not(facet.get("exclude_pattern")and re.search(facet["exclude_pattern"],name,re.I)))
-def _catalog_soup_facets(text,config):
- result=[]
- for label,facet in config.get("query_facets",{}).items():
-  if facet.get("skip_if")and re.search(facet["skip_if"],text):
-   continue
-  for synonym in facet.get("aliases",[]):
-   body=r"\s*".join(re.escape(x)for x in synonym.split())
-   if body and re.search(r"(?<![가-힣A-Za-z0-9])"+body+
-   r"(?=$|[^가-힣A-Za-z0-9]|이나|나|랑|와|과|은|는|이|가|도|종류|류|를|을)",text,re.I):
-    result.append(label)
-    break
- return result
 def _catalog_usage_tags(group,name,tags,config):
  tags=set(tags)
  for rule in config.get("usage_tag_rules",()):
@@ -3190,27 +2880,6 @@ def _catalog_usage_tags(group,name,tags,config):
   and(not rule.get("name_pattern")or re.search(rule["name_pattern"],name,re.I))):
    tags.update(str(tag)for tag in rule.get("tags",())if tag)
  return sorted(tags)
-def _catalog_effective_row(row,config):
- override=config.get("overrides",{}).get(row["sku"],{})
- tags=_catalog_usage_tags(row["group"],row["name"],row.get("tags",()),config)
- aliases=sorted((set(row.get("aliases",()))|set(override.get("aliases",())))-set(override.get("remove_aliases",())))
- return dict(row,tags=tags,aliases=aliases)
-def _catalog_meal_lanes(text,config):
- setup=config.get("meal_query",{})
- if re.search(r"(?:국이나\s*탕|국\s*·\s*탕|찌개|국물)[^,.!?]{0,10}간편식",text):
-  return{}
- for synonym in setup.get("aliases",()):
-  body=r"\s*".join(re.escape(x)for x in synonym.split())
-  if not body or not re.search(r"(?<![가-힣A-Za-z0-9])"+body+
-  r"(?=$|[^가-힣A-Za-z0-9]|용|에|으로|로|이나|은|는|를|을|도|이|가|랑|부터|해)",text,re.I):
-   continue
-  if synonym in("아침","야식","도시락","오늘 먹을","바로 먹을")and re.search(
-  r"(?:아침|야식|도시락|오늘\s*먹을|바로\s*먹을)[^.!?\n]{0,16}(?:우유|두유|음료|차|과자|간식|김치|반찬|빵|과일)",text):
-   continue
-  return setup.get("lanes",{})
- return{}
-def _catalog_meal_match(row,lane):
- return row["group"]in lane["groups"]and set(lane.get("requires_tags",()))<=set(row.get("tags",()))
 _CHECKOUT_DECISION_LATER=_TB["_CHECKOUT_DECISION_LATER"]
 _CHECKOUT_SOFT_CONDITION=re.compile(r"조건\s*괜찮은\s*(?:상품|품목)은")
 def _strip_jwt_verify_clause(t):
@@ -3243,10 +2912,7 @@ def _checkout_named_evidence(text,unit):
    return False
  return True
 def _checkout_read_only(args,kit):
- answer=_category_catalog_answer(args,kit)
- if answer is None:
-  answer=_run(args,kit,info_only=True)
- result=_catalog_info_only(args,answer)
+ result=_run(args,kit,info_only=True)
  return _market_notice(args,_repair_response(args,_narrow_readonly_copy(args,result)))
 _SC_TRAY_ASK=re.compile(r"(?:계란|달걀|유정란)\s*(?:한\s*판|1\s*판)")
 _SC_EGG=re.compile(r"계란|달걀|유정란|등급란|특란|난각")
@@ -3433,10 +3099,6 @@ def _scoped_conditional_checkout(args,kit):
   result=dict(result,reply=result["reply"]+"\n다른 문의 품목(재고 안내만):\n"+"\n".join(updates))
  return result
 _V81_TOOLS=re.compile(r"전구|공구\s*세트")
-_V81_RICE=re.compile(r"오뚜기\s*밥|즉석\s*밥|햇반|컵\s*밥")
-_V81_STEW=re.compile(r"된장\s*찌개\s*(?:끓일\s*)?재료")
-_V81_PASTE=re.compile(r"된장(?!국)|된장\s*찌개\s*(?:끓일\s*)?(?:재료|양념)")
-_V81_PURE_PASTE=re.compile(r"(?<![가-힣])(?:재래식\s*|전통\s*|순수\s*)?된장(?!\s*찌개)(?=$|[^가-힣]|[은는이가을를도])")
 def _named_price_sku(text,units,previous,buyer,task,now):
  prices={int(x.replace(",",""))for x in _EXACT_MONEY.findall(text)}
  if len(prices)!=1 or not _purchase_intent(text)or not _exact_pack(text):
@@ -4058,7 +3720,7 @@ def _v85_pack_guard(text,unit,units,res,buyer,now,policy):
  if state is not None:
   state["blocked"]=result
  return result
-_COMPLEX_REACT_DEFER=re.compile(r"말고|제외해|빼고|더\s*묻지\s*않|없으면\s*안\s*사|있으면[^.!?\n]{0,25}없으면|[가-힣]{2,}(?:이랑|하고)\s+[가-힣]|도\s*(?:있으면|재고가)|함께\s*알려")
+_COMPLEX_REACT_DEFER=re.compile(r"말고|제외해|빼고|더\s*묻지\s*않|없으면\s*안\s*사|있으면[^.!?\n]{0,25}없으면|[가-힣]{2,}(?:이랑|하고)\s+[가-힣]|도\s*(?:있으면|재고가)|함께\s*알려|뭐\s*있(?:나요|어요|습니까)|어떤\s*(?:상품|종류|품목)|목록\s*알려|추천해\s*주|추천\s*부탁")
 def _should_defer_complex(args):
  if not isinstance(args,dict)or any(args.get(k)for k in("sku","item","unit","data")):
   return False
