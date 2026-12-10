@@ -527,7 +527,54 @@ def c_out(cfg, now, params):
     # of the giveaway ratio (the C fridge at a normal-looking price: 1% of cost and 1 won drew "수상해서 사지 않았어요").
     ov = {k: float(v) for k, v in (co.get("sku_ratio") or {}).items()
           if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 < float(v) <= 1.5}
-    return {"ratio": {k: ov.get(k, r if late or c < big else br) for k, c in top.items()}, "min_left_h": float(co.get("min_left_h", 1))}
+    ratio = {k: (r if late or c < big else br) for k, c in top.items()}
+    if co.get("mode") == "market":
+        # owner 12-10 12:10 "그럼 그냥 C 급으로써 정상가격으로 바꾸고, 조금씩 팔아봐봐": every held C SKU at what the market
+        # pays for grade C instead of the giveaway ratio. Our own record: the SKUs we still hold sold 0 of 208 offers under
+        # 5% of list and 7 of 167 at 45-65%; the market sold 962 C food units in 7 days at a median .50 of list, 4 of them
+        # under 5%. Reference: the SKU's own C median when the market sold it market_min_n+ times in market_hours, else
+        # the median of its class (goods / food kept a week or less / longer), else food_share / goods_share of list.
+        try:
+            ratio = c_out_market(cfg, now, co, inv, top)
+        except Exception as e:  # noqa: BLE001
+            print("pricer c_out market", e)
+    ratio.update({k: v for k, v in ov.items() if k in top})
+    return {"ratio": ratio, "min_left_h": float(co.get("min_left_h", 1))}
+
+
+def c_out_market(cfg, now, co, inv, top):
+    """{sku: ratio of cost} that puts each held grade C SKU at the market's C price (see c_out, mode "market")."""
+    hours, mn = float(co.get("market_hours", 168)), int(co.get("market_min_n", 3))
+    dflt = {"food": float(co.get("food_share", 0.5)), "goods": float(co.get("goods_share", 0.35))}
+    mine = set(S.read_json(cfg["state_dir"] / "status_state.json", {}).get("my_urls") or [])
+    kls = lambda v: "goods" if v[3] != "food" else "week" if (v[4] or 0) <= 168 else "long"
+    db = market_db.connect(cfg)
+    try:
+        cat = market_db.catalog(cfg, db)
+        by, cls = defaultdict(list), defaultdict(list)
+        for row in db.execute("select data from ledger where kind='settle' and round>=4 and ts>=?", (now - hours * 3600,)):
+            d = json.loads(row["data"] or "null") or {}
+            sku = d.get("sku") or d.get("item")
+            v = cat.get(sku) or (None,) * 5
+            if d.get("grade") != "C" or not d.get("amount") or not v[2] or S.norm_url(d.get("shop")) in mine \
+                    or market_db.is_probe(d.get("buyer")):
+                continue
+            by[sku].append(int(d["amount"]) / v[2])
+            cls[kls(v)].append(int(d["amount"]) / v[2])
+    finally:
+        db.close()
+    med = lambda x: sorted(x)[len(x) // 2]
+    out = {}
+    for sku, cost in top.items():
+        v = cat.get(sku) or (None,) * 5
+        if not v[2] or cost <= 0:
+            continue
+        k_ = kls(v)
+        ref = by.get(sku) if len(by.get(sku) or []) >= mn else cls.get(k_) or []
+        share = med(ref) if len(ref) >= mn else dflt["goods" if k_ == "goods" else "food"]
+        share = min(1.0, max(0.2, share))
+        out[sku] = round(min(1.5, max(0.05, v[2] * share / cost)), 3)
+    return out
 
 
 def market_avg(cfg, now, hours=3, min_n=5):
