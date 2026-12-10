@@ -48,6 +48,19 @@ def restock_record():
     return json.load(open('hq/restock.json', encoding='utf-8'))
 
 
+NOTICE_PCT, NOTICE_CAP, NOTICE_DAYS = 3, 1500, 7   # 12-10 23:2x (diagnosis): a restock notice carries 3% off the next buy, at most 1,500
+
+
+def notice_coupon(notes, now):
+    """The coupon a restock notice gives (care note, read by discounts.open_coupon: 3%, cap 1,500, never under the floor),
+    or None when this customer already holds a coupon from the last 7 days (an apology coupon is not replaced)."""
+    if any(n.get('kind') == 'coupon' and now - float(n.get('ts') or 0) < NOTICE_DAYS * 86400 for n in notes): return None
+    return {'ts': now, 'kind': 'coupon', 'pct': NOTICE_PCT, 'amount': NOTICE_CAP, 'from_sku': '', 'why': '입고 알림: 다음 구매 3%'}
+
+
+assert notice_coupon([], 10)['pct'] == 3 and notice_coupon([{'kind': 'coupon', 'ts': 5}], 10) is None and notice_coupon([{'kind': 'coupon', 'ts': 0}], 8 * 86400)
+
+
 def restock_line(lines, now, pre, label):
     """GOLMOK-3T8 A2 (owner 11-29): a missing item that came back leads the post, with who was waiting for it (hq/restock_watch.py).
     Returns (line, [sku]) or ('', [])."""
@@ -63,11 +76,16 @@ def restock_line(lines, now, pre, label):
         ns = [n.split('-')[0] for n in full]
         h = u.get('hours')
         line = f'{pre}입고: {label(ln["name"])} {ln["grade"]} {u["price"]:,} {len(ln["units"])}개' + (f'(남은 {h}h)' if h is not None else '')
-        line += (f' · {"·".join(ns)}님 찾으시던 품목, 먼저 결제하신 분께' if ns else ' · 다시 들어왔습니다')
+        tail = lambda ns: f' · {"·".join(ns)}님 찾으시던 품목, 먼저 결제 순 · 알림 받으신 분 다음 구매 3%' if ns else ' · 다시 들어왔습니다'
+        line += tail(ns)
         while len(line) > 160 and ns:
-            ns.pop(); line = line.split(' · ')[0] + (f' · {"·".join(ns)}님 찾으시던 품목, 먼저 결제하신 분께' if ns else ' · 다시 들어왔습니다')
+            ns.pop(); line = line.split(' · ')[0] + tail(ns)
         for n in full[:len(ns)]:                       # what we told whom: a notice on the forum, first to pay, not a unit kept
             try: care_add(n, {'ts': now, 'kind': 'notice', 'wanted': it.get('name', '')[:20], 'item': ln['name'][:40], 'sku': ln['sku'], 'how': '게시판 입고 알림(먼저 결제 순)'})
+            except Exception: pass
+            try:                                       # 12-10 23:2x: the 3% the notice names, in the care notes the checkout reads
+                cp = notice_coupon(json.load(open('data/care.json', encoding='utf-8')).get(str(n)) or [], now)
+                if cp: care_add(n, cp)
             except Exception: pass
         return line[:160], [ln['sku']]
     return '', []

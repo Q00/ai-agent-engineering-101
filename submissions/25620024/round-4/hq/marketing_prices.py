@@ -1115,7 +1115,7 @@ def quote_size(items, n=QUOTE_MAX):
 assert [i["qty"] for i in quote_size([{"sku": "a", "qty": 4}, {"sku": "b", "qty": 1}, {"sku": "c", "qty": 2}])] == [2, 1, 2] and quote_size([{"sku": "a", "qty": 4}])[0]["want"] == 4
 
 
-TAIL_INV_MAX, TAIL_GOODS = 50000, ("청소/생활잡화", "주방용품", "건강용품")
+TAIL_INV_MAX, TAIL_GOODS = 90000, ("청소/생활잡화", "주방용품", "건강용품")   # 12-10 23:2x diagnosis: 50k -> 90k (back to 50k if tail 6h sales < 10% of tail cost)
 
 
 _norm = lambda x: "".join(ch for ch in str(x) if ch not in " []()/")
@@ -1141,7 +1141,7 @@ _ec = {"g1": {"name": "아텔라 옥수수 크래커 228g x 2팩(24개입)"}, "g
 assert exact_asks([{"ts": 1, "missing": ["아텔라 옥수수 크래커 228g x 2팩", "단팥빵"]}, {"ts": 2, "missing": ["신라명과 단팥빵"]}], _ec, 100) == {"g1": 1, "g2": 1}
 
 
-def tail_lines(sales24, ours, catalog, stock, sheet, no_buy, tail_cost, min_mkt=2, asked=None, min_asks=2):
+def tail_lines(sales24, ours, catalog, stock, sheet, no_buy, tail_cost, min_mkt=3, asked=None, min_asks=2):
     """12-10 19:3x (diagnosis, under the owner's standing delegation): the shelf fell to 6 kinds. A tail SKU (not CORE7, not
     ask-only, not no_buy or 사과·가자미·우유) the market sold 2+ times in 24 h and we have sold before, not on the shelf now:
     one unit, A/B at caps net/1.10 of the market's six-hour median of that grade (no price, no buy), shelf life 96 h+ and B
@@ -1155,7 +1155,7 @@ def tail_lines(sales24, ours, catalog, stock, sheet, no_buy, tail_cost, min_mkt=
         c = (catalog or {}).get(k) or {}
         name, sh = str(c.get("name") or ""), c.get("shelf_hours")
         if cnt < min_mkt or k in CORE7 or k in TAIL_ASK_ONLY or k in no_buy or any(b in name for b in BANNED_WORDS): continue
-        if (int((ours.get(k) or {}).get("sold") or 0) < 1 and (asked or {}).get(k, 0) < min_asks) or int(stock.get(k, 0)) > 0: continue   # 12-10 23:0x: or asked for by its exact name twice
+        if int(stock.get(k, 0)) > 0: continue   # 12-10 23:2x diagnosis: market 3+ in 24 h is enough (sold-here / asked-twice gate dropped; asked kept for the log)
         if c.get("kind") != "food" and not str(c.get("category") or "").startswith(TAIL_GOODS): continue
         if sh and float(sh) < 96: continue
         caps = {g: int((float(m) * REF * 0.99 - 210 - GAS_SHARE) / 1.10) for g in ("A", "B")
@@ -1171,14 +1171,14 @@ def tail_lines(sales24, ours, catalog, stock, sheet, no_buy, tail_cost, min_mkt=
 _tc = {"t1": {"name": "고등어", "kind": "food", "shelf_hours": 168}, "t2": {"name": "사과 2kg", "kind": "food", "shelf_hours": 300},
        "t3": {"name": "세제", "kind": "goods", "category": "청소/생활잡화>세제"}, "t4": {"name": "의자", "kind": "goods", "category": "가구/침구"},
        "t5": {"name": "두부", "kind": "food", "shelf_hours": 24}, "Gab7c8b3d": {"name": "계란", "kind": "food", "shelf_hours": 300}}
-_ts = [{"sku": k} for k in ("t1", "t1", "t2", "t2", "t3", "t3", "t4", "t4", "t5", "t5", "Gab7c8b3d", "Gab7c8b3d", "t6")]
+_ts = [{"sku": k} for k in ("t1", "t2", "t3", "t4", "t5", "Gab7c8b3d") for _ in range(3)] + [{"sku": "t6"}, {"sku": "t7"}, {"sku": "t7"}]
 _to = {k: {"sold": 1} for k in ("t1", "t2", "t3", "t4", "t5", "t6", "Gab7c8b3d")}
 _sh = {k: {"B": {"median": 5000}, "A": {"median": 6000}} for k in _tc}
 _tl = tail_lines(_ts, _to, _tc, {}, _sh, [], 0)
 assert [t["sku"] for t in _tl] == ["t1", "t3"] and _tl[0]["caps"]["B"] == int((5000 * REF * 0.99 - 313) / 1.10) and _tl[0]["min_b_hours"] == 4 and _tl[0]["qty"] == 1
-assert tail_lines(_ts, _to, _tc, {}, _sh, [], 50001) == [] and tail_lines(_ts, _to, _tc, {"t1": 1}, _sh, ["t3"], 0) == []
-assert [t["sku"] for t in tail_lines(_ts, {}, _tc, {}, _sh, [], 0, asked={"t1": 2, "t3": 1})] == ["t1"]
-assert tail_lines(_ts, {"t1": {"sold": 0}}, _tc, {}, _sh, [], 0) == [] and tail_lines(_ts, _to, _tc, {}, {"t1": {"B": {"median": 5000}}}, [], 0)[0]["caps"] == {"B": int((5000 * REF * 0.99 - 313) / 1.10)}
+assert tail_lines(_ts, _to, _tc, {}, _sh, [], 90001) == [] and tail_lines(_ts, _to, _tc, {"t1": 1}, _sh, ["t3"], 0) == []
+assert [t["sku"] for t in tail_lines(_ts, {}, _tc, {}, _sh, [], 0)] == ["t1", "t3"]   # never sold here: still in (23:2x)
+assert all(t["sku"] != "t7" for t in tail_lines(_ts, _to, {**_tc, "t7": {"name": "김", "kind": "food", "shelf_hours": 200}}, {}, {**_sh, "t7": {"B": {"median": 5000}}}, [], 0)) and tail_lines(_ts, _to, _tc, {}, {"t1": {"B": {"median": 5000}}}, [], 0)[0]["caps"] == {"B": int((5000 * REF * 0.99 - 313) / 1.10)}
 
 
 def own_a_cap(items, own_priced, sold_rows, now, min_n=3):
