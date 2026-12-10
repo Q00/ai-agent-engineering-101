@@ -510,7 +510,13 @@ def _batch(items,units,now,policy,products=None,terms=None,holds=None):
                                       "selection":"요청 규격·기한을 유지하고 해당 SKU·등급으로 요청; 다른 실물 자동 대체 금지",
                                       "text":" ".join(constraints)+" 요청. 결제서 보내주세요."}
             hours=row["hours_left"]
-            span=(" · 약 "+(str(hours[0]) if hours[0]==hours[1] else f"{hours[0]}~{hours[1]}")+"시간") if hours else ""
+            if hours:
+                _d0 = time.strftime("%Y-%m-%d %H시", time.gmtime(now + hours[0]*3600 + 9*3600))
+                _d1 = time.strftime("%Y-%m-%d %H시", time.gmtime(now + hours[1]*3600 + 9*3600))
+                _dt = f" (~{_d0})" if _d0 == _d1 else f" (~{_d0}~{_d1})"
+                span = " · 약 " + (str(hours[0]) if hours[0]==hours[1] else f"{hours[0]}~{hours[1]}") + "시간" + _dt
+            else:
+                span = ""
             short.append(f"{row['name']}({row['sku']}) {row['grade']}등급 {row['count']}개{span} · {row['price']:,}원"
                          + (" · "+row["price_label"] if row.get("price_label") else "")
                          + (" · "+row["prep"] if row["prep"] else "")
