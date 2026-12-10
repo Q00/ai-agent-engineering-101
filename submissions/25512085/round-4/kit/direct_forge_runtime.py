@@ -5,10 +5,11 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
-import tempfile
 import time
+from uuid import uuid4
 
 from direct_forge_policy import NAME, DirectForgeDenied, routing
 from forge_owner_code import normalize
@@ -112,8 +113,10 @@ def publish(root, draft, kit_version):
     meta = parse_permission(sources["permission.yml"].decode("utf-8"))
     if meta.get("name") != name or meta.get("permission") != clean_perm:
         raise DirectForgeDenied("permission does not round-trip through the upstream runner")
-    with tempfile.TemporaryDirectory(prefix="owner-forge-") as scratch:
-        staged = Path(scratch) / name
+    scratch = root / "logs" / f".forge-test-{uuid4().hex[:10]}"
+    scratch.mkdir(parents=True, exist_ok=False)
+    try:
+        staged = scratch / name
         staged.mkdir()
         for file, raw in sources.items():
             (staged / file).write_bytes(raw)
@@ -152,6 +155,8 @@ def publish(root, draft, kit_version):
                 (target / "forge.json").write_text(json.dumps(record, indent=1), encoding="utf-8")
         except PermissionError as exc:
             raise DirectForgeDenied(f"tools directory is read-only for shop process ({exc}); routed to forge worker") from exc
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
     out = {"test": "passed", "tool": name, "version": next_ver}
     if parsed.get("harness_feedback"):
         out["harness_feedback"] = parsed["harness_feedback"]
