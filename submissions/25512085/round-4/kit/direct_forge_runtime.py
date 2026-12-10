@@ -112,7 +112,7 @@ def publish(root, draft, kit_version):
     meta = parse_permission(sources["permission.yml"].decode("utf-8"))
     if meta.get("name") != name or meta.get("permission") != clean_perm:
         raise DirectForgeDenied("permission does not round-trip through the upstream runner")
-    with tempfile.TemporaryDirectory(prefix=".owner-forge-", dir=tools_dir) as scratch:
+    with tempfile.TemporaryDirectory(prefix="owner-forge-") as scratch:
         staged = Path(scratch) / name
         staged.mkdir()
         for file, raw in sources.items():
@@ -134,19 +134,24 @@ def publish(root, draft, kit_version):
         checksums = {file: sha256(raw).hexdigest() for file, raw in sources.items()}
         record = {"tool": name, "version": next_ver, "forged_at": int(time.time()), "kit": kit_version,
                   "sha256": checksums}
-        if prev_ver > 0:
-            record["base_version"] = prev_ver
-            bundle = tool_versions.digest(tool_versions.canonical({"name": name, "version": next_ver, "sha256": checksums}))
-            vdir = tools_dir / ".versions" / name / bundle
-            vdir.mkdir(parents=True, exist_ok=True)
-            for file, raw in sources.items():
-                (vdir / file).write_bytes(raw)
-            (vdir / "forge.json").write_text(json.dumps(record, indent=1), encoding="utf-8")
-            ptr = {"bundle_sha": bundle, "name": name, "schema": 1, "version": next_ver}
-            tool_versions.atomic(tools_dir / ".active" / f"{name}.json", (json.dumps(ptr, separators=(",", ":")) + "\n").encode("utf-8"))
-        else:
-            (staged / "forge.json").write_text(json.dumps(record, indent=1), encoding="utf-8")
-            staged.rename(target)
+        try:
+            if prev_ver > 0:
+                record["base_version"] = prev_ver
+                bundle = tool_versions.digest(tool_versions.canonical({"name": name, "version": next_ver, "sha256": checksums}))
+                vdir = tools_dir / ".versions" / name / bundle
+                vdir.mkdir(parents=True, exist_ok=True)
+                for file, raw in sources.items():
+                    (vdir / file).write_bytes(raw)
+                (vdir / "forge.json").write_text(json.dumps(record, indent=1), encoding="utf-8")
+                ptr = {"bundle_sha": bundle, "name": name, "schema": 1, "version": next_ver}
+                tool_versions.atomic(tools_dir / ".active" / f"{name}.json", (json.dumps(ptr, separators=(",", ":")) + "\n").encode("utf-8"))
+            else:
+                target.mkdir(parents=False, exist_ok=False)
+                for file, raw in sources.items():
+                    (target / file).write_bytes(raw)
+                (target / "forge.json").write_text(json.dumps(record, indent=1), encoding="utf-8")
+        except PermissionError as exc:
+            raise DirectForgeDenied(f"tools directory is read-only for shop process ({exc}); routed to forge worker") from exc
     out = {"test": "passed", "tool": name, "version": next_ver}
     if parsed.get("harness_feedback"):
         out["harness_feedback"] = parsed["harness_feedback"]
