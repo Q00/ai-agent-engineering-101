@@ -1,0 +1,12 @@
+name: refund
+description: 최근 48시간 내 고장 신고를 검증하고 장부의 미환불 거래에 대해 고객에게 1회 환불한다. args: {customer, order_id, tx_hash, sender, amount}
+permission:
+  network: [market.ourolabs.ai]
+  write: [ledger.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 300000
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

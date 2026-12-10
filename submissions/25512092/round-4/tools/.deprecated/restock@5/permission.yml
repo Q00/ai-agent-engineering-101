@@ -1,0 +1,13 @@
+name: restock
+description: 카탈로그·수요·재고를 읽어 Phase 1 우선순위로 3~5종을 선정한다. 창이 닫혔거나 dry_run이면 송금 없이 SKU·수량·예상 비용·합계를 반환하고, 창이 열렸을 때만 quote→shop 송금→확정을 수행한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [ledger.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 500000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 5
+replaces: restock@4

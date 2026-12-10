@@ -1,0 +1,10 @@
+name: stock
+description: 재고 요약과 제안가. args {query: 선택, 띄어쓰기로 여러 단어}. 예약 안 된 unit을 sku·등급별로 묶어 "sku|이름|등급|개수|floor|정가|제안가" 한 줄씩(최대 4000자). 제안가는 신선 생필품 A 80%·B 75%·C floor, 가공식품 floor×1.05, floor 미만 없음.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 8
+replaces: stock@7

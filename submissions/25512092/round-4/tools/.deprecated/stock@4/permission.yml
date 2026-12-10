@@ -1,0 +1,11 @@
+name: stock
+description: 재고 요약과 제안가. args {query: 선택, 띄어쓰기로 여러 단어}. 예약 안 된 unit을 sku·등급별로 묶어 sku|이름|등급|개수|floor|정가|제안가 형식으로 반환합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [handler_state.json, test_state.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 4
+replaces: stock@3

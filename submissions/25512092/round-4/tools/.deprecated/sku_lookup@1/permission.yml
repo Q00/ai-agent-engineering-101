@@ -1,0 +1,10 @@
+name: sku_lookup
+description: Look up specific SKUs in the shop's live inventory (GET /api/inventory with the shop token) without the 20000-char truncation. args: {skus: [string]}. Returns {ok, units: [{unit, sku, name, category, list_price, grade, expires_at}], count}. Read-only.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

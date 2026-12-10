@@ -1,0 +1,11 @@
+name: checkout
+description: 수락된 SKU와 가격으로 가용 재고 unit을 예약하고 checkout_jwt를 발급한다. args: sku, price, session
+permission:
+  network: [market.ourolabs.ai]
+  write: [handler_state.json, ledger.jsonl, test_state.json, test_ledger.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

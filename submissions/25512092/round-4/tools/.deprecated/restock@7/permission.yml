@@ -1,0 +1,13 @@
+name: restock
+description: 메모 v1.9에 따라 공급 창에서 서로 다른 품목군 5~8종을 최대 30만 크레딧으로 quote→shop 결제→확정하고, 창 밖에서는 전체 구매 계획을 dry-run으로 반환한다. args: {dry_run?:bool}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [ledger.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 500000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 7
+replaces: restock@6

@@ -1,0 +1,13 @@
+name: restock
+description: Restock for tonight's window (11/24), v20. args: {dry_run?: bool, catalog?: list|dict, inventory?: dict}. Skips SKUs already held (inventory units, any grade). Groups in order: 라면, 생수, 즉석식품, 통조림, 식용유, 양념, 차, 두부, 김치, 빵. Dry goods need shelf_hours>=720 and qty 3; fresh needs shelf_hours<=168 and qty 1; qty is raised so est>=10000. est = list_price x 0.75. Max 8 SKUs, max 300000 per window. Excludes 참치액, 맛술, 주스, 음료, 사리, 찌개 names. 생수 needs 생수/샘물 in name. 라면 needs 라면 in name or category. Live: POST /api/supply gets 402 quote, then kit.pay, then POST {quote, tx_hash}. Skips any food with grade C in 
+permission:
+  network: [market.ourolabs.ai]
+  write: [restock_log.jsonl]
+  identity: [shop]
+  wallet: [sign, pay]
+  pay_limit: 500000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 20
+replaces: restock@19

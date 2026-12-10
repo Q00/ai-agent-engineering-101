@@ -1,0 +1,13 @@
+name: restock
+description: Food restock for the supply window. args: {dry_run?: bool, catalog?: list|dict, inventory?: dict}. Reads the window from inventory restock (opens_at, closes_at, open), falling back to /api/restock. Catalog items have sku, name, category, list_price, kind, shelf_hours (no cost). Picks kind==food items in groups ORDER (rice, barley tea, coffee, noodles, jang/stew, seaweed, snacks, egg), one per group first then a second per group, max 8 SKUs, max 300000 per window. Estimate = list_price x 0.75. Qty: shelf_hours>=720 -> 3-5, else 1-2, raised so the estimate reaches 10000 when possible. dry_run or
+permission:
+  network: [market.ourolabs.ai]
+  write: [restock_log.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 500000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 17
+replaces: restock@16

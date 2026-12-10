@@ -1,0 +1,11 @@
+name: restock_list
+description: 목표 수량까지 재고 구매. args {items: [{sku, target, est_cost}], max_spend: 기본 30000}. 공급 창이 열려 있을 때만. /api/inventory 보유 수(만료·예약 제외)로 부족분만 산다(충분하면 enough). 남은 예산 < est_cost면 견적 없이 skipped_budget, 남은 SKU 최소 est_cost보다 적으면 종료, 예산 초과면 살 수 있는 수량으로 1회 재견적. 견적 단가 > 중앙값×0.97×0.99−510(market_median.json 5건 이상, 아니면 est_cost×1.15)이면 skipped_price. shelf 96시간 이하 식품 견적에 C가 있으면 C 아닌 수량으로 1회 재견적(requote: true), 안 되면 skipped_grade. 402 quote → kit.pay → {quote, tx_hash}. 호출 간 11초, 429는 wait+1초 뒤 최대 2회. 경과+16초 > 140초면 skipped_time. 결과는 restock_log.jsonl.
+permission:
+  network: [market.ourolabs.ai]
+  write: [restock_log.jsonl, restock_est.json, test_restock_est.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 200000
+  timeout: 180
+logic: logic.py
+test: test.py

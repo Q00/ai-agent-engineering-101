@@ -1,0 +1,13 @@
+name: restock
+description: 공급 창에서 C등급 식품을 제외하고 최대 8종·30만 크레딧 이내 후보를 계산한다. 후보가 1종 이상이면 실행하며 dry_run은 계획을 반환한다. args: {dry_run?:bool}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [ledger.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 500000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 8
+replaces: restock@7
