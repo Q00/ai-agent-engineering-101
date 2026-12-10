@@ -23,6 +23,8 @@ async def run(root, candidate):
     from google.protobuf.struct_pb2 import Struct
     kit = fixture.load_kit(candidate)
     (root / "logs").mkdir(parents=True)
+    (root / "reserved_units.json").write_text(json.dumps({"held":{"buyer":"other","task":"other",
+                                                                "until":time.time()+300}}))
     fixture.install_bundle(root, (candidate/LOGIC).read_bytes(), (candidate/TEST).read_bytes())
     wrapper = root/"child.py"
     wrapper.write_text(f"import sys,runpy\nsys.dont_write_bytecode=True\nsys.path.insert(0,{str(candidate/'kit')!r})\n"
@@ -83,7 +85,11 @@ async def run(root, candidate):
                 else:
                     args = dict(to=ev.id,text="모의 응답입니다.")
                     if purchase:
-                        args["checkout_ref"] = fixture.observation(messages)["checkout_ref"]
+                        observed = fixture.observation(messages)
+                        if "checkout_ref" not in observed:
+                            ev.done.set()
+                            raise AssertionError(f"synthetic checkout missing: {observed.get('error')}")
+                        args["checkout_ref"] = observed["checkout_ref"]
                     move = dict(action="reply",args=args)
                 return json.dumps(move)
             brain.complete.side_effect = complete
