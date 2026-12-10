@@ -1115,6 +1115,48 @@ def quote_size(items, n=QUOTE_MAX):
 assert [i["qty"] for i in quote_size([{"sku": "a", "qty": 4}, {"sku": "b", "qty": 1}, {"sku": "c", "qty": 2}])] == [2, 1, 2] and quote_size([{"sku": "a", "qty": 4}])[0]["want"] == 4
 
 
+TAIL_INV_MAX, TAIL_GOODS = 50000, ("청소/생활잡화", "주방용품", "건강용품")
+
+
+def tail_lines(sales24, ours, catalog, stock, sheet, no_buy, tail_cost, min_mkt=2):
+    """12-10 19:3x (diagnosis, under the owner's standing delegation): the shelf fell to 6 kinds. A tail SKU (not CORE7, not
+    ask-only, not no_buy or 사과·가자미·우유) the market sold 2+ times in 24 h and we have sold before, not on the shelf now:
+    one unit, A/B at caps net/1.10 of the market's six-hour median of that grade (no price, no buy), shelf life 96 h+ and B
+    units with 72 h left at least. Backup lines only: supply quotes them in what is left after the core. None once the tail
+    stock passes 50k at cost."""
+    if tail_cost > TAIL_INV_MAX: return []
+    n = {}
+    for x in sales24: n[x["sku"]] = n.get(x["sku"], 0) + 1
+    out = []
+    for k, cnt in sorted(n.items(), key=lambda kv: -kv[1]):
+        c = (catalog or {}).get(k) or {}
+        name, sh = str(c.get("name") or ""), c.get("shelf_hours")
+        if cnt < min_mkt or k in CORE7 or k in TAIL_ASK_ONLY or k in no_buy or any(b in name for b in BANNED_WORDS): continue
+        if int((ours.get(k) or {}).get("sold") or 0) < 1 or int(stock.get(k, 0)) > 0: continue
+        if c.get("kind") != "food" and not str(c.get("category") or "").startswith(TAIL_GOODS): continue
+        if sh and float(sh) < 96: continue
+        caps = {g: int((float(m) * REF * 0.99 - 210 - GAS_SHARE) / 1.10) for g in ("A", "B")
+                for m in [(((sheet.get(k) or {}).get(g)) or {}).get("median")] if m}
+        caps = {g: v for g, v in caps.items() if v > 0}
+        if not caps: continue
+        out.append({"sku": k, "name": c.get("name"), "qty": 1, "want": 1, "tier": None, "caps": caps, "max_unit_cost": max(caps.values()),
+                    "min_b_hours": max(4, int(72 - 0.45 * float(sh))) if sh else 4, "no_hold": True, "top_up": False, "tail": True,
+                    "why": "12-10 점검 승인: 꼬리 품목 1개(남는 견적)"})
+    return out
+
+
+_tc = {"t1": {"name": "고등어", "kind": "food", "shelf_hours": 168}, "t2": {"name": "사과 2kg", "kind": "food", "shelf_hours": 300},
+       "t3": {"name": "세제", "kind": "goods", "category": "청소/생활잡화>세제"}, "t4": {"name": "의자", "kind": "goods", "category": "가구/침구"},
+       "t5": {"name": "두부", "kind": "food", "shelf_hours": 24}, "Gab7c8b3d": {"name": "계란", "kind": "food", "shelf_hours": 300}}
+_ts = [{"sku": k} for k in ("t1", "t1", "t2", "t2", "t3", "t3", "t4", "t4", "t5", "t5", "Gab7c8b3d", "Gab7c8b3d", "t6")]
+_to = {k: {"sold": 1} for k in ("t1", "t2", "t3", "t4", "t5", "t6", "Gab7c8b3d")}
+_sh = {k: {"B": {"median": 5000}, "A": {"median": 6000}} for k in _tc}
+_tl = tail_lines(_ts, _to, _tc, {}, _sh, [], 0)
+assert [t["sku"] for t in _tl] == ["t1", "t3"] and _tl[0]["caps"]["B"] == int((5000 * REF * 0.99 - 313) / 1.10) and _tl[0]["min_b_hours"] == 4 and _tl[0]["qty"] == 1
+assert tail_lines(_ts, _to, _tc, {}, _sh, [], 50001) == [] and tail_lines(_ts, _to, _tc, {"t1": 1}, _sh, ["t3"], 0) == []
+assert tail_lines(_ts, {"t1": {"sold": 0}}, _tc, {}, _sh, [], 0) == [] and tail_lines(_ts, _to, _tc, {}, {"t1": {"B": {"median": 5000}}}, [], 0)[0]["caps"] == {"B": int((5000 * REF * 0.99 - 313) / 1.10)}
+
+
 def own_a_cap(items, own_priced, sold_rows, now, min_n=3):
     """12-10 (diagnosis): an own_top SKU's A cap from our own six-hour A median, as b_cap_market does B (net / 1.10); under three
     A sales of ours, no A is bought in this window. SKUs with a market price keep the old rule."""
@@ -1876,6 +1918,12 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     for i in items[nlines:]: skipped.setdefault(i["sku"], f"quote limit: {qmax} quotes a window, {qmax - nlines} kept for second quotes")
     # 12-05 07:4x (diagnosis): a place kept for a second quote went unused at 07:24; supply quotes these two in what is left
     backup = [dict(i, backup=True) for i in items[nlines:nlines + 2]]
+    try:                                                  # 12-10 19:3x (diagnosis approval): tail SKUs, one unit, in the quotes left over
+        s24 = json.loads((root / "hq" / "market_state.json").read_text(encoding="utf-8")).get("sales24", [])
+        tail_cost = sum(int(n) * exp_cost(k, ((catalog or {}).get(k) or {}).get("list_price") or 0) for k, n in (stock or {}).items() if k not in CORE7 and int(n) > 0)
+        tails = [] if str(cash_why).startswith(("cash_round", "재고 원가")) else tail_lines(s24, ours, catalog, stock or {}, price_sheet or {}, st.get("no_buy") or [], tail_cost)
+        backup += [dict(t, backup=True) for t in tails if all(b["sku"] != t["sku"] for b in backup + items)]
+    except (OSError, ValueError) as e: print(f"[marketing] tail lines skipped: {type(e).__name__}: {e}")
     items = items[:nlines]
     # 12-01 12:35 (diagnosis asked how 75,000 holds): the window's check above uses estimated costs, and the supply tool only
     # knows max_total_credits (window + STOCK-20 room, 85,044). At their caps the window's lines could take 78,563. So the
