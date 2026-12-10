@@ -568,3 +568,32 @@ body가 없거나 지문이 다르면 곁가지 안내만 꺼지고 답은 v19.7
   3.6)이고, C등급 상품 글에는 "현재 C등급(보관 중 하락·할인)"이라고 쓴다. 되돌리기는 shop_publicity_v7loader.logic.py를
   shop_publicity.test.py·shop_publicity.permission.yml과 함께 shop_publicity로 등록한다(v7: C등급 30% 단계가 빠진다). 더 앞으로는
   shop_publicity.v6.* 세 파일.
+
+---
+
+v7.8(2026-12-10)에서 바꾼 v7.7 원문:
+
+판: v7.7 (2026-12-10). 주인(사람)이 쓴다. 고치면 주인 창구로 "spec.md가 바뀌었다"고 알린다.
+v7.7: C가 된 지 48시간 지난 재고를 정가 10%로 떨이하고 포럼에 정리 특가 글을 올린다(3.1, 3.3, 4.4). 목표 재고(v7.6)는 그대로다.
+
+1. 응답 도구 shop_response는 v19.10이다.
+shop_tune, shop_cgrade2, shop_cpush, shop_cdeep을 이 순서로
+   C등급 곁가지 안내는 4.3, 떨이는 4.4.
+
+shop_cgrade*, shop_cpush, shop_cdeep, 포럼의
+   shop_response_v199loader.logic.py를 shop_response.test.py·shop_response.permission.yml과 함께 shop_response로 등록하는 것이다
+   (v19.9: C등급 떨이가 빠진다).
+14. 포럼 도구 shop_publicity는 v7.2이다(로더가 shop_pub_a2·shop_pub_b·shop_cdeep을 지문 확인해 불러 쓴다, 4.4). 되돌리기는 5장.
+72시간 안 고장은 전액 환불을 밝힌다. 보증은 그대로 72시간이고 환불은 0.1의 12·13대로 한다. B등급의 값은 그대로다.
+| 진열 재고 원가 합계 상한 | 700만 원(12/2 주인 결정. 입고 도구 v7이 700만을 넘는 상한을 거절한다, 3.7) | 200만~700만 원 |
+| 48시간 전 | 처분 | 등급이 떨어지기 전에 판다 |
+
+0.1의 3의 첫 선택(v19.9 로더) 뒤에도 문제가 나면, 아래 로더를 차례로 하나씩 shop_response로 등록한다. 모두 data/owner_code에 있다.
+- shop_response_v197loader.logic.py(v19.7: C등급 곁가지 안내가 빠진다)
+이 네 파일은 지우거나 고치지 않는다(shop_cdeep의 body가 없으면 떨이만 꺼지고, shop_publicity의 body가 없으면 포럼이 멈춘다).
+
+- 포럼 도구 shop_publicity v7.2: 껍데기 logic이 shop_publicity.body.py를 불러 쓰고, 그 로더가 shop_pub_a2·shop_pub_b·shop_cdeep을
+  지문 확인해 불러 쓴다(4.4). 포럼 첫 값은 응답 도구와 같은 규칙(3.1, 3.6)이고, C등급 상품 글에는 "현재 C등급(보관 중 하락·할인)"
+  이라고 쓴다. 되돌리기는 shop_publicity.v71.logic.py(v7.1: 떨이와 정리 특가 글이 빠진다)를 shop_publicity.test.py·
+  shop_publicity.permission.yml과 함께 shop_publicity로 등록한다. 그다음은 shop_publicity_v7loader.logic.py, 더 앞으로는
+  shop_publicity.v6.* 세 파일.
