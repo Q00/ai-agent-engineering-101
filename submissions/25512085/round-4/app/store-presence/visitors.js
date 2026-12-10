@@ -1,0 +1,591 @@
+"use strict";
+(() => {
+  const stage = document.getElementById("visitorStage");
+  const scene = document.querySelector(".scene");
+  const countEl = document.getElementById("visitorCount");
+  const pauseBtn = document.getElementById("toggleMotion");
+  const simBtn = document.getElementById("simVisitor");
+  if (!stage || !scene) return;
+
+  // Waypoints matching interior.jpg landmarks (% of stage width/height)
+  const POS = {
+    door:     { x: 23, y: 49 },
+    aisle1:   { x: 46, y: 59 },
+    aisle2:   { x: 64, y: 74 },
+    aisle3:   { x: 43, y: 44 },
+    register: { x: 35, y: 72 },
+  };
+  const AISLES = [POS.aisle1, POS.aisle2, POS.aisle3];
+  const AVATARS = ["🧑🏻", "👩🏻", "🧑🏻‍🍳", "👵🏻", "👨🏻", "👧🏻", "🧔🏻"];
+  const SIM_POOL = [
+    { name: "손님-체험", item: "🥚 계란", stage: "register", bubble: "계란 20구 있나요?", reply: "네! 난각1번 유정란 20구 A등급(80시간 남음) 바로 결제서 발급해 드릴게요!" },
+    { name: "손님-체험", item: "🥬 취나물", stage: "aisle", bubble: "취나물 신선하네~", reply: "반찬천국 취나물 B등급 2,569원입니다. 원하시면 바로 결제 도와드릴게요!" },
+    { name: "손님-체험", item: "🥛 두유", stage: "register", bubble: "임박 두유 살게요!", reply: "임박 특가 두유 C등급 확인했습니다! 바로 결제서 발급해 드립니다." },
+    { name: "손님-체험", item: "🍵 둥굴레차", stage: "aisle", bubble: "둥굴레차 구경 중", reply: "동서 둥굴레차 50T A등급 보유 중입니다. 편하게 말씀해 주세요!" },
+    { name: "손님-체험", item: "🌶️ 김치", stage: "exit", bubble: "총각김치 있나요?", reply: "한상궁 총각김치 2kg B등급 준비되어 있습니다!" },
+  ];
+
+  let paused = false;
+  let simIdx = 0;
+  const activeMap = new Map(); // id -> { el, timer, stepTimer }
+
+  if (pauseBtn) {
+    pauseBtn.addEventListener("click", () => {
+      paused = !paused;
+      scene.classList.toggle("paused", paused);
+      pauseBtn.textContent = paused ? "애니메이션 재생" : "애니메이션 일시정지";
+    });
+  }
+
+  const mgrBubble = document.getElementById("mgrBubble");
+  const chatFeed = document.getElementById("chatFeed");
+  const fmtTime = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+  let mgrTimer = null;
+
+  function showManagerReply(who, text) {
+    if (!mgrBubble || !text) return;
+    const short = text.length > 62 ? text.slice(0, 62) + "…" : text;
+    mgrBubble.innerHTML = "";
+    const b = document.createElement("b");
+    b.textContent = `🤖 매니저 → ${who}`;
+    const span = document.createElement("span");
+    span.textContent = short;
+    mgrBubble.append(b, span);
+    mgrBubble.hidden = false;
+    clearTimeout(mgrTimer);
+    mgrTimer = setTimeout(() => { mgrBubble.hidden = true; }, 6500);
+  }
+
+  function renderChatFeed(list) {
+    if (!chatFeed) return;
+    if (!list || !list.length) {
+      chatFeed.innerHTML = '<p class="note">최근 60분간 기록된 매니저 응대 대화가 없습니다.</p>';
+      return;
+    }
+    const nodes = list.slice(0, 6).map(v => {
+      const box = document.createElement("div");
+      box.className = "chat-item";
+      const meta = document.createElement("div");
+      meta.className = "chat-meta";
+      const left = document.createElement("span");
+      const strong = document.createElement("strong");
+      strong.textContent = `${v.name} · ${v.item || "🛒"}`;
+      const tm = document.createTextNode(" · " + fmtTime.format((v.ts || 0) * 1000));
+      left.append(strong, tm);
+      const rtxt = String(v.reply || "");
+      const hasCheckout = Boolean(v.checkout || v.has_checkout) || (/결제서(?:\(checkout_jwt\))?를\s*(?:바로\s*)?(?:발급|발행)(?:해\s*드렸|했|완료)/.test(rtxt) && !/발급할 수 없|발급하지 않았|발행할 수 없|발행하지 않았|발행되지 않았/.test(rtxt));
+      const effStage = v.stage === "settled" ? "settled" : (v.stage === "register" || hasCheckout ? "register" : v.stage);
+      const badge = document.createElement("span");
+      badge.className = "chat-badge" + (effStage === "settled" || effStage === "register" ? " ok" : v.failed ? " fail" : "");
+      badge.textContent = effStage === "settled" ? "결제 완료" : effStage === "register" ? "결제서 전달" : v.failed ? "\uB2F5\uC7A5 \uBBF8\uC804\uB2EC \u00B7 \uC694\uCCAD \uC885\uB8CC" : "안내 완료";
+      const rightWrap = document.createElement("span");
+      rightWrap.className = "chat-badges";
+      if (v.reply_label || typeof v.reply_sec === "number") {
+        const lat = document.createElement("span");
+        const sec = typeof v.reply_sec === "number" ? v.reply_sec : null;
+        lat.className = "chat-lat" + (sec !== null && sec > 30 ? " slow" : sec !== null && sec <= 12 ? " fast" : "");
+        lat.textContent = sec !== null ? `⏱️ ${sec}초` : `⚡ ${v.reply_label}`;
+        rightWrap.append(lat);
+      }
+      rightWrap.append(badge);
+      meta.append(left, rightWrap);
+
+      const mgr = document.createElement("div");
+      mgr.className = "chat-mgr";
+      const av = document.createElement("img");
+      av.src = "./manager.jpg";
+      av.alt = "매니저";
+      const txt = document.createElement("span");
+      txt.textContent = v.failed ? "\uACE0\uAC1D\uC5D0\uAC8C \uC804\uB2EC\uB418\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4." : v.reply || v.bubble || "";
+      mgr.append(av, txt);
+
+      box.append(meta, mgr);
+      return box;
+    });
+    chatFeed.replaceChildren(...nodes);
+  }
+
+  function updateCount() {
+    if (!countEl) return;
+    const n = activeMap.size;
+    countEl.textContent = n ? `매장 안 손님 ${n}명 활동 중` : "현재 매장 안 손님 없음 (실시간 대기 중)";
+  }
+
+  function hashIdx(str, mod) {
+    let h = 0;
+    for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+    return h % mod;
+  }
+
+  function moveEl(el, pt) {
+    el._pt = pt;
+    const w = stage.clientWidth || 800;
+    const h = stage.clientHeight || 450;
+    const px = Math.round((pt.x / 100) * w);
+    const py = Math.round((pt.y / 100) * h);
+    el.style.transform = `translate3d(${px}px, ${py}px, 0) translate(-50%, -85%)`;
+  }
+  new ResizeObserver(() => {
+    for (const rec of activeMap.values()) {
+      if (rec.el._pt) moveEl(rec.el, rec.el._pt);
+    }
+  }).observe(stage);
+
+  function spawnVisitor(v, isSim = false) {
+    if (activeMap.has(v.id)) return;
+    const el = document.createElement("div");
+    el.className = "visitor" + (isSim ? " sim" : "");
+    el.dataset.stage = v.stage || "aisle";
+
+    const avatar = AVATARS[hashIdx(v.name || v.id, AVATARS.length)];
+    const bubble = document.createElement("div");
+    bubble.className = "vbubble";
+    bubble.textContent = v.bubble || `${v.item || "🛒"} 구경 중`;
+
+    const body = document.createElement("div");
+    body.className = "vbody";
+    body.setAttribute("aria-hidden", "true");
+    body.textContent = avatar;
+
+    const tag = document.createElement("div");
+    tag.className = "vname";
+    tag.textContent = v.name || "손님";
+
+    el.append(bubble, body, tag);
+    moveEl(el, POS.door);
+    stage.appendChild(el);
+
+    const aisleSpot = AISLES[hashIdx(v.id, AISLES.length)];
+    // Small jitter so multiple visitors don't overlap identically
+    const jitterX = ((hashIdx(v.id + "x", 9) - 4) * 1.4);
+    const jitterY = ((hashIdx(v.id + "y", 7) - 3) * 1.2);
+    const browsePt = { x: aisleSpot.x + jitterX, y: aisleSpot.y + jitterY };
+    const browsePt2 = { x: browsePt.x + (jitterX >= 0 ? -4 : 4), y: browsePt.y + 2 };
+
+    const timers = [];
+    const rec = { el, timers };
+    activeMap.set(v.id, rec);
+  
+
+  updateCount();
+
+    // 1. Walk in through glass door -> shelf/aisle
+    timers.push(setTimeout(() => {
+      el.classList.add("entered");
+      moveEl(el, browsePt);
+    }, 120));
+
+    // 2. Wander slightly in front of shelves (서성거림)
+    timers.push(setTimeout(() => {
+      if (!paused) moveEl(el, browsePt2);
+      el.classList.add("browsing");
+      if (v.reply) showManagerReply(v.name || "손님", v.reply);
+    }, 2200));
+
+    // 3. Move to checkout counter if register, or wander more then leave
+    if (v.stage === "settled" || v.stage === "register") {
+      timers.push(setTimeout(() => {
+        el.classList.remove("browsing");
+        bubble.textContent = v.stage === "settled" ? `🎉 ${v.item || "상품"} 결제 완료!` : `🧾 ${v.item || "상품"} 결제서 확인 중...`;
+        moveEl(el, POS.register);
+      }, 7200));
+    } else if (v.stage === "exit") {
+      timers.push(setTimeout(() => {
+        el.classList.remove("browsing");
+        bubble.textContent = "다음에 또 올게요~";
+        moveEl(el, POS.door);
+      }, 8200));
+    }
+
+    // 4. Exit after 15s (sim) or 55s (real visitor stays visible longer)
+    const stayMs = isSim ? 14000 : 55000;
+    timers.push(setTimeout(() => {
+      moveEl(el, POS.door);
+      el.classList.add("leaving");
+      setTimeout(() => {
+        el.remove();
+        activeMap.delete(v.id);
+        updateCount();
+      }, 1400);
+    }, stayMs));
+  }
+
+  const simPanel = document.getElementById("simTestPanel");
+  const simForm = document.getElementById("simTestForm");
+  const simInput = document.getElementById("simTestInput");
+  const simSend = document.getElementById("simTestSend");
+  const simResult = document.getElementById("simTestResult");
+  let simBusy = false;
+
+  async function runRealA2ATest(question, itemLabel) {
+    if (simBusy || !question.trim()) return;
+    simBusy = true;
+    const chips = simPanel ? simPanel.querySelectorAll("button") : [];
+    chips.forEach(b => { b.disabled = true; });
+    if (simInput) simInput.disabled = true;
+
+    const t0 = performance.now();
+    const simId = "sim-" + Date.now();
+    spawnVisitor({
+      id: simId,
+      name: "손님-체험",
+      item: itemLabel || "🛍️ 테스트",
+      stage: "aisle",
+      bubble: question.length > 26 ? question.slice(0, 26) + "…" : question,
+      reply: ""
+    }, false);
+
+    if (simResult) {
+      simResult.hidden = false;
+      simResult.innerHTML = `<div class="sim-meta"><span class="sim-badge">⏱️ 실제 A2A 응답 대기 중... <b id="simTick">0.0</b>초</span></div><div>질문: ${question.replace(/</g, "&lt;")}</div>`;
+    }
+    const tickEl = () => document.getElementById("simTick");
+    const timer = setInterval(() => {
+      const el = tickEl();
+      if (el) el.textContent = ((performance.now() - t0) / 1000).toFixed(1);
+    }, 100);
+
+    try {
+      const res = await fetch("/api/test-a2a", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: question, from: "손님-체험" })
+      });
+      const data = await res.json();
+      clearInterval(timer);
+      const sec = ((data.elapsed_ms || (performance.now() - t0)) / 1000).toFixed(2);
+      if (!data.ok) {
+        if (simResult) {
+          simResult.innerHTML = `<div class="sim-meta"><span class="sim-badge err">⚠️ 실패 (${sec}초)</span></div><div>${String(data.error || "오류").replace(/</g, "&lt;")}</div>`;
+        }
+      } else {
+        const pathBadge = data.fast_path
+          ? `<span class="sim-badge fast">⚡ ${sec}초 · sales_handler 자동응답</span>`
+          : `<span class="sim-badge llm">🤖 ${sec}초 · 매니저 LLM 응대</span>`;
+        const jwtBadge = data.has_checkout_jwt
+          ? `<span class="sim-badge jwt">🧾 결제서(checkout_jwt) 발급됨</span>`
+          : `<span class="sim-badge">💬 일반 안내 (${data.state || "응답 완료"})</span>`;
+        const replySafe = String(data.reply || "(빈 응답)").replace(/</g, "&lt;");
+        if (simResult) {
+          simResult.innerHTML = `<div class="sim-meta">${pathBadge}${jwtBadge}</div><div>${replySafe}</div>`;
+        }
+        if (typeof showManagerSpeech === "function" && data.reply) {
+          showManagerSpeech(data.reply.slice(0, 90));
+        }
+      }
+    } catch (err) {
+      clearInterval(timer);
+      const sec = ((performance.now() - t0) / 1000).toFixed(2);
+      if (simResult) {
+        simResult.innerHTML = `<div class="sim-meta"><span class="sim-badge err">⚠️ 네트워크 오류 (${sec}초)</span></div><div>${String(err).replace(/</g, "&lt;")}</div>`;
+      }
+    } finally {
+      simBusy = false;
+      chips.forEach(b => { b.disabled = false; });
+      if (simInput) simInput.disabled = false;
+    }
+  }
+
+  if (simBtn && simPanel) {
+    simBtn.addEventListener("click", () => {
+      simPanel.hidden = !simPanel.hidden;
+      simBtn.textContent = simPanel.hidden ? "손님 입장 체험" : "테스트 패널 닫기";
+      if (!simPanel.hidden && simInput) simInput.focus();
+    });
+    simPanel.querySelectorAll(".sim-chip").forEach(chip => {
+      chip.addEventListener("click", () => {
+        runRealA2ATest(chip.dataset.q || "", chip.dataset.item || "🛍️ 테스트");
+      });
+    });
+    if (simForm && simInput) {
+      simForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const q = simInput.value.trim();
+        if (!q) return;
+        runRealA2ATest(q, "💬 직접 문의");
+      });
+    }
+  } else if (simBtn) {
+    simBtn.addEventListener("click", () => {
+      const base = SIM_POOL[simIdx++ % SIM_POOL.length];
+      spawnVisitor({ ...base, id: "sim-" + Date.now() }, true);
+    });
+  }
+
+  const seenLive = new Set();
+  async function pollVisitors() {
+    if (document.hidden) return;
+    try {
+      const res = await fetch("./visitors.json", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      const vEl = document.getElementById("stat_visit");
+      const pEl = document.getElementById("stat_price");
+      const sEl = document.getElementById("stat_paid");
+      const mEl = document.getElementById("stat_margin");
+      const iEl = document.getElementById("stat_issue");
+      if (vEl && typeof data.inquiry_count_60m === "number") vEl.textContent = data.inquiry_count_60m.toLocaleString("ko-KR") + "명";
+      if (pEl && typeof data.price_inquiry_count_60m === "number") pEl.textContent = data.price_inquiry_count_60m.toLocaleString("ko-KR") + "건";
+      if (sEl && typeof data.settled_count_60m === "number") sEl.textContent = data.settled_count_60m.toLocaleString("ko-KR") + "명";
+      const unknownEl = document.getElementById("stat_margin_unknown");
+      const estimated = data.settled_margin_basis === "actual_with_estimated_links";
+      const actual = data.settled_margin_basis === "actual" || estimated;
+      const linked = Number.isInteger(data.settled_linked_estimated_60m) ? data.settled_linked_estimated_60m : 0;
+      const unknown = actual && Number.isInteger(data.settled_cost_unknown_60m) ? data.settled_cost_unknown_60m : 0;
+      if (mEl) {
+        const v = data.settled_margin_60m;
+        const allUnknown = unknown > 0 && unknown === data.settled_count_60m;
+        mEl.textContent = !actual || !Number.isFinite(v) || allUnknown ? "—"
+          : (estimated ? "약 " : "") + (v < 0 ? "−" : v > 0 ? "+" : "") + Math.abs(v).toLocaleString("ko-KR") + "원";
+        mEl.title = linked ? "봉인 정산 추정 연결: 결제서 발급 시각·재고 소멸과 실물 원가를 대조했습니다. 수수료는 판매가의 1%(버림) + 210원이며 실제 입금액은 미확인입니다." : "";
+      }
+      if (unknownEl) {
+        unknownEl.hidden = unknown === 0 && linked === 0;
+        unknownEl.textContent = [
+          linked ? `· 추정 연결 ${linked.toLocaleString("ko-KR")}건` : "",
+          unknown ? `· 원가·순마진 미확인 ${unknown.toLocaleString("ko-KR")}건` : "",
+        ].filter(Boolean).join(" ");
+      }
+      if (iEl && typeof data.issue_count_60m === "number") iEl.textContent = data.issue_count_60m.toLocaleString("ko-KR") + "건";
+      const mfBar = document.getElementById("missedFoodBar");
+      const mgNote = document.getElementById("missedGoodsNote");
+      const mmNote = document.getElementById("missedMarketNote");
+      if (mfBar) {
+        let demand;
+        try {
+          const res = await fetch("./missed-demand.json", { cache: "no-store" });
+          if (res.ok) demand = await res.json();
+        } catch (e) {}
+        const fresh = demand && demand.schema === 1 &&
+          Date.now() / 1000 - demand.generated_at <= 180;
+        const count = n => Number(n || 0).toLocaleString("ko-KR") + "명";
+        if (!fresh) {
+          mfBar.textContent = "최근 24시간 집계 갱신을 확인하지 못했습니다.";
+          if (mgNote) mgNote.textContent = "";
+          if (mmNote) mmNote.textContent = "";
+        } else {
+          const food = Array.isArray(demand.foods) ? demand.foods : [];
+          const goods = Array.isArray(demand.goods) ? demand.goods : [];
+          const stocked = food.filter(r => r.sold_out || r.not_stocked || r.condition_unmet);
+          const chips = stocked.map(r => {
+            const s = document.createElement("span");
+            s.className = "mchip";
+            const splits = [
+              r.sold_out ? `품절 ${count(r.sold_out)}` : "",
+              r.not_stocked ? `미보유 ${count(r.not_stocked)}` : "",
+              r.condition_unmet ? `조건 미충족 ${count(r.condition_unmet)}` : "",
+            ].filter(Boolean);
+            s.textContent = `${r.item} ${count(r.count - r.market_unhandled)} · ${splits.join(" / ")}`;
+            return s;
+          });
+          if (chips.length) mfBar.replaceChildren(...chips);
+          else mfBar.textContent = "최근 24시간 확인된 미충족 식품 문의가 없습니다.";
+          const outside = [...food, ...goods].filter(r => r.market_unhandled);
+          if (mmNote) mmNote.textContent = outside.length
+            ? "장터 미취급: " + outside.map(r => `${r.item} ${count(r.market_unhandled)}`).join(" · ") : "";
+          const nongoods = goods.filter(r => r.count > r.market_unhandled);
+          if (mgNote) mgNote.textContent = nongoods.length
+            ? "비식품 (사입 참고 제외): " + nongoods.map(r => `${r.item} ${count(r.count - r.market_unhandled)}`).join(" · ") : "";
+        }
+      }
+      renderChatFeed(data.visitors || []);
+      const list = (data.visitors || []).slice(0, 4);
+      const now = Math.floor(Date.now() / 1000);
+      // Show visitors from the last 25 minutes on initial load, or any brand-new visitor immediately
+      for (const v of list) {
+        if (seenLive.has(v.id)) continue;
+        if (now - (v.ts || 0) <= 120) {
+          seenLive.add(v.id);
+          spawnVisitor(v, false);
+        }
+      }
+    } catch (e) {}
+  }
+
+  updateCount();
+
+  // Desktop split-pane for clicking staff cards (>= 840px opens beside store view)
+  const ws = document.getElementById("workspace");
+  const pane = document.getElementById("staffPane");
+  const frame = document.getElementById("staffFrame");
+  const sideImg = document.getElementById("sideImg");
+  const sideTitle = document.getElementById("sideTitle");
+  const sideSub = document.getElementById("sideSub");
+  const sidePopout = document.getElementById("sidePopout");
+  const sideClose = document.getElementById("sideClose");
+  const staffCards = Array.from(document.querySelectorAll(".staff-card:not([data-full-page])"));
+  const desktopMQ = window.matchMedia("(min-width: 840px)");
+  let activeCard = null;
+
+  function closePane() {
+    if (!ws || !pane) return;
+    ws.classList.remove("pane-open");
+    pane.hidden = true;
+    staffCards.forEach(c => c.classList.remove("active"));
+    activeCard = null;
+  }
+
+  function openPane(card) {
+    if (!ws || !pane || !frame) return;
+    if (activeCard === card && !pane.hidden) { closePane(); return; }
+    const url = card.getAttribute("href");
+    if (sideTitle) sideTitle.textContent = card.dataset.title || "직원";
+    if (sideSub) sideSub.textContent = card.dataset.sub || "";
+    if (sideImg && card.dataset.img) sideImg.src = card.dataset.img;
+    if (sidePopout) sidePopout.href = url;
+    if (frame.getAttribute("src") !== url) frame.setAttribute("src", url);
+    pane.hidden = false;
+    ws.classList.add("pane-open");
+    staffCards.forEach(c => c.classList.toggle("active", c === card));
+    activeCard = card;
+  }
+
+  staffCards.forEach(card => {
+    card.addEventListener("click", e => {
+      if (!desktopMQ.matches) return; // Mobile keeps normal link navigation
+      e.preventDefault();
+      openPane(card);
+    });
+  });
+  if (sideClose) sideClose.addEventListener("click", closePane);
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && activeCard) closePane(); });
+
+
+  // Real-time village time-of-day & weather atmosphere from /live_market.json
+  const vhud = document.getElementById("villageHud");
+  const weatherFx = document.getElementById("weatherFx");
+  let lastFxKey = "";
+
+  function classifyTime(part) {
+    const s = String(part || "");
+    if (s.includes("밤") || s.includes("새벽")) return "night";
+    if (s.includes("저녁") || s.includes("해질")) return "evening";
+    if (s.includes("아침")) return "morning";
+    return "day";
+  }
+  function classifyWeather(w) {
+    const s = String(w || "");
+    if (s.includes("비") || s.includes("소나기")) return "rain";
+    if (s.includes("눈")) return "snow";
+    if (s.includes("바람")) return "wind";
+    if (s.includes("흐림") || s.includes("구름")) return "cloudy";
+    return "sunny";
+  }
+  function weatherIcon(wType, tType) {
+    if (wType === "rain") return "🌧️";
+    if (wType === "snow") return "❄️";
+    if (wType === "wind") return "💨";
+    if (wType === "cloudy") return "☁️";
+    return tType === "night" ? "🌙" : tType === "evening" ? "🌇" : "☀️";
+  }
+  function buildWeatherFx(wType, tType) {
+    if (!weatherFx) return;
+    const key = wType + "|" + tType;
+    if (key === lastFxKey) return;
+    lastFxKey = key;
+    weatherFx.replaceChildren();
+    const frag = document.createDocumentFragment();
+    if (wType === "rain") {
+      for (let i = 0; i < 28; i++) {
+        const d = document.createElement("span");
+        d.className = "drop";
+        d.style.left = ((i * 3.7 + (i % 3) * 1.1) % 104) + "%";
+        d.style.setProperty("--dur", (0.75 + (i % 5) * 0.14).toFixed(2) + "s");
+        d.style.setProperty("--del", (-((i * 0.19) % 1.4)).toFixed(2) + "s");
+        frag.appendChild(d);
+      }
+    } else if (wType === "snow") {
+      for (let i = 0; i < 22; i++) {
+        const f = document.createElement("span");
+        f.className = "flake";
+        f.style.left = ((i * 4.6) % 100) + "%";
+        f.style.setProperty("--dur", (3.8 + (i % 5) * 0.65).toFixed(2) + "s");
+        f.style.setProperty("--del", (-((i * 0.41) % 4.5)).toFixed(2) + "s");
+        frag.appendChild(f);
+      }
+    } else if (wType === "wind") {
+      for (let i = 0; i < 10; i++) {
+        const g = document.createElement("span");
+        g.className = "gust";
+        g.style.top = (12 + i * 8) + "%";
+        g.style.setProperty("--dur", (1.9 + (i % 4) * 0.45).toFixed(2) + "s");
+        g.style.setProperty("--del", (-((i * 0.37) % 2.4)).toFixed(2) + "s");
+        frag.appendChild(g);
+      }
+    }
+    if (tType === "night") {
+      const spots = [[8,18],[15,12],[84,14],[91,22],[78,8],[93,34],[6,32]];
+      spots.forEach(([x, y], i) => {
+        const st = document.createElement("span");
+        st.className = "star";
+        st.style.left = x + "%";
+        st.style.top = y + "%";
+        st.style.setProperty("--del", (i * 0.45) + "s");
+        frag.appendChild(st);
+      });
+    }
+    weatherFx.appendChild(frag);
+  }
+
+  async function pollVillageAtmosphere() {
+    if (document.hidden) return;
+    try {
+      const res = await fetch("/live_market.json", { cache: "no-store" });
+      if (!res.ok) return;
+      const m = await res.json();
+      const v = m.village || {};
+      const tType = classifyTime(v.part);
+      const wType = classifyWeather(v.weather);
+      scene.dataset.time = tType;
+      scene.dataset.weather = wType;
+      buildWeatherFx(wType, tType);
+
+      if (vhud) {
+        const icon = weatherIcon(wType, tType);
+        const mainTxt = [v.weekday, v.part, v.weather].filter(Boolean).join(" · ");
+        const pills = [];
+        const p1 = document.createElement("span");
+        p1.className = "vhud-pill";
+        p1.textContent = `${icon} ${mainTxt || "마을 연결 중"}`;
+        pills.push(p1);
+        if (v.market_day) {
+          const pm = document.createElement("span");
+          pm.className = "vhud-pill event";
+          pm.textContent = "🛍️ 장날";
+          pills.push(pm);
+        }
+        if (v.payday) {
+          const pp = document.createElement("span");
+          pp.className = "vhud-pill payday";
+          pp.textContent = "💰 월급날";
+          pills.push(pp);
+        }
+        if (typeof v.wanting_to_come === "number") {
+          const pc = document.createElement("span");
+          pc.className = "vhud-pill crowd";
+          pc.textContent = `👥 \uC7A5\uD130\uC5D0 \uB098\uC624\uACE0 \uC2F6\uC740 \uAC00\uAD6C ${v.wanting_to_come}가구`;
+          pills.push(pc);
+        }
+        vhud.replaceChildren(...pills);
+      }
+    } catch (e) {}
+  }
+  pollVillageAtmosphere();
+  setInterval(pollVillageAtmosphere, 5000);
+
+  pollVisitors();
+  setInterval(pollVisitors, 3000);
+
+  window.addEventListener("message", (e) => {
+    if (e.origin !== location.origin || !e.data || e.data.type !== "staff-pane-title") return;
+    const t = document.getElementById("sideTitle");
+    const s = document.getElementById("sideSub");
+    const im = document.getElementById("sideImg");
+    const ex = document.getElementById("sidePopout");
+    if (t && e.data.title) t.textContent = e.data.title;
+    if (s && e.data.sub) s.textContent = e.data.sub;
+    if (im && e.data.img) im.src = e.data.img;
+    if (ex && e.data.href) ex.href = e.data.href;
+  });
+
+})();
