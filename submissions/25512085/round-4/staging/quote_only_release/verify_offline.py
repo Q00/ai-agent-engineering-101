@@ -149,7 +149,7 @@ class ScriptedModel:
 
 
 async def scenario(kit, root, candidate, old_logic, *, react_first=False, permission=None):
-    from a2a.helpers import new_text_part
+    from a2a.helpers import get_data_parts, new_text_part
     from a2a.server.request_handlers import DefaultRequestHandler
 
     sys.addaudithook(deny_network)
@@ -253,6 +253,8 @@ async def scenario(kit, root, candidate, old_logic, *, react_first=False, permis
             model.begin(kind, task)
             context = SimpleNamespace(current_task=SimpleNamespace(id=task, context_id=task), message=Message(text, buyer))
             start = time.perf_counter()
+            signatures_before = len(sign_path.read_bytes().splitlines()) if sign_path.exists() else 0
+            artifacts_before = len(artifacts)
             work = asyncio.create_task(executor.execute(context, None))
             queued = asyncio.create_task(pending.get())
             done, _ = await asyncio.wait((queued, work), timeout=10, return_when=asyncio.FIRST_COMPLETED)
@@ -276,6 +278,10 @@ async def scenario(kit, root, candidate, old_logic, *, react_first=False, permis
             times[label] = round((time.perf_counter() - start) * 1000, 1)
             active_turn = None
             assert len(delivered_replies) == replies_before+1 and delivered_replies[-1] == event.answer["reply"]
+            signed_now = len(sign_path.read_bytes().splitlines()) if sign_path.exists() else 0
+            assert signed_now - signatures_before == int(kind == "issue")
+            sent_data = kit.plain(get_data_parts(artifacts[artifacts_before:]))
+            assert sent_data == ([event.answer["data"]] if kind == "issue" else [])
             assert times[label] < kit.A2A_WAIT*1000
             expected = [] if react_first else [("sales_handler", None, "a2a")]
             assert calls[label] == expected + [("sales_handler", "quote" if kind == "quote" else "issue", None)]

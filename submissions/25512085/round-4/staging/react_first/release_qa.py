@@ -54,5 +54,32 @@ def shadow(kit, logic, test, helper, builder):
         assert result["passed"] and result["final_replies"] == 6 and result["auto_sales_calls"] == 0
         assert versions.read_version(work/"isolated-project/tools","sales_handler").bundle_sha == BUNDLE
         assert preflight().bundle_sha == BASE
-        print(json.dumps(dict(shadow_qa="PASS", kit=KIT, bundle=BUNDLE, helper=H(helper), builder=H(builder),
-                              installed=False, operator_gate_changed=False)))
+    print(json.dumps(dict(shadow_qa="PASS", kit=KIT, bundle=BUNDLE, helper=H(helper), builder=H(builder),
+                          installed=False, operator_gate_changed=False)))
+
+
+if __name__ == "__main__":
+    import argparse
+    import base64
+    import subprocess
+    import zlib
+    parser = argparse.ArgumentParser(description="Read-only release QA on Aquarium; no customer traffic.")
+    parser.add_argument("--ssh", action="store_true", help="Use the approved aquarium SSH alias from the laptop")
+    args = parser.parse_args()
+    stage = Path(__file__).resolve().parents[1]/"quote_only_release"
+    dest = stage/"generated-candidate-01"
+    data = [(dest/"kit/agent_kit.py").read_bytes(),(dest/"tools/sales_handler/logic.py").read_bytes(),
+            (dest/"tools/sales_handler/test.py").read_bytes(),(stage/"verify_offline.py").read_bytes(),
+            (stage/"build_candidate.py").read_bytes()]
+    if args.ssh:
+        pieces = [base64.b64encode(zlib.compress(blob)).decode("ascii") for blob in [Path(__file__).read_bytes(),*data]]
+        script = ("import base64,zlib;code,*args=map(lambda x:zlib.decompress(base64.b64decode(x)),"
+                  +repr(pieces)+");g={'__name__':'qa_module'};exec(code,g);g['shadow'](*args)")
+        proc = subprocess.run(["ssh","-T","-o","BatchMode=yes","-o","StrictHostKeyChecking=yes","-o","ConnectTimeout=5",
+                    "aquarium",r"C:\ProgramData\AquariumMarketApproval\client-app\runtime\python.exe -I -B -X utf8 -"],
+                    input=script.encode("ascii"),capture_output=True,timeout=180)
+        print("Aquarium QA exit code:",proc.returncode,flush=True)
+        sys.stdout.buffer.write(proc.stdout)
+        sys.stderr.buffer.write(proc.stderr)
+        sys.exit(proc.returncode)
+    shadow(*data)
