@@ -39,6 +39,8 @@ def register(files):
             if proc.returncode:
                 raise RuntimeError(f"{name} QA failed (exit {proc.returncode}): "
                                    +proc.stderr.decode("utf-8","replace").splitlines()[-1][:240])
+            print(json.dumps(dict(location="installed" if folder==target else "pre_install",
+                                  check=name,exit_code=proc.returncode)),flush=True)
             print(proc.stdout.decode("utf-8").strip(),flush=True)
     preflight()
     if not target.exists():
