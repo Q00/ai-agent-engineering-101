@@ -5,7 +5,7 @@ from pathlib import Path
 
 INTENT_HINTS = {
     "sales_handler": r"재고|있나요|있어요|가격|등급|결제서|살게요|구매|주문|기한|품절",
-    "shop_inventory": r"재고|몇\s*개|보유|리스트|목록|전체|상품",
+    "shop_inventory": r"재고|있나요|있어요|가격|등급|기한|얼마|찾|추천|보유|몇\s*개|리스트|목록|전체|상품|살게요|구매",
     "inventory_units": r"실물|유닛|개별|등급|소비기한|남은\s*시간|인증",
     "catalog_search": r"도감|취급|장터|시세|카탈로그|검색",
     "reservation_ledger_check": r"예약|선점|홀드|중복|원장",
@@ -94,6 +94,11 @@ def select_top_k(query: str, available_tools: list, analytics: dict, last_tool: 
         st = tstats.get(name)
         if st and st["calls"] >= 3:
             score += ((st["success_rate"] - 50.0) / 50.0) * 1.0
+        # 4. Customer inquiry priority: prefer live shop_inventory over broad catalog_search
+        if name == "shop_inventory" and re.search(r"재고|있나요|있어요|가격|등급|기한|얼마|찾|살게요|구매", q):
+            score += 2.0
+        elif name == "catalog_search" and not re.search(r"도감|시세|취급\s*여부|장터\s*전체", q):
+            score -= 2.0
         scored.append((round(score, 2), name))
     scored.sort(key=lambda x: (-x[0], x[1]))
     return [{"tool": name, "score": sc} for sc, name in scored[:k]]

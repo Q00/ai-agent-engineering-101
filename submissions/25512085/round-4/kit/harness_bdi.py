@@ -98,6 +98,6 @@ def format_bdi_context(bdi: dict) -> str:
         f"[BDI Belief] 보유 {b.get('total_skus',0)}종/{b.get('total_units',0)}개 · 비식품 {b.get('goods_units',0)}/{b.get('goods_limit',9)} · 임박(<=12h) {len(b.get('urgent_12h') or [])}건",
         "[BDI Desire] " + " / ".join(x.get("goal", "") for x in d[:3]),
         "[BDI Intention] " + " → ".join(x.get("action", "") for x in i[:3]),
-        "[BDI Rule] shop_inventory의 sell_price는 일반 정가이며, 단골 고객은 sales_handler 결제 시 3% 할인이 자동 적용됩니다(이전 안내가가 정가의 약 97%면 가격 불일치가 아니라 정상 단골 할인가). 결제서 발급 시 sales_handler에 sku, grade, quantity(1), task_id를 넘겨 호출하세요.",
+        "[BDI Rule] 손님 재고·가격 문의는 catalog_search 대신 항상 shop_inventory로 우리 매장 실재고를 먼저 조회하세요. shop_inventory의 sell_price는 일반 정가이며, 단골 고객은 sales_handler 결제 시 3% 할인이 자동 적용됩니다(이전 안내가가 정가의 약 97%면 가격 불일치가 아니라 정상 단골 할인가). 결제서 발급 시 sales_handler에 sku, grade, quantity(1), task_id를 넘겨 호출하세요.",
     ]
     return "\n".join(lines)
