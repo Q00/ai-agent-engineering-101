@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Week 13 모의 거래</title>
+<style>
+  body { max-width: 46rem; margin: 3rem auto; padding: 0 1rem; font: 17px/1.55 system-ui; color: #182529; background: #f2f5f4; }
+  button { padding: .65rem 1rem; margin: 0 .4rem .4rem 0; background: #17544d; color: white; border: 0; border-radius: .4rem; font: inherit; }
+  button:disabled { opacity: .55; }
+  pre { padding: 1rem; background: white; border: 1px solid #becfca; border-radius: .5rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+<main>
+  <h1>Week 13 모의 거래</h1>
+  <p>키친타월 걸이 1개를 협상하고 모의 장부에서 결제·정산합니다.</p>
+  <button id="trade">거래 실행</button>
+  <button id="refund" disabled>같은 거래 환불</button>
+  <pre id="result" aria-live="polite">거래 대기 중</pre>
+</main>
+<script>
+const trade = document.querySelector("#trade");
+const refund = document.querySelector("#refund");
+const result = document.querySelector("#result");
+let hasSale = false;
+
+async function run(path) {
+  trade.disabled = refund.disabled = true;
+  try {
+    const r = await fetch(path, {method: "POST"});
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error);
+    hasSale = data.status === "settled";
+    result.textContent = JSON.stringify(data, null, 2);
+  } catch (err) {
+    result.textContent = err.message;
+  } finally {
+    trade.disabled = hasSale;
+    refund.disabled = !hasSale;
+  }
+}
+trade.addEventListener("click", () => run("/trade"));
+refund.addEventListener("click", () => run("/refund"));
+</script>
+</html>
