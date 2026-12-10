@@ -109,6 +109,7 @@ def words(t):
     t = re.sub(r"\S+?(이나|나)\s+(?!일회|다회|가정|업소|휴대|대용|소용)\S+?(에\s*(쓸|넣을|넣어\s*먹을|할)|용)(?=\s)", " ", t)
     t = re.sub(r"\S+?에\s*(쓸|넣을)(?=\s)", " ", t)
     t = re.sub(r"(찌개|국|탕|전골)\s*(끓일|끓여|끓이)\S*", " ", t)
+    t = re.sub(r"(없으면\s*)?다른\s*(반찬|채소|야채|생선|과일|나물|간식|음료|상품|것)(은|는|도)?\s*(권하지|괜찮|필요\s*없|안\s*(사|권|주)|말고|사지)\S*", " ", t)   # 12-10 19:07, 12-11 00:41: "멸치볶음 … 없으면 다른 반찬은 괜찮습니다" got 총각김치 then 취나물
     t = re.sub(r"(강아지|반려견|애견|반려동물|고양이|반려묘|댕댕이)\s*(수제\s*)?(간식|사료|먹이)\S*(\s*재료)?", " 애견용품 ", t)   # 12-10 17:3x/18:4x: "강아지 간식" twice got 소이조이 (건강간식)
     if re.search(r"\[[^\]]+\]|\d+\s*(개|봉|g|kg)", t): t = re.sub(r"(간식|안주|선물)\s*(으로|용으로|용)", " ", t)   # 12-10 12:41: "손주들 간식으로 [꿀이구마] 호박 찹쌀 약과 40개" got 소이조이 (건강간식)
     t = re.sub(r"(찌개|국거리)(용)?\s+(?=\S*(고기|돼지|두부|삼겹|목살|앞다리|김치))", " ", t)   # 12-09 14:07: "냉장 찌개 돼지고기"(sold out) got 찌개양념
@@ -253,7 +254,7 @@ def pick(units, ws, need, now, hold, cheap=False, text="", first=False):
         # 12-08 21:54: "구워 먹을 생선 … 손질 가자미"(sold out) got 볶음용 지리멸치 (category 가공/조리 생선): dried
         # anchovies and shrimp are not what "생선" asks for
         if "생선" in ws and re.search(r"(멸치|새우|어묵)", nm) and hit("생선", ct): s -= 2 * len("생선")   # 12-06 02:39: "생선" found no 고등어/가자미 (category 해산물)
-        if re.search(r"반찬(?!거리|천국|에\s*(쓸|넣|할)|용|으로)", re.sub(r"\[[^\]]*\]", " ", text)) and re.search(r"(반찬|김치)", ct) and not re.search(r"(생선|고기|두부|계란|달걀|김|멸치)\s*반찬", text) and not re.search(r"반찬(이랑|하고|과|와|이나|나)?\s*\S*\s*(에|에다)?\s*(쓸|넣을)", text) and not re.search(r"반찬\s*(으로|용).*(고기|돼지|삼겹|닭|생선|두부|계란|달걀)", text): s += 1   # weakest: any named product wins
+        if re.search(r"반찬(?!거리|천국|에\s*(쓸|넣|할)|용|으로)", re.sub(r"다른\s*반찬(은|는|도)?\s*(권하지|괜찮|필요\s*없|안\s*(사|권|주)|말고|사지)", " ", re.sub(r"\[[^\]]*\]", " ", text))) and re.search(r"(반찬|김치)", ct) and not re.search(r"(생선|고기|두부|계란|달걀|김|멸치)\s*반찬", text) and not re.search(r"반찬(이랑|하고|과|와|이나|나)?\s*\S*\s*(에|에다)?\s*(쓸|넣을)", text) and not re.search(r"반찬\s*(으로|용).*(고기|돼지|삼겹|닭|생선|두부|계란|달걀)", text): s += 1   # weakest: any named product wins
         if u["sku"] in text: s += 50             # the customer named the SKU code
         left = (float(u["expires_at"]) - now) / 3600 if u.get("expires_at") else None
         if u["unit"] in hold or not s or (left is not None and left <= 0.5): continue
