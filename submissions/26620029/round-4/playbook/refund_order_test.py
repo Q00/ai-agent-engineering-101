@@ -29,4 +29,5 @@ def test(run,kit):
  a1=run({'order':'o-a1','reason':'approved','approved':{'o-a1':1657},'simulate':sa},kit); assert a1['ok'] and a1['sent'] and a1['refund']==1657, a1
  assert not run({'order':'o-a2','reason':'approved','approved':{'o-a1':1657},'simulate':dict(sa,settle=dict(sa['settle'],order='o-a2'))},kit)['ok']   # not on the list
  assert not run({'order':'o-a3','reason':'approved','approved':{'o-a3':1000},'simulate':dict(sa,settle=dict(sa['settle'],order='o-a3'))},kit)['ok']   # over the approved amount
+ pa=run({'order':'o-pa','reason':'approved','approved':{'o-pa':{'amount':1000,'partial':True}},'simulate':dict(sa,settle=dict(sa['settle'],order='o-pa'))},kit); assert pa['ok'] and pa['sent'] and pa['refund']==1000, pa   # 12-10: partial refund the person set
  s5=dict(sim,settle=dict(settle,amount=1500000,shop_fee=15210)); big=run({'order':'o-t5','simulate':s5},kit); assert not big['ok'] and big['ask_person']; assert run({'order':'o-t5','simulate':s5,'person_approved':True},kit)['ok']; pathlib.Path('state/refunds.test.json').unlink(missing_ok=True); return 'ok'

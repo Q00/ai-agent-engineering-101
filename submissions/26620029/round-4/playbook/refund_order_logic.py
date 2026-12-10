@@ -38,8 +38,10 @@ def gate(order,amount,args,kit):
  if kit.testing and args.get('approved') is None and not args.get('_gate'): return []
  ap=args.get('approved') if args.get('approved') is not None else approved()
  if order not in ap: return ["waiting for the person's approval: only orders the person put in playbook/approved_refunds.json are refunded; tell the customer we are checking and the owner will confirm"]
- if amount>int(ap[order]): return ['more than the amount the person approved']
+ if amount>apv(ap[order]): return ['more than the amount the person approved']
  return []
+def apv(x): return int(x.get('amount') if isinstance(x,dict) else x)
+def partial(x): return isinstance(x,dict) and bool(x.get('partial'))
 def approved():
  try: return json.loads(pathlib.Path('playbook/approved_refunds.json').read_text(encoding='utf-8'))
  except Exception: return {}
@@ -59,11 +61,15 @@ def decide(order,settle,broken,tx,receipt,me,balance,args):
   # only orders listed in playbook/approved_refunds.json, up to the listed amount, full settle amount, once
   ap=args.get('approved') if args.get('approved') is not None else approved()
   if order not in ap: why.append('this order is not on the approved refund list (ask the person)')
-  elif int(settle.get('amount') or 0)>int(ap[order]): why.append('more than the approved amount')
+  elif int(settle.get('amount') or 0)>apv(ap[order]) and not partial(ap[order]): why.append('more than the approved amount')
  elif not broken:why.append('the ledger has no broken record for this order (not a warranty case: ask the person)')
  elif w<=0 or (broken.get('hours_after_sale') or 0)>w:why.append(f"broke {broken.get('hours_after_sale')} h after sale, warranty {w} h (outside warranty: ask the person)")
  # 11-29 23:30: the receipt promises 전액 환불 within the goods warranty; the shop fee is ours to bear, not the customer's
  amount=int(settle.get('amount') or 0) if ((w>0 or args.get('reason')=='approved') and args.get('reason')!='satisfaction') else int(settle.get('amount') or 0)-int(settle.get('shop_fee') or 0)
+ # 12-10 user (양순희 가자미: B claimed, C sold): a partial refund the person set, {"amount": n, "partial": true} in the list
+ if args.get('reason')=='approved':
+  ap0=args.get('approved') if args.get('approved') is not None else approved()
+  if order in ap0 and partial(ap0[order]): amount=min(amount,apv(ap0[order]))
  if amount<=0:why.append('nothing to refund')
  if balance is not None and amount>balance-1000:why.append(f'balance {balance} is too small for {amount}')
  ask=(amount>AUTO_MAX or (balance is not None and amount>0.2*balance)) and args.get('reason')!='approved'   # an approved refund is the person's approval
