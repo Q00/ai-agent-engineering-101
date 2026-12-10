@@ -76,13 +76,17 @@ version: 90
         assert not tb.warnings
         mind = kit.Mind(root, {}, None, tb, ctx, ["shop"])
 
-        def turn(args, task="order", buyer="buyer"):
-            ev = kit.Event("a2a", "fixture", "fixture", task=task)
+        def turn(args, task="order", buyer="buyer", text="fixture"):
+            ev = kit.Event("a2a", "fixture", text, task=task)
             ev.claim = buyer
             mind.deliver(ev)
             result = mind._sales_call(name, dict(args, to=ev.id), [ev])
             assert '"checkout_jwt":' not in json.dumps(result) and "eyJmaXh0dXJl." not in json.dumps(result)
             ref = result.get("checkout_ref")
+            if result.get("result", {}).get("quote"):
+                assert not ref and args["mode"] == "quote"
+                mind.finish_customer_wait(ev)
+                return result["result"]["quote"]
             if not ref:
                 assert result.get("ok") is False, result
                 mind.finish_customer_wait(ev)
@@ -92,11 +96,18 @@ version: 90
 
         buy = dict(sku=SKU, grade="B", quantity=1, price=3248)
         retry = dict(reissue=True)
+        quote = dict(mode="quote", sku=SKU, grade="B")
+        grants = ctx["signer"].grant.call_count
+        normal = turn(quote, text="가격만 알려 주세요. 결제서 보내지 마세요.")
+        assert normal == dict(sku=SKU, grade="B", quantity=1, price=3248)
+        assert ctx["signer"].grant.call_count == grants and count() == 0
+        assert not (root/"reserved_units.json").exists() and not (root/"logs/sales_choices").exists()
         assert turn(dict(sku=SKU, grade="B")) is None
         assert turn(dict(buy, price=3247)) is None
         regular = root / "app/market-control/regular_buyers.json"
         regular.parent.mkdir(parents=True)
         regular.write_text('{"buyer":1}')
+        assert turn(quote)["price"] == 3151
         assert turn(buy) is None and count() == 0
         regular.write_text("{}")
 
@@ -141,7 +152,8 @@ version: 90
         # A directory at the ledger temp path simulates an unwriteable reservation.
         (root / "reserved_units.json.tmp").mkdir()
         assert turn(buy, task="new", buyer="other") is None and count() == 2
-        print("PASS: first=1, active_resend_extra=0, expired_same_unit=1, substitute=0, live_wallet=0")
+        print("PASS: quotes=3248/3151, quote_wallet_grants=0, quote_reservations=0, first=1, "
+              "active_resend_extra=0, expired_same_unit=1, substitute=0, live_wallet=0")
 
 
 if __name__ == "__main__":

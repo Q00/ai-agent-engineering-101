@@ -405,7 +405,10 @@ class Toolbox:
             if timeout < 1:
                 return {"ok": False, "error": "response deadline", "_handler": provenance}
         roles = [r for r in (perm.get("identity") or []) if r in self.ctx["tokens"]]
-        cap = self.ctx["signer"].grant(name, perm, timeout)
+        quote_only = name == "sales_handler" and (args or {}).get("mode") == "quote"
+        if quote_only and b"QUOTE_PROTOCOL = 1" not in snap.as_bytes()["logic.py"].splitlines():
+            return {"ok": False, "error": "Installed sales tool does not support read-only quotes."}
+        cap = None if quote_only else self.ctx["signer"].grant(name, perm, timeout)
         req = {"args": args or {}, "market": self.ctx["market"], "name": self.ctx["name"], "root": str(self.root),
                "shop_url": self.ctx.get("shop_url"), "entities": sorted(self.ctx["tokens"]),
                "deny_ports": self.ctx.get("deny_ports", []), "deny_hosts": self.ctx.get("deny_hosts", []),
@@ -930,7 +933,9 @@ class Mind:
                 if waiting:
                     messages = [
                         {"role": "system", "content": system + "\\nA2A customers are waiting. Answer them before operating work. "
-                         "Use shop_inventory for information only. Only for a confirmed purchase, call sales_handler "
+                         "Use shop_inventory to find stock. For the customer's final price use sales_handler with "
+                         "mode='quote', sku, grade and waiting task_id; it neither reserves nor signs. Never guess a price. "
+                         "If no price was agreed, give the quote and ask whether to buy. Only for a confirmed purchase, call sales_handler "
                          "with the waiting task_id, sku, grade, quantity and exact agreed price. For an explicit "
                          "request to resend or renew a checkout, use sales_handler(reissue=true) on the original "
                          "task. Do not retry it as a new purchase or offer a substitute unit. If no checkout_ref is "
