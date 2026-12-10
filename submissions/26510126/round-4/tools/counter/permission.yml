@@ -1,5 +1,5 @@
 name: counter
-description: 한국어 고객 메시지에서 단일 SKU의 재고를 안내하고, SKU·등급·가격이 명시된 정확한 구매 문장 또는 checkout 데이터에만 상점 서명 결제서를 발급합니다. 불명확한 의도, 여러 상품, 조건부 요청은 defer합니다. Args: text, data, task_id, context_id, history, claimed_from.
+description: 고정 형식의 SKU·등급·가격이 모두 있고 명확한 checkout 요청일 때만 결제서를 발급하며, 그 밖의 구매 의사는 보류합니다.
 permission:
   network: [market.ourolabs.ai]
   identity: [shop]
@@ -9,5 +9,5 @@ permission:
   handles: [a2a]
 logic: logic.py
 test: test.py
-version: 32
-replaces: counter@31
+version: 35
+replaces: counter@34
