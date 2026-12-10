@@ -1,5 +1,18 @@
 import httpx,time,json,statistics,math
 APPLIANCES=['G4e4eabdb','G59e3e5ff','G4426cc8a','G84e88e11']
+def _checks(units,deals,high,now):
+ all_prices=[e['data']['amount'] for e in deals]
+ checks=[];passed=[]
+ for u in units:
+  grade=u.get('grade'); same=[e['data']['amount'] for e in deals if e['data'].get('grade')==grade]
+  prices=same if len(same)>=3 else all_prices
+  P=statistics.median(prices) if prices else 0
+  hrs=(u['expires_at']-now)/3600 if u.get('expires_at') is not None else 99999
+  floor=math.ceil(float(u['cost'])*1.01+210);lp=float(u.get('list_price',0))
+  T=(lp*(.85 if grade=='A' else .78)-1) if high else P-1
+  checks.append({'grade':grade,'hours':hrs,'floor':floor,'T':T,'list_price':lp})
+  passed.append((bool(deals) or high) and grade in ('A','B') and hrs>=24 and floor<=.92*T)
+ return checks,passed
 def run(args,kit):
  skus=list(args.get('skus') or ([args['sku']] if args.get('sku') else []))
  if not skus:return {'error':'SKU 필요'}
@@ -10,7 +23,7 @@ def run(args,kit):
  out=[];skipped=[];start=time.time();spent=0
  for i,sku in enumerate(skus):
   previous=tried.get(sku,{})
-  age=time.time()-previous.get('ts',0); outcome=previous.get('outcome')
+  age=time.time()-previous.get('ts',0);outcome=previous.get('outcome')
   if (outcome==200 and age<21600) or (outcome in ('매입 조건 불충족','신선 재고 한도','지출 한도 초과') and age<900):
    skipped.append(sku);continue
   if time.time()-start>=150:return {'results':out,'status':'next_window','remaining':skus[i:],'skipped':skipped}
@@ -61,16 +74,14 @@ def _one(sku,args,kit):
    if r.status_code!=402:return {'sku':sku,'status':r.status_code,'body':q}
    if args.get('quote_only'):return {'sku':sku,'status':402,'body':q}
    def bad(u):return u.get('grade') not in ('A','B') or (u.get('expires_at') is not None and u['expires_at']-time.time()<86400)
-   if qty>1 and any(bad(u) for u in q.get('units',[])):
+   checks,passed=_checks(q.get('units',[]),deals,high,time.time())
+   if qty>1 and (any(bad(u) for u in q.get('units',[])) or (any(passed) and not all(passed))):
     r,q=quote(1)
     if r is None:return {'sku':sku,**q}
     if r.status_code==429:return {'sku':sku,**q}
     if r.status_code!=402:return {'sku':sku,'status':r.status_code,'body':q}
-   P=statistics.median([e['data']['amount'] for e in deals]) if deals else 0;checks=[];ok=(bool(deals) or high) and bool(q.get('units'))
-   for u in q.get('units',[]):
-    hrs=(u['expires_at']-time.time())/3600 if u.get('expires_at') is not None else 99999;floor=math.ceil(float(u['cost'])*1.01+210);lp=float(u.get('list_price',0));T=(lp*(.85 if u.get('grade')=='A' else .78)-1) if high else P-1
-    checks.append({'grade':u.get('grade'),'hours':hrs,'floor':floor,'T':T,'list_price':lp});ok &= u.get('grade') in ('A','B') and hrs>=24 and floor<=.92*T
-   if not ok:return {'sku':sku,'error':'매입 조건 불충족','checks':checks,'quote':q}
+    checks,passed=_checks(q.get('units',[]),deals,high,time.time())
+   if not passed or not all(passed):return {'sku':sku,'error':'매입 조건 불충족','checks':checks,'quote':q}
    if high:
     bal=float(args.get('balance',inv.get('balance',inv.get('wallet_balance',0))) or 0);limit=min(1200000,bal*.35)
    else:limit=min(float(args.get('max_total',10**18)),float(args.get('fresh_budget',10**18)))

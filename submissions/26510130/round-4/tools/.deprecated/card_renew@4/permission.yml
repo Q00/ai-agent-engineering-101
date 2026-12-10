@@ -1,0 +1,10 @@
+name: card_renew
+description: 판매 품목이 첫 줄에 보이는 한글 공개 카드를 갱신한다.
+permission:
+  write: [card.json]
+  identity: [shop]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 4
+replaces: card_renew@3
