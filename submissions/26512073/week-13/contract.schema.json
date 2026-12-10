@@ -1,0 +1,44 @@
+{
+  "title": "Student Week 13 mock contract wrapper",
+  "description": "Student schema for the fields consumed by the official Week 13 mock; not an independently located official full schema. Public demo HMAC authentication only.",
+  "type": "object",
+  "required": ["body", "hash", "auth_tags"],
+  "properties": {
+    "body": {
+      "type": "object",
+      "required": ["schema", "contract_id", "parties", "offer"],
+      "properties": {
+        "schema": {"const": "meshkit.transaction-contract/v1"},
+        "contract_id": {"type": "string", "minLength": 1},
+        "parties": {
+          "type": "object",
+          "required": ["buyer", "seller"],
+          "properties": {
+            "buyer": {"type": "string", "minLength": 1},
+            "seller": {"type": "string", "minLength": 1}
+          }
+        },
+        "offer": {
+          "type": "object",
+          "required": ["item", "quantity", "unit_price", "total", "currency"],
+          "properties": {
+            "item": {"type": "string", "minLength": 1},
+            "quantity": {"type": "integer", "minimum": 1},
+            "unit_price": {"type": "integer", "minimum": 1},
+            "total": {"type": "integer", "minimum": 1},
+            "currency": {"const": "mock credits"}
+          }
+        }
+      }
+    },
+    "hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "auth_tags": {
+      "type": "object",
+      "required": ["buyer", "seller"],
+      "properties": {
+        "buyer": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "seller": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    }
+  }
+}
