@@ -1,5 +1,5 @@
 name: stock_buy
-description: 도매 매입 v15. 대형 상품은 호출자 식품 한도와 분리해 1,200,000 및 잔액 35% 한도를 적용하고, 일반 상품은 기존 한도를 적용한다.
+description: 도매 매입: 짧은 429 재시도, 불량 혼합 추첨 단품 재견적, 가전 자동추가 없음. args skus, max_total, fresh_budget, quote_only.
 permission:
   network: [market.ourolabs.ai]
   write: [shop_front_cache.json]
@@ -9,5 +9,5 @@ permission:
   timeout: 180
 logic: logic.py
 test: test.py
-version: 15
-replaces: stock_buy@14
+version: 16
+replaces: stock_buy@15
