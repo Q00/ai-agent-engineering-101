@@ -1,9 +1,12 @@
 name: shop_reply
-description: 고객의 상품 문의에 재고와 판매가를 한국어로 안내하는 A2A 응답 도구입니다.
+description: 실시간 재고를 확인하고 상품 문의에 한국어로 답하며 구매 요청에 서명된 체크아웃을 제공합니다.
 permission:
+  network: [market.ourolabs.ai]
   identity: [shop]
+  wallet: [sign_jwt]
   timeout: 30
   handles: [a2a]
 logic: logic.py
 test: test.py
-version: 1
+version: 2
+replaces: shop_reply@1
