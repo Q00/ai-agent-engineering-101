@@ -75,6 +75,7 @@ def test(run=None, kit=None):
         logic._fetch_inventory = lambda k: list(MOCK_INV)
         try:
             dk = DummyKit()
+            prices = {u["unit"]: logic._compute_price(u, int(time.time()), {})[0] for u in MOCK_INV}
 
             # 1. Auto A2A customer inquiries (waiting_manager=False) defer cleanly to main ReAct loop
             dk.waiting_manager = False
@@ -87,6 +88,7 @@ def test(run=None, kit=None):
             r_mgr_txt = fn({
                 "text": "한계란 난각1번 20구 C등급 1개 구매합니다. 서명된 결제서 발행해 주세요.",
                 "task_id": "t-mgr-txt", "claimed_from": "엄승필-d1bd",
+                "price": prices["u-egg-c"],
                 "_waiting_text": "네, C등급 20구 한 판 진행할게요. 서명된 결제서 발행해 주세요.",
                 "_waiting_from": "엄승필-d1bd",
             }, dk)
@@ -96,6 +98,7 @@ def test(run=None, kit=None):
             # 2. Explicit sku + grade checkout issues valid JWT + 120s reservation
             r_ok = fn({
                 "sku": "Gab7c8b3d", "grade": "A", "quantity": 1, "task_id": "t-1",
+                "price": prices["u-egg-a"],
                 "_waiting_text": "난각1번 계란 A등급 20구 살게요. 결제서 주세요.",
                 "_waiting_from": "손님1", "claimed_from": "손님1",
             }, dk)
@@ -106,13 +109,15 @@ def test(run=None, kit=None):
             # 3. Same (buyer, task) same SKU/grade reissues the same held unit cleanly (timeout recovery)
             r_reissue = fn({
                 "sku": "Gab7c8b3d", "grade": "A", "quantity": 1, "task_id": "t-1",
+                "price": prices["u-egg-a"],
                 "_waiting_text": "난각1번 계란 A등급 20구 살게요.", "_waiting_from": "손님1",
             }, dk)
-            assert r_reissue.get("data") and r_reissue["data"]["unit"] == "u-egg-a", r_reissue
+            assert r_reissue["reuse_checkout"]["checkout_id"] == r_ok["checkout_id"], r_reissue
 
             # 3b. Same (buyer, task) different SKU is still blocked
             r_diff = fn({
                 "sku": "G53c53244", "grade": "C", "quantity": 1, "task_id": "t-1",
+                "price": prices["u-soy-1"],
                 "_waiting_text": "두유 C등급 살게요.", "_waiting_from": "손님1",
             }, dk)
             assert r_diff.get("ok") is False, r_diff
@@ -120,13 +125,15 @@ def test(run=None, kit=None):
             # 3c. Product name passed in sku field resolves via query fallback (reissue on same task t-1)
             r_name_sku = fn({
                 "sku": "한계란 난각1번 20구", "grade": "A", "quantity": 1, "task_id": "t-1",
+                "price": prices["u-egg-a"],
                 "_waiting_text": "난각1번 계란 A등급 20구 결제서 주세요.", "_waiting_from": "손님1",
             }, dk)
-            assert r_name_sku.get("data") and r_name_sku["data"]["unit"] == "u-egg-a", r_name_sku
+            assert r_name_sku["reuse_checkout"]["checkout_id"] == r_ok["checkout_id"], r_name_sku
 
             # 4. Explicit item alias without claimed_from succeeds
             r_item = fn({
                 "item": "G53c53244", "grade": "C", "quantity": 1, "task_id": "t-2",
+                "price": prices["u-soy-1"],
                 "_waiting_text": "두유 24팩 C등급 결제서 부탁해요.", "_waiting_from": "손님2",
             }, dk)
             assert r_item.get("data") and r_item["data"]["unit"] == "u-soy-1", r_item
@@ -134,6 +141,7 @@ def test(run=None, kit=None):
             # 5. Customer refusal blocks checkout
             r_refuse = fn({
                 "sku": "G59e3e5ff", "grade": "C", "quantity": 1, "task_id": "t-3",
+                "price": prices["u-vac-1"],
                 "_waiting_text": "청소기 가격만 알려주세요. 결제서 보내지 마세요.", "_waiting_from": "손님3",
             }, dk)
             assert r_refuse.get("ok") is False, r_refuse
@@ -141,6 +149,7 @@ def test(run=None, kit=None):
             # 6. Explicit grade mismatch blocks checkout
             r_gm = fn({
                 "sku": "Gab7c8b3d", "grade": "C", "quantity": 1, "task_id": "t-4",
+                "price": prices["u-egg-c"],
                 "_waiting_text": "계란 A등급만 살게요.", "_waiting_from": "손님4",
             }, dk)
             assert r_gm.get("ok") is False, r_gm
@@ -148,6 +157,7 @@ def test(run=None, kit=None):
             # 7. Missing cert blocks checkout
             r_nc = fn({
                 "sku": "Gdeadbeef", "grade": "A", "quantity": 1, "task_id": "t-5",
+                "price": prices["u-nocert"],
                 "_waiting_text": "인증서없는상품 A등급 살게요.", "_waiting_from": "손님5",
             }, dk)
             assert r_nc.get("ok") is False, r_nc
@@ -155,6 +165,7 @@ def test(run=None, kit=None):
             # 8. Goods checkout sets private=True in signed JWT
             r_goods = fn({
                 "sku": "G59e3e5ff", "grade": "C", "quantity": 1, "task_id": "t-6",
+                "price": prices["u-vac-1"],
                 "_waiting_text": "LG 청소기 C등급 살게요.", "_waiting_from": "손님6",
             }, dk)
             assert r_goods.get("data") and '"private": true' in r_goods["data"]["checkout_jwt"], r_goods

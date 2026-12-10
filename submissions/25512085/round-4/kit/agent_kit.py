@@ -653,6 +653,7 @@ class Mind:
         self.root, self.agent, self.model, self.toolbox, self.ctx, self.roles = root, agent, model, toolbox, ctx, roles
         self.inbox, self.pending = queue.Queue(), {}
         self.pending_lock = threading.Lock()
+        self.checkout_cache = {}  # Live signed attachments only; never persist bearer tokens.
         self.a2a_active = 0  # Includes requests being handled before fallback reaches pending.
         self.last_a2a_at = None
         self.wake_at, self.directory = 0.0, None
@@ -827,6 +828,17 @@ class Mind:
             return {"ok": False, "error": "Checkout was not issued. No follow-up is scheduled; do not promise a link."}
         if isinstance(result, dict) and result.get("ok") is False:
             return {"ok": False, "error": _model_safe(result.get("error") or "Checkout not issued.")}
+        order_key = (ev.claim, ev.task)
+        reuse = result.get("reuse_checkout") if isinstance(result, dict) else None
+        if isinstance(reuse, dict):
+            with self.pending_lock:
+                cached = self.checkout_cache.get(order_key)
+            if not cached or cached[0] != reuse.get("checkout_id") or cached[1] <= time.time():
+                return {"ok":False,"error":"기존 결제서를 복원할 수 없습니다. 예약 만료 후 같은 대화에서 재발급을 요청해 주세요."}
+            old = json.loads(cached[2])
+            if any(old.get(k) != reuse.get(k) for k in ("until","unit","sku","grade","price")):
+                return {"ok":False,"error":"기존 결제서와 예약 불일치"}
+            result = dict(result, data=old)
         data = result.get("data") if isinstance(result,dict) and not result.get("defer") else None
         if not isinstance(data,dict) or "checkout_jwt" not in data:
             return safe
@@ -841,6 +853,9 @@ class Mind:
             return {"ok":False,"error":"Checkout output too large; no attachment retained."}
         ref=secrets.token_hex(8)
         with self.pending_lock:
+            self.checkout_cache = {k:v for k,v in self.checkout_cache.items() if v[1] > time.time()}
+            if result.get("checkout_id") and not reuse:
+                self.checkout_cache[order_key] = (result["checkout_id"], until, raw)
             if (self.pending.get(ev.id) is not ev or ev.done.is_set() or
                     ev.reply_by is not None and time.monotonic()>=ev.reply_by):
                 return {"ok":False,"error":"Customer is no longer waiting; checkout not attached."}
@@ -849,6 +864,8 @@ class Mind:
             ev.checkout_offer=(ref,raw,until)
         public_result=dict(safe["result"])
         public_result.pop("data",None)
+        public_result.pop("checkout_id",None)
+        public_result.pop("reuse_checkout",None)
         public_result["checkout_ref"]=ref
         return {"checkout_ref":ref,"ok":True,"result":public_result,
                 "instruction":"Use reply(to=message id, text=customer reply, checkout_ref=this ref). Do not pass data."}
@@ -914,7 +931,9 @@ class Mind:
                     messages = [
                         {"role": "system", "content": system + "\\nA2A customers are waiting. Answer them before operating work. "
                          "Use shop_inventory for information only. Only for a confirmed purchase, call sales_handler "
-                         "with the waiting task_id, sku, grade, quantity and agreed price. If no checkout_ref is "
+                         "with the waiting task_id, sku, grade, quantity and exact agreed price. For an explicit "
+                         "request to resend or renew a checkout, use sales_handler(reissue=true) on the original "
+                         "task. Do not retry it as a new purchase or offer a substitute unit. If no checkout_ref is "
                          "returned, do not claim issuance or promise later delivery."},
                         {"role": "user", "content": self.context(waiting)},
                     ]
