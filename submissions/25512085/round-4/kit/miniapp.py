@@ -355,15 +355,25 @@ def app(root, mind, toolbox, Event, name="agent", key=None, a2a_port=None):
     def from_page(req):
         return secrets.compare_digest(req.headers.get("x-page-token", ""), page_token)
 
+    async def _finish_queued_chat(ev, directive):
+        await asyncio.to_thread(ev.done.wait, 600)
+        if ev.answer is None:
+            ev.done.set()
+            say("agent", "⏱️ 대기 시간(10분)이 초과되어 요청이 만료되었습니다. 필요하시면 다시 말씀해 주세요.")
+            return
+        answer = {"reply": directive_reply(ev.answer.get("reply"))} if directive else ev.answer
+        say("agent", answer.get("reply") or "")
+
     async def _deliver_human_chat(user, text, *, directive=False):
         say(user, text)
         incoming = f"{DIRECTIVE_SCOPE}\n\n{text}" if directive else text
         ev = mind.deliver(Event("human", f"a person in your app ({user})", incoming))
         await asyncio.to_thread(ev.done.wait, 65 if directive else CHAT_WAIT)
         if ev.answer is None:
-            ev.done.set()
-            say("agent", "(the agent is busy; ask again)")
-            return {"reply": None}
+            asyncio.create_task(_finish_queued_chat(ev, directive))
+            queued_msg = "⏳ 손님 응대 중이라 대기열에 등록했습니다. 끝나는 대로 자동 처리해 이 채팅방에 답변을 올립니다. (다시 보내실 필요 없습니다)"
+            say("agent", queued_msg)
+            return {"reply": queued_msg, "queued": True}
         if directive:
             answer = {"reply": directive_reply(ev.answer.get("reply"))}  # Never copy payment data from this event.
         else:
