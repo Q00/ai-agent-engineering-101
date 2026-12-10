@@ -112,6 +112,33 @@ class CashPlanTests(unittest.TestCase):
         self.assertIsNotNone(assortment_quote_terms(dict(candidate, rebuild=False), quote,
                                                     previously_committed=29_000, **calc))   # the usual slots: 50k
 
+    def test_a_staple_with_a_target_of_five_is_bought_up_to_five(self):     # 12/10 계란: 17 refusals in 18 h
+        from shop.assortment import assortment_quote_terms
+        now = 1_000_000
+        candidate = {"sku": "G000a", "quantity": 1, "observed_at": now, "target_price": 3500, "proven": True,
+                     "stock_target": 5,
+                     "comparisons": {"B": {"grade": "B", "lowest": 3301, "median": 3500, "sample": 3, "sellers": 2}}}
+        unit = {"sku": "G000a", "unit": "unit-a", "grade": "B", "list_price": 5500, "expires_at": now + 30 * 3600,
+                "cost": 2000}
+        held = lambda n: [{"sku": "G000a", "unit": f"held-{i}", "grade": "B"} for i in range(n)]
+        calc = lambda n: {"inventory": {"round": 4, "balance": 5_000_000, "units": held(n)}, "now": now,
+                          "chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420}}
+        quote = {"status": 402, "observed_at": now, "body": {"total": 2100, "goods": 2000, "units": [unit]}}
+        self.assertIsNotNone(assortment_quote_terms(candidate, quote, **calc(3)))
+        diagnostic = {}
+        self.assertIsNone(assortment_quote_terms(candidate, quote, diagnostic=diagnostic, **calc(5)))
+        self.assertEqual(diagnostic["reason"], "stock_target_met")
+        diagnostic = {}
+        self.assertIsNone(assortment_quote_terms(dict(candidate, stock_target=7), quote, diagnostic=diagnostic, **calc(0)))
+        self.assertEqual(diagnostic["reason"], "stock_target_unverified")      # past HOLD_MAX
+
+    def test_a_staple_plans_for_fast_hold_units(self):
+        defaults = assortment.live.KNOB_DEFAULTS
+        with patch.object(assortment.live, "knob", side_effect=lambda name: 5 if name == "fast_hold_units"
+                          else defaults[name]):
+            plan = RebalanceTests.plan(self, {"G000a": 20}, [])
+        self.assertEqual(plan["G000a"]["stock_target"], 5)
+
     def test_the_late_window_pays_at_most_3000_a_unit(self):
         from shop.assortment import assortment_quote_terms
         now = assortment.NO_RESTOCK_AFTER + 3600

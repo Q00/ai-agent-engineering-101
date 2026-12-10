@@ -80,6 +80,7 @@ LIST_CAP_BPS = 7_800             # and never if it needs more than 0.78 of list
 # every ~20 minutes. Hold what sells before the next windows, not 12 hours of it; never buy a unit that earns little.
 # stock target = our expected sales over live.knob("stock_hold_min"); a unit must leave live.knob("min_unit_profit")
 FAST_DAY = 15                    # our own sales a day that make a SKU a staple: hold live.knob("fast_hold_units")
+HOLD_MAX = 6                     # most units of one SKU a staple may hold (fast_hold_units is clamped to this)
 STEADY_DAY = 5                   # a steady seller (5+ a day) always keeps 2 on the shelf
 SURE_BUYER = 0.25                # one household this likely to buy a slow SKU from us in 12 h brings it back
 PROMISE_P = 0.05                 # what a promise adds to the forecast (0 of 88 promised customers came back for it)
@@ -306,7 +307,7 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
         # 12/3: staples (시금치·쌀·계란 ~20 a day) ran out with 1-2 held while 153k sat in stock nobody bought
         sold_day = live.own_sold().get(sku) or 0
         if sold_day >= FAST_DAY:
-            target = max(target, live.knob("fast_hold_units"))
+            target = max(target, min(HOLD_MAX, live.knob("fast_hold_units")))
         elif sold_day >= STEADY_DAY:
             target = max(target, 2)
         if late:
@@ -341,7 +342,7 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
                     or type(hours) in (int, float) and hours < SHORT_SHELF_HOURS
                     or len(events) < NEW_SKU_MIN_SALES and not private[sku] and not keen):
                 continue                 # a customer who asked us directly still counts, if the item keeps
-        if (type(held) is not int or held >= 3
+        if (type(held) is not int or held >= max(3, target)
                 or (sellers < 2 or len(events) < 3)
                 and not (private[sku] or public[sku] or requests or needed or strong)):
             continue
@@ -443,7 +444,9 @@ def assortment_quote_terms(candidate, envelope, *, inventory, chain, now, previo
         return reject("short_shelf_life")
     posted = inventory.get("units")
     target = candidate.get("stock_target", 1)
-    if not isinstance(posted, list) or type(target) is not int or not 1 <= target <= 3:
+    # 12/9-12/10: a staple's target is fast_hold_units (5); the old 1-3 bound refused every 계란 quote once it sold
+    # 15 a day (17 refusals in 18 h, out 05:51-11:29 while customers were promised it)
+    if not isinstance(posted, list) or type(target) is not int or not 1 <= target <= HOLD_MAX:
         return reject("stock_target_unverified")
     held = [row for row in posted if isinstance(row, dict) and row.get("sku") == candidate.get("sku")]
     grades = candidate.get("request_grades")
@@ -451,7 +454,7 @@ def assortment_quote_terms(candidate, envelope, *, inventory, chain, now, previo
     if grades and sellable_units is not None:
         unit_ids = {row["unit"] for row in sellable_units}
         qualifying = [row for row in qualifying if row.get("unit") in unit_ids]
-    if len(held) >= 3 or len(qualifying) >= target:
+    if len(held) >= max(3, target) or len(qualifying) >= target:
         return reject("stock_target_met")
     if now >= NO_RESTOCK_AFTER and total > LATE_RESTOCK_MAX_COST:
         return reject("late_restock_cost")          # 12/8 late window: cheap top sellers only
