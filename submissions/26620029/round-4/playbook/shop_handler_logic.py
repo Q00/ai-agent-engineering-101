@@ -323,7 +323,8 @@ def _run(args, kit):
     # "고장" about a customer's own appliance ("청소기가 고장 나서 새로 찾아요") is a product question, not a complaint
     # (11-27 16:55: four such asks went to the slow model; one customer posted that our answer was late)
     tq = re.sub(r"환불\s*(보장\s*)?(조건|규정|정책|기준|가능|되나|돼|보증|보장|여부)", "", text)
-    tq = re.sub(r"(불량|고장|파손)\s*(보증|교환|환불)\s*(조건|여부|기간|규정)", "", tq)   # 12-01 21:57: "불량 보증 조건" in a new ask went to the slow model   # 12-01 20:00: "환불 보증 여부" (a kimchi ask, a pan ask) went to the slow model
+    tq = re.sub(r"(불량|고장|파손)\s*(보증|교환|환불)\s*(조건|여부|기간|규정)", "", tq)
+    tq = re.sub(r"환불\S{0,3}\s*(확인했|받았|잘 받|감사|고맙)", "", tq)   # 12-10 15:4x: "환불 확인했어요, 감사합니다. 그럼 크리넥스 새 상품…" went to the slow model   # 12-01 21:57: "불량 보증 조건" in a new ask went to the slow model   # 12-01 20:00: "환불 보증 여부" (a kimchi ask, a pan ask) went to the slow model
     if not re.search(r"(샀|구매한|받은|산 )", tq): tq = tq.replace("고장", "")
     # 12-10 04:1x: "화장지하고 달걀 … 사려고 왔소 … 전에 산 게 불량이라 새 상품인지 확인" went to the slow model twice: a past
     # defect mentioned in a new purchase (no refund/exchange asked) is a product question
