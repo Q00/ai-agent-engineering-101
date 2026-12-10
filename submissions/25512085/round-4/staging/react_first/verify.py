@@ -16,6 +16,8 @@ from build_candidate import KIT, LOGIC, TEST, SOURCES, git_bytes
 
 
 async def run(root, candidate):
+    # asyncio creates its local wakeup socketpair before entering the coroutine.
+    sys.addaudithook(fixture.deny_network)
     from a2a.helpers import new_text_part
     from a2a.server.request_handlers import DefaultRequestHandler
     from google.protobuf.struct_pb2 import Struct
@@ -98,7 +100,6 @@ async def run(root, candidate):
 
 
 if __name__ == "__main__":
-    sys.addaudithook(fixture.deny_network)
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td)
         candidate = tmp/"baseline"
