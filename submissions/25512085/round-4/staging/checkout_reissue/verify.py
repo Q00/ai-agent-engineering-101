@@ -1,7 +1,7 @@
 """Offline fixture: real Mind, toolbox and verified child; synthetic inventory and signer."""
 import io
 import json
-import runpy
+import os
 import sys
 import tempfile
 import time
@@ -81,7 +81,7 @@ version: 90
             ev.claim = buyer
             mind.deliver(ev)
             result = mind._sales_call(name, dict(args, to=ev.id), [ev])
-            assert "checkout_jwt" not in json.dumps(result)
+            assert '"checkout_jwt":' not in json.dumps(result) and "eyJmaXh0dXJl." not in json.dumps(result)
             ref = result.get("checkout_ref")
             if not ref:
                 assert result.get("ok") is False, result
@@ -99,6 +99,16 @@ version: 90
         regular.write_text('{"buyer":1}')
         assert turn(buy) is None and count() == 0
         regular.write_text("{}")
+
+        with (root / "logs/sales_choices/checkout.lock").open("a+b") as lock:
+            lock.seek(0)
+            if os.name == "nt":
+                import msvcrt
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            assert turn(buy) is None and count() == 0
 
         first = turn(buy)
         assert first and first["unit"] == "unit-A" and first["price"] == 3248 and count() == 1
@@ -128,6 +138,9 @@ version: 90
         assert renewed and renewed["unit"] == first["unit"] and renewed["price"] == first["price"]
         assert renewed["checkout_jwt"] != first["checkout_jwt"] and turn(retry) == renewed and count() == 2
         assert kit.mk_read(book, {}).keys() == {"unit-A"}
+        # A directory at the ledger temp path simulates an unwriteable reservation.
+        (root / "reserved_units.json.tmp").mkdir()
+        assert turn(buy, task="new", buyer="other") is None and count() == 2
         print("PASS: first=1, active_resend_extra=0, expired_same_unit=1, substitute=0, live_wallet=0")
 
 
