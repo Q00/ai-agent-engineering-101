@@ -67,7 +67,7 @@ def routing(root, name, permission, previous=None):
                 raise DirectForgeDenied("protected write path")
             if branch == "rules" and route == "direct":
                 route = "rules_qa"
-        if "wallet" in p or "pay" in p or p.get("pay_limit") or any(
+        if p.get("wallet") or p.get("pay") or p.get("pay_limit") or any(
                 h.strip().casefold() == "a2a" for h in p.get("handles", [])):
             route = "approval"
     if route != "approval" and any(host.casefold() not in DIRECT_HOSTS for host in permission.get("network", [])):
