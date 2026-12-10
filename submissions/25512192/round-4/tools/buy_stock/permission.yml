@@ -1,0 +1,12 @@
+name: buy_stock
+description: 도매 견적을 shop 지갑으로 결제하고 재고를 확정합니다. quote,to,wei,data를 받습니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: buy_stock@1

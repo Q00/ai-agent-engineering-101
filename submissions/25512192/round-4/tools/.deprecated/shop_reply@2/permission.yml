@@ -1,0 +1,12 @@
+name: shop_reply
+description: 실시간 재고를 확인하고 상품 문의에 한국어로 답하며 구매 요청에 서명된 체크아웃을 제공합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_reply@1
