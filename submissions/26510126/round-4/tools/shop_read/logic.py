@@ -1,56 +1,31 @@
-import httpx
-import unicodedata
+import httpx,time,unicodedata
 from urllib.parse import urlsplit
-
-
-def normalized(value):
-    return ''.join(unicodedata.normalize('NFKC', value).casefold().split())
-
-
-def matches(row, terms):
-    return any(term in normalized(row.get(field) or '') for field in ('name', 'category', 'sku') for term in terms)
-
-
-def run(args, kit):
-    headers = {'authorization': 'Bearer ' + kit.token('shop')}
-    skus = set(args.get('skus', []))
-    terms = [normalized(term) for term in args.get('terms', []) if term.strip()]
-    limit = int(args.get('limit', 10))
-    if not 1 <= limit <= 50:
-        raise ValueError('limit must be between 1 and 50')
-    results = {}
-    for path in args['paths']:
-        if not path.startswith('/api/'):
-            raise ValueError('Expected a market API path')
-        response = httpx.get(kit.market + path, headers=headers, timeout=25)
-        try:
-            data = response.json()
-        except ValueError:
-            data = response.text
-        endpoint = urlsplit(path).path
-        if response.status_code == 200 and endpoint == '/api/inventory':
-            if skus:
-                data['units'] = [unit for unit in data['units'] if unit['sku'] in skus]
-            if terms:
-                data['units'] = [unit for unit in data['units'] if matches(unit, terms)][:limit]
-        if response.status_code == 200 and endpoint == '/api/catalog' and terms:
-            if isinstance(data, list):
-                data = [row for row in data if matches(row, terms)][:limit]
-            elif isinstance(data, dict):
-                for key in ('items', 'catalog', 'skus', 'products', 'goods'):
-                    if isinstance(data.get(key), list):
-                        data = [row for row in data[key] if matches(row, terms)][:limit]
-                        break
-                else:
-                    raise ValueError('Unexpected catalog response structure')
-        if response.status_code == 200 and endpoint == '/api/ledger' and args.get('own_settlements'):
-            shop_url = kit.shop_url.rstrip('/')
-            shop_ids = {kit.name, shop_url, shop_url + '/.well-known/agent-card.json'}
-            matches_in_page = []
-            for row in data:
-                details = row.get('data', {})
-                if row.get('kind') == 'settle' and (details.get('shop') or '').rstrip('/') in shop_ids:
-                    matches_in_page.append({'seq': row['seq'], 'ts': row['ts'], **{key: details[key] for key in ('sku', 'amount', 'grade', 'sealed') if key in details}})
-            data = {'scanned_through': data[-1]['seq'] if data else None, 'settlements': matches_in_page[-limit:]}
-        results[path] = {'status': response.status_code, 'data': data}
-    return results
+def norm(v): return ''.join(unicodedata.normalize('NFKC',v).casefold().split())
+def match(r,ts): return any(t in norm(r.get(f) or '') for f in ('name','category','sku') for t in ts)
+def run(args,kit):
+ h={'authorization':'Bearer '+kit.token('shop')}; out={}; sk=set(args.get('skus',[])); ts=[norm(x) for x in args.get('terms',[]) if isinstance(x,str) and x.strip()]; lim=int(args.get('limit',10))
+ if not 1<=lim<=50: raise ValueError('limit must be between 1 and 50')
+ for p in args.get('paths',[]):
+  if not isinstance(p,str) or not p.startswith('/api/'): raise ValueError('Expected a market API path')
+  for i in range(3):
+   r=httpx.get(kit.market+p,headers=h,timeout=25)
+   if r.status_code not in (404,500,502,503,504) or i==2: break
+   if not kit.testing: time.sleep(.25*2**i)
+  try:d=r.json()
+  except ValueError:d=r.text
+  ep=urlsplit(p).path
+  if r.status_code==200 and ep=='/api/inventory':
+   if sk:d['units']=[u for u in d['units'] if u['sku'] in sk]
+   if ts:d['units']=[u for u in d['units'] if match(u,ts)][:lim]
+  if r.status_code==200 and ep=='/api/catalog' and ts:
+   rows=d if isinstance(d,list) else next((d[k] for k in ('items','catalog','skus','products','goods') if isinstance(d.get(k),list)),None)
+   if rows is None:raise ValueError('Unexpected catalog response structure')
+   d=[x for x in rows if match(x,ts)][:lim]
+  if r.status_code==200 and ep=='/api/ledger' and args.get('own_settlements'):
+   su=kit.shop_url.rstrip('/'); ids={kit.name,su,su+'/.well-known/agent-card.json'}; f=[]
+   for x in d:
+    z=x.get('data',{})
+    if x.get('kind')=='settle' and (z.get('shop') or '').rstrip('/') in ids:f.append({'seq':x['seq'],'ts':x['ts'],**{k:z[k] for k in ('sku','amount','grade','sealed') if k in z}})
+   d={'scanned_through':d[-1]['seq'] if d else None,'settlements':f[-lim:]}
+  out[p]={'status':r.status_code,'data':d}
+ return out

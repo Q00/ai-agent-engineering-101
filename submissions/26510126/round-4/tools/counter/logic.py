@@ -1,26 +1,53 @@
-import re,time,uuid,httpx
-SKU=r'g[0-9a-f]{8}'; GRADES='ABC'
-def defer(x): return {'defer':True,'why':x}
-def run(a,k):
- d=dict(a.get('data') or {});t=str(a.get('text') or '').strip()
- if d.get('checkout') is not True:
-  sm=re.search(rf'(?<![a-z0-9])({SKU})(?![a-z0-9])',t.lower())
-  gm=re.search(r'\b([ABC])\s*(?:등급|급)\b',t,re.I)
-  pm=re.search(r'([0-9][0-9,]*)\s*(?:원|credits)\b',t,re.I)
-  if sm and re.search(r'(구매|결제|살)',t) and (not gm or not pm): return defer('SKU·등급·가격을 모두 명확히 알려 주세요.')
-  if not sm:return defer('단일 상품의 SKU와 구매 조건을 명확히 알려 주세요.')
-  if not gm or not pm:return defer('SKU·등급·가격을 모두 명확히 알려 주세요.')
-  if re.search(r'(조건|가능|맞으면|되면|있으면|다면|라면)',t):return defer('조건부 구매 의사라 결제서를 발급하지 않습니다.')
-  d.update(sku=sm.group(1),grade=gm.group(1).upper(),price=int(pm.group(1).replace(',','')))
- sku=str(d.get('sku','')).lower();g=str(d.get('grade','')).upper();p=d.get('price')
- if not re.fullmatch(SKU,sku) or g not in GRADES or type(p) is not int or p<=0:return defer('SKU·등급·가격을 정확히 알려 주세요.')
- if d.get('qty',1)!=1:return defer('수량은 1개만 처리할 수 있습니다.')
- try:
-  r=httpx.get(k.market+'/api/inventory',headers={'authorization':'Bearer '+k.token('shop')},timeout=15);units=r.json()['units']
- except Exception:return defer('시장 재고를 조회하지 못했습니다.')
- now=int(time.time());cs=[u for u in units if str(u.get('sku','')).lower()==sku and u.get('grade')==g and u.get('list_price')==p and (not u.get('expires_at') or u['expires_at']>now+3700)]
- if not cs:return defer('조건에 맞고 1시간 이상 유효한 재고가 없습니다.')
- u=cs[0];payload={'id':str(uuid.uuid4()),'shop':k.name,'shop_url':k.shop_url,'item':u['sku'],'price':p,'task':str(a.get('task_id') or a.get('context_id') or uuid.uuid4()),'currency':'credits','iat':now,'unit':u['unit'],'cert':u['cert'],'claim':u['grade'],'warranty_hours':0}
- try: jwt=k.sign_jwt(payload,'shop')
- except Exception:return defer('재고는 확인됐지만 결제서 서명에 실패했습니다.')
- return {'reply':f'{u["sku"]} {g}급 1개, {p:,}원입니다. 등급은 시장 재고 기록 기준이에요.','data':{'checkout_jwt':jwt},'state':'completed'}
+import re
+import time
+import uuid
+
+import httpx
+
+SKU = r'G[0-9A-F]{8}'
+PURCHASE = re.compile(rf'({SKU})\s+([ABC])(?:\s*(?:등급|급))?\s+([1-9][0-9]*|[1-9][0-9]{{0,2}}(?:,[0-9]{{3}})+)\s*원\s+구매', re.IGNORECASE)
+
+def defer(reason):
+    return {'defer': True, 'why': reason}
+
+def run(args, kit):
+    data = args.get('data')
+    if not isinstance(data, dict):
+        data = {}
+    text = str(args.get('text') or '').strip()
+    match = PURCHASE.fullmatch(text)
+    if match:
+        sku, grade, amount = match.groups()
+        price = int(amount.replace(',', ''))
+        if data.get('checkout') is True and (str(data.get('sku', sku)).upper() != sku.upper() or str(data.get('grade', grade)).upper() != grade.upper() or data.get('price', price) != price):
+            return defer('본문과 구매 데이터의 조건이 다릅니다.')
+    elif not text and data.get('checkout') is True:
+        sku, grade, price = data.get('sku'), data.get('grade'), data.get('price')
+    else:
+        return defer('정해진 구매 형식과 달라 직접 확인합니다.')
+    sku = str(sku).upper()
+    grade = str(grade).upper()
+    if not re.fullmatch(SKU, sku) or grade not in ('A', 'B', 'C') or type(price) is not int or price <= 0:
+        return defer('SKU·등급·가격을 확인해 주세요.')
+    qty = data.get('qty', 1)
+    if type(qty) is not int or qty != 1:
+        return defer('수량은 한 개만 처리할 수 있습니다.')
+    try:
+        response = httpx.get(kit.market + '/api/inventory', headers={'authorization': 'Bearer ' + kit.token('shop')}, timeout=15)
+        response.raise_for_status()
+        units = response.json()['units']
+    except Exception:
+        return defer('시장 재고를 조회하지 못했습니다.')
+    now = int(time.time())
+    for unit in units:
+        if str(unit.get('sku', '')).upper() != sku or unit.get('grade') != grade or unit.get('list_price') != price:
+            continue
+        if unit.get('expires_at') and unit['expires_at'] <= now + 3700:
+            continue
+        payload = {'id': str(uuid.uuid4()), 'shop': kit.name, 'shop_url': kit.shop_url, 'item': unit['sku'], 'price': price, 'task': str(args.get('task_id') or args.get('context_id') or uuid.uuid4()), 'currency': 'credits', 'iat': now, 'unit': unit['unit'], 'cert': unit['cert'], 'claim': grade, 'warranty_hours': 0}
+        try:
+            jwt = kit.sign_jwt(payload, 'shop')
+        except Exception:
+            continue
+        return {'reply': f'{unit["sku"]} {grade}등급 1개, {price:,}원입니다. 등급은 시장 재고 기록 기준이에요.', 'data': {'checkout_jwt': jwt}, 'state': 'completed'}
+    return defer('요청 조건으로 결제서를 발급할 수 있는 재고를 확인하지 못했습니다.')

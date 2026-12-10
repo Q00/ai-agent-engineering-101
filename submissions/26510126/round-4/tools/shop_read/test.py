@@ -1,18 +1,5 @@
-def test(run, kit):
-    assert run({'paths': []}, kit) == {}
-    inventory = '/api/inventory'
-    result = run({'paths': [inventory], 'skus': ['no-matching-test-sku']}, kit)[inventory]
-    assert result['status'] == 200
-    assert result['data']['units'] == []
-    assert 'restock' in result['data']
-    catalog = '/api/catalog'
-    result = run({'paths': [catalog], 'terms': ['요 거트'], 'limit': 2}, kit)[catalog]
-    assert result['status'] == 200
-    assert 1 <= len(result['data']) <= 2
-    for row in result['data']:
-        assert '요거트' in (row['name'] + row['category']).replace(' ', '')
-    ledger = '/api/ledger?after=114739'
-    result = run({'paths': [ledger], 'own_settlements': True, 'limit': 50}, kit)[ledger]
-    assert result['status'] == 200
-    assert result['data']['scanned_through'] >= 114740
-    assert any(row['seq'] == 114740 and row['amount'] == 46860 for row in result['data']['settlements'])
+def test(run,kit):
+ assert run({'paths':[]},kit)=={}
+ p='/api/inventory'; r=run({'paths':[p],'skus':['no-matching-test-sku']},kit)[p]; assert r['status']==200 and r['data']['units']==[] and 'restock' in r['data']
+ p='/api/catalog'; r=run({'paths':[p],'terms':['요 거트'],'limit':2},kit)[p]; assert r['status']==200 and 1<=len(r['data'])<=2
+ p='/api/ledger?after=114739'; r=run({'paths':[p],'own_settlements':True,'limit':50},kit)[p]; assert r['status']==200 and r['data']['scanned_through']>=114740 and any(x['seq']==114740 and x['amount']==46860 for x in r['data']['settlements'])

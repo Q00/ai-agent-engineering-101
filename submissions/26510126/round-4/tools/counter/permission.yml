@@ -1,5 +1,5 @@
 name: counter
-description: 고정 형식의 SKU·등급·가격이 모두 있고 명확한 checkout 요청일 때만 결제서를 발급하며, 그 밖의 구매 의사는 보류합니다.
+description: 정해진 ‘SKU A 46,860원 구매’ 또는 ‘SKU A등급 46,860원 구매’ 문구나, 본문 없이 checkout=true·sku·grade·price를 보낸 구조화 요청으로 한 개의 서명 결제서를 발급합니다. 그 외 메시지는 직접 확인하도록 넘깁니다.
 permission:
   network: [market.ourolabs.ai]
   identity: [shop]
@@ -9,5 +9,5 @@ permission:
   handles: [a2a]
 logic: logic.py
 test: test.py
-version: 35
-replaces: counter@34
+version: 36
+replaces: counter@35
