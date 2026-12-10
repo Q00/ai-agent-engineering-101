@@ -152,7 +152,13 @@ version: 90
         # A directory at the ledger temp path simulates an unwriteable reservation.
         (root / "reserved_units.json.tmp").mkdir()
         assert turn(buy, task="new", buyer="other") is None and count() == 2
-        print("PASS: quotes=3248/3151, quote_wallet_grants=0, quote_reservations=0, first=1, "
+        (root / "reserved_units.json.tmp").rmdir()
+        regular.write_text('{"regular-fixture":1}')
+        priced = turn(quote, task="discount", buyer="regular-fixture")
+        assert priced["price"] == 3151 and count() == 2
+        charged = turn(priced, task="discount", buyer="regular-fixture")
+        assert charged["price"] == priced["price"] and count() == 3
+        print("PASS: quotes=3248/3151, discounted_checkout=3151, quote_wallet_grants=0, quote_reservations=0, first=1, "
               "active_resend_extra=0, expired_same_unit=1, substitute=0, live_wallet=0")
 
 
