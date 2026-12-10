@@ -118,7 +118,8 @@ def words(t):
     for w in re.findall(r"[가-힣A-Za-z0-9]+", t):
         w = re.sub(r"(이나|이랑|하고|으로|에서|은|는|이|가|을|를|도|만|요|랑|로|좀|에)$", "", w)   # not 와/과: "사과" lost its 과
         if len(w) >= 3: w = re.sub(r"나$", "", w)
-        w = re.sub(r"^(신선|싱싱한|국산|국내산)(?=[가-힣]{2})", "", w)   # 12-02 11:40: "신선채소" matched nothing while 쌈채소·시금치 were in stock   # "커피나", "두부나" (11-27 11:25: both answered "we have none")
+        w = re.sub(r"^(신선|싱싱한|국산|국내산)(?=[가-힣]{2})", "", w)
+        w = re.sub(r"^(생|샐러드|샐러드용)(?=(채소|야채)$)", "", w)   # 12-10 19:37: "샐러드에 곁들일 생채소" got none with 쌈채소·시금치 in stock   # 12-02 11:40: "신선채소" matched nothing while 쌈채소·시금치 were in stock   # "커피나", "두부나" (11-27 11:25: both answered "we have none")
         if re.search(r"(와|과)$", w) and (w[:-1] in KINDS or w[:-1] in SYN or w[:-1] in ("채소", "야채", "나물", "생선", "두부", "계란", "김치")): w = w[:-1]   # 12-06 03:40: "신선채소와" stayed '채소와'
         if re.search(r"(찌개|국|반찬|나물|안주|간식)거리$", w): w = w[:-2]
         if re.fullmatch(r"(마른|조미|구운|도시락|재래|돌|파래|곱창|맛)김", w): w = "김"   # 12-09 00:09: "마른김·미역" got none with 도시락김 in stock
