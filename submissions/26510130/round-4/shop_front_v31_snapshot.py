@@ -37,7 +37,7 @@ def run(args,kit):
  s=s.replace("   pool=matches or free;fresh=[x for x in pool", "   if not matches:return {'reply':'죄송합니다. 요청하신 상품 또는 규격은 현재 재고가 없습니다.','state':'input_required'}\n   pool=matches;clearance=[x for x in pool if x['grade']=='C' or (x.get('expires_at') or float('inf'))-now<86400];pool=(clearance if clearance and any(w in text for w in ['떨이','임박','C등급']) else pool);fresh=[x for x in pool")
  old="save('buyers.json',buyers);chosen=gradeprices if len(gradeprices)>=3 else prices;target=math.floor(statistics.median(chosen)) if chosen else math.ceil(u['cost']*1.17);price=max(floor,target-1) if hours>=24 and u['grade']!='C' else min(floor,max(1,target-1))"
  new="""save('buyers.json',buyers);chosen=gradeprices if (len(gradeprices)>=3 or (gradeprices and (hours<24 or u['grade']=='C'))) else prices;target=math.floor(statistics.median(chosen)) if chosen else math.ceil(u['cost']*1.17)
-   if not chosen and isinstance(u.get('list_price'),(int,float)) and u['cost']>=60000:target=max(target,math.floor(u['list_price']*{'A':.78,'B':.70}.get(u['grade'],.60)))
+   if u['cost']>=60000:target=math.ceil(u['cost']*1.03)
    rows=[e for e in entries if e.get('kind')=='settle' and (e.get('data',{}).get('sku') or e.get('data',{}).get('item'))==u['sku'] and isinstance(e.get('data',{}).get('amount'),(int,float))]
    from collections import Counter
    sellers=Counter(str(e['data'].get('shop','')).rstrip('/') for e in rows)
