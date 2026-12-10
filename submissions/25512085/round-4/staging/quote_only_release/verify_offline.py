@@ -39,7 +39,7 @@ def deny_network(event, _args):
         raise AssertionError(f"offline fixture disallows {event}")
 
 
-def child():
+def child(sign_path="logs/fake-signatures.jsonl"):
     import urllib.request
     import forge_runner as runner
 
@@ -59,7 +59,7 @@ def child():
     def sign(kit, payload, role):
         assert kit.waiting_manager and kit._cap == "synthetic-grant" and role == "shop"
         assert payload["unit"] == "eligible" and payload["cert"] == "fixture"
-        with open("logs/fake-signatures.jsonl", "a", encoding="utf-8") as stream:
+        with open(sign_path, "a", encoding="utf-8") as stream:
             stream.write(json.dumps(payload) + "\n")
         return JWT
 
@@ -80,11 +80,12 @@ def load_kit(candidate):
     return kit
 
 
-def install_bundle(root, logic, test, version=1):
+def install_bundle(root, logic, test, version=1, permission=None):
     target = root / "tools/sales_handler"
     target.mkdir(parents=True, exist_ok=True)
     files = {"logic.py": logic, "test.py": test,
-             "permission.yml": PERM.replace(b"version: 1", f"version: {version}".encode("ascii"))}
+             "permission.yml": permission if permission is not None else PERM.replace(
+                 b"version: 1", f"version: {version}".encode("ascii"))}
     for path, raw in files.items():
         (target / path).write_bytes(raw)
     (target / "forge.json").write_text(json.dumps({
@@ -147,13 +148,16 @@ class ScriptedModel:
         return json.dumps(move, ensure_ascii=False)
 
 
-async def scenario(kit, root, candidate, old_logic):
+async def scenario(kit, root, candidate, old_logic, *, react_first=False, permission=None):
     from a2a.helpers import new_text_part
     from a2a.server.request_handlers import DefaultRequestHandler
 
     sys.addaudithook(deny_network)
     root.mkdir()
-    (root / "logs").mkdir()
+    (root / "logs/sales_choices").mkdir(parents=True)
+    if react_first:
+        assert permission is not None and kit.A2A_WAIT == 70
+        (root / "sales_routing.json").write_text('{"auto_handler":false}', encoding="utf-8")
     market_control = root / "app/market-control"
     market_control.mkdir(parents=True)
     (market_control / "regular_buyers.json").write_text(json.dumps({BUYER: 1}), encoding="utf-8")
@@ -167,12 +171,14 @@ async def scenario(kit, root, candidate, old_logic):
     policy.write_text('{"b_margin_pct": 18}', encoding="utf-8")
     logic = (candidate / LOGIC).read_bytes()
     test = (candidate / TEST).read_bytes()
-    install_bundle(root, logic, test)
+    install_bundle(root, logic, test, version=91 if react_first else 1, permission=permission)
+    child_mode = 'quote_gate_child' if react_first else 'quote_fixture_child'
+    sign_path = root / ("logs/sales_choices/fake-signatures.jsonl" if react_first else "logs/fake-signatures.jsonl")
     wrapper = root / "fixture_child.py"
     wrapper.write_text(
         f"import sys,runpy\nsys.dont_write_bytecode=True\nsys.path.insert(0,{str(candidate / 'kit')!r})\n"
         f"sys.path.insert(0,{str(STAGE)!r})\n"
-        f"runpy.run_path({str(Path(__file__).resolve())!r},run_name='quote_fixture_child')\n",
+        f"runpy.run_path({str(Path(__file__).resolve())!r},run_name={child_mode!r})\n",
         encoding="utf-8",
     )
     signer = Mock(url="https://fixture.invalid/never-called")
@@ -185,6 +191,7 @@ async def scenario(kit, root, candidate, old_logic):
     times = {}
     active_turn = None
     calls = {}
+    delivered_replies = []
 
     def capture_handler(**kw):
         nonlocal executor
@@ -209,7 +216,7 @@ async def scenario(kit, root, candidate, old_logic):
             return parts
 
         async def requires_input(self, msg):
-            pass
+            delivered_replies.append(msg[0].text)
 
         async def add_artifact(self, *, parts, name):
             artifacts.extend(parts)
@@ -227,6 +234,8 @@ async def scenario(kit, root, candidate, old_logic):
         real_call = tb.call
 
         def deliver(event):
+            if react_first and active_turn:
+                assert not calls[active_turn], "Tool called before ReAct"
             real_deliver(event)
             pending.put_nowait(event)
 
@@ -244,7 +253,7 @@ async def scenario(kit, root, candidate, old_logic):
             model.begin(kind, task)
             context = SimpleNamespace(current_task=SimpleNamespace(id=task, context_id=task), message=Message(text, buyer))
             start = time.perf_counter()
-            work = asyncio.create_task(executor.answer(context, None))
+            work = asyncio.create_task(executor.execute(context, None))
             queued = asyncio.create_task(pending.get())
             done, _ = await asyncio.wait((queued, work), timeout=10, return_when=asyncio.FIRST_COMPLETED)
             if work in done or queued not in done:
@@ -255,18 +264,27 @@ async def scenario(kit, root, candidate, old_logic):
                     work.cancel()
                 raise AssertionError(f"no pending A2A event: {label}")
             event = queued.result()
-            mind.run_once([event])
-            await asyncio.wait_for(work, timeout=10)
+            if react_first:
+                assert event.text == text
+            replies_before = len(delivered_replies)
+            if react_first:
+                await asyncio.wait_for(asyncio.gather(work, asyncio.to_thread(mind.run_once,[event])),
+                                       timeout=max(0, kit.A2A_WAIT-(time.perf_counter()-start)))
+            else:
+                mind.run_once([event])
+                await asyncio.wait_for(work, timeout=10)
             times[label] = round((time.perf_counter() - start) * 1000, 1)
             active_turn = None
-            assert calls[label] == [("sales_handler", None, "a2a"),
-                                    ("sales_handler", "quote" if kind == "quote" else "issue", None)]
+            assert len(delivered_replies) == replies_before+1 and delivered_replies[-1] == event.answer["reply"]
+            assert times[label] < kit.A2A_WAIT*1000
+            expected = [] if react_first else [("sales_handler", None, "a2a")]
+            assert calls[label] == expected + [("sales_handler", "quote" if kind == "quote" else "issue", None)]
             return event
 
         def no_sale():
             assert book.read_bytes() == original_book
             assert not (root / "logs/checkout_audit.jsonl").exists() and not artifacts
-            assert not (root / "logs/fake-signatures.jsonl").exists()
+            assert not sign_path.exists()
             assert not (root / "reserved_units.json.tmp").exists()
             assert not (market_control / "sales_inventory_snapshot.json.tmp").exists()
 
@@ -282,7 +300,7 @@ async def scenario(kit, root, candidate, old_logic):
         assert signer.grant.call_count == 0
         assert not (market_control / "sales_inventory_snapshot.json").exists()
         # Only the pre-existing auto-defer path called the sealed helper; quotes did not.
-        assert sealed.call_count == 2
+        assert sealed.call_count == (0 if react_first else 2)
 
         probe = kit.Event("a2a", "fixture", "네, 그 가격에 구매합니다.", task="probe")
         probe.claim, probe.reply_by = BUYER, time.monotonic() + 60
@@ -290,11 +308,12 @@ async def scenario(kit, root, candidate, old_logic):
         args = dict(sku=SKU, grade="B", task_id="probe")
         missing = mind._sales_call("sales_handler", dict(args, mode="issue"), [probe])
         assert not missing["ok"] and "No agreed price" in missing["error"] and not signer.grant.called
-        install_bundle(root, old_logic, test, version=2)
-        for extra in (dict(mode="quote"), dict(mode="issue", price=regular_price)):
-            mixed = mind._sales_call("sales_handler", dict(args, **extra), [probe])
-            assert not mixed["ok"] and "quote-only protocol" in mixed["error"] and not signer.grant.called
-        install_bundle(root, logic, test, version=3)
+        if not react_first:  # Paired-release test keeps the exact bundle immutable for all turns.
+            install_bundle(root, old_logic, test, version=2)
+            for extra in (dict(mode="quote"), dict(mode="issue", price=regular_price)):
+                mixed = mind._sales_call("sales_handler", dict(args, **extra), [probe])
+                assert not mixed["ok"] and "quote-only protocol" in mixed["error"] and not signer.grant.called
+            install_bundle(root, logic, test, version=3)
         wrong = mind._sales_call("sales_handler", dict(args, price=ordinary_price), [probe])
         assert wrong["reconfirm"] and wrong["quote"]["price"] == regular_price
         mind.reply(dict(to=probe.id, text="모의 검증 종료."))
@@ -314,12 +333,22 @@ async def scenario(kit, root, candidate, old_logic):
         await turn("second_regular_quote", "quote", "fresh-regular", text, BUYER)
         issued_reg = await turn("regular_purchase", "issue", "fresh-regular", "네, 그 가격에 구매합니다.", BUYER)
         assert issued_reg.answer["data"]["price"] == regular_price and len(artifacts) == 2
-        signatures = [json.loads(line) for line in (root / "logs/fake-signatures.jsonl").read_text().splitlines()]
+        signatures = [json.loads(line) for line in sign_path.read_text().splitlines()]
         audit = [json.loads(line) for line in (root / "logs/checkout_audit.jsonl").read_text().splitlines()]
         assert [row["price"] for row in signatures] == [ordinary_price, regular_price]
         assert [row["price"] for row in audit] == [ordinary_price, regular_price]
-    print(json.dumps(dict(passed=True, elapsed_ms=times, ordinary_price=ordinary_price, regular_price=regular_price,
-                          fake_signatures=len(signatures), purchase_artifacts=len(artifacts), live_calls=0)))
+        assert [row["item"] for row in signatures] == [SKU, SKU]
+        assert [row["claim"] for row in signatures] == ["B","B"]
+        for issued_ev in (issued, issued_reg):
+            assert issued_ev.answer["data"]["unit"] == "eligible" and issued_ev.answer["data"]["sku"] == SKU
+        assert ordinary_price == 3827 and regular_price == 3712
+    result = dict(passed=True, elapsed_ms=times, ordinary_price=ordinary_price, regular_price=regular_price,
+                  fake_signatures=len(signatures), purchase_artifacts=len(artifacts), live_calls=0)
+    if react_first:
+        result.update(route="react_first", auto_sales_calls=sum(kind=="a2a" for row in calls.values() for _,_,kind in row),
+                      budget_ms=70000, final_replies=len(delivered_replies), model="scripted")
+    print(json.dumps(result))
+    return result
 
 
 def verify():
@@ -339,5 +368,7 @@ def verify():
 
 if __name__ == "quote_fixture_child":
     child()
+elif __name__ == "quote_gate_child":
+    child("logs/sales_choices/fake-signatures.jsonl")
 elif __name__ == "__main__":
     verify()
