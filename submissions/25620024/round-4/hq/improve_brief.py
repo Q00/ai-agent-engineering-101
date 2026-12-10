@@ -212,7 +212,7 @@ def board(root, now=None):
         k, before = r.get("metric"), r.get("baseline")
         after = measure(root, r["ts"], min(now, r["ts"] + 3600)).get(k)
         good_up = k in ("sales", "revenue", "visits", "stock_units", "quoted", "quote_rate", "bought", "posts", "f_buy_rate", "f_post_coverage") or k.startswith(("bought_", "sold_"))
-        v = "no number" if before is None or after is None else ("kept: moved the right way" if (after > before if good_up else after < before) else "no effect" if after == before else "worse")
+        v = "no number" if not all(isinstance(x, (int, float)) for x in (before, after)) else ("kept: moved the right way" if (after > before if good_up else after < before) else "no effect" if after == before else "worse")
         verdicts.append({"ref": r["ts"], "problem": r.get("problem"), "metric": k, "before": before, "after": after, "verdict": v})
     working = {r.get("metric") for r in open_ if now - r["ts"] < 3600}
     # 13주차 5): the share of the last day's verdicts that could not say (no number), and human changes logged with no judge
