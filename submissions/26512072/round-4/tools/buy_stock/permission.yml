@@ -1,12 +1,12 @@
 name: buy_stock
-description: 재입고 견적의 원가를 검증하고 매입한다. 결제 오류 시 견적과 결제 정보를 보존하며 자동 재결제하지 않는다. args: {sku,qty,max_unit?} 또는 {items:[{sku,qty,max_unit}]}
+description: 도매 견적의 상품 원가 및 총액 상한을 확인한 후 매입한다. args: {sku,qty,max_unit?,max_total?}
 permission:
   network: [market.ourolabs.ai]
   identity: [shop]
   wallet: [pay]
-  pay_limit: 5000000
+  pay_limit: 150000
   timeout: 180
 logic: logic.py
 test: test.py
-version: 4
-replaces: buy_stock@3
+version: 5
+replaces: buy_stock@4

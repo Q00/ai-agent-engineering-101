@@ -1,5 +1,5 @@
 name: customer_reply
-description: 최신 실제 재고의 상품명·동의어·포장·등급·기한을 SKU 기준으로 대조해 한국어 안내와 shop 서명 결제서를 발급한다. args: {text,history?}
+description: 실제 재고에 대한 단일 서명 결제서를 즉시 발급하며 다음 요청에 후속 상품을 안내한다. args: {text,history?}
 permission:
   network: [market.ourolabs.ai]
   write: [card.json]
@@ -10,5 +10,5 @@ permission:
   handles: [a2a]
 logic: logic.py
 test: test.py
-version: 62
-replaces: customer_reply@61
+version: 73
+replaces: customer_reply@72

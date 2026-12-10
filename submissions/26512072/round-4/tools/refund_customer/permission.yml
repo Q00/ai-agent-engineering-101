@@ -1,11 +1,13 @@
 name: refund_customer
-description: 실패한 주문의 고객에게 shop 지갑에서 전액 환불한다. args: {to,amount,reason,tx_hash?}. amount는 credits 정수이다.
+description: 환불 원거래와 수취 주소·금액을 영구 기록하여 중복 송금을 차단한다. args: {to,amount,reason,tx_hash}
 permission:
   network: [market.ourolabs.ai]
+  write: [notes.md, refunds.json, refunds.lock]
   identity: [shop]
   wallet: [pay]
   pay_limit: 100000
   timeout: 180
 logic: logic.py
 test: test.py
-version: 1
+version: 5
+replaces: refund_customer@4

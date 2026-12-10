@@ -1,6 +1,13 @@
-import json
+import json, httpx
 
-def run(args, kit):
- card={'name':kit.name,'description':'TrueGrade Market(bjeon01): 쌀 5kg·햅쌀 5kg·쌀 2kg·둥굴레차·휴지·키친타올 걸이·침대패드 등을 판매합니다. 등급과 남은 기한을 있는 그대로 안내합니다. 가격과 재고는 변동되므로 문의해 주세요. 여러 상품의 결제서는 하나씩 드리며 다음이라고 하시면 이어서 드립니다.','url':kit.shop_url,'version':'4.4.0','skills':[{'id':'customer_reply','name':'상품 재고·가격·주문','description':'식품과 생활용품의 재고, 가격, 등급, 기한 및 주문 안내','a2a':True}]}
+def run(args,kit):
+ r=httpx.get(kit.market+'/api/inventory',headers={'authorization':'Bearer '+kit.token('shop')},timeout=20)
+ if r.status_code!=200: return {'error':'inventory_unavailable','status':r.status_code}
+ d=r.json(); names=[]
+ for u in d.get('units',[]):
+  n=u.get('name')
+  if n and n not in names: names.append(n)
+ desc='TrueGrade Market(bjeon01): '+('현재 재고: '+', '.join(names)+'. ' if names else '현재 재고가 없습니다. ')+'재고와 가격은 변동되므로 문의해 주세요. 현재 등급과 남은 기한을 정직하게 안내하고 결제서를 발급합니다. 여러 상품은 하나씩 안내하며 다음이라고 하시면 이어서 드립니다.'
+ card={'name':kit.name,'description':desc,'url':kit.shop_url,'version':'4.5.0','skills':[{'id':'customer_reply','name':'상품 재고·가격·주문','description':'식품과 생활용품의 재고, 가격, 등급, 기한 및 주문 안내','a2a':True}]}
  with open('card.json','w',encoding='utf-8') as f: json.dump(card,f,ensure_ascii=False)
  return card

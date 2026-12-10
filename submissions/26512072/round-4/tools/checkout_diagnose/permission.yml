@@ -1,0 +1,8 @@
+name: checkout_diagnose
+description: 정산 불일치 관련 대화·메모를 검색하고 주문 데스크 카드 정보를 조회한다. args: {terms?: [문자열]}
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

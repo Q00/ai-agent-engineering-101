@@ -1,0 +1,13 @@
+name: refund_customer
+description: 원 결제 tx_hash의 환불 이력을 notes.md에서 확인한 뒤, 미환불 건만 shop 지갑에서 전액 환불하고 원거래·환불 거래 해시·금액을 기록한다. args: {to,amount,reason,tx_hash}
+permission:
+  network: [market.ourolabs.ai]
+  write: [notes.md]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 2
+replaces: refund_customer@1
