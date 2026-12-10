@@ -50,7 +50,7 @@ def run(args,kit):
    historical={'G02f9f99c':6385,'G159be1f8':1940,'G35745411':1924,'G1f5bc355':4455,'G3c4127d8':3555}
    clearbase=statistics.median(gradeprices) if gradeprices else (historical.get(u['sku']) if u['grade']=='C' else (statistics.median(chosen) if chosen else target))
    if clearbase is None:clearbase=statistics.median(chosen) if chosen else target
-   price=max(floor,math.floor(target-1)) if hours>=24 and u['grade']!='C' else min(floor,max(211,math.floor(clearbase-1)))
+   price=max(floor,math.floor(target-1)) if hours>=24 and u['grade']!='C' else (max(211,math.floor(clearbase*.97)) if u['grade']=='C' and hours>=72 and gradeprices and u['cost']<60000 else min(floor,max(211,math.floor(clearbase-1))))
    if hours<12:price=max(211,math.floor(price*.4))"""
  assert old in s;s=s.replace(old,new)
  old2="   prefix=''\n   if not matches:"
