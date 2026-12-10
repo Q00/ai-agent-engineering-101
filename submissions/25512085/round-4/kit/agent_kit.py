@@ -77,7 +77,7 @@ MARK = "@@forge-result@@ "
 A2A_WAIT = 70                      # total response budget, including the direct handler
 A2A_CHECKING = "확인하는 데 조금 시간이 걸리고 있어요. 같은 대화로 한 번만 다시 말씀해 주시면 바로 안내해 드릴게요."
 A2A_ACTIONS = frozenset({"reply", "sales_handler", "inventory_units", "shop_inventory",
-                         "catalog_search", "reservation_ledger_check", "read_checkout_rules"})
+                         "reservation_ledger_check", "read_checkout_rules"})
 TOOL_TIMEOUT = 30                  # default seconds a tool may run; permission.timeout raises it up to 180
 OBS_LIMIT = 6000
 CONTEXT_CHARS = 90_000             # a run's messages beyond this drop their oldest steps
