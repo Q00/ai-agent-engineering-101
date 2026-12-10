@@ -1118,7 +1118,30 @@ assert [i["qty"] for i in quote_size([{"sku": "a", "qty": 4}, {"sku": "b", "qty"
 TAIL_INV_MAX, TAIL_GOODS = 50000, ("청소/생활잡화", "주방용품", "건강용품")
 
 
-def tail_lines(sales24, ours, catalog, stock, sheet, no_buy, tail_cost, min_mkt=2):
+_norm = lambda x: "".join(ch for ch in str(x) if ch not in " []()/")
+
+
+def exact_asks(visits, catalog, now, min_len=6):
+    """12-10 23:0x (diagnosis): {sku: visits in 24 h whose missing phrase names that one catalog product exactly}: the phrase,
+    spaces and brackets dropped, 6+ letters, inside exactly one catalog name. Look-alikes (two or more names) count for none."""
+    names = [(k, _norm((v or {}).get("name"))) for k, v in (catalog or {}).items()]
+    n = {}
+    for x in visits:
+        if x.get("ts", 0) < now - 86400: continue
+        hit = set()
+        for ph in x.get("missing") or []:
+            q = _norm(ph)
+            m = [k for k, nm in names if len(q) >= min_len and q in nm] if len(q) >= min_len else []
+            if len(m) == 1: hit.add(m[0])
+        for k in hit: n[k] = n.get(k, 0) + 1
+    return n
+
+
+_ec = {"g1": {"name": "아텔라 옥수수 크래커 228g x 2팩(24개입)"}, "g2": {"name": "[신라명과] 단팥빵 90g"}, "g3": {"name": "[신라명과]오리진 단팥빵 47g"}}
+assert exact_asks([{"ts": 1, "missing": ["아텔라 옥수수 크래커 228g x 2팩", "단팥빵"]}, {"ts": 2, "missing": ["신라명과 단팥빵"]}], _ec, 100) == {"g1": 1, "g2": 1}
+
+
+def tail_lines(sales24, ours, catalog, stock, sheet, no_buy, tail_cost, min_mkt=2, asked=None, min_asks=2):
     """12-10 19:3x (diagnosis, under the owner's standing delegation): the shelf fell to 6 kinds. A tail SKU (not CORE7, not
     ask-only, not no_buy or 사과·가자미·우유) the market sold 2+ times in 24 h and we have sold before, not on the shelf now:
     one unit, A/B at caps net/1.10 of the market's six-hour median of that grade (no price, no buy), shelf life 96 h+ and B
@@ -1132,7 +1155,7 @@ def tail_lines(sales24, ours, catalog, stock, sheet, no_buy, tail_cost, min_mkt=
         c = (catalog or {}).get(k) or {}
         name, sh = str(c.get("name") or ""), c.get("shelf_hours")
         if cnt < min_mkt or k in CORE7 or k in TAIL_ASK_ONLY or k in no_buy or any(b in name for b in BANNED_WORDS): continue
-        if int((ours.get(k) or {}).get("sold") or 0) < 1 or int(stock.get(k, 0)) > 0: continue
+        if (int((ours.get(k) or {}).get("sold") or 0) < 1 and (asked or {}).get(k, 0) < min_asks) or int(stock.get(k, 0)) > 0: continue   # 12-10 23:0x: or asked for by its exact name twice
         if c.get("kind") != "food" and not str(c.get("category") or "").startswith(TAIL_GOODS): continue
         if sh and float(sh) < 96: continue
         caps = {g: int((float(m) * REF * 0.99 - 210 - GAS_SHARE) / 1.10) for g in ("A", "B")
@@ -1154,6 +1177,7 @@ _sh = {k: {"B": {"median": 5000}, "A": {"median": 6000}} for k in _tc}
 _tl = tail_lines(_ts, _to, _tc, {}, _sh, [], 0)
 assert [t["sku"] for t in _tl] == ["t1", "t3"] and _tl[0]["caps"]["B"] == int((5000 * REF * 0.99 - 313) / 1.10) and _tl[0]["min_b_hours"] == 4 and _tl[0]["qty"] == 1
 assert tail_lines(_ts, _to, _tc, {}, _sh, [], 50001) == [] and tail_lines(_ts, _to, _tc, {"t1": 1}, _sh, ["t3"], 0) == []
+assert [t["sku"] for t in tail_lines(_ts, {}, _tc, {}, _sh, [], 0, asked={"t1": 2, "t3": 1})] == ["t1"]
 assert tail_lines(_ts, {"t1": {"sold": 0}}, _tc, {}, _sh, [], 0) == [] and tail_lines(_ts, _to, _tc, {}, {"t1": {"B": {"median": 5000}}}, [], 0)[0]["caps"] == {"B": int((5000 * REF * 0.99 - 313) / 1.10)}
 
 
@@ -1921,7 +1945,9 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     try:                                                  # 12-10 19:3x (diagnosis approval): tail SKUs, one unit, in the quotes left over
         s24 = json.loads((root / "hq" / "market_state.json").read_text(encoding="utf-8")).get("sales24", [])
         tail_cost = sum(int(n) * exp_cost(k, ((catalog or {}).get(k) or {}).get("list_price") or 0) for k, n in (stock or {}).items() if k not in CORE7 and int(n) > 0)
-        tails = [] if str(cash_why).startswith(("cash_round", "재고 원가")) else tail_lines(s24, ours, catalog, stock or {}, price_sheet or {}, st.get("no_buy") or [], tail_cost)
+        vis = [json.loads(l) for l in (root / "data" / "visits.jsonl").read_text(encoding="utf-8").splitlines()[-3000:] if l.strip()]
+        tails = [] if str(cash_why).startswith(("cash_round", "재고 원가")) else tail_lines(s24, ours, catalog, stock or {}, price_sheet or {}, st.get("no_buy") or [], tail_cost,
+                                                                                              asked=exact_asks(vis, catalog, now))
         backup += [dict(t, backup=True) for t in tails if all(b["sku"] != t["sku"] for b in backup + items)]
     except (OSError, ValueError) as e: print(f"[marketing] tail lines skipped: {type(e).__name__}: {e}")
     items = items[:nlines]
