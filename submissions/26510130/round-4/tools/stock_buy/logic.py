@@ -3,16 +3,27 @@ APPLIANCES=['G4e4eabdb','G59e3e5ff','G4426cc8a','G84e88e11']
 def run(args,kit):
  skus=list(args.get('skus') or ([args['sku']] if args.get('sku') else []))
  if not skus:return {'error':'SKU 필요'}
- out=[];start=time.time();spent=0
+ try:
+  with open('stock_buy_tried.json',encoding='utf8') as f: tried=json.load(f)
+  if not isinstance(tried,dict):tried={}
+ except (OSError,ValueError):tried={}
+ out=[];skipped=[];start=time.time();spent=0
  for i,sku in enumerate(skus):
-  if time.time()-start>=150:return {'results':out,'status':'next_window','remaining':skus[i:]}
+  previous=tried.get(sku,{})
+  age=time.time()-previous.get('ts',0); outcome=previous.get('outcome')
+  if (outcome==200 and age<21600) or (outcome in ('매입 조건 불충족','신선 재고 한도','지출 한도 초과') and age<900):
+   skipped.append(sku);continue
+  if time.time()-start>=150:return {'results':out,'status':'next_window','remaining':skus[i:],'skipped':skipped}
   a=dict(args);a['_deadline']=start+150
   for k in ('max_total','fresh_budget'):
    if k in a:a[k]=max(0,float(a[k])-spent)
   result=_one(sku,a,kit);out.append(result)
-  if result.get('status')=='sleep':return {'results':out,'status':'sleep','sleep_seconds':result['sleep_seconds'],'skus':skus[i:]}
+  if result.get('status')=='sleep':return {'results':out,'status':'sleep','sleep_seconds':result['sleep_seconds'],'skus':skus[i:],'skipped':skipped}
+  if result.get('status')=='next_window':return {'results':out,'status':'next_window','remaining':skus[i:],'skipped':skipped}
+  tried[sku]={'ts':time.time(),'outcome':result.get('error',result.get('status'))}
+  with open('stock_buy_tried.json','w',encoding='utf8') as f:json.dump(tried,f,ensure_ascii=False)
   if result.get('status')==200:spent+=float(result.get('paid_total',0))
- return {'results':out,'skus':skus}
+ return {'results':out,'skus':skus,'skipped':skipped}
 def _one(sku,args,kit):
  now=time.time();H={'authorization':'Bearer '+kit.token('shop')};deadline=args.get('_deadline',now+150)
  try:
