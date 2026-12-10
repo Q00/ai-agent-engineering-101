@@ -497,7 +497,7 @@ def _run(args, kit):
             # 12-02 13:10: "무칠 채소" / "된장찌개에 넣을 채소" got "부추 is on hold" while 시금치 and 쌈채소 were free. When the
             # customer named only a kind (채소, 생선, 과일), the free product is offered, with the held one mentioned.
             hn = re.sub(r"\[[^\]]*\]", " ", allm[0][0][2].get("name", ""))
-            if all(w in KINDS for w in words(text) if len(w) >= 2 and w in hn) or re.search(r"(이나|나)\s*다른|아니면\s*다른|다른\s*\S*(도|이라도|라도)\s*(괜찮|좋)", text):   # 12-07 21:43: "시금치나 다른 신선야채" accepts another vegetable
+            if all(w in KINDS for w in words(text) if len(w) >= 2 and w in hn) or re.search(r"(이나|나)\s*다른|아니면\s*다른|다른\s*\S*(도|이라도|라도)\s*(괜찮|좋)|다른\s*(생선|채소|야채|과일|나물|반찬)|(괜찮은|좋은|살 수 있는)\s*(생선|채소|야채|과일|나물)", text):   # 12-10 22:34: "고등어나 조기도 … 괜찮은 생선 있으면" / "다른 생선" got the 고등어 hold twice with 가자미 free   # 12-07 21:43: "시금치나 다른 신선야채" accepts another vegetable
                 held_note = f"{nm}은(는) 지금 다른 손님이 결제하는 중이라, "
             else:
                 return {"reply": f"{nm}은(는) 지금 다른 손님이 결제하는 중입니다(최대 3분). 그 손님이 사면 품절되고, 결제하지 않으면 3분 뒤 다시 드릴 수 있습니다. 남을지는 약속드리기 어려워, 급하시면 다른 상품도 함께 봐 주세요.", "state": "input_required"}
@@ -587,7 +587,8 @@ def _run(args, kit):
         # 12-10 04:4x: "그 상품은 다른 분 결제 중이면 괜찮습니다. 제가 찾던 방울토마토 … 무가당 두유" got the same hold reply
         # twice: a customer who already acknowledged the hold is not told again
         ack = bool(re.search(r"결제\s*중(이면|인\s*거|인\s*건|이라면|이라니|이라고)|결제\s*중이(군요|네요)|기다리지 않|안 기다리|기다릴게|기다리겠", text))   # 12-10 08:13: "그 상품은 일단 기다리지 않을게요. 실제로 살 수 있는 고등어나 …"
-        if held and not ack and all(x[0][2]["unit"] in others for x in held):   # 11-27 02:20: the fish was on another customer's checkout
+        alt_ok = bool(re.search(r"다른\s*(생선|채소|야채|과일|나물|반찬)|(괜찮은|좋은|살 수 있는)\s*(생선|채소|야채|과일|나물)", text))   # 12-10 22:35
+        if held and not ack and not alt_ok and all(x[0][2]["unit"] in others for x in held):   # 11-27 02:20: the fish was on another customer's checkout
             nm = " ".join(held[0][0][2].get("name", "").replace("[", " ").replace("]", " ").split()[:3])
             return {"reply": f"{nm}은(는) 지금 다른 손님이 결제하는 중입니다(최대 3분). 그 손님이 사면 품절되고, 결제하지 않으면 3분 뒤 다시 드릴 수 있습니다. 남을지는 약속드리기 어려워, 급하시면 다른 상품도 함께 봐 주세요.", "state": "input_required"}
         avail = {}
