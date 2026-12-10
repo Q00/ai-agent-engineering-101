@@ -61,6 +61,38 @@ def rpc(reply):
     return reply['result']
 
 
+# 2026-12-09 23:50 (chain time): customer wallet 0x0308e418... paid the same 7,686 credits twice, 75 s apart
+# (blocks 25407168 and 25407240, same sender, same value, same input data, nonces 172 and 173). The market ledger
+# has one settle row (seq 127388, order o-d90dbd282ff4) and names the second transfer; the first has no row. The
+# wallet then held 7,686 more than every record explained, the balance check failed on each observation, and the
+# shop neither bought nor sold for over 13 hours. Sending it back would break "wallet nonce == purchases", so the
+# surplus is kept and named here. An entry counts only for its own wallet, only while the settle it duplicates is
+# one of our verified sales with exactly that net amount, and the balance must still match to the last wei.
+# This module does not read the chain: the transfer was checked by hand over RPC on 2026-12-10 and is listed by
+# a person. A new unexplained transfer still stops everything.
+ACKNOWLEDGED_INCOME = {
+    '0xdf67f46dcaf153fb83cc3859cb8949d8eed2b7785804693a13bad41258a48d33': {
+        'wallet': '0x40f002fd1aad189ae8db94ae571fc750c34864a2', 'credits': 7686,
+        'duplicate_of': '0xa7528d58dff0847472e61461bc87e4d74f63cb8d635def8c4333f841e3c3a3f6'},
+}
+
+
+def acknowledged_income(address, ledger, sales):
+    """Credits of listed duplicate payments whose original is one of our verified settled sales."""
+    settled = {}
+    for row in ledger or []:
+        d = row.get('data') if isinstance(row, dict) else None
+        if isinstance(d, dict) and row.get('kind') == 'settle' and isinstance(d.get('tx_hash'), str):
+            settled[d['tx_hash'].lower()] = str(row.get('seq'))
+    net = {s['receipt_id']: s['net_received'] for s in sales}
+    total = 0
+    for txid, ack in ACKNOWLEDGED_INCOME.items():
+        if (ack['wallet'].lower() == address and txid.lower() not in settled
+                and net.get(settled.get(ack['duplicate_of'].lower())) == natural(ack['credits'], 1)):
+            total += ack['credits']
+    return total
+
+
 last_stop = {}   # root -> why the last reconciliation stopped; diagnosis only, never read by a money decision
 
 
@@ -141,8 +173,9 @@ def purchased_only(root, saved, data):
         if nonces != set(range(nonce)): return stop(root)
         if not checkouts['records'].keys() <= units.keys(): return stop(root)
         balance = int(rpc(saved['rpc_balance']), 16)
+        surplus = acknowledged_income(address, raw.get('ledger'), checkouts['sales'])
         if (balance != data['money']['balance_wei']
-                or (natural(inv['start'], 1) - spent + checkouts['income']) * scale - gas != balance): return stop(root)
+                or (natural(inv['start'], 1) - spent + checkouts['income'] + surplus) * scale - gas != balance): return stop(root)
         live = {u['unit']: u for u in inv['units']}
         # 2026-12-08 05:52: the first unit ever to expire left stock without a sale, this check then failed on
         # every observation, and the shop neither bought nor issued a checkout for five hours. A unit is taken
@@ -229,6 +262,7 @@ def purchased_only(root, saved, data):
                 'verified_sales': checkouts['sales'],
                 'single_unit_purchase_gas_units': purchase_gas_units,
                 'pending_outgoing_wei': 0, 'acquired_units': acquired, 'spent_credits': spent,
+                'acknowledged_income_credits': surplus,
                 'purchased_skus': sorted({r['raw']['sku'] for r in units.values()}),
                 'units': units, 'forum_charges': 'check_actual_quote'}
     except (OSError, KeyError, ValueError, TypeError, AttributeError, OverflowError) as error:

@@ -168,6 +168,27 @@ class ReservationTests(unittest.TestCase):
         self.assertFalse(data['units'][0]['available'])
         self.assertEqual(data['reservations'][0]['status'],'reserved_unreconciled')
 
+    def test_listed_duplicate_payment_of_a_verified_sale_is_counted_and_nothing_else(self):
+        # 2026-12-09: a customer paid the same 7,686 twice; one settle row; the shop stopped for 13 hours.
+        import strategy.purchased as purchased
+        self.settle()
+        self.data['money']['balance_wei']+=2850;self.raw['rpc_balance']['result']=hex(self.data['money']['balance_wei'])
+        self.assertNotIn('purchase_reconciliation',self.result())            # twice the money, one sale: unexplained
+        ack={'wallet':self.address.upper().replace('0X','0x'),'credits':285,'duplicate_of':'0x'+'A'*64}
+        with patch.dict(purchased.ACKNOWLEDGED_INCOME,{'0x'+'c'*64:ack},clear=True):
+            self.assertEqual(self.result()['purchase_reconciliation']['acknowledged_income_credits'],285)
+            self.data['money']['balance_wei']+=10;self.raw['rpc_balance']['result']=hex(self.data['money']['balance_wei'])
+            self.assertNotIn('purchase_reconciliation',self.result())        # one credit more is still unexplained
+            self.data['money']['balance_wei']-=10;self.raw['rpc_balance']['result']=hex(self.data['money']['balance_wei'])
+        for wrong in ({'credits':284},{'wallet':'0xother'},{'duplicate_of':'0x'+'d'*64}):
+            with patch.dict(purchased.ACKNOWLEDGED_INCOME,{'0x'+'c'*64:dict(ack,**wrong)},clear=True):
+                self.assertNotIn('purchase_reconciliation',self.result())    # wrong amount, wallet or original
+        with patch.dict(purchased.ACKNOWLEDGED_INCOME,{'0x'+'a'*64:ack},clear=True):
+            self.assertNotIn('purchase_reconciliation',self.result())        # the settle transfer itself is no duplicate
+        self.data['money']['balance_wei']-=2850;self.raw['rpc_balance']['result']=hex(self.data['money']['balance_wei'])
+        with patch.dict(purchased.ACKNOWLEDGED_INCOME,{'0x'+'c'*64:ack},clear=True):
+            self.assertNotIn('purchase_reconciliation',self.result())        # listed but the money is not there
+
     def test_malformed_pending_and_bad_signature_never_unlock(self):
         for change in [{'state':'reserving'},{'checkout_jwt':self.token[:-4]+'xxxx'},{'price':501},{'state':'sold'}]:
             self.write('state/shop/reservations.json',{'u1':dict(self.reservation,**change)})
