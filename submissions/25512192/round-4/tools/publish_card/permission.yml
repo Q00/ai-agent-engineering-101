@@ -1,5 +1,5 @@
 name: publish_card
-description: 현재 재고 상품과 가격 및 등급별 수량을 포함한 상점 Agent Card를 게시합니다. 인자 없음.
+description: 현재 재고를 읽어 상품명, 등급, 수량, 판매가를 평문 한국어 문장으로 Agent Card에 게시합니다. 인자 없음.
 permission:
   network: [market.ourolabs.ai]
   write: [card.json]
@@ -8,5 +8,5 @@ permission:
   timeout: 30
 logic: logic.py
 test: test.py
-version: 3
-replaces: publish_card@2
+version: 4
+replaces: publish_card@3
