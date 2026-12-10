@@ -1937,7 +1937,12 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     # (연두부, 된장, 생수) out of the 12 quotes. Empty SKUs' first lines now come before any second line.
     empty_first = lambda i: not i.get("pair") and (int((judgment.get(i["sku"]) or {}).get("ab_on_shelf") or 0) == 0 or i["sku"] in safe_low)   # 12-09: core 7 under safety stock too
     # 12-06 09:5x (diagnosis): the window's money goes in this order; an empty core SKU (새청무) comes before an empty other one
-    items = [i for i in items if empty_first(i) and i["sku"] in CORE6] + [i for i in items if empty_first(i) and i["sku"] not in CORE6] + [i for i in items if not empty_first(i)]   # the rest keep their order
+    # 12-11 01:5x (diagnosis): inside each group, more sold in 6 h per credit of one unit first, so one big pair (새청무 x2,
+    # 26,731 of a 29,068 window) no longer spends the window before 쌀2kg; supply's fit_qty shrinks a late line to the money left
+    turn = lambda i: -ours6(i["sku"]) / max(1, int(i.get("expected_unit_cost") or i.get("max_unit_cost") or 1))
+    items = sorted([i for i in items if empty_first(i) and i["sku"] in CORE6], key=turn) + sorted([i for i in items if empty_first(i) and i["sku"] not in CORE6], key=turn) \
+        + sorted([i for i in items if not empty_first(i)], key=turn)   # stable: a SKU's second line stays after its first
+    # (was) items = [i for i in items if empty_first(i) and i["sku"] in ir order
     nlines = qmax - retry_room([i for i in items[:qmax] if not i.get("second")], judgment, qmax)   # 12-04 20:4x: room for supply's second quotes, total stays qmax
     for i in items[nlines:]: skipped.setdefault(i["sku"], f"quote limit: {qmax} quotes a window, {qmax - nlines} kept for second quotes")
     # 12-05 07:4x (diagnosis): a place kept for a second quote went unused at 07:24; supply quotes these two in what is left
