@@ -359,6 +359,37 @@ def _is_manager_call(args: dict, kit) -> bool:
     )
 
 
+def _parse_checkout_args(args: dict):
+    mgr_text = str(args.get("text") or "").strip()
+    grade = str(args.get("grade") or "").upper()
+    if grade not in ("A", "B", "C") and mgr_text:
+        mg = _EXPLICIT_GRADE_RE.findall(mgr_text)
+        if len({x.upper() for x in mg}) == 1:
+            grade = mg[0].upper()
+    qty, ask = args.get("quantity", 1), args.get("price")
+    if grade not in ("A", "B", "C") or type(qty) is not int or qty != 1 or ("price" in args and (type(ask) is not int or ask < 1)):
+        return None, None, None, None, "등급/수량 오류: sku, grade(A/B/C), quantity(1)를 지정해 주세요."
+    raw_sku, raw_item = args.get("sku"), args.get("item")
+    sku = (
+        raw_sku.strip() if isinstance(raw_sku, str) and _SKU_RE.fullmatch(raw_sku.strip())
+        else raw_item.strip() if isinstance(raw_item, str) and _SKU_RE.fullmatch(raw_item.strip())
+        else None
+    )
+    if not sku and mgr_text:
+        ms = _SKU_RE.findall(mgr_text)
+        if len({x.casefold() for x in ms}) == 1:
+            sku = ms[0]
+    query = (
+        args.get("query")
+        or (raw_sku.strip() if not sku and isinstance(raw_sku, str) and raw_sku.strip() else None)
+        or (raw_item.strip() if not sku and isinstance(raw_item, str) and raw_item.strip() else None)
+        or (mgr_text if not sku else None)
+    )
+    if not (sku or query):
+        return None, None, None, None, "SKU/상품명 필요: sku(Gxxxxxxxx), grade(A/B/C), quantity(1)를 지정해 주세요."
+    return sku, query, grade, ask, None
+
+
 def _issue_checkout(args: dict, kit) -> dict:
     task = args.get("task_id")
     text = args.get("_waiting_text")
@@ -373,34 +404,14 @@ def _issue_checkout(args: dict, kit) -> dict:
     ):
         return _fail("대기원문 없음")
 
-    mgr_text = str(args.get("text") or "").strip()
-    grade = str(args.get("grade") or "").upper()
-    if grade not in ("A", "B", "C") and mgr_text:
-        mg = _EXPLICIT_GRADE_RE.findall(mgr_text)
-        if len({x.upper() for x in mg}) == 1:
-            grade = mg[0].upper()
-    qty = args.get("quantity", 1)
-    ask = args.get("price")
-    if grade not in ("A", "B", "C") or type(qty) is not int or qty != 1 or ("price" in args and (type(ask) is not int or ask < 1)):
-        return _fail("등급/수량 오류: sku, grade(A/B/C), quantity(1)를 지정해 주세요.")
-
-    raw_item = args.get("item")
-    sku = args.get("sku") or (raw_item if isinstance(raw_item, str) and _SKU_RE.fullmatch(raw_item) else None)
-    if not sku and mgr_text:
-        ms = _SKU_RE.findall(mgr_text)
-        if len({x.casefold() for x in ms}) == 1:
-            sku = ms[0]
-    query = args.get("query") or (raw_item if not sku and isinstance(raw_item, str) else None) or (mgr_text if not sku else None)
-    if (sku is not None and (not isinstance(sku, str) or not _SKU_RE.fullmatch(sku))) or not (sku or query):
-        return _fail("SKU/상품명 필요: sku(Gxxxxxxxx), grade(A/B/C), quantity(1)를 지정해 주세요.")
+    sku, query, grade, ask, err = _parse_checkout_args(args)
+    if err:
+        return _fail(err)
 
     if _REFUSE_CHECKOUT_RE.search(text):
         return _fail("손님 발급 거절")
 
     now_ts = _now()
-    if _recent_checkout(buyer, task, now_ts):
-        return _fail("이미 발급됨")
-
     try:
         units = _fetch_inventory(kit)
     except Exception:
@@ -408,6 +419,7 @@ def _issue_checkout(args: dict, kit) -> dict:
 
     policy = _read_json(POLICY_FILE, {})
     holds = _clean_reservations(_read_json(RESERVE_FILE, {}), now_ts)
+    existing_uid = next((k for k, v in holds.items() if v.get("buyer") == buyer and v.get("task") == task), None)
     highest = _highest_grade_costs(units, holds, now_ts)
     units = [_with_grade_cost(u, highest) for u in units]
 
@@ -419,6 +431,9 @@ def _issue_checkout(args: dict, kit) -> dict:
         if not sku:
             return _fail("지정한 상품명으로 실물 SKU를 하나로 특정할 수 없습니다.")
 
+    if existing_uid and (holds[existing_uid].get("sku") != sku or holds[existing_uid].get("grade") != grade):
+        return _fail("이미 다른 상품 결제서가 발급됨")
+
     explicit_grades = {g.upper() for g in _EXPLICIT_GRADE_RE.findall(text)}
     if explicit_grades and grade not in explicit_grades:
         return _fail("손님 원문과 지정 등급이 일치하지 않습니다.")
@@ -427,7 +442,7 @@ def _issue_checkout(args: dict, kit) -> dict:
     for u in units:
         if u.get("sku") != sku or str(u.get("grade") or "").upper() != grade:
             continue
-        if u.get("unit") in holds or u.get("cert") is None:
+        if (u.get("unit") in holds and u.get("unit") != existing_uid) or u.get("cert") is None:
             continue
         hl = _hours_left(u, now_ts)
         if str(u.get("kind") or "").lower() == "food" and (hl is None or hl < 1):
@@ -437,7 +452,7 @@ def _issue_checkout(args: dict, kit) -> dict:
     if not candidates:
         return _fail("지정 상품·등급의 판매 가능 실물이 없습니다.")
 
-    candidates.sort(key=lambda u: (_hours_left(u, now_ts) if _hours_left(u, now_ts) is not None else math.inf, str(u["unit"])))
+    candidates.sort(key=lambda u: (0 if u.get("unit") == existing_uid else 1, _hours_left(u, now_ts) if _hours_left(u, now_ts) is not None else math.inf, str(u["unit"])))
     chosen = None
     price = 0
     price_note = ""

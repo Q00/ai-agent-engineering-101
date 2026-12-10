@@ -103,12 +103,26 @@ def test(run=None, kit=None):
             assert r_ok["data"]["checkout_jwt"].startswith("JWT:"), r_ok
             assert os.path.exists(logic.RESERVE_FILE)
 
-            # 3. Duplicate checkout for same (buyer, task) is blocked
-            r_dup = fn({
+            # 3. Same (buyer, task) same SKU/grade reissues the same held unit cleanly (timeout recovery)
+            r_reissue = fn({
                 "sku": "Gab7c8b3d", "grade": "A", "quantity": 1, "task_id": "t-1",
                 "_waiting_text": "난각1번 계란 A등급 20구 살게요.", "_waiting_from": "손님1",
             }, dk)
-            assert r_dup.get("ok") is False, r_dup
+            assert r_reissue.get("data") and r_reissue["data"]["unit"] == "u-egg-a", r_reissue
+
+            # 3b. Same (buyer, task) different SKU is still blocked
+            r_diff = fn({
+                "sku": "G53c53244", "grade": "C", "quantity": 1, "task_id": "t-1",
+                "_waiting_text": "두유 C등급 살게요.", "_waiting_from": "손님1",
+            }, dk)
+            assert r_diff.get("ok") is False, r_diff
+
+            # 3c. Product name passed in sku field resolves via query fallback (reissue on same task t-1)
+            r_name_sku = fn({
+                "sku": "한계란 난각1번 20구", "grade": "A", "quantity": 1, "task_id": "t-1",
+                "_waiting_text": "난각1번 계란 A등급 20구 결제서 주세요.", "_waiting_from": "손님1",
+            }, dk)
+            assert r_name_sku.get("data") and r_name_sku["data"]["unit"] == "u-egg-a", r_name_sku
 
             # 4. Explicit item alias without claimed_from succeeds
             r_item = fn({
