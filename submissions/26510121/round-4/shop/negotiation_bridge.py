@@ -858,10 +858,57 @@ def _optional(feature, default, *args, **kwargs):
 def local_stock_a2a(request, sign, complete=None):
     """Answer, then (when the tool passes the model desk as `complete`) log the model's reading of the same message
     next to what we answered (shop/understanding.py, shadow mode)."""
+    after = _optional(_purpose_after_purchase, None, request)
+    if after:
+        return after                    # answered before the sale path, so no unit is held for a new checkout
     result = _local_stock_a2a_safe(request, sign)
+    result = _optional(_purpose_answer, result, request, result)
     if complete is not None:
         _optional(_shadow, None, request, result, complete)
     return result
+
+
+# 12/6-12/10: a regular (취나물 70+ times) asked five times that the checkout or the settlement record the purchase as
+# '집밥에 곁들일 나물 반찬'. Neither carries a purpose: the checkout holds item, unit, grade and price only, and the
+# market's settle record has no such field. The asks were answered "취나물은 지금 재고가 없습니다" (right after the
+# purchase) or not at all, and 12/10 15:45 ended "확인 전에는 결제하지 않겠습니다".
+PURPOSE_ASK = re.compile(r"용도.{0,40}(?:기록|정정|표시|적어|적히|적혀|남겨|명시|반영)|(?:기록|정정|표시|반영).{0,20}용도")
+PURCHASED = re.compile(r"방금\s*(?:산|구매|샀)|구매했|샀는데|샀어|기록됐|기록되었|완료된\s*거래")   # past tense only
+PURPOSE_NOTE = ("결제서에는 상품·등급·가격·소비기한만 담기고 구매 용도를 적는 칸이 없어, 가게가 용도를 기록하거나 바꿀 수 "
+                "없습니다. 용도는 결제와 상품에 영향을 주지 않습니다.")
+
+
+def _purpose_after_purchase(request):
+    """'방금 산 취나물 용도를 정정해 주세요': a note on a finished purchase, not a new ask for the item."""
+    text = (request.get("args") or {}).get("text")
+    if not isinstance(text, str) or not PURPOSE_ASK.search(text) or not PURCHASED.search(text):
+        return None
+    return {"reply": "구매해 주셔서 감사합니다. 정산 기록의 구매 용도는 가게가 기록하거나 정정할 수 없는 항목입니다. "
+                     "거래 자체(상품·등급·가격)는 정상 처리됐습니다. 다른 상품이 필요하시면 상품명을 알려 주세요.",
+            "state": "input_required"}
+
+
+def _purpose_answer(request, result):
+    """Say plainly that no purpose can be recorded; keep (or re-attach) the checkout this conversation holds."""
+    args = request.get("args") or {}
+    text, session = args.get("text"), args.get("task_id")
+    if not isinstance(text, str) or not PURPOSE_ASK.search(text) or not isinstance(result, dict):
+        return result
+    data = result.get("data") if isinstance(result.get("data"), dict) else {}
+    if data.get("checkout_jwt"):
+        return dict(result, reply=PURPOSE_NOTE + " " + str(result.get("reply") or ""))
+    found = None
+    if isinstance(session, str) and session:
+        try:
+            found = prepare_store().stock_checkout_for_task("4", session)
+        except (OSError, sqlite3.OperationalError):
+            found = None
+    if found and found[1] == "pending":
+        reattached = _checkout_reply(found[3], request.get("shop"), reused=True)
+        return dict(reattached, reply=PURPOSE_NOTE + " 상품·등급·가격은 안내드린 그대로이며 " + reattached["reply"])
+    if result.get("defer"):
+        return {"reply": PURPOSE_NOTE + " 원하시는 상품명을 말씀하시면 바로 결제서를 드립니다.", "state": "input_required"}
+    return dict(result, reply=PURPOSE_NOTE + " " + str(result.get("reply") or ""))
 
 
 def _shadow(request, result, complete):
