@@ -441,7 +441,7 @@ def _run(args, kit):
     except Exception: pass
     for dn in book.get("declined", []):      # turned down in the last 24 h: not offered again unless named again now
         if not any(w in dn for w in said): units = [u for u in units if not u.get("name", "").startswith(dn[:12])]
-    noc = bool(re.search(r"C\s*등급", text) and re.search(r"(안|않|말|빼|제외|싫)", text))
+    noc = bool(re.search(r"C\s*등급[^.?!\n]{0,10}(안\s|않|말고|빼|제외|싫)|(안|않|말고|빼|제외|싫)[^.?!\n]{0,6}C\s*등급", text))   # 12-11 08:10: "결제가 안 됐소 … 가자미 C등급 1,434원 결제서 다시 주시오" dropped every C unit (any 안 in the message counted)
     if noc or ("no_c" in book.get("prefs", []) and not re.search(r"(싼|저렴|할인|떨이|C\s*등급)", text)):   # 12-01: a customer who said no to C before
         units = [u for u in units if str(u.get("grade")).upper() != "C"]
     cheap = bool(re.search(r"(싼|저렴|할인|떨이)", text) or (re.search(r"C\s*등급", text) and not re.search(r"(안|않|말|빼|제외|싫)", text)))
@@ -485,7 +485,7 @@ def _run(args, kit):
     # say it is being paid for, instead of offering a weaker match.
     # 12-06 05:02: "게시글에 손질 가자미 특대 A등급 … 기한이 14시간 이상일 때만 살게요" got the B unit with 12 h left while
     # the A unit (21 h) was free; the buyer left. A grade the customer names is preferred when that grade is free.
-    gm = re.search(r"([AB])\s*등급", text)
+    gm = re.search(r"([ABC])\s*등급", text)   # 12-11 08:10: "가자미 C등급 1,434원 결제서 … 다시 주시오" got the B unit at 8,126
     if found and gm and not re.search(gm.group(1) + r"\s*등급.{0,6}(아니|말고|빼|싫|제외)", text) \
             and str(found[0][0][2].get("grade")).upper() != gm.group(1):
         alt = pick([u for u in units if str(u.get("grade")).upper() == gm.group(1)], words(text), need, now, others, False, text, first=(k == 1))
