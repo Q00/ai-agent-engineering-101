@@ -1,25 +1,23 @@
-import httpx,time,uuid,re
+import httpx,re,time,uuid,math
 
 def run(args,kit):
-    text=(args.get('text') or '').strip()
-    try:
-        r=httpx.get(kit.market+'/api/inventory',headers={'authorization':'Bearer '+kit.token('shop')},timeout=15)
-        r.raise_for_status(); raw=r.json(); units=raw.get('data',raw).get('units',[]) if isinstance(raw.get('data',raw),dict) else []
-    except Exception:
-        return {'reply':'안녕하세요. 지금 재고 확인이 어려워요. 잠시 뒤 다시 문의해 주시겠어요?','state':'input_required'}
-    now=time.time(); units=[u for u in units if u.get('kind')!='food' or not u.get('expires_at') or u.get('expires_at')>now]
-    if not units:
-        return {'reply':'현재 판매 가능한 재고가 없습니다. 찾으시는 물건을 말씀해 주시면 준비해 보겠습니다.','state':'input_required'}
-    low=text.lower(); matches=[]
-    for u in units:
-        name=str(u.get('name','')); sku=str(u.get('sku',''))
-        words=[w.lower() for w in re.findall(r'[\w가-힣]+',name) if len(w)>=2]
-        if sku.lower() in low or name.lower() in low or any(w in low for w in words): matches.append(u)
-    if not matches:
-        names='; '.join(str(u.get('name',''))+' ('+str(u.get('sku',''))+')' for u in units)
-        return {'reply':'안녕하세요. 현재 재고는 '+names+'입니다. 찾으시는 상품명이나 SKU를 알려주세요.','state':'input_required'}
-    u=matches[0]; cost=int(u.get('cost',0)); price=max(int(u.get('list_price',4500)),int((cost+210)/0.99)+1)
-    wants=any(w in low for w in ['구매','주문','결제','살게','사겠습니다','사고 싶','구입','checkout','buy'])
-    if not wants: return {'reply':f"안녕하세요. {u.get('name')} {u.get('grade','')}급 재고가 있습니다. 한 개 {price:,}크레딧입니다. 구매를 원하시면 말씀해 주세요.",'state':'input_required'}
-    task=str(uuid.uuid4()); payload={'id':str(uuid.uuid4()),'shop':kit.name,'shop_url':kit.shop_url,'item':u['sku'],'price':price,'task':task,'currency':'credits','iat':int(time.time()),'unit':u.get('unit',1),'cert':u.get('cert'),'claim':u.get('grade')}
-    return {'reply':f"네, {u.get('name')} {u.get('grade','')}급 한 개 {price:,}크레딧 주문 확인했습니다. 서명된 체크아웃으로 결제해 주세요.",'data':{'checkout_jwt':kit.sign_jwt(payload,'shop')},'state':'completed'}
+ text=str(args.get('text',''))
+ if re.search(r'할인|깎|흥정|네고|얼마까지|가격\s*조정',text,re.I): return {'defer':True}
+ if not re.search(r'구매|주문|살게|사겠습니다|사고\s*싶|결제|사\s*주세요|buy|order|purchase|checkout',text,re.I): return {'defer':True}
+ if re.search(r'([2-9]|[1-9][0-9]+|두|세|네|다섯|여섯|둘|셋)\s*(개|병|세트|박스|팩|묶음)',text): return {'defer':True}
+ try:
+  r=httpx.get(kit.market+'/api/inventory',headers={'authorization':'Bearer '+kit.token('shop')},timeout=8);r.raise_for_status();units=r.json().get('units',[])
+ except Exception:return {'defer':True}
+ now=int(time.time());matches=[]
+ for u in units:
+  if u.get('expires_at') and u['expires_at']<=now: continue
+  name=str(u.get('name',''));sku=str(u.get('sku',''))
+  words=[w for w in re.findall(r'[가-힣A-Za-z0-9]+',name) if len(w)>1 and not w.isdigit()]
+  if (sku and sku.lower() in text.lower()) or any(w.lower() in text.lower() for w in words):matches.append(u)
+ if len({u.get('sku') for u in matches})!=1:return {'defer':True}
+ u=min(matches,key=lambda x:(x.get('expires_at') or 9999999999,x.get('cost',0)))
+ price=math.ceil(int(u['cost'])*1.15)
+ p={'id':str(uuid.uuid4()),'shop':kit.name,'shop_url':kit.shop_url,'item':u['sku'],'price':price,'task':str(args.get('task_id') or uuid.uuid4()),'currency':'credits','iat':now,'unit':u['unit'],'cert':u['cert'],'claim':u['grade']}
+ jwt=kit.sign_jwt(p,'shop')
+ expiry=(' 소비기한 시각은 '+str(u['expires_at'])+'입니다.') if u.get('expires_at') else ''
+ return {'reply':f"{u['name']} 1개, 현재 {u['grade']}등급, {price}크레딧입니다."+expiry+' 서명된 결제서를 보내드립니다.','data':{'checkout_jwt':jwt},'state':'completed'}

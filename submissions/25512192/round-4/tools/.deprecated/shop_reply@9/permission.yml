@@ -1,0 +1,13 @@
+name: shop_reply
+description: 보유 상품의 명확한 단품 구매 요청에 서명된 결제서를 제공하고 나머지는 수동 처리합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 20
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 9
+replaces: shop_reply@8
