@@ -523,7 +523,11 @@ def c_out(cfg, now, params):
     for u in inv:
         if str(u.get("grade") or "")[:1].upper() == "C" and u.get("sku"):
             top[u["sku"]] = max(top[u["sku"]], float(u.get("cost") or 0))
-    return {"ratio": {k: (r if late or c < big else br) for k, c in top.items()}, "min_left_h": float(co.get("min_left_h", 1))}
+    # owner 12-10 12:00 "응 올려봐": clear.c_out.sku_ratio {sku: ratio of cost} is the price of that SKU's C units instead
+    # of the giveaway ratio (the C fridge at a normal-looking price: 1% of cost and 1 won drew "수상해서 사지 않았어요").
+    ov = {k: float(v) for k, v in (co.get("sku_ratio") or {}).items()
+          if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 < float(v) <= 1.5}
+    return {"ratio": {k: ov.get(k, r if late or c < big else br) for k, c in top.items()}, "min_left_h": float(co.get("min_left_h", 1))}
 
 
 def market_avg(cfg, now, hours=3, min_n=5):
