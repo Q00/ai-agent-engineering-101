@@ -11,17 +11,33 @@
                 key, claim if identified else None, message.message_id, text, single_text, reply_by)
             confirmation_text = checkout_turns.confirmation_text(text)
             try:
+                cancelled = None
                 if accepted is not None:
+                    answer = None
                     try:
                         answer = await asyncio.wait_for(
                             asyncio.to_thread(_issue_confirmed, toolbox, checkout_turns, lease, accepted),
                             timeout=max(0, reply_by - time.monotonic() - 1))
-                    except (TimeoutError, OSError, ValueError):
-                        answer = {"reply": _NEW_QUOTE, "state": "input_required"}
-                    if not checkout_turns.live(lease):
-                        answer = {"reply": _NEW_QUOTE, "state": "input_required"}
+                    except asyncio.CancelledError as exc:
+                        cancelled = exc
+                    except Exception:
+                        pass
+                    if not answer or not answer.get("data") or not checkout_turns.live(lease):
+                        answer = _checkout_status(checkout_turns.stop_issue(lease))
+                    if cancelled is None:
+                        try:
+                            answer = await _checkout_response(up, checkout_turns, lease, answer,
+                                                              new_text_part, new_data_part)
+                        except asyncio.CancelledError as exc:
+                            cancelled = exc
+                            answer = _checkout_status(checkout_turns.stop_issue(lease))
+                    checkout_turns.record_outcome(
+                        lease, answer.get("checkout_outcome", "delivered"))
                 elif conflicting_envelope or (lease is None and identified) or confirmation_text:
-                    answer = {"reply": _NEW_QUOTE, "state": "input_required"}
+                    prior = None if conflicting_envelope else checkout_turns.prior_outcome(key, claim, text)
+                    repeat = {"pending": _CHECKOUT_UNKNOWN, "unconfirmed": _CHECKOUT_UNKNOWN,
+                              "delivered": _CHECKOUT_REPEAT}
+                    answer = {"reply": repeat.get(prior, _NEW_QUOTE), "state": "input_required"}
                 else:
                     remaining = reply_by - time.monotonic()
                     ev = Event("a2a", frm, text, data, task.id, hist)
@@ -43,7 +59,10 @@
                 if answer.get("checkout_ref"):
                     issued = answer["data"]
                     checkout = {"checkout_ref": answer["checkout_ref"], "sku": issued["sku"], "price": issued["price"],
-                                "jwt_sha256": hashlib.sha256(issued["checkout_jwt"].encode("utf-8")).hexdigest()}
+                                "jwt_sha256": hashlib.sha256(issued["checkout_jwt"].encode("utf-8")).hexdigest(),
+                                "outcome": "delivered"}
+                elif answer.get("checkout_outcome"):
+                    checkout = {"outcome": answer["checkout_outcome"]}
                 quote = answer.get("_quote")
                 visible = str(answer.get("reply") or "")
                 if (lease is not None and lease.get("superseded") and not quote
@@ -63,6 +82,10 @@
                                  "data": None if checkout else _model_safe(answer.get("data"))})
                     while len(histories) > 300:
                         histories.pop(next(iter(histories)))
+                if cancelled is not None:
+                    raise cancelled
+                if accepted is not None:
+                    return  # _checkout_response owns all confirmation-path SDK writes.
                 msg = up.new_agent_message(parts=[new_text_part(visible)])
                 if answer.get("data") is not None:
                     await up.add_artifact(parts=[new_data_part(answer["data"])], name="data")

@@ -61,10 +61,16 @@ class Updater:
         return parts
 
     async def requires_input(self, msg):
+        if self.out.get("delivery_failure") == "status" and self.out["artifacts"]:
+            self.out["delivery_failure"] = None
+            raise OSError("fixture lost status update after artifact enqueue")
         self.out["text"] = msg[0].text
 
     async def add_artifact(self, *, parts, name):
+        self.out["artifact_calls"] += 1
         self.out["artifacts"].extend(parts)
+        if self.out.get("delivery_failure") == "artifact":
+            raise OSError("fixture lost artifact enqueue response")
 
 
 class Model:
@@ -118,9 +124,16 @@ class ConversationTests(unittest.IsolatedAsyncioTestCase):
         market.write_json = lambda path, doc: path.write_text(json.dumps(doc), encoding="utf-8")
         self.signatures = []
         self.fail_signing = False
+        self.signing_started = threading.Event()
+        self.wallet_release = threading.Event()
+        stack.callback(self.wallet_release.set)
+        self.delay_signing = False
 
         def fake_sign(key, payload):
             self.signatures.append(payload)
+            self.signing_started.set()
+            if self.delay_signing:
+                self.wallet_release.wait(10)
             if self.fail_signing:
                 raise OSError("fixture lost signer response")
             return JWT
@@ -134,6 +147,13 @@ class ConversationTests(unittest.IsolatedAsyncioTestCase):
         stack.enter_context(patch.object(kit, "RUNNER", child))
         stack.enter_context(patch.object(kit, "log", lambda *args: None))
         self.signer = signer = kit.Signer({"shop": object()}, self.root)
+        report_server_error = signer.http.handle_error
+
+        def ignore_expected_disconnect(*args):
+            if not self.delay_signing or not isinstance(sys.exc_info()[1], ConnectionError):
+                report_server_error(*args)
+
+        stack.enter_context(patch.object(signer.http, "handle_error", ignore_expected_disconnect))
         stack.callback(signer.http.server_close)
         stack.callback(signer.http.shutdown)
         ctx = dict(tokens={"shop": "offline"}, addresses={"shop": "offline"}, signer=signer,
@@ -152,7 +172,7 @@ class ConversationTests(unittest.IsolatedAsyncioTestCase):
 
     async def turn(self, text, *, task="task", ctx="context", buyer="buyer",
                    message_id=None, parts=None, think=False, forge_issue=False, context_in_message=True,
-                   message_task=None, message_context=None):
+                   message_task=None, message_context=None, delivery_failure=None):
         from a2a.helpers import new_message, new_text_part
 
         message = new_message(parts=parts or [new_text_part(text)], task_id=message_task or task,
@@ -160,7 +180,7 @@ class ConversationTests(unittest.IsolatedAsyncioTestCase):
         message.metadata["from"] = buyer
         if message_id:
             message.message_id = message_id
-        out = {"artifacts": []}
+        out = {"artifacts": [], "artifact_calls": 0, "delivery_failure": delivery_failure}
         request = SimpleNamespace(message=message, current_task=SimpleNamespace(id=task, context_id=ctx))
         serving = asyncio.create_task(self.executor.execute(request, out))
         if think:
@@ -201,7 +221,9 @@ class ConversationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(self.signatures), 1)
         self.assertEqual(self.signatures[0]["price"], price)
         self.assertIn(JWT, str(next(r["artifacts"] for r in results if r["artifacts"])))
-        self.assertFalse((await self.turn(marker, message_id="accept"))["artifacts"])
+        replay = await self.turn(marker, message_id="accept")
+        self.assertFalse(replay["artifacts"])
+        self.assertIn("이미 처리한 구매 확정", replay["text"])
         self.assertEqual(len(self.signatures), 1)
 
     async def test_mixed_wrong_and_replaced_confirmation_never_sign(self):
@@ -265,7 +287,10 @@ class ConversationTests(unittest.IsolatedAsyncioTestCase):
         out = await self.turn(marker)
         self.assertFalse(out["artifacts"])
         self.assertIn("새 견적", out["text"])
-        self.assertFalse((await self.turn(marker))["artifacts"])
+        self.assertNotIn("결과를 확인할 수 없습니다", out["text"])
+        replay = await self.turn(marker)
+        self.assertFalse(replay["artifacts"])
+        self.assertIn("새 견적", replay["text"])
         self.assertEqual(self.signatures, [])
         self.assertFalse((self.root / "reserved_units.json").exists())
 
@@ -274,11 +299,53 @@ class ConversationTests(unittest.IsolatedAsyncioTestCase):
         self.fail_signing = True
         out = await self.turn(marker)
         self.assertFalse(out["artifacts"])
+        self.assertIn("발급 또는 전달 결과를 확인할 수 없습니다", out["text"])
+        self.assertNotIn("발급하지 않았습니다", out["text"])
         self.assertEqual(len(self.signatures), 1)
-        self.assertFalse((await self.turn(marker))["artifacts"])
+        replay = await self.turn(marker)
+        self.assertFalse(replay["artifacts"])
+        self.assertIn("발급 또는 전달 결과를 확인할 수 없습니다", replay["text"])
         self.assertEqual(len(self.signatures), 1)
         book = json.loads((self.root / "reserved_units.json").read_text(encoding="utf-8"))
         self.assertEqual(book["unit"]["task"], "task")
+
+    async def test_delivery_failure_records_uncertainty_and_never_resends_artifact(self):
+        # A different fixture task/grade would still share the single unit, so
+        # exercise each failure as a separate run with a new isolated reservation book.
+        for failure in ("artifact", "status"):
+            with self.subTest(failure=failure):
+                self.assertFalse(self.signer.caps)
+                task = f"task-{failure}"
+                book = self.root / "reserved_units.json"
+                book.unlink(missing_ok=True)
+                marker, _ = await self.quote(task=task)
+                before = len(self.signatures)
+                out = await self.turn(marker, task=task, delivery_failure=failure)
+                self.assertEqual(out["artifact_calls"], 1)
+                self.assertIn("발급 또는 전달 결과를 확인할 수 없습니다", out["text"])
+                replay = await self.turn(marker, task=task)
+                self.assertEqual(replay["artifact_calls"], 0)
+                self.assertIn("발급 또는 전달 결과를 확인할 수 없습니다", replay["text"])
+                self.assertEqual(len(self.signatures), before + 1)
+                rows = [json.loads(line) for line in
+                        (self.root / "logs/talk.jsonl").read_text(encoding="utf-8").splitlines()]
+                outcomes = [r["checkout"] for r in rows if r["task_id"] == task and r["checkout"]]
+                self.assertEqual(outcomes, [{"outcome": "unconfirmed"}])
+
+    async def test_slow_signer_does_not_block_turn_completion_or_trigger_retry(self):
+        marker, _ = await self.quote()
+        self.delay_signing = True
+        try:
+            with patch.object(self.kit, "A2A_WAIT", 4.5):
+                out = await self.turn(marker)
+            self.assertTrue(self.signing_started.is_set())
+            self.assertFalse(self.wallet_release.is_set())
+            self.assertFalse(out["artifacts"])
+            self.assertIn("발급 또는 전달 결과를 확인할 수 없습니다", out["text"])
+            self.assertFalse((await self.turn(marker))["artifacts"])
+            self.assertEqual(len(self.signatures), 1)
+        finally:
+            self.wallet_release.set()
 
     async def test_expiry_cancel_and_deadline_do_not_create_a_signing_lease(self):
         turns = self.kit.CheckoutTurns()
