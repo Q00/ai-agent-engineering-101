@@ -22,7 +22,7 @@ async def test(candidate,root):
     (root/"logs/sales_choices").mkdir(parents=True)
     (root/"app/market-control").mkdir(parents=True)
     (root/"app/market-control/moving_avg_costs.json").write_text(json.dumps({"costs":{fx.SKU:{"B":3000}}}))
-    (root/"reserved_units.json").write_text(json.dumps({"held":{"buyer":"other","task":"other","until":time.time()+900}}))
+    (root/"reserved_units.json").write_text(json.dumps({"held":{"buyer":"stock-fixture-owner","task":"held-stock-only","until":time.time()+900}}))
     (root/"policy.json").write_text('{"b_margin_pct":18}')
     (root/"sales_routing.json").write_text('{"auto_handler":false}')
     fx.install_bundle(root,(candidate/LOGIC).read_bytes(),(candidate/TEST).read_bytes(),version=92)
