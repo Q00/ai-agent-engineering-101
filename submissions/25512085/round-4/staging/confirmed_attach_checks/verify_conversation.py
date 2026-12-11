@@ -17,7 +17,10 @@ from build_candidate import KIT, LOGIC, TEST, git_bytes
 async def test(candidate,root):
     from a2a.helpers import get_data_parts,new_message,new_text_part
     from a2a.server.request_handlers import DefaultRequestHandler
-    sys.addaudithook(fx.deny_network)
+    def loopback_only(event,args):
+        if event in ("socket.connect","socket.bind") and args[1][0]!="127.0.0.1":
+            raise RuntimeError("non-loopback fixture socket")
+    sys.addaudithook(loopback_only)
     kit=fx.load_kit(candidate)
     (root/"logs/sales_choices").mkdir(parents=True)
     (root/"app/market-control").mkdir(parents=True)
@@ -27,11 +30,20 @@ async def test(candidate,root):
     (root/"sales_routing.json").write_text('{"auto_handler":false}')
     fx.install_bundle(root,(candidate/LOGIC).read_bytes(),(candidate/TEST).read_bytes(),version=92)
     runner=root/"fixture_child.py"
-    runner.write_text(f"import sys,runpy\nsys.dont_write_bytecode=True\nsys.path.insert(0,{str(root/'runtime')!r})\n"
-                      f"sys.path.insert(0,{str(candidate/'kit')!r});sys.path.insert(0,{str(STAGE)!r})\n"
-                      f"runpy.run_path({fx.__file__!r},run_name='quote_gate_child')\n",encoding="utf-8")
     (root/"runtime").mkdir();(root/"runtime/forge_runner.py").write_bytes(git_bytes("kit/forge_runner.py"))
-    signer=Mock(url="https://fixture.invalid");signer.grant.return_value="synthetic-grant"
+    sigfile=root/"logs/sales_choices/fake-signatures.jsonl"
+    def fake_signature(key,payload):
+        with sigfile.open("a",encoding="utf-8") as f:f.write(json.dumps(payload)+"\n")
+        return fx.JWT
+    kit.mk.jwt_sign=fake_signature
+    signer=kit.Signer({"shop":object()},root)
+    stock=dict(sku=fx.SKU,unit="eligible",grade="B",name=fx.ITEM,kind="food",list_price=5000,cost=2700,hours_left=72,cert="fixture")
+    runner.write_text(f"import sys,io,urllib.request\nsys.dont_write_bytecode=True\nsys.path.insert(0,{str(root/'runtime')!r})\n"
+                      "import forge_runner\nurlopen=urllib.request.urlopen\n"
+                      "def offline(req,*a,**k):\n"
+                      f" if req.full_url=='https://fixture.invalid/api/inventory':return io.BytesIO({json.dumps({'units':[stock]}).encode()!r})\n"
+                      f" if req.full_url.rstrip('/')=={signer.url.rstrip('/')!r}:return urlopen(req,*a,**k)\n"
+                      " raise ValueError('non-fixture endpoint')\nurllib.request.urlopen=offline\nforge_runner.main()\n",encoding="utf-8")
     ctx=dict(tokens={"shop":"fixture"},addresses={"shop":"fixture"},shop_url="https://fixture.invalid",
              name="fixture",market="https://fixture.invalid",signer=signer)
     executor=[];texts=[];arts=[];inbox=asyncio.Queue();brain=Mock()
@@ -52,7 +64,6 @@ async def test(candidate,root):
         def enqueue(event):deliver(event);inbox.put_nowait(event)
         mind.deliver=enqueue
         kit.agent_app(root,"fixture",mind,tb,[])
-        sigfile=root/"logs/sales_choices/fake-signatures.jsonl"
         count=lambda:len(sigfile.read_bytes().splitlines()) if sigfile.exists() else 0
         async def turn(label,text,mode,expected,task="single",buyer="visitor",context="first"):
             msg=new_message(parts=[new_text_part(text)],task_id=task,context_id=context)
@@ -109,6 +120,7 @@ async def test(candidate,root):
         phrase=await quote()
         await turn("exact_accept",phrase,"issue",1)
         await turn("replayed_accept",phrase,"issue",0)
+    signer.http.shutdown();signer.http.server_close()
     print("PASS: delivered offer, exact acceptance, declines, binding, changed price and replay; live calls=0")
 
 if __name__=="__main__":
