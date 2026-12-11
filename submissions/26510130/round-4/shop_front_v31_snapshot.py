@@ -54,11 +54,11 @@ def run(args,kit):
    if u['grade']=='C' and hours>=72 and len(gradeprices)<3 and prices:clearbase=max(clearbase,statistics.median(prices)*.75)
    price=max(floor,math.floor(target-1)) if hours>=24 and u['grade']!='C' else (max(211,math.floor(clearbase*.97)) if u['grade']=='C' and hours>=72 and gradeprices and u['cost']<60000 else min(floor,max(211,math.floor(clearbase-1))))
    if hours<12:price=max(211,math.floor(price*.4))
-   if hours>=24 and u['grade']!='C' and chosen:price=max(price,math.floor(statistics.median(chosen)*.91))"""
+   if hours>=24 and u['grade']!='C' and chosen:price=max(price,math.floor(statistics.median(chosen)*.93))"""
  assert old in s;s=s.replace(old,new)
  old2="   prefix=''\n   if not matches:"
  new2="""   if not records and hours>=24 and u['grade']!='C':
-    discounted=min(price,max(floor,math.floor(price*.95),math.floor(.95*target),math.floor(statistics.median(chosen)*.91) if chosen else 0));saved=price-discounted;price=discounted
+    discounted=min(price,max(floor,math.floor(price*.95),math.floor(.95*target),math.floor(statistics.median(chosen)*.93) if chosen else 0));saved=price-discounted;price=discounted
     regular=' 첫 구매 5% 할인 적용했습니다.' if saved else ' 이미 시장 목표가로 낮춰 추가 할인은 어렵습니다.'
    prefix=''
    if not matches:"""
