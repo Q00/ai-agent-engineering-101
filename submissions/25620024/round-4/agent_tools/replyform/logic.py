@@ -259,19 +259,20 @@ assert seller_names_out('- 쌀 5kg / 상등급 단일품종 · B', {'options': [
 
 def same_grade_line(c, o):
     """12-12 03:3x (diagnosis; 176906: the same B eggs at 7,282 and 8,148 a minute apart): the floor is each unit's own cost, so
-    units of one SKU and grade differ in price. Said under the quote line when another free unit of it (c['lines'] hold only
-    free units: one in another customer's quote is not there) has a different price; X is the lowest of them."""
+    units of one SKU and grade differ in price. 05:1x: intake now quotes the cheapest free unit, so a line is said only when
+    the quote is dearer than another free unit (the customer asked for a longer shelf life): that one's price and hours."""
     ln = next((l for l in (c.get('lines') or []) if l.get('sku') == o.get('item') and l.get('grade') == o.get('claim')), None)
     if not ln: return ''
-    ps = [int(o.get('price') or 0)] + [int(u.get('price') or 0) for u in ln.get('units') or [] if u.get('unit') != o.get('unit')]
-    if len(ps) < 2 or len(set(ps)) < 2: return ''
-    return f'같은 등급이라도 들여온 값에 따라 한 개씩 값이 다릅니다(지금 같은 등급 최저 {min(ps):,}크레딧).'
+    others = [u for u in ln.get('units') or [] if u.get('unit') != o.get('unit') and int(u.get('price') or 0) < int(o.get('price') or 0)]
+    if not others: return ''
+    u = min(others, key=lambda x: int(x.get('price') or 0))
+    return f"더 싼 같은 등급({int(u['price']):,}크레딧)은 남은 기한이 {int(u.get('hours') or 0)}시간으로 짧습니다."
 
 
-_o = {'item': 'e', 'claim': 'B', 'unit': 'u1', 'price': 8148}
-assert same_grade_line({'lines': [{'sku': 'e', 'grade': 'B', 'units': [{'unit': 'u1', 'price': 8148}, {'unit': 'u2', 'price': 7282}]}]}, _o) == '같은 등급이라도 들여온 값에 따라 한 개씩 값이 다릅니다(지금 같은 등급 최저 7,282크레딧).'
-assert same_grade_line({'lines': [{'sku': 'e', 'grade': 'B', 'units': [{'unit': 'u1', 'price': 8148}, {'unit': 'u2', 'price': 8148}]}]}, _o) == ''
-assert same_grade_line({'lines': [{'sku': 'e', 'grade': 'B', 'units': [{'unit': 'u1', 'price': 8148}]}]}, _o) == ''
+_o = {'item': 'e', 'claim': 'B', 'unit': 'u1', 'price': 8478}
+assert same_grade_line({'lines': [{'sku': 'e', 'grade': 'B', 'units': [{'unit': 'u1', 'price': 8478}, {'unit': 'u2', 'price': 8148, 'hours': 61}]}]}, _o) == '더 싼 같은 등급(8,148크레딧)은 남은 기한이 61시간으로 짧습니다.'
+assert same_grade_line({'lines': [{'sku': 'e', 'grade': 'B', 'units': [{'unit': 'u1', 'price': 8478}, {'unit': 'u2', 'price': 8478}]}]}, _o) == ''
+assert same_grade_line({'lines': [{'sku': 'e', 'grade': 'B', 'units': [{'unit': 'u1', 'price': 8478}, {'unit': 'u2', 'price': 9000}]}]}, _o) == ''
 
 
 def name_note(name, grade):
