@@ -16,7 +16,7 @@ function Rights([string[]]$items){ & "$env:SystemRoot\System32\icacls.exe" @item
 Rights @($base,'/inheritance:r','/grant:r','*S-1-5-18:(OI)(CI)F','*S-1-5-32-544:(OI)(CI)F')
 [IO.File]::WriteAllBytes($path,$raw)
 [void][IO.Directory]::CreateDirectory($logs)
-$action=New-ScheduledTaskAction -Execute "$PSHOME\powershell.exe" -Argument "-NoLogo -NoProfile -NonInteractive -File `"$path`"" -WorkingDirectory $base
+$action=New-ScheduledTaskAction -Execute "$PSHOME\powershell.exe" -Argument "-NoLogo -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File `"$path`"" -WorkingDirectory $base
 $principal=New-ScheduledTaskPrincipal -UserId 'S-1-5-19' -LogonType ServiceAccount -RunLevel Limited -ProcessTokenSidType Unrestricted
 $settings=New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([timespan]::Zero) -MultipleInstances IgnoreNew -RestartCount 8 -RestartInterval (New-TimeSpan -Minutes 1) -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
 $trigger=New-ScheduledTaskTrigger -AtStartup
