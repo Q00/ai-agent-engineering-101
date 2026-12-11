@@ -73,6 +73,7 @@ class SyncPolicyTest(unittest.TestCase):
             "forge_runner": SimpleNamespace(parse_permission=lambda _: {
                 "name": self.tool_name, "version": self.read_version.return_value.version}),
             "integrity": self.integrity, "log": self.log, "MARK": MARK,
+            "track_supply_calls": lambda run: run,  # No activity tracker in the fixture.
             "subprocess": SimpleNamespace(run=self.worker, TimeoutExpired=subprocess.TimeoutExpired),
             "base64": base64, "json": json, "os": os, "re": re, "sys": sys, "time": time,
         }
