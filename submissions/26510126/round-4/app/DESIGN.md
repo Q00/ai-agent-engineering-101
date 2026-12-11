@@ -12,7 +12,7 @@ describe are kept in `../app-static-20261211/`; their rules still hold unless th
 - **Drawn once.** The header (name, status line, four doodled tabs, light/dark switch, ⋯) and, on 가게, the sign with its
   awning and the 재고·손님·장부 switch are mounted once; a tab or view change only replaces what is below them.
 - **The same header on every tab.** The status line is the freshness of `status.json` (`generated_at`, stale after 120 s,
-  then "HH:MM 기준 · 끊김" in words too) and the mascot's face (happy · wait while the agent answers · worry when stale). The
+  then "HH:MM 기준 · 끊김" in words too) and the mascot's face (happy · talking while the agent answers: open eyes and a speech bubble with three dots, still · worry when stale). The
   ⋯ menu opens on every tab.
 - **One column.** On wide screens the header and every page share one 760 px column (`--frame`); on a phone nothing changes.
 - **No zoom** (owner's call over KWCAG text enlargement): `user-scalable=no`, `touch-action: pan-x pan-y`, iOS gesture and
