@@ -12,12 +12,28 @@ def _need(*mods):
 
 
 _need('match', 'carenotes')
+def josa(w, a='은', b='는'):
+    """12-11 (diagnosis): '800g 내외은'. The particle after the last Hangul letter: a if it has a final consonant, else b;
+    a word ending in no Hangul letter (a digit, a bracket) gets ' 건' first so the particle is always right."""
+    w = str(w); h = [ch for ch in w if '가' <= ch <= '힣']
+    if not h or not ('가' <= w.rstrip()[-1:] <= '힣'): return f'{w} 건{a}'
+    return w + (a if (ord(h[-1]) - 0xAC00) % 28 else b)
+
+
+assert josa('두부') == '두부는' and josa('취나물') == '취나물은' and josa('자반고등어 800g 내외') == '자반고등어 800g 내외는' and josa('쌀 2kg') == '쌀 2kg 건은'
+assert josa('쌀 2kg', '을', '를') == '쌀 2kg 건을' and josa('세제', '을', '를') == '세제를' and josa('김치', '을', '를') == '김치를' and josa('된장', '을', '를') == '된장을'
+
+
 def care_lines(who, notes, lines, next_open):
     """What the answer must say first to this customer, by code, one line per note."""
     nm, out = str(who).split('-')[0], []
     when = ''
     try: when = time.strftime(' 다음 도매 창은 %H:%M쯤입니다.', time.gmtime(float(next_open) + 9 * 3600)) if next_open else ''
     except Exception: pass
+    last_lead = {}                                       # 12-11 16:29 유효숙-6df5: five lead notes of one SKU said the same line twice
+    for n in notes:
+        if n.get('kind') == 'lead': last_lead[n.get('sku')] = n
+    notes = [n for n in notes if n.get('kind') != 'lead' or last_lead.get(n.get('sku')) is n]
     for n in notes:
         k = n.get('kind')
         if k == 'lead':
@@ -26,7 +42,7 @@ def care_lines(who, notes, lines, next_open):
                 t = f'{nm}님, 게시판에서 찾으시던 {n.get("wanted")} 건으로 글을 드렸던 아마-ZONE입니다. 안내드린 {n.get("item")}, 지금 {len(here[0]["units"])}개 있습니다.'
                 if n.get('spec_gap'): t += f' 다만 찾으시던 규격과 다릅니다(찾으신 것 / 저희 것: {n["spec_gap"]}). 괜찮으시면 아래 견적을 보시고, 아니면 편하게 말씀해 주세요.'
             else:
-                t = f'{nm}님, 게시판에서 안내드린 {n.get("item")}은 그사이 다른 분께 팔렸습니다. 글을 보고 오셨는데 죄송합니다.{when}'
+                t = f'{nm}님, 게시판에서 안내드린 {josa(n.get("item"))} 그사이 다른 분께 팔렸습니다. 글을 보고 오셨는데 죄송합니다.{when}'
             out.append(t)
         elif k == 'staple':                              # only good news: said when an A/B unit of it is on the shelf
             here = [ln for ln in lines if ln['sku'] == n.get('sku') and ln['grade'] in ('A', 'B')]
@@ -46,20 +62,24 @@ def care_lines(who, notes, lines, next_open):
         elif k == 'say':                                 # HQ's own words for one customer after a fault of ours (once: care_for marks it seen)
             out.append(f'{nm}님, ' + str(n.get('say'))[:200])
         elif k == 'correction':                          # we said we would bring in what the wholesale market does not carry
-            out.append(f'{nm}님, 지난번 {", ".join((n.get("wanted") or [])[:3])}을 들여올 품목으로 적어 두었다고 말씀드렸는데, 시장 도매에 들어오지 않는 품목이라 저희도 들여올 수 없습니다. 잘못 안내해 죄송합니다.')
+            out.append(f'{nm}님, 지난번 {josa(", ".join((n.get("wanted") or [])[:3]), "을", "를")} 들여올 품목으로 적어 두었다고 말씀드렸는데, 시장 도매에 들어오지 않는 품목이라 저희도 들여올 수 없습니다. 잘못 안내해 죄송합니다.')
         elif k == 'missing':
             got = [w for w in n.get('wanted') or [] if match_lines(w, [ln for ln in lines if ln['grade'] in ('A', 'B')])]
             if got: out.append(f'{nm}님, 지난번 찾으시던 {", ".join(got)}, 지금은 있습니다. 아래에 함께 적었습니다.')
             else:
                 w = (n.get('wanted') or [])[:3]; gone = [x for x in w if in_catalog(x) is None]; rest = [x for x in w if x not in gone]
-                if rest: out.append(f'{nm}님, 지난번 찾으시던 {", ".join(rest)}은 아직 들이지 못했습니다. 죄송합니다.{when}')
-                if gone: out.append(f'{nm}님, 지난번 찾으시던 {", ".join(gone)}은 시장 도매에 들어오지 않는 품목이라 저희도 들여올 수 없습니다.')
-    return out[:2]
+                if rest: out.append(f'{nm}님, 지난번 찾으시던 {josa(", ".join(rest))} 아직 들이지 못했습니다. 죄송합니다.{when}')
+                if gone: out.append(f'{nm}님, 지난번 찾으시던 {josa(", ".join(gone))} 시장 도매에 들어오지 않는 품목이라 저희도 들여올 수 없습니다.')
+    return list(dict.fromkeys(out))[:2]                 # the same sentence once
 
 
 _c = care_lines('가나-1', [{'kind': 'refunded', 'amount': 4400, 'tx_hash': '0x' + 'a' * 64, 'why': '재고 부족으로 정산이 거절된 송금이었고 늦게 돌려드렸습니다.'},
                          {'kind': 'coupon', 'say': '다음 방문 첫 상품 5% 할인(최대 2,000크레딧)을 넣어 두었습니다.', 'amount': 2000, 'pct': 5}], [], None)
 assert '재고 부족' in _c[0] and '이전 결제서' not in _c[0] and _c[1] == '가나님, 다음 방문 첫 상품 5% 할인(최대 2,000크레딧)을 넣어 두었습니다.', _c
+
+
+_d = care_lines('유효숙-6df5', [{'kind': 'lead', 'sku': 'gx', 'item': '자반고등어 800g 내외', 'wanted': '생선', 'ts': t} for t in (1, 2, 3)], [], None)
+assert len(_d) == 1 and '자반고등어 800g 내외는 그사이' in _d[0], _d
 
 
 def run(args, kit):

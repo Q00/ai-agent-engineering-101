@@ -106,6 +106,7 @@ def test(run, kit):
                 elif 'data' in r: why.append(f"a checkout ({d.get('item')}) for what we do not have")
                 why += [f'reply lacks "{w}"' for w in e.get('reply_has', []) if w not in reply]
                 why += [f'reply says "{w}"' for w in e.get('reply_not', []) if w in reply]
+                why += [f'reply says "{w}" more than once' for w in e.get('reply_once', []) if reply.count(w) > 1]   # 12-11 16:29: one lead line twice
             except StopIteration: pass
             except Exception as x:
                 why.append(f'{type(x).__name__}: {str(x)[:160]}')

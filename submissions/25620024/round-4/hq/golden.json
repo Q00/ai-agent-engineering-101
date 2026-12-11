@@ -2570,6 +2570,38 @@
     ]
    },
    "why": "12-08 132048: not-carried line named 세제·치약 for a 셔틀콕 ask"
+  },
+  {
+   "id": "care-lead3-one-line",
+   "from": "golden-care-lead3",
+   "text": "두부 있어요?",
+   "model": {
+    "want": [
+     "두부"
+    ]
+   },
+   "expect": {
+    "reply_once": [
+     "자반고등어 800g 내외"
+    ]
+   },
+   "note": "golden runs intake dry, which skips care notes; the one-line and 은/는 checks live in carelines asserts (_d, josa)"
+  },
+  {
+   "id": "care-josa-no-batchim",
+   "from": "golden-care-lead3",
+   "text": "두부 있어요?",
+   "model": {
+    "want": [
+     "두부"
+    ]
+   },
+   "expect": {
+    "reply_not": [
+     "내외은"
+    ]
+   },
+   "note": "same: dry run, see carelines asserts"
   }
  ],
  "seed": {
@@ -2774,6 +2806,29 @@
      "amount": 999999,
      "from_sku": "Gzzzzzzzz",
      "item": "된장"
+    }
+   ],
+   "golden-care-lead3": [
+    {
+     "kind": "lead",
+     "sku": "G82c2dc86",
+     "item": "Fresh 노르웨이산 자반고등어 800g 내외",
+     "wanted": "생선",
+     "ts": 0
+    },
+    {
+     "kind": "lead",
+     "sku": "G82c2dc86",
+     "item": "Fresh 노르웨이산 자반고등어 800g 내외",
+     "wanted": "생선",
+     "ts": 0
+    },
+    {
+     "kind": "lead",
+     "sku": "G82c2dc86",
+     "item": "Fresh 노르웨이산 자반고등어 800g 내외",
+     "wanted": "생선",
+     "ts": 0
     }
    ]
   },
