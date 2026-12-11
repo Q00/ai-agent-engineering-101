@@ -257,6 +257,23 @@ def seller_names_out(reply, c):
 assert seller_names_out('- 쌀 5kg / 상등급 단일품종 · B', {'options': [{'name': '쌀 5kg / 상등급 단일품종', 'grade': 'B'}], 't': '상등급 맞아요?'}).startswith('상등급은 상품명에 붙은 판매처 표기이고, 실제 등급은 시장 인증 B등급입니다.\n- 쌀 5kg / 단일품종')
 
 
+def same_grade_line(c, o):
+    """12-12 03:3x (diagnosis; 176906: the same B eggs at 7,282 and 8,148 a minute apart): the floor is each unit's own cost, so
+    units of one SKU and grade differ in price. Said under the quote line when another free unit of it (c['lines'] hold only
+    free units: one in another customer's quote is not there) has a different price; X is the lowest of them."""
+    ln = next((l for l in (c.get('lines') or []) if l.get('sku') == o.get('item') and l.get('grade') == o.get('claim')), None)
+    if not ln: return ''
+    ps = [int(o.get('price') or 0)] + [int(u.get('price') or 0) for u in ln.get('units') or [] if u.get('unit') != o.get('unit')]
+    if len(ps) < 2 or len(set(ps)) < 2: return ''
+    return f'같은 등급이라도 들여온 값에 따라 한 개씩 값이 다릅니다(지금 같은 등급 최저 {min(ps):,}크레딧).'
+
+
+_o = {'item': 'e', 'claim': 'B', 'unit': 'u1', 'price': 8148}
+assert same_grade_line({'lines': [{'sku': 'e', 'grade': 'B', 'units': [{'unit': 'u1', 'price': 8148}, {'unit': 'u2', 'price': 7282}]}]}, _o) == '같은 등급이라도 들여온 값에 따라 한 개씩 값이 다릅니다(지금 같은 등급 최저 7,282크레딧).'
+assert same_grade_line({'lines': [{'sku': 'e', 'grade': 'B', 'units': [{'unit': 'u1', 'price': 8148}, {'unit': 'u2', 'price': 8148}]}]}, _o) == ''
+assert same_grade_line({'lines': [{'sku': 'e', 'grade': 'B', 'units': [{'unit': 'u1', 'price': 8148}]}]}, _o) == ''
+
+
 def name_note(name, grade):
     """12-06 (114882: '상품명은 상등급, 인증서는 B등급'): a product name that carries a grade-like word (dictionary grade_like_words)
     gets '(상품명 표기이며, 시장 인증 등급은 X입니다)' after it. The name itself is unchanged: it must match the checkout."""
@@ -370,6 +387,8 @@ def compose(c):
         reply += f"\n원래 유통기한이 {int(_sh)}시간인 신선 상품이라 남은 기한이 약 {o.get('hours_left')}시간입니다. 오늘·내일 드실 분께 맞습니다."
     if cond: reply += '\n' + cond
     reply += bundle_line(c, o)
+    sg = same_grade_line(c, o)
+    if sg: reply = reply.replace('\n', '\n' + sg + '\n', 1) if '\n' in reply else reply + '\n' + sg
     sl = spec_line(c, o)               # 12-06 19:45 윤다빈-00e7: asked the pack weight twice, got the same quote twice
     head = '\n'.join(x for x in (grade_first(o), refund_line(c), repriced_line(o), sl) if x)
     # 12-11 15:5x: intake builds clines (carelines: apology, refund done, lead, HQ 'say') but since the 11-26 split nothing

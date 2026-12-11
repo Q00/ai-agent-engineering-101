@@ -2629,6 +2629,86 @@
      "5kg 상등급"
     ]
    }
+  },
+  {
+   "id": "same-grade-diff-price-said",
+   "note": "12-12 (176906): two free B eggs at different prices -> the line under the quote",
+   "text": "계란 20구 있어요? 결제서 부탁드려요.",
+   "model": {
+    "want": [
+     "계란"
+    ]
+   },
+   "stock": [
+    {
+     "id": "u1",
+     "sku": "Gab7c8b3d",
+     "name": "한계란 난각번호 1번 계란 무항생제 유정란 20구",
+     "list_price": 12900,
+     "cost": 6200,
+     "grade": "B",
+     "hours": 66,
+     "category": "식품>축산>계란"
+    },
+    {
+     "id": "u2",
+     "sku": "Gab7c8b3d",
+     "name": "한계란 난각번호 1번 계란 무항생제 유정란 20구",
+     "list_price": 12900,
+     "cost": 7600,
+     "grade": "B",
+     "hours": 61,
+     "category": "식품>축산>계란"
+    }
+   ],
+   "expect": {
+    "item": [
+     "Gab7c8b3d"
+    ],
+    "reply_has": [
+     "들여온 값에 따라 한 개씩 값이 다릅니다"
+    ]
+   }
+  },
+  {
+   "id": "same-grade-same-price-quiet",
+   "note": "12-12: two B eggs at one price -> no line",
+   "text": "계란 20구 있어요? 결제서 부탁드려요.",
+   "model": {
+    "want": [
+     "계란"
+    ]
+   },
+   "stock": [
+    {
+     "id": "u1",
+     "sku": "Gab7c8b3d",
+     "name": "한계란 난각번호 1번 계란 무항생제 유정란 20구",
+     "list_price": 12900,
+     "cost": 6200,
+     "grade": "B",
+     "hours": 66,
+     "category": "식품>축산>계란"
+    },
+    {
+     "id": "u2",
+     "sku": "Gab7c8b3d",
+     "name": "한계란 난각번호 1번 계란 무항생제 유정란 20구",
+     "list_price": 12900,
+     "cost": 6200,
+     "grade": "B",
+     "hours": 66,
+     "category": "식품>축산>계란"
+    }
+   ],
+   "expect": {
+    "item": [
+     "Gab7c8b3d"
+    ],
+    "reply_not": [
+     "들여온 값에 따라"
+    ]
+   }
   }
  ],
  "seed": {
