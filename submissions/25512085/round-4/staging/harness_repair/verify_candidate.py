@@ -21,7 +21,8 @@ def verify(folder):
     checks = {}
     hashes = check_files()
     print(json.dumps({"candidate":hashes, "python":sys.version.split()[0]}), flush=True)
-    for name in ("test_react.py","test_model_fix.py","test_policy_fix.py","test_real_policy_worker.py"):
+    for name in ("test_react.py","test_model_fix.py","test_policy_fix.py","test_real_policy_worker.py",
+                 "test_service_exit.py"):
         checks[name] = subprocess.run([sys.executable,"-B","-X","utf8",HERE/name,
                                        "--candidate", folder/"agent_kit.py","-v"]).returncode
     check_files()
