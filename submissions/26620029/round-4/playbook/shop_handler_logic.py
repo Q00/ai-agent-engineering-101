@@ -257,6 +257,7 @@ def pick(units, ws, need, now, hold, cheap=False, text="", first=False):
         # anchovies and shrimp are not what "생선" asks for
         if "생선" in ws and re.search(r"(멸치|새우|어묵)", nm) and hit("생선", ct): s -= 2 * len("생선")   # 12-06 02:39: "생선" found no 고등어/가자미 (category 해산물)
         if re.search(r"반찬(?!거리|천국|에\s*(쓸|넣|할)|용|으로)", re.sub(r"다른\s*반찬(은|는|도)?\s*(권하지|괜찮|필요\s*없|안\s*(사|살|권|주)|말고|사지)", " ", re.sub(r"\[[^\]]*\]", " ", text))) and re.search(r"(반찬|김치)", ct) and not re.search(r"(생선|고기|두부|계란|달걀|김|멸치)\s*반찬", text) and not re.search(r"반찬(이랑|하고|과|와|이나|나)?\s*\S*\s*(에|에다)?\s*(쓸|넣을)", text) and not re.search(r"반찬\s*(으로|용).*(고기|돼지|삼겹|닭|생선|두부|계란|달걀)", text): s += 1   # weakest: any named product wins
+        if re.search(r"(현미|흑미|찹쌀|찰보리|보리|잡곡|귀리)", nm) and not re.search(r"(현미|흑미|찹쌀|보리|잡곡|귀리)", text) and re.search(r"(백미|새청무|신동진|추청|오대|삼광|고시히카리|이천|철원|경기미)", text): s = 0   # 12-11 18:31: "새청무 쌀 5kg" / "백미" got 백진주 현미 10kg twice and the buyer paid 21,600 for it
         if u["sku"] in text: s += 50             # the customer named the SKU code
         left = (float(u["expires_at"]) - now) / 3600 if u.get("expires_at") else None
         if u["unit"] in hold or not s or (left is not None and left <= 0.5): continue
@@ -403,6 +404,12 @@ def _run(args, kit):
         if re.search(r"면\s*(안 ?살|안 ?사|사지 않|구매하지 않|필요 없)", sn): continue
         # 12-06 19:49: "실큰두부 … 있나요? 다른 두부나 대체품은 필요 없어요" dropped the tofu itself (3 in stock): a sentence
         # about OTHER products declines the alternatives, not what was asked
+        # 12-11 18:31: "안내하신 백진주 현미 10kg은 다른 상품이라 사지 않겠습니다" was read as "no other products" and the
+        # 현미 was issued again (and paid): "X은/는 다른 상품이라" declines X itself
+        mx = re.search(r"(.+?)(은|는)\s*(제가 찾는 것과\s*|찾던 것과\s*)?다른\s*(상품|물건|제품|것)(이라|이고|입니다|이에요|이네요)", sn)
+        if mx and re.search(r"(필요 없|안 사|안 살|사지 않|구매하지 않|않겠|않을게)", sn):
+            dec += [w for w in words(mx.group(1)) if len(w) >= 2]
+            continue
         if re.search(r"(^|\s)((다른|비슷한)\s+(?!손님|분|사람|가게)\S+|대체품)", sn) and re.search(r"(필요 없|안 사|안 살|사지 않|권하지|괜찮)", sn):
             # 12-09 10:23: "생선이나 다른 물건은 필요 없어요" got 가자미: the product before "…나 다른" is declined too
             mo = re.search(r"(\S+?)(이나|나|와|과|랑|이랑)\s+(다른|비슷한)", sn)
