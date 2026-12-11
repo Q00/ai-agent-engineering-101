@@ -186,11 +186,13 @@ def kit(src, sales_src, sales_sha):
                 pure = live and _same_retry_terms(text, live) and (
                     data is None or isinstance(data, dict) and set(data) == {"from"} and data["from"] == claim
                 )
-                original = live and pure and any(
+                # A long or mixed message can still ask where the first checkout is.
+                # Point only to that previously returned response; never approve new terms.
+                original = live and data is None and any(
                     delivered.get(a.artifact_id) == (claim, task.id, task.context_id, _hold_identity(live))
                     and _checkout_artifact(a) for a in task.artifacts
                 )
-                msg = (_RETRY_ORIGINAL + _RETRY_ACTIVE if original else
+                msg = ((_RETRY_ORIGINAL if pure else _RETRY_PREVIOUS_ONLY) + _RETRY_ACTIVE if original else
                        _RETRY_UNCONFIRMED + (" " + _RETRY_ACTIVE if live else _RETRY_LATER))
                 await up.requires_input(up.new_agent_message(parts=[new_text_part(msg)]))
                 return
