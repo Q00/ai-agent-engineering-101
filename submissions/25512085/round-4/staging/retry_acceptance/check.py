@@ -15,7 +15,7 @@ sys.path.insert(0,str(stage))
 import verify_offline as fx
 from build_candidate import KIT, LOGIC, TEST, git_bytes
 
-async def run(cand,root,undelivered=False):
+async def run(cand,root,undelivered=False,tool_retry=False):
     from a2a.helpers import new_message,new_text_part,get_message_text,get_data_parts
     from a2a.server.events import EventQueue
     from a2a.server.request_handlers import DefaultRequestHandler
@@ -66,6 +66,12 @@ async def run(cand,root,undelivered=False):
                         o=mind._sales_call("sales_handler",dict(task_id=task.id,sku=fx.SKU,grade="B",quantity=1),[e])
                         assert o.get("checkout_ref"),"fixture first purchase did not issue"
                         assert mind.reply(dict(to=e.id,text="첫 결제서입니다.",checkout_ref=o["checkout_ref"]))=="sent"
+                    elif tool_retry and not e.done.is_set():
+                        o=mind._sales_call("sales_handler",dict(task_id=task.id,sku=fx.SKU,grade="B",quantity=1),[e])
+                        if not e.done.is_set():
+                            args=dict(to=e.id,text="예약 상태 안내입니다.")
+                            if o.get("checkout_ref"):args.update(text="결제서입니다.",checkout_ref=o["checkout_ref"])
+                            mind.reply(args)
                     elif not e.done.is_set():
                         # Deliberately repeat the mistaken stock-only answer from the incident.
                         mind.reply(dict(to=e.id,text="일반 판매 재고가 없습니다."))
@@ -95,10 +101,10 @@ async def run(cand,root,undelivered=False):
         state=ledger.read_bytes();first=json.loads(state)["eligible"]
         assert len(before.splitlines())==1 and first["until"]>time.time()
         replies=[]
-        for msg in ("결제서 재발급 부탁드립니다.","결제서를 다시 보내주세요."):
+        for msg in (("같은 상품 한 개 살게요.",)*2 if tool_retry else ("결제서 재발급 부탁드립니다.","결제서를 다시 보내주세요.")):
             txt,new=await turn(msg,False)
             passed=(not new and countfile.read_bytes()==before and ledger.read_bytes()==state
-                    and "재고가 없" not in txt and "결제서" in txt)
+                    and (tool_retry or ("재고가 없" not in txt and "결제서" in txt)))
             if undelivered:
                 passed=passed and not any(s in txt for s in ("이미 첨부했","앞서 첨부한 결제서를 그대로","첨부된 결제서를 사용"))
             replies.append(passed)
@@ -110,6 +116,7 @@ async def run(cand,root,undelivered=False):
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--candidate",type=Path)
     p.add_argument("--undelivered",action="store_true",help="Force original SDK attachment enqueue failure")
+    p.add_argument("--tool-retry",action="store_true",help="Repeat the issue tool call on the active reservation")
     args=p.parse_args()
     with tempfile.TemporaryDirectory() as td:
         root=Path(td);cand=root/"kit-input"
@@ -117,4 +124,4 @@ if __name__=="__main__":
             f=cand/n;f.parent.mkdir(parents=True,exist_ok=True)
             f.write_bytes((args.candidate/n).read_bytes() if args.candidate and n!="kit/forge_runner.py" else git_bytes(n))
         print("kit_sha",hashlib.sha256((cand/KIT).read_bytes()).hexdigest())
-        sys.exit(0 if asyncio.run(run(cand,root/"isolated-project",args.undelivered)) else 1)
+        sys.exit(0 if asyncio.run(run(cand,root/"isolated-project",args.undelivered,args.tool_retry)) else 1)
