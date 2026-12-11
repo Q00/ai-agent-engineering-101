@@ -60,6 +60,50 @@ _APPROVAL = """\
 _OLD_HASH = """\
         # ONJONGIL: Only the unchanged, known sync_policy tool is an expected direct policy writer.
         sync_policy = name == "sync_policy" and snap.bundle_sha == "c38d8f92cb4485fd261d7fba20716d9f55195a58be8e057866e35ad553a2c21c"
+        before_policy = integrity.current_bytes(self.root, "policy.json") if sync_policy else None
+"""
+_ROLES = '        roles = [r for r in (perm.get("identity") or []) if r in self.ctx["tokens"]]\n'
+_BEFORE = """\
+        if sync_policy:
+            try:
+                before_policy = integrity.current_bytes(self.root, "policy.json")
+            except (OSError, ValueError, RuntimeError):
+                before_policy = None
+            if before_policy is None:
+                log("[integrity] sync_policy pre-write policy bytes unavailable; worker not started")
+                return {"ok": False, "error": "sync_policy pre-write policy bytes unavailable", "_handler": provenance}
+"""
+_PAYMENTS = """\
+        if sent and not out.get("ok"):
+            out["payments_sent"] = sent                  # the money moved even though the tool failed
+"""
+_OLD_AFTER = """\
+        if sync_policy and before_policy is not None and out.get("ok") and isinstance(out.get("result"), dict) and out["result"].get("ok"):
+            after_policy = integrity.current_bytes(self.root, "policy.json")
+            if after_policy is not None:
+                try:
+                    integrity.record_transition(self.root, "policy.json", before_policy, after_policy, "sync_policy")
+                except (OSError, ValueError, RuntimeError):
+                    log("[integrity] sync_policy transition could not be recorded")
+"""
+_NEW_AFTER = """\
+        if sync_policy and out.get("ok") and isinstance(out.get("result"), dict) and out["result"].get("ok"):
+            try:
+                after_policy = integrity.current_bytes(self.root, "policy.json")
+            except (OSError, ValueError, RuntimeError):
+                after_policy = None
+            problem = None
+            if after_policy is None:
+                problem = "post-write policy bytes unavailable"
+            else:
+                try:
+                    integrity.record_transition(self.root, "policy.json", before_policy, after_policy, "sync_policy")
+                except (OSError, ValueError, RuntimeError):
+                    problem = "transition could not be recorded"
+            if problem is not None:
+                diagnostic = f"sync_policy {problem}; policy may already have changed; do not retry automatically"
+                log(f"[integrity] {diagnostic}")
+                out = {"ok": False, "error": diagnostic, "retryable": False, "policy_may_have_changed": True}
 """
 
 
@@ -71,7 +115,9 @@ def apply(source: str) -> str:
     for anchor, replacement in (
         (_OLD_REFRESH, _NEW_REFRESH),
         (_PROVENANCE, _PROVENANCE + _APPROVAL),
+        (_ROLES, _BEFORE + _ROLES),
         (_OLD_HASH, ""),
+        (_PAYMENTS + _OLD_AFTER, _NEW_AFTER + _PAYMENTS),
     ):
         if method.count(anchor) != 1:
             raise ValueError("Toolbox.run sync_policy patch anchor missing or ambiguous")

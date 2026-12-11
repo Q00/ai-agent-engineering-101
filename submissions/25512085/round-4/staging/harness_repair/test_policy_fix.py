@@ -112,15 +112,18 @@ class SyncPolicyTest(unittest.TestCase):
         self.integrity.record_transition.assert_not_called()
         self.assertEqual(self.policy.read_bytes(), before)
 
+    def approve_replacement(self):
+        replacement = self.kit / "manifest.next"
+        replacement.write_text(json.dumps([NEW]), encoding="utf-8")
+        replacement.replace(self.trust)
+
     def test_operator_can_replace_approved_bundle_without_source_change(self):
         self.assertTrue(self.box.run("sync_policy", "call")["ok"])
         self.integrity.record_transition.assert_called_once_with(
             self.root, "policy.json", b"before", b"1", "sync_policy")
         self.read_version.return_value = fixture_snapshot(NEW, 2)
         self.deny("sync_policy bundle is not approved")
-        replacement = self.kit / "manifest.next"
-        replacement.write_text(json.dumps([NEW]), encoding="utf-8")
-        replacement.replace(self.trust)
+        self.approve_replacement()
         result = self.box.run("sync_policy", "call")
         self.assertTrue(result["ok"])
         self.assertEqual(result["_handler"]["version"], 2)
@@ -129,6 +132,51 @@ class SyncPolicyTest(unittest.TestCase):
             self.root, "policy.json", b"1", b"2", "sync_policy")
         self.read_version.return_value = fixture_snapshot(LEGACY, 1)
         self.deny("sync_policy bundle is not approved")
+
+    def test_missing_pre_write_bytes_blocks_approved_replacement_before_grant(self):
+        self.read_version.return_value = fixture_snapshot(NEW, 2)
+        self.approve_replacement()
+        self.policy.unlink()
+        self.integrity.current_bytes.side_effect = None
+        self.integrity.current_bytes.return_value = None
+        result = self.box.run("sync_policy", "call")
+        self.assertIs(result["ok"], False)
+        self.assertEqual(result["error"], "sync_policy pre-write policy bytes unavailable")
+        self.integrity.current_bytes.assert_called_once_with(self.root, "policy.json")
+        self.signer.grant.assert_not_called()
+        self.worker.assert_not_called()
+        self.integrity.record_transition.assert_not_called()
+        self.assertFalse(self.policy.exists())
+        self.log.assert_called_once_with("[integrity] sync_policy pre-write policy bytes unavailable; worker not started")
+
+    def assert_post_write_failure(self, result, problem):
+        diagnostic = f"sync_policy {problem}; policy may already have changed; do not retry automatically"
+        self.assertIs(result["ok"], False)
+        self.assertIs(result["retryable"], False)
+        self.assertIs(result["policy_may_have_changed"], True)
+        self.assertEqual(result["error"], diagnostic)
+        self.assertNotIn("result", result)
+        self.assertEqual(result["_handler"]["version"], 2)
+        self.assertEqual(self.policy.read_bytes(), b"2")
+        self.worker.assert_called_once()
+        self.log.assert_called_once_with(f"[integrity] {diagnostic}")
+
+    def test_missing_post_write_bytes_is_not_success_or_retryable(self):
+        self.read_version.return_value = fixture_snapshot(NEW, 2)
+        self.approve_replacement()
+        self.integrity.current_bytes.side_effect = [b"before", None]
+        result = self.box.run("sync_policy", "call")
+        self.assert_post_write_failure(result, "post-write policy bytes unavailable")
+        self.integrity.record_transition.assert_not_called()
+
+    def test_transition_error_is_not_success_or_retryable(self):
+        self.read_version.return_value = fixture_snapshot(NEW, 2)
+        self.approve_replacement()
+        self.integrity.record_transition.side_effect = OSError("internal journal path")
+        result = self.box.run("sync_policy", "call")
+        self.assert_post_write_failure(result, "transition could not be recorded")
+        self.integrity.record_transition.assert_called_once_with(
+            self.root, "policy.json", b"before", b"2", "sync_policy")
 
     def test_corrupt_bundle_does_not_use_retained_snapshot(self):
         self.assertTrue(self.box.run("sync_policy", "call")["ok"])
