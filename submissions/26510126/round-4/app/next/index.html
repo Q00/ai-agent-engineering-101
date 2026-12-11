@@ -1,0 +1,44 @@
+<!doctype html>
+<!-- 골목 가게 (SPA, 12/11). One file; screens live in the hash: #/stock #/guests #/ledger #/chat #/status #/dev.
+     Opened as /next/ (the kit's copy serves a folder's index.html since 12/11; /next is sent to /next/ first). -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<!-- an app, not a web page: no zoom at all (owner 12/11, over KWCAG text enlargement) -->
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,interactive-widget=resizes-content">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0f10" media="(prefers-color-scheme: dark)">
+<script>
+// Before the first paint (owner 12/11): the saved theme (no flash), the once-per-visit intro, and the zoom block for
+// iOS Safari, which ignores user-scalable=no and touch-action. Same keys as the live app's theme.js.
+(function () {
+  var root = document.documentElement, BG = { light: '#ffffff', dark: '#121212' }, t = null;
+  try { t = localStorage.getItem('gg-theme'); } catch (e) {}
+  if (t === 'light' || t === 'dark') {
+    root.dataset.theme = t;
+    var ms = document.querySelectorAll('meta[name="theme-color"]');
+    for (var i = 0; i < ms.length; i++) { ms[i].dataset.orig = ms[i].content; ms[i].content = BG[t]; }
+  }
+  try { if (sessionStorage.getItem('gg-intro')) root.classList.add('no-intro'); else sessionStorage.setItem('gg-intro', '1'); } catch (e) {}
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); });
+  document.addEventListener('touchmove', function (e) { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  root.classList.add('js');
+})();
+</script>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="./icon.svg?v=2" type="image/svg+xml">
+<title>골목 가게</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poor+Story&display=swap">
+<!-- the kit's SDK carries the page token: loaded as is, never bundled -->
+<script src="/miniapp.js"></script>
+  <script type="module" crossorigin src="./assets/index-CznuAFMM.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-D8TXP-ZP.css">
+</head>
+<body class="screen">
+<div id="root"></div>
+</body>
+</html>
