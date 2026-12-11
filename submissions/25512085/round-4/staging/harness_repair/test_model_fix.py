@@ -1,6 +1,7 @@
 """Loopback-only tests. Run with --original to exercise the pinned baseline."""
 import ast
 import asyncio
+import base64
 import http.client
 import json
 import os
@@ -56,6 +57,12 @@ class Fixture(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(b"8\r\nabc")
             return
+        if mode == "long_header":
+            self.wfile.write(b"HTTP/1.0 200 OK\r\nX-Long: " + b"x" * 70_000 + b"\r\n\r\n")
+            return
+        if mode == "bad_status":
+            self.wfile.write(b"synthetic-private-invalid-status\r\n")
+            return
         if mode == "drip":
             self.send_response(200)
             self.end_headers()
@@ -63,6 +70,7 @@ class Fixture(BaseHTTPRequestHandler):
                 while not self.server.stop_drip.wait(0.025):
                     self.wfile.write(b" ")
                     self.server.drip_writes += 1
+                    self.server.drip_started.set()
             except OSError:
                 self.server.peer_closed = True
             finally:
@@ -85,21 +93,33 @@ class ModelTests(unittest.TestCase):
         if not ORIGINAL:
             from model_fix import apply
             fixed = apply(source)
-            old, new = [ast.parse(s.removeprefix("\ufeff")) for s in (source, fixed)]
-            for tree in (old, new):
-                model = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "Model")
-                model.body = [n for n in model.body if getattr(n, "name", None) != "complete"]
-            if ast.dump(old) != ast.dump(new) or source.startswith("\ufeff") != fixed.startswith("\ufeff"):
-                raise AssertionError("patch changed more than Model.complete")
-            # Check the exact text outside the method in addition to the AST.
-            def outside(text):
+            # Strip only the permitted lines, then compare all remaining text.
+            def outside(text, patched):
                 tree = ast.parse(text.removeprefix("\ufeff"))
                 model = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "Model")
-                method = next(n for n in model.body if getattr(n, "name", None) == "complete")
+                methods = {n.name: n for n in model.body if isinstance(n, ast.FunctionDef)}
+                method = methods["complete"]
                 lines = text.splitlines(keepends=True)
-                return lines[:method.lineno - 1], lines[method.end_lineno:]
-            if outside(source) != outside(fixed):
-                raise AssertionError("patch changed text outside Model.complete")
+                end = method.end_lineno
+                if patched:
+                    close = methods["close"]
+                    if close.lineno != end + 2 or lines[end].strip():
+                        raise AssertionError("close must immediately follow complete")
+                    end = close.end_lineno
+                del lines[method.lineno - 1:end]
+                if patched:
+                    init = methods["__init__"].lineno
+                    expected = [
+                        "self._completion_lock = threading.Lock()",
+                        "self._completion_children = {}",
+                        "self._completion_closed = False",
+                    ]
+                    if [line.strip() for line in lines[init:init + 3]] != expected:
+                        raise AssertionError("unexpected Model initialization changes")
+                    del lines[init:init + 3]
+                return lines
+            if outside(source, False) != outside(fixed, True):
+                raise AssertionError("patch changed text outside Model transport/shutdown")
             source = fixed
         cls.ns = model_namespace(CANDIDATE.read_text(encoding="utf-8") if CANDIDATE else source)
 
@@ -109,6 +129,7 @@ class ModelTests(unittest.TestCase):
         self.server.reply = (200, "application/json; charset=utf-8",
                              b'{"choices":[{"message":{"content":" answer "}}]}')
         self.server.stop_drip = threading.Event()
+        self.server.drip_started = threading.Event()
         self.server.drip_done = threading.Event()
         self.server.peer_closed = False
         self.server.drip_writes = 0
@@ -119,12 +140,12 @@ class ModelTests(unittest.TestCase):
         proxy = patch.dict(os.environ, {"no_proxy": "127.0.0.1", "NO_PROXY": "127.0.0.1"})
         proxy.start()
         self.addCleanup(proxy.stop)
-        self.model = self.ns["Model"].__new__(self.ns["Model"])
-        self.model.key = "synthetic-key"
-        self.model.model = "loopback-model"
-        self.model.ctx = None
         self.url = f"http://127.0.0.1:{self.server.server_port}"
-        self.model.base = self.url + "/ok"
+        with patch.dict(os.environ, {"AGENT_LLM_BASE": self.url + "/ok",
+                                     "AGENT_LLM_MODEL": "loopback-model", "AGENT_LLM_KEY": "synthetic-key"}):
+            self.model = self.ns["Model"]({})
+        if not ORIGINAL:
+            self.addCleanup(self.model.close)
 
     def close_fixture(self):
         self.server.stop_drip.set()
@@ -196,6 +217,111 @@ class ModelTests(unittest.TestCase):
         self.assertEqual([], self.server.requests)
         print(f"blocked stdin: elapsed={elapsed:.3f}s child reaped, pipes closed")
 
+    @unittest.skipIf(ORIGINAL, "baseline has no model shutdown")
+    def test_close_reaps_active_daemon_request_before_returning(self):
+        children = self.record_children()
+        self.model.base = self.url + "/drip"
+        errors = []
+
+        def complete():
+            try:
+                self.model.complete([], timeout=15)
+            except Exception as error:
+                errors.append(error)
+
+        caller = threading.Thread(target=complete, daemon=True)
+        caller.start()
+        self.assertTrue(self.server.drip_started.wait(5), "HTTP peer never began writing")
+        self.assertTrue(caller.is_alive())
+        started = time.monotonic()
+        self.model.close()
+        elapsed = time.monotonic() - started
+        self.assertLess(elapsed, 2)
+        self.assertEqual(1, len(children))
+        self.assertNotIn(children[0].returncode, (None, 0))
+        self.assertTrue(children[0].stdin.closed and children[0].stdout.closed)
+        self.assertFalse(any(t.name == "model-complete-pipe" for t in threading.enumerate()))
+        self.assertTrue(self.server.drip_done.wait(0.75) and self.server.peer_closed)
+        caller.join(2)
+        self.assertFalse(caller.is_alive())
+        self.assertEqual(1, len(errors))
+        self.assertIsInstance(errors[0], self.ns["ModelResponseError"])
+        self.assertEqual("model is closed", str(errors[0]))
+        self.model.close()
+        with self.assertRaisesRegex(self.ns["ModelResponseError"], "model is closed"):
+            self.model.complete([], timeout=2)
+        self.assertEqual(1, len(children))
+        self.assertEqual(1, len(self.server.requests))
+        print(f"close: elapsed={elapsed:.3f}s child reaped, pipes/pump closed, peer_closed=True")
+
+    @unittest.skipIf(ORIGINAL, "baseline has no model shutdown")
+    def test_close_prevents_spawn_while_a_call_is_preparing(self):
+        children = self.record_children()
+        preparing, resume = threading.Event(), threading.Event()
+        errors = []
+        dumps = json.dumps
+
+        def gate(value, *args, **kwargs):
+            if isinstance(value, dict) and value.get("model") == "loopback-model":
+                preparing.set()
+                if not resume.wait(5):
+                    raise AssertionError("call was not released")
+            return dumps(value, *args, **kwargs)
+
+        def complete():
+            try:
+                self.model.complete([], timeout=3)
+            except Exception as error:
+                errors.append(error)
+
+        caller = threading.Thread(target=complete, daemon=True)
+        with patch.object(json, "dumps", side_effect=gate):
+            caller.start()
+            try:
+                self.assertTrue(preparing.wait(2))
+                self.model.close()
+            finally:
+                resume.set()
+                caller.join(2)
+        self.assertFalse(caller.is_alive())
+        self.assertEqual(1, len(errors))
+        self.assertIsInstance(errors[0], self.ns["ModelResponseError"])
+        self.assertEqual("model is closed", str(errors[0]))
+        self.assertEqual([], children)
+        self.assertEqual([], self.server.requests)
+
+    @unittest.skipIf(ORIGINAL, "baseline has no model shutdown")
+    def test_close_can_finish_an_interrupted_cleanup(self):
+        real_popen = subprocess.Popen
+        children = []
+        caller = threading.current_thread()
+        interrupted = False
+
+        def stall(args, **kwargs):
+            child = real_popen([*args[:-1], "import time; time.sleep(10)"], **kwargs)
+            real_wait = child.wait
+
+            def wait(*args, **kwargs):
+                nonlocal interrupted
+                if threading.current_thread() is caller and not interrupted:
+                    interrupted = True
+                    raise KeyboardInterrupt
+                return real_wait(*args, **kwargs)
+
+            child.wait = wait
+            children.append(child)
+            return child
+
+        with patch.object(subprocess, "Popen", side_effect=stall):
+            with self.assertRaises(KeyboardInterrupt):
+                self.model.complete([], timeout=0.55)
+        self.model.close()
+        self.assertTrue(interrupted)
+        self.assertEqual(1, len(children))
+        self.assertNotIn(children[0].returncode, (None, 0))
+        self.assertTrue(children[0].stdin.closed and children[0].stdout.closed)
+        self.assertFalse(any(t.name == "model-complete-pipe" for t in threading.enumerate()))
+
     def test_repeated_eof_preserves_errors_and_reaps_workers(self):
         start_threads = set(threading.enumerate())
         children = self.record_children()
@@ -203,8 +329,13 @@ class ModelTests(unittest.TestCase):
                             ("chunk_eof", http.client.IncompleteRead)):
             self.model.base = self.url + "/" + mode
             for _ in range(4):
-                with self.assertRaises(error):
+                with self.assertRaises(error) as raised:
                     self.model.complete([], timeout=2)
+                if mode == "chunk_eof":
+                    self.assertEqual(b"", raised.exception.partial)
+                    self.assertIsNone(raised.exception.expected)
+                else:
+                    self.assertEqual("Remote end closed connection without response", str(raised.exception))
         self.model.base = self.url + "/ok"
         self.assertEqual(" answer ", self.model.complete([], timeout=2))
         self.assertEqual(9, len(self.server.requests))
@@ -216,6 +347,38 @@ class ModelTests(unittest.TestCase):
             self.assertEqual([0] * 9, [c.returncode for c in children])
             self.assertTrue(all(c.stdin.closed and c.stdout.closed for c in children))
         print(f"eof: 8 errors, 1 recovery, {len(children)} reaped workers, {len(leaked_threads)} leftover threads")
+
+    def test_line_too_long_message_is_not_rewrapped(self):
+        self.model.base = self.url + "/long_header"
+        with self.assertRaises(http.client.LineTooLong) as raised:
+            self.model.complete([], timeout=3)
+        self.assertEqual(str(http.client.LineTooLong("header line")), str(raised.exception))
+
+    @unittest.skipIf(ORIGINAL, "baseline forwards opaque provider text")
+    def test_unknown_transport_error_is_sanitized(self):
+        self.model.base = self.url + "/bad_status"
+        with self.assertRaises(OSError) as raised:
+            self.model.complete([], timeout=3)
+        self.assertEqual("model request failed", str(raised.exception))
+
+    def test_connection_refused_preserves_urlerror_reason(self):
+        # Keeping this socket bound but not listening reserves a refused port.
+        with socket.socket() as reserved:
+            reserved.bind(("127.0.0.1", 0))
+            self.model.base = f"http://127.0.0.1:{reserved.getsockname()[1]}"
+            with self.assertRaises(urllib.error.URLError) as direct:
+                urllib.request.urlopen(self.model.base, timeout=60)
+            with self.assertRaises(urllib.error.URLError) as raised:
+                self.model.complete([], timeout=10)
+        reason, expected = raised.exception.reason, direct.exception.reason
+        self.assertIsInstance(reason, ConnectionRefusedError)
+        self.assertEqual(expected.errno, reason.errno)
+        self.assertEqual(expected.strerror, reason.strerror)
+        self.assertEqual(expected.args, reason.args)
+        self.assertEqual(str(direct.exception), str(raised.exception))
+        if os.name == "nt":
+            self.assertEqual(10061, reason.winerror)
+        print(f"connection refused: errno={reason.errno}, winerror={getattr(reason, 'winerror', None)}")
 
     def test_running_event_loop_headers_body_and_token_rotation(self):
         messages = [{"role": "user", "content": "합성"}]
