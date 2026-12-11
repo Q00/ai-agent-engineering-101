@@ -794,9 +794,28 @@ class Watch:
         except Exception as e:  # noqa: BLE001
             sc["error"] = f"{type(e).__name__}: {e}"[:200]
 
+    def check_fresh_step(self):
+        """owner 12-12 02:45 KST: the buying bar of the fresh lines walks down to the no-leftover point, slower when near,
+        re-measured every run (ops/fresh_step.py, params.fresh_step; the module keeps its own hourly clock). No model call."""
+        fs = self.ws.setdefault("fresh_step", {})
+        try:
+            if self.dry:
+                return
+            import importlib
+            import fresh_step
+            out = importlib.reload(fresh_step).run(self.cfg, do=True)
+            if not out.get("skipped"):
+                fs["last"] = {"ts": int(time.time()), "ready": out.get("ready"), "acts": out.get("acts"),
+                              "rows": [{k: r.get(k) for k in ("sku", "cur_h", "safe_h", "new_h", "act")} for r in out.get("rows") or []]}
+                print("fresh_step", json.dumps(fs["last"], ensure_ascii=False), flush=True)
+            fs.pop("error", None)
+        except Exception as e:  # noqa: BLE001
+            fs["error"] = f"{type(e).__name__}: {e}"[:200]
+
     def check_prices(self):
         """Every 10 minutes the price controller (ops/pricer.py): group adjustments and the price level, from live data."""
         self.check_strategy()
+        self.check_fresh_step()
         pc = self.ws.setdefault("pricer", {})
         # 12-02 11:50: the shelf targets and state/draw_order.json every 2 minutes (they ran with the pricer, every 10:
         # with at most 2 units a SKU a window a target was up to 10 minutes behind the shelf, and the new restock reads
