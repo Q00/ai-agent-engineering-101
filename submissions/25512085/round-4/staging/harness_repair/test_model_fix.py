@@ -166,6 +166,29 @@ class ModelTests(unittest.TestCase):
             self.assertTrue(all(c.returncode not in (None, 0) for c in children))
             self.assertTrue(all(c.stdin.closed and c.stdout.closed for c in children))
 
+    @unittest.skipIf(ORIGINAL, "baseline has no subprocess pipes")
+    def test_deadline_reaps_child_even_if_it_never_reads_stdin(self):
+        real_popen = subprocess.Popen
+        children = []
+
+        def stall(args, **kwargs):
+            child = real_popen([*args[:-1], "import time; time.sleep(10)"], **kwargs)
+            children.append(child)
+            return child
+
+        started = time.monotonic()
+        with patch.object(subprocess, "Popen", side_effect=stall):
+            with self.assertRaisesRegex(TimeoutError, r"the model did not answer within 0\.55 s"):
+                self.model.complete([{"content": "x" * 2_000_000}], timeout=0.55)
+        elapsed = time.monotonic() - started
+        self.assertLess(elapsed, 1.2)
+        self.assertEqual(1, len(children))
+        self.assertNotIn(children[0].returncode, (None, 0))
+        self.assertTrue(children[0].stdin.closed and children[0].stdout.closed)
+        self.assertFalse(any(t.name == "model-complete-pipe" for t in threading.enumerate()))
+        self.assertEqual([], self.server.requests)
+        print(f"blocked stdin: elapsed={elapsed:.3f}s child reaped, pipes closed")
+
     def test_repeated_eof_preserves_errors_and_reaps_workers(self):
         start_threads = set(threading.enumerate())
         children = self.record_children()
