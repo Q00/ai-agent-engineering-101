@@ -14,12 +14,18 @@
   --shadow-2:0 8px 24px -6px rgb(0 0 0/.12),0 2px 6px rgb(0 0 0/.05);
   --shadow-3:0 24px 64px -12px rgb(0 0 0/.24),0 4px 12px rgb(0 0 0/.06);--scrim:rgb(0 0 0/.4);
   --code-wash:rgb(127 127 127 / .18);--ease:cubic-bezier(.22,1,.36,1);color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#0e0f10;--paper:#0e0f10;--card:#18191b;--raised:#18191b;--hover:#24262a;
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme=light])){--bg:#0e0f10;--paper:#0e0f10;--card:#18191b;--raised:#18191b;--hover:#24262a;
   --line:#2a2c30;--line-strong:#3a3d42;--text:#f1f2f3;--text-soft:#c9ccd1;--text-mute:#9a9fa6;--primary:#f37021;
   --primary-ink:#0a0a0a;--accent-ink:#ff9a57;--accent-soft:#3a2112;--danger:#ff5a52;--danger-soft:#3a1a19;--on-danger:#0a0a0a;--chart:#e8682a;--bubble-strong:#b4490c;--bubble-strong-ink:#fff;
   --ok:#36b953;--warn:#ff9a57;--fail:#ff5a52;--focus:#ff9a57;
   --shadow-2:0 10px 28px -6px rgb(0 0 0/.7),0 2px 6px rgb(0 0 0/.4);
   --shadow-3:0 28px 72px -12px rgb(0 0 0/.85),0 4px 12px rgb(0 0 0/.5);--scrim:rgb(0 0 0/.6);color-scheme:dark}}
+:root:where([data-theme=dark]){--bg:#0e0f10;--paper:#0e0f10;--card:#18191b;--raised:#18191b;--hover:#24262a;
+  --line:#2a2c30;--line-strong:#3a3d42;--text:#f1f2f3;--text-soft:#c9ccd1;--text-mute:#9a9fa6;--primary:#f37021;
+  --primary-ink:#0a0a0a;--accent-ink:#ff9a57;--accent-soft:#3a2112;--danger:#ff5a52;--danger-soft:#3a1a19;--on-danger:#0a0a0a;--chart:#e8682a;--bubble-strong:#b4490c;--bubble-strong-ink:#fff;
+  --ok:#36b953;--warn:#ff9a57;--fail:#ff5a52;--focus:#ff9a57;
+  --shadow-2:0 10px 28px -6px rgb(0 0 0/.7),0 2px 6px rgb(0 0 0/.4);
+  --shadow-3:0 28px 72px -12px rgb(0 0 0/.85),0 4px 12px rgb(0 0 0/.5);--scrim:rgb(0 0 0/.6);color-scheme:dark}
 
 *{box-sizing:border-box}
 html,body{margin:0;overflow-x:clip}
@@ -324,7 +330,8 @@ header.app-head{flex-wrap:wrap;row-gap:0;padding-bottom:0;border-bottom:1px soli
 /* 보드 column heads (11/30, owner): hoon-ticket's column-head — status icon, name, count. The icons and their colors come from
    hoon-ticket's StatusIcon and --st-* tokens: amber, blue and green are Apple's hues at the brand orange's lightness */
 :root{--st-backlog:var(--text-mute);--st-running:var(--primary);--st-approval:#9c6904;--st-review:#1b75c8;--st-done:#208a39}
-@media (prefers-color-scheme:dark){:root{--st-approval:#edaa04;--st-review:#409ffe;--st-done:#36b953}}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme=light])){--st-approval:#edaa04;--st-review:#409ffe;--st-done:#36b953}}
+:root:where([data-theme=dark]){--st-approval:#edaa04;--st-review:#409ffe;--st-done:#36b953}
 .st{flex:none;display:block}
 .st-running .spin{transform-origin:50% 50%;animation:st-spin 2.4s linear infinite}
 @keyframes st-spin{to{transform:rotate(360deg)}}
@@ -378,7 +385,7 @@ header.app-head{flex-wrap:wrap;row-gap:0;padding-bottom:0;border-bottom:1px soli
 .shop-heading .periods{flex-wrap:wrap}
 .shop-page button,.screen .colchips button,.btn{min-height:44px}
 .shop-heading [aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
-#main[data-view],.shop-grid,.ledger-day{display:grid;gap:12px;min-width:0}
+#main[data-view],.shop-main[data-view],.shop-grid,.ledger-day{display:grid;gap:12px;min-width:0}
 /* 장부 day divider (11/30): a labelled rule above each day's 일계표, with room between days */
 .ledger-day+.ledger-day{margin-top:20px}
 .day-divider{display:flex;align-items:center;gap:10px;margin:0;font-size:15px;font-weight:700}
@@ -491,8 +498,8 @@ header.app-head{flex-wrap:wrap;row-gap:0;padding-bottom:0;border-bottom:1px soli
 .receipt-list .export-icon{flex:none;width:28px;height:28px;min-height:28px}
 .panel-head .colchips button[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
 /* light mode: capsule text dark enough on its 16 % tint (≥4.5:1, critique 11/30) */
-@media (prefers-color-scheme:light){
-  .tag.res-quote{color:#7a5200}.tag.res-paid{color:#176b2c}.tag.res-restock{color:#145c9e}}
+@media (prefers-color-scheme:light){:where(:root:not([data-theme=dark])) .tag.res-quote{color:#7a5200}:where(:root:not([data-theme=dark])) .tag.res-paid{color:#176b2c}:where(:root:not([data-theme=dark])) .tag.res-restock{color:#145c9e}}
+:where(:root[data-theme=light]) .tag.res-quote{color:#7a5200}:where(:root[data-theme=light]) .tag.res-paid{color:#176b2c}:where(:root[data-theme=light]) .tag.res-restock{color:#145c9e}
 .ledger-day .day-total .split{align-items:center}
 .ledger-day>.panel>h3{margin:0 0 4px}
 /* 티켓 (review 11/30): an empty 내 차례 gives its width back; titles clamp to 3 lines until the card opens;
@@ -563,7 +570,8 @@ html.js .role-cap{max-height:300px;overflow:hidden;-webkit-mask-image:linear-gra
 /* axe on live data (11/30): the sheet's scrolling list takes keyboard focus (scrollable-region-focusable); the 내 차례
    title's amber is darkened in light mode, 4.33 → 6.34:1 on the column's grey (color-contrast) */
 #chat-context:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;border-radius:8px}
-@media (prefers-color-scheme:light){.colhead.owner .name{color:#7a5200}}
+@media (prefers-color-scheme:light){:where(:root:not([data-theme=dark])) .colhead.owner .name{color:#7a5200}}
+:where(:root[data-theme=light]) .colhead.owner .name{color:#7a5200}
 /* the 전체 보기 dialog's scrolling body takes keyboard focus even when it holds only chips (KWCAG 6.1.1, axe 11/30) */
 .full-body:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
 /* chat keyboard (KWCAG 6.1.1, 11/30): the talk and the focused message show where the keyboard is */

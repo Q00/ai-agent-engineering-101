@@ -410,3 +410,9 @@ main.g3 .auto-s .st.on{background:var(--pa-green)}
 main.g3 .auto-s .st.bad{background:var(--pa-red)}
 main.g3 .auto-s .st.off{border-style:dashed;color:var(--text-mute)}
 main.g3 #sum-auto.bad{color:var(--danger);font-weight:700}
+
+/* 12/10 design fix (meta-harness-criterion-20261210.md): 메타 하네스 in two groups under h3 headings (the .auto-g look);
+   F20: 자동 표 group titles are h3 now, so the heading margin is reset here; notes under 잘 배우고 있나 keep a line length */
+main.g3 h3.auto-g{font-weight:400}
+main.g3 .meta-groups > .checks + h3.auto-g{margin-top:16px}
+main.g3 #learn p.was{max-width:68ch}

@@ -281,10 +281,8 @@
     if (ok) {
       ops = j;
       drawDrain(ops); drawSwitchback(ops); drawExperiment(ops); drawReset(ops);
-      window.appHeader?.set("on", Date.now() / 1000);
       ownerOnly();
     } else {
-      window.appHeader?.set("off");
       $("drain-now").innerHTML = `<p class="dev-now">${esc(j.error)}</p>`;
     }
     await loadHistory();
@@ -318,4 +316,14 @@
       loadOps(); flagsUI.load();
     }, 15000);
   })();
+  // the header says how fresh the shop's data is, the same line every tab shows (status.json, as 설계 reads it);
+  // the operating API needing the owner login is this screen's business, not the header's (12/11, owner)
+  async function freshness() {
+    try {
+      const d = await (await fetch("/status.json", { cache: "no-store" })).json();
+      const at = Date.parse(d.generated_at) / 1000;
+      window.appHeader?.set(Date.now() / 1000 - at > 120 ? "off" : "on", at);
+    } catch { window.appHeader?.set("off"); }
+  }
+  freshness(); setInterval(freshness, 30000);
 })();

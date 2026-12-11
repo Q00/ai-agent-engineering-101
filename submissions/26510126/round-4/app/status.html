@@ -2,9 +2,10 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e0f10" media="(prefers-color-scheme: dark)">
+<script src="/theme.js?v=3"></script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -14,16 +15,16 @@
 <meta name="description" content="thisjonghoon 가게 설계: 무엇을 지키고, 어떤 구조로, 잘 배우고 있는가">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="/ui.css?v=47">
+<link rel="stylesheet" href="/ui.css?v=49">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poor+Story&display=swap">
-<link rel="stylesheet" href="/sketch.css?v=1">
-<link rel="stylesheet" href="/status-gen3.css?v=12">
+<link rel="stylesheet" href="/sketch.css?v=6">
+<link rel="stylesheet" href="/status-gen3.css?v=13">
 <link rel="stylesheet" href="/cards.css?v=3">
 </head>
 <body class="screen">
 <header class="wide app-head" data-page="status"></header>
-<script src="/header.js?v=6"></script>
+<script src="/header.js?v=7"></script>
 <div id="pane"><main class="g3" id="main" tabindex="-1">
   <h1 class="sr-only">설계: 우리 가게가 무엇을 지키고, 어떤 구조로, 잘 배우고 있는가</h1>
   <p class="sample" id="sample" hidden><b>표본</b><span id="sampletext"></span></p>
@@ -72,8 +73,8 @@
       <p class="howto">이유는 도구 결과로 에이전트에게 돌아가요. 한 번도 안 걸리는 검사는 지울 후보, 자주 걸리면 에이전트가 아직 못 배운다는 신호로 함께 읽어요. 검사는 넷까지만 둬요.</p>
     </details></div>
     <div class="sk-frame fold-wrap" data-sk="fold-meta" id="meta-wrap" hidden><details class="fold" id="fold-meta">
-      <summary><span class="ft">메타 하네스: forge 돕기 다섯</span><span class="fs" id="sum-meta"></span></summary>
-      <div class="checks" id="meta"></div>
+      <summary><span class="ft" id="meta-title">메타 하네스: 도구를 고쳐 쓰게 돕기 둘, 고르게 돕기 넷</span><span class="fs" id="sum-meta"></span></summary>
+      <div class="meta-groups" id="meta"></div>
       <p class="howto" id="meta-note"></p>
     </details></div>
     <div class="sk-frame fold-wrap" data-sk="fold-flags" id="flags-wrap" hidden><details class="fold" id="fold-flags">
@@ -141,10 +142,10 @@
 </div></div>
 <noscript><p class="failed">이 화면은 자바스크립트로 자료를 읽어 그려요.</p></noscript>
 <script src="/shell.js?v=7" defer></script>
-<script src="/flags-ui.js?v=4"></script>
-<script src="/status-gen3.js?v=11"></script>
+<script src="/flags-ui.js?v=5"></script>
+<script src="/status-gen3.js?v=12"></script>
 <script src="/vendor/rough.js?v=1"></script>
-<script src="/cards.js?v=7" defer></script>
-<script src="/sketch.js?v=1"></script>
+<script src="/cards.js?v=10" defer></script>
+<script src="/sketch.js?v=3"></script>
 </body>
 </html>

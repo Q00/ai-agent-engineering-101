@@ -2,9 +2,10 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e0f10" media="(prefers-color-scheme: dark)">
+<script src="/theme.js?v=3"></script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="robots" content="noindex">
@@ -14,14 +15,14 @@
 <title>운영 | thisjonghoon</title>
 <meta name="description" content="thisjonghoon 가게 운영: 스위치, 재시작, A/B 교대, 실험, 초기화">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="/ui.css?v=47">
+<link rel="stylesheet" href="/ui.css?v=49">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poor+Story&display=swap">
-<link rel="stylesheet" href="/sketch.css?v=1">
+<link rel="stylesheet" href="/sketch.css?v=6">
 <link rel="stylesheet" href="/status-gen3.css?v=10">
 </head>
 <body class="screen">
 <header class="wide app-head" data-page="dev"></header>
-<script src="/header.js?v=6"></script>
+<script src="/header.js?v=7"></script>
 <div id="pane"><main class="g3 dev" id="main" tabindex="-1">
   <h1 class="sr-only">운영: 가게의 스위치와 재시작</h1>
 
@@ -146,10 +147,13 @@
     </div>
   </section>
 </main></div>
+<div class="shade" id="menu" hidden><div class="sheet menu-sheet" role="dialog" aria-modal="true" aria-labelledby="menu-h" tabindex="-1">
+  <div class="grip"></div><h2 id="menu-h">가게 정보</h2><div id="menu-body"></div>
+</div></div>
 <script src="/shell.js?v=7" defer></script>
-<script src="/flags-ui.js?v=4"></script>
-<script src="/dev.js?v=5"></script>
+<script src="/flags-ui.js?v=5"></script>
+<script src="/dev.js?v=6"></script>
 <script src="/vendor/rough.js?v=1"></script>
-<script src="/sketch.js?v=1"></script>
+<script src="/sketch.js?v=3"></script>
 </body>
 </html>

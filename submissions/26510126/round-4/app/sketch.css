@@ -222,3 +222,73 @@ form{background:var(--surface)!important;border:1.6px solid var(--ink)!important
 form:focus-within{border-color:var(--sel)!important}
 /* ticket rows: the same drawn paper as the panels (CSS-wobbled: a board can hold dozens) */
 .cards details.move{background:var(--surface);border:1.6px solid var(--ink);border-radius:var(--wob)}
+
+/* ===== sketch B (12/11, owner: "미니앱을 더 심미적으로" → option B, a bolder sketchbook on the same world) =====
+   One decisive move: the 가게 sign wears the logo's striped awning, drawn by hand (sketch.js, rough.js). Around it, only
+   what the world already owns turned up: tab doodles in the mascot's line, the wallet's highlighter swipe, a paper
+   grain under the dotted grid, a pencil rule between ledger days. Plus the light/dark switch. */
+
+/* paper: a faint grain under Excalidraw's dots (alpha-only noise, so it never shifts text contrast on the panels) */
+:root{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .08 0 0 0 0 .05 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}}
+:root[data-theme=dark]{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.screen,body.screen{background:radial-gradient(circle,var(--grid) 1.1px,transparent 1.4px) 0 0/22px 22px fixed,var(--grain) 0 0/180px 180px fixed,var(--bg)}
+
+/* tabs: a doodle before each name, ink when it is the current tab */
+.tab-ico{flex:none;width:20px;height:20px;color:var(--text-mute);transition:color .15s var(--ease),transform .25s var(--ease)}
+.tabs a[aria-current="page"] .tab-ico{color:var(--ink)}
+.tabs a:hover .tab-ico{color:var(--ink);transform:rotate(-7deg) translateY(-1px)}
+.tabs a{gap:5px}
+
+/* the light/dark switch: the same drawn button as ⋯, both 44 px on every width (KWCAG 2.5.8) */
+.themebtn{flex:none;width:44px;height:44px;margin-bottom:8px;display:grid;place-items:center;padding:0;border:1.6px solid var(--ink);
+  border-radius:var(--wob-s);background:var(--surface);color:var(--ink);transition:transform .12s var(--ease),background-color .12s}
+.themebtn:hover,.morebtn:hover{background:var(--hover)!important}
+.themebtn:active{transform:translate(1px,1.5px) rotate(-.4deg)}
+.themebtn svg{display:block;transition:transform .45s var(--ease)}
+.themebtn[aria-checked="true"] svg{transform:rotate(-12deg)}
+@media (max-width:899px){.morebtn,.themebtn{width:44px;height:44px;margin-bottom:4px}}
+@media (min-width:900px){.themebtn{margin:0}}
+
+/* the sign's awning (sketch.js draws the stripes into .sk-awning; without rough.js it is a CSS band) */
+.vs-awning{position:relative;height:34px;margin:-12px -2px 6px;pointer-events:none}
+.vs-awning:not(.sk-on){background:repeating-linear-gradient(90deg,var(--primary) 0 26px,var(--surface) 26px 52px);height:20px;border:1.6px solid var(--ink);border-top-width:2.4px;border-radius:2px}
+.vs-awning svg{position:absolute;inset:0;overflow:visible}
+.vbare{padding:12px 14px 14px}
+.vs-say .mascot{width:58px;height:58px}
+@media (min-width:760px){.vs-say .mascot{width:76px;height:76px}.vs-awning{height:38px}}
+/* the wallet is the sign's number that matters: the highlighter sits on it */
+.vs-v .hl::before{bottom:8%}
+
+/* ledger days: a pencil rule instead of the printed one */
+.day-divider::after{height:8px;border-radius:0;background:var(--ink-soft);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='8' viewBox='0 0 240 8'%3E%3Cpath d='M0 4.2 C20 2.6 38 5.4 60 4 S100 2.8 122 4.4 S168 5.6 190 3.8 S226 3 240 4.2' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x 0 50%/240px 8px;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='8' viewBox='0 0 240 8'%3E%3Cpath d='M0 4.2 C20 2.6 38 5.4 60 4 S100 2.8 122 4.4 S168 5.6 190 3.8 S226 3 240 4.2' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x 0 50%/240px 8px}
+
+/* a theme flip cross-fades instead of snapping (never under reduced motion; ui.css turns every transition off there) */
+html.theme-flip,html.theme-flip *{transition:background-color .35s var(--ease),color .35s var(--ease),border-color .35s var(--ease),fill .35s var(--ease)!important}
+.vs-awning svg.sk-in{animation:sk-draw-x .8s .1s var(--ease) both}
+@media (prefers-reduced-motion:reduce){.vs-awning svg.sk-in{animation:none!important;clip-path:none!important}}
+
+/* moving between tabs (12/11, owner: "탭을 클릭할 때마다 페이지 전체가 다시 그려지네"): every tab and 가게 view is its own page.
+   1. the intro animations play once per visit (theme.js sets html.no-intro on every later page);
+   2. a cross-document view transition keeps the header, the sign and the 재고·손님·장부 switch still while the rest cross-fades. */
+.no-intro .hl::before,.no-intro .tabs a::after,.no-intro .vs-awning svg.sk-in{animation:none!important;clip-path:none!important}
+@view-transition{navigation:auto}
+header.app-head{view-transition-name:app-head}
+[data-zone="shop.sign"]{view-transition-name:shop-sign}
+.shop-heading .seg{view-transition-name:shop-seg}
+::view-transition-group(*){animation-duration:.18s;animation-timing-function:var(--ease)}
+::view-transition-old(app-head),::view-transition-new(app-head),::view-transition-old(shop-sign),::view-transition-new(shop-sign){animation:none;mix-blend-mode:normal}
+::view-transition-old(app-head),::view-transition-old(shop-sign){display:none}
+@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}
+/* 가게 is one page (12/11): each view keeps the page's 12 px rhythm inside its own section */
+.shop-view{display:flex;flex-direction:column;gap:12px;min-width:0}
+.shop-view>*{min-width:0}
+
+/* touch (12/11, owner): an app, not a web page. No double-tap zoom, no pinch zoom in or out (viewport user-scalable=no,
+   touch-action here for Chrome and Android, theme.js for iOS Safari which ignores both). Owner's call over KWCAG's text
+   enlargement; browser zoom on a desktop (⌘ +) still works. iOS also zooms into any field under 16 px on focus, so fields
+   are 16 px on touch screens. */
+html{touch-action:pan-x pan-y}
+@media (pointer:coarse){input,select,textarea{font-size:max(16px,1em)!important}}

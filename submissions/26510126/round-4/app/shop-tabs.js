@@ -1,6 +1,12 @@
+// 12/11 (owner: "간판은 상위 페이지의 요소여야"): 가게 is one page now; 재고 and 장부 are two views in it, each mounted here.
+// A view reports freshness to the header only while it is the one on screen; shop.js asks it again on a switch.
 (() => {
-  const main = document.getElementById('main');
+ function mount(main) {
   const view = main.dataset.view;
+  const shown = () => !main.closest('[hidden]');
+  let report = null;
+  const say = (state, ts) => { report = [state, ts]; if (shown()) appHeader.set(state, ts); };
+  main.reportFreshness = () => { if (report) appHeader.set(...report); };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
   const zone = 'Asia/Seoul';
   const time = new Intl.DateTimeFormat('ko-KR', {timeZone: zone, month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23'});
@@ -40,21 +46,21 @@
     }
     // 만료 summary from the data, not the rows on screen (the 비정상 chip or a fold hides rows)
     const units = (data.shelf || data).units;
-    if (units && document.getElementById('expiry-count') && !(data.shelf || data).unread) {
+    if (units && main.querySelector('#expiry-count') && !(data.shelf || data).unread) {
       const live = units.filter(u => u.expires_at && u.expires_at > current).sort((a, b) => a.expires_at - b.expires_at);
       const within = h => live.filter(u => u.expires_at - current < h * 3600).length;
-      document.getElementById('expiry-count').textContent = number.format(within(3));
-      document.getElementById('expiry-12h').textContent = number.format(within(12)) + '개';
-      document.getElementById('expiry-next').textContent = live.length
+      main.querySelector('#expiry-count').textContent = number.format(within(3));
+      main.querySelector('#expiry-12h').textContent = number.format(within(12)) + '개';
+      main.querySelector('#expiry-next').textContent = live.length
         ? `${remaining(live[0].expires_at - current)} 뒤 · ${live[0].name || live[0].sku}` : '없음';
     }
-    const timer = document.getElementById('window-countdown');
+    const timer = main.querySelector('#window-countdown');
     if (timer) {
       const window = (data.buy || data).window;
       timer.textContent = !window || window.closes_at <= current ? '다음 창 확인 중'
         : current < window.opens_at ? `열리기까지 ${countdown(window.opens_at - current)}`
         : `열림 · 닫히기까지 ${countdown(window.closes_at - current)}`;
-      const times = document.getElementById('window-times');
+      const times = main.querySelector('#window-times');
       if (times) times.hidden = window.closes_at <= current;
     }
   }
@@ -367,7 +373,7 @@
     tick();
   }
 
-  document.querySelector('.periods')?.addEventListener('click', e => {
+  if (view === 'ledger') document.querySelector('.periods')?.addEventListener('click', e => {
     const button = e.target.closest('button[data-period]');
     if (!button) return;
     period = button.dataset.period;
@@ -409,13 +415,15 @@
         if (foldActive) main.querySelector(`#${foldActive}>summary`)?.focus({preventScroll:true});
       }
       const stale = now() - incoming.at > 90;
-      appHeader.set(stale ? 'off' : 'on', incoming.at);
+      say(stale ? 'off' : 'on', incoming.at);
     } catch {
-      appHeader.set('off', data && (data.at || (data.shelf && data.shelf.at)));
+      say('off', data && (data.at || (data.shelf && data.shelf.at)));
       if (!data) main.innerHTML = '<p class="panel" role="status">데이터를 불러오지 못했습니다. 잠시 후 다시 확인합니다.</p>';
     }
   }
   refresh();
   setInterval(refresh, 30000);
   setInterval(tick, 1000);
+ }
+ document.querySelectorAll('[data-view]').forEach(mount);
 })();

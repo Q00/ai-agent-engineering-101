@@ -65,23 +65,31 @@
       if (!d) return;
       const two = (n) => String(n).padStart(2, "0");
       const t = (s) => { if (!s) return ""; const x = new Date(s * 1000); return `${x.getMonth() + 1}/${x.getDate()} ${two(x.getHours())}:${two(x.getMinutes())}`; };
+      // 12/10 design fix F4: a row that runs on its own (it has a cadence) but has nothing to show says so
+      const unknown = (r) => r.cadence && r.enabled !== false && r.alive == null && !r.status && !r.last;
       const state = (r) => r.enabled === false ? '<span class="st off">꺼 둠</span>'
         : r.alive === true ? '<span class="st on">도는 중</span>'
         : r.alive === false ? '<span class="st bad">멈춤</span>'
         : r.status === "ok" ? `<span class="st on">마지막 ${t(r.last)}</span>`
         : r.status ? `<span class="st bad">${esc(r.status)} ${t(r.last)}</span>`
-        : r.last ? `<span class="st">마지막 ${t(r.last)}</span>` : "";
-      let down = 0;
+        : r.last ? `<span class="st">마지막 ${t(r.last)}</span>`
+        : unknown(r) ? '<span class="st off">아직 기록 없음</span>' : "";
+      let down = 0, unk = 0;
       box.innerHTML = d.groups.map((g) => {
-        down += g.rows.filter((r) => r.alive === false || (r.status && r.status !== "ok")).length;
-        return `<h4 class="auto-g">${esc(g.title)}</h4><p class="auto-who">${esc(g.who)}</p><ul class="auto-list">${g.rows.map((r) => `<li>
+        down += g.rows.filter((r) => r.enabled !== false && (r.alive === false || (r.status && r.status !== "ok"))).length;
+        unk += g.rows.filter(unknown).length;
+        // 12/10 F20: group titles are h3 (the folds sit under the h2 어떤 구조로; a summary is not a heading)
+        return `<h3 class="auto-g">${esc(g.title)}</h3><p class="auto-who">${esc(g.who)}</p><ul class="auto-list">${g.rows.map((r) => `<li>
           <div class="auto-t"><span class="nm">${esc(r.name)}</span><span class="cq">${esc(r.what || "")}${r.cadence ? ` · <span class="num">${esc(r.cadence)}</span>` : ""}</span>
+          ${r.facts ? `<span class="cq">${esc(r.facts)}</span>` : ""}
           ${r.watcher ? `<span class="auto-w">멈추면: ${esc(r.watcher)}</span>` : ""}</div><div class="auto-s">${state(r)}</div></li>`).join("")}</ul>`;
       }).join("");
       $("auto-note").textContent = `${d.note} ${t(d.generated_at)} 기준, Hermes가 10분마다 새로 써요.`;
       // 12/09 Fable 8: the watcher's watcher. This table is written by Hermes; an old table means Hermes stopped.
       const age = Math.round((Date.now() / 1000 - d.generated_at) / 60);
-      $("sum-auto").textContent = age > 30 ? `Hermes가 ${age}분째 멈춤: 경보·감시도 멈췄을 수 있어요` : down ? `멈춘 것 ${down}개` : "모두 도는 중";
+      const unkT = unk ? `, 기록이 없어 확인 못 한 것 ${unk}개` : "";
+      $("sum-auto").textContent = age > 30 ? `Hermes가 ${age}분째 멈춤: 경보·감시도 멈췄을 수 있어요`
+        : down ? `멈춘 것 ${down}개${unkT}` : unk ? `멈춘 것 없음${unkT}` : "모두 도는 중";
       $("sum-auto").classList.toggle("bad", age > 30 || down > 0);
       $("auto-wrap").hidden = false;
     }).catch(() => {});
@@ -162,14 +170,26 @@
     const m = d.meta;
     $("meta-wrap").hidden = !m;
     if (m) {
-      $("meta").innerHTML = m.items.map((it) => `<div class="check" id="meta-${esc(it.id)}">
-          <span class="nm">${esc(it.name)}${it.on ? "" : ' <span class="u">(꺼짐)</span>'}</span>
-          <span class="cq">${esc(it.q)}.</span>
+      // 12/10 design fix (research/meta-harness-criterion-20261210.md §7): two groups under h3 headings, the M number
+      // before each name, the state as a tail (never in the name), each card's own start, Latin words in Pretendard
+      const lat = window.FlagsUI?.lat || esc;
+      const TAIL = { off: "(꺼짐)", shadow: "(기록만)", ab: "(손님 절반)" };
+      const card = (it) => `<div class="check" id="meta-${esc(it.id)}">
+          <span class="nm">${lat(it.id + " " + it.name)}${TAIL[it.state] ? ` <span class="u">${TAIL[it.state]}</span>` : ""}</span>
+          <span class="cq">${lat(it.q)}.</span>
           <div class="cnt">${it.count.map(([n, u]) => `${num(n)}<span class="u">${esc(u)}</span>`).join(" ")}</div>
-          <span class="basis">${esc(it.why)}${(it.detail || []).length ? " · " + it.detail.map(esc).join(" · ") : ""}</span>
-        </div>`).join("");
-      $("meta-note").textContent = m.note + " " + m.since + "부터 센 숫자예요.";
-      $("sum-meta").innerHTML = `${m.items.filter((it) => it.on).length}개 켜짐, ${esc(m.since)}부터`;
+          <span class="basis">${lat(it.why)}.</span>
+          ${(it.detail || []).length ? `<span class="basis">${lat(it.detail.join(", "))}</span>` : ""}
+          <span class="basis">${esc(it.since_note || "")}</span>
+        </div>`;
+      const byId = Object.fromEntries(m.items.map((it) => [it.id, it]));
+      $("meta").innerHTML = m.groups ? m.groups.map((g) => `<h3 class="auto-g">${esc(g.title)}</h3>
+          <div class="checks">${g.ids.filter((i) => byId[i]).map((i) => card(byId[i])).join("")}</div>`).join("")
+        : `<div class="checks">${m.items.map(card).join("")}</div>`;      // a status.json from before 12/10
+      if (m.title) $("meta-title").textContent = m.title;
+      $("meta-note").textContent = m.note;
+      const n = m.summary || { on: m.items.filter((it) => it.on).length, off: m.items.filter((it) => !it.on).length };
+      $("sum-meta").textContent = `켜짐 ${n.on || 0}${n.ab ? ` · 손님 절반 ${n.ab}` : ""} · 기록만 ${n.shadow || 0} · 꺼짐 ${n.off || 0}`;
     }
 
     const s = d.supervisor;

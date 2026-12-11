@@ -78,7 +78,7 @@
       z.hidden = !ids.length;
     }
     // the 손님 page has no other script that reports freshness to the header
-    if (document.querySelector('header[data-page=guests]') && window.appHeader) window.appHeader.set(data.viz ? 'on' : 'off', data.viz && data.viz.at);
+    if (document.querySelector('[data-shop-view="guests"]:not([hidden])') && window.appHeader) window.appHeader.set(data.viz ? 'on' : 'off', data.viz && data.viz.at);
   }
 
   function draw(sec, spec, d, src, also = {}) {
@@ -358,14 +358,16 @@
           <circle cx="${X(t1)}" cy="${Y(pts[pts.length - 1][1])}" r="2.6"/></svg>`;
       }
       const delta = wal ? wal.tokrw - wal.start : null;
-      el.innerHTML = `<div class="vsign">
+      const aw = el.querySelector(':scope > .sk-awning');   // the drawn awning stays; only the words and numbers re-render
+      el.innerHTML = `<div class="vs-awning sk-awning" aria-hidden="true"></div><div class="vsign">
           <div class="vs-say">${mascot(mood)}<p class="vs-bubble" role="status">${say}</p></div>
           <dl class="vs-tiles">
             <div><dt>결제서 없이</dt><dd>${gauge}</dd></div>
             <div><dt>에이전트</dt><dd><p class="vs-v">${run && run.last ? esc(run.last) : '—'}</p><p class="vs-s">마지막 실행</p></dd></div>
-            <div><dt>지갑</dt><dd><p class="vs-v">${wal ? `<span class="num">${fmt(Math.round(wal.tokrw))}</span> <small>tOKRW</small>` : '—'}</p>
+            <div><dt>지갑</dt><dd><p class="vs-v">${wal ? `<span class="num hl">${fmt(Math.round(wal.tokrw))}</span> <small>tOKRW</small>` : '—'}</p>
               ${spark}${delta != null ? `<p class="vs-s">시작보다 <span class="num">${delta < 0 ? '−' : '+'}${fmt(Math.abs(Math.round(delta)))}</span></p>` : ''}</dd></div>
           </dl></div>`;
+      if (aw) el.querySelector(':scope > .sk-awning').replaceWith(aw);
       return {};
     },
   });
@@ -552,6 +554,8 @@
   }).observe(document.documentElement, { childList: true, subtree: true });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
   setInterval(go, 30000);
+  // shop.js: a view that was hidden has width again, so its charts re-measure; cards outside it (the sign) stay as they are
+  window.Cards.redraw = root => { for (const c of (root || document).querySelectorAll('.vcard')) delete last[c.dataset.card]; go(); };
   let rw = 0;
   addEventListener('resize', () => { clearTimeout(rw); rw = setTimeout(() => { last = {}; go(); }, 250); });
 })();

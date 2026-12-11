@@ -1,39 +1,56 @@
 <!doctype html>
+<!-- 가게 (12/11): stock.html, guests.html and ledger.html are this same file; shop.js picks the view from the address. Edit stock.html and copy it over the other two. -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e0f10" media="(prefers-color-scheme: dark)">
+<script src="/theme.js?v=3"></script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg?v=2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
-<title>손님 | thisjonghoon</title>
-<meta name="description" content="thisjonghoon 가게 손님: 물어본 손님의 흐름과 시간대">
+<title>재고 | thisjonghoon</title>
+<meta name="description" content="thisjonghoon 가게: 재고 · 손님 · 장부">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="/ui.css?v=47">
+<link rel="stylesheet" href="/ui.css?v=49">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poor+Story&display=swap">
-<link rel="stylesheet" href="/sketch.css?v=1">
+<link rel="stylesheet" href="/sketch.css?v=6">
 <link rel="stylesheet" href="/cards.css?v=3">
 </head>
 <body class="screen">
-<header class="wide app-head" data-page="guests"></header>
-<script src="/header.js?v=6"></script>
+<header class="wide app-head" data-page="stock"></header>
+<script src="/header.js?v=7"></script>
 <div id="pane"><main class="page wide shop-page">
   <div data-zone="shop.sign" data-h="2" hidden></div>
-  <div class="shop-heading"><h2 class="sr-only">가게: 손님</h2><nav class="seg" aria-label="가게 보기"><a href="/stock.html">재고</a><a href="/guests.html" aria-current="page">손님</a><a href="/ledger.html">장부</a></nav></div>
-  <div data-zone="guests.main" data-h="3"><p class="panel" role="status">손님 자료를 읽는 중이에요.</p></div>
+  <div class="shop-heading"><h2 class="sr-only" id="shop-h">가게: 재고</h2><nav class="seg" aria-label="가게 보기"><a href="/stock.html" aria-current="page">재고</a><a href="/guests.html">손님</a><a href="/ledger.html">장부</a></nav><div class="colchips periods" role="group" aria-label="장부 기간" hidden><button type="button" data-period="all" aria-pressed="false">전체</button><button type="button" data-period="yesterday" aria-pressed="false">어제</button><button type="button" data-period="today" aria-pressed="true">오늘</button></div></div>
+  <section data-shop-view="stock" aria-labelledby="shop-h" class="shop-view">
+    <p class="sub shop-units">금액 단위 <span lang="en">credits</span></p>
+    <div data-zone="stock.top" data-h="3" hidden></div>
+    <div id="main" class="shop-main" data-view="stock"><p class="panel" role="status">재고 데이터를 읽는 중입니다.</p></div>
+  </section>
+  <section data-shop-view="guests" aria-labelledby="shop-h" class="shop-view" hidden>
+    <div data-zone="guests.main" data-h="3"><p class="panel" role="status">손님 자료를 읽는 중이에요.</p></div>
+  </section>
+  <section data-shop-view="ledger" aria-labelledby="shop-h" class="shop-view" hidden>
+    <p class="sub shop-units">금액 단위 <span lang="en">credits</span></p>
+    <div data-zone="ledger.top" data-h="3" hidden></div>
+    <div id="main-ledger" class="shop-main" data-view="ledger"><p class="panel" role="status">장부 데이터를 읽는 중입니다.</p></div>
+    <p id="export-status" class="sr-only" role="status"></p>
+  </section>
 </main></div>
+<script src="/shop.js?v=1"></script>
 <div class="shade" id="menu" hidden><div class="sheet menu-sheet" role="dialog" aria-modal="true" aria-labelledby="menu-h" tabindex="-1">
   <div class="grip"></div><h2 id="menu-h">가게 정보</h2><div id="menu-body"></div>
 </div></div>
 <script src="/shell.js?v=7" defer></script>
+<script src="/shop-tabs.js?v=23" defer></script>
 <script src="/vendor/rough.js?v=1"></script>
-<script src="/cards.js?v=7" defer></script>
-<script src="/sketch.js?v=1"></script>
+<script src="/cards.js?v=10" defer></script>
+<script src="/sketch.js?v=3"></script>
 </body>
 </html>

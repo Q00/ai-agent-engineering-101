@@ -10,7 +10,7 @@
   const NS = 'http://www.w3.org/2000/svg';
   const v = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.codePointAt(0), 16777619); return ((h >>> 0) % 2147483646) + 1; };
-  let firstPass = true;
+  let firstPass = !document.documentElement.classList.contains('no-intro');   // theme.js: the intro plays once per visit
   const t0 = performance.now();
 
   // ---- mascot: a round shopkeeper wearing the shop's awning as a cap -------------------------------------------
@@ -112,6 +112,31 @@
     drawIn(svg);
   }
 
+  // ---- the sign's awning (12/11, sketch B): the logo's striped awning over the 가게 sign. Orange stripes are hachure,
+  // paper stripes are solid, each ends in a scallop; a heavier rail on top. Seeded, so the 30 s re-render draws the same.
+  function awning(el) {
+    const w = el.offsetWidth, h = el.offsetHeight; if (!w || !h) return;
+    const key = `${w}x${h}|${v('--ink')}|${v('--primary')}`;
+    if (drawn.get(el) === key && el.querySelector(':scope>svg')) return;
+    drawn.set(el, key);
+    const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('width', w); svg.setAttribute('height', h); svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    const rc = R.svg(svg), ink = v('--ink'), n = Math.max(6, Math.round(w / 30) | 1), sw = (w - 4) / n;
+    const top = 3, band = h - 13, dip = 9;
+    for (let i = 0; i < n; i++) {
+      const x0 = 2 + i * sw, x1 = x0 + sw;
+      const d = `M${x0},${top} L${x1},${top} L${x1},${band} Q${x0 + sw / 2},${band + dip * 2} ${x0},${band} Z`;
+      const orange = i % 2 === 0;
+      svg.append(rc.path(d, { seed: 31 + i, roughness: .85, bowing: .6, stroke: ink, strokeWidth: 1.5, disableMultiStroke: true,
+        fill: orange ? v('--primary') : v('--surface'), fillStyle: orange ? 'hachure' : 'solid', hachureGap: 3.1, fillWeight: 1.6, hachureAngle: -41 }));
+    }
+    svg.append(rc.line(-3, top, w + 3, top + .6, { seed: 29, roughness: .7, stroke: ink, strokeWidth: 2.6 }));
+    el.querySelector(':scope>svg')?.remove();
+    el.append(svg); el.classList.add('sk-on');
+    // one left-to-right unroll for the whole awning (per-stroke draw-in would take seconds over ~40 stripes)
+    if (!reduce && firstPass && performance.now() - t0 < 2500) svg.classList.add('sk-in');
+  }
+
   // ---- the wallet chart: hachure wash, pencil line -----------------------------------------------------------------
   function chart(box) {
     const spark = box.querySelector('svg.spark'); if (!spark) return;
@@ -139,7 +164,7 @@
 
   // ---- scheduling: first draw, resizes, re-renders (30 s JSON refresh), theme changes --------------------------
   const SEL = '.panel, .bcard, .sk-frame';
-  const ro = new ResizeObserver(es => { for (const e of es) (e.target.matches('.chartbox') ? chart : frame)(e.target); });
+  const ro = new ResizeObserver(es => { for (const e of es) (e.target.matches('.chartbox') ? chart : e.target.matches('.sk-awning') ? awning : frame)(e.target); });
   const watched = new WeakSet();
   function scan(root = document) {
     mascots(root);
@@ -153,13 +178,14 @@
       m.prepend(svg);
     }
     for (const b of root.querySelectorAll('.chartbox')) { chart(b); if (!watched.has(b)) { watched.add(b); ro.observe(b); } }
+    for (const a of root.querySelectorAll('.sk-awning')) { awning(a); if (!watched.has(a)) { watched.add(a); ro.observe(a); } }
   }
   let queued = false;
   new MutationObserver(ms => {
-    if (queued || ms.every(m => [...m.addedNodes].every(n => n.nodeType !== 1 || n.matches?.('svg.sk, svg.sk-chart, svg.sk-blob') || n.closest?.('svg')))) return;
+    if (queued || ms.every(m => [...m.addedNodes].every(n => n.nodeType !== 1 || n.matches?.('svg.sk, svg.sk-chart, svg.sk-blob, .sk-awning>svg') || n.closest?.('svg')))) return;
     queued = true; requestAnimationFrame(() => { queued = false; scan(); });
   }).observe(document.body, { childList: true, subtree: true });
-  const redraw = () => { document.querySelectorAll('svg.sk, svg.sk-chart, svg.sk-blob').forEach(s => s.remove()); scan(); };
+  const redraw = () => { document.querySelectorAll('svg.sk, svg.sk-chart, svg.sk-blob, .sk-awning>svg').forEach(s => s.remove()); scan(); };
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
   new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   const go = () => { scan(); setTimeout(() => { firstPass = false; }, 2600); };

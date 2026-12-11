@@ -5,9 +5,10 @@
 <!-- 12/03 (owner): 가게 is the first screen. This file stays the chat (the assignment checks app/index.html for miniapp.offer),
      so a bare / (the installed app's start_url) goes on to 가게; the 채팅 tab opens /?tab=chat, and ?user= links stay here too. -->
 <script>if (!location.search) location.replace('/stock.html' + location.hash)</script>
-<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,interactive-widget=resizes-content">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e0f10" media="(prefers-color-scheme: dark)">
+<script src="/theme.js?v=3"></script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -19,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="/ui.css?v=47">
+<link rel="stylesheet" href="/ui.css?v=49">
 <style>
 /* chat-only parts; the shared look is in /ui.css (see app/DESIGN.md) */
 .app{height:var(--app-h,100dvh);display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:minmax(0,1fr);background:var(--bg)}
@@ -123,12 +124,12 @@ body{overscroll-behavior:none}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poor+Story&display=swap">
-<link rel="stylesheet" href="/sketch.css?v=1">
+<link rel="stylesheet" href="/sketch.css?v=6">
 </head>
 <body>
 <div class="app">
   <header class="wide app-head" data-page="chat"></header>
-<script src="/header.js?v=6"></script>
+<script src="/header.js?v=7"></script>
   <div class="chat-body">
     <aside class="cbar" id="cbar" aria-label="기다리는 허락" hidden><p><b>허락을 기다려요</b> <span id="cbar-what"></span></p><button type="button" id="cbar-open" aria-haspopup="dialog">보기</button></aside>
     <div id="scroll" role="main"><div class="daytip" id="daytip" aria-hidden="true"><span></span></div><div id="log"></div></div>
@@ -481,6 +482,6 @@ draw();
 })();
 </script>
 <script src="/vendor/rough.js?v=1"></script>
-<script src="/sketch.js?v=1"></script>
+<script src="/sketch.js?v=3"></script>
 </body>
 </html>

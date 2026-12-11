@@ -14,10 +14,17 @@
   const GROUPS = ["메타 하네스", "키트", "실험", "고정화", "모델", "감시", "터널"];
   const UI = {
     "kit.read_full": ["메타 하네스", "M0 자기 도구 끝까지 읽기", "read_tool이 도구 파일을 3만 자까지 통째로 보여 줘요"],
-    "kit.bdi": ["메타 하네스", "M1 BDI 칸", "손님 말이 오면 행동에 믿음·바람·의도 칸을 둬요"],
+    "kit.bdi": ["메타 하네스", "M1 BDI 칸", "손님 말이 오면 행동 전에 믿음, 바람, 의도를 한 칸씩 적어요"],
     "kit.shortlist": ["메타 하네스", "M2 후보 도구 수", "대기 메시지마다 붙이는 관련 도구 수예요. 0이면 꺼져요"],
     "kit.mind_review": ["메타 하네스", "M3 핸들러 초안 검토", "결제서 없는 핸들러 답을 초안으로 에이전트에게 넘겨요"],
-    "kit.forge_review": ["메타 하네스", "M4 forge 점검", "도구 코드의 과한 정규식·단어 목록을 찾아 고치라고 말해요"],
+    "kit.forge_review": ["메타 하네스", "M4 forge 점검", "도구를 만들(forge) 때 과한 정규식이나 단어 목록을 찾아 고치라고 말해요. 막지는 않아요"],
+    // 12/10 design fix F10: names that do not look alike; F3: the values read in Korean (VAL below)
+    "front.decide": ["메타 하네스", "M5 손님 첫수 고르기", "꺼짐이면 묻지 않아요. 기록만이면 Decision 모델이 고른 것을 적기만 해요. 손님 절반이면 대화 절반에서, 켜짐이면 모든 대화에서, 고른 읽기 전용 도구를 키트가 먼저 돌려 봐요. 답과 결제서는 여전히 에이전트가 써요"],
+    "front.decide_model": ["메타 하네스", "M5 판단에 쓰는 모델", "오픈라우터 판단 API(Decisions API)의 모델 이름이에요"],
+    "front.decide_min_p": ["메타 하네스", "M5 먼저 돌릴 확률 문턱(0.34~0.99)", "고른 도구의 확률이 이 값 이상일 때만 키트가 먼저 돌려요"],
+    "front.decide_timeout": ["메타 하네스", "M5 판단 기다리는 시간(초)", "넘기면 지금처럼 에이전트에게 바로 넘겨요"],
+    "front.decide_rank": ["메타 하네스", "M5 후보 도구 순서에 쓰기", "켜면 M2 후보 도구를 Decision 모델 확률 순으로 정렬해요"],
+    "front.decide_day_cap": ["메타 하네스", "M5 하루 판단 상한", "예산 안전판이에요. 도달하면 다음 날이나 키트를 다시 켤 때까지 묻지 않고 지금처럼 에이전트에게 넘겨요. 셈은 키트 메모리에 있어 다시 켜면 0부터 세고, 기록만일 때의 판단도 세요"],
     "kit.restock_window": ["키트", "도매 창 사실 한 줄", "429가 알려 준 도매 창을 매 단계 사실로 실어요"],
     "kit.hold_seconds": ["키트", "결제서 홀딩(초)", "서명한 결제서가 유닛을 잡아 두는 시간이에요"],
     "kit.calls_per_hour": ["키트", "모델 호출 시간당 상한", "에이전트가 한 시간에 부를 수 있는 모델 호출 수예요. 0이면 상한 없음"],
@@ -34,6 +41,8 @@
     "model.second_path": ["모델", "두 번째 모델 경로", "첫 경로가 끊기면 다른 경로로 보내요"],
     "model.second_max_per_hour": ["모델", "두 번째 경로 시간당 상한", "한 시간에 두 번째 경로로 보낼 수 있는 호출 수예요"],
     "model.second_hold": ["모델", "두 번째 경로 유지(초)", "두 번째 경로가 답한 뒤 그 경로를 계속 쓰는 시간이에요"],
+    "model.customer_fast": ["모델", "손님 턴 빠른 길", "손님이 답을 기다리는 동안의 호출은 두 번째 길(모델 중계)로 먼저 보내요. 실패하면 평소 길(시장 데스크)로 가요"],
+    "model.customer_fast_per_hour": ["모델", "빠른 길 시간당 상한", "두 번째 길이 평소 길 고장을 대신하는 몫과 따로 세요"],
     "hermes.nudge": ["감시", "Hermes 넛지", "Hermes가 에이전트에게 직접 말을 걸 수 있어요(3세대는 보류)"],
     "tunnel.a2a": ["터널", "A2A 터널", "run_r4.sh를 다시 켤 때만 읽어요"],
     "tunnel.app": ["터널", "앱 터널", "run_r4.sh를 다시 켤 때만 읽어요"],
@@ -46,7 +55,10 @@
     if (/[0-9]/.test(c)) return "136780".includes(c) ? "으로" : "로";
     return "(으)로";
   };
-  const show = (f) => (f.kind === "bool" ? (f.value ? "켜짐" : "꺼짐") : f.value === "" ? "(비어 있음)" : String(f.value));
+  // 12/10 design fix F3/F11: a choice's value stays English on the wire; the screen reads it in Korean
+  const VAL = { "front.decide": { off: "꺼짐", shadow: "기록만", ab: "손님 절반", on: "켜짐" } };
+  const tv = (name, v) => (VAL[name] && VAL[name][v]) || String(v);
+  const show = (f) => (f.kind === "bool" ? (f.value ? "켜짐" : "꺼짐") : f.value === "" ? "(비어 있음)" : tv(f.name, f.value));
 
   const sess = { owner: false, csrf: null, dev_ok: true, locked_until: null };
   async function session() {
@@ -85,7 +97,7 @@
       return `<button type="button" class="flag-sw" role="switch" id="${id}" aria-checked="${f.value ? "true" : "false"}" data-flag="${esc(f.name)}" ${dis} ${aria}><span class="knob" aria-hidden="true"></span><span class="sw-t">${f.value ? "켜짐" : "꺼짐"}</span></button>`;
     }
     const field = f.choices
-      ? `<select id="${id}" data-flag="${esc(f.name)}" ${dis} ${aria}>${f.choices.map((c) => `<option ${c === f.value ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>`
+      ? `<select id="${id}" data-flag="${esc(f.name)}" ${dis} ${aria}>${f.choices.map((c) => `<option value="${esc(c)}" ${c === f.value ? "selected" : ""}>${esc(tv(f.name, c))}</option>`).join("")}</select>`
       : f.kind === "int" || f.kind === "float"
         ? `<input id="${id}" class="num" type="number" inputmode="decimal" step="${f.kind === "int" ? 1 : 0.25}" value="${esc(f.value)}" data-flag="${esc(f.name)}" ${dis} ${aria}>`
         : `<input id="${id}" type="text" value="${esc(f.value)}" placeholder="(비어 있음)" data-flag="${esc(f.name)}" ${dis} ${aria}>`;
@@ -175,7 +187,7 @@
       const { ok, j } = await post("/api/flags", { flag: name, value, why });
       await new Promise((res) => setTimeout(res, 1200));
       busy.delete(name);
-      const v = j.value === true ? "켜짐" : j.value === false ? "꺼짐" : j.value === "" ? "빈 값" : String(j.value);
+      const v = j.value === true ? "켜짐" : j.value === false ? "꺼짐" : j.value === "" ? "빈 값" : tv(name, j.value);
       const reason = String(j.error || "").replace(/^\S+: .* is out of range$/, "범위 밖의 값이에요").replace(/^\S+ is (true or false|an integer|a number|str)\b.*$/, "형식이 맞지 않아요");
       rowMsg[name] = ok ? `${v}${ro(v)} 바꿨어요. 1초 안에 반영돼요` : `바꾸지 못했어요: ${reason}`;
       await load(true);                    // the row is redrawn even with focus in its field (focus comes back by id)
@@ -211,5 +223,5 @@
     return { load, redraw: () => refresh(false) };
   }
 
-  window.FlagsUI = { session, post, call, login, logout, mount, label, sess, esc, lat, when, UI };
+  window.FlagsUI = { session, post, call, login, logout, mount, label, sess, esc, lat, when, UI, tv };
 })();
