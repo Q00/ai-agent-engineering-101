@@ -224,16 +224,51 @@ assert grade_first({'name': '독도사랑 새청무 쌀 5kg / 26년산 햅쌀 / 
 assert grade_first({'name': '독도사랑 새청무 쌀 5kg / 상등급', 'grade': 'A'}) == '' and grade_first({'name': '취나물', 'grade': 'B'}) == ''
 
 
+# 12-11 (diagnosis; 163796, 174061): the note after the name did not stop '상등급 but B' posts; the seller's quality words
+# (not official grades such as 한우 1등급 or 에너지효율 1등급) are left out of every name we show. sku, checkout and claim unchanged.
+SELLER_WORDS = ('상등급', '특등급', '최상급', '특상급', '특상품', '특상', '특품')
+_W = '(?:' + '|'.join(SELLER_WORDS) + ')'
+_SW = re.compile(r'\s*(?:\[' + _W + r'\]|\(' + _W + r'\)|' + _W + r'(?=\s|/|$|[\[(]))')
+def shown(name):
+    n = _SW.sub('', str(name or ''))
+    return re.sub(r'(\s*/\s*)+$', '', re.sub(r'/\s*/', '/', re.sub(r'\s{2,}', ' ', n))).strip()
+
+
+assert shown('독도사랑 새청무 쌀 5kg / 26년산 햅쌀 / 상등급 단일품종') == '독도사랑 새청무 쌀 5kg / 26년산 햅쌀 / 단일품종', shown('독도사랑 새청무 쌀 5kg / 26년산 햅쌀 / 상등급 단일품종')
+assert shown('2026년 햅쌀 국산 백미 쌀 2kg 소포장 상등급') == '2026년 햅쌀 국산 백미 쌀 2kg 소포장' and shown('[농협안심한우] 1등급 한우 바로구이') == '[농협안심한우] 1등급 한우 바로구이'
+assert shown('[2026년산][상등급]햅쌀 더프레시') == '[2026년산]햅쌀 더프레시' and shown('해남 호박고구마 5kg 특상급(120~300g)') == '해남 호박고구마 5kg(120~300g)'
+
+
+def seller_names_out(reply, c):
+    """Every product name in the reply shown without the seller's words; one line when the customer asked about them."""
+    try: names = [n for n in ((globals().get('pdict') or (lambda: None))() or {}).get('skus', {}).values()]
+    except Exception: names = []
+    names = {str(x.get('name') or '') for x in names if isinstance(x, dict)} | {str(o.get('name') or '') for o in (c.get('options') or [])}
+    for n in sorted((n for n in names if n and n in reply and any(w in n for w in SELLER_WORDS)), key=len, reverse=True):
+        reply = reply.replace(n, shown(n))
+    asked = [w for w in SELLER_WORDS if w in str(c.get('t') or '')]
+    o = (c.get('options') or [{}])[0]
+    g = str(o.get('claim', o.get('grade', '')) or '').upper()
+    if asked and g and '판매처 표기이고' not in reply:           # the name note names the word too, so test the sentence
+        reply = f"{asked[0]}은 상품명에 붙은 판매처 표기이고, 실제 등급은 시장 인증 {g}등급입니다.\n" + reply
+    return reply
+
+
+assert seller_names_out('- 쌀 5kg / 상등급 단일품종 · B', {'options': [{'name': '쌀 5kg / 상등급 단일품종', 'grade': 'B'}], 't': '상등급 맞아요?'}).startswith('상등급은 상품명에 붙은 판매처 표기이고, 실제 등급은 시장 인증 B등급입니다.\n- 쌀 5kg / 단일품종')
+
+
 def name_note(name, grade):
     """12-06 (114882: '상품명은 상등급, 인증서는 B등급'): a product name that carries a grade-like word (dictionary grade_like_words)
     gets '(상품명 표기이며, 시장 인증 등급은 X입니다)' after it. The name itself is unchanged: it must match the checkout."""
     pd = globals().get('pdict'); d = (pd() if pd else None) or {}
     words = d.get('grade_like_words') or GRADE_LIKE
     n = str(name or '')
+    sw = [w for w in SELLER_WORDS if w in n]
+    if sw and grade: return shown(n) + f" (결제서 상품명의 '{sw[0]}'은 판매처 표기, 실제 등급은 시장 인증 {grade}등급)"
     return n + (f' (상품명 표기이며, 시장 인증 등급은 {grade}입니다)' if grade and any(w in n for w in words) else '')
 
 
-assert name_note('2026년 햅쌀 국산 백미 쌀 2kg 소포장 상등급', 'B').endswith('(상품명 표기이며, 시장 인증 등급은 B입니다)') and name_note('취나물', 'B') == '취나물'
+assert name_note('2026년 햅쌀 국산 백미 쌀 2kg 소포장 상등급', 'B') == "2026년 햅쌀 국산 백미 쌀 2kg 소포장 (결제서 상품명의 '상등급'은 판매처 표기, 실제 등급은 시장 인증 B등급)" and name_note('취나물', 'B') == '취나물'
 
 
 WEIGHT_Q = re.compile(r'중량|용량|무게|몇\s*(?:g|그램|kg|킬로|ml|리터|개입|개\s*들)', re.I)
@@ -348,7 +383,7 @@ def compose(c):
                 with open('data/care_seen.json', 'w', encoding='utf-8') as f:
                     f.write(json.dumps(sorted(set(c.get('cseen') or ()) | {f'{who}:{n.get("kind")}:{n.get("ts")}' for n in (c.get('cnotes') or [])})[-800:]))
         except Exception: pass
-    return (head + '\n' + reply) if head else reply
+    return seller_names_out((head + '\n' + reply) if head else reply, c)
 
 def run(args, kit): return {'ok':True,'tool':'replyform','has':['compose']}
 # v18 candidate: first-visit tool line (golden first-visit-tool-line, second-turn-no-tool-line)
