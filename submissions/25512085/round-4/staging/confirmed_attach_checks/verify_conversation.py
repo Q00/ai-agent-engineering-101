@@ -1,0 +1,116 @@
+"""Offline end-to-end probe: use only the offer actually shown to a synthetic buyer."""
+import asyncio
+import json
+from pathlib import Path
+import re
+import sys
+import tempfile
+import time
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
+
+STAGE=Path(__file__).resolve().parents[1]/"quote_only_release"
+sys.path.insert(0,str(STAGE))
+import verify_offline as fx
+from build_candidate import KIT, LOGIC, TEST, git_bytes
+
+async def test(candidate,root):
+    from a2a.helpers import get_data_parts,new_text_part
+    from a2a.server.request_handlers import DefaultRequestHandler
+    from google.protobuf.struct_pb2 import Struct
+    sys.addaudithook(fx.deny_network)
+    kit=fx.load_kit(candidate)
+    (root/"logs/sales_choices").mkdir(parents=True)
+    (root/"app/market-control").mkdir(parents=True)
+    (root/"app/market-control/moving_avg_costs.json").write_text(json.dumps({"costs":{fx.SKU:{"B":3000}}}))
+    (root/"reserved_units.json").write_text(json.dumps({"held":{"buyer":"other","task":"other","until":time.time()+900}}))
+    (root/"policy.json").write_text('{"b_margin_pct":18}')
+    (root/"sales_routing.json").write_text('{"auto_handler":false}')
+    fx.install_bundle(root,(candidate/LOGIC).read_bytes(),(candidate/TEST).read_bytes(),version=92)
+    runner=root/"fixture_child.py"
+    runner.write_text(f"import sys,runpy\nsys.dont_write_bytecode=True\nsys.path.insert(0,{str(root/'runtime')!r})\n"
+                      f"sys.path.insert(0,{str(candidate/'kit')!r});sys.path.insert(0,{str(STAGE)!r})\n"
+                      f"runpy.run_path({fx.__file__!r},run_name='quote_gate_child')\n",encoding="utf-8")
+    (root/"runtime").mkdir();(root/"runtime/forge_runner.py").write_bytes(git_bytes("kit/forge_runner.py"))
+    signer=Mock(url="https://fixture.invalid");signer.grant.return_value="synthetic-grant"
+    ctx=dict(tokens={"shop":"fixture"},addresses={"shop":"fixture"},shop_url="https://fixture.invalid",
+             name="fixture",market="https://fixture.invalid",signer=signer)
+    executor=[];texts=[];arts=[];inbox=asyncio.Queue();brain=Mock()
+    def capture(**kw):
+        executor.append(kw["agent_executor"])
+        return DefaultRequestHandler(**kw)
+    class Updater:
+        def __init__(self,**kw):pass
+        def new_agent_message(self,*,parts):return parts
+        async def requires_input(self,msg):texts.append(msg[0].text)
+        complete=reject=requires_input
+        async def add_artifact(self,*,parts,name):arts.extend(kit.plain(get_data_parts(parts)))
+    with patch.object(kit,"RUNNER",runner),patch.object(kit,"log"),patch.object(kit,"talk_seen"), \
+         patch("a2a.server.request_handlers.DefaultRequestHandler",capture),patch("a2a.server.tasks.TaskUpdater",Updater):
+        tb=kit.Toolbox(root,ctx,rescan_interval=0);assert not tb.warnings
+        mind=kit.Mind(root,dict(max_steps=4),brain,tb,ctx,["shop"])
+        deliver=mind.deliver
+        def enqueue(event):deliver(event);inbox.put_nowait(event)
+        mind.deliver=enqueue
+        kit.agent_app(root,"fixture",mind,tb,[])
+        sigfile=root/"logs/sales_choices/fake-signatures.jsonl"
+        count=lambda:len(sigfile.read_bytes().splitlines()) if sigfile.exists() else 0
+        async def turn(label,text,mode,expected,task="single",buyer="visitor",context="first"):
+            meta=Struct();meta["from"]=buyer
+            msg=SimpleNamespace(parts=[new_text_part(text)],metadata=meta,HasField=lambda n:n=="metadata")
+            c=SimpleNamespace(current_task=SimpleNamespace(id=task,context_id=context),message=msg)
+            before=count(),len(arts),len(texts)
+            started=time.perf_counter()
+            work=asyncio.create_task(executor[0].execute(c,None))
+            pending=asyncio.create_task(inbox.get())
+            try:
+                done,_=await asyncio.wait((work,pending),timeout=6,return_when=asyncio.FIRST_COMPLETED)
+                if pending in done:
+                    ev=pending.result()
+                    calls=[]
+                    def complete(messages):
+                        if ev.done.is_set():return '{"action":"sleep","args":{"seconds":30}}'
+                        if not calls:
+                            calls.append(1);move=dict(action="sales_handler",args=dict(task_id=task,sku=fx.SKU,grade="B",quantity=1,mode=mode,price=3827))
+                        else:move=dict(action="reply",args=dict(to=ev.id,text="안내를 확인해 주세요."))
+                        return json.dumps(move,ensure_ascii=False)
+                    brain.complete.side_effect=complete
+                    if not ev.done.is_set():await asyncio.wait_for(asyncio.to_thread(mind.run_once,[ev]),12)
+                await asyncio.wait_for(work,12)
+            finally:
+                if not pending.done():pending.cancel()
+                if not work.done():work.cancel()
+            signed=count()-before[0];attached=len(arts)-before[1];elapsed=time.perf_counter()-started
+            assert len(texts)==before[2]+1 and elapsed<70
+            print(json.dumps(dict(case=label,signed=signed,attached=attached,expected=expected,elapsed_s=round(elapsed,3))),flush=True)
+            assert signed==attached==expected,label
+            if expected:
+                signed_payload=json.loads(sigfile.read_bytes().splitlines()[-1]); data=arts[-1]
+                assert data["price"]==signed_payload["price"]==3827 and data["sku"]==signed_payload["item"]==fx.SKU
+                assert data["grade"]==signed_payload["claim"]=="B" and data["unit"]==signed_payload["unit"]=="eligible"
+                assert data["checkout_jwt"]==fx.JWT
+            return texts[-1]
+        async def quote(task="single"):
+            text=await turn("quote","B등급 한 개 가격만 알려주세요.","quote",0,task)
+            assert fx.SKU.lower() in text.lower() and "3827" in text.replace(",","")
+            match=re.search(r'구매확정[ \t]+([0-9a-zA-Z_-]+)',text)
+            assert match,"no usable customer-visible confirmation"
+            return match.group()
+        await turn("unrelated_issue","안 살게요.","issue",0)
+        phrase=await quote("other")
+        await turn("different_task",phrase,"issue",0,"different")
+        await turn("different_buyer",phrase,"issue",0,"other","someone-else")
+        await turn("different_context",phrase,"issue",0,"other",context="other-context")
+        phrase=await quote("conditional")
+        await turn("conditional","3000원 이하면 살게요.","issue",0,"conditional")
+        phrase=await quote("changed")
+        (root/"policy.json").write_text('{"b_margin_pct":23}')
+        await turn("price_changed",phrase,"issue",0,"changed")
+        (root/"policy.json").write_text('{"b_margin_pct":18}')
+        phrase=await quote()
+        await turn("exact_accept",phrase,"issue",1)
+        await turn("replayed_accept",phrase,"issue",0)
+    print("PASS: delivered offer, exact acceptance, declines, binding, changed price and replay; live calls=0")
+
+if __name__=="__main__":
+    with tempfile.TemporaryDirectory() as td:asyncio.run(test(Path(sys.argv[1]).resolve(),Path(td)))
