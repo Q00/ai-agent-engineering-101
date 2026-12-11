@@ -20,7 +20,7 @@ def run(args,kit):
    args=dict(args);args['text']=' '.join(_keep)
    if isinstance(args.get('data'),dict):args['data']={k:v for k,v in args['data'].items() if k not in('sku','item')}
  with open('shop_front_base.py',encoding='utf-8') as f:s=f.read()
- s=s.replace("'둥굴레차','삼겹살'", "'둥굴레차','삼겹살','요거트','그릭요거트','후디스','칼국수','군산','고구마스틱','지리멸치','멸치','화장지','크리넥스','커피','백미','냉장고','건조기','청소기','전자레인지','TV','매트리스','소파','의자','모니터','감귤','귤','가자미','부추','생수','쌈채소','상추','숙주'")
+ s=s.replace("'둥굴레차','삼겹살'", "'둥굴레차','삼겹살','요거트','그릭요거트','후디스','칼국수','군산','고구마스틱','지리멸치','멸치','화장지','크리넥스','커피','백미','냉장고','건조기','청소기','전자레인지','TV','매트리스','소파','의자','모니터','감귤','귤','가자미','부추','생수','쌈채소','상추','숙주','유정란','달걀'")
  s=s.replace("if not (sku or acceptable or haggle or any(x in text for x in words+['재고','주문','구매','가격','살게','사겠','안녕'])):return {'defer':True}","if not (sku or acceptable or haggle or args.get('claimed_from') or any(x in text for x in words+['재고','주문','구매','가격','살게','사겠','안녕'])):return {'reply':'문의 감사합니다. 찾으시는 상품명이나 SKU를 알려 주세요.','state':'input_required'}")
  old="   if task_id:\n    for uid,z in reservations.items():\n     if z.get('task_id')==task_id:\n      if z.get('offer') and any(str(x['unit'])==uid for x in units):\n       result=z['offer'];result['state']='input_required';result['reply']+=' 이미 발급한 결제서는 10분 예약 동안 가격을 바꿀 수 없습니다. 만료 뒤 다시 흥정해 주세요.';return result\n      return {'reply':'기존 결제서의 예약이 끝날 때까지 새 결제서를 발급할 수 없습니다. 잠시 뒤 다시 문의해 주세요.','state':'input_required'}"
  new="""   import base64
