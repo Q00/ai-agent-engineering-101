@@ -82,7 +82,7 @@ This section overrides the older bullets below where they disagree (the 티켓 b
   no consent sheet, no badge.
 
 ## Rules
-- **One accent.** Hermes orange `#F37021` with black text on it (white on orange is 2.9:1). Orange text on white is
+- **One accent.** *(11/24 rule; since 12/01 the colour roles in the SPA section at the top hold: orange is brand and highlighter, amber is 내 차례, violet is where you are.)* Hermes orange `#F37021` with black text on it (white on orange is 2.9:1). Orange text on white is
   the darker `--accent-ink`. In the chat (11/24, the owner's choices): the owner's bubble is the soft orange with ink text,
   Claude's is `--bubble-strong` `#B4490C` with white text (5.39:1) and signs "by Claude" inside, the agent's is grey on
   the left; no name labels above bubbles; a reply's quote (`>` or an old `↪`) sits in a small tinted box
