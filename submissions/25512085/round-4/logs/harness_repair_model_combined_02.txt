@@ -1,0 +1,35 @@
+test_slow_drip_closes_peer_after_total_deadline (__main__.ModelTests.test_slow_drip_closes_peer_after_total_deadline) ... FAIL
+
+======================================================================
+FAIL: test_slow_drip_closes_peer_after_total_deadline (__main__.ModelTests.test_slow_drip_closes_peer_after_total_deadline)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\clair\Desktop\Projects\ai-agent-engineering-101\submissions\25512085\round-4\staging\harness_repair\test_model_fix.py", line 168, in test_slow_drip_closes_peer_after_total_deadline
+    self.assertTrue(stopped and self.server.peer_closed,
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                    "caller timed out but the HTTP peer kept sending")
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : caller timed out but the HTTP peer kept sending
+
+----------------------------------------------------------------------
+Ran 1 test in 2.964s
+
+FAILED (failures=1)
+drip: elapsed=2.004s writes=85 peer_closed=False
+qa_exit=1
+test_deadline_reaps_child_even_if_it_never_reads_stdin (__main__.ModelTests.test_deadline_reaps_child_even_if_it_never_reads_stdin) ... ok
+test_repeated_eof_preserves_errors_and_reaps_workers (__main__.ModelTests.test_repeated_eof_preserves_errors_and_reaps_workers) ... ok
+test_response_errors_redact_body_and_preserve_status (__main__.ModelTests.test_response_errors_redact_body_and_preserve_status) ... ok
+test_running_event_loop_headers_body_and_token_rotation (__main__.ModelTests.test_running_event_loop_headers_body_and_token_rotation) ... ok
+test_slow_drip_closes_peer_after_total_deadline (__main__.ModelTests.test_slow_drip_closes_peer_after_total_deadline) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 14.737s
+
+OK
+blocked stdin: elapsed=0.579s child reaped, pipes closed
+eof: 8 errors, 1 recovery, 9 reaped workers, 0 leftover threads
+drip: elapsed=2.106s writes=55 peer_closed=True
+drip: elapsed=2.004s writes=51 peer_closed=True
+drip: elapsed=2.026s writes=52 peer_closed=True
+qa_exit=0

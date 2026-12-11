@@ -148,14 +148,16 @@ class ModelTests(unittest.TestCase):
 
     def test_slow_drip_closes_peer_after_total_deadline(self):
         self.model.base = self.url + "/drip"
-        timeout = 0.55
+        # Includes Windows interpreter startup. Require multiple writes AND
+        # observed peer closure; timing out before connecting is not a pass.
+        timeout = 2.0
         children = self.record_children()
         for _ in range(3):
             self.server.drip_done.clear()
             self.server.peer_closed = False
             self.server.drip_writes = 0
             started = time.monotonic()
-            with self.assertRaisesRegex(TimeoutError, r"the model did not answer within 0\.55 s"):
+            with self.assertRaisesRegex(TimeoutError, r"the model did not answer within 2\.0 s"):
                 self.model.complete([], timeout=timeout)
             elapsed = time.monotonic() - started
             self.assertGreaterEqual(elapsed, timeout - 0.03)
