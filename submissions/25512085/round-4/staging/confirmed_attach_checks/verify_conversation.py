@@ -15,9 +15,8 @@ import verify_offline as fx
 from build_candidate import KIT, LOGIC, TEST, git_bytes
 
 async def test(candidate,root):
-    from a2a.helpers import get_data_parts,new_text_part
+    from a2a.helpers import get_data_parts,new_message,new_text_part
     from a2a.server.request_handlers import DefaultRequestHandler
-    from google.protobuf.struct_pb2 import Struct
     sys.addaudithook(fx.deny_network)
     kit=fx.load_kit(candidate)
     (root/"logs/sales_choices").mkdir(parents=True)
@@ -56,8 +55,8 @@ async def test(candidate,root):
         sigfile=root/"logs/sales_choices/fake-signatures.jsonl"
         count=lambda:len(sigfile.read_bytes().splitlines()) if sigfile.exists() else 0
         async def turn(label,text,mode,expected,task="single",buyer="visitor",context="first"):
-            meta=Struct();meta["from"]=buyer
-            msg=SimpleNamespace(parts=[new_text_part(text)],metadata=meta,HasField=lambda n:n=="metadata")
+            msg=new_message(parts=[new_text_part(text)],task_id=task,context_id=context)
+            msg.metadata["from"]=buyer
             c=SimpleNamespace(current_task=SimpleNamespace(id=task,context_id=context),message=msg)
             before=count(),len(arts),len(texts)
             started=time.perf_counter()
