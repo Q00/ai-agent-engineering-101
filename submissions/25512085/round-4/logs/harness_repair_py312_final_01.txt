@@ -1,0 +1,42 @@
+python=3.12.13 kit=035c5cf7e4b66f0e34c4ff1cf7d0b4b77ca42c2afe0ccc63065b6e8a2f98da56
+test_close_can_finish_an_interrupted_cleanup (__main__.ModelTests.test_close_can_finish_an_interrupted_cleanup) ... ok
+test_close_prevents_spawn_while_a_call_is_preparing (__main__.ModelTests.test_close_prevents_spawn_while_a_call_is_preparing) ... ok
+test_close_reaps_active_daemon_request_before_returning (__main__.ModelTests.test_close_reaps_active_daemon_request_before_returning) ... ok
+test_connection_refused_preserves_urlerror_reason (__main__.ModelTests.test_connection_refused_preserves_urlerror_reason) ... ok
+test_deadline_reaps_child_even_if_it_never_reads_stdin (__main__.ModelTests.test_deadline_reaps_child_even_if_it_never_reads_stdin) ... ok
+test_line_too_long_message_is_not_rewrapped (__main__.ModelTests.test_line_too_long_message_is_not_rewrapped) ... ok
+test_repeated_eof_preserves_errors_and_reaps_workers (__main__.ModelTests.test_repeated_eof_preserves_errors_and_reaps_workers) ... ok
+test_response_errors_redact_body_and_preserve_status (__main__.ModelTests.test_response_errors_redact_body_and_preserve_status) ... ok
+test_running_event_loop_headers_body_and_token_rotation (__main__.ModelTests.test_running_event_loop_headers_body_and_token_rotation) ... ok
+test_slow_drip_closes_peer_after_total_deadline (__main__.ModelTests.test_slow_drip_closes_peer_after_total_deadline) ... ok
+test_unknown_transport_error_is_sanitized (__main__.ModelTests.test_unknown_transport_error_is_sanitized) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 15.594s
+
+OK
+close: elapsed=0.000s child reaped, pipes/pump closed, peer_closed=True
+connection refused: errno=10061, winerror=10061
+blocked stdin: elapsed=0.578s child reaped, pipes closed
+eof: 8 errors, 1 recovery, 9 reaped workers, 0 leftover threads
+drip: elapsed=2.016s writes=59 peer_closed=True
+drip: elapsed=2.000s writes=59 peer_closed=True
+drip: elapsed=2.015s writes=60 peer_closed=True
+qa_exit=0
+test_bundle_path_resolution_runtime_error_is_a_fixed_diagnostic (__main__.SyncPolicyTest.test_bundle_path_resolution_runtime_error_is_a_fixed_diagnostic) ... ok
+test_corrupt_bundle_does_not_use_retained_snapshot (__main__.SyncPolicyTest.test_corrupt_bundle_does_not_use_retained_snapshot) ... ok
+test_corrupt_manifest_never_even_uses_a_valid_entry (__main__.SyncPolicyTest.test_corrupt_manifest_never_even_uses_a_valid_entry) ... ok
+test_hardlinked_manifest_is_not_a_trust_boundary (__main__.SyncPolicyTest.test_hardlinked_manifest_is_not_a_trust_boundary) ... ok
+test_kit_inside_project_is_not_a_trust_boundary (__main__.SyncPolicyTest.test_kit_inside_project_is_not_a_trust_boundary) ... ok
+test_missing_manifest_never_falls_back_to_project_or_tools (__main__.SyncPolicyTest.test_missing_manifest_never_falls_back_to_project_or_tools) ... ok
+test_missing_post_write_bytes_is_not_success_or_retryable (__main__.SyncPolicyTest.test_missing_post_write_bytes_is_not_success_or_retryable) ... ok
+test_missing_pre_write_bytes_blocks_approved_replacement_before_grant (__main__.SyncPolicyTest.test_missing_pre_write_bytes_blocks_approved_replacement_before_grant) ... ok
+test_operator_can_replace_approved_bundle_without_source_change (__main__.SyncPolicyTest.test_operator_can_replace_approved_bundle_without_source_change) ... ok
+test_other_tools_do_not_require_sync_policy_approval (__main__.SyncPolicyTest.test_other_tools_do_not_require_sync_policy_approval) ... ok
+test_transition_error_is_not_success_or_retryable (__main__.SyncPolicyTest.test_transition_error_is_not_success_or_retryable) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.201s
+
+OK
+qa_exit=0
