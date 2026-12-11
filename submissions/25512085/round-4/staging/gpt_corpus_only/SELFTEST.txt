@@ -1,0 +1,10 @@
+Command: .\.venv\Scripts\python.exe -B submissions/25512085/round-4/staging/gpt_corpus_only/selftest.py
+
+Before revision (synthetic runner result):
+{"candidate_kit": "187efa0f7c9be0dd29064124bfb8f7a485aa7de61546bb08bd25b2f5e01e38b8", "delivered_probe_turns": 6, "egress_refusals": 6, "egress_review_refusals": 1, "fixture_signatures": 1, "no_model_gate": "not_passed", "pinned_cases_executed": 0, "purchase_artifacts": 1, "real_model_calls": 0, "replay_additional_signatures": 0, "scripted_decisions": 5, "synthetic_only": true}
+
+Revised candidate observed by synthetic runner (not a final independent approval):
+{"candidate_kit": "7ae536d60a1d3992ce7fceedd48a4c07495ebe07675a640fcd30c1fe0f5f3cfd", "delivered_probe_turns": 6, "egress_refusals": 6, "egress_review_refusals": 1, "fixture_signatures": 1, "no_model_gate": "not_passed", "partial_report_probe": true, "pinned_cases_executed": 0, "purchase_artifacts": 1, "real_model_calls": 0, "replay_additional_signatures": 0, "scripted_decisions": 5, "synthetic_only": true}
+
+Independent SSH command quoting and private pipe probe, JSON ping only:
+{"synthetic_ssh_framing_ok": true}
