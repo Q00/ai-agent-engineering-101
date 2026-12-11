@@ -883,9 +883,17 @@ def qty2_default(items, judgment, sold_min=2, inv=None, big_inv=160000, shelf=No
         if trial or s6 < sold_min: out.append(i); continue
         if k in done: continue
         out.append(dict(i, qty=bundle_size(s6, i.get("want"), inv, big_inv, (shelf or {}).get(k)), second=True)); done.add(k)
+        # 12-12 00:5x (diagnosis): A/B eggs at 0 for 2 h 23 m (21:16-23:39), 5 visits without; hot_pair's second egg line was
+        # merged away here. Eggs with at most one A/B on the shelf keep a second line (qty <= 2) right after; caps and C refusal unchanged.
+        if k == EGG2 and int((judgment.get(k) or {}).get("ab_on_shelf") or 0) <= 1:
+            out.append(dict(i, qty=min(2, int(out[-1]["qty"])), second=True, pair=True, egg2=True))
     return out
 
 
+EGG2 = "Gab7c8b3d"
+_e2 = qty2_default([{"sku": EGG2, "qty": 1, "want": 6}, {"sku": EGG2, "qty": 2, "pair": True}], {EGG2: {"sold_6h": 11, "ab_on_shelf": 1}})
+assert [(i["sku"], i.get("egg2", False)) for i in _e2] == [(EGG2, False), (EGG2, True)] and _e2[1]["qty"] <= 2, _e2
+assert len(qty2_default([{"sku": EGG2, "qty": 1, "want": 6}], {EGG2: {"sold_6h": 11, "ab_on_shelf": 2}})) == 1
 _q2 = qty2_default([{"sku": "e", "qty": 1, "want": 9}, {"sku": "e", "qty": 2, "pair": True}, {"sku": "x", "qty": 1}, {"sku": APPLE, "qty": 1}],
                    {"e": {"sold_6h": 6}, "x": {"sold_6h": 1}, APPLE: {"sold_6h": 5}})
 assert [(i["sku"], i["qty"]) for i in _q2] == [("e", 2), ("x", 1), (APPLE, 1)]
@@ -1942,6 +1950,11 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     turn = lambda i: -ours6(i["sku"]) / max(1, int(i.get("expected_unit_cost") or i.get("max_unit_cost") or 1))
     items = sorted([i for i in items if empty_first(i) and i["sku"] in CORE6], key=turn) + sorted([i for i in items if empty_first(i) and i["sku"] not in CORE6], key=turn) \
         + sorted([i for i in items if not empty_first(i)], key=turn)   # stable: a SKU's second line stays after its first
+    e2 = [i for i in items if i.get("egg2")]                     # 12-12: the second egg line right behind the first
+    if e2:
+        items = [i for i in items if not i.get("egg2")]
+        at = next((n for n, i in enumerate(items) if i["sku"] == EGG2), None)
+        items = items if at is None else items[:at + 1] + e2[:1] + items[at + 1:]
     # (was) items = [i for i in items if empty_first(i) and i["sku"] in ir order
     nlines = qmax - retry_room([i for i in items[:qmax] if not i.get("second")], judgment, qmax)   # 12-04 20:4x: room for supply's second quotes, total stays qmax
     for i in items[nlines:]: skipped.setdefault(i["sku"], f"quote limit: {qmax} quotes a window, {qmax - nlines} kept for second quotes")
