@@ -1,10 +1,47 @@
-> **12/11 (owner): the app is one page now.** `app/index.html` is the React SPA built in `~/Developer/r4-app-react`
-> (screens in the hash: `#/stock #/guests #/ledger #/chat #/status #/dev`; `assets/` is its build). The old addresses
-> (`/stock.html`, `/?tab=chat`, `/dev.html`, `/board.html` …) forward to those screens. The static pages and scripts
-> this document describes are kept in `../app-static-20261211/`. The look and rules below still hold; file names in
-> them refer to that folder.
-
 # The shop's screens: one look
+
+## The app is one page (12/11, owner) — read this first
+
+`app/index.html` is a React SPA built from `~/Developer/r4-app-react` (`bun run build`, then `dist/` → `app/index.html` +
+`app/assets/`; `app/BUILD.txt` names the source commit). The static pages, scripts and styles the sections further below
+describe are kept in `../app-static-20261211/`; their rules still hold unless this section says otherwise.
+
+- **Addresses.** Screens live in the hash: `#/stock #/guests #/ledger` (가게), `#/chat`, `#/status` (설계), `#/dev` (운영).
+  The old addresses forward: `/stock.html` → `#/stock` and so on, `/?tab=chat` and `?user=` → `#/chat`, `/board.html` →
+  `#/chat`, `/dashboard.html` → `#/status`, `/buy.html` and `/shelf.html` → `#/stock`. A bare `/` opens `#/stock`.
+- **Drawn once.** The header (name, status line, four doodled tabs, light/dark switch, ⋯) and, on 가게, the sign with its
+  awning and the 재고·손님·장부 switch are mounted once; a tab or view change only replaces what is below them.
+- **The same header on every tab.** The status line is the freshness of `status.json` (`generated_at`, stale after 120 s,
+  then "HH:MM 기준 · 끊김" in words too) and the mascot's face (happy · wait while the agent answers · worry when stale). The
+  ⋯ menu opens on every tab.
+- **One column.** On wide screens the header and every page share one 760 px column (`--frame`); on a phone nothing changes.
+- **No zoom** (owner's call over KWCAG text enlargement): `user-scalable=no`, `touch-action: pan-x pan-y`, iOS gesture and
+  two-finger moves cancelled; fields are 16 px on touch screens. Desktop ⌘+ still works.
+- **The frame follows the visible area.** `.app-frame` is fixed to `visualViewport` (`--app-h`, `--app-y`), so a focused
+  field sits right on the iPhone keyboard on every screen; while the on-screen keyboard is up (`html.kb-open`) the chat's tabs
+  fold (12 px above the drawn rule), the box loses its home-indicator margin and the consent card shrinks to one line.
+- **Light and dark.** The switch flips what is on screen and forgets the choice when it matches the system; applied before the
+  first paint; 0.35 s cross-fade unless reduced motion; other browser tabs follow.
+- **Intro once per visit** (strokes drawing in, the awning unrolling, the highlighter swipe): `sessionStorage['gg-intro']`;
+  never under reduced motion.
+- **Screen changes.** Focus stays on the tab or switch just pressed; the new screen's name is said by one live region.
+  A new tab starts at the top; a 가게 view switch keeps the switch in view; pressing the current tab scrolls back to the top.
+- **States.** Loading, failure and empty use one look: a hand-drawn panel with the mascot (wait · worry · empty basket).
+  Failure lines say what keeps working ("가게는 그대로 돌아가요. 잠시 뒤 다시 읽어요."). Speech is 해요체 everywhere.
+- **Colour roles.** Orange (`--primary`) is the one accent: the act-now action (허용, 보기, 로그인) with ink text, the tab
+  underline, the highlighter (one per screen), charts. **Current selection and focus are the sketch's violet** (`--sel`,
+  `--focus`, `--pa-violet`): the selected 재고·손님·장부 segment, chips, the focus ring. It marks where you are, never an
+  action, so it does not compete with the orange. Orange text on white uses `--accent-ink`.
+- **Components stay in their own box.** No global ids, document lookups, document/window listeners or bare timers in
+  screens (`scripts/check-rules.mjs` in the build); timers run only while visible.
+- **New builds reach open apps.** On every return to the app and once a minute the page compares its script with
+  `index.html` and reloads on a new build, unless a message is being typed.
+- **Checks** (in `~/Developer/r4-app-react`): `scripts/verify.mjs` (the seven decisions), `scripts/compare.mjs` (old ↔ new
+  pairs), `scripts/review-fixes.mjs`, `scripts/a11y-states.mjs`, `scripts/motion-capture.mjs`; reports in `compare/`
+  (`REPORT.md`, `A11Y.md`, `DESIGN-REVIEW.md`).
+
+## Before 12/11: the static pages
+
 
 Every screen of the shop (현황, 채팅, 가게 = 재고 · 장부) uses `app/ui.css`. Since 11/27 every screen is a
 static page in `app/` that reads its data as JSON: 현황 is `app/status.html` over `app/status.json` (dashboard_r4.py writes
