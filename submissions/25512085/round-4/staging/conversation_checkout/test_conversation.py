@@ -150,10 +150,12 @@ class ConversationTests(unittest.IsolatedAsyncioTestCase):
             kit.agent_app(self.root, "fixture", self.mind, self.toolbox, [])
 
     async def turn(self, text, *, task="task", ctx="context", buyer="buyer",
-                   message_id=None, parts=None, think=False, forge_issue=False):
+                   message_id=None, parts=None, think=False, forge_issue=False, context_in_message=True,
+                   message_task=None, message_context=None):
         from a2a.helpers import new_message, new_text_part
 
-        message = new_message(parts=parts or [new_text_part(text)], task_id=task, context_id=ctx)
+        message = new_message(parts=parts or [new_text_part(text)], task_id=message_task or task,
+                              context_id=(message_context or ctx) if context_in_message else None)
         message.metadata["from"] = buyer
         if message_id:
             message.message_id = message_id
@@ -213,6 +215,17 @@ class ConversationTests(unittest.IsolatedAsyncioTestCase):
         newest, _ = await self.quote()
         self.assertFalse((await self.turn(newest + " 맞으면 살게요"))["artifacts"])
         self.assertEqual(self.signatures, [])
+
+    async def test_task_id_only_sdk_followup_keeps_offer_after_conflicting_envelopes(self):
+        marker, _ = await self.quote()
+        for override in ({"message_context": "different"}, {"message_task": "different"}, {"buyer": "other"}):
+            with self.subTest(override=override):
+                out = await self.turn(marker, **override)
+                self.assertFalse(out["artifacts"])
+        self.assertEqual(self.signatures, [])
+        good = await self.turn(marker, context_in_message=False)
+        self.assertEqual(len(good["artifacts"]), 1)
+        self.assertEqual(len(self.signatures), 1)
 
     async def test_price_change_does_not_sign_or_reissue_on_replay(self):
         marker, _ = await self.quote()

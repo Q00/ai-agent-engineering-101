@@ -1,10 +1,13 @@
             key = (task.id, task.context_id)
             message = context.message
-            single_text = (len(message.parts) == 1 and message.parts[0].HasField("text")
-                           and message.task_id == task.id
-                           and (not message.context_id or message.context_id == task.context_id))
+            # A taskId-only continuation inherits the context from the SDK's server-side task.
+            # Never pass an explicitly conflicting envelope into begin(): it could consume an offer.
+            conflicting_envelope = ((message.task_id and message.task_id != task.id)
+                                    or (message.context_id and message.context_id != task.context_id))
+            single_text = (context.current_task is not None and message.task_id == task.id
+                           and len(message.parts) == 1 and message.parts[0].HasField("text"))
             identified = isinstance(claim, str) and 0 < len(claim.strip()) <= 60 and len(claim) <= 60
-            lease, accepted = checkout_turns.begin(
+            lease, accepted = (None, None) if conflicting_envelope else checkout_turns.begin(
                 key, claim if identified else None, message.message_id, text, single_text, reply_by)
             try:
                 if accepted is not None:
@@ -16,7 +19,7 @@
                         answer = {"reply": _NEW_QUOTE, "state": "input_required"}
                     if not checkout_turns.live(lease):
                         answer = {"reply": _NEW_QUOTE, "state": "input_required"}
-                elif (lease is None and identified) or "구매확정" in text:
+                elif conflicting_envelope or (lease is None and identified) or "구매확정" in text:
                     answer = {"reply": _NEW_QUOTE, "state": "input_required"}
                 else:
                     remaining = reply_by - time.monotonic()
