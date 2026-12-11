@@ -1,3 +1,9 @@
+> **12/11 (owner): the app is one page now.** `app/index.html` is the React SPA built in `~/Developer/r4-app-react`
+> (screens in the hash: `#/stock #/guests #/ledger #/chat #/status #/dev`; `assets/` is its build). The old addresses
+> (`/stock.html`, `/?tab=chat`, `/dev.html`, `/board.html` …) forward to those screens. The static pages and scripts
+> this document describes are kept in `../app-static-20261211/`. The look and rules below still hold; file names in
+> them refer to that folder.
+
 # The shop's screens: one look
 
 Every screen of the shop (현황, 채팅, 가게 = 재고 · 장부) uses `app/ui.css`. Since 11/27 every screen is a

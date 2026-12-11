@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0f10" media="(prefers-color-scheme: dark)">
+<script src="/theme.js?v=3"></script>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<title>설계 | thisjonghoon</title>
+<meta name="description" content="thisjonghoon 가게 설계: 무엇을 지키고, 어떤 구조로, 잘 배우고 있는가">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="/ui.css?v=49">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poor+Story&display=swap">
+<link rel="stylesheet" href="/sketch.css?v=6">
+<link rel="stylesheet" href="/status-gen3.css?v=13">
+<link rel="stylesheet" href="/cards.css?v=3">
+</head>
+<body class="screen">
+<header class="wide app-head" data-page="status"></header>
+<script src="/header.js?v=7"></script>
+<div id="pane"><main class="g3" id="main" tabindex="-1">
+  <h1 class="sr-only">설계: 우리 가게가 무엇을 지키고, 어떤 구조로, 잘 배우고 있는가</h1>
+  <p class="sample" id="sample" hidden><b>표본</b><span id="sampletext"></span></p>
+  <p class="failed" id="failed" role="alert" hidden></p>
+
+  <section class="q first" id="now" aria-labelledby="h-now">
+    <div class="qhead"><h2 id="h-now">지금</h2><span class="asof" id="asof"></span></div>
+    <div class="panel"><p class="pulse-line" id="pulse"></p>
+      <a class="since-link" id="since-link" href="#learn"></a>
+    </div>
+    <div data-zone="status.now" data-h="3" hidden></div>
+  </section>
+
+  <ul class="toc" aria-label="이 화면의 질문">
+    <li><a href="#keep">무엇을 지키나</a></li>
+    <li><a href="#how">어떤 구조로</a></li>
+    <li><a href="#fixes">무엇이 바뀌었나</a></li>
+    <li><a href="#learn">잘 배우고 있나</a></li>
+  </ul>
+
+  <section class="q" id="keep" aria-labelledby="h-keep">
+    <div class="qhead"><h2 id="h-keep">무엇을 지키나</h2></div>
+    <div class="panel">
+      <p class="purpose" id="purpose"></p>
+      <ol class="principles" id="principles"></ol>
+      <div class="never"><h3 id="h-never">하지 않는 것 셋</h3><ul id="never" aria-labelledby="h-never"></ul></div>
+      <p class="goalline" id="goalline"></p>
+    </div>
+  </section>
+
+  <section class="q" id="how" aria-labelledby="h-how">
+    <div class="qhead"><h2 id="h-how">어떤 구조로</h2></div>
+    <p class="lede">사실·배관·측정은 환경이, 전략은 에이전트가. 위에서 아래로 기억이 흐르고, 바깥에서 키트와 감독이 지켜봐요. 줄을 누르면 펼쳐져요.</p>
+
+    <div class="sk-frame fold-wrap" data-sk="fold-mem"><details class="fold" id="fold-mem">
+      <summary><span class="ft">메모리 네 층</span><span class="fs" id="sum-mem"></span></summary>
+      <ol class="layers" id="layers"></ol>
+    </details></div>
+    <div class="sk-frame fold-wrap" data-sk="fold-cycle"><details class="fold" id="fold-cycle">
+      <summary><span class="ft">고정화 주기</span><span class="fs" id="sum-cycle"></span></summary>
+      <ol class="cycle" id="cycle"></ol>
+    </details></div>
+    <div class="sk-frame fold-wrap" data-sk="fold-checks"><details class="fold" id="fold-checks">
+      <summary><span class="ft">키트 사실 검사 넷</span><span class="fs" id="sum-checks"></span></summary>
+      <div class="checks" id="checks"></div>
+      <p class="howto">이유는 도구 결과로 에이전트에게 돌아가요. 한 번도 안 걸리는 검사는 지울 후보, 자주 걸리면 에이전트가 아직 못 배운다는 신호로 함께 읽어요. 검사는 넷까지만 둬요.</p>
+    </details></div>
+    <div class="sk-frame fold-wrap" data-sk="fold-meta" id="meta-wrap" hidden><details class="fold" id="fold-meta">
+      <summary><span class="ft" id="meta-title">메타 하네스: 도구를 고쳐 쓰게 돕기 둘, 고르게 돕기 넷</span><span class="fs" id="sum-meta"></span></summary>
+      <div class="meta-groups" id="meta"></div>
+      <p class="howto" id="meta-note"></p>
+    </details></div>
+    <div class="sk-frame fold-wrap" data-sk="fold-flags" id="flags-wrap" hidden><details class="fold" id="fold-flags">
+      <summary><span class="ft">스위치</span><span class="fs" id="sum-flags"></span></summary>
+      <div id="flags-box"></div>
+      <p class="howto">스위치는 환경만 바꿔요. 목적·하지 말 것·전략은 여기 없어요. 재시작·초기화·A/B 교대·변경 이력도 운영 탭에 있어요.</p>
+    </details></div>
+    <div class="sk-frame fold-wrap" data-sk="fold-auto" id="auto-wrap" hidden><details class="fold" id="fold-auto">
+      <summary><span class="ft">자동으로 도는 것</span><span class="fs" id="sum-auto"></span></summary>
+      <div id="auto"></div>
+      <p class="howto" id="auto-note"></p>
+    </details></div>
+    <div class="sk-frame fold-wrap" data-sk="fold-sup"><details class="fold" id="fold-sup">
+      <summary><span class="ft">감독: 감시만</span><span class="fs" id="sum-sup"></span></summary>
+      <dl class="kvs" id="sup"></dl>
+      <p class="was" id="sup-gen2"></p>
+    </details></div>
+  </section>
+
+  <section class="q" id="fixes" aria-labelledby="h-fix">
+    <div class="qhead"><h2 id="h-fix">무엇이 바뀌었나</h2></div>
+    <p class="lede">세대마다 앞 세대의 실수를 무엇으로 받았는지 봐요. 2세대가 1세대를 고친 방식이 다시 2세대의 실수가 됐어요.</p>
+    <h3 id="h-fix12">1세대 → 2세대 <small>무엇을 바꿨고, 그 뒤 어떻게 됐나</small></h3>
+    <div class="panel"><ul class="fixes" id="fixlist1" aria-labelledby="h-fix12"></ul></div>
+    <h3 id="h-fix23">2세대 → 3세대 <small>장치가 몇 번 일했는지는 3세대를 시작한 뒤부터 채워져요</small></h3>
+    <div data-zone="status.fixes" data-h="3" hidden></div>
+    <div class="panel"><ul class="fixes" id="fixlist" aria-labelledby="h-fix23"></ul></div>
+  </section>
+
+  <section class="q" id="learn" aria-labelledby="h-learn">
+    <div class="qhead"><h2 id="h-learn">잘 배우고 있나</h2></div>
+    <p class="lede">점수판이 아니에요. 21시에 함께 읽는 자리라 합격선은 두지 않아요.</p>
+
+    <h3 id="h-lessons">에이전트가 쓴 교훈 <small>근거와 믿음 값</small></h3>
+    <div class="panel">
+      <div class="lhead"><p class="since" id="since"></p><button type="button" class="orig-all" aria-pressed="false">영어 원문 모두 보기</button></div>
+      <ul class="lessons" id="lessons" aria-labelledby="h-lessons"></ul>
+      <p class="legend" aria-hidden="true"><span class="key-bar"></span> 지금 믿음 <span class="key-tick"></span> 지난 읽기 때</p>
+    </div>
+
+    <h3>숫자의 흐름 <small>보는 이유와 함께</small></h3>
+    <p class="legend" id="mlegend" aria-hidden="true"><span class="key-dot"></span> 1세대 <span class="key-dash"></span> 2세대</p>
+    <div class="panel"><div class="metrics" id="metrics"></div></div>
+
+    <h3 id="v2">V2 질문 10개 <small>기억이 상태를 따라가는가</small></h3>
+    <div class="panel"><table class="v2" id="v2table"></table>
+      <p class="legend" aria-hidden="true"><span>● 기억함</span><span>◐ 일부</span><span>○ 놓침</span><span>· 아직 안 잼</span></p>
+    </div>
+
+    <div class="talk panel">
+      <p>이상한 게 보이면 지시 대신 말로 전해요. 받을지는 에이전트가 정해요.</p>
+      <a class="btn" href="/?tab=chat">앱 채팅에서 말하기</a>
+    </div>
+  </section>
+<footer class="g3-foot">
+  <div class="sk-frame fold-wrap" data-sk="gens"><details class="fold" id="fold-gens">
+    <summary><span class="ft">지나온 세대</span><span class="fs" id="sum-gens"></span></summary>
+    <ol class="gens" id="gens"></ol>
+  </details></div>
+  <div id="foot-notes"></div>
+</footer>
+</main></div>
+<div class="shade" id="menu" hidden><div class="sheet menu-sheet" role="dialog" aria-modal="true" aria-labelledby="menu-h" tabindex="-1">
+  <div class="grip"></div><h2 id="menu-h">가게 정보</h2><div id="menu-body"></div>
+</div></div>
+<noscript><p class="failed">이 화면은 자바스크립트로 자료를 읽어 그려요.</p></noscript>
+<script src="/shell.js?v=7" defer></script>
+<script src="/flags-ui.js?v=5"></script>
+<script src="/status-gen3.js?v=12"></script>
+<script src="/vendor/rough.js?v=1"></script>
+<script src="/cards.js?v=10" defer></script>
+<script src="/sketch.js?v=3"></script>
+</body>
+</html>
