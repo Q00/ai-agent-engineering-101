@@ -49,6 +49,7 @@ class CheckoutTurns:
             lease = dict(key=key, buyer=buyer, message=message_id, text=text, deadline=deadline, used=False)
             slot["active"] = lease
             quote = slot["quote"]
+            lease["superseded"] = quote is not None
             # The next accepted turn supersedes the offer, even if it is not a confirmation.
             slot["quote"] = None
             if (single_text_part and quote and quote["message"] != message_id
@@ -93,6 +94,8 @@ class CheckoutTurns:
                     or lease["deadline"] - now <= _ISSUE_MARGIN
                     or not _checkout_matches(root, lease, payload)):
                 raise PermissionError("purchase confirmation no longer signable")
+            if time.monotonic() >= min(quote["until"], lease["deadline"] - _ISSUE_MARGIN):
+                raise PermissionError("purchase confirmation expired during reservation check")
             lease["used"] = True  # never reuse even if the signer raises after producing a signature
             token = perform()
             lease["signed"] = (dict(payload), token)

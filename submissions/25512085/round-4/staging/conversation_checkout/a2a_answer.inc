@@ -5,7 +5,7 @@
                            and (not message.context_id or message.context_id == task.context_id))
             identified = isinstance(claim, str) and 0 < len(claim.strip()) <= 60 and len(claim) <= 60
             lease, accepted = checkout_turns.begin(
-                key, claim, message.message_id, text, single_text, reply_by)
+                key, claim if identified else None, message.message_id, text, single_text, reply_by)
             try:
                 if accepted is not None:
                     try:
@@ -42,12 +42,19 @@
                                 "jwt_sha256": hashlib.sha256(issued["checkout_jwt"].encode("utf-8")).hexdigest()}
                 quote = answer.get("_quote")
                 visible = str(answer.get("reply") or "")
+                if (lease is not None and lease.get("superseded") and not quote
+                        and accepted is None and "구매확정" not in text and state == "input_required"):
+                    visible += "\n이전 견적은 종료됐습니다. 구매하려면 새 견적을 요청해 주세요."
                 talk_seen(root, toolbox.ctx, str(claim)[:60] if claim else None, text, visible, "mind",
                           task_id=task.id, checkout=checkout, state=state,
                           elapsed_ms=max(0, round((time.monotonic()-reply_by+A2A_WAIT)*1000)))
                 if lease is not None:
-                    hist.append({"them": text if accepted is None else "[구매 확정 응답]"})
-                    hist.append({"you": visible.rsplit("\n", 1)[0] if quote else visible, "data": None})
+                    if "구매확정" in text:
+                        hist.append({"them": "[구매 확정 형식 응답]"})
+                    else:
+                        hist.append({"them": text, "data": _model_safe(data)} if data is not None else {"them": text})
+                    hist.append({"you": visible.rsplit("\n", 1)[0] if quote else visible,
+                                 "data": None if checkout else _model_safe(answer.get("data"))})
                     while len(histories) > 300:
                         histories.pop(next(iter(histories)))
                 msg = up.new_agent_message(parts=[new_text_part(visible)])
