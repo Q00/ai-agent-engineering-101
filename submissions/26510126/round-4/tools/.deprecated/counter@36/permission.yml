@@ -1,0 +1,13 @@
+name: counter
+description: 정해진 ‘SKU A 46,860원 구매’ 또는 ‘SKU A등급 46,860원 구매’ 문구나, 본문 없이 checkout=true·sku·grade·price를 보낸 구조화 요청으로 한 개의 서명 결제서를 발급합니다. 그 외 메시지는 직접 확인하도록 넘깁니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 36
+replaces: counter@35

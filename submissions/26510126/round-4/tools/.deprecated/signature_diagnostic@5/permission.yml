@@ -1,0 +1,12 @@
+name: signature_diagnostic
+description: 시험 서명과 자체 생성 양성 대조를 RPC로 복구해 상점 서명 검증 경로를 진단합니다. 지출하지 않습니다.
+permission:
+  network: [rpc-testnet.maroo.io]
+  identity: [shop]
+  wallet: [sign]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 5
+replaces: signature_diagnostic@4

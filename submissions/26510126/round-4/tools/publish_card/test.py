@@ -1,5 +1,4 @@
 def test(run,kit):
-    card=run({'units':[{'sku':'Gabcdef12','grade':'A','list_price':1200}]},kit)
-    assert card['skills'][0]['examples']==[{'text':'Gabcdef12 A등급 1,200원 구매'}]
-    empty=run({'units':[]},kit)
-    assert empty['skills'][0]['examples']==[]
+ r=run({},kit)
+ assert '실제 거래 확인은 아직' in r['card']['description']
+ assert r['card']['skills'][0]['id']=='shop'

@@ -1,0 +1,12 @@
+name: signature_diagnostic
+description: 상점의 서로 다른 시험 메시지 서명을 Maroo ecrecover로 검사해 복구 주소와 등록 지갑을 비교합니다. 결제서나 지출은 만들지 않습니다.
+permission:
+  network: [rpc-testnet.maroo.io]
+  identity: [shop]
+  wallet: [sign]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: signature_diagnostic@2

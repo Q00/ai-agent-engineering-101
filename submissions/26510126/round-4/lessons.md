@@ -1,47 +1,51 @@
 ## Purchase requests rarely got a checkout, and none settled
-evidence: 12-09 0/83; 12-10 0/48; 21:00-04:32 0/13; 04:32-07:03 1/5, settlements 0 (metrics).
+evidence: 12-09 0/83; 12-10 0/48; 12-11 1/23, 0/3 from 09:33 (11:22 held); settled 0.
 belief: 0.99
 
-## Size, fit and condition stayed unknown; buyers asking about them did not buy
-evidence: 12-09 x64+; 12-10 x47; to 04:28 unknown; 05:20 윤승자, 05:42 남태경, 05:45 손시헌 unknown, no buy.
+## Size, fit and condition stayed unknown; askers did not buy
+evidence: 12-09 x64+; 12-10 x47; 12-11 x8 to 08:33; 10:03, 10:57, 11:22.
 belief: 0.99
 
-## Warranty and return terms were not set; buyers asking about them did not buy
-evidence: notes 15:43 warranty_hours=0; 12-10 x30; 23:36, 00:07, 04:28 none.
-belief: 0.89
-
-## The high-top post kept drawing inquiries
-evidence: 12-09 77/117; 12-10 19/30; 21:00-04:32 9/18; 05:42, 05:45 two buyers.
-belief: 0.85
-
-## High-top replies said B4 C3 at 46,860 from 23:09 on
-evidence: 23:09 to 04:28 B4 C3; 05:42, 05:45 B4 C3 46,860.
-belief: 0.9
-
-## Replies were often cut off through 12-09 20:58; none since 21:00 were
-evidence: 12-09 x74 to 20:58; 12-09 21:00 to 12-11 06:13 all complete.
-belief: 0.98
-
-## Busy or wait replies came often through 12-10 07:57; none since 09:33
-evidence: 12-09 to 07:56 x74; none 09:33 to 12-11 06:13 (talk).
+## No warranty was offered; buyers asking about it did not buy
+evidence: notes 08:09 warranty_hours=0; 12-10 x30; 10:57, 11:22.
 belief: 0.94
 
-## Requests for other goods mostly did not match stock
-evidence: tofu, eggs, phone, detergent, washer none; 00:09 ribs 500g not 1kg; 06:13 pork 1kg none.
-belief: 0.97
+## The high-top post kept drawing inquiries
+evidence: 12-09 77/117; 12-10 19/30; 12-11 to 08:33 17/30; 09:33-12:04 3/5.
+belief: 0.92
 
-## Repeat askers got the same answer again and did not buy
-evidence: 이태성 x6; 전한진 x3; 윤승자 05:19, 05:20, 05:33; 0 settled.
+## High-top replies quoted 46,860; B4 C3 to 10:57, one C at 11:22
+evidence: 23:09 to 08:04 B4 C3; 10:57 B4 C3; 11:22 C x1.
 belief: 0.8
 
-## A sent checkout showed intake grade A beside the B claim; the buyer questioned it and held off
-evidence: 05:19 윤승자 slipper checkout sent (sign-check sent 1); 05:20 asked why A, declined; settlements 0.
-belief: 0.45
+## Replies were often cut off to 12-09 20:58; none since
+evidence: 12-09 x74; all complete 12-09 21:00 to 12-11 12:04.
+belief: 0.99
 
-## Units expired unsold at times; none expired 04:32-07:03
-evidence: 12-10 seq 130588, 131774, 134371, 134933; 12-11 03:49 seq 138337; 04:32-07:03 0 (metrics).
-belief: 0.5
+## Busy or wait replies came often to 12-10 07:57; none since
+evidence: x74 to 12-10 07:56; none 09:33 to 12-11 12:04.
+belief: 0.96
+
+## Requests for other goods mostly did not match stock
+evidence: tofu, eggs, phone, toothpaste none; 09:59 detergent, shuttlecock, milk; 11:42 pork 1kg none.
+belief: 0.99
+
+## Repeat askers got the same answer and did not buy
+evidence: 이태성 x8; 전한진 x6 (10:57, 11:22); 한외술 10:03; 0 settled.
+belief: 0.88
+
+## Shop signatures did not match the registered address; checkouts were blocked
+evidence: notes 09:18 bad_sig, v3-v7 mismatch; 09:40 still unresolved, cause unknown.
+belief: 0.6
+
+## The one sent checkout showed intake grade A beside B; the buyer held off
+evidence: 05:19 윤승자; 05:20 asked why A, declined.
+belief: 0.25
+
+## No units expired from 04:32 on; some expired before
+evidence: 12-10 seq 130588-134933 x4; seq 138337; 04:32-12:04 0.
+belief: 0.6
 
 ## Restocking was held at each wholesale window for lack of firm demand
-evidence: notes 23:42 to 04:21 held; 04:44, 05:02, 05:21, 06:02, 06:24, 06:40, 07:02 held.
-belief: 0.7
+evidence: notes 23:42-09:24; 09:41, 10:03, 10:30, 10:45, 11:01, 11:42 held.
+belief: 0.8
