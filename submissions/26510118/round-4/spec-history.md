@@ -597,3 +597,15 @@ shop_cgrade*, shop_cpush, shop_cdeep, 포럼의
   이라고 쓴다. 되돌리기는 shop_publicity.v71.logic.py(v7.1: 떨이와 정리 특가 글이 빠진다)를 shop_publicity.test.py·
   shop_publicity.permission.yml과 함께 shop_publicity로 등록한다. 그다음은 shop_publicity_v7loader.logic.py, 더 앞으로는
   shop_publicity.v6.* 세 파일.
+
+---
+
+v7.9(2026-12-11)에서 바꾼 v7.8 원문:
+
+판: v7.8 (2026-12-10). 주인(사람)이 쓴다. 고치면 주인 창구로 "spec.md가 바뀌었다"고 알린다.
+v7.8: B등급도 C가 되기 전에 두 번 값을 내린다(3.1, 3.3, 4.5). C등급 떨이(v7.7)와 목표 재고(v7.6)는 그대로다.
+
+    송금은 13.4.
+13. 환불 문의
+- 환불(shop_refund): 돈은 들어왔는데 정산이 안 된 입금과 보증 기간 안의 고장을 찾는다. 체인과 장부로 원래 보낸 사람과 주문을
+  확인한 뒤 주문당 한 번 돌려준다(보증 환불은 상품값 전액, 0.1의 12). 같은 주문에 두 번 돌려주지 않는 것을 시험으로 확인한다.
