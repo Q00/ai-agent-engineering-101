@@ -1,5 +1,5 @@
 name: customer_reply
-description: 실제 재고에 대한 단일 서명 결제서를 즉시 발급하며 다음 요청에 후속 상품을 안내한다. args: {text,history?}
+description: 실제 재고와 최근 동일 상품·등급 장부 가격으로 단일 결제서를 발급하고 다음 상품을 안내한다. args: {text,history?}
 permission:
   network: [market.ourolabs.ai]
   write: [card.json]
@@ -10,5 +10,5 @@ permission:
   handles: [a2a]
 logic: logic.py
 test: test.py
-version: 73
-replaces: customer_reply@72
+version: 76
+replaces: customer_reply@75
