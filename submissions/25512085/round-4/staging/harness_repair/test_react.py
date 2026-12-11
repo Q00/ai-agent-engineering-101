@@ -149,6 +149,40 @@ class Harness(unittest.TestCase):
         with patch.object(self.k,"_auto_sales_handler",return_value=None), patch.object(self.k,"talk_seen"):
             asyncio.run(turns())
 
+    def test_asgi_customer_turn_enforces_allowlist_independent_of_ranking(self):
+        k, m = self.k, self.m
+        m.agent["max_steps"] = 3
+        proposals = iter(("recent_shop_settlements","shop_inventory","reply"))
+        def model(messages):
+            action = next(proposals)
+            if action == "shop_inventory":
+                self.assertIn("Operations are paused", messages[-1]["content"])
+            if action == "reply":
+                self.assertIn("fixture price 3000", messages[-1]["content"])
+            return json.dumps({"action":action, "args":{"to":m.waiting_customers()[0].id,
+                                                       "text":"모의 재고 1개, 가격 3000"}})
+        m.model.complete.side_effect = model
+        m.toolbox.call = Mock(return_value="fixture price 3000")
+        deliver = m.deliver
+        def wake(event):
+            deliver(event)
+            m.run_once([event])
+        m.deliver = wake
+        async def send():
+            app = k.agent_app(self.root, "fixture", m, m.toolbox, [None])
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url="http://fixture") as c:
+                resp = await c.post("/", headers={"A2A-Version":"1.0"}, json=dict(
+                    jsonrpc="2.0",id=1,method="SendMessage",params={"message":{
+                        "messageId":"m1","role":"ROLE_USER","parts":[{"text":"이전 정산과 새 상품 재고 가격을 확인해 주세요"}]}}))
+                resp.raise_for_status()
+                task = resp.json()["result"]["task"]
+                self.assertEqual(task["status"]["message"]["parts"][0]["text"], "모의 재고 1개, 가격 3000")
+                self.assertFalse(task.get("artifacts"))
+        with patch.object(k,"_auto_sales_handler",return_value=None), patch.object(k,"talk_seen"), \
+             patch.object(k.shop_restock_context,"observation",side_effect=lambda n,o,r: (o,"")):
+            asyncio.run(send())
+        self.assertEqual([c.args[0] for c in m.toolbox.call.call_args_list], ["shop_inventory"])
+
     def test_stop_signal_after_directory_failure(self):
         k = self.k
         (self.root/"agent.json").write_text("{}")
