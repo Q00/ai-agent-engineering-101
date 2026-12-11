@@ -91,7 +91,7 @@ async def test(candidate,root):
             return texts[-1]
         async def quote(task="single"):
             text=await turn("quote","B등급 한 개 가격만 알려주세요.","quote",0,task)
-            assert fx.SKU.lower() in text.lower() and "3827" in text.replace(",","")
+            assert fx.SKU.lower() in text.lower() and "3827" in text.replace(",",""), re.sub(r'[0-9a-f]{16}','[marker]',text)
             match=re.search(r'구매확정[ \t]+([0-9a-zA-Z_-]+)',text)
             assert match,"no usable customer-visible confirmation"
             return match.group()
