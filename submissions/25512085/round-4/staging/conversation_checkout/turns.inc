@@ -26,6 +26,38 @@ class CheckoutTurns:
     def __init__(self):
         self.lock = threading.Lock()
         self.slots = {}
+        self.markers = {}
+
+    def new_marker(self):
+        with self.lock:
+            marker = secrets.token_hex(8)
+            while marker in self.markers:
+                marker = secrets.token_hex(8)
+            self.markers[marker] = None
+            if len(self.markers) > 4096:
+                self.markers.pop(next(iter(self.markers)))
+            return _CONFIRM + marker
+
+    def confirmation_text(self, text):
+        if not isinstance(text, str):
+            return False
+        if "구매확정" in text:
+            return True
+        with self.lock:
+            return any(m.casefold() in self.markers for m in
+                       re.findall(r"(?<![a-f0-9])[a-f0-9]{16}(?![a-f0-9])", text, re.I))
+
+    def log_fields(self, claim, text, reply, quote):
+        # Called before talk_seen, for both local logging and the existing market export.
+        if quote:
+            reply = reply.rsplit("\n", 1)[0]
+        if self.confirmation_text(text):
+            text = "[구매 확정 관련 원문 제외]"
+        if self.confirmation_text(reply):
+            reply = "[구매 확정 관련 응답 제외]"
+        if self.confirmation_text(claim):
+            claim = "[구매 확정 관련 표시값 제외]"
+        return claim, text, reply
 
     def begin(self, key, buyer, message_id, text, single_text_part, deadline):
         with self.lock:
@@ -155,6 +187,6 @@ def _issue_confirmed(toolbox, turns, lease, quote):
             attachment = dict(checkout_jwt=token, unit=payload["unit"], until=payload["until"],
                               sku=quote["sku"], grade=quote["grade"], price=quote["price"])
             return {"reply": f"{quote['sku']} / {quote['grade']}등급 / 1개 / {quote['price']}원 결제서를 첨부했습니다.",
-                    "state": "input_required", "data": attachment, "checkout_ref": quote["confirm"].split()[1]}
+                    "state": "input_required", "data": attachment, "checkout_ref": payload["id"]}
     finally:
         _ISSUE_LOCK.release()

@@ -132,7 +132,7 @@ def kit_changes(text, logic_sha):
         with self.pending_lock:
             if self.pending.get(ev.id) is not ev or ev.done.is_set() or not turns.live(lease):
                 return {"ok": False, "error": "Customer is no longer waiting."}
-            quote["confirm"] = _CONFIRM + secrets.token_hex(8)
+            quote["confirm"] = turns.new_marker()
             ev.answer = {"reply": _quote_reply(quote), "state": "input_required", "_quote": quote}
             ev.done.set()
             self.pending.pop(ev.id, None)

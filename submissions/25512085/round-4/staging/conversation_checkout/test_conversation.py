@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
 from types import ModuleType, SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -226,6 +227,37 @@ class ConversationTests(unittest.IsolatedAsyncioTestCase):
         good = await self.turn(marker, context_in_message=False)
         self.assertEqual(len(good["artifacts"]), 1)
         self.assertEqual(len(self.signatures), 1)
+
+    async def test_talk_log_and_market_export_never_receive_confirmation_text(self):
+        sent = []
+        recorded = threading.Event()
+
+        def fake_talk(request, *, timeout):
+            self.assertEqual(request.full_url, "https://fixture.invalid/api/talk")
+            sent.append(json.loads(request.data))
+            if len(sent) == 3:
+                recorded.set()
+            return SimpleNamespace(read=lambda: b"")
+
+        with (patch.dict(self.toolbox.ctx["tokens"], {"shop": "fixture-export-token"}),
+              patch.object(self.kit.urllib.request, "urlopen", fake_talk)):
+            marker, _ = await self.quote()
+            bare = marker.split()[1]
+            raw = f"사적인 구매 메모입니다: {bare}"
+            await self.turn(raw, task="other")
+            self.assertTrue((await self.turn(marker))["artifacts"])
+            self.assertTrue(await asyncio.to_thread(recorded.wait, 5))
+        path = self.root / "logs/talk.jsonl"
+        logged = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+        for records in (sent, logged):
+            self.assertEqual(len(records), 3)
+            serialized = json.dumps(records, ensure_ascii=False)
+            self.assertNotIn(bare, serialized)
+            self.assertNotIn(raw, serialized)
+            self.assertNotIn(marker, serialized)
+            self.assertIn(f"{SKU} B등급 가격 알려주세요.", serialized)
+            self.assertIn("결제서를 첨부했습니다", serialized)
+        self.assertEqual(logged[-1]["checkout"]["checkout_ref"], self.signatures[0]["id"])
 
     async def test_price_change_does_not_sign_or_reissue_on_replay(self):
         marker, _ = await self.quote()

@@ -9,6 +9,7 @@
             identified = isinstance(claim, str) and 0 < len(claim.strip()) <= 60 and len(claim) <= 60
             lease, accepted = (None, None) if conflicting_envelope else checkout_turns.begin(
                 key, claim if identified else None, message.message_id, text, single_text, reply_by)
+            confirmation_text = checkout_turns.confirmation_text(text)
             try:
                 if accepted is not None:
                     try:
@@ -19,7 +20,7 @@
                         answer = {"reply": _NEW_QUOTE, "state": "input_required"}
                     if not checkout_turns.live(lease):
                         answer = {"reply": _NEW_QUOTE, "state": "input_required"}
-                elif conflicting_envelope or (lease is None and identified) or "구매확정" in text:
+                elif conflicting_envelope or (lease is None and identified) or confirmation_text:
                     answer = {"reply": _NEW_QUOTE, "state": "input_required"}
                 else:
                     remaining = reply_by - time.monotonic()
@@ -46,17 +47,19 @@
                 quote = answer.get("_quote")
                 visible = str(answer.get("reply") or "")
                 if (lease is not None and lease.get("superseded") and not quote
-                        and accepted is None and "구매확정" not in text and state == "input_required"):
+                        and accepted is None and not confirmation_text and state == "input_required"):
                     visible += "\n이전 견적은 종료됐습니다. 구매하려면 새 견적을 요청해 주세요."
-                talk_seen(root, toolbox.ctx, str(claim)[:60] if claim else None, text, visible, "mind",
+                log_claim, log_text, log_reply = checkout_turns.log_fields(
+                    str(claim)[:60] if claim else None, text, visible, quote)
+                talk_seen(root, toolbox.ctx, log_claim, log_text, log_reply, "mind",
                           task_id=task.id, checkout=checkout, state=state,
                           elapsed_ms=max(0, round((time.monotonic()-reply_by+A2A_WAIT)*1000)))
                 if lease is not None:
-                    if "구매확정" in text:
-                        hist.append({"them": "[구매 확정 형식 응답]"})
+                    if confirmation_text:
+                        hist.append({"them": log_text})
                     else:
                         hist.append({"them": text, "data": _model_safe(data)} if data is not None else {"them": text})
-                    hist.append({"you": visible.rsplit("\n", 1)[0] if quote else visible,
+                    hist.append({"you": log_reply,
                                  "data": None if checkout else _model_safe(answer.get("data"))})
                     while len(histories) > 300:
                         histories.pop(next(iter(histories)))
