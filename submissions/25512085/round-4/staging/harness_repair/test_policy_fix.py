@@ -131,6 +131,10 @@ class SyncPolicyTest(unittest.TestCase):
         self.assertEqual(self.box.tools["sync_policy"]["snapshot"].bundle_sha, LEGACY)
         self.log.assert_called_once_with("[forge] sync_policy: keeping previous (invalid_bundle)")
 
+    def test_bundle_path_resolution_runtime_error_is_a_fixed_diagnostic(self):
+        self.read_version.side_effect = RuntimeError("internal fixture path: symlink loop")
+        self.deny("sync_policy bundle verification failed")
+
     def test_missing_manifest_never_falls_back_to_project_or_tools(self):
         self.trust.unlink()
         for directory in (self.root, self.tools):

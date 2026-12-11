@@ -13,7 +13,14 @@ _OLD_REFRESH = """\
             t = self.tools.get(name)
 """
 _NEW_REFRESH = """\
-            if self._refresh(name):
+            try:
+                changed = self._refresh(name)
+            except RuntimeError:
+                # Path resolution can raise RuntimeError for a symlink loop.
+                if name != "sync_policy":
+                    raise
+                return {"ok": False, "error": "sync_policy bundle verification failed"}
+            if changed:
                 self._write_status()
             if name == "sync_policy" and name in self.warnings:
                 # Never fall back to a retained snapshot for this direct writer.
