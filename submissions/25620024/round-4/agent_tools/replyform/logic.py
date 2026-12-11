@@ -337,6 +337,17 @@ def compose(c):
     reply += bundle_line(c, o)
     sl = spec_line(c, o)               # 12-06 19:45 윤다빈-00e7: asked the pack weight twice, got the same quote twice
     head = '\n'.join(x for x in (grade_first(o), refund_line(c), repriced_line(o), sl) if x)
+    # 12-11 15:5x: intake builds clines (carelines: apology, refund done, lead, HQ 'say') but since the 11-26 split nothing
+    # printed them (care_seen.json last written 11-26): 한진영-8803 asked the same correction 7 times. Said first, once.
+    cl = [x for x in (c.get('clines') or []) if x]
+    if cl:
+        head = '\n'.join(cl + ([head] if head else []))
+        try:
+            if not (globals().get('TESTING') or [False])[0]:
+                who = (c.get('args') or {}).get('claimed_from')
+                with open('data/care_seen.json', 'w', encoding='utf-8') as f:
+                    f.write(json.dumps(sorted(set(c.get('cseen') or ()) | {f'{who}:{n.get("kind")}:{n.get("ts")}' for n in (c.get('cnotes') or [])})[-800:]))
+        except Exception: pass
     return (head + '\n' + reply) if head else reply
 
 def run(args, kit): return {'ok':True,'tool':'replyform','has':['compose']}

@@ -55,7 +55,7 @@ def notice_coupon(notes, now):
     """The coupon a restock notice gives (care note, read by discounts.open_coupon: 3%, cap 1,500, never under the floor),
     or None when this customer already holds a coupon from the last 7 days (an apology coupon is not replaced)."""
     if any(n.get('kind') == 'coupon' and now - float(n.get('ts') or 0) < NOTICE_DAYS * 86400 for n in notes): return None
-    return {'ts': now, 'kind': 'coupon', 'pct': NOTICE_PCT, 'amount': NOTICE_CAP, 'from_sku': '', 'why': '입고 알림: 다음 구매 3%'}
+    return {'ts': now, 'kind': 'coupon', 'pct': NOTICE_PCT, 'amount': NOTICE_CAP, 'from_sku': '', 'why': '입고 알림: 다음 구매 3%', 'say': '입고 알림을 받으셔서 다음 구매 3% 할인(최대 1,500크레딧)을 넣어 두었습니다. 결제서에 자동으로 반영됩니다.'}
 
 
 assert notice_coupon([], 10)['pct'] == 3 and notice_coupon([{'kind': 'coupon', 'ts': 5}], 10) is None and notice_coupon([{'kind': 'coupon', 'ts': 0}], 8 * 86400)
