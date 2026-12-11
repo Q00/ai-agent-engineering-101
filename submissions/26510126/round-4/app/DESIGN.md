@@ -28,10 +28,12 @@ describe are kept in `../app-static-20261211/`; their rules still hold unless th
   A new tab starts at the top; a 가게 view switch keeps the switch in view; pressing the current tab scrolls back to the top.
 - **States.** Loading, failure and empty use one look: a hand-drawn panel with the mascot (wait · worry · empty basket).
   Failure lines say what keeps working ("가게는 그대로 돌아가요. 잠시 뒤 다시 읽어요."). Speech is 해요체 everywhere.
-- **Colour roles.** Orange (`--primary`) is the one accent: the act-now action (허용, 보기, 로그인) with ink text, the tab
-  underline, the highlighter (one per screen), charts. **Current selection and focus are the sketch's violet** (`--sel`,
-  `--focus`, `--pa-violet`): the selected 재고·손님·장부 segment, chips, the focus ring. It marks where you are, never an
-  action, so it does not compete with the orange. Orange text on white uses `--accent-ink`.
+- **Colour roles** (12/01 sketch v2, kept on 12/11). Orange (`--primary` #F37021) is the brand and a highlighter only:
+  the current tab's scribble, the one highlighter swipe per screen, charts (`--chart`), orange text as `--accent-ink`.
+  **Amber means 내 차례** (`--pa-amber`): 보기, 허용 and the other act-now buttons, the chat badge, quotes waiting for the
+  owner; ink text on it. **Violet is where you are** (`--sel`, `--focus`, `--pa-violet`, Excalidraw's selection colour):
+  the selected 재고·손님·장부 segment and chips, the focus ring, Claude's bubble. Pastels (`--pa-*`) fill states, their
+  deep steps (`--in-*`) are the text on them; red only for loss and stop. The 로그인 button on 운영 is the one solid orange.
 - **Components stay in their own box.** No global ids, document lookups, document/window listeners or bare timers in
   screens (`scripts/check-rules.mjs` in the build); timers run only while visible.
 - **New builds reach open apps.** On every return to the app and once a minute the page compares its script with
