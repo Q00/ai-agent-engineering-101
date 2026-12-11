@@ -5,6 +5,7 @@ def run(args,kit):
  _syn=[('나물','취나물'),('티슈','크리넥스'),('휴지','크리넥스'),('화장지','크리넥스'),('요거트','후디스'),('요구르트','후디스'),('보리차','둥굴레차'),('차 ','둥굴레차 '),('반찬','취나물'),('김치','총각김치'),('채소','취나물'),('비빔밥','취나물'),('야채','취나물'),('과자','고구마스틱'),('스낵','고구마스틱'),('간식','고구마스틱'),('주전부리','고구마스틱'),('즉석','칼국수'),('간편식','칼국수')]
  for _a,_b in _syn:
   if _a=='나물' and _re.sub('(콩|숙주)나물','',_t).find('나물')<0:continue
+  if _b=='취나물' and any(w in _t for w in ('시금치','콩나물','쌈채소','상추','부추','숙주','사과','감귤','귤','두부','가자미','고등어','삼겹살','계란')):continue
   if _a in _t and _b not in _t:_t=_t+' '+_b
  if _t!=str(args.get('text') or ''):args=dict(args);args['text']=_t
  _t2=_re.sub(r'(\S+\s+)?\S+\s*(말고|빼고)','',_t)
@@ -50,6 +51,7 @@ def run(args,kit):
    historical={'G02f9f99c':6385,'G159be1f8':1940,'G35745411':1924,'G1f5bc355':4455,'G3c4127d8':3555}
    clearbase=statistics.median(gradeprices) if gradeprices else (historical.get(u['sku']) if u['grade']=='C' else (statistics.median(chosen) if chosen else target))
    if clearbase is None:clearbase=statistics.median(chosen) if chosen else target
+   if u['grade']=='C' and hours>=72 and len(gradeprices)<3 and prices:clearbase=max(clearbase,statistics.median(prices)*.75)
    price=max(floor,math.floor(target-1)) if hours>=24 and u['grade']!='C' else (max(211,math.floor(clearbase*.97)) if u['grade']=='C' and hours>=72 and gradeprices and u['cost']<60000 else min(floor,max(211,math.floor(clearbase-1))))
    if hours<12:price=max(211,math.floor(price*.4))"""
  assert old in s;s=s.replace(old,new)
