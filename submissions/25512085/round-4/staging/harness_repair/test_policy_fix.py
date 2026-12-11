@@ -24,6 +24,11 @@ PIN = "df87e545:submissions/25512085/round-4/kit/agent_kit.py"
 LEGACY = "c38d8f92cb4485fd261d7fba20716d9f55195a58be8e057866e35ad553a2c21c"
 NEW = hashlib.sha256(b"replacement fixture").hexdigest()
 MARK = "TEST_RESULT:"
+CANDIDATE = None
+if "--candidate" in sys.argv:
+    i = sys.argv.index("--candidate")
+    CANDIDATE = Path(sys.argv.pop(i + 1))
+    sys.argv.pop(i)
 
 
 def fixture_snapshot(bundle_sha, version):
@@ -37,7 +42,7 @@ class SyncPolicyTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         source = subprocess.check_output(["git", "show", PIN], cwd=STAGING).decode("utf-8")
-        patched = apply(source)
+        patched = CANDIDATE.read_text(encoding="utf-8") if CANDIDATE else apply(source)
         compile(patched, PIN, "exec")
         toolbox = next(node for node in ast.parse(patched).body
                        if isinstance(node, ast.ClassDef) and node.name == "Toolbox")
@@ -57,7 +62,8 @@ class SyncPolicyTest(unittest.TestCase):
         self.tools = self.root / "tools"
         self.tools.mkdir(parents=True)
         self.trust = self.kit / "sync_policy_trust.json"
-        self.trust.write_bytes((STAGING / self.trust.name).read_bytes())
+        deployed = CANDIDATE.parent if CANDIDATE else STAGING
+        self.trust.write_bytes((deployed / self.trust.name).read_bytes())
         self.policy = self.root / "policy.json"
         self.policy.write_bytes(b"before")
         self.signer = Mock()

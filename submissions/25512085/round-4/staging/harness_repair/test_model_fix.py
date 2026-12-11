@@ -21,6 +21,11 @@ PIN = "df87e545:submissions/25512085/round-4/kit/agent_kit.py"
 ORIGINAL = "--original" in sys.argv
 if ORIGINAL:
     sys.argv.remove("--original")
+CANDIDATE = None
+if "--candidate" in sys.argv:
+    i = sys.argv.index("--candidate")
+    CANDIDATE = Path(sys.argv.pop(i + 1))
+    sys.argv.pop(i)
 
 
 def model_namespace(source):
@@ -96,7 +101,7 @@ class ModelTests(unittest.TestCase):
             if outside(source) != outside(fixed):
                 raise AssertionError("patch changed text outside Model.complete")
             source = fixed
-        cls.ns = model_namespace(source)
+        cls.ns = model_namespace(CANDIDATE.read_text(encoding="utf-8") if CANDIDATE else source)
 
     def setUp(self):
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Fixture)

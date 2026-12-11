@@ -1,0 +1,57 @@
+{"base": "e1d1fa8935b983da1b9a83ecac54bb1154b6278e1a6e3127f415d61b2c4a38db", "candidate": {"agent_kit.py": "ed17e0e39f1cd33ca413407d04f2c6ee9a7290f77cab7a0b861a6835a6fc9940", "sync_policy_trust.json": "f8a38645f61a8a71f9730f8b109c7efca30e39962b1cce34d5a8736d379024e8"}}
+qa_exit=0
+test_asgi_customer_turn_enforces_allowlist_independent_of_ranking (__main__.Harness.test_asgi_customer_turn_enforces_allowlist_independent_of_ranking) ... Dispatcher task is not running. Cannot wait for event dispatch.
+ok
+test_context_failure_visible_without_exception_message (__main__.Harness.test_context_failure_visible_without_exception_message) ... ok
+test_history_same_task_http (__main__.Harness.test_history_same_task_http) ... Dispatcher task is not running. Cannot wait for event dispatch.
+ok
+test_sleep_values (__main__.Harness.test_sleep_values) ... ok
+test_stop_signal_after_directory_failure (__main__.Harness.test_stop_signal_after_directory_failure) ... ok
+test_stop_signal_on_interrupt_and_promo_worker (__main__.Harness.test_stop_signal_on_interrupt_and_promo_worker) ... ok
+test_versioned_listing_routes_only_executable_tools (__main__.Harness.test_versioned_listing_routes_only_executable_tools) ... ok
+test_waiting_model_and_policy_observation_newlines (__main__.Harness.test_waiting_model_and_policy_observation_newlines) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 2.498s
+
+OK
+qa_exit=0
+blocked stdin: elapsed=0.587s child reaped, pipes closed
+eof: 8 errors, 1 recovery, 9 reaped workers, 0 leftover threads
+drip: elapsed=0.558s writes=0 peer_closed=False
+test_deadline_reaps_child_even_if_it_never_reads_stdin (__main__.ModelTests.test_deadline_reaps_child_even_if_it_never_reads_stdin) ... ok
+test_repeated_eof_preserves_errors_and_reaps_workers (__main__.ModelTests.test_repeated_eof_preserves_errors_and_reaps_workers) ... ok
+test_response_errors_redact_body_and_preserve_status (__main__.ModelTests.test_response_errors_redact_body_and_preserve_status) ... ok
+test_running_event_loop_headers_body_and_token_rotation (__main__.ModelTests.test_running_event_loop_headers_body_and_token_rotation) ... ok
+test_slow_drip_closes_peer_after_total_deadline (__main__.ModelTests.test_slow_drip_closes_peer_after_total_deadline) ... FAIL
+
+======================================================================
+FAIL: test_slow_drip_closes_peer_after_total_deadline (__main__.ModelTests.test_slow_drip_closes_peer_after_total_deadline)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\clair\Desktop\Projects\ai-agent-engineering-101\submissions\25512085\round-4\staging\harness_repair\test_model_fix.py", line 165, in test_slow_drip_closes_peer_after_total_deadline
+    self.assertGreaterEqual(self.server.drip_writes, 2)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 not greater than or equal to 2
+
+----------------------------------------------------------------------
+Ran 5 tests in 19.320s
+
+FAILED (failures=1)
+qa_exit=1
+test_bundle_path_resolution_runtime_error_is_a_fixed_diagnostic (__main__.SyncPolicyTest.test_bundle_path_resolution_runtime_error_is_a_fixed_diagnostic) ... ok
+test_corrupt_bundle_does_not_use_retained_snapshot (__main__.SyncPolicyTest.test_corrupt_bundle_does_not_use_retained_snapshot) ... ok
+test_corrupt_manifest_never_even_uses_a_valid_entry (__main__.SyncPolicyTest.test_corrupt_manifest_never_even_uses_a_valid_entry) ... ok
+test_hardlinked_manifest_is_not_a_trust_boundary (__main__.SyncPolicyTest.test_hardlinked_manifest_is_not_a_trust_boundary) ... ok
+test_kit_inside_project_is_not_a_trust_boundary (__main__.SyncPolicyTest.test_kit_inside_project_is_not_a_trust_boundary) ... ok
+test_missing_manifest_never_falls_back_to_project_or_tools (__main__.SyncPolicyTest.test_missing_manifest_never_falls_back_to_project_or_tools) ... ok
+test_operator_can_replace_approved_bundle_without_source_change (__main__.SyncPolicyTest.test_operator_can_replace_approved_bundle_without_source_change) ... ok
+test_other_tools_do_not_require_sync_policy_approval (__main__.SyncPolicyTest.test_other_tools_do_not_require_sync_policy_approval) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.450s
+
+OK
+qa_exit=0
+HARNESS_3PACK_TESTS_OK
+qa_exit=0
