@@ -61,6 +61,7 @@ class SyncPolicyTest(unittest.TestCase):
         self.policy = self.root / "policy.json"
         self.policy.write_bytes(b"before")
         self.signer = Mock()
+        self.signer.grant.return_value = None
         self.worker = Mock(side_effect=self.run_worker)
         self.integrity = Mock()
         self.integrity.current_bytes.side_effect = lambda root, name: (root / name).read_bytes()
