@@ -15,7 +15,7 @@ sys.path.insert(0,str(stage))
 import verify_offline as fx
 from build_candidate import KIT, LOGIC, TEST, git_bytes
 
-async def run(cand,root,undelivered=False,tool_retry=False):
+async def run(cand,root,undelivered=False,tool_retry=False,initial_retry=None):
     from a2a.helpers import new_message,new_text_part,get_message_text,get_data_parts
     from a2a.server.events import EventQueue
     from a2a.server.request_handlers import DefaultRequestHandler
@@ -101,7 +101,7 @@ async def run(cand,root,undelivered=False,tool_retry=False):
         state=ledger.read_bytes();first=json.loads(state)["eligible"]
         assert len(before.splitlines())==1 and first["until"]>time.time()
         replies=[]
-        for msg in (("같은 상품 한 개 살게요.",)*2 if tool_retry else ("결제서 재발급 부탁드립니다.","결제서를 다시 보내주세요.")):
+        for msg in (("같은 상품 한 개 살게요.",)*2 if tool_retry else (initial_retry or "결제서 재발급 부탁드립니다.","결제서를 다시 보내주세요.")):
             txt,new=await turn(msg,False)
             passed=(not new and countfile.read_bytes()==before and ledger.read_bytes()==state
                     and (tool_retry or ("재고가 없" not in txt and "결제서" in txt)))
