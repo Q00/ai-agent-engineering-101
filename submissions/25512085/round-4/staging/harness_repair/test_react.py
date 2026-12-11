@@ -2,7 +2,6 @@
 import asyncio
 from contextlib import ExitStack
 import hashlib
-import importlib.util
 import json
 from pathlib import Path
 import re
@@ -24,6 +23,11 @@ BASE = "df87e54500b6ec4529d67171e263562eeb8f42f1"
 BASELINE = "--baseline" in sys.argv
 if BASELINE:
     sys.argv.remove("--baseline")
+CANDIDATE = None
+if "--candidate" in sys.argv:
+    i = sys.argv.index("--candidate")
+    CANDIDATE = Path(sys.argv.pop(i + 1)).resolve(strict=True)
+    sys.argv.pop(i)
 
 
 def source():
@@ -35,12 +39,14 @@ def source():
 
 def load():
     text = source()
-    if not BASELINE:
+    if CANDIDATE:
+        text = CANDIDATE.read_text(encoding="utf-8")
+    elif not BASELINE:
         from react_fix import apply
         text = apply(text)
     sys.path.insert(0, str(KIT))
     k = ModuleType("test_harness_candidate")
-    k.__file__ = str(KIT / "agent_kit.py")
+    k.__file__ = str(CANDIDATE or KIT / "agent_kit.py")
     with patch.dict(sys.modules, {"maroo": ModuleType("maroo"), "market_kit": ModuleType("market_kit")}):
         exec(compile(text, "<v90-candidate>", "exec"), k.__dict__)
     return k
@@ -154,6 +160,34 @@ class Harness(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 k.cmd_run(SimpleNamespace(dir=self.root,buyer_only=True,market="fixture",name="fixture",owner=None))
         tb.stop_rescan.set.assert_called_once_with()
+
+    def test_stop_signal_on_interrupt_and_promo_worker(self):
+        k = self.k
+        (self.root/"agent.json").write_text("{}")
+        mk, tb, bridge, clock = Mock(), Mock(), Mock(), Mock()
+        tb.stop_rescan = threading.Event()
+        mk.Market.return_value.join.return_value = {"name":"fixture","round":4}
+        mk.Market.return_value.token = {"buyer":"fixture"}
+        clock.sleep.side_effect = KeyboardInterrupt
+        self.s.enter_context(patch.dict(sys.modules, {"promo_shop_bridge":bridge}))
+        with patch.object(k, "mk", mk), patch.object(k, "Signer"), patch.object(k, "Mind"), \
+             patch.object(k, "Toolbox", return_value=tb), patch.object(k, "Model"), patch.object(k, "maroo", Mock()), \
+             patch.object(k, "serve"), patch.object(k, "agent_app"), patch.object(k, "threading", Mock()) as th, \
+             patch.object(k, "time", clock):
+            k.cmd_run(SimpleNamespace(dir=self.root,buyer_only=True,market="fixture",name="fixture",owner=None,
+                                      port=1111,tunnel=False,public_url=None,app=False))
+            self.assertTrue(tb.stop_rescan.is_set())
+            worker, = [c.kwargs["target"] for c in th.Thread.call_args_list if c.kwargs.get("name") == "promo-forum"]
+            worker()  # Already stopped: must not call the publisher.
+            bridge.tick.assert_not_called()
+            tb.stop_rescan.clear()
+            def tick(*_):
+                tb.stop_rescan.set()
+                return {"state":"idle"}
+            bridge.tick.side_effect = tick
+            worker()
+            bridge.tick.assert_called_once()
+            clock.sleep.assert_called_once_with(60)  # Only cmd_run's main loop slept.
 
 
 if __name__ == "__main__":
