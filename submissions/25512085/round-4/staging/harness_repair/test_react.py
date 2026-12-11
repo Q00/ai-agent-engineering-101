@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from types import ModuleType, SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
@@ -122,6 +123,38 @@ class Harness(unittest.TestCase):
                 self.m.run_once([])
                 self.assertEqual(self.m.step_log.call_args.kwargs["sleep_seconds"], expected)
 
+    def test_actual_transport_gets_remaining_customer_budget(self):
+        self.m.model = self.k.Model.__new__(self.k.Model)
+        self.ev.reply_by = time.monotonic() + 4
+        self.m.deliver(self.ev)
+        def complete(messages, *, timeout):
+            self.assertGreater(timeout, 0)
+            self.assertLessEqual(timeout, 4)
+            return json.dumps(dict(action="reply",args={"to":self.ev.id,"text":"fixture"}))
+        self.m.model.complete = Mock(side_effect=complete)
+        self.m.agent["max_steps"] = 1
+        self.m.run_once([self.ev])
+        self.assertTrue(self.ev.done.is_set())
+        self.m.model.complete.assert_called_once()
+
+    def test_customer_budget_expiry_is_not_a_provider_outage(self):
+        clock = Mock(wraps=time)
+        clock.monotonic.return_value = 100
+        self.ev.reply_by = 120
+        self.m.model = self.k.Model.__new__(self.k.Model)
+        def expire(messages, *, timeout):
+            self.assertEqual(timeout, 20)
+            clock.monotonic.return_value = 121
+            raise TimeoutError
+        self.m.model.complete = Mock(side_effect=expire)
+        self.m.agent["max_steps"] = 1
+        with patch.object(self.k, "time", clock):
+            self.m.deliver(self.ev)
+            self.m.run_once([self.ev])
+        self.m.model.complete.assert_called_once()
+        self.assertEqual(self.m.model_failures, 0)
+        clock.sleep.assert_not_called()
+
     def test_history_same_task_http(self):
         async def turns():
             m = self.m
@@ -190,10 +223,11 @@ class Harness(unittest.TestCase):
         market.c.get.side_effect = OSError
         mk.Market.return_value = market
         with patch.object(k, "mk", mk), patch.object(k, "Signer"), patch.object(k, "Mind"), \
-             patch.object(k, "Toolbox", return_value=tb), patch.object(k, "Model"), patch.object(k, "maroo", Mock()):
+             patch.object(k, "Toolbox", return_value=tb), patch.object(k, "Model") as model, patch.object(k, "maroo", Mock()):
             with self.assertRaises(SystemExit):
                 k.cmd_run(SimpleNamespace(dir=self.root,buyer_only=True,market="fixture",name="fixture",owner=None))
         tb.stop_rescan.set.assert_called_once_with()
+        model.return_value.close.assert_called_once_with()
 
     def test_stop_signal_on_interrupt_and_promo_worker(self):
         k = self.k
@@ -205,12 +239,13 @@ class Harness(unittest.TestCase):
         clock.sleep.side_effect = KeyboardInterrupt
         self.s.enter_context(patch.dict(sys.modules, {"promo_shop_bridge":bridge}))
         with patch.object(k, "mk", mk), patch.object(k, "Signer"), patch.object(k, "Mind"), \
-             patch.object(k, "Toolbox", return_value=tb), patch.object(k, "Model"), patch.object(k, "maroo", Mock()), \
+             patch.object(k, "Toolbox", return_value=tb), patch.object(k, "Model") as model, patch.object(k, "maroo", Mock()), \
              patch.object(k, "serve"), patch.object(k, "agent_app"), patch.object(k, "threading", Mock()) as th, \
              patch.object(k, "time", clock):
             k.cmd_run(SimpleNamespace(dir=self.root,buyer_only=True,market="fixture",name="fixture",owner=None,
                                       port=1111,tunnel=False,public_url=None,app=False))
             self.assertTrue(tb.stop_rescan.is_set())
+            model.return_value.close.assert_called_once_with()
             worker, = [c.kwargs["target"] for c in th.Thread.call_args_list if c.kwargs.get("name") == "promo-forum"]
             worker()  # Already stopped: must not call the publisher.
             bridge.tick.assert_not_called()

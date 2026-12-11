@@ -57,6 +57,26 @@ def apply(source):
     edit('        if self.app_tools:\n            parts.append', '        if self.app_tools and not restricted:\n            parts.append')
     edit(r'system + "\\nA2A', r'system + "\nA2A')
     edit(r'policy_prefix + "\\n" + text', r'policy_prefix + "\n" + text')
+    edit("            ref, policy_context = None, None", "            ref, policy_context, reply_by = None, None, None")
+    edit("                raw = self.model.complete(model_input)", '''                # The real HTTP transport must not keep a request alive beyond the
+                # first waiting customer's deadline. Keep the one-argument API
+                # for local/non-HTTP model adapters used by isolated replays.
+                reply_by = min((ev.reply_by for ev in waiting if ev.reply_by is not None), default=None)
+                if reply_by is not None and isinstance(self.model, Model):
+                    budget = min(180, reply_by - time.monotonic())
+                    if budget <= 0:
+                        continue
+                    raw = self.model.complete(model_input, timeout=budget)
+                else:
+                    raw = self.model.complete(model_input)''')
+    edit('as e:\n                if self.liveness is not None:\n                    self.liveness.observe("model_retry"',
+         '''as e:
+                if isinstance(e, TimeoutError) and reply_by is not None and time.monotonic() >= reply_by:
+                    # A customer's expired wait is not a provider outage.
+                    log("[mind] customer response deadline elapsed")
+                    continue
+                if self.liveness is not None:
+                    self.liveness.observe("model_retry"''')
     edit('                secs = max(30, min(int(args.get("seconds") or 300) if str(args.get("seconds", "")).isdigit() else 300, 3600))',
          '''                value = args.get("seconds")
                 try:
@@ -77,6 +97,12 @@ def apply(source):
          "        def promo_forum_once():\n            while not toolbox.stop_rescan.is_set():")
     edit("                time.sleep(15)\n        threading.Thread(target=promo_forum_once",
          "                if toolbox.stop_rescan.wait(15):\n                    break\n        threading.Thread(target=promo_forum_once")
-    edit("    finally:\n        for p in procs + [app_tunnel]:",
-         "    finally:\n        toolbox.stop_rescan.set()\n        for p in procs + [app_tunnel]:")
+    edit("    finally:\n        for p in procs + [app_tunnel]:\n            mk.stop(p)",
+         """    finally:
+        toolbox.stop_rescan.set()
+        try:
+            model.close()
+        finally:
+            for p in procs + [app_tunnel]:
+                mk.stop(p)""")
     return source
