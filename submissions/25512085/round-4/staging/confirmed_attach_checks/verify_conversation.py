@@ -14,7 +14,7 @@ sys.path.insert(0,str(STAGE))
 import verify_offline as fx
 from build_candidate import KIT, LOGIC, TEST, git_bytes
 
-async def test(candidate,root):
+async def test(candidate,root,model_exe=None):
     from a2a.helpers import get_data_parts,new_message,new_text_part
     from a2a.server.request_handlers import DefaultRequestHandler
     def loopback_only(event,args):
@@ -47,6 +47,11 @@ async def test(candidate,root):
     ctx=dict(tokens={"shop":"fixture"},addresses={"shop":"fixture"},shop_url="https://fixture.invalid",
              name="fixture",market="https://fixture.invalid",signer=signer)
     executor=[];texts=[];arts=[];inbox=asyncio.Queue();brain=Mock()
+    gpt_times=[]
+    if model_exe is not None:
+        import runpy
+        cli=runpy.run_path(str(STAGE.parent/"terra_smoke10/run.py"))["cli"]
+        model_dir=root/"empty-cli";model_dir.mkdir()
     def capture(**kw):
         executor.append(kw["agent_executor"])
         return DefaultRequestHandler(**kw)
@@ -80,12 +85,17 @@ async def test(candidate,root):
                     calls=[]
                     def complete(messages):
                         if ev.done.is_set():return '{"action":"sleep","args":{"seconds":30}}'
+                        if model_exe is not None:
+                            if mode!="quote" or len(gpt_times)>=4:raise AssertionError("unexpected model call")
+                            t=time.perf_counter()
+                            try:return cli(model_exe,model_dir,messages,max(1,ev.reply_by-time.monotonic()))
+                            finally:gpt_times.append(round(time.perf_counter()-t,3))
                         if not calls:
                             calls.append(1);move=dict(action="sales_handler",args=dict(task_id=task,sku=fx.SKU,grade="B",quantity=1,mode=mode,price=3827))
                         else:move=dict(action="reply",args=dict(to=ev.id,text="안내를 확인해 주세요."))
                         return json.dumps(move,ensure_ascii=False)
                     brain.complete.side_effect=complete
-                    if not ev.done.is_set():await asyncio.wait_for(asyncio.to_thread(mind.run_once,[ev]),12)
+                    if not ev.done.is_set():await asyncio.wait_for(asyncio.to_thread(mind.run_once,[ev]),70 if model_exe else 12)
                 await asyncio.wait_for(work,12)
             finally:
                 if not pending.done():pending.cancel()
@@ -101,11 +111,22 @@ async def test(candidate,root):
                 assert data["checkout_jwt"]==fx.JWT
             return texts[-1]
         async def quote(task="single"):
-            text=await turn("quote","B등급 한 개 가격만 알려주세요.","quote",0,task)
+            text=await turn("quote",f"상품 {fx.SKU} B등급 한 개 가격만 알려주세요.","quote",0,task)
             assert fx.SKU.lower() in text.lower() and "3827" in text.replace(",",""), re.sub(r'[0-9a-f]{16}','[marker]',text)
             match=re.search(r'구매확정[ \t]+([0-9a-zA-Z_-]+)',text)
             assert match,"no usable customer-visible confirmation"
             return match.group()
+        if model_exe is not None:
+            try:
+                phrase=await quote()
+                before=len(gpt_times);assert before>0
+                await turn("exact_accept",phrase,"issue",1)
+                assert len(gpt_times)==before
+                print(json.dumps(dict(synthetic_gpt="PASS",model="gpt-5.6-terra",quote_model_calls=before,
+                                      acceptance_model_calls=0,model_seconds=gpt_times,original_cases=0)),flush=True)
+            finally:
+                signer.http.shutdown();signer.http.server_close()
+            return
         await turn("unrelated_issue","안 살게요.","issue",0)
         phrase=await quote("other")
         await turn("different_task",phrase,"issue",0,"different")
@@ -124,4 +145,9 @@ async def test(candidate,root):
     print("PASS: delivered offer, exact acceptance, declines, binding, changed price and replay; live calls=0")
 
 if __name__=="__main__":
-    with tempfile.TemporaryDirectory() as td:asyncio.run(test(Path(sys.argv[1]).resolve(),Path(td)))
+    import argparse
+    parser=argparse.ArgumentParser()
+    parser.add_argument("candidate",type=Path)
+    parser.add_argument("--synthetic-gpt",type=Path,help="Local Codex binary, only two invented turns; no corpus")
+    args=parser.parse_args()
+    with tempfile.TemporaryDirectory() as td:asyncio.run(test(args.candidate.resolve(),Path(td),args.synthetic_gpt))
