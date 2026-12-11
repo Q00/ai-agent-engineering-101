@@ -15,7 +15,7 @@ sys.path.insert(0,str(stage))
 import verify_offline as fx
 from build_candidate import KIT, LOGIC, TEST, git_bytes
 
-async def run(cand,root):
+async def run(cand,root,undelivered=False):
     from a2a.helpers import new_message,new_text_part,get_message_text,get_data_parts
     from a2a.server.events import EventQueue
     from a2a.server.request_handlers import DefaultRequestHandler
@@ -39,7 +39,10 @@ async def run(cand,root):
         return DefaultRequestHandler(**kwargs)
     class Queue(EventQueue):
         def __init__(self):self.events=[]
-        async def enqueue_event(self,event):self.events.append(event)
+        async def enqueue_event(self,event):
+            if undelivered and isinstance(event,TaskArtifactUpdateEvent):
+                raise OSError("fixture: original A2A attachment enqueue failed")
+            self.events.append(event)
     with patch.object(kit,"RUNNER",wrap),patch.object(kit,"log"),patch("a2a.server.request_handlers.DefaultRequestHandler",make_handler):
         tb=kit.Toolbox(root,ctx,rescan_interval=0);assert not tb.warnings
         mind=kit.Mind(root,{},Mock(),tb,ctx,["shop"])
@@ -66,7 +69,9 @@ async def run(cand,root):
                     elif not e.done.is_set():
                         # Deliberately repeat the mistaken stock-only answer from the incident.
                         mind.reply(dict(to=e.id,text="일반 판매 재고가 없습니다."))
-                await asyncio.wait_for(work,5)
+                try:await asyncio.wait_for(work,5)
+                except OSError:
+                    if not first or not undelivered:raise
             finally:
                 for t in (wait,work):
                     if not t.done():t.cancel()
@@ -79,10 +84,12 @@ async def run(cand,root):
                 if isinstance(ev,TaskStatusUpdateEvent) and ev.status.HasField("message"):
                     replies.append(get_message_text(ev.status.message))
                     task.history.append(ev.status.message)
+            if first and undelivered and not replies:return "",data
             assert len(replies)==1
             return replies[0],data
         _,data=await turn("B등급 한 개 구매합니다.",True)
-        assert len(data)==1 and data[0]["checkout_jwt"]==fx.JWT
+        if undelivered:assert not data
+        else:assert len(data)==1 and data[0]["checkout_jwt"]==fx.JWT
         countfile=root/"logs/sales_choices/fake-signatures.jsonl"
         before=countfile.read_bytes()
         state=ledger.read_bytes();first=json.loads(state)["eligible"]
@@ -92,14 +99,17 @@ async def run(cand,root):
             txt,new=await turn(msg,False)
             passed=(not new and countfile.read_bytes()==before and ledger.read_bytes()==state
                     and "재고가 없" not in txt and "결제서" in txt)
+            if undelivered:
+                passed=passed and not any(s in txt for s in ("이미 첨부했","앞서 첨부한 결제서를 그대로","첨부된 결제서를 사용"))
             replies.append(passed)
-            print(json.dumps(dict(ok=bool(passed),new_signatures=len(countfile.read_bytes().splitlines())-1,
+            print(json.dumps(dict(ok=bool(passed),original_artifact_enqueued=not undelivered,new_signatures=len(countfile.read_bytes().splitlines())-1,
                                   new_artifacts=len(new),expiry_delta=json.loads(ledger.read_bytes())["eligible"]["until"]-first["until"],
                                   reply=txt),ensure_ascii=True))
         return all(replies)
 
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--candidate",type=Path)
+    p.add_argument("--undelivered",action="store_true",help="Force original SDK attachment enqueue failure")
     args=p.parse_args()
     with tempfile.TemporaryDirectory() as td:
         root=Path(td);cand=root/"kit-input"
@@ -107,4 +117,4 @@ if __name__=="__main__":
             f=cand/n;f.parent.mkdir(parents=True,exist_ok=True)
             f.write_bytes((args.candidate/n).read_bytes() if args.candidate and n!="kit/forge_runner.py" else git_bytes(n))
         print("kit_sha",hashlib.sha256((cand/KIT).read_bytes()).hexdigest())
-        sys.exit(0 if asyncio.run(run(cand,root/"isolated-project")) else 1)
+        sys.exit(0 if asyncio.run(run(cand,root/"isolated-project",args.undelivered)) else 1)
