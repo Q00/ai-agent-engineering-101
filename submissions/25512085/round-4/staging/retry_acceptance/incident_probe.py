@@ -34,14 +34,14 @@ def remote(blobs):
         for n,b in blobs.items():
             f=root/n;f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes(b)
         cand=root/"candidate";(cand/"kit/forge_runner.py").write_bytes(runner)
-        fn=runpy.run_path(str(root/"staging/retry_acceptance/check.py"))["run"]
+        fn=runpy.run_path(str(root/"staging/retry_acceptance/check_http.py"))["run"]
         captured=io.StringIO()
         with contextlib.redirect_stdout(captured),contextlib.redirect_stderr(io.StringIO()):
             ok=asyncio.run(fn(cand,root/"isolated",initial_retry=matches[0]))
         first=json.loads(captured.getvalue().splitlines()[0])
         print(json.dumps(dict(check="17:20 customer wording, synthetic prior attachment and hold",
                               kit_sha=hashlib.sha256(blobs["candidate/kit/agent_kit.py"]).hexdigest(),
-                              **{n:first[n] for n in ("ok","new_signatures","new_artifacts","expiry_delta")},
+                              **{n:first[n] for n in ("ok","points_to_original","new_signatures","new_artifacts","expiry_delta")},
                               both_forms_passed=ok,live_customer_calls=0)))
         return ok
 
@@ -50,7 +50,7 @@ if __name__=="__main__":
     blobs={}
     for n in ("kit/agent_kit.py","tools/sales_handler/logic.py","tools/sales_handler/test.py"):
         blobs["candidate/"+n]=(args.candidate/n).read_bytes()
-    for n in ("retry_acceptance/check.py","quote_only_release/verify_offline.py","quote_only_release/build_candidate.py"):
+    for n in ("retry_acceptance/check_http.py","quote_only_release/verify_offline.py","quote_only_release/build_candidate.py"):
         blobs["staging/"+n]=(HERE.parent/n).read_bytes()
     enc=lambda b:base64.b64encode(zlib.compress(b)).decode("ascii")
     cmd=("import base64,zlib,sys;d=lambda t:zlib.decompress(base64.b64decode(t));g={'__name__':'offline_operator'};"
