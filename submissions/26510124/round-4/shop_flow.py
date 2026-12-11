@@ -505,6 +505,16 @@ class ShopFlow:
     def complete(self, model, messages, toolbox, context, preparation, **kwargs):
         now = time.time(); state = self.state(now)
         if state is None: return PurchaseRepair.sleep(60, 'Unreadable flow state; preserve and inspect it')
+        # 2026-12-11 10:20: a paid purchase stayed 'paid_unconfirmed' and this role slept on it for good.
+        # Ask the market again for that confirmation (no transfer) before any other inventory step.
+        try:
+            shared = getattr(toolbox, 'shared', None)
+            if shared is not None:
+                from purchase_confirm import retry
+                with shared.execution_lock:
+                    again = retry(self.root, shared.ctx['market'], shared.ctx['tokens']['shop'], now)
+                if again: return PurchaseRepair.sleep(again['wait'], again['reason'])
+        except (KeyError, TypeError, AttributeError, OSError, ValueError): pass
         plan = self.plan(context, preparation, state, now)
         if plan is None: return None
         if 'wait' in plan: return PurchaseRepair.sleep(plan['wait'], plan['reason'])
