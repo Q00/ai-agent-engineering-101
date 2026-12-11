@@ -21,3 +21,12 @@ def test(run,kit):
  assert go(dict(tx,value='0x0'))=='reject'
  assert go(dict(tx,**{'from':shop}))=='reject'
  assert run.__globals__['own_sealed']({'kind':'settle','data':{'sealed':True,'shop':'https://x/'}},['https://x'])
+ # 12-12: the one-scan index (hq/refund_index.py)
+ import tempfile,os as _os
+ ie=run.__globals__['index_entries']; d=tempfile.mkdtemp(); ok=_os.path.join(d,'ok.json'); bad=_os.path.join(d,'bad.json')
+ json_=__import__('json'); json_.dump({'v':1,'from_seq':0,'head_seq':150000,'own_sealed':0,'hashes':[h,'0x'+'c'*64]},open(ok,'w'))
+ head,pre=ie(ok,h); assert head==150000 and pre==[{'kind':'settle','data':{'tx_hash':h}}]
+ assert go(es=pre)=='reject'                                   # ① settled inside the index -> no refund
+ open(bad,'w').write('{"v":1,"head_seq":')                      # ② broken file -> None -> full scan as before
+ assert ie(bad,h) is None and ie(_os.path.join(d,'none.json'),h) is None
+ json_.dump({'v':1,'from_seq':0,'head_seq':150000,'own_sealed':2,'hashes':[]},open(bad,'w')); assert ie(bad,h) is None

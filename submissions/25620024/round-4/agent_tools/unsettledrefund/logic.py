@@ -39,6 +39,18 @@ def ledger_start(first_ts,ts0,lo,hi):
 assert ledger_start(lambda a:a*10.0,50000.0,3500,9000)==4875
 assert ledger_start(lambda a:a*10.0,1.0,3500,9000)==3500
 
+def index_entries(path,source):
+ """12-12 (diagnosis approval (B)): 5 refunds timed out scanning the ledger from 12-07 to now. hq/refund_index.py scans the whole
+ ledger once and writes every open settle's tx_hash up to head_seq (it refuses to write if one of ours is sealed). Returns
+ (head_seq, the settles of this source in it); None for no file or any doubt, and the caller scans the full ledger as before."""
+ try:
+  with open(path,encoding='utf-8') as f: ix=json.load(f)
+  head=ix['head_seq']; hs=ix['hashes']
+  if ix.get('v')!=1 or not isinstance(head,int) or head<=0 or not isinstance(hs,list) or ix.get('own_sealed')!=0 or ix.get('from_seq')!=0: return None
+  if any(not isinstance(h,str) or len(h)!=66 or not h.startswith('0x') for h in hs): return None
+  return head,[{'kind':'settle','data':{'tx_hash':h}} for h in hs if h.lower()==source.lower()]
+ except Exception: return None
+
 def run(args,kit):
  source=args.get('tx_hash',''); customer=args.get('customer',''); approved=args.get('approved') is True
  if not isinstance(source,str) or len(source)!=66 or not source.startswith('0x') or any(c not in '0123456789abcdefABCDEF' for c in source[2:]) or not isinstance(customer,str) or not customer.strip(): return {'ok':False,'why':'해시 또는 고객 오류'}
@@ -60,6 +72,8 @@ def run(args,kit):
     return float(b[0]['ts']) if isinstance(b,list) and b else None
    if hi>after: after=ledger_start(first_ts,ts0,after,hi)
   except Exception: after=3500   # shortcut: falls back to the full scan, which can time out; then report, never retry blindly
+  ix=index_entries('data/refund_index.json',source)   # 12-12: settles up to the index head (hq/refund_index.py, one scan); live scan only after it
+  if ix: after,pre=ix; entries+=pre
   for page in range(400):   # 20 pages ended at seq 13,500; on 11-27 the ledger passed 18,500 and every refund stopped
    r=httpx.get(base+'/api/ledger',params={'after':after},timeout=12); r.raise_for_status(); batch=r.json()
    if not isinstance(batch,list): raise ValueError('ledger format')
