@@ -548,6 +548,64 @@ def flag_on(name, default=True):
     return bool(v) if v is not None else default
 
 
+def flag_val(name, default=None):
+    """thisjonghoon 12/10: a flag's current value (front.decide is a string, so flag_on would read 'off' as on)."""
+    f = (read_json(KIT / "flags.json", {}) or {}).get("flags", {}).get(name)
+    if not f or f.get("state") == "DISABLED":
+        return default
+    v = (f.get("variants") or {}).get(f.get("defaultVariant"))
+    return default if v is None else v
+
+
+MODE_KO = {"off": "꺼짐", "shadow": "기록만", "ab": "손님 절반", "on": "켜짐"}   # thisjonghoon 12/10 (설계 F3): flags-ui.js의 표와 같음
+
+
+def first_ts(rows):
+    """thisjonghoon 12/10 (설계 F8): the time of the first row a card actually read (its counts start there)."""
+    ts = [float(r.get("ts") or 0) for r in rows if r.get("ts")]
+    return min(ts) if ts else None
+
+
+def front_items(now):
+    """thisjonghoon 12/10 (owner: 교수님 권고, DECISIONS 12/10 10:3x): M5, the customer's first-move decision model.
+    12/10 design fix (research/meta-harness-criterion-20261210.md §7): the fast path (old M6) is plumbing, not a
+    meta-harness card; it shows in 자동으로 도는 것 (r4g3_structure.py)."""
+    mode = flag_val("front.decide", "off")
+    rows = all_jsonl(KIT / "decisions.jsonl")
+    acted = sum(1 for r in rows if str(r.get("acted") or "").startswith("first_look"))
+    errs = sum(1 for r in rows if str(r.get("acted") or "").startswith("error"))
+    picks = {}
+    for r in rows:
+        if r.get("choice"):
+            picks[r["choice"]] = picks.get(r["choice"], 0) + 1
+    top = sorted(picks.items(), key=lambda kv: -kv[1])[:1]
+    model = str(flag_val("front.decide_model", "typesafe/jev-1.14")).split("/")[-1]
+    ask = "핸들러가 에이전트에게 넘긴 손님 메시지마다 Decision 모델이 에이전트 도구 중 먼저 할 것을 확률과 함께 골라요"
+    q = {"off": "지금은 꺼져 있어 묻지 않아요. 켜면 " + ask,
+         "shadow": ask + ". 지금은 고른 것을 기록만 해요",
+         "ab": ask + ". 지금은 손님 대화 절반에서, 고른 것이 읽기 전용 도구이고 확률이 문턱 이상이면 "
+                     "키트가 그 도구를 평소 인자로 먼저 돌려 본 결과를 메시지에 붙여요",
+         "on": ask + ". 지금은 모든 대화에서, 고른 것이 읽기 전용 도구이고 확률이 문턱 이상이면 "
+                     "키트가 그 도구를 평소 인자로 먼저 돌려 본 결과를 메시지에 붙여요"}.get(mode, ask)
+    why = ("10주차 수업 그림 4를 따랐어요. 지난 손님 메시지 300건을 두 번씩 재 보니(600번) 에이전트가 실제로 한 첫수와 "
+           "같은 걸 고른 게 43%였어요. 켜는 기준(먼저 돌릴 만큼 확신한 것 중 90%가 맞음)을 넘는 문턱이 없어 "
+           + ("기록만 해요" if mode == "shadow" else "기록만으로 시작했어요"))
+    return [
+        {"id": "M5", "group": "inner", "name": "손님 첫수 Decision 모델", "state": mode if mode in MODE_KO else "on",
+         "on": mode != "off", "q": q + ". 답과 결제서는 여전히 에이전트가 써요",
+         "why": why,
+         "count": [(len(rows), "번 판단"), (acted, "번 먼저 돌려 봄"), (errs, "번 오류")],
+         "detail": [f"모델 {model}"] + [f"가장 많이 고른 보기 {k}({v}번)" for k, v in top],
+         "since_ts": first_ts(rows)},
+    ]
+
+
+META_GROUPS = [   # thisjonghoon 12/10 (설계 F13·F16, criterion §7): the outer loop fixes the tools, the inner one uses them
+    {"id": "outer", "title": "바깥 루프: 에이전트가 자기 도구를 고쳐 쓰게 돕기", "ids": ["M0", "M4"]},
+    {"id": "inner", "title": "안쪽 루프: 손님 응대 때 자기 도구를 고르고 답하게 돕기", "ids": ["M1", "M2", "M3", "M5"]},
+]
+
+
 def meta_harness(now):
     reviews = all_jsonl(KIT / "forge-review.jsonl")
     if not reviews:
@@ -559,7 +617,8 @@ def meta_harness(now):
     bdi = sum(1 for r in steps if r.get("bdi"))
     talk = [r for r in tail_jsonl(LOGS / "talk.jsonl", 2_000_000) if float(r.get("ts") or 0) >= start]
     to_mind = sum(1 for r in talk if r.get("by") == "mind")
-    mr = [r for r in all_jsonl(KIT / "mind-review.jsonl") if float(r.get("ts") or 0) >= start]
+    mr_file = KIT / "mind-review.jsonl"
+    mr = [r for r in all_jsonl(mr_file) if float(r.get("ts") or 0) >= start]
     by_tool = {}
     for r in reviews:
         by_tool[r.get("tool")] = r                      # the latest review of each tool
@@ -567,24 +626,47 @@ def meta_harness(now):
     lines = [f"{r.get('tool')} v{r.get('version')}: " + (f"고칠 점 {len(r.get('findings') or [])}개" if r.get("findings") else "지적 없음")
              for r in last[-3:]]
     items = [
-        {"id": "M0", "name": "자기 도구 끝까지 읽기", "q": "read_tool이 도구 파일을 통째로(3만 자까지) 보여 주고, file·offset으로 이어 읽어요",
+        {"id": "M0", "group": "outer", "name": "자기 도구 끝까지 읽기",
+         "q": "도구 읽기(read_tool)가 도구 파일을 3만 자까지 통째로 보여 주고, 파일 이름(file)과 위치(offset)로 이어 읽게 해요",
          "why": "counter를 읽으면 8,037자였는데 관찰 한도가 6,000자라 뒤가 잘렸어요. 그래서 고치지 못했어요",
-         "count": [(len(reads), "회 읽음"), (paged, "회 이어 읽기")]},
-        {"id": "M1", "name": "BDI 칸", "q": "손님 말이 오면 행동 전에 belief·desire·intention을 한 칸씩 적어요. 모델을 더 부르지 않아요",
-         "why": "수업 마무리 덱의 BDI를 ReAct 한 스텝에 맞췄어요", "count": [(bdi, "스텝에 BDI")]},
-        {"id": "M2", "name": "후보 도구 다섯", "q": "대기 중인 메시지마다 에이전트가 만든 도구 중 관련 깊은 다섯 개를 붙여요(모델 없이 글자쌍 비교)",
-         "why": "도구는 에이전트가 만들고, 고르기만 돕는다", "count": [(to_mind, "건이 후보와 함께 에이전트에게")]},
-        {"id": "M3", "name": "핸들러 초안 검토", "q": "핸들러가 결제서 없이 대화를 열어 둔 답은 초안으로 에이전트에게 가요. 시간 안에 답이 없으면 초안이 나가요",
+         "count": [(len(reads), "회 읽음"), (paged, "회 이어 읽기")], "since_ts": first_ts(steps)},
+        {"id": "M4", "group": "outer", "name": "forge 점검",
+         "q": "도구를 만들(forge) 때 과한 정규식, 나열 패턴, 단어 목록, 박아 넣은 상품 코드(SKU)를 찾아 '고치라'고 분명히 말해요. 막지는 않아요",
+         "why": "counter는 힌트 일곱 번 동안 정규식 한 줄씩만 고쳐졌어요. 점검기는 키트에 있어 에이전트가 고치지 못하고, "
+                "통과 여부를 정하지 않아요(막지 않음). 판정은 여전히 원장과 서명 검사예요",
+         "count": [(len(reviews), "회 점검")], "detail": lines, "since_ts": start},
+        {"id": "M1", "group": "inner", "name": "BDI 칸",
+         "q": "손님 말이 오면 행동 전에 믿음(belief), 바람(desire), 의도(intention)를 한 칸씩 적어요. 모델을 더 부르지 않아요",
+         "why": "수업 마무리 덱의 BDI를 ReAct 한 스텝에 맞췄어요", "count": [(bdi, "스텝에 BDI")], "since_ts": first_ts(steps)},
+        {"id": "M2", "group": "inner", "name": "후보 도구 다섯",
+         "q": "대기 중인 메시지마다 에이전트가 만든 도구 중 관련 깊은 다섯 개를 붙여요(모델 없이 글자쌍 비교)",
+         "why": "도구는 에이전트가 만들고, 키트는 고르기만 도와요", "count": [(to_mind, "건이 후보와 함께 에이전트에게")],
+         "since_ts": first_ts(talk)},
+        {"id": "M3", "group": "inner", "name": "핸들러 초안 검토",
+         "q": "핸들러가 결제서 없이 대화를 열어 둔 답은 초안으로 에이전트에게 가요. 시간 안에 답이 없으면 초안이 나가요",
          "why": "12/02~12/08 손님 답 400 중 336을 규칙 핸들러가 썼고, 그중 134가 '찾지 못했다'였어요",
-         "count": [(len(mr), "건 검토"), (sum(1 for r in mr if r.get("mind_answered")), "건 에이전트가 답")]},
-        {"id": "M4", "name": "forge 점검", "q": "도구를 만들 때 과한 정규식·나열 패턴·단어 목록·하드코딩 SKU를 찾아 '고치라'고 분명히 말해요. 막지는 않아요",
-         "why": "counter는 힌트 일곱 번 동안 정규식 한 줄씩만 고쳐졌어요", "count": [(len(reviews), "회 점검")],
-         "detail": lines},
+         "count": [(len(mr), "건 검토"), (sum(1 for r in mr if r.get("mind_answered")), "건 에이전트가 답")],
+         "since_ts": first_ts(mr)},
     ]
     for it in items:
         it["on"] = flag_on(META_FLAGS[it["id"]])
-    return {"since": when(start, now), "items": items, "source": ".kit/forge-review.jsonl · mind-review.jsonl · logs/react.jsonl · talk.jsonl",
-            "note": "도구는 여전히 에이전트만 만들어요. 키트는 잘 만들고 잘 고르게 돕기만 해요(교수님 의견, 12/08)."}
+        it["state"] = "on" if it["on"] else "off"
+    items += front_items(now)                           # thisjonghoon 12/10
+    by_id = {it["id"]: it for it in items}
+    items = [by_id[i] for g in META_GROUPS for i in g["ids"] if i in by_id]
+    for it in items:                                    # 12/10 (설계 F8): each card counts from its own first row
+        ts = it.pop("since_ts", None)
+        it["since"] = when(ts, now) if ts else None
+        it["since_note"] = f"{when(ts, now)}부터 센 숫자예요" if ts else "아직 기록 없음"
+    states = [it["state"] for it in items]
+    return {"since": when(start, now), "items": items,
+            "groups": [{"id": g["id"], "title": g["title"], "ids": [i for i in g["ids"] if i in by_id]} for g in META_GROUPS],
+            "summary": {k: states.count(k) for k in ("on", "ab", "shadow", "off")},
+            "title": "메타 하네스: 도구를 고쳐 쓰게 돕기 둘, 고르게 돕기 넷",
+            "source": ".kit/forge-review.jsonl · mind-review.jsonl · decisions.jsonl · logs/react.jsonl · talk.jsonl",
+            "note": "메타 하네스는 에이전트가 만든 도구 위에서 키트가 돕는 장치예요. 수업 2주차의 바깥 루프(도구를 고쳐 쓰기)를 "
+                    "돕는 것이 둘, 손님 응대 루프에서 도구를 고르고 답하게 돕는 것이 넷이에요. 도구는 여전히 에이전트만 만들고, "
+                    "답과 결제서도 에이전트가 써요."}
 
 
 def tools_counts(now):

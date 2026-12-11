@@ -343,6 +343,13 @@ def app(root, mind, toolbox, Event, name="agent", key=None, dev_ok=True):   # th
         rel = req.path_params.get("path") or "index.html"
         if custom.is_dir():
             f = (custom / rel).resolve()
+            # thisjonghoon 12/11: a folder with its own index.html opens at its folder address (app/next/ → /next/#/stock,
+            # the SPA rebuild); without the trailing slash it is sent to the slash first, so the page's relative ./assets
+            # resolve inside the folder
+            if custom.resolve() in f.parents and f.is_dir() and (f / "index.html").is_file():
+                if not req.url.path.endswith("/"):
+                    return RedirectResponse(req.url.path + "/" + ("?" + req.url.query if req.url.query else ""), status_code=308)
+                f = f / "index.html"
             if custom.resolve() in f.parents and f.is_file():
                 media = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml",
                          ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json"}.get(f.suffix, "application/octet-stream")
@@ -554,7 +561,8 @@ def app(root, mind, toolbox, Event, name="agent", key=None, dev_ok=True):   # th
 
     COMPARE_DIR = root / ".kit" / "consolidate-compare"
     CHOICES = {"consolidate.cli": ["codex", "claude"], "tunnel.a2a": ["auto", "named", "quick"],
-               "tunnel.app": ["auto", "named", "quick"]}
+               "tunnel.app": ["auto", "named", "quick"],
+               "front.decide": ["off", "shadow", "ab", "on"]}   # thisjonghoon 12/10 (설계 F11): a list, not free text
     AGENT_FACING = {"kit.read_full", "kit.bdi", "kit.shortlist", "kit.mind_review", "kit.forge_review",
                     "kit.restock_window", "hermes.nudge", "exp.enabled"}
 

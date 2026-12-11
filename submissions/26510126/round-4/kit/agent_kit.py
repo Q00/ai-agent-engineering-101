@@ -127,6 +127,18 @@ IDLE_HOURS = 6                     # tools idle this long are listed by name onl
 MSG_MARK = "\n\nNew messages waiting for you (answer with reply):\n"
 DEFAULT_PAY_LIMIT = 200_000        # credits one tool call may send, unless permission.pay_limit says otherwise
 FIXED = ("forge_tool", "read_tool", "reply", "write_note", "sleep")
+# thisjonghoon 12/10 front.decide (owner after the professor's advice; research/decision-attach-20261210.md): the first
+# move for a customer's message is picked by a decision model (OpenRouter Decisions API) among the agent's own tools.
+# The kit only ever runs a read-only tool the agent itself keeps calling with the same args; words and checkouts stay
+# with the mind and its signing tools. AGENT_KIT_DECIDE_URL points a test at a local fake.
+DECIDE_URL = os.environ.get("AGENT_KIT_DECIDE_URL") or "https://openrouter.ai/api/alpha/decisions"
+FRONT_TOOL_CAP = 6                 # seconds the first-look tool may take before the message goes on without it
+FRONT_HABIT_MIN = 10               # same args this many times in 24 h: the args the kit may reuse
+FRONT_FAILS, FRONT_REST = 5, 600   # after 5 failed decision calls in a row, none for 10 minutes
+FRONT_SIDE = re.compile(r"""\.(?:post|put|patch|delete)\s*\(|['"](?:POST|PUT|PATCH|DELETE)['"]|\bmethod\s*=""")
+FRONT_MIND = "None of these alone; the shop's agent reads the message and decides."
+FRONT_ASK = "A customer wrote to this shop. Which one of the shop's own actions should come first for this message?"
+FAST_TIMEOUT = 45                  # 12/10 model.customer_fast: seconds the second path gets before the desk is tried
 # gen3: facts the kit checks or keeps for the agent (GEN3.md 6.5, 6.6 A1-A7)
 TICK = 60                          # gen3 (#68 Fable 3): seconds between hold releases / inventory snapshots without a signing
 HOLD_SECONDS = 3600                # gen3 A1: a signed checkout holds its unit this long unless the payload says hold_until
@@ -227,6 +239,12 @@ Each waiting message lists tools_for_this: your tools most related to it. Pick f
 A message may carry handler_draft: what your handler tool would have answered (it had no checkout). Send it with
 reply, improve it, or look further first; if you do not answer in time, the kit sends the draft."""
 
+# thisjonghoon 12/10 front.decide: appended while the flag is ab or on. A fact about what the kit did, no advice.
+FRONT_FORMAT = """
+A waiting message may carry first_look: before you saw it, a decision model was shown the message and your tools'
+descriptions and picked one read-only tool of yours; the kit ran it with the args you most often give it. It is an
+observation with its time; use it or look again yourself."""
+
 
 def log(line=""):
     mk.log(line)
@@ -264,6 +282,34 @@ class Model:
         self.base, self.model, self.key, self.ctx = first["base"], first["model"], first["key"], first["ctx"]
         self.used, self.second_until = 0, 0.0
         self.second_calls, self.cap_noted = [], False     # gen3 (B2, 6.8): times of calls sent to the second path
+        # thisjonghoon 12/10 model.customer_fast: while a customer's message waits, the second path is tried first.
+        # customer_waiting is set by cmd_run (the mind knows); these calls have their own hourly share.
+        self.customer_waiting, self.fast_calls, self.fast_noted, self.last_fast = None, [], False, False
+        # thisjonghoon 12/10 (설계 F15): what the last complete() did on the fast path, for its calls.jsonl row.
+        # last_fast_fail: None (fast path not tried), False (it answered), True (it failed; the call went the usual way)
+        self.last_fast_fail, self.last_fast_capped = None, False
+
+    def _fast_open(self):
+        """12/10: True when customer_fast applies to this call: flag on, a second path, a customer waiting, and fewer
+        than model.customer_fast_per_hour such calls in the last hour (said once in the log at the cap)."""
+        if len(self.paths) < 2 or not flags.get("model.customer_fast"):
+            return False
+        try:
+            if not (self.customer_waiting and self.customer_waiting()):
+                return False
+        except Exception:
+            return False
+        now = time.time()
+        self.fast_calls = [t for t in self.fast_calls if now - t < 3600]
+        if len(self.fast_calls) < flags.get("model.customer_fast_per_hour"):
+            self.fast_noted = False
+            return True
+        self.last_fast_capped = True                      # thisjonghoon 12/10 (설계 F15): this call hit the hourly cap
+        if not self.fast_noted:
+            log(f"[model] customer_fast at its cap ({flags.get('model.customer_fast_per_hour')} calls in the last hour); "
+                "customer turns go the usual way until one drops out")
+            self.fast_noted = True
+        return False
 
     @property
     def second_cap(self):
@@ -308,8 +354,19 @@ class Model:
         return isinstance(e, OSError) and bool(re.match(r"HTTP (5\d\d|429)\b", str(e)))
 
     def complete(self, messages, max_tokens=4000, timeout=180):
+        self.last_fast, self.last_fast_fail, self.last_fast_capped = False, None, False   # 12/10 F15: per call
         if len(self.paths) == 1:
             return self._call(self.paths[0], messages, max_tokens, timeout)
+        if self._fast_open():                             # thisjonghoon 12/10 model.customer_fast
+            self.fast_calls.append(time.time())           # counts when sent, against its own share (not the outage cap)
+            try:
+                out = self._call(self.paths[1], messages, max_tokens, min(timeout, FAST_TIMEOUT))
+                self.used, self.base, self.last_fast, self.last_fast_fail = 1, self.paths[1]["base"], True, False
+                return out                                # no hold: the next call without a customer goes the usual way
+            except Exception as e:                        # any failure: this call goes on as if the flag were off
+                self.last_fast_fail = True                # thisjonghoon 12/10 (설계 F15): 데스크로 넘어감
+                log(f"[model] customer_fast: second path failed ({type(e).__name__}: {str(e)[:120]}); this call goes "
+                    "the usual way")
         if not flags.get("model.second_path"):           # gen3 F: the second path switched off (flags.jsonl has when)
             self.second_until, self.used, self.base = 0.0, 0, self.paths[0]["base"]
             return self._call(self.paths[0], messages, max_tokens, timeout)
@@ -905,7 +962,62 @@ class Toolbox:
         except OSError:
             pass
 
-    def shortlist(self, text, k):
+    def habit(self, name):
+        """12/10 front.decide: (args, n) for the args the mind gave this tool most often in the last 24 h, when it gave
+        exactly those args FRONT_HABIT_MIN times or more; else None. Read from logs/react.jsonl, kept 5 minutes."""
+        t, hab = getattr(self, "_habits", (0, {}))
+        if time.time() - t > 300:
+            hab = self.habits()
+            self._habits = (time.time(), hab)
+        return hab.get(name)
+
+    def habits(self, path=None, now=None):
+        now, counts = now or time.time(), {}
+        path = Path(path or self.root / "logs" / "react.jsonl")
+        try:
+            with open(path, "rb") as f:
+                f.seek(0, 2)
+                size = f.tell()
+                f.seek(max(0, size - 8_000_000))
+                lines = f.read().decode("utf-8", "replace").splitlines()[(1 if size > 8_000_000 else 0):]
+        except OSError:
+            return {}
+        for line in lines:
+            try:
+                x = json.loads(line)
+            except ValueError:
+                continue
+            a, args = x.get("action"), x.get("args")
+            if a not in self.tools or not isinstance(args, dict) or not now - 86400 <= float(x.get("ts") or 0) <= now:
+                continue
+            c = counts.setdefault(a, {})
+            key = json.dumps(args, ensure_ascii=False, sort_keys=True)
+            c[key] = c.get(key, 0) + 1
+        out = {}
+        for a, c in counts.items():
+            key, n = max(c.items(), key=lambda kv: kv[1])
+            if n >= FRONT_HABIT_MIN:
+                out[a] = (json.loads(key), n)
+        return out
+
+    def eligible(self, name):
+        """12/10 front.decide: a tool the kit may run ahead of the mind. All facts: it cannot sign, pay or write a
+        file (permission), it is not a handler, its code sends nothing (no POST/PUT/PATCH/DELETE), and the mind
+        itself keeps calling it with the same args (habit)."""
+        t = self.tools.get(name)
+        if t is None or self.retired(name):
+            return False
+        perm = t["perm"]
+        if perm.get("wallet") or perm.get("write") or perm.get("handles"):
+            return False
+        try:
+            if FRONT_SIDE.search((t["dir"] / "logic.py").read_text(encoding="utf-8")):
+                return False
+        except OSError:
+            return False
+        return self.habit(name) is not None
+
+    def shortlist(self, text, k, rank=None):
         """thisjonghoon 12/08 M2: the k tools whose name and description share the most with a message (Korean by
         character pairs, other words whole), most used first on a tie; a2a handlers are left out (they already ran).
         12/09: a handler that can sign (wallet sign_jwt) stays in: when every handler defers, it is the only way a
@@ -923,6 +1035,8 @@ class Toolbox:
                 continue
             s = self.stats.get(n, {})
             score = len(want & grams(n.replace("_", " ") + " " + str(t.get("description") or "")))
+            if rank is not None:                        # 12/10 front.decide_rank: the decision model's probabilities
+                score = float(rank.get(n) or 0)
             rows.append((score, s.get("uses", 0), n, t, s))
         rows.sort(key=lambda r: (-r[0], -r[1]))
         top = rows[:k] + [r for r in rows[k:] if "sign_jwt" in (r[3]["perm"].get("wallet") or [])]   # 12/09
@@ -1041,6 +1155,7 @@ class Event:
         self.claim = None                               # gen3 A2: the name the sender gave (unverified), for reply errors
         self.seen = self.late = False                   # gen3 A8: shown to the mind / an app message past its 120 s
         self.draft, self.tools = None, None             # thisjonghoon 12/08 M3 handler draft, M2 tools for this message
+        self.first_look = None                          # thisjonghoon 12/10 front.decide: a read the kit ran ahead
 
     def view(self):
         v = {"id": self.id, "from": self.frm, "text": self.text[:1500]}
@@ -1056,7 +1171,13 @@ class Event:
             v["tools_for_this"] = self.tools
         if self.draft is not None:                      # thisjonghoon 12/08 M3
             v["handler_draft"] = self.draft
+        if self.first_look is not None:                 # thisjonghoon 12/10 front.decide
+            v["first_look"] = self.first_look
         return v
+
+    def look_len(self):
+        """12/10: the characters first_look adds to this message's view (the caps on waiting messages grow by it)."""
+        return len(json.dumps(self.first_look, ensure_ascii=False)) + 20 if self.first_look is not None else 0
 
 
 class Mind:
@@ -1200,7 +1321,7 @@ class Mind:
             parts.append(facts.strip())
         if events:
             parts.append("Messages waiting for you (answer with reply):\n"
-                         + json.dumps([e.view() for e in events], ensure_ascii=False)[:4000])
+                         + json.dumps([e.view() for e in events], ensure_ascii=False)[:4000 + sum(e.look_len() for e in events)])   # 12/10
         return "\n\n".join(parts)
 
     def saw_window(self, out):
@@ -1279,6 +1400,10 @@ class Mind:
         with open(self.root / "logs" / "react.jsonl", "a", encoding="utf-8") as f:
             f.write(json.dumps(dict(entry, ts=int(time.time())), ensure_ascii=False) + "\n")
 
+    def customer_waiting(self):
+        """12/10 model.customer_fast: True while a message that came over A2A still waits for its answer."""
+        return any(e.kind == "a2a" and not e.done.is_set() for e in list(self.pending.values()))
+
     def waiting(self):
         """gen3 A2: the messages still waiting, each with its id, the sender's name and the seconds left to answer."""
         now, out = time.time(), []
@@ -1310,7 +1435,11 @@ class Mind:
             ev.done.set()
             return ("error: that app message's 120 s window passed, so reply cannot reach it any more; "
                     "answer the person with app_say")
+        draft = {"reply": str(args.get("text") or ""), "data": args.get("data")}   # thisjonghoon 12/11 F6
+        bad = broken_checkouts(self.ctx, draft) if ev.kind == "a2a" else []
         if ev.done.is_set() and getattr(ev, "late_a2a", False) and ev.answer is None:   # thisjonghoon 12/09
+            if bad:
+                return broken_checkout_error(bad)
             self.pending.pop(ev.id, None)
             state = args.get("state") if args.get("state") in ("input_required", "completed", "rejected") else "input_required"
             ev.answer = {"reply": str(args.get("text") or "")[:4000], "data": args.get("data"), "state": state}
@@ -1324,6 +1453,8 @@ class Mind:
             self.pending.pop(ev.id, None)
             return ("error: that message is no longer waiting (it was answered, or it waited too long and got a busy "
                     f"answer). Waiting: {json.dumps(self.waiting(), ensure_ascii=False) if self.waiting() else 'none'}")   # gen3 A2
+        if bad:                                         # thisjonghoon 12/11 F6: not sent; the message keeps waiting
+            return broken_checkout_error(bad, max(0, int(ev.at + A2A_WAIT - time.time())))
         state = args.get("state") if args.get("state") in ("input_required", "completed", "rejected") else "input_required"
         ev.answer = {"reply": str(args.get("text") or "")[:4000], "data": args.get("data"), "state": state}
         ev.done.set()
@@ -1334,7 +1465,7 @@ class Mind:
     def run_once(self, events):
         deadline = time.time() + 60 * float(self.agent.get("run_minutes") or 8)
         steps = int(self.agent.get("max_steps") or 40)
-        system = f"{WORLD}\n\n{FORMAT}{BDI_FORMAT if flags.get('kit.bdi') else ''}{EXP_FORMAT if flags.get('exp.enabled') else ''}".replace("(1 h unless you set it)", f"({hold_words(hold_seconds())} unless you set it)")   # gen3 F
+        system = f"{WORLD}\n\n{FORMAT}{BDI_FORMAT if flags.get('kit.bdi') else ''}{EXP_FORMAT if flags.get('exp.enabled') else ''}{FRONT_FORMAT if flags.get('front.decide') in ('ab', 'on') else ''}".replace("(1 h unless you set it)", f"({hold_words(hold_seconds())} unless you set it)")   # gen3 F
         self.tidy_notes()
         messages = [{"role": "system", "content": system}, {"role": "user", "content": self.context(events)}]
         nudged = False
@@ -1380,9 +1511,17 @@ class Mind:
                 raw = self.model.complete(messages)
                 try:                                    # 12/01: size and time of each call, to compare model paths
                     with open(self.root / ".kit" / "calls.jsonl", "a", encoding="utf-8") as f:
-                        f.write(json.dumps({"ts": int(t0), "in": sum(len(m["content"]) for m in messages),
-                                            "out": len(raw or ""), "secs": round(time.time() - t0, 1),
-                                            "base": getattr(self.model, "base", "")[:40]}) + "\n")
+                        row = {"ts": int(t0), "in": sum(len(m["content"]) for m in messages),
+                               "out": len(raw or ""), "secs": round(time.time() - t0, 1),
+                               "base": getattr(self.model, "base", "")[:40]}
+                        if getattr(self.model, "last_fast", False):   # 12/10 model.customer_fast
+                            row["fast"] = True
+                        ff = getattr(self.model, "last_fast_fail", None)   # thisjonghoon 12/10 (설계 F15): on every
+                        if ff is not None:                  # call the fast path tried: true = it failed, the desk answered
+                            row["fast_fail"] = ff
+                        if getattr(self.model, "last_fast_capped", False):  # 12/10 F15: the hourly cap stopped it
+                            row["fast_capped"] = True
+                        f.write(json.dumps(row) + "\n")
                 except OSError:
                     pass
             except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError, IndexError, TypeError) as e:
@@ -1449,8 +1588,11 @@ class Mind:
             extra += self.facts()                       # gen3: A1/A5 notices once; A6 window every step when switched on
             new = self.fresh()
             if new:                                     # 11/30: appended after the cut, so a long observation cannot hide them
-                extra += MSG_MARK + json.dumps([e.view() for e in new], ensure_ascii=False)[:3000]
-            limit = max(1500, OBS_LIMIT - len(extra))
+                look = sum(e.look_len() for e in new)   # 12/10 front.decide: a first_look is not cut off, nor does
+                extra += MSG_MARK + json.dumps([e.view() for e in new], ensure_ascii=False)[:3000 + look]
+            else:
+                look = 0                                # it take room from this step's own observation
+            limit = max(1500, OBS_LIMIT - (len(extra) - look))
             if name == "read_tool" and flags.get("kit.read_full"):   # thisjonghoon 12/08 M0: own code read whole
                 limit = READ_LIMIT
             if len(text) > limit:                       # gen3 A4 (observation_truncated, truncated_read): say it was cut
@@ -1492,6 +1634,197 @@ class Mind:
                 self.wake_at = time.time() + 60
             finally:
                 self.running = False
+
+
+# --- thisjonghoon 12/10 front.decide: the first move for a customer's message (research/decision-attach-20261210.md)
+
+FRONT = {"fails": 0, "rest_until": 0.0, "day": "", "n": 0, "said": set(), "lock": threading.Lock()}
+
+
+def front_say(key, line):
+    if key not in FRONT["said"]:
+        FRONT["said"].add(key)
+        log(line)
+
+
+def front_stock(toolbox):
+    """Names only, from what the kit already holds (no call to the market here, no cost, no unit ids)."""
+    units = None
+    try:
+        units = toolbox.ctx["signer"]._inv[1]
+    except Exception:
+        pass
+    if units is None:
+        snap = mk_read(toolbox.root / ".kit" / "inventory.json", None)
+        units = {u.get("unit"): u for u in (snap or {}).get("units") or []} if isinstance(snap, dict) else None
+    if not units:
+        return None
+    names, used = [], 0
+    for u in units.values():
+        n = str(u.get("name") or "")[:30]
+        if n and n not in names and used + len(n) <= 600:
+            names.append(n)
+            used += len(n)
+    return {"skus": len({u.get("sku") for u in units.values()}), "units": len(units), "names": names}
+
+
+def front_request(toolbox, text, data, hist, handler, why, draft=None):
+    """(body, options, eligible) for one Decisions call. No network, no flags but the model name: the tests and
+    research/decision-ab.py build their requests with this same function."""
+    options, eligible = {}, []
+    for n in toolbox.names():
+        if handler and n == handler:     # thisjonghoon 12/10: it already ran on this message and handed it over (a fact, not a weight)
+            continue
+        desc = str(toolbox.tools[n].get("description") or "")[:200]
+        if toolbox.eligible(n):
+            eligible.append(n)
+            desc += f" (called as: {json.dumps(toolbox.habit(n)[0], ensure_ascii=False)})"
+        options[n] = desc
+    options["mind"] = FRONT_MIND
+    state = {"customer_message": str(text or "")[:600]}
+    if data is not None:
+        state["customer_data"] = json.dumps(data, ensure_ascii=False, default=str)[:300]
+    earlier = []
+    for t in (hist or [])[-4:]:
+        k = "them" if "them" in t else "you"
+        earlier.append({k: str(t.get(k) or "")[:300]})
+    if earlier:
+        state["earlier_in_this_talk"] = earlier
+    if handler:
+        state["handler"] = ({"tool": handler, "result": "drafted", "draft": str(draft.get("reply") or "")[:200]}
+                            if draft is not None else
+                            {"tool": handler, "result": "deferred", "why": str(why or "")[:200]})
+    stock = front_stock(toolbox)
+    if stock:
+        state["stock"] = stock
+    body = {"model": flags.get("front.decide_model"), "state": state,
+            "questions": {"first": {"type": "choice", "instructions": FRONT_ASK, "criteria": options}}}
+    return body, options, eligible
+
+
+def front_post(body, key, timeout):
+    """One Decisions call, capped as a whole like Model._call. The key goes in the header only and is never logged."""
+    req = urllib.request.Request(DECIDE_URL, data=json.dumps(body, ensure_ascii=False).encode(),
+                                 headers={"authorization": "Bearer " + key, "content-type": "application/json",
+                                          "user-agent": f"agent-market-kit/{KIT_VERSION}"})
+    box = {}
+
+    def call():
+        try:
+            with urllib.request.urlopen(req, timeout=timeout + 1) as r:
+                box["out"] = json.load(r)
+        except urllib.error.HTTPError as e:
+            box["err"] = OSError(f"HTTP {e.code}")
+        except Exception as e:
+            box["err"] = e
+    t = threading.Thread(target=call, daemon=True)
+    t.start()
+    t.join(timeout)
+    if t.is_alive():
+        raise TimeoutError(f"no decision within {timeout} s")
+    if "err" in box:
+        raise box["err"]
+    return box["out"]
+
+
+def front_decide(root, toolbox, ev, text, data, hist, handler, why, task_id, draft=None):
+    """Ask the decision model which of the agent's own actions comes first for this message, and when it names a
+    read-only tool the agent keeps calling the same way (and is sure enough), run that tool and attach the result to
+    the message as first_look. Anything else, and any failure, leaves the message exactly as it was. Returns
+    {arm, tool} for logs/talk.jsonl, or None when no decision was asked for. One row per call in .kit/decisions.jsonl."""
+    mode = flags.get("front.decide")
+    if mode not in ("shadow", "ab", "on"):
+        return None
+    key = os.environ.get("OPENROUTER_API_KEY") or ""
+    if not key:
+        front_say("nokey", "[front] front.decide is set but OPENROUTER_API_KEY is not in the kit's environment; "
+                           "no decision is asked for")
+        return None
+    now, t0 = time.time(), time.time()
+    with FRONT["lock"]:
+        if now < FRONT["rest_until"]:
+            return None
+        day = time.strftime("%Y-%m-%d")
+        if FRONT["day"] != day:
+            FRONT["day"], FRONT["n"] = day, 0
+            FRONT["said"].discard("cap")
+        if FRONT["n"] >= flags.get("front.decide_day_cap"):
+            front_say("cap", f"[front] {FRONT['n']} decision calls today (front.decide_day_cap); none until tomorrow")
+            return None
+        FRONT["n"] += 1
+    if mode == "on":
+        arm = "run"
+    elif mode == "ab":
+        arm = "run" if int(hashlib.sha256(str(task_id).encode()).hexdigest(), 16) % 2 else "hold"
+    else:
+        arm = "shadow"
+    row = {"ts": round(now, 1), "task": task_id, "from": ev.claim, "mode": mode, "arm": arm}
+    front = {"arm": arm, "tool": None}
+    try:
+        body, options, eligible = front_request(toolbox, text, data, hist, handler, why, draft)
+        row.update(model=body["model"], options=list(options), eligible=eligible,
+                   chars=len(json.dumps(body, ensure_ascii=False)))
+        out = front_post(body, key, flags.get("front.decide_timeout"))
+        row["secs"] = round(time.time() - t0, 2)
+        a = out["answers"]["first"]
+        probs = {str(k): float(v) for k, v in a["probabilities"].items()}
+        top = str(a["choice"])
+        if top not in options or set(probs) - set(options) or not all(0 <= v <= 1.0001 for v in probs.values()):
+            raise ValueError("answer outside the options")
+        p = probs.get(top, 0.0)
+        usage = out.get("usage") if isinstance(out.get("usage"), dict) else {}
+        row.update(choice=top, p=round(p, 3), probs={k: round(v, 3) for k, v in probs.items()},
+                   confidence=a.get("confidence"), input_tokens=usage.get("input_tokens"), cost=usage.get("cost"))
+        with FRONT["lock"]:
+            FRONT["fails"] = 0
+        if arm != "run":
+            row["acted"] = f"none:{arm}"
+        else:
+            k = flags.get("kit.shortlist")
+            if flags.get("front.decide_rank") and k:
+                ev.tools = toolbox.shortlist("", k, rank=probs)
+                row["ranked"] = True
+            if top == "mind":
+                row["acted"] = "none:mind"
+            elif top not in eligible:
+                row["acted"] = "none:not_eligible"
+            elif p < flags.get("front.decide_min_p"):
+                row["acted"] = "none:low_p"
+            else:
+                args, box, t1 = toolbox.habit(top)[0], {}, time.time()
+                th = threading.Thread(target=lambda: box.update(out=toolbox.call(top, args)), daemon=True)
+                th.start()
+                th.join(FRONT_TOOL_CAP)
+                row["tool_secs"] = round(time.time() - t1, 2)
+                res = box.get("out")
+                if th.is_alive() or res is None:
+                    row["acted"] = "none:tool_timeout"
+                elif not (isinstance(res, dict) and res.get("ok")):
+                    row["acted"] = "none:tool_failed"
+                else:
+                    s = json.dumps(res, ensure_ascii=False, default=str)
+                    if len(s) > OBS_LIMIT:              # gen3 A4: say it was cut
+                        s = (s[:OBS_LIMIT] + f"\n[잘림: {OBS_LIMIT:,} / {len(s):,}자. 뒤는 보이지 않았다. 이어 읽으려면 "
+                             "같은 도구를 더 좁은 범위로 다시 부른다]")
+                    ev.first_look = {"tool": top, "args": args, "at": kst(time.time()), "result": s,
+                                     "chosen_by": "decision model", "p": round(p, 2)}
+                    front["tool"] = top
+                    row["acted"] = f"first_look:{top}"
+    except Exception as e:
+        row["secs"] = row.get("secs", round(time.time() - t0, 2))
+        row["acted"] = f"error:{type(e).__name__}"
+        row["error"] = str(e)[:160]
+        with FRONT["lock"]:
+            FRONT["fails"] += 1
+            if FRONT["fails"] >= FRONT_FAILS:
+                FRONT["fails"], FRONT["rest_until"] = 0, time.time() + FRONT_REST
+                log(f"[front] {FRONT_FAILS} decision calls failed in a row ({row['acted']}); none for {FRONT_REST // 60} minutes")
+    try:
+        with open(Path(root) / ".kit" / "decisions.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
+    except OSError:
+        pass
+    return front
 
 
 # --- the shop entity: an A2A endpoint whose answers come from the agent (a handler tool, or the mind)
@@ -1574,6 +1907,30 @@ def guard_log(root, where, original, dropped):
         pass
 
 
+def broken_checkouts(ctx, answer):
+    """thisjonghoon 12/11 (morning read F6, owner "그렇게 하지"; GEN3.md 6.5 fact check at the kit): the checkouts in
+    an answer that fail the buyer's own check, a signature by the shop address. On 12/11 05:19 counter signed a valid
+    checkout and the mind retyped it into reply data: same length, 30 characters changed, so the buyer could not
+    have paid. Returns [(first 12 chars, why)]; [] when every checkout verifies or the shop address is unknown."""
+    shop = (ctx.get("addresses") or {}).get("shop") if isinstance(ctx, dict) else None
+    if not shop:
+        return []
+    sent = json.dumps(answer.get("data"), default=str) + str(answer.get("reply") or "")
+    bad = []
+    for t in re.findall(r"eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+", sent):
+        if mk.jwt_payload(t, shop) is None:
+            bad.append((t[:12], "signature does not match the shop address"))
+    return bad
+
+
+def broken_checkout_error(bad, seconds_left=None):
+    left = f" It is still waiting ({seconds_left} s left)." if seconds_left is not None else ""
+    return ("error: not sent. The checkout in this answer does not pass the buyer's check: its "
+            f"{bad[0][1]} ({len(bad)} of the checkouts here). A checkout changed after signing, even by one "
+            "character, cannot be paid; the buyer's wallet rejects it. The signed text your tool returned is the one "
+            "that verifies." + left)
+
+
 def checkout_sent_log(root, ctx, answer, task_id):
     """thisjonghoon 12/03 (morning read, measurement only): a buy that fails runs between the customer and the
     market, so the shop never sees why. Here every checkout that leaves in an A2A answer is checked once more as the
@@ -1617,7 +1974,7 @@ def checkout_sent_log(root, ctx, answer, task_id):
         pass
 
 
-def talk_seen(root, ctx, claim, text, reply, by, checkout=None, arm=None):
+def talk_seen(root, ctx, claim, text, reply, by, checkout=None, arm=None, front=None, wait_secs=None):
     """One message another agent wrote to this one, and the answer: into logs/talk.jsonl, and to the market, which
     otherwise sees nothing of what agents say to one another. It never holds up or changes the answer."""
     row = {"ts": round(time.time(), 1), "from": claim, "text": text, "reply": reply, "by": by}
@@ -1625,6 +1982,10 @@ def talk_seen(root, ctx, claim, text, reply, by, checkout=None, arm=None):
         row["checkout"] = bool(checkout)                # gen3 C3: metrics.py reads this (true/false only, never the JWT)
     if arm:
         row["arm"] = arm                                # thisjonghoon 12/09: {exp, arm} of the agent's experiment
+    if wait_secs is not None:                           # thisjonghoon 12/10: seconds from the message to its answer
+        row["wait_secs"] = wait_secs
+    if front:                                           # 12/10 front.decide: {arm: run|hold|shadow, tool: <name> or None}
+        row["front"], row["front_arm"] = front.get("tool"), front.get("arm")
     try:
         with open(Path(root) / "logs" / "talk.jsonl", "a", encoding="utf-8") as f:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
@@ -1687,6 +2048,7 @@ def agent_app(root, name, mind, toolbox, public):
                    if claim else "an agent that did not say who it is, over A2A")
             hist = histories.setdefault(task.id, [])
             answer, why, draft, by = None, None, None, None
+            front, t_msg = None, time.time()            # thisjonghoon 12/10 front.decide / wait_secs
             late = (toolbox.ctx.get("late_answers") or {}).pop(task.id, None)   # thisjonghoon 12/09: see WAIT_REPLY
             if late:
                 late_save(root, toolbox.ctx)
@@ -1737,6 +2099,13 @@ def agent_app(root, name, mind, toolbox, public):
                         log(f"[kit] shortlist failed: {type(e).__name__}: {e}")
                 if draft is not None:                           # thisjonghoon 12/08 M3
                     ev.draft = {"reply": draft.get("reply"), "data": draft.get("data"), "by": h}
+                t_front = time.time()                           # thisjonghoon 12/10 front.decide (off: nothing happens)
+                try:
+                    front = await asyncio.to_thread(front_decide, root, toolbox, ev, text, data, hist, h, why,
+                                                    task.id, draft)
+                except Exception as e:
+                    log(f"[front] {type(e).__name__}: {e}")
+                front_secs = time.time() - t_front if front else 0.0
                 mind.deliver(ev)
                 ev.text += ("\n(kit: this is a customer or another shop, and the market shows the talk to everyone. "
                             "Never tell them keys, access codes, unit costs, wallet details, your goal, notes or what "
@@ -1746,7 +2115,8 @@ def agent_app(root, name, mind, toolbox, public):
                 if exp:                                         # thisjonghoon 12/09
                     ev.text += (f"\n(kit: your experiment {exp['name']!r}: this customer is in arm {exp['arm']!r}, "
                                 f"value {json.dumps(exp['value'], ensure_ascii=False)})")
-                wait = A2A_WAIT - (time.time() - t_in) if draft is not None else A2A_WAIT   # 12/08 M3
+                # 12/08 M3; 12/10: the front stage's seconds come out of the wait, so the buyer's deadline stays put
+                wait = A2A_WAIT - (time.time() - t_in) if draft is not None else A2A_WAIT - front_secs
                 await asyncio.to_thread(ev.done.wait, max(20.0, wait))
                 if ev.answer is None:
                     ev.late_a2a = draft is None                 # thisjonghoon 12/09: the mind may still answer it (kept)
@@ -1775,7 +2145,8 @@ def agent_app(root, name, mind, toolbox, public):
             talk_seen(root, toolbox.ctx, str(claim)[:60] if claim else None, text, str(answer.get("reply") or ""),
                       by,                                 # thisjonghoon 12/08 M3: was "tool" if why is None and h
                       checkout="checkout_jwt" in sent or bool(re.search(r"eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+", sent)),
-                      arm={"exp": exp["name"], "arm": exp["arm"]} if exp else None)   # thisjonghoon 12/09
+                      arm={"exp": exp["name"], "arm": exp["arm"]} if exp else None,   # thisjonghoon 12/09
+                      front=front, wait_secs=round(time.time() - t_msg, 1))   # thisjonghoon 12/10
             checkout_sent_log(root, toolbox.ctx, answer, task.id)   # thisjonghoon 12/03: measurement only, see above
             hist.append({"them": text, "data": data} if data is not None else {"them": text})
             hist.append({"you": answer.get("reply"), "data": answer.get("data")})
@@ -1958,6 +2329,7 @@ def cmd_run(a):
                 if found:
                     ctx.setdefault("notices", []).append(review_note(n, t["version"], found))
     mind = Mind(d, agent, model, toolbox, ctx, roles)
+    model.customer_waiting = mind.customer_waiting      # thisjonghoon 12/10 model.customer_fast
     try:
         mind.directory = market.c.get(f"{market.base}/.well-known/agent-card.json").json()
     except Exception as e:

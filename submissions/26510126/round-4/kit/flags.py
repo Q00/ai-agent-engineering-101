@@ -109,6 +109,26 @@ DEFS = {f.name: f for f in [
     Flag("kit.tool_sandbox", bool, True, "tools run in an OS sandbox: no writing .kit/ or keys, no reading .kit/"),
     # thisjonghoon 12/09 (zero-downtime-flags.md Z4, B안): experiments the agent declares in experiments.json
     Flag("exp.enabled", bool, False, "the kit splits customers between the arms of the agent's own experiment"),
+    # thisjonghoon 12/10 (owner after the professor's advice; research/decision-attach-20261210.md): a decision model
+    # (OpenRouter Decisions API, key from OPENROUTER_API_KEY in the kit's environment only) picks the first move for a
+    # customer's message among the agent's own tools. Everything is off until the owner turns it on.
+    Flag("front.decide", str, "off", "a decision model picks the first move for a customer's message: off, shadow "
+         "(ask and log only), ab (act for half the talks, by task id), on",
+         check=lambda v: v in ("off", "shadow", "ab", "on")),
+    Flag("front.decide_model", str, "typesafe/jev-1.14", "the Decisions API model id",
+         check=lambda v: re.fullmatch(r"~?[A-Za-z0-9][A-Za-z0-9._:/-]{0,79}", v)),
+    Flag("front.decide_min_p", float, 0.6, "the probability from which the kit runs the picked read-only tool first",
+         check=lambda v: 0.34 <= v <= 0.99),
+    Flag("front.decide_timeout", float, 2.5, "seconds one decision call may take",
+         check=lambda v: 0.5 <= v <= 5),
+    Flag("front.decide_rank", bool, False, "tools_for_this ordered by the decision model's probabilities (not M2's "
+         "character pairs)"),
+    Flag("front.decide_day_cap", int, 2000, "decision calls the kit may make in a day",
+         check=lambda v: 0 <= v <= 20000),
+    Flag("model.customer_fast", bool, False, "while a customer's message waits, a model call tries the second path "
+         "first (and the first path when that fails)"),
+    Flag("model.customer_fast_per_hour", int, 15, "calls customer_fast may send to the second path in any hour "
+         "(its own share, apart from model.second_max_per_hour)", check=lambda v: 0 <= v <= 60),
     # --- read once at start (run_r4.sh): a change needs run_r4.sh restarted
     Flag("tunnel.a2a", str, "auto", "the A2A endpoint: named tunnel, quick tunnel, or auto (named when its config exists)",
          check=lambda v: v in ("auto", "named", "quick"), hot=False, reader="run_r4.sh"),

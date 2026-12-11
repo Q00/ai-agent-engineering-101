@@ -382,6 +382,9 @@ class Shop:
         self.talk_rows = classify_talk(self.talk, mind_replies, self.auto)
         self.calls = sorted((r["ts"], float(r.get("secs") or 0)) for r in jsonl(self.root / ".kit" / "calls.jsonl")
                             if isinstance(r.get("ts"), (int, float)) and r["ts"] <= self.now)
+        # thisjonghoon 12/10 front.decide (research/decision-attach-20261210.md): one row per decision call
+        self.decisions = [r for r in jsonl(self.root / ".kit" / "decisions.jsonl")
+                          if isinstance(r.get("ts"), (int, float)) and r["ts"] <= self.now]
         self.alive = sorted(x for x in [ts for _, ts in self.acts] + [t["ts"] for t in self.talk] + [c[0] for c in self.calls]
                             if isinstance(x, (int, float)) and x <= self.now)
         self.signed = sorted(s for s in signed + [a["ts"] for a in self.auto if isinstance(a.get("ts"), (int, float))]
@@ -724,6 +727,36 @@ class Shop:
                 "desk_p50": pct(secs, 0.5), "desk_p90": pct(secs, 0.9),
                 "busy_replies": nbusy, "busy_reply_pct": round(100 * nbusy / len(talk), 1) if talk else None}
 
+    def front(self, a, b):
+        """12/10 front.decide in [a, b): decision calls, what the kit did with them, errors, median seconds, cost; and
+        busy replies by arm (logs/talk.jsonl front_arm: run = the kit acted on the decision, hold/shadow = it did
+        not), with the median wait_secs of each arm. None when no decision was asked for in the window."""
+        rows = [r for r in self.decisions if a <= r["ts"] < b]
+        if not rows:
+            return None
+        secs = sorted(float(r["secs"]) for r in rows if isinstance(r.get("secs"), (int, float)))
+        acted = defaultdict(int)
+        for r in rows:
+            acted[str(r.get("acted") or "?").split(":")[0] if str(r.get("acted") or "").startswith("error")
+                  else str(r.get("acted") or "?")] += 1
+        arms = {}
+        for t in self.talk:
+            if a <= t.get("ts", 0) < b and t.get("front_arm"):
+                x = arms.setdefault(t["front_arm"], {"n": 0, "busy": 0, "waits": []})
+                x["n"] += 1
+                x["busy"] += any(w in str(t.get("reply") or "") for w in BUSY_REPLY)
+                if isinstance(t.get("wait_secs"), (int, float)):
+                    x["waits"].append(t["wait_secs"])
+        for x in arms.values():
+            w = sorted(x.pop("waits"))
+            x["busy_pct"] = round(100 * x["busy"] / x["n"], 1) if x["n"] else None
+            x["wait_p50"] = w[len(w) // 2] if w else None
+        return {"calls": len(rows), "first_look": sum(1 for r in rows if str(r.get("acted") or "").startswith("first_look")),
+                "errors": sum(1 for r in rows if str(r.get("acted") or "").startswith("error")),
+                "acted": dict(acted), "secs_p50": secs[len(secs) // 2] if secs else None,
+                "secs_p95": secs[min(len(secs) - 1, int(0.95 * len(secs)))] if secs else None,
+                "cost": round(sum(float(r.get("cost") or 0) for r in rows), 5), "arms": arms}
+
     def days(self, first, last):
         out = []
         d = first
@@ -763,7 +796,21 @@ def report(shop, days):
               "도매 창(기록 전체): " + restock_line(shop.restock(0, shop.now)),
               "personas.sqlite(기록 전체): " + persona_line(shop.personas(0, shop.now)),
               reopen_line(days)]
+    fl = front_line(shop.front(shop.now - 86400, shop.now))   # thisjonghoon 12/10: only once a decision was asked for
+    if fl:
+        lines.insert(len(lines) - 1, fl)                 # the reopen line stays last
     return "\n".join(lines)
+
+
+def front_line(f):
+    """12/10 front.decide, last 24 h, one line: calls, first looks run, errors, median seconds, cost, busy by arm."""
+    if not f:
+        return ""
+    arms = " · ".join(f"{k} arm busy {v['busy']}/{v['n']}" + (f" ({v['busy_pct']}%)" if v["n"] else "")
+                      + (f", 대기 p50 {v['wait_p50']}초" if v["wait_p50"] is not None else "")
+                      for k, v in sorted(f["arms"].items()))
+    return (f"front(최근 24시간): decision 호출 {f['calls']}, first_look 실행 {f['first_look']}, 오류 {f['errors']}, "
+            f"p50 {f['secs_p50']}초(p95 {f['secs_p95']}초), 비용 ${f['cost']}" + (f" · {arms}" if arms else ""))
 
 
 def model_cells(m):
@@ -1080,6 +1127,7 @@ def main():
         print(json.dumps({"shop": shop.name, "now": shop.now, "ledger": shop.ledger_source, "c2": shop.c2(),
                           "goal": shop.goal(), "last24h": shop.window(shop.now - 86400, shop.now),
                           "restock_all": shop.restock(0, shop.now), "personas_all": shop.personas(0, shop.now),
+                          "front_24h": shop.front(shop.now - 86400, shop.now),
                           "days": dict(days), **({"by_flag": bf} if bf else {}),
                           **({"gen_days": gen_days(shop, a.gen_start)} if a.gen_start else {})},
                          ensure_ascii=False, indent=1))

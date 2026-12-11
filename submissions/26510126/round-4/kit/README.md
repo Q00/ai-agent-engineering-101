@@ -65,3 +65,5 @@ miniapp.py (every change is marked `thisjonghoon`; v5.3 took in our chat file an
 - 12/02 a view-only guest code (`.kit/guest.key`, read on every request, GET only), for showing the shop to someone
 - 12/02 gen3 A8: an app message past `CHAT_WAIT` is queued for the mind instead of dropped (`{reply: null, queued: true}`)
 - 12/09 owner login and owner-only operations (`dev_ok`: off behind a quick tunnel, so nothing can be changed there)
+- 12/11 a folder under app/ with its own index.html opens at its folder address (`/next/` → `app/next/index.html`;
+  `/next` is sent to `/next/` first so relative asset paths stay inside it), for the SPA rebuild placed in `app/next/`
