@@ -1,0 +1,66 @@
+            key = (task.id, task.context_id)
+            message = context.message
+            single_text = (len(message.parts) == 1 and message.parts[0].HasField("text")
+                           and message.task_id == task.id
+                           and (not message.context_id or message.context_id == task.context_id))
+            identified = isinstance(claim, str) and 0 < len(claim.strip()) <= 60 and len(claim) <= 60
+            lease, accepted = checkout_turns.begin(
+                key, claim, message.message_id, text, single_text, reply_by)
+            try:
+                if accepted is not None:
+                    try:
+                        answer = await asyncio.wait_for(
+                            asyncio.to_thread(_issue_confirmed, toolbox, checkout_turns, lease, accepted),
+                            timeout=max(0, reply_by - time.monotonic() - 1))
+                    except (TimeoutError, OSError, ValueError):
+                        answer = {"reply": _NEW_QUOTE, "state": "input_required"}
+                    if not checkout_turns.live(lease):
+                        answer = {"reply": _NEW_QUOTE, "state": "input_required"}
+                elif (lease is None and identified) or "구매확정" in text:
+                    answer = {"reply": _NEW_QUOTE, "state": "input_required"}
+                else:
+                    remaining = reply_by - time.monotonic()
+                    ev = Event("a2a", frm, text, data, task.id, hist)
+                    ev.reply_by, ev.claim = reply_by, claim if identified else ""
+                    if identified and lease is not None:
+                        ev.checkout_turn = (checkout_turns, lease)
+                    mind.deliver(ev)
+                    try:
+                        await asyncio.wait_for(asyncio.to_thread(ev.done.wait, max(0, remaining)),
+                                               timeout=max(0, remaining))
+                    except TimeoutError:
+                        pass
+                    finally:
+                        answer = mind.finish_customer_wait(ev)
+                    if answer is None or (lease is not None and not checkout_turns.live(lease)):
+                        answer = {"reply": A2A_CHECKING, "state": "input_required"}
+                state = answer.get("state") or "input_required"
+                checkout = None
+                if answer.get("checkout_ref"):
+                    issued = answer["data"]
+                    checkout = {"checkout_ref": answer["checkout_ref"], "sku": issued["sku"], "price": issued["price"],
+                                "jwt_sha256": hashlib.sha256(issued["checkout_jwt"].encode("utf-8")).hexdigest()}
+                quote = answer.get("_quote")
+                visible = str(answer.get("reply") or "")
+                talk_seen(root, toolbox.ctx, str(claim)[:60] if claim else None, text, visible, "mind",
+                          task_id=task.id, checkout=checkout, state=state,
+                          elapsed_ms=max(0, round((time.monotonic()-reply_by+A2A_WAIT)*1000)))
+                if lease is not None:
+                    hist.append({"them": text if accepted is None else "[구매 확정 응답]"})
+                    hist.append({"you": visible.rsplit("\n", 1)[0] if quote else visible, "data": None})
+                    while len(histories) > 300:
+                        histories.pop(next(iter(histories)))
+                msg = up.new_agent_message(parts=[new_text_part(visible)])
+                if answer.get("data") is not None:
+                    await up.add_artifact(parts=[new_data_part(answer["data"])], name="data")
+                if state == "completed":
+                    await up.complete(msg)
+                elif state == "rejected":
+                    await up.reject(msg)
+                else:
+                    await up.requires_input(msg)
+                    # A failed send must not leave a live offer.
+                    if quote:
+                        checkout_turns.publish(lease, quote)
+            finally:
+                checkout_turns.finish(lease)
