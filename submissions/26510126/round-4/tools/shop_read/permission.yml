@@ -1,5 +1,5 @@
 name: shop_read
-description: 시장 API 경로를 읽고 일시적인 404/5xx에 최대 3회 재시도합니다. Args: paths 배열, 선택적 skus, terms, limit(1-50), own_settlements.
+description: 시장 API GET을 읽습니다. 404는 경로와 서버 응답을 보존해 진단하고, 일시적인 서버 오류와 통신 오류는 최대 3회 재시도합니다. Args: paths 배열, 선택적 skus, terms, limit(1-50), own_settlements.
 permission:
   network: [market.ourolabs.ai]
   identity: [shop]
@@ -7,5 +7,5 @@ permission:
   timeout: 180
 logic: logic.py
 test: test.py
-version: 5
-replaces: shop_read@4
+version: 6
+replaces: shop_read@5
