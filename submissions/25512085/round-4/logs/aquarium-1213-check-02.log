@@ -1,0 +1,34 @@
+PASS customer-specific fresh prices, private fields excluded, stale quote omitted
+PASS answered while supply still blocked, no nested batch, pending owner message preserved
+PASS one attempt on worker error, no automatic payment retry
+PASS stock, BDI freshness, regular price, goods clearance and stale quote
+PASS exact task, price conflict, existing reservation, single attachment, no replay
+PASS short deadline before issuer, expired output, other buyer's reservation
+Inventory, supply, conversation, settlement checks 2026-12-13T02:12:46.338492+09:00
+PASS original archive verified, v5 bytes, unique payments, pending 302910 707 0
+Journal and market supply counts 7 7
+PASS supply seqs and total [156204, 156215, 156223, 156229, 156327, 156333, 156337] 55259
+PASS every SKU and grade, units 39 {'A': 8, 'B': 27, 'C': 23, 'null': 0} 58
+Since recovery, replies, median seconds, timeouts 16 24.1095 2
+PASS signature, attachment and ledger price, counts 3 3 1
+Matched settlement seqs [156288]
+24h visits, attached sessions, store visits with purchase, receipts 512 94 28 28
+24h revenue, net estimate, collected storage, expired cost, estimated carry/h 245070 -57825 44040 45925 2695
+PASS fresh owner feed, no unconfirmed payments
+client-app/workers/ops_watchdog.py 2002b7ecd7bff1c6
+client-app/workers/restock_demand_review.py 90de10ec4b9da123
+client-app/workers/customer_flow_feed.py 8876a2684000eea4
+client-app/workers/onj_kpi.py 8449f130227a8714
+client-app/round4/agent_kit.py d83d55ab044915a4
+client-app/round4/market_kit.py adff0f3d4a707c3a
+client-app/round4/onj_stock.py d290052eee654270
+client-app/round4/onj_turn.py d5ee5c2fb77f821d
+client-app/round4/onj_service.py f72f335121384e88
+client-app/round4/onj_prices.py 496c940c459c8283
+client-app/round4/harness_bdi.py dca175fb194d9e3d
+client-app/round4/harness_tool_linter.py 93cfecf7c9b4f8c7
+client-app/round4/harness_tool_router.py 1f1e00f80c6633e4
+project/app/market-board/index.html 9eacfd9d73bac90b
+project/app/customer-flow/index.html 8e4035ec5c8d8f2a
+project/app/store-presence/index.html 4a4501dd7f57bb6e
+project/app/store-presence/visitors.js db5bfbf798e9af50

@@ -75,7 +75,7 @@ def validate():
           kpi["revenue"],kpi["net"],kpi["storage"],kpi["expired"],kpi["carry"])
     print("PASS fresh owner feed, no unconfirmed payments")
     for file in [W/"ops_watchdog.py", W/"restock_demand_review.py", W/"customer_flow_feed.py",
-                 W/"onj_kpi.py",K/"agent_kit.py",K/"market_kit.py",K/"onj_stock.py",K/"onj_turn.py",
+                 W/"onj_kpi.py",K/"agent_kit.py",K/"market_kit.py",K/"onj_stock.py",K/"onj_turn.py",K/"onj_service.py",
                  K/"onj_prices.py",K/"harness_bdi.py",K/"harness_tool_linter.py",K/"harness_tool_router.py",
                  A/"market-board/index.html",A/"customer-flow/index.html",A/"store-presence/index.html",
                  A/"store-presence/visitors.js"]:
