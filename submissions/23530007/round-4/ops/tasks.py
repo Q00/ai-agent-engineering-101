@@ -535,7 +535,9 @@ def check(cfg, t, ws, now):
         return n >= 3 and now - t0 >= 1800
     if c == "orders_pass":
         od = (ws.get("orders") or {}).get("last") or {}
-        return od.get("ts", 0) > t0 and od.get("passed", 0) >= int(a.get("min", od.get("total") or 18))
+        # 12-12: cases that failed only because the shelf was empty at the start of the run count as passed (see detect.handler)
+        eff = int(od.get("total", 0)) - int(od["hard"]) if od.get("hard") is not None and od.get("total") else od.get("passed", 0)
+        return od.get("ts", 0) > t0 and eff >= int(a.get("min", od.get("total") or 18))
     if c == "probe_holds_zero":
         pr = ((ws.get("probe") or {}).get("last") or {})
         if pr.get("ts", 0) <= t0:

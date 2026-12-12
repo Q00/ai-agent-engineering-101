@@ -293,7 +293,12 @@ def handler(c):
     oc = c.ws.get("orders") or {}
     od = oc.get("last") or {}
     best = int(oc.get("best") or 0)
-    if od and best and od.get("passed", 0) <= best - 3:
+    # 12-12: the best (14) is from a full shelf; a run just before a supply window fails most cases on words that are
+    # off the shelf (3/18 at 12:09 with eggs, milk, rice out) and task #574 made the agent roll back the owner's price
+    # fix (patch_573b, correct offline) a second time. Cases that failed only for an empty shelf (watch.check_orders,
+    # "hard" = the other failures) count as passed here.
+    eff = int(od.get("total", 0)) - int(od["hard"]) if od.get("hard") is not None and od.get("total") else od.get("passed", 0)
+    if od and best and eff <= best - 3:
         import tasks as T
         busy = any(t.get("status") == "open" and t.get("check") == "orders_pass" for t in T.load(c.cfg))
         tl = od.get("tool") or f"shop_a2a v{od.get('version')}"
