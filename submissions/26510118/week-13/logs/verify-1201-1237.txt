@@ -1,0 +1,26 @@
+run 72967c44
+PASS 1 five steps and the refund are all there, in order
+PASS 1 agreement: the last turn accepts the seller's last offer
+PASS 2 contract: schema is meshkit.transaction-contract/v1
+PASS 2 contract: hash == sha256(canonical(body))
+PASS 2 contract: body.agreement_hash matches the agreement
+PASS 2 contract: total = price x qty from the agreement
+PASS 2 contract: buyer and seller tags verify
+PASS 3 routing: route_payment(contract, mandate) == 'auto'
+PASS 3 routing: the logged mandate is mandate.json
+PASS 3 routing: an amount over auto_limit goes to 'confirm'
+PASS 4 settlement: entries are user -335,000, seller +324,950, platform +10,050
+PASS 4 settlement: all entries carry the contract id
+PASS 4 settlement: the three balances sum to 0
+PASS 5 event: schema is meshkit.transaction-event/v1, event 'settled'
+PASS 5 event: contract_id and contract_hash point at the contract
+PASS 5 event: amount and fee match the contract
+PASS 5 event: platform_auth_tag verifies
+PASS 6 refund: earlier entries are unchanged (append-only)
+PASS 6 refund: the added entries are exactly the reverse, same txn id
+PASS 6 refund: the balances still sum to 0
+PASS 6 refund: state settled -> refunded
+PASS 6 refund: refund event points at the contract and the settled event
+PASS 6 refund: refund event platform_auth_tag verifies
+PASS 6 refund: seller 0 == before 0, user 0 == before 0
+24/24 checks passed
