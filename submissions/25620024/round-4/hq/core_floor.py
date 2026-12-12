@@ -8,6 +8,7 @@ new line (a line needs its caps from buy_plan). Off from 12-14 18:00 KST, when h
 """
 RICE = "G08f8a849"
 RICE2 = "G3c4127d8"
+EGG = "Gab7c8b3d"
 CORE4 = (RICE, "Gab7c8b3d", "G02f9f99c", "G159be1f8", RICE2)   # 쌀 5kg, 계란 20구, 총각김치 2kg, 취나물 (+ 쌀 2kg)
 FLOOR = 4
 # 12-12 20:5x owner '쌀은 좀 더 사' (via diagnosis): 5kg 4 a window to 8 on the shelf, 2kg 2 to 3; rice stock at cost <= 120,000.
@@ -45,7 +46,9 @@ def apply(plan, now):
             ab = int((judg.get(RICE) or {}).get("ab_on_shelf", 0) or 0)
             ok = ab < FLOORS[RICE] and float(plan.get("cash_round", 0) or 0) >= 0
             it["window_extra"] = int(min(WINDOW_EXTRA, max(0, RICE_STOCK_MAX - rice_cost(it, judg)))) if ok else 0
-    r = [i for s in (RICE, RICE2) for i in items if i.get("sku") == s][:2]   # rice first: it takes the window's money before the rest
+    # 12-12 22:3x (diagnosis: eggs 0, '창 실제 지출 한도' at 22:25 behind 5kg's 15,543 over a 15,000 window): eggs go first. 5kg
+    # still gets its own window_extra over the window money, so eggs no longer wait behind the rice that takes the whole window.
+    r = [i for s in (EGG, RICE, RICE2) for i in items if i.get("sku") == s][:3]
     if r: plan["items"] = r + [i for i in items if not any(i is x for x in r)]
     plan["core_floor"] = {"skus": done, "rice_first": bool(r), "floor": FLOOR, "off_at": OFF_AT}
     return plan
@@ -54,8 +57,8 @@ def apply(plan, now):
 _p = {"items": [{"sku": "x", "qty": 1}, {"sku": "Gab7c8b3d", "qty": 1, "want": 1}, {"sku": RICE, "qty": 2, "want": 8}],
       "judgment": {"Gab7c8b3d": {"ab_on_shelf": 1}, RICE: {"ab_on_shelf": 0}}}
 _r = apply(_p, OFF_AT - 1)
-assert [i["sku"] for i in _r["items"]] == [RICE, "x", "Gab7c8b3d"] and _r["items"][0]["qty"] == 4 and _r["items"][0]["want"] == 8
-assert _r["items"][2]["qty"] == 2 and _r["items"][2]["want"] == 3 and _r["items"][1] == {"sku": "x", "qty": 1}
+assert [i["sku"] for i in _r["items"]] == ["Gab7c8b3d", RICE, "x"] and _r["items"][1]["qty"] == 4 and _r["items"][1]["want"] == 8
+assert _r["items"][0]["qty"] == 2 and _r["items"][0]["want"] == 3 and _r["items"][2] == {"sku": "x", "qty": 1}
 assert apply({"items": [{"sku": RICE, "qty": 2}]}, OFF_AT)["items"][0]["qty"] == 2           # off at the close
 assert apply({"items": [{"sku": "G159be1f8", "qty": 1, "want": 1}], "judgment": {"G159be1f8": {"ab_on_shelf": 5}}}, 0)["items"][0]["qty"] == 1
 _q = apply({"items": [{"sku": "x", "qty": 1}, {"sku": RICE2, "qty": 1, "want": 2, "expected_unit_cost": 5000}, {"sku": RICE, "qty": 2, "expected_unit_cost": 14600}],
