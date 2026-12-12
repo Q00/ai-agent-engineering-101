@@ -532,6 +532,7 @@ def write_draw_order(cfg, c, targets_, skip=()):
     top_n = int(((P_.get("depth") or {}).get("draw") or {}).get("top_first") or 0)
     food_md = [s for s, _ in md.most_common() if ((c.cat.get(s) or (None,) * 5)[2] or 0) < 30000 and s in (targets_ or {})]
     top_ = set(food_md[:top_n])
+    always_first_ = [k for k in ((((P_.get("depth") or {}).get("draw") or {}).get("always_first")) or []) if not str(k).startswith("_")]
     # 12-04 23:55 owner ("쌀 재견적 2번으로 줄여줘"): 씻어나온쌀 (market 44/day, 11th+ by market sales) sat 22nd behind 13
     # promised one-offs and got no quote from 11:42 to 23:50; the owner's staples in depth.draw.retry_sku also draw first
     # when they have no A/B unit on the shelf.
@@ -543,6 +544,8 @@ def write_draw_order(cfg, c, targets_, skip=()):
         lp = (c.cat.get(s) or (None,) * 5)[2] or 0
         must = s in prom and not fresh[s]          # a customer was promised it and no A/B unit is on the shelf
         grp = -1 if (s in top_ and not fresh[s]) else 0 if must else 1 if lp >= 30000 else 2
+        if s in always_first_:   # 12-13 00:30 owner ("계란, 쌀도 앞으로 올려"): first in every window, stock or not
+            grp = -2
         rows.append((grp, -(int((prom.get(s) or {}).get("n") or 0) if grp == 0 else md[s]), s, need, must))
     rows.sort()
     lifted = set((S.read_json(cfg["dir"] / "state" / "promise_lifted.json", {}) or {}).get("skus") or [])
@@ -929,8 +932,9 @@ def update(cfg, ctx=None, dry=False):
                 cut_h_ = {s__ for s__ in new if is24_(s__) and int((prom_h_.get(s__) or {}).get("n") or 0) <= 0}
                 for s__ in cut_h_:
                     del new[s__]
+                cap_h_ = {k: int(v) for k, v in (h24_.get("cap_sku") or {}).items() if not str(k).startswith("_")}
                 for s__ in [s__ for s__ in new if is24_(s__)]:
-                    new[s__] = max(1, min(int(new[s__]), int((prom_h_.get(s__) or {}).get("n") or 1)))
+                    new[s__] = max(1, min(int(new[s__]), int((prom_h_.get(s__) or {}).get("n") or 1), cap_h_.get(s__, 99)))
                 nb_new = sorted(set(nb_new) | cut_h_)
         except Exception as e:  # noqa: BLE001
             print("depth h24_promised_only", e)
