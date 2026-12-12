@@ -437,9 +437,24 @@ def compose(c):
             if not (globals().get('TESTING') or [False])[0]:
                 who = (c.get('args') or {}).get('claimed_from')
                 with open('data/care_seen.json', 'w', encoding='utf-8') as f:
-                    f.write(json.dumps(sorted(set(c.get('cseen') or ()) | {f'{who}:{n.get("kind")}:{n.get("ts")}' for n in (c.get('cnotes') or [])})[-800:]))
+                    f.write(json.dumps(seen_recent(set(c.get('cseen') or ()) | {f'{who}:{n.get("kind")}:{n.get("ts")}' for n in (c.get('cnotes') or [])})))
         except Exception: pass
     return seller_names_out((head + '\n' + reply) if head else reply, c)
+
+def seen_recent(keys, now=None, keep=72 * 3600):
+    """12-12 (김동규-4e03 got one say note twice): sorted(...)[-800:] cut by name, so 가·김 went first. Keep by time: a key's
+    note ts within 72 h (care_for shows 24 h of notes), any key whose ts cannot be read, no count limit."""
+    now = time.time() if now is None else now
+    def ok(k):
+        try: return now - float(str(k).rsplit(':', 1)[1]) <= keep
+        except (ValueError, IndexError): return True
+    return sorted(k for k in keys if ok(k))
+
+
+_K = {f'하{i:04d}-x:say:{1000000 + i}' for i in range(900)} | {'가나-1:say:1000500', '김동규-4e03:say:900000', 'odd'}
+assert '가나-1:say:1000500' in seen_recent(_K, 1000600, 300) and '김동규-4e03:say:900000' not in seen_recent(_K, 1000600, 300) and 'odd' in seen_recent(_K, 1000600, 300)
+assert len(seen_recent(_K, 1000600)) == 903
+
 
 def run(args, kit): return {'ok':True,'tool':'replyform','has':['compose']}
 # v18 candidate: first-visit tool line (golden first-visit-tool-line, second-turn-no-tool-line)

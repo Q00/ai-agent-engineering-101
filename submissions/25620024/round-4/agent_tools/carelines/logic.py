@@ -5,6 +5,18 @@ _M_carelines = True
 globals().setdefault('TESTING', [False])
 
 
+def stock_grades(here):
+    """12-12 (김동규, 형다희, 김준택: 'A등급으로 1개' over a B quote): every A/B grade on the shelf, not the first line's only."""
+    n = {}
+    for ln in here: n[ln['grade']] = n.get(ln['grade'], 0) + len(ln['units'])
+    if len(n) == 1: g, k = next(iter(n.items())); return f'{g}등급으로 {k}개'
+    return ', '.join(f'{g}등급 {n[g]}개' for g in sorted(n))
+
+
+assert stock_grades([{'grade': 'A', 'units': [1]}, {'grade': 'B', 'units': [1, 2, 3]}]) == 'A등급 1개, B등급 3개'
+assert stock_grades([{'grade': 'B', 'units': [1, 2]}]) == 'B등급으로 2개'
+
+
 def _need(*mods):
     for m in mods:
         if '_M_' + m not in globals():
@@ -46,7 +58,7 @@ def care_lines(who, notes, lines, next_open):
             out.append(t)
         elif k == 'staple':                              # only good news: said when an A/B unit of it is on the shelf
             here = [ln for ln in lines if ln['sku'] == n.get('sku') and ln['grade'] in ('A', 'B')]
-            if here: out.append(f'{nm}님, 자주 찾으시는 {n.get("item")}, 지금 {here[0]["grade"]}등급으로 {len(here[0]["units"])}개 있습니다.')
+            if here: out.append(f'{nm}님, 자주 찾으시는 {n.get("item")}, 지금 {stock_grades(here)} 있습니다.')
         elif k == 'refunded':
             out.append(f'{nm}님, 지난번 결제 문제로 받지 못하신 {int(n.get("amount") or 0):,}크레딧은 환불해 드렸습니다({refund_evidence(n)}). ' + (str(n['why'])[:120] if n.get('why') else '같은 대화의 이전 결제서가 다시 결제된 저희 쪽 문제였고 고쳤습니다.') + ' 불편을 드려 죄송합니다.')   # 12-06: the reason of this refund, not the 12-01 one
         elif k == 'payment_failed':
