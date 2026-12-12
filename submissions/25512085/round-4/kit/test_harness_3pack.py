@@ -1,5 +1,5 @@
 ﻿"""Unit tests for Harness 3-Pack: BDI, Top-5 Tool Router + Transitions, and Tool Quality Linter."""
-import json, sys, tempfile
+import json, sys, tempfile, time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -12,7 +12,7 @@ def test_bdi_extract_and_format():
         (p / "app" / "market-control").mkdir(parents=True)
         (p / "logs").mkdir(parents=True)
         (p / "app" / "market-control" / "shop_catalog.json").write_text(json.dumps({
-            "total_skus": 2, "total_units": 3,
+            "generated_at": int(time.time()), "total_skus": 2, "total_units": 3,
             "rows": [
                 {"sku": "G1", "name": "시금치", "grade": "C", "group": "채소", "available_quantity": 1, "min_hours_left": 8, "sell_price": 2000},
                 {"sku": "G2", "name": "크리넥스", "grade": "A", "group": "생활용품", "available_quantity": 2, "sell_price": 9000},
@@ -26,6 +26,12 @@ def test_bdi_extract_and_format():
         assert bdi["belief"]["goods_units"] == 2
         txt = harness_bdi.format_bdi_context(bdi)
         assert "[BDI Belief]" in txt and "[BDI Desire]" in txt and "[BDI Intention]" in txt
+        path = p / "app/market-control/shop_catalog.json"
+        old = json.loads(path.read_text("utf-8"))
+        old["generated_at"] -= 100
+        path.write_text(json.dumps(old), encoding="utf-8")
+        belief = harness_bdi.extract_bdi(p)["belief"]
+        assert not belief["stock_current"] and not belief["urgent_12h"]
 
 
 def test_router_transitions_and_top5():
@@ -57,8 +63,20 @@ def test_linter_flags_excessive_regex():
     assert any("정규식" in msg for msg in r_bad["feedback"])
 
 
+def test_supply_outcomes():
+    failure = {"observation":json.dumps({"ok":True,"result":{"ok":False,"blocked":"batch_verification_failed"}})}
+    success = {"outcome":{"ok":True,"result":{"ok":True,"confirmed_total_credits":100}},
+               "observation":'{"ok": true, "res'}
+    partial = {"observation":'{"ok": true, "res'}
+    stale = harness_tool_linter.result_counts([failure]*15, "supply_batch")
+    assert stale["success_rate"] == 0 and stale["transport_ok"] == 15
+    batch = harness_tool_linter.result_counts([failure, success, partial], "supply_batch")
+    assert batch == dict(calls=3, ok=1, unknown=1, transport_ok=2, bought=1, success_rate=50)
+
+
 if __name__ == "__main__":
     test_bdi_extract_and_format()
     test_router_transitions_and_top5()
     test_linter_flags_excessive_regex()
+    test_supply_outcomes()
     print("HARNESS_3PACK_TESTS_OK")
