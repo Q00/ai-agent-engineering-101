@@ -25,6 +25,20 @@ def last_post_record():
     return out
 
 
+def rice_skus():
+    """12-12 (owner via diagnosis): rice SKUs from the dictionary (rice_grade_note); their grade stands before the name."""
+    try: return set((json.load(open('data/product_dict.json', encoding='utf-8')).get('rice_grade_note') or {}).get('skus') or [])
+    except Exception: return set()
+
+
+def lot(ln, name, rice):
+    """'B등급 새청무쌀5kg' for rice (상등급 in its name is the rice's quality grade), '생수2L B' for the rest."""
+    return f"{ln['grade']}등급 {name}" if ln.get('sku') in rice else f"{name} {ln['grade']}"
+
+
+assert lot({'sku': 'r', 'grade': 'B'}, '새청무쌀5kg', {'r'}) == 'B등급 새청무쌀5kg' and lot({'sku': 'w', 'grade': 'B'}, '생수2L', {'r'}) == '생수2L B'
+
+
 def notice_line(lines, label, top, rl):
     """Owner 12-01 ('네, 넣어'): one line after the lots, inside 240 characters. A focus item that had no A/B unit at the last
     post and has one now: '다시 들어옴', even with nobody waiting (취나물, 두부 first); else the last post's first lot now at
@@ -38,7 +52,7 @@ def notice_line(lines, label, top, rl):
     back.sort(key=lambda ln: ('취나물' not in ln['name'], '두부' not in ln['name']))
     if back:
         ln = back[0]; u = ln['units'][0]; h = u.get('hours')
-        return f'다시 들어옴: {label(ln["name"])} {ln["grade"]} {u["price"]:,} {len(ln["units"])}개' + (f'(남은 {h}h)' if h is not None else ''), ln['sku']
+        return f'다시 들어옴: {lot(ln, label(ln["name"]), rice_skus())} {u["price"]:,} {len(ln["units"])}개' + (f'(남은 {h}h)' if h is not None else ''), ln['sku']
     lead = (r.get('lots') or [{}])[0]
     if lead.get('sku') and lead['sku'] not in r['noticed'] and not any(ln['sku'] == lead['sku'] for ln in ab):
         alt = next((ln for ln in top if ln['sku'] != lead['sku']), None)
@@ -75,7 +89,7 @@ def restock_line(lines, now, pre, label):
         u, full = ln['units'][0], [str(n) for n in (it.get('names') or [])][:3]
         ns = [n.split('-')[0] for n in full]
         h = u.get('hours')
-        line = f'{pre}입고: {label(ln["name"])} {ln["grade"]} {u["price"]:,} {len(ln["units"])}개' + (f'(남은 {h}h)' if h is not None else '')
+        line = f'{pre}입고: {lot(ln, label(ln["name"]), rice_skus())} {u["price"]:,} {len(ln["units"])}개' + (f'(남은 {h}h)' if h is not None else '')
         tail = lambda ns: f' · {"·".join(ns)}님 찾으시던 품목, 먼저 결제 순 · 알림 받으신 분 다음 구매 3%' if ns else ' · 다시 들어왔습니다'
         line += tail(ns)
         while len(line) > 160 and ns:
@@ -141,6 +155,7 @@ def shelf_post(lines, now, ep, en):
     customers who asked the forum for one of them in the last hour. Lots first that were asked for, then one clearance
     lot, then the other A/B lots by who is in town now. Returns '' when the shelf has nothing to offer."""
     short = lambda n: ' '.join(keywords(n)[:2])[:12] or str(n)[:12]
+    rice = rice_skus()
     def label(n):                                        # the customer's word and the pack size, no brand, no space
         w = next((w for w in ('총각김치', '취나물', '콩나물', '시금치', '고등어', '가자미', '요거트', '계란', '김치', '된장', '귀리', '생수', '두부', '우유', '두유', '쌀') if w in n), None)
         if '새청무' in n: w = '새청무쌀'
@@ -171,7 +186,7 @@ def shelf_post(lines, now, ep, en):
     if not top: return ''
     def item(i, ln):
         u = ln['units'][0]; h = u.get('hours')
-        return f'{i + 1}){"떨이 " if ln is c else ""}{label(ln["name"])} {ln["grade"]} {u["price"]:,}' + (f'({h}h)' if h is not None and h < 48 else '')
+        return f'{i + 1}){"떨이 " if ln is c else ""}{lot(ln, label(ln["name"]), rice)} {u["price"]:,}' + (f'({h}h)' if h is not None and h < 48 else '')
     pre = (f'[{en} {ep}%]' if ep else '') + '[아마-ZONE] '
     k = len(top)
     while k > 1 and len(pre + ' '.join(item(i, ln) for i, ln in enumerate(top[:k]))) > 150: k -= 1
@@ -202,7 +217,8 @@ def shelf_post(lines, now, ep, en):
             if str(l.get('who')).split('-')[0] in ns:
                 try: care_add(l.get('who'), {'ts': now, 'kind': 'notice', 'wanted': l.get('family'), 'item': top[i - 1]['name'][:40], 'sku': top[i - 1]['sku'], 'how': '게시판 안내(먼저 결제 순)'})
                 except Exception: pass
-    body = [f'{i + 1}) {ln["name"][:30]} · {ln["grade"]}등급 · 남은 {ln["units"][0]["hours"]}시간 · {len(ln["units"])}개 · {ln["units"][0]["price"]:,}크레딧' for i, ln in enumerate(top)]
+    body = [(f'{i + 1}) {ln["grade"]}등급 {ln["name"][:40]} · 남은' if ln['sku'] in rice else f'{i + 1}) {ln["name"][:30]} · {ln["grade"]}등급 · 남은')
+            + f' {ln["units"][0]["hours"]}시간 · {len(ln["units"])}개 · {ln["units"][0]["price"]:,}크레딧' for i, ln in enumerate(top)]
     gaps = [f'{f["catalog_gap"][0][0]} {f["family"]}' for f in rad if f.get('catalog_gap') and (f.get('people_6h') or 0) > 0][:3]
     if gaps: body.append('시장 어느 가게에도 없는 규격: ' + ', '.join(gaps) + '. 저희도 없습니다.')
     return '\n'.join([first] + body + ['실제 재고·시장 인증 등급·남은 기한 그대로입니다. buy에 아마-ZONE.', NOT_CARRIED_LINE])   # 12-08 12:4x: 세탁세제 asked 6 times in an hour

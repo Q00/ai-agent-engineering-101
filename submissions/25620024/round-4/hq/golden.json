@@ -209,15 +209,16 @@
      "G0467ce40"
     ],
     "reply_has": [
-     "판매처 표기",
-     "씻어나온쌀 5kg",
+     "쌀 품질 등급",
+     "씻어나온쌀 5kg 상등급",
      "인증 등급"
     ],
     "reply_not": [
-     "5kg 상등급"
+     "판매처 표기",
+     "실제 등급"
     ]
    },
-   "note": "12-11 (163796, 174061): the seller word 상등급 is left out of the shown name; the note says the checkout name carries it"
+   "note": "12-12 owner: 상등급 is the rice's quality grade, part of the name; the name stays whole with the A/B/C grade before it"
   },
   {
    "id": "missing-apple",
@@ -2611,7 +2612,7 @@
   },
   {
    "id": "rice-asks-seller-word",
-   "note": "12-11 diagnosis: asked about 상등급 -> one line, seller word, certified grade",
+   "note": "12-12 owner: asked about 상등급 -> rice quality grade (part of the name), product grade by shelf life",
    "text": "씻어나온 쌀 5kg 상등급이라는데 실제 등급은 뭐예요? 결제서도 부탁드려요.",
    "model": {
     "want": [
@@ -2623,10 +2624,11 @@
      "G0467ce40"
     ],
     "reply_has": [
-     "상등급은 상품명에 붙은 판매처 표기이고, 실제 등급은 시장 인증"
+     "'상등급'은 상품명에 들어 있는 쌀 품질 등급이고, 상품 등급은 남은 유효기간 기준"
     ],
     "reply_not": [
-     "5kg 상등급"
+     "판매처",
+     "실제 등급"
     ]
    }
   },

@@ -213,6 +213,19 @@ def sub_ok(c, missing):
     return not (missing and all(gone(m) for m in missing))
 
 
+def rice_names(d=None):
+    """12-12 (owner via diagnosis): the names of rice SKUs (dictionary rice_grade_note). In a rice name 상등급 is the rice's quality
+    grade, part of the name; A/B/C is the product grade by shelf life. Rice names are shown whole with the grade in front."""
+    if d is None:
+        pd = globals().get('pdict'); d = (pd() if pd else None) or {}
+    sk = set((d.get('rice_grade_note') or {}).get('skus') or [])
+    return {str(v.get('name') or '') for k, v in (d.get('skus') or {}).items() if k in sk}
+
+
+_RD = {'rice_grade_note': {'skus': ['r']}, 'skus': {'r': {'name': '독도사랑 새청무 쌀 5kg / 상등급'}, 'g': {'name': '해남 호박고구마 5kg 특상급'}}}
+assert rice_names(_RD) == {'독도사랑 새청무 쌀 5kg / 상등급'}
+
+
 GRADE_LIKE = ('최상급', '특등급', '상등급', '1+등급', '1등급', '특품')
 
 
@@ -220,12 +233,13 @@ def grade_first(o):
     """12-10 (diagnosis; 148213, 150669, 154027: '상등급' in the 새청무 name, the certificate B): a B or C quote of a product whose
     name carries a grade-like word opens with the certified grade, before the name is seen."""
     n, g = str(o.get('name') or ''), str(o.get('claim', o.get('grade', ''))).upper()
-    if g not in ('B', 'C') or not any(w in n for w in GRADE_LIKE): return ''
+    if g not in ('B', 'C') or not any(w in n for w in GRADE_LIKE) or n in rice_names(): return ''   # rice: the grade stands before the name
     return f"이 {'쌀' if '쌀' in n else '상품'}은 시장 인증 {g}등급입니다."
 
 
 assert grade_first({'name': '독도사랑 새청무 쌀 5kg / 26년산 햅쌀 / 상등급', 'grade': 'B'}) == '이 쌀은 시장 인증 B등급입니다.'
 assert grade_first({'name': '독도사랑 새청무 쌀 5kg / 상등급', 'grade': 'A'}) == '' and grade_first({'name': '취나물', 'grade': 'B'}) == ''
+
 
 
 # 12-11 (diagnosis; 163796, 174061): the note after the name did not stop '상등급 but B' posts; the seller's quality words
@@ -248,12 +262,16 @@ def seller_names_out(reply, c):
     try: names = [n for n in ((globals().get('pdict') or (lambda: None))() or {}).get('skus', {}).values()]
     except Exception: names = []
     names = {str(x.get('name') or '') for x in names if isinstance(x, dict)} | {str(o.get('name') or '') for o in (c.get('options') or [])}
-    for n in sorted((n for n in names if n and n in reply and any(w in n for w in SELLER_WORDS)), key=len, reverse=True):
+    rice = rice_names()
+    for n in sorted((n for n in names if n and n in reply and n not in rice and any(w in n for w in SELLER_WORDS)), key=len, reverse=True):
         reply = reply.replace(n, shown(n))
     asked = [w for w in SELLER_WORDS if w in str(c.get('t') or '')]
     o = (c.get('options') or [{}])[0]
     g = str(o.get('claim', o.get('grade', '')) or '').upper()
-    if asked and g and '판매처 표기이고' not in reply:           # the name note names the word too, so test the sentence
+    if asked and g and str(o.get('name') or '') in rice:
+        if '쌀 품질 등급이고' not in reply:
+            reply = f"'{asked[0]}'은 상품명에 들어 있는 쌀 품질 등급이고, 상품 등급은 남은 유효기간 기준 {g}등급입니다.\n" + reply
+    elif asked and g and '판매처 표기이고' not in reply:           # the name note names the word too, so test the sentence
         reply = f"{asked[0]}은 상품명에 붙은 판매처 표기이고, 실제 등급은 시장 인증 {g}등급입니다.\n" + reply
     return reply
 
@@ -286,11 +304,23 @@ def name_note(name, grade):
     words = d.get('grade_like_words') or GRADE_LIKE
     n = str(name or '')
     sw = [w for w in SELLER_WORDS if w in n]
+    if grade and n in rice_names():
+        return f"{grade}등급 {n}" + (f" (상품명의 '{sw[0]}'은 쌀 품질 등급, {grade}등급은 남은 기한 기준 상품 등급)" if sw else '')
     if sw and grade: return shown(n) + f" (결제서 상품명의 '{sw[0]}'은 판매처 표기, 실제 등급은 시장 인증 {grade}등급)"
     return n + (f' (상품명 표기이며, 시장 인증 등급은 {grade}입니다)' if grade and any(w in n for w in words) else '')
 
 
 assert name_note('2026년 햅쌀 국산 백미 쌀 2kg 소포장 상등급', 'B') == "2026년 햅쌀 국산 백미 쌀 2kg 소포장 (결제서 상품명의 '상등급'은 판매처 표기, 실제 등급은 시장 인증 B등급)" and name_note('취나물', 'B') == '취나물'
+
+
+_had = globals().get('pdict'); pdict = lambda: _RD                     # 12-12: rice shown whole, grade first; others as before
+assert name_note('독도사랑 새청무 쌀 5kg / 상등급', 'B') == "B등급 독도사랑 새청무 쌀 5kg / 상등급 (상품명의 '상등급'은 쌀 품질 등급, B등급은 남은 기한 기준 상품 등급)"
+assert name_note('해남 호박고구마 5kg 특상급', 'B').startswith('해남 호박고구마 5kg (결제서')
+assert grade_first({'name': '독도사랑 새청무 쌀 5kg / 상등급', 'grade': 'B'}) == ''
+_r = seller_names_out('- 독도사랑 새청무 쌀 5kg / 상등급 · B', {'options': [{'name': '독도사랑 새청무 쌀 5kg / 상등급', 'grade': 'B'}], 't': '상등급 맞아요?'})
+assert _r.startswith("'상등급'은 상품명에 들어 있는 쌀 품질 등급이고, 상품 등급은 남은 유효기간 기준 B등급입니다.") and '/ 상등급 · B' in _r and '판매처' not in _r, _r
+if _had is None: del pdict
+else: pdict = _had
 
 
 WEIGHT_Q = re.compile(r'중량|용량|무게|몇\s*(?:g|그램|kg|킬로|ml|리터|개입|개\s*들)', re.I)

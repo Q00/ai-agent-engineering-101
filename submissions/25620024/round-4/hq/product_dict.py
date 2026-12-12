@@ -76,6 +76,19 @@ def one_letter(by_fam, alias, skus):
 assert one_letter({"쌀": ["a"], "김": ["a"], "빵": ["b", "a"], "녹차": ["a"], "커": ["b"]}, {"차": ["녹차"]}, {"a": {"kind": "food"}, "b": {"kind": "goods"}}) == ["빵", "쌀", "차"]
 
 
+RICE_NOTE = "상품명의 상등급·특등급 등은 쌀 품질 등급(상품명의 일부). 시장 등급 A/B/C는 남은 유효기간 기준 상품 등급."
+
+
+def rice_skus(skus):
+    """family 쌀, or group 곡물 with 쌀 in the name (G29759c04 has no family); 떡·누룽지·쌀과자 and the like are not rice."""
+    return sorted(k for k, v in skus.items() if (v.get("family") == "쌀" or ("곡물" in (v.get("group") or []) and "쌀" in v["name"]))
+                  and not NOT_RICE.search(v["name"]))
+
+
+assert rice_skus({"a": {"name": "새청무 쌀 5kg / 상등급", "family": "쌀", "group": []}, "b": {"name": "햅쌀 4kg 특등급", "family": None, "group": ["곡물"]},
+                  "c": {"name": "쌀과자 1kg", "family": "쌀", "group": []}, "d": {"name": "귀리 1kg", "family": "귀리", "group": ["곡물"]}}) == ["a", "b"]
+
+
 def build(root, market="https://market.ourolabs.ai", catalog=None):
     catalog = catalog or get(f"{market}/api/catalog")
     alias = dict(ALIAS)
@@ -123,6 +136,9 @@ def build(root, market="https://market.ourolabs.ai", catalog=None):
     # it; a known 세탁세제 made '쌀이랑 세탁세제' read as detergent only and dropped the rice). words and in_catalog read it.
     out["not_carried"] = sorted(set(NOT_CARRIED) | set(HONEST_NO))
     out["grade_like_words"] = ["최상급", "특등급", "상등급", "1+등급", "1등급", "특품"]   # 12-06 (114882): name words read as the market grade
+    # 12-12 (owner via diagnosis): in a rice name 상등급·특등급 is the rice's quality grade, part of the name; the market's A/B/C is
+    # the product grade by shelf life left. replyform and deskops read which SKUs are rice from here, not from words in their code.
+    out["rice_grade_note"] = {"meaning": RICE_NOTE, "skus": rice_skus(skus)}
     (Path(root) / "data" / "product_dict.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
     return out
 
