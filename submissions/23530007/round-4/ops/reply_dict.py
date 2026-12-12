@@ -121,6 +121,10 @@ def learned_not_product(cfg, names_blob):
 
 
 ADVERBS = {"방금", "같이", "나눠", "사는", "아직", "먼저", "다시", "그냥", "조금", "많이", "따로", "전부", "모두"}
+# 12-13 00:50 (owner "응 둘 다 해줘"): modifiers before the item ("낱개 포장 간식", "공용 세탁기", "볶은 보리") were named
+# as goods we do not carry; packaging/use words and adjective forms are learned too
+MODIFIERS = {"낱개", "개별", "소포장", "대포장", "소용량", "대용량", "공용", "포장", "아이", "어린이", "아기", "소형", "대형"}
+MODIFIER_END = re.compile(r"(용|볶은|삶은|구운|말린|작은|큰|싼|비싼|깨끗한|따뜻한|차가운|신선한|맛있는)$")
 NOT_CARRIED = re.compile(r"죄송해요, ([가-힣]{1,12}?)(?:은|는) 저희가 들여오지 않는 물건이에요")
 
 
@@ -151,11 +155,11 @@ def learned_not_carried(cfg, names_blob, real=(), hours=72):
             continue
         text = str(j.get("text") or "")
         for w in NOT_CARRIED.findall(str(j.get("reply") or "")):
-            if len(w) < 2 or any(w in r or r in w for r in real) or (w in names_blob and not unit_like.search(w)):
+            if len(w) < 2 or any(w in r or r in w for r in real) or (w in names_blob and not (unit_like.search(w) or w in MODIFIERS or MODIFIER_END.search(w))):
                 continue                  # "시간" sits in a few catalog names ("24시간") but is never the item asked for
             # 12-12: "asked for something on the shelf" alone also caught real goods in multi-item asks (작업복, 화장지,
             # 전기주전자); only words that read as time/condition words or as verbs/endings are learned
-            if unit_like.search(w) or VERBISH.search(w) or ending.search(w) or w in ADVERBS:
+            if unit_like.search(w) or VERBISH.search(w) or ending.search(w) or w in ADVERBS or w in MODIFIERS or MODIFIER_END.search(w):
                 out.add(w)
     return sorted(out)
 
