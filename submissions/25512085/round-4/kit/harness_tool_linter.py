@@ -59,6 +59,31 @@ def lint_tool_source(name: str, src: str) -> dict:
     }
 
 
+def result_counts(recent, name):
+    calls = len(recent)
+    transport = business = bought = unknown = 0
+    for event in recent:
+        try:
+            obj = event.get("outcome") or json.loads(event["observation"])
+            if not isinstance(obj, dict):
+                raise ValueError("not a tool response")
+            result = obj.get("result", obj)
+            ok = obj.get("ok") is True
+            transport += int(ok)
+            if isinstance(result, dict):
+                ok = ok and result.get("ok", True) is True and not result.get("blocked") and not result.get("error")
+            if name == "supply_batch":
+                ok = ok and isinstance(result, dict) and result.get("ok") is True
+                if ok and (result.get("confirmed_total_credits") or 0) > 0:
+                    bought += 1
+            business += int(ok)
+        except (ValueError, KeyError, TypeError):
+            unknown += 1
+    measured = calls - unknown
+    return dict(calls=calls, ok=business, unknown=unknown, transport_ok=transport,
+                bought=bought, success_rate=round(100*business/measured, 1) if measured else None)
+
+
 def lint_all_tools(project: Path, tool_stats: dict = None, live_anomalies: list = None) -> dict:
     tools_dir = project / "tools"
     reports = []
@@ -82,6 +107,7 @@ def lint_all_tools(project: Path, tool_stats: dict = None, live_anomalies: list 
                 if vp.is_file():
                     rep = lint_tool_source(f"{tname}@v{meta.get('version')}", vp.read_text(encoding="utf-8", errors="ignore"))
                     rep["_mtime"] = vp.stat().st_mtime
+                    reports = [r for r in reports if r["tool"] != tname]
                     reports.append(rep)
             except Exception:
                 continue
@@ -92,9 +118,17 @@ def lint_all_tools(project: Path, tool_stats: dict = None, live_anomalies: list 
     react_p = project / "logs" / "react.jsonl"
     if react_p.is_file():
         try:
-            for ln in react_p.read_text(encoding="utf-8", errors="ignore").splitlines()[-400:]:
+            with react_p.open("rb") as stream:
+                stream.seek(max(0, stream.seek(0, 2) - 4 * 1024 * 1024))
+                if stream.tell():
+                    stream.readline()
+                lines = stream.read().decode("utf-8", "replace").splitlines()[-400:]
+            for ln in lines:
                 if ln.strip():
-                    react_rows.append(json.loads(ln))
+                    try:
+                        react_rows.append(json.loads(ln))
+                    except ValueError:
+                        continue
         except Exception:
             react_rows = []
     for r in reports:
@@ -108,17 +142,17 @@ def lint_all_tools(project: Path, tool_stats: dict = None, live_anomalies: list 
                 and "require a waiting a2a customer" not in str(x.get("observation") or "").lower()
             ]
             if len(recent) >= 3:
-                ok_cnt = sum(1 for x in recent if '"ok": true' in str(x.get("observation") or "").lower() or '"ok":true' in str(x.get("observation") or "").lower())
-                st = {"calls": len(recent), "ok": ok_cnt, "success_rate": round(ok_cnt * 100.0 / len(recent), 1)}
+                st = result_counts(recent, base_name)
+                r["metrics"] = st
             else:
                 st = None
         else:
-            st = tstats.get(base_name)
-        if st and st.get("calls", 0) >= 3:
+            st = None if base_name == "supply_batch" else tstats.get(base_name)
+        if st and st.get("calls", 0) >= 3 and st.get("success_rate") is not None:
             r["calls"] = st["calls"]
             r["success_rate"] = st["success_rate"]
             if st["success_rate"] < 70.0:
-                r["feedback"].append(f"실시간 호출 성공률이 {st['success_rate']}%({st['ok']}/{st['calls']}회)로 낮습니다. 실패 원인을 확인해 도구를 고치세요.")
+                r["feedback"].append(f"업무 성공률 {st['success_rate']}% (성공 {st['ok']}, 집계 제외 {st.get('unknown', 0)}). 정책 차단과 실행 오류를 구분해 확인하세요.")
                 r["status"] = "needs_refactor"
         if base_name == "sales_handler" and anoms:
             fresh_anoms = [a for a in anoms if float(a.get("ts") or a.get("talk_ts") or 0) >= mtime] if mtime > 0 else anoms
