@@ -58,6 +58,18 @@ def validate():
     talk=[r for r in rows(P/"logs/talk.jsonl",START,16<<20) if r.get("from") and r["from"]!="손님-체험"]
     busy=sum(str(r.get("reply")).startswith("확인하는 데 조금 시간이 걸리고") for r in talk)
     print("Since recovery, replies, median seconds, timeouts",len(talk),statistics.median(r["elapsed_ms"] for r in talk)/1000,busy)
+    ready = 1797095472  # 02:11:12 KST, first wake after second restart
+    steady = [r for r in talk if r["ts"]-r["elapsed_ms"]/1000>=ready]
+    if steady:
+        print("Requests starting after final wake, count, median seconds, timeouts",len(steady),
+              statistics.median(r["elapsed_ms"] for r in steady)/1000,
+              sum(str(r.get("reply")).startswith("확인하는 데 조금 시간이 걸리고") for r in steady))
+    batches = [r["outcome"]["result"] for r in rows(P/"logs/react.jsonl",START,8<<20)
+               if r.get("action")=="supply_batch" and r.get("outcome")]
+    print("Batches with purchases, successful no-ops, blocked",
+          sum(r.get("ok") and r.get("confirmed_total_credits",0)>0 for r in batches),
+          sum(r.get("ok") and r.get("confirmed_total_credits",0)==0 for r in batches),
+          sum(not r.get("ok") for r in batches))
     signed={r["jwt_sha256"]:r["price"] for r in rows(P/"logs/checkout_audit.jsonl",START,2<<20)}
     delivered={checkout(r):r["checkout"] for r in talk if checkout(r)}
     matches=[s for s in ledger if s["kind"]=="settle" and s.get("checkout_hash") in delivered]
