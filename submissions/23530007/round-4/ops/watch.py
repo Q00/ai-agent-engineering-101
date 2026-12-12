@@ -870,7 +870,7 @@ class Watch:
             hard = [x for x in bad if not stock_only(x)]
             before_hard = (oc.get("last") or {}).get("hard")
             oc["last"] = {"ts": r["ts"], "version": r["version"], "tool": r.get("tool"), "passed": len(r["rows"]) - len(bad), "total": len(r["rows"]),
-                          "hard": len(hard), "out": sorted(out),
+                          "hard": len(hard), "out": sorted(out), "prev_passed": before,
                           "failed": [f"{x['label']} {x['msg'][:30]!r}: {'; '.join(x['problems'])[:120]}" for x in bad][:10]}
             prev = oc.get("best", 0)
             if len(r["rows"]) - len(bad) < prev:

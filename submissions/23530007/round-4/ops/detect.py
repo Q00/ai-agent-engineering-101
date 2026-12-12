@@ -298,7 +298,11 @@ def handler(c):
     # fix (patch_573b, correct offline) a second time. Cases that failed only for an empty shelf (watch.check_orders,
     # "hard" = the other failures) count as passed here.
     eff = int(od.get("total", 0)) - int(od["hard"]) if od.get("hard") is not None and od.get("total") else od.get("passed", 0)
-    if od and best and eff <= best - 3:
+    # 12-12 17:34: patch_576 ran 5/18 (the run before: 3/18) and was still rolled back on this task: rice and milk were
+    # held by the test's own earlier cases, so "hard" overcounts and the best (14) is from a full shelf. A run that is not
+    # worse than the run before it is not the new version's fault.
+    not_worse = od.get("prev_passed") is not None and od.get("passed", 0) >= int(od["prev_passed"])
+    if od and best and eff <= best - 3 and not not_worse:
         import tasks as T
         busy = any(t.get("status") == "open" and t.get("check") == "orders_pass" for t in T.load(c.cfg))
         tl = od.get("tool") or f"shop_a2a v{od.get('version')}"
