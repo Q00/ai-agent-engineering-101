@@ -1,0 +1,16 @@
+PASS  log chain (seq, prev, record_hash): 5 records
+PASS  five steps in order: ['negotiation', 'contract', 'routing', 'settlement', 'event']
+PASS  contract schema
+PASS  contract hash = sha256(body): ad49d936ab840375
+PASS  contract auth_tags
+PASS  contract binds the negotiation
+PASS  contract terms = agreement: total 11925
+PASS  routing decision reproduces: auto
+PASS  payment was allowed to execute
+PASS  settlement entries: {'user': -11925, 'seller': 11567, 'platform': 358}
+PASS  balances after settlement, sum 0: {'user': -11925, 'seller': 11567, 'platform': 358}
+PASS  event schema and contract reference
+PASS  event amounts
+PASS  event platform_auth_tag: ab0dec6852b5e1ec
+      (no refund in this log)
+14/14 passed -> PASS
