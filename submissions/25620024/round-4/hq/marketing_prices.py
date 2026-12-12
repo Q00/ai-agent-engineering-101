@@ -300,6 +300,8 @@ def main():
     try:                                                  # the mini app's top bar (app/status.json), same run, no model
         # 11-30: metrics (it feeds the boost guard and the alarms) and the wholesale bell run first; the slow ones after them
         _sub([sys.executable, str(Path(__file__).with_name("metrics.py")), "--dir", str(root)], timeout=120, capture_output=True)
+        if os.path.realpath(str(root)) == os.path.realpath("/home/market/ai-agent-engineering-101/submissions/25620024/round-4"):   # 12-12: a checkout paid twice -> refund_due + care + approval ask (no money)
+            _sub([sys.executable, str(Path(__file__).with_name("double_pay.py")), "--dir", str(root)], timeout=150, capture_output=True)
         if os.path.realpath(str(root)) == os.path.realpath("/home/market/ai-agent-engineering-101/submissions/25620024/round-4"):   # 23:4x: no bell for a copy (dry runs, tests)
             subprocess.Popen([sys.executable, str(Path(__file__).with_name("supply_bell.py")), "--dir", str(root), "--market", a.market],
                              start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
