@@ -155,8 +155,72 @@ sold24 = collections.Counter(s["sku"] for s in sales if s["ts"] + 395 >= now - 2
 trial_flags = [{"sku": k, "short": p.get("short"), "target": p.get("target"), "sold_24h": sold24[k]}
                for k, p in PLAN.items() if isinstance(p, dict) and (p.get("target") or 0) > 0 and sold24[k] < tr["min_sold_24h"]]
 
+# 6. outcome-based tool evaluation (added 12-12 23:5x, the person: "그림자로 돌고 있는거에 남은 한계 반영해줘"):
+# the live audit only asks whether a tool crashed; here each core tool is judged by what it achieved in the last 24 h
+# and a shadow ticket is raised when it falls short. Nothing is sent: the tickets are what the kernel would open.
+to = RULES["tool_outcomes"]
+day0 = now - 24 * 3600
+missed, partial = {}, []
+for ts, res in buys:
+    if ts >= now - 72 * 3600 and res.get("errors"):
+        partial.append({"ts": ts, "error": str(res["errors"][0].get("error"))[:80]})
+    if ts < day0:
+        continue
+    need = res.get("still_needed") or {}
+    for u in res.get("declined", []):
+        p = PLAN.get(u.get("sku"))
+        if not p or need.get(u.get("sku"), 0) <= 0 or u.get("why") in ("매입 등급 아님", "남은 시간 부족"):
+            continue                    # grade and shelf-life declines are rules on purpose; cost and budget ones are the question
+        left = round((p.get("price") or {}).get(u.get("grade"), 0) * 0.99 - 210 - float(u.get("cost") or 0))
+        if left >= to["window_buyer_missed_left_min"]:
+            missed[(u["sku"], u.get("grade"), u.get("cost"))] = {"short": p.get("short"), "why": u.get("why"), "left": left}
+talk = []
+with open(os.path.join(R4, "logs", "talk.jsonl"), encoding="utf-8", errors="replace") as f:
+    for l in f:
+        try:
+            e = json.loads(l)
+        except ValueError:
+            continue
+        if e.get("ts", 0) >= day0 and "owner" not in str(e.get("from")):
+            talk.append(e)
+quotes = sum(1 for e in talk if "첨부한 결제서" in str(e.get("reply") or ""))
+paid = sum(1 for s in sales if s["ts"] + 395 >= day0)
+sig = re.compile(r"서명[이가]?\s*(확인되지|확인이 안|확인 안|검증되지|맞지 않|일치하지)|결제가 거절|거절됐")
+complaints = sum(1 for e in talk if sig.search(str(e.get("text") or "")))
+shadow_tickets = []
+by_why = collections.Counter(m["why"] for m in missed.values())
+if len(missed) >= to["window_buyer_missed_per_day_ticket"]:
+    shadow_tickets.append({"tool": "window_buyer", "kind": "tune",
+                           "reason": f"{len(missed)} declined quotes in 24 h would have left >= {to['window_buyer_missed_left_min']} each "
+                                     f"({dict(by_why)}), about {sum(m['left'] for m in missed.values()):,} in all: caps and budgets as per-product plan data"})
+if len(partial) >= to["partial_failures_72h_ticket"]:
+    shadow_tickets.append({"tool": "window_buyer", "kind": "repair",
+                           "reason": f"{len(partial)} paid-but-unconfirmed buys in 72 h (last {hm(partial[-1]['ts'])}): look the tx up before re-buying"})
+conv = paid / quotes if quotes else None
+if conv is not None and conv < to["handler_conversion_min"]:
+    shadow_tickets.append({"tool": "shop_handler", "kind": "improve",
+                           "reason": f"checkouts quoted {quotes}, sales {paid} in 24 h ({conv:.0%}): offer ladder (B + 알뜰 C), quote what is asked"})
+if complaints >= to["signature_complaints_24h_ticket"]:
+    shadow_tickets.append({"tool": "shop_handler", "kind": "investigate",
+                           "reason": f"{complaints} customers said the checkout signature did not verify in 24 h"})
+
+# 7. event-driven maintenance: the agent lists tickets every few minutes; the kernel would call maintenance only when
+# the audit opens a ticket (one list + one record each)
+life = [json.loads(l) for l in open(os.path.join(R4, "tool_lifecycle.jsonl"), encoding="utf-8") if l.strip()]
+maint = []
+for r in step_rows[-8:]:
+    tickets_that_day = sum(1 for e in life if day(e.get("ts", 0)) == r["day"])
+    maint.append({"day": r["day"], "calls": steps[r["day"]]["tool_maintenance"],
+                  "needed": tickets_that_day * RULES["maintenance"]["calls_per_ticket"]})
+
 summary = {
     "generated": hm(now),
+    "tool_outcomes_24h": {"window_buyer_missed": len(missed), "missed_by_reason": dict(by_why),
+                          "missed_left": sum(m["left"] for m in missed.values()),
+                          "partial_failures_72h": len(partial), "handler_quotes": quotes, "sales": paid,
+                          "signature_complaints": complaints},
+    "shadow_tickets": shadow_tickets,
+    "maintenance_calls": maint,
     "llm_steps_by_day": step_rows[-8:],
     "windows": {"known": len(known), "inferred_in_gaps": len(inferred), "covered": sum(w["covered"] for w in win_rows),
                 "missed": len(miss), "spacing_s": spacing,
@@ -189,5 +253,15 @@ md += ["", f"Supply windows: {W['known']} seen in stock reads + {W['inferred_in_
        f"which is where extra units would sell instead of replacing a B sale).",
        "Product trial rule now (target > 0, under %d sold in 24 h): " % tr["min_sold_24h"]
        + (", ".join(f"{x['short']} ({x['sold_24h']})" for x in trial_flags) or "none")]
+O = summary["tool_outcomes_24h"]
+md += ["", "## Tools judged by outcome (24 h; the live audit only counts crashes)",
+       f"- window_buyer: {O['window_buyer_missed']} declined quotes would have left >= {to['window_buyer_missed_left_min']} each "
+       f"({O['missed_by_reason']}), about {O['missed_left']:,}; paid-but-unconfirmed buys in 72 h: {O['partial_failures_72h']}",
+       f"- shop_handler: checkouts quoted {O['handler_quotes']}, sales {O['sales']}"
+       + (f" ({O['sales'] / O['handler_quotes']:.0%})" if O['handler_quotes'] else "") + f"; signature complaints {O['signature_complaints']}",
+       "- shadow tickets the kernel would open: " + ("; ".join(f"[{t['kind']}] {t['tool']}: {t['reason']}" for t in shadow_tickets) or "none"),
+       "", "## Maintenance calls: the agent's polling vs event-driven",
+       "| day | tool_maintenance calls | needed (tickets x %d) |" % RULES["maintenance"]["calls_per_ticket"], "|---|---|---|"]
+md += [f"| {m['day']} | {m['calls']} | {m['needed']} |" for m in maint]
 open(os.path.join(OUT, "summary.md"), "w", encoding="utf-8").write("\n".join(md) + "\n")
 print("\n".join(md))

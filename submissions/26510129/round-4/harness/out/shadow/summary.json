@@ -1,5 +1,70 @@
 {
- "generated": "12-12 23:26",
+ "generated": "12-12 23:37",
+ "tool_outcomes_24h": {
+  "window_buyer_missed": 17,
+  "missed_by_reason": {
+   "최대 원가 초과": 17
+  },
+  "missed_left": 14446,
+  "partial_failures_72h": 2,
+  "handler_quotes": 86,
+  "sales": 66,
+  "signature_complaints": 1
+ },
+ "shadow_tickets": [
+  {
+   "tool": "window_buyer",
+   "kind": "tune",
+   "reason": "17 declined quotes in 24 h would have left >= 400 each ({'최대 원가 초과': 17}), about 14,446 in all: caps and budgets as per-product plan data"
+  },
+  {
+   "tool": "window_buyer",
+   "kind": "repair",
+   "reason": "2 paid-but-unconfirmed buys in 72 h (last 12-12 22:36): look the tx up before re-buying"
+  }
+ ],
+ "maintenance_calls": [
+  {
+   "day": "12-05",
+   "calls": 0,
+   "needed": 0
+  },
+  {
+   "day": "12-06",
+   "calls": 0,
+   "needed": 0
+  },
+  {
+   "day": "12-07",
+   "calls": 0,
+   "needed": 0
+  },
+  {
+   "day": "12-08",
+   "calls": 93,
+   "needed": 30
+  },
+  {
+   "day": "12-09",
+   "calls": 166,
+   "needed": 0
+  },
+  {
+   "day": "12-10",
+   "calls": 129,
+   "needed": 0
+  },
+  {
+   "day": "12-11",
+   "calls": 127,
+   "needed": 0
+  },
+  {
+   "day": "12-12",
+   "calls": 24,
+   "needed": 0
+  }
+ ],
  "llm_steps_by_day": [
   {
    "day": "12-05",
@@ -45,29 +110,29 @@
   },
   {
    "day": "12-12",
-   "steps": 261,
-   "routine": 257,
+   "steps": 267,
+   "routine": 263,
    "judgment": 4
   }
  ],
  "windows": {
   "known": 1222,
   "inferred_in_gaps": 59,
-  "covered": 1128,
-  "missed": 69,
+  "covered": 1129,
+  "missed": 68,
   "spacing_s": 1143.0,
-  "median_latency_s": 64.0
+  "median_latency_s": 64
  },
  "missed_windows_by_day": {
   "12-02": 2,
   "12-03": 1,
   "12-04": 2,
   "12-06": 1,
-  "12-12": 63
+  "12-12": 62
  },
  "missed_estimate": {
-  "units": 208,
-  "left": 720752
+  "units": 204,
+  "left": 709700
  },
  "rice_b_empty_hours_since_rule_start": 12.4,
  "rice_all_empty_hours": 5.4,
