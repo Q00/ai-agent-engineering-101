@@ -310,7 +310,8 @@ def name_note(name, grade):
     return n + (f' (상품명 표기이며, 시장 인증 등급은 {grade}입니다)' if grade and any(w in n for w in words) else '')
 
 
-assert name_note('2026년 햅쌀 국산 백미 쌀 2kg 소포장 상등급', 'B') == "2026년 햅쌀 국산 백미 쌀 2kg 소포장 (결제서 상품명의 '상등급'은 판매처 표기, 실제 등급은 시장 인증 B등급)" and name_note('취나물', 'B') == '취나물'
+# 12-12 HQ fix: a rice example here broke shopagent (its real pdict makes 백미 2kg rice); the non-rice path is tested with 고구마
+assert name_note('해남 호박고구마 5kg 특상급', 'B') == "해남 호박고구마 5kg (결제서 상품명의 '특상급'은 판매처 표기, 실제 등급은 시장 인증 B등급)" and name_note('취나물', 'B') == '취나물'
 
 
 _had = globals().get('pdict'); pdict = lambda: _RD                     # 12-12: rice shown whole, grade first; others as before
