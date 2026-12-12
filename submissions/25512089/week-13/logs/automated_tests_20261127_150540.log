@@ -1,0 +1,23 @@
+test_http_end_to_end (test_miniapp.MiniAppTest.test_http_end_to_end) ... 127.0.0.1 - - [27/Nov/2026 15:05:40] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [27/Nov/2026 15:05:40] "POST /negotiate HTTP/1.1" 200 -
+127.0.0.1 - - [27/Nov/2026 15:05:40] "POST /pay HTTP/1.1" 200 -
+127.0.0.1 - - [27/Nov/2026 15:05:40] "POST /refund HTTP/1.1" 200 -
+ok
+test_append_only_multiple_runs (test_week13.Tests.test_append_only_multiple_runs) ... ok
+test_auto_settlement_refund_and_replay (test_week13.Tests.test_auto_settlement_refund_and_replay) ... ok
+test_blocked (test_week13.Tests.test_blocked) ... ok
+test_confirm_approved (test_week13.Tests.test_confirm_approved) ... ok
+test_confirm_denied (test_week13.Tests.test_confirm_denied) ... ok
+test_confirm_without_human (test_week13.Tests.test_confirm_without_human) ... ok
+test_double_payment (test_week13.Tests.test_double_payment) ... ok
+test_double_refund (test_week13.Tests.test_double_refund) ... ok
+test_ledger_imbalance (test_week13.Tests.test_ledger_imbalance) ... ok
+test_refund_before_payment (test_week13.Tests.test_refund_before_payment) ... ok
+test_tampered_contract (test_week13.Tests.test_tampered_contract) ... ok
+test_tampered_event (test_week13.Tests.test_tampered_event) ... ok
+test_untrusted (test_week13.Tests.test_untrusted) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.681s
+
+OK
