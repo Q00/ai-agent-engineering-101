@@ -120,6 +120,46 @@ def learned_not_product(cfg, names_blob):
     return sorted(out)
 
 
+ADVERBS = {"방금", "같이", "나눠", "사는", "아직", "먼저", "다시", "그냥", "조금", "많이", "따로", "전부", "모두"}
+NOT_CARRIED = re.compile(r"죄송해요, ([가-힣]{1,12}?)(?:은|는) 저희가 들여오지 않는 물건이에요")
+
+
+def learned_not_carried(cfg, names_blob, real=(), hours=72):
+    """12-12 23:59 (owner: "이런 손님들 기분에 맞추는거 동적으로 수행하도록 해줘. 뭐 들이지 않는다는거"): bad feelings rose
+    from 5% to 28-34% in two hours; part of it was the handler naming non-product words as goods we do not carry
+    ("취나물 결제서 주세요" -> "시간은 저희가 들여오지 않는 물건이에요", then "시까지는 ..."). Every word that line named in
+    the last 72 h of logs/talk.jsonl that is in no catalog name, is not a real item missing from the market, and reads
+    as a time/condition word or a verb/ending is learned as a non-product word on each rebuild (every 10 minutes), so the handler stops saying it."""
+    out = set()
+    try:
+        lines = (cfg["dir"] / "logs" / "talk.jsonl").read_text(encoding="utf-8", errors="ignore").splitlines()[-30000:]
+    except OSError:
+        return []
+    cut = time.time() - hours * 3600
+    # Real goods the market does not sell (치약, 운동화) must keep that line, so a word is learned only when it is a
+    # time/quantity/condition word, or when the same message asked for something we had on the shelf (the line then
+    # named a wrong word instead of answering the request).
+    unit_like = re.compile(r"^(시간|시까지|까지|남음|남은|조건|등급|기한|가격|결제서|상품|정도|이상|이하|이내|구매|발급|최종|그대로)|"
+                           r"(시간|까지|조건|등급|기한|가격|결제서)$")
+    ending = re.compile(r"(으면|들어오면|군요|셔서|는지|본|인데|으로|이라|서도|서에|면서|는데|니까)$")
+    for line in lines:
+        try:
+            j = json.loads(line)
+        except ValueError:
+            continue
+        if float(j.get("ts") or 0) < cut:
+            continue
+        text = str(j.get("text") or "")
+        for w in NOT_CARRIED.findall(str(j.get("reply") or "")):
+            if len(w) < 2 or any(w in r or r in w for r in real) or (w in names_blob and not unit_like.search(w)):
+                continue                  # "시간" sits in a few catalog names ("24시간") but is never the item asked for
+            # 12-12: "asked for something on the shelf" alone also caught real goods in multi-item asks (작업복, 화장지,
+            # 전기주전자); only words that read as time/condition words or as verbs/endings are learned
+            if unit_like.search(w) or VERBISH.search(w) or ending.search(w) or w in ADVERBS:
+                out.add(w)
+    return sorted(out)
+
+
 def build(cfg, now=None):
     now = now or time.time()
     db = sqlite3.connect(f"file:{cfg['state_dir']}/market.db?mode=ro", uri=True)
@@ -201,7 +241,8 @@ def build(cfg, now=None):
            "c_fit": c_fit_out, "c_buyers": c_buyers_out, "c_shelf_h": c_shelf_out,
            "c_fit_data": c_fit, "c_buyers_data": sorted(c_buyers), "c_shelf_h_all": c_shelf_h,
            "intents": [{"key": k, "pattern": p, "rule": rule, "n": counts[k]} for k, p, rule in INTENTS],
-           "never": NEVER, "not_product_words": sorted(set(NOT_PRODUCT_WORDS) | set(learned_not_product(cfg, " ".join(names)))), "meal_hint": MEAL_HINT,
+           "never": NEVER, "not_product_words": sorted(set(NOT_PRODUCT_WORDS) | set(learned_not_product(cfg, " ".join(names)))
+                                         | set(learned_not_carried(cfg, " ".join(names), real=set(not_in_market) | set(known_missing)))), "meal_hint": MEAL_HINT,
            # 11-27 19:55: the handler answered the whole message with not_in_market_reply when any of these words
            # appeared, so "계란 20구 … 세탁세제 중" got no egg checkout. Empty until the handler strips the word and
            # answers the rest (task); the words stay in not_in_market_words.
