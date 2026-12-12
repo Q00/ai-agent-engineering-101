@@ -20,7 +20,8 @@ def verify(installed=False):
         exec(compile(raw,path.name,"exec"),m.__dict__)
     a=m
     a.log=lambda *args:None
-    a.shop_restock_context=types.SimpleNamespace(sample=lambda root:{},inject=lambda s,p:s,observation=lambda n,o,r:(o,""))
+    a.shop_restock_context=types.SimpleNamespace(sample=lambda root:{},inject=lambda s,p:s,observation=lambda n,o,r:(o,""),
+            redact_historical_policy=a.shop_restock_context.redact_historical_policy)
     with TemporaryDirectory(dir=R) as d:
         root=Path(d)
         (root/"logs").mkdir()
