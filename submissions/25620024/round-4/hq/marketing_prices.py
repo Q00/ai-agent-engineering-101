@@ -268,6 +268,11 @@ def main():
         if top2: staples[b] = [{"ts": bucket, "kind": "staple", "sku": sku, "item": catalog[sku]["name"], "times": n} for n, sku in top2]
     (data / "staples.json").write_text(json.dumps(staples, ensure_ascii=False), encoding="utf-8")
     plan = buy_plan(root, rows, state.get("ours", {}), now, stock, catalog, trend, basket)
+    try:                                                  # 12-12 20:3x (diagnosis): rice first qty 3, core four kept at 4 A/B; off 12-14 18:00
+        import core_floor
+        plan = core_floor.apply(plan, now)
+    except Exception as e:
+        print(f"[marketing] core floor skipped: {type(e).__name__}: {e}")
     try:                                                  # 12-09 owner '승인' (hq/closeout_plan.md): 12-14 18:00-21:00 per-SKU cap
         import closeout
         plan = closeout.apply(root, plan, ours, stock or {}, now)
