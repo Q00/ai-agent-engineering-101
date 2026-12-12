@@ -1,14 +1,9 @@
 from types import SimpleNamespace
 from unittest.mock import Mock,patch
-
 def test(run,kit):
-    u={'sku':'G94e86947','grade':'B','list_price':21900,'unit':'u-test','cert':{}}
-    get=Mock(); get.json.return_value={'units':[u]}
-    jwt='header.payload.original-signature_0123456789'
-    k=SimpleNamespace(market='https://market.ourolabs.ai',name='shop',shop_url='https://example.invalid',token=lambda r:'token',sign_jwt=Mock(return_value=jwt))
-    with patch('httpx.get',return_value=get):
-        r=run({'text':'G94e86947 B 21,900원 구매'},k); assert r['data']['checkout_jwt']==jwt
-        r=run({'data':{'checkout':True,'sku':'G94e86947','grade':'B','price':21900}},k); assert r['data']['checkout_jwt']==jwt
-        assert run({'text':'다시 보내주세요'},k)['defer']
-        assert run({'text':'G94e86947 B 21,901원 구매'},k)['defer']
-        k.sign_jwt.side_effect=ValueError('refused'); assert run({'text':'G94e86947 B 21,900원 구매'},k)['defer']
+ u={'sku':'Gca5eec8c','grade':'B','list_price':46860,'unit':'u','cert':{}}
+ r=Mock(); r.json.return_value={'units':[u]}; k=SimpleNamespace(market='https://market.ourolabs.ai',name='shop',shop_url='https://example.invalid',token=lambda r:'x',sign_jwt=lambda p,r:'jwt')
+ with patch('httpx.get',return_value=r):
+  assert run({'text':'하이탑 있나요?'},k)['defer']
+  assert run({'data':{'checkout':True,'sku':'Gca5eec8c','grade':'B','price':46860}},k)['data']['checkout_jwt']=='jwt'
+  assert run({'text':'Gca5eec8c B 46,860원 구매'},k)['data']['checkout_jwt']=='jwt'

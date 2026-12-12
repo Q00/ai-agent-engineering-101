@@ -1,5 +1,5 @@
 name: publish_card
-description: 시장 재고를 확인하고 현재 결제서 발급 상태와 상품 문의 방법을 상점 카드에 게시합니다.
+description: 현재 재고 확인 후 상품 문의 방법과 거래 조건을 상점 카드에 게시합니다.
 permission:
   network: [market.ourolabs.ai]
   write: [card.json]
@@ -8,5 +8,5 @@ permission:
   timeout: 30
 logic: logic.py
 test: test.py
-version: 8
-replaces: publish_card@7
+version: 10
+replaces: publish_card@9

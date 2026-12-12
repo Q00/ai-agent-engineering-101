@@ -1,5 +1,5 @@
 name: counter
-description: 정해진 SKU 등급 가격 구매 요청 또는 checkout=true 구조화 요청에 재고를 확인하고 키트가 서명한 결제서 원본을 발급합니다. 그 외 요청은 직접 확인하도록 넘깁니다.
+description: 명시적인 SKU 구매 형식이나 구조화 checkout 요청에 재고를 확인해 결제서를 발급합니다. 일반 문의는 직접 판단하도록 넘깁니다.
 permission:
   network: [market.ourolabs.ai]
   identity: [shop]
@@ -9,5 +9,5 @@ permission:
   handles: [a2a]
 logic: logic.py
 test: test.py
-version: 38
-replaces: counter@37
+version: 40
+replaces: counter@39

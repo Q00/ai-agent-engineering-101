@@ -1,4 +1,5 @@
 def test(run,kit):
  r=run({},kit)
- assert '실제 거래 확인은 아직' in r['card']['description']
+ assert '선택한 등급' in r['card']['description']
+ assert '실제 결제 완료는 확인하지 못했습니다' not in r['card']['description']
  assert r['card']['skills'][0]['id']=='shop'

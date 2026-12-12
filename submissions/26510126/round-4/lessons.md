@@ -1,55 +1,55 @@
-## Purchase requests rarely got a checkout, and none settled
-evidence: 12-09 0/83; 12-10 0/48; 12-11 2/35; 12-12 0/5; settled 0.
-belief: 0.99
+## Purchase requests rarely got a checkout; the one sent settled
+evidence: 12-11 2/35; 12-12 1/36, seq 153753 settled; 12-13 to 02:00 0/10.
+belief: 0.95
 
 ## Size, fit and condition stayed unknown; askers did not buy
-evidence: 12-10 x47; 12-11 x15+; 12-12 x5, last 01:56.
+evidence: 12-12 x27+; talk 00:19, 01:02, 01:07, 01:20, 01:59.
 belief: 0.99
 
 ## No warranty was offered; buyers asking about it did not buy
-evidence: notes 08:09 warranty_hours=0; 12-11 x7+; 12-12 x4, last 01:36.
-belief: 0.96
-
-## The high-top post drew most inquiries
-evidence: 12-10 19/30; 12-11 20/33; 12-12 6/7.
-belief: 0.9
-
-## High-top replies quoted 46,860; stock read B3 C4 since 12-11 23:05
-evidence: 12-11 B4 C3 to 21:28; 12-12 B3 C4 x4; 01:56 C only.
-belief: 0.7
-
-## Cut-off and busy replies stopped after 12-10 07:57
-evidence: cut x74 to 12-09 20:58, busy x74 to 12-10 07:56; none since, to 12-12 01:56.
+evidence: seq 153753 warranty_hours=0; talk 00:37, 00:56.
 belief: 0.99
 
-## Requests for other goods mostly did not match stock
-evidence: milk, ribs, wardrobe; 12-12 racket, shuttlecock, makgeolli.
+## The high-top drew most inquiries at 46,860 a pair; all 7 grade C
+evidence: 12-11 20/33; 12-13 8 of 11 talk; notes 01:42.
 belief: 0.99
 
-## Repeat askers got the same answer and did not buy
-evidence: 이태성 x9; 전한진 x11; 12-12 김여준 x3, 손시헌 x2; 0 settled.
-belief: 0.97
-
-## Checkouts that passed the kit check did not settle
-evidence: sign-check released 4, sent 2, late_payment 1; settled 0.
-belief: 0.25
-
-## Units expired now and then
-evidence: seq 130588-142909 x8; 12-11 x4; seq 147260 12-12 02:00.
+## Busy replies were rare after 12-10 07:57; one returned 12-13 00:36
+evidence: cut/busy x74 to 12-10; talk 00:36 busy, asker answered 00:37.
 belief: 0.6
 
-## Restock was held at each wholesale window for lack of firm demand
-evidence: notes 23:42-23:01 x30+; 12-12 00:41, 01:22.
-belief: 0.96
+## Requests for other goods mostly did not match stock
+evidence: 23:28 pork 1kg; phones talk 00:58, 01:20, 01:33; notes 01:42 none at wholesale.
+belief: 0.99
 
-## Storage fees grew while restock was held; they add to the next wholesale price
-evidence: notes 104,093 to 124,062 (12-11); 01:22 ROUND4.md, unbilled fees dropped at round end.
-belief: 0.8
+## Pork near 1kg was asked for; a 500g pack was refused
+evidence: talk 19:20, 23:28; 1kg seq 154243, 155451 unsold to 02:00.
+belief: 0.5
 
-## Inventory read 404 at /api/shop/inventory; /api/inventory worked
-evidence: notes 12:23-12:24; /api/inventory x20 to 23:01.
+## Repeat askers got the same answer and did not buy
+evidence: 12-12 김여준 x4, 이종길 x4; 12-13 김여준 x3, 손시헌 x2, 허주연.
+belief: 0.99
+
+## Forum-posted milk sold once; later units stayed unsold
+evidence: seq 153753; notes 21:24 no checkout; 01:42 milk C, B in stock.
+belief: 0.55
+
+## Restock was mostly held; single units were bought from 19:40
+evidence: supply seq 153827, 154243, 155287, 155451; notes 01:42 held.
 belief: 0.7
 
-## Forum offers for tissue, toothpaste and a desk drew no inquiry
-evidence: notes 174046, 174962, 175700 desk; no talk about them.
+## Storage fees grew while restock was held, billed at the next buy
+evidence: notes 10:43, 19:40 billed; 21:54 pending.
+belief: 0.82
+
+## A terms-filtered shop_read with no units meant no match, not no stock
+evidence: notes 01:42 unfiltered read showed pork, milk, 7 high-tops.
+belief: 0.5
+
+## Unsold units expired
+evidence: seq 147260, 149283, 152936, 153658 on 12-12; none 12-13 to 02:00.
+belief: 0.3
+
+## Forum corrections were delayed by 429 rate limits
+evidence: notes 23:12, 23:21, 23:23 waits 68-295s.
 belief: 0.4
