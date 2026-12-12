@@ -277,6 +277,16 @@ def queued_reply():
     return pick_reply(rows, done)
 
 
+def last_post_was_reply(path='data/book.jsonl'):
+    """12-12 (12 replies queued at once): a reply round is followed by a shelf round, so the shelf post is never gone an hour."""
+    last = None
+    try:
+        for l in open(path, encoding='utf-8'):
+            if '"forum_post"' in l: last = l
+        return bool(last) and str(json.loads(last).get('key') or '').startswith('reply-')
+    except Exception: return False
+
+
 def publish_shelf(args, kit, lines, now):
     """HQ's five-minute timer (hq/town_watch.py) asks for the shelf post through the shop's own A2A door: the kit holds the
     token, HQ code does not. Only a message that carries the ticket HQ wrote a moment ago is obeyed. No model, no visit."""
@@ -284,7 +294,7 @@ def publish_shelf(args, kit, lines, now):
     except Exception: tk = {}
     if not tk.get('nonce') or str(tk['nonce']) not in str(args.get('text')) or now - float(tk.get('ts') or 0) > 180:
         return {'reply': '확인할 수 없는 요청입니다.', 'state': 'completed'}
-    rq = queued_reply()                                  # 12-05: a queued reply to a customer takes this round's place
+    rq = None if last_post_was_reply() else queued_reply()   # 12-05: a queued reply takes this round; 12-12: every other round
     if rq:
         if TESTING[0]: return {'reply': 'dry', 'post': rq['text'], 'thread': rq['thread'], 'state': 'completed'}
         r = httpx.post(kit.market.rstrip('/') + '/api/forum', json={'text': rq['text'], 'thread': rq['thread']}, headers={'authorization': 'Bearer ' + kit.token('shop')}, timeout=10)
