@@ -3,14 +3,25 @@ import json, time
 from pathlib import Path
 
 
+def _tail(path, limit):
+    with path.open("rb") as f:
+        f.seek(max(0, f.seek(0, 2) - 256 * 1024))
+        if f.tell():
+            f.readline()
+        return f.read().decode("utf-8", "ignore").splitlines()[-limit:]
+
+
 def extract_bdi(project: Path) -> dict:
     now = int(time.time())
     # Beliefs: live inventory, urgent stock, policy, recent customer & tool observations
     beliefs = {"sampled_at": now, "total_skus": 0, "total_units": 0, "urgent_12h": [], "restock_allowed": None, "goods_units": 0, "goods_limit": 9}
+    beliefs["stock_current"] = False
     cat_p = project / "app" / "market-control" / "shop_catalog.json"
     if cat_p.exists():
         try:
             cat = json.loads(cat_p.read_text(encoding="utf-8-sig"))
+            if not 0 <= now - cat["generated_at"] <= 90:
+                raise ValueError("stale inventory")
             rows = cat.get("rows") or []
             beliefs["total_skus"] = int(cat.get("total_skus") or len({r.get("sku") for r in rows if r.get("sku")}))
             beliefs["total_units"] = int(cat.get("total_units") or sum(int(r.get("available_quantity") or 0) for r in rows))
@@ -18,16 +29,18 @@ def extract_bdi(project: Path) -> dict:
                 qty = int(r.get("available_quantity") or 0)
                 if qty <= 0:
                     continue
-                if r.get("group") in ("가전", "가구", "생활용품"):
-                    beliefs["goods_units"] += qty
+                if r.get("kind") == "goods" or r.get("group") in ("가전", "가구", "생활용품"):
+                    beliefs["goods_units"] += int(r.get("quantity", qty))
                 hl = r.get("min_hours_left")
                 if isinstance(hl, (int, float)) and 0 < hl <= 12:
                     beliefs["urgent_12h"].append({
                         "sku": r.get("sku"), "name": str(r.get("name") or "")[:32],
                         "grade": r.get("grade"), "hours_left": int(round(hl)), "price": r.get("sell_price"),
                     })
+            beliefs["stock_current"] = True
+            beliefs["stock_at"] = cat["generated_at"]
         except Exception:
-            pass
+            beliefs["urgent_12h"] = []
     pol_p = project / "policy.json"
     if pol_p.exists():
         try:
@@ -42,7 +55,7 @@ def extract_bdi(project: Path) -> dict:
     last_talk = None
     if talk_p.exists():
         try:
-            for ln in reversed(talk_p.read_text(encoding="utf-8", errors="ignore").splitlines()[-20:]):
+            for ln in reversed(_tail(talk_p, 20)):
                 if ln.strip():
                     row = json.loads(ln)
                     last_talk = {
@@ -61,15 +74,15 @@ def extract_bdi(project: Path) -> dict:
     ]
     if beliefs["urgent_12h"]:
         desires.insert(1, {"priority": 1, "goal": f"12시간 이내 임박 재고 {len(beliefs['urgent_12h'])}종 폐기 전 소진(마감특가·홍보)"})
-    if beliefs["goods_units"] < beliefs["goods_limit"]:
-        desires.append({"priority": 3, "goal": f"비식품 여유 슬롯({beliefs['goods_units']}/{beliefs['goods_limit']}) 활용 사입"})
+    if beliefs["stock_current"] and beliefs["goods_units"]:
+        desires.append({"priority": 3, "goal": "고가 비식품은 기존 진열분의 보관비와 판매 가능성을 우선 확인하고 추가 매입은 보류"})
 
     # Intentions: concrete active trajectory from latest react.jsonl + live state
     intentions = []
     react_p = project / "logs" / "react.jsonl"
     if react_p.exists():
         try:
-            for ln in reversed(react_p.read_text(encoding="utf-8", errors="ignore").splitlines()[-15:]):
+            for ln in reversed(_tail(react_p, 15)):
                 if not ln.strip():
                     continue
                 r = json.loads(ln)
@@ -100,4 +113,6 @@ def format_bdi_context(bdi: dict) -> str:
         "[BDI Intention] " + " → ".join(x.get("action", "") for x in i[:3]),
         "[BDI Rule] 손님 재고·가격 문의는 catalog_search 대신 항상 shop_inventory로 우리 매장 실재고를 먼저 조회하세요. shop_inventory의 sell_price는 일반 정가이며, 단골 고객은 sales_handler 결제 시 3% 할인이 자동 적용됩니다(이전 안내가가 정가의 약 97%면 가격 불일치가 아니라 정상 단골 할인가). 결제서 발급 시 sales_handler에 sku, grade, quantity(1), task_id를 넘겨 호출하세요.",
     ]
+    if not b.get("stock_current"):
+        lines[0] = "[BDI Belief] 재고 동기화 지연. 보유량과 등급을 추정하지 말고 실재고 조회 후 답변하세요."
     return "\n".join(lines)
