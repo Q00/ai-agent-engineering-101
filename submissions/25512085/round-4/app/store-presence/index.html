@@ -6,7 +6,7 @@
   <title>매장 현황 · 온종일마트</title>
   <link rel="stylesheet" href="./store.css?v=33">
   <script defer src="./store.js"></script>
-  <script defer src="./visitors.js?v=20"></script>
+  <script defer src="./visitors.js?v=21"></script>
 <link rel="stylesheet" href="/market-control/radar.css?v=8"><script defer src="/market-control/radar.js"></script>
 <style>
 .hero-title-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
@@ -22,6 +22,34 @@
 .staff-roster .staff-grid .staff-card{width:100% !important;min-width:0;box-sizing:border-box;padding:12px 10px 11px !important}
 .staff-roster .staff-grid .staff-card img{width:84px;height:84px;object-fit:cover}
 .staff-roster .staff-grid .staff-card b{font-size:13.5px;white-space:nowrap}
+.owner-strip{width:100%;min-width:0;flex:1 0 100%;color:#24392e;overflow-wrap:anywhere;font-size:14px;letter-spacing:-.02em}
+.owner-strip[hidden],.owner-strip [hidden]{display:none!important}
+.owner-strip .owner-ledger{background:#fffdf6;border:1px solid #cdbf9e;border-radius:16px;overflow:hidden;box-shadow:0 3px 0 #a18d6426}
+.owner-cap,.owner-bottom{display:flex;align-items:center;justify-content:space-between;gap:7px 15px;flex-wrap:wrap}
+.owner-cap{padding:11px 16px;background:#184e39;color:white;font-size:13px;font-weight:650}
+.owner-cap strong{font-size:15px;letter-spacing:-.03em}
+.owner-cap time{font-size:12px;color:#d6eadc;font-weight:450}
+.owner-cells{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:14px 0 10px;row-gap:10px}
+.owner-cells>div{padding:0 15px;min-width:0;border-left:1px solid #e7deca}
+.owner-cells>div:first-child{border-left:0}
+.owner-cells small,.owner-detail{font-size:12px;color:#625c4f;line-height:1.45}
+.owner-cells b{display:block;line-height:1.35;font-size:clamp(19px,2.4vw,25px);font-weight:780;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.owner-strip [data-loss="yes"]{color:#a53222}
+.owner-bottom{padding:8px 15px 0;font-size:13px;font-weight:650;line-height:1.5}
+.owner-detail{margin:9px 15px 13px;border-top:1px solid #e5dece;padding-top:9px}
+.owner-detail summary{color:#215940;font-weight:750;cursor:pointer;font-size:13px}
+.owner-detail p{margin-top:7px}
+.owner-notice{margin:0 0 8px;background:#fff5d9;color:#794515;border:1px solid #d8b576;border-radius:10px;padding:8px 12px;font-weight:650;line-height:1.5;font-size:13px}
+.owner-notice[data-urgent="yes"]{background:#fff1e9;color:#903820;border-color:#df9681}
+@media(max-width:680px){
+ .owner-cells{grid-template-columns:1fr 1fr}
+ .owner-cells>div:nth-child(odd){border:0}
+ .owner-cap{padding:10px 12px}
+ .owner-cap time{width:100%}
+ .owner-bottom{display:grid;gap:4px}
+ .owner-cells>div{padding:0 12px}
+ .owner-strip{max-width:100%}
+}
 </style>
 </head>
 <body>
@@ -33,6 +61,24 @@
       <p class="eyebrow">온종일마트 · 점주용</p>
       <div class="hero-title-row"><h1>매장 현황</h1><span id="liveTradeBadge" class="live-trade-badge" data-state="on"><span class="dot"></span><span id="liveTradeText">시장에서 거래 중</span></span><a class="hero-policy-btn" href="/policy.html">⚙️ 운영 정책</a></div>
     </div>
+    <section class="owner-strip" id="owner-strip" aria-label="점주 영업 요약">
+      <div id="owner-notice" class="owner-notice" role="status">영업 자료를 확인하고 있습니다.</div>
+      <div class="owner-ledger" id="owner-ledger" hidden>
+        <div class="owner-cap"><strong>최근 24시간</strong><span id="owner-rank"></span><time id="owner-time"></time></div>
+        <div class="owner-cells">
+          <div><small>보유 현금</small><b id="owner-cash">—</b></div>
+          <div><small>확인된 매출</small><b id="owner-revenue">—</b></div>
+          <div><small>추정 영업손익</small><b id="owner-net">—</b></div>
+          <div><small>보관료 · 폐기 원가</small><b id="owner-loss">—</b></div>
+        </div>
+        <div class="owner-bottom"><span id="owner-sales"></span><span id="owner-stock"></span><span id="owner-supply"></span></div>
+        <details class="owner-detail">
+          <summary>손익 계산 · 고객 응대 · 보관료 상세</summary>
+          <p id="owner-calc"></p><p id="owner-turns"></p><p id="owner-carry"></p><p id="owner-journal"></p>
+          <p>단위는 크레딧입니다. 매출에서 판매 수수료, 판매 상품 원가, 사입 시 청구된 보관료와 기타 수수료, 폐기 원가를 뺍니다. 확인되지 않은 매출이나 원가가 있으면 손익을 숨깁니다.</p>
+        </details>
+      </div>
+    </section>
     <section class="staff-roster" aria-label="근무 중인 직원과 매장 도구">
       <div class="staff-head"><span class="staff-dot" aria-hidden="true"></span><span>근무 중인 에이전트 <strong>2명</strong> · 기계 <strong>1대</strong> · 도감 <strong>1권</strong></span></div>
       <div class="staff-grid">
@@ -133,9 +179,9 @@
   </section>
   <section class="map map-compact" aria-label="최근 60분 매장 현황 요약">
     <div class="tile entrance"><div class="t-lbl"><span class="icon" aria-hidden="true">🚪</span><h2>방문 손님</h2></div><strong id="stat_visit">—</strong></div>
-    <div class="tile aisles"><div class="t-lbl"><span class="icon" aria-hidden="true">📄</span><h2>결제서 발급</h2></div><strong id="stat_price">—</strong></div>
+    <div class="tile aisles"><div class="t-lbl"><span class="icon" aria-hidden="true">📄</span><h2>결제서 첨부</h2></div><strong id="stat_price">—</strong></div>
     <div class="tile register" title="최근 60분 실제 순마진: 판매가 − 실물 입고 원가 − 가게 부담 수수료(판매가의 1% 정수 절사 + 네트워크 210크레딧). 원가 미확인 건은 합계에서 제외합니다."><div class="t-lbl"><span class="icon" aria-hidden="true">🧾</span><h2>계산 완료</h2></div><div class="t-val"><strong id="stat_paid">—</strong><span class="sub-metric" id="stat_margin">—</span></div><small id="stat_margin_unknown" hidden></small></div>
-    <div class="tile exit"><div class="t-lbl"><span class="icon" aria-hidden="true">⚠️</span><h2>문제 발생</h2></div><strong id="stat_issue">—</strong></div>
+    <div class="tile exit"><div class="t-lbl"><span class="icon" aria-hidden="true">⚠️</span><h2>응답 시간 초과</h2></div><strong id="stat_issue">—</strong></div>
     <span id="delivered_reply" hidden></span><span id="delivered_checkout" hidden></span><span id="closed_or_missing" hidden></span>
   </section>
   <div id="market-observer-summary"><a href="/market-control/index.html">&#49884;&#51109; &#44288;&#52769;&#49892;</a></div>

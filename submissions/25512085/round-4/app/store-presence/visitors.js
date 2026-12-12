@@ -1,5 +1,70 @@
 "use strict";
 (() => {
+  const el = id => document.getElementById(id);
+  if (!el("owner-strip")) return;
+  const fmt = n => Number.isFinite(n) ? n.toLocaleString("ko-KR") : "—";
+  const stamp = value => new Date(value * 1000).toLocaleTimeString("ko-KR", {
+    timeZone: "Asia/Seoul", hourCycle: "h23", hour: "2-digit", minute: "2-digit"
+  });
+  const counters = [["stat_visit","visitors","명"],["stat_price","attachments","건"],
+                    ["stat_paid","hour_settled","건"],["stat_issue","hour_busy","건"]];
+  const display = (key, value) => { el("owner-" + key).textContent = value; };
+  function render(d) {
+    const notice = el("owner-notice");
+    const age = Date.now() / 1000 - d?.generated_at;
+    const fresh = age >= -10 && age <= 240;
+    for (const [id, key, suffix] of counters) {
+      if (el(id)) el(id).textContent = fresh ? fmt(d[key]) + suffix : "—";
+    }
+    el("owner-ledger").hidden = !fresh;
+    if (!fresh) {
+      notice.hidden = false;
+      notice.dataset.urgent = "yes";
+      notice.textContent = "영업 집계가 지연돼 수치를 숨겼습니다. 다음 갱신 때 다시 확인합니다.";
+      return;
+    }
+    display("time", stamp(d.generated_at) + " 기준 · 한국 시간");
+    display("rank", fmt(d.shops) + "개 매장 중 " + fmt(d.rank) + "위");
+    display("cash", fmt(d.balance));
+    display("revenue", fmt(d.revenue));
+    display("net", fmt(d.net));
+    el("owner-net").dataset.loss = d.net < 0 ? "yes" : "no";
+    display("loss", fmt(d.storage + d.expired));
+    display("sales", "정산 " + fmt(d.sales) + "건 · 입고 " + fmt(d.stock_in) + "개");
+    display("stock", d.stock_current ? "재고 " + fmt(d.skus) + "종 " + fmt(d.units) + "개" : "재고 대조 중");
+    display("supply", d.last_supply ? "마지막 입고 " + stamp(d.last_supply) : "24시간 동안 입고 없음");
+    display("calc", "보관료 " + fmt(d.storage) + " · 폐기 원가 " + fmt(d.expired) + " · 원가 또는 매출 미확인 " + fmt(d.unknown) + "건");
+    display("turns", "응대 " + fmt(d.turns) + "회 중 시간 초과 " + fmt(d.busy) + "회 · 중앙값 " + fmt(d.median_seconds) + "초 · 결제서 서명 " + fmt(d.signed) + "건 중 응답 첨부 " + fmt(d.delivered) + "건");
+    const costly = (d.costly || []).map(x => x.name + " " + fmt(x.hourly)).join(" · ");
+    display("carry", "비식품 예상 보관료 " + fmt(d.carry) + " / 시간" + (costly ? " · 상위 품목 " + costly : ""));
+    display("journal", "사입 기록 사용량 " + fmt(d.journal_pct) + "% · " +
+      (d.pending == null ? "사입 기록을 확인 중입니다." : "미확정 결제 " + fmt(d.pending) + "건"));
+    const alerts = [];
+    if (d.pending > 0) alerts.push("미확정 결제 " + d.pending + "건. 재시도 전에 원장을 확인하세요.");
+    if (d.batch_errors >= 2) alerts.push("사입 검증 " + d.batch_errors + "회 연속 실패");
+    if (d.journal_pct >= 80) alerts.push("사입 기록 사용량 " + fmt(d.journal_pct) + "%");
+    if (!d.stock_current) alerts.push("재고 동기화 지연");
+    notice.dataset.urgent = alerts.length ? "yes" : "no";
+    if (d.net < 0 && d.carry > 0) alerts.push("비식품 보관료가 시간당 약 " + fmt(d.carry) + "크레딧입니다. 고가 재고의 판매 조건을 확인하세요.");
+    if (d.hour_busy >= 3) alerts.push("최근 1시간 응답 시간 초과 " + d.hour_busy + "회");
+    notice.textContent = alerts.join(" · ");
+    notice.hidden = !alerts.length;
+  }
+  let loading = false;
+  async function load() {
+    if (document.hidden || loading) return;
+    loading = true;
+    try {
+      const res = await fetch("./owner-summary.json", {cache:"no-store",signal:AbortSignal.timeout(9000)});
+      render(res.ok ? await res.json() : null);
+    } catch (_) { render(null); } finally { loading = false; }
+  }
+  load();
+  setInterval(load, 20000);
+  document.addEventListener("visibilitychange", load);
+})();
+
+(() => {
   const stage = document.getElementById("visitorStage");
   const scene = document.querySelector(".scene");
   const countEl = document.getElementById("visitorCount");
@@ -72,12 +137,9 @@
       strong.textContent = `${v.name} · ${v.item || "🛒"}`;
       const tm = document.createTextNode(" · " + fmtTime.format((v.ts || 0) * 1000));
       left.append(strong, tm);
-      const rtxt = String(v.reply || "");
-      const hasCheckout = Boolean(v.checkout || v.has_checkout) || (/결제서(?:\(checkout_jwt\))?를\s*(?:바로\s*)?(?:발급|발행)(?:해\s*드렸|했|완료)/.test(rtxt) && !/발급할 수 없|발급하지 않았|발행할 수 없|발행하지 않았|발행되지 않았/.test(rtxt));
-      const effStage = v.stage === "settled" ? "settled" : (v.stage === "register" || hasCheckout ? "register" : v.stage);
       const badge = document.createElement("span");
-      badge.className = "chat-badge" + (effStage === "settled" || effStage === "register" ? " ok" : v.failed ? " fail" : "");
-      badge.textContent = effStage === "settled" ? "결제 완료" : effStage === "register" ? "결제서 전달" : v.failed ? "\uB2F5\uC7A5 \uBBF8\uC804\uB2EC \u00B7 \uC694\uCCAD \uC885\uB8CC" : "안내 완료";
+      badge.className = "chat-badge" + (v.failed ? " fail" : "");
+      badge.textContent = v.failed ? "요청 종료" : "응대 기록";
       const rightWrap = document.createElement("span");
       rightWrap.className = "chat-badges";
       if (v.reply_label || typeof v.reply_sec === "number") {
@@ -319,14 +381,7 @@
       const res = await fetch("./visitors.json", { cache: "no-store" });
       if (!res.ok) return;
       const data = await res.json();
-      const vEl = document.getElementById("stat_visit");
-      const pEl = document.getElementById("stat_price");
-      const sEl = document.getElementById("stat_paid");
       const mEl = document.getElementById("stat_margin");
-      const iEl = document.getElementById("stat_issue");
-      if (vEl && typeof data.inquiry_count_60m === "number") vEl.textContent = data.inquiry_count_60m.toLocaleString("ko-KR") + "명";
-      if (pEl && typeof data.price_inquiry_count_60m === "number") pEl.textContent = data.price_inquiry_count_60m.toLocaleString("ko-KR") + "건";
-      if (sEl && typeof data.settled_count_60m === "number") sEl.textContent = data.settled_count_60m.toLocaleString("ko-KR") + "명";
       const unknownEl = document.getElementById("stat_margin_unknown");
       const estimated = data.settled_margin_basis === "actual_with_estimated_links";
       const actual = data.settled_margin_basis === "actual" || estimated;
@@ -346,7 +401,6 @@
           unknown ? `· 원가·순마진 미확인 ${unknown.toLocaleString("ko-KR")}건` : "",
         ].filter(Boolean).join(" ");
       }
-      if (iEl && typeof data.issue_count_60m === "number") iEl.textContent = data.issue_count_60m.toLocaleString("ko-KR") + "건";
       const mfBar = document.getElementById("missedFoodBar");
       const mgNote = document.getElementById("missedGoodsNote");
       const mmNote = document.getElementById("missedMarketNote");
@@ -388,8 +442,12 @@
             ? "비식품 (사입 참고 제외): " + nongoods.map(r => `${r.item} ${count(r.count - r.market_unhandled)}`).join(" · ") : "";
         }
       }
-      renderChatFeed(data.visitors || []);
-      const list = (data.visitors || []).slice(0, 4);
+      // Legacy stages include word matches. Only the ledger and hash counters
+      // above are evidence of payment or delivery.
+      const recent = (data.visitors || []).map(v => ["register","settled"].includes(v.stage)
+        ? {...v, stage:"aisle"} : v);
+      renderChatFeed(recent);
+      const list = recent.slice(0, 4);
       const now = Math.floor(Date.now() / 1000);
       // Show visitors from the last 25 minutes on initial load, or any brand-new visitor immediately
       for (const v of list) {

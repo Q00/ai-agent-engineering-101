@@ -1,0 +1,81 @@
+// Run with the deployed CSS as base64 JSON on stdin. Browser traffic stays in the fixture.
+"use strict";
+const {chromium} = require("playwright");
+const fs = require("node:fs");
+const path = require("node:path");
+const assert = require("node:assert/strict");
+const css = JSON.parse(fs.readFileSync(0, "utf8").trim());
+const assets = path.resolve(__dirname, "../../app/store-presence");
+const now = Math.floor(Date.now()/1000);
+const kpi = {generated_at:now,shops:54,rank:41,balance:3456789,revenue:242819,net:-59810,
+  expired:45925, storage:45807, sales:28,stock_in:29,stock_current:true,skus:38,units:55,
+  last_supply:now-200,unknown:0,turns:731,busy:171,median_seconds:40.2,signed:140,delivered:103,
+  carry:2695,costly:[{name:"긴 상품명이 들어가는 경우에도 정상 표시",hourly:1252}],
+  pending:0,journal_pct:28.6,visitors:18,attachments:3,hour_settled:1,hour_busy:2};
+async function test() {
+  const browser = await chromium.launch({headless:true,
+    ...(process.env.CHROME_PATH ? {executablePath:process.env.CHROME_PATH} : {})});
+  try {
+    const page = await browser.newPage({locale:"ko-KR"});
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    let state = kpi;
+    await page.route("**/*", async route => {
+      const file = new URL(route.request().url()).pathname.split("/").pop();
+      const send = (contentType,body) => route.fulfill({contentType,body});
+      if (file === "index.html" || file === "visitors.js")
+        return send(file.endsWith("js")?"application/javascript":"text/html; charset=utf-8",
+                    fs.readFileSync(path.join(assets,file)));
+      if (css[file]) return send("text/css",Buffer.from(css[file],"base64"));
+      if (file.endsWith(".js")) return send("application/javascript","");
+      if (file === "owner-summary.json" && state) return send("application/json",JSON.stringify(state));
+      if (file === "visitors.json") return send("application/json",JSON.stringify({
+        inquiry_count_60m:51,price_inquiry_count_60m:27,settled_count_60m:17,
+        visitors:[{name:"테스트",ts:now-300,stage:"settled",reply:"결제서를 발급했습니다."}]}));
+      return route.fulfill({status:404,body:""});
+    });
+    const text = selector => page.locator(selector).textContent();
+    const show = async s => {
+      state=s;
+      await page.goto("http://127.0.0.1:6790/store-presence/index.html");
+      await page.waitForFunction(() => !document.querySelector("#owner-notice").textContent.includes("확인하고 있습니다"),
+                                 null,{timeout:3500});
+    };
+    await show(kpi);
+    await page.waitForSelector(".chat-badge",{timeout:3000});
+    assert.equal(await text(".chat-badge"),"응대 기록");
+    assert.equal(await text("#owner-net"),"-59,810");
+    assert.equal(await text("#owner-loss"),"91,732");
+    assert.equal(await text("#stat_visit"),"18명");
+    assert.equal(await text("#stat_price"),"3건");
+    assert.equal(await text("#stat_paid"),"1건");
+    assert.equal(await text("#stat_issue"),"2건");
+    for (const width of [320,390,768,1440]) {
+      await page.setViewportSize({width,height:900});
+      const card = page.locator("#owner-strip");
+      const rect = await card.boundingBox();
+      assert.ok(rect.x >= -1 && rect.x+rect.width <= width+1 && rect.y<450, JSON.stringify(rect));
+      if (process.argv.includes("--preview") && width===390)
+        console.log("preview " + (await card.screenshot()).toString("base64"));
+      await page.locator(".owner-detail summary").click();
+      assert.ok(await page.locator("#owner-turns").isVisible());
+      const clipped = await card.evaluate(n => Array.from(n.querySelectorAll("*"))
+        .filter(el=>el.clientWidth>0 && el.scrollWidth>el.clientWidth+1).map(el=>el.id || el.className));
+      assert.deepEqual(clipped,[]);
+      await page.locator(".owner-detail summary").click();
+      console.log("PASS",width,"px",Math.round(rect.width),"px card, readable detail");
+    }
+    await show({...kpi,net:null,pending:1,stock_current:false,journal_pct:85,batch_errors:3});
+    assert.equal(await text("#owner-net"),"—");
+    for(const msg of ["미확정 결제 1건","재고 동기화 지연","85%","3회 연속 실패"])
+      assert.ok((await text("#owner-notice")).includes(msg));
+    for (const s of [{...kpi,generated_at:now-360},null]){
+      await show(s);
+      assert.equal(await page.locator("#owner-ledger").isVisible(),false);
+      assert.equal(await text("#stat_price"),"—");
+    }
+    assert.deepEqual(errors,[]);
+    console.log("PASS counters, evidence-only labels, alarms, stale and missing feeds, no uncaught errors");
+  } finally { await browser.close(); }
+}
+test().catch(e=>{console.error(e);process.exitCode=1;});
