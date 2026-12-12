@@ -15,6 +15,7 @@ QTY = {RICE: 4, RICE2: 2}
 FLOORS = {RICE: 8, RICE2: 3}
 RICE_STOCK_MAX = 120000
 RICE_QTY = QTY[RICE]
+WINDOW_EXTRA = 30000
 OFF_AT = 1797238800                                       # 2026-12-14 18:00 KST
 
 
@@ -37,6 +38,13 @@ def apply(plan, now):
             q = min(q, need, room) if need else int(it.get("qty", 1))
         if q != it.get("qty") or need > int(it.get("want", 0) or 0):
             it["qty"], it["want"] = q, max(int(it.get("want", 0) or 0), need, q); done.append(it["sku"])
+    # 12-12 22:xx (owner via diagnosis): 5kg may spend up to 30,000 over the window's money while its A/B shelf is under 8,
+    # cumulative cash is not below 0 (cash guard first), and 5kg stock stays under 120,000 at cost. supply reads window_extra.
+    for it in items:
+        if it.get("sku") == RICE:
+            ab = int((judg.get(RICE) or {}).get("ab_on_shelf", 0) or 0)
+            ok = ab < FLOORS[RICE] and float(plan.get("cash_round", 0) or 0) >= 0
+            it["window_extra"] = int(min(WINDOW_EXTRA, max(0, RICE_STOCK_MAX - rice_cost(it, judg)))) if ok else 0
     r = [i for s in (RICE, RICE2) for i in items if i.get("sku") == s][:2]   # rice first: it takes the window's money before the rest
     if r: plan["items"] = r + [i for i in items if not any(i is x for x in r)]
     plan["core_floor"] = {"skus": done, "rice_first": bool(r), "floor": FLOOR, "off_at": OFF_AT}
@@ -55,3 +63,8 @@ _q = apply({"items": [{"sku": "x", "qty": 1}, {"sku": RICE2, "qty": 1, "want": 2
 assert [i["sku"] for i in _q["items"]] == [RICE, RICE2, "x"] and _q["items"][0]["qty"] == 2 and _q["items"][1]["qty"] == 2   # 5kg 6 on the shelf: 2 to 8
 _c = apply({"items": [{"sku": RICE, "qty": 2, "expected_unit_cost": 14600}], "judgment": {RICE: {"ab_on_shelf": 7}}}, 0)
 assert _c["items"][0]["qty"] == 1                                                     # 7 x 14,600 = 102,200: one more fits under 120,000
+_w = apply({"cash_round": 5, "items": [{"sku": RICE, "qty": 2, "expected_unit_cost": 14600}], "judgment": {RICE: {"ab_on_shelf": 3}}}, 0)
+assert _w["items"][0]["window_extra"] == 30000
+assert apply({"cash_round": -1, "items": [{"sku": RICE, "qty": 2}], "judgment": {RICE: {"ab_on_shelf": 3}}}, 0)["items"][0]["window_extra"] == 0
+assert apply({"items": [{"sku": RICE, "qty": 2}], "judgment": {RICE: {"ab_on_shelf": 8}}}, 0)["items"][0]["window_extra"] == 0
+assert apply({"items": [{"sku": RICE, "qty": 2, "expected_unit_cost": 14600}], "judgment": {RICE: {"ab_on_shelf": 7}}}, 0)["items"][0]["window_extra"] == 120000 - 7 * 14600

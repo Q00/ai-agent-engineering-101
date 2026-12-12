@@ -85,6 +85,10 @@ assert pair_sum_ok('G08f8a849',3,['B','A','B']) and not pair_sum_ok('G08f8a849',
 assert not over_caps(24643,2,['B','A'],{'B':11864,'A':15836},pair_sum_ok('G08f8a849',2,['B','A'])) and over_caps(24643,2,['B','A'],{'B':11864,'A':15836},False)
 # 12-05 13:4x (diagnosis): when does a restock window close? The market's restock block is logged at the start and right after
 # the run (data/book.jsonl, type restock), three windows at least, to see whether a second call could still fit inside the same window.
+# 12-12 22:xx (owner '네가 판단해서 진행해', via diagnosis): one line (새청무 5kg, hq/core_floor.py) may go up to window_extra
+# (30,000) over max_window_credits; what it spends still counts in wsp, so the lines after it get less, never more.
+def win_cap(plan,item):return float(plan.get('max_window_credits',1e18))+float(item.get('window_extra') or 0)
+assert win_cap({'max_window_credits':36000},{'window_extra':30000})==66000 and win_cap({'max_window_credits':36000},{})==36000
 def rlog(at,rs):
  try:
   with open(BOOK,'a',encoding='utf-8') as f:f.write(json.dumps({'type':'restock','ts':round(time.time(),1),'at':at,'restock':rs},ensure_ascii=False)+'\n')   # 14:4x: the tool may write data/book.jsonl only
@@ -154,7 +158,7 @@ def run(args,kit):
    room=int(cm.get(sku,0))-got.get(sku,0)
    if room<=0:r={'sku':sku,'skipped':'마감: 남은 시간 판매량 초과'};out.append(r);log(r);continue
    qty=min(qty,room)
-  qty=fit_qty(qty,lim,float(plan.get('max_window_credits',1e18))-wsp,item.get('stock20'))   # 12-06: the window's money left decides the bundle size
+  qty=fit_qty(qty,lim,win_cap(plan,item)-wsp,item.get('stock20'))   # 12-06: the window's money left decides the bundle size
   q=httpx.post(base+'/api/supply',headers=h,json={'sku':sku,'qty':qty},timeout=20)
   if q.status_code==429:
    log({'sku':sku,'skipped':'견적 429'})   # 12-03 (owner via diagnosis): 10 quotes a window until a 429; then 8 (hq/marketing_prices.py)
@@ -207,7 +211,7 @@ def run(args,kit):
   # 11-28: the quote's price is the grade. A unit price outside the plan's bands is a C draw (under the B band) or does not pay.
   if bands and not any(lo<=credits/qty<=hi for lo,hi in bands):
    r={'sku':sku,'skipped':'C 가격대 견적' if credits/qty<bands[0][0] else '가격대 밖 견적','credits':credits,'quote_grades':qg};out.append(r);log(r);dead.add((sku,qty));continue
-  if not item.get('stock20') and wsp+credits>float(plan.get('max_window_credits',1e18)):   # owner 12-01 13:3x: the window's 75,000 in real money
+  if not item.get('stock20') and wsp+credits>win_cap(plan,item):   # owner 12-01 13:3x: the window's 75,000 in real money
    r={'sku':sku,'skipped':'창 실제 지출 한도','credits':credits,'window_spent':int(wsp)};out.append(r);log(r);continue
   if str(to).lower()!=str(market).lower() or credits>qty*lim or spent+credits>plan['max_total_credits'] or spent+credits+sum(u.get('cost',0) for u in inv.get('units',[]))>plan['max_stock_cost']:
    r={'sku':sku,'skipped':'한도 검증 실패','credits':credits};out.append(r);log(r);continue
