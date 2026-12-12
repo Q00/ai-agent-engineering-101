@@ -2751,6 +2751,47 @@
      "남은 기한이 50시간"
     ]
    }
+  },
+  {
+   "id": "two-items-second-not-held",
+   "note": "12-12 김소심: tofu + barley tea in one reply, buy() reused the tofu checkout for the tea; 8 such double payments since 11-25",
+   "text": "두부 300g하고 둥굴레차 있으면 같이 살게요. 결제서 부탁드려요.",
+   "model": {
+    "want": [
+     "두부",
+     "둥굴레차"
+    ]
+   },
+   "stock": [
+    {
+     "id": "u1",
+     "sku": "G5c96ee78",
+     "name": "정식수입 사토노유키 실큰두부 300g 1팩",
+     "list_price": 3800,
+     "cost": 2917,
+     "grade": "A",
+     "hours": 20,
+     "category": "식품>두부>두부"
+    },
+    {
+     "id": "u2",
+     "sku": "G0746760c",
+     "name": "동서 둥굴레차 50T 60g",
+     "list_price": 3004,
+     "cost": 2406,
+     "grade": "B",
+     "hours": 568,
+     "category": "식품>차"
+    }
+   ],
+   "expect": {
+    "item": [
+     "G5c96ee78"
+    ],
+    "reply_not": [
+     "5분간 잡아 두었습니다"
+    ]
+   }
   }
  ],
  "seed": {

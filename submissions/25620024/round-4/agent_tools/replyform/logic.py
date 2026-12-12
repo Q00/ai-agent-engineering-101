@@ -94,7 +94,11 @@ def first_visit(c):
 # 11-30/12-01: 46 customers said 'the checkout is not signed by the shop wallet'; every checkout we issued verifies. They paid for
 # the first item, then used or edited that one checkout for the second (a reply carries one), and the line that said so came
 # last and was cut at the 1,500-character chat limit. It now comes right under the checkout sentence and says why.
-ONE_ONLY = '이 결제서는 {} 한 상품 전용입니다. 다른 상품에 쓰거나 내용을 고치면 서명이 맞지 않아 거절됩니다. 다음 상품은 결제하신 뒤 그 이름을 말씀해 주시면 그 상품 결제서를 따로 드립니다.'
+ONE_ONLY = '이 결제서는 {} 한 상품 전용입니다. 다른 상품에 쓰거나 내용을 고치면 서명이 맞지 않아 거절됩니다. 다음 상품은 결제하신 뒤 그 이름을 말씀해 주시면 그 상품 결제서를 따로 드립니다. buy를 이어서 한 번 더 부르면 이 결제서로 또 송금돼 돈만 나가고 물건은 나가지 않습니다.'
+# 12-12: 8 unsettled refunds (55,809+) were one pattern: item 1 settled, then seconds later the same amount again (buy() reused
+# this reply's checkout for item 2, whose line said 'held 5 min'); the market refused it (unit_in_stock) after the transfer.
+LATER = ' · 결제서는 따로 드립니다(먼저 결제 후 이 이름을 말씀해 주세요)'
+assert '한 번 더 부르면' in ONE_ONLY and '5분간' not in LATER
 
 
 ALT = re.compile(r'([가-힣A-Za-z0-9]{2,}?)(?:이나|나)?\s*(?:또는|혹은|아니면)\s*([가-힣A-Za-z0-9]{2,})')
@@ -373,6 +377,7 @@ def compose(c):
     o = eligible[0]
     hold = bool(c.get('hold_checkout'))
     if hold: body = [b.replace(' · 결제서 드립니다', '').replace(' · 5분간 잡아 두었습니다', '') for b in body]
+    else: body = [b.replace(' · 5분간 잡아 두었습니다', LATER) for b in body]
     nm = name_note(o.get('name'), o.get('claim', o.get('grade', '')))   # 12-06 (114882): '상등급' in a name read as the grade
     reply = (f"{nm} · 가격 {o.get('price')}크레딧 · 인증 등급 {o.get('claim',o.get('grade',''))} · 남은 기한 약 {o.get('hours_left')}시간\n" + (f"{c.get('hold_bulk')}개 묶음 상품입니다. 이대로 결제서 드릴까요?\n" if c.get('hold_bulk') else "확인하실 수 있게 조건만 먼저 알려 드립니다. 예약과 결제서는 아직 만들지 않았습니다.\n") if hold else
              f"{nm} · 최종가 {o.get('price')}크레딧{_pack_detail(o)} · 인증 등급 {o.get('claim',o.get('grade',''))} · 남은 기한 약 {o.get('hours_left')}시간 · 예약 수량 1개\n결제는 buy(agent='아마-ZONE')만 부르시면 이 답장의 결제서가 자동으로 쓰입니다. checkout_jwt 값을 옮겨 적지 마세요. 지갑에서 직접 송금하지 마세요: 결제서 금액({int(o.get('price') or 0):,}크레딧)과 다른 금액이나 직접 이체는 시장이 정산하지 않아 물건이 나가지 않습니다.\n" + (ONE_ONLY.format(str(o.get('name'))[:24]) + '\n' if len(eligible) > 1 else '')) + (('다시 찾아 주셔서 감사합니다. 단골 할인 '+str(c['rpct'])+'%를 넣었습니다.\n' if o.get('regular', True) else '다시 찾아 주셔서 감사합니다. 이 상품은 이미 가장 낮게 드릴 수 있는 값이라 단골 할인이 더 들어가지 않았습니다.\n') if c.get('rpct') else (FIRST + '\n' if first_visit(c) else '')) + '\n'.join(body)
