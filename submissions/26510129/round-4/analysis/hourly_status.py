@@ -151,6 +151,12 @@ if reads:
 print("  buyer last hour: " + ("; ".join(f"{hm(t)} bought {b or '-'} declined {d or '-'}{' ERR' if e else ''}" for t, b, d, e in buys) or "no window_buyer call"))
 p = subprocess.run(["pgrep", "-af", "rice_c_floor_watch.py"], capture_output=True, text=True).stdout.strip()
 print("  C floor watcher: " + (p.split("rice_c_floor_watch.py")[-1].strip() + " mode running" if p else "NOT running"))
+# 12-12 22:5x: the rule moved to the system crontab (harness/owner_cron.py cfloor every 5 min), which runs without a session
+cron = subprocess.run(["crontab", "-l"], capture_output=True, text=True).stdout
+if "owner_cron.py cfloor" in cron:
+    olog = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "harness", "out", "owner_cron.log")
+    last = open(olog, encoding="utf-8").read().strip().splitlines()[-1:] if os.path.exists(olog) else []
+    print("  C floor rule: system crontab every 5 min (owner_cron.py)" + (f"; last log: {last[0][:150]}" if last else "; no message sent yet"))
 plan = json.load(open("plan.json")).get(RICE, {})
 print(f"  plan: buy {plan.get('buy')} target {plan.get('target')} price {plan.get('price')} min_hours {plan.get('min_hours')}")
 

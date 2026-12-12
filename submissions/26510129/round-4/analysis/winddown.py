@@ -20,7 +20,7 @@ Stages (targets only; prices, words, min_hours and buy grades are copied from pl
            shop_ops_read in logs/react.jsonl for costs.
 Each message holds at most 5 items so it stays under the kit's 1,500-character limit.
 """
-import json, math, os, re, sys
+import json, math, os, re, sys, time
 
 STAGE = sys.argv[1]
 OUT = os.path.expanduser("~/Desktop/han/agent-market/owner-msgs")
@@ -47,7 +47,7 @@ TARGETS["R"] = {k: int(v.get("target") or 0) for k, v in _before.items() if isin
 # the agent adds products by itself (12-08 18:11 it set 실큰두부 target 1 after 3 asks): stage D stops every product
 TARGETS["D"].update({k: 0 for k, v in plan.items() if isinstance(v, dict) and int(v.get("target") or 0) > 0})
 WHY = {
-    "A": "오늘(12-08) 15주차 데모 데이에 Round 4가 닫힙니다(시각 미공개). 낮 12시부터 재고를 가볍게 유지합니다. 저녁까지는 계속 팔되 쌓아 두지 않습니다.",
+    "A": "Round 4는 오늘(12-14 월) 23:59에 닫힙니다. 낮 12시부터 재고를 가볍게 유지합니다. 밤까지는 계속 팔되 쌓아 두지 않습니다.",   # 12-12 22:5x: text for the 12-14 close (was the 12-08 demo-day text)
     "B": "재고 정리 2단계입니다. 쌀 6, 계란 2로 줄입니다.",
     "C": "재고 정리 3단계입니다. 쌀 4, 계란 1로 줄이고 총각김치·크리넥스·칼국수는 더 사지 않습니다.",
     "D": "재고 정리 4단계입니다. 이제 아무것도 사지 않습니다. 남은 재고만 팝니다.",
@@ -110,7 +110,7 @@ chunks = [items[i:i + 5] for i in range(0, len(items), 5)]
 for n, ch in enumerate(chunks, 1):
     names = ", ".join(x["short"] for x in ch)
     note = (f"write_note text: \"12-08 사장: 마감은 12-14 23:59. 재고 정리 취소, 목표를 12시 이전으로 되돌림 ({names}). 스스로 바꾸지 않는다.\"\n\n"
-            if STAGE == "R" else f"write_note text: \"12-08 사장: 재고 정리 {STAGE}단계 ({names}). 마감까지 스스로 되돌리지 않는다.\"\n\n")
+            if STAGE == "R" else f"write_note text: \"{time.strftime('%m-%d')} 사장: 재고 정리 {STAGE}단계 ({names}). 마감(12-14 23:59)까지 스스로 되돌리지 않는다.\"\n\n")
     msg = (f"사장입니다. 먼저 reply로 \"확인\" 한 줄만 답하세요. 그다음 write_plan을 한 번만 부르고, write_note를 한 번 부르세요. "
            f"다른 도구는 건드리지 말고 재시작도 하지 마세요. remove는 쓰지 마세요.\n\n"
            f"이유: {WHY[STAGE]}{f' ({n}/{len(chunks)})' if len(chunks) > 1 else ''}\n\n"
