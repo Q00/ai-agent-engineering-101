@@ -10,9 +10,13 @@ from release import R, K
 from shop_patch import components
 
 
-def verify():
+def verify(installed=False):
     modules = {}
-    for path, raw, _ in components():
+    paths = [K / (name+".py") for name in (
+        "onj_prices", "onj_stock", "onj_turn", "harness_bdi", "harness_tool_linter",
+        "harness_tool_router", "agent_kit")]
+    files = [(p,p.read_bytes(),None) for p in paths] if installed else components()
+    for path, raw, _ in files:
         m = types.ModuleType(path.stem)
         sys.modules[m.__name__] = m
         m.__file__ = str(path)
@@ -73,3 +77,16 @@ def verify():
         assert "eyJfake" not in (root/"logs/react.jsonl").read_text("utf8")
         assert mind.reply(dict(to=ev.id,checkout_ref="wrong")).startswith("error:")
         print("PASS exact task, price conflict, existing reservation, single attachment, no replay")
+        for issue in ("deadline", "expired", "reserved-by-other"):
+            ev = a.Event("a2a","guest","fixture",{},"test-task")
+            ev.claim = "guest"
+            ev.reply_by = time.monotonic() + (1 if issue=="deadline" else 55)
+            mind.pending = {ev.id:ev}
+            data["until"] = int(time.time()) + (-1 if issue=="expired" else 120)
+            hold.update(until=data["until"],buyer="other" if issue=="reserved-by-other" else "guest")
+            s.publish(root/"reserved_units.json",{unit["unit"]:hold})
+            rejected = mind._sales_call("sales_handler", args, [ev])
+            assert not rejected["ok"] and not ev.done.is_set()
+            assert "eyJfake" not in json.dumps(rejected)
+        assert calls == [2500]*3
+        print("PASS short deadline before issuer, expired output, other buyer's reservation")
