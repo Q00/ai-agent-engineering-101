@@ -3,6 +3,25 @@ import json
 import time
 
 
+def supply_limits(args, now):
+    """Reduce only. Preserve all operator exclusions and the separate v5 policy gate."""
+    values = dict(args)
+    skip = values.get("exclude_skus", [])
+    qty = values.get("qty_override", {})
+    if not isinstance(skip, list) or not isinstance(qty, dict):
+        return values  # v5 rejects these
+    # Avoid replenishing high-carry clearance items while they are being sold.
+    values["exclude_skus"] = skip + [k for k in ("G831b99a0", "Gee8c9d75") if k not in skip]
+    # Limited 24-hour spoilage trial. Never increase an existing target.
+    if now < 1797181200:
+        caps = dict(qty)
+        for sku in ("G5c96ee78", "G5e1cf31d"):
+            if len(caps) < 12 and (sku not in caps or type(caps[sku]) is int and 1 <= caps[sku] <= 3):
+                caps[sku] = 1
+        values["qty_override"] = caps
+    return values
+
+
 def checkout_args(args):
     args = dict(args)
     if "agreed_price" in args:

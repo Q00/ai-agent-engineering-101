@@ -34,7 +34,9 @@ def candidate(text):
                          "견적 문의나 미발급 답변에는 발급을 약속하지 마세요.")
         parts.append(tools_block)''')
     text = change(text, '            return _model_safe(self.toolbox.call(name,args))',
-                  '''            response = _model_safe(self.toolbox.call(name,args))
+                  '''            if name == "supply_batch":
+                args = onj_turn.supply_limits(args, time.time())
+            response = _model_safe(self.toolbox.call(name,args))
             if name == "shop_inventory" and "shop" in self.roles:
                 return onj_turn.menu(self.root, response, waiting[0].claim if len(waiting)==1 else None)
             return response''')
@@ -69,6 +71,7 @@ def components():
             (K/"onj_turn.py", (R/"onj_turn.py").read_bytes(), None),
             (K/"harness_bdi.py", (R/"harness_bdi.py").read_bytes(), BDI),
             (K/"harness_tool_linter.py", (R/"harness_tool_linter.py").read_bytes(), LINT),
+            (K/"harness_tool_router.py", (R/"harness_tool_router.py").read_bytes(), "18c83e5b22345704"),
             (K/"agent_kit.py", candidate(source(K/"agent_kit.py", PIN)), PIN)]
 
 

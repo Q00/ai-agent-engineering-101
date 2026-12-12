@@ -20,6 +20,10 @@ def verify():
         exec(compile(raw, path.name, "exec"), m.__dict__)
     a, p, s, t = [modules[n] for n in ("agent_kit","onj_prices","onj_stock","onj_turn")]
     now = int(time.time())
+    limited = t.supply_limits({"exclude_skus":["G00000001"],"qty_override":{"G5e1cf31d":2}}, 1797093130)
+    assert limited["exclude_skus"] == ["G00000001","G831b99a0","Gee8c9d75"]
+    assert limited["qty_override"] == {"G5e1cf31d":1,"G5c96ee78":1}
+    assert "qty_override" not in t.supply_limits({},1797181201)
     with TemporaryDirectory(dir=R) as work:
         root = R / work
         dest = root / "app/market-control"

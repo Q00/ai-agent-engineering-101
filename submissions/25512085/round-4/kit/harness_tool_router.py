@@ -28,7 +28,11 @@ def analyze_transitions(react_path: Path, max_lines: int = 2000) -> dict:
     trans = defaultdict(lambda: {"count": 0, "ok": 0})
     if not react_path.exists():
         return {"tool_stats": {}, "transitions": []}
-    lines = react_path.read_text(encoding="utf-8", errors="ignore").splitlines()[-max_lines:]
+    with react_path.open("rb") as stream:
+        stream.seek(max(0, stream.seek(0, 2) - min(8 * 1024 * 1024, max_lines * 4096)))
+        if stream.tell():
+            stream.readline()
+        lines = stream.read().decode("utf-8", "ignore").splitlines()[-max_lines:]
     prev_tool = None
     for ln in lines:
         if not ln.strip():
