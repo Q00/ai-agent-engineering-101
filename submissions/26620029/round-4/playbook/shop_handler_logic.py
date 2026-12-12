@@ -509,7 +509,8 @@ def _run(args, kit):
             # 12-02 13:10: "무칠 채소" / "된장찌개에 넣을 채소" got "부추 is on hold" while 시금치 and 쌈채소 were free. When the
             # customer named only a kind (채소, 생선, 과일), the free product is offered, with the held one mentioned.
             hn = re.sub(r"\[[^\]]*\]", " ", allm[0][0][2].get("name", ""))
-            if all(w in KINDS for w in words(text) if len(w) >= 2 and w in hn) or re.search(r"(이나|나)\s*다른|아니면\s*다른|다른\s*\S*(도|이라도|라도)\s*(괜찮|좋)|다른\s*(생선|채소|야채|과일|나물|반찬)|(괜찮은|좋은|살 수 있는)\s*(생선|채소|야채|과일|나물)", text):   # 12-10 22:34: "고등어나 조기도 … 괜찮은 생선 있으면" / "다른 생선" got the 고등어 hold twice with 가자미 free   # 12-07 21:43: "시금치나 다른 신선야채" accepts another vegetable
+            fnm = re.sub(r"\[[^\]]*\]", " ", found[0][0][2].get("name", ""))
+            if any(len(w) >= 2 and w not in hn and w in fnm for w in words(text)) or all(w in KINDS for w in words(text) if len(w) >= 2 and w in hn) or re.search(r"(이나|나)\s*다른|아니면\s*다른|다른\s*\S*(도|이라도|라도)\s*(괜찮|좋)|다른\s*(생선|채소|야채|과일|나물|반찬)|(괜찮은|좋은|살 수 있는)\s*(생선|채소|야채|과일|나물)", text):   # 12-10 22:34: "고등어나 조기도 … 괜찮은 생선 있으면" / "다른 생선" got the 고등어 hold twice with 가자미 free   # 12-07 21:43: "시금치나 다른 신선야채" accepts another vegetable
                 held_note = f"{nm}은(는) 지금 다른 손님이 결제하는 중이라, "
             else:
                 return {"reply": f"{nm}은(는) 지금 다른 손님이 결제하는 중입니다(최대 3분). 그 손님이 사면 품절되고, 결제하지 않으면 3분 뒤 다시 드릴 수 있습니다. 남을지는 약속드리기 어려워, 급하시면 다른 상품도 함께 봐 주세요.", "state": "input_required"}
