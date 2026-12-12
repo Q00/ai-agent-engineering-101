@@ -3,7 +3,8 @@
 12-12 22:5x, "응" to moving the 12-14 wind-down and the rice C floor rule out of the Claude session, which stops
 when VSCode closes).
 
-    owner_cron.py cfloor [--dry]                 every 5 min: rice C floor rule (approved 12-07 13:4x), until 12-14 12:00
+    owner_cron.py cfloor [--dry]                 every 5 min: rice C floor rule (approved 12-07 13:4x), until 12-14 12:00;
+                                                 also ends the temporary rice A buying (message 94) once rice is back to 10
     owner_cron.py stage A|B|C|D|price [--dry]    12-14 wind-down stages, messages built by analysis/winddown.py
 
 Each message is sent the way the Claude session sends one by hand:
@@ -147,7 +148,7 @@ def rice_grades():
             if not ms or '{"sku": "G' not in o[ms[-1].end():]:
                 continue
             g = [m.group(1) for m in ms]
-        return d["ts"], g.count("B"), g.count("C")
+        return d["ts"], g.count("B"), g.count("C"), g.count("A")
     return None
 
 
@@ -170,8 +171,14 @@ def cfloor():
     g = rice_grades()
     if not g or time.time() - g[0] > 900 or g[0] < st.get("last_send", 0) + 30:
         return   # no fresh read, or none since the last message (the 12-08 stale-read lesson)
-    ts, b, c = g
-    if not c_on:
+    ts, b, c, a = g
+    if "A" in (plan.get("buy") or []) and not c_on and a + b + c >= 10:
+        # 12-12 23:2x (person: "필요하다 생각되는 것들 고치고"): rice A was switched on while B supply was thin; back to B
+        # only once the shelf holds 10 again
+        why = f"Rice A buying (owner message 94, 12-12) ends: ops read {hm(ts)} A {a} / B {b} / C {c} = {a + b + c} >= 10"
+        if send(os.path.join(MSGS, "rice-a-off.txt"), time.strftime("rice-a-off-%m%d-%H%M"), why) and not DRY:
+            st["last_send"] = time.time()
+    elif not c_on:
         tot = public_rice()
         if c <= 1 or (tot is not None and tot <= 1):
             why = f"Rice C floor rule (approved 12-07): ops read {hm(ts)} B {b} / C {c}, public rice {tot} -> buy B and C"
