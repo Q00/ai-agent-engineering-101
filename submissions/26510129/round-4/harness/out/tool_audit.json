@@ -1,120 +1,15 @@
 {
- "generated": 1796716150,
- "recent_forges": [
-  {
-   "at": "15:41",
-   "tool": "tool_maintenance",
-   "version": 1,
-   "passed": true,
-   "ticket": null
+ "generated": 1797086098,
+ "recent_forges": [],
+ "generated_at": "2026-12-12 23:34:58",
+ "effect": {
+  "declines": {
+   "매입 등급 아님": 68,
+   "최대 원가 초과": 59,
+   "남은 시간 부족": 21
   },
-  {
-   "at": "15:41",
-   "tool": "buy_batch",
-   "version": 2,
-   "passed": true,
-   "ticket": "retire:buy_batch@1"
-  },
-  {
-   "at": "15:41",
-   "tool": "buy_stock",
-   "version": 2,
-   "passed": true,
-   "ticket": "retire:buy_stock@1"
-  },
-  {
-   "at": "15:46",
-   "tool": "read_order_card",
-   "version": 2,
-   "passed": true,
-   "ticket": "retire:read_order_card@1"
-  },
-  {
-   "at": "15:47",
-   "tool": "sales_requests_read",
-   "version": 6,
-   "passed": true,
-   "ticket": "repair:sales_requests_read@5"
-  },
-  {
-   "at": "15:59",
-   "tool": "write_policy",
-   "version": 2,
-   "passed": true,
-   "ticket": "retire:write_policy@1"
-  },
-  {
-   "at": "16:01",
-   "tool": "sales_requests_read",
-   "version": 7,
-   "passed": true,
-   "ticket": null
-  },
-  {
-   "at": "16:05",
-   "tool": "market_diagnose",
-   "version": 3,
-   "passed": true,
-   "ticket": null
-  },
-  {
-   "at": "16:10",
-   "tool": "sealed_inspect",
-   "version": 3,
-   "passed": true,
-   "ticket": "retire:sealed_inspect@2"
-  },
-  {
-   "at": "16:10",
-   "tool": "ledger_docs",
-   "version": 2,
-   "passed": true,
-   "ticket": "retire:ledger_docs@1"
-  },
-  {
-   "at": "16:10",
-   "tool": "ledger_inspect",
-   "version": 3,
-   "passed": true,
-   "ticket": "retire:ledger_inspect@2"
-  },
-  {
-   "at": "16:21",
-   "tool": "handler_backup",
-   "version": 2,
-   "passed": true,
-   "ticket": "retire:handler_backup@1"
-  },
-  {
-   "at": "16:21",
-   "tool": "handler_tail",
-   "version": 2,
-   "passed": true,
-   "ticket": "retire:handler_tail@1"
-  },
-  {
-   "at": "16:21",
-   "tool": "handler_verify",
-   "version": 2,
-   "passed": true,
-   "ticket": "retire:handler_verify@1"
-  },
-  {
-   "at": "16:26",
-   "tool": "forum_inspect",
-   "version": 2,
-   "passed": true,
-   "ticket": "retire:forum_inspect@1"
-  },
-  {
-   "at": "16:26",
-   "tool": "read_cards",
-   "version": 2,
-   "passed": true,
-   "ticket": "retire:read_cards@1"
-  }
- ],
- "generated_at": "2026-12-08 16:49:10",
+  "signature_complaints": 1
+ },
  "policy": {
   "retire_idle_hours": 96,
   "probation_hours": 24,
@@ -142,7 +37,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 262.8,
+   "idle_hours": 365.6,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -165,7 +60,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 261.5,
+   "idle_hours": 364.3,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -179,14 +74,14 @@
    "wallet": "",
    "pay_limit": "0",
    "handles": "",
-   "uses": 18,
+   "uses": 32,
    "fails": 0,
-   "last": 1796714153,
+   "last": 1796980655,
    "chars": 567,
    "old_versions": [],
-   "calls_24h": 1,
+   "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 0.6,
+   "idle_hours": 29.3,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -207,7 +102,7 @@
    "old_versions": [],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 61.4,
+   "idle_hours": 164.2,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -230,7 +125,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 160.4,
+   "idle_hours": 263.1,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -244,9 +139,9 @@
    "wallet": "",
    "pay_limit": "0",
    "handles": "",
-   "uses": 3492,
-   "fails": 0,
-   "last": 1796716116,
+   "uses": 4628,
+   "fails": 1,
+   "last": 1797086068,
    "chars": 4736,
    "old_versions": [
     1,
@@ -257,11 +152,11 @@
     6,
     7
    ],
-   "calls_24h": 316,
+   "calls_24h": 68,
    "fails_24h": 0,
    "idle_hours": 0.0,
    "forge_fails_72h": 0,
-   "last_error": null,
+   "last_error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://market.ourolabs.ai/api/forum'\\nFor more information check: https://developer.mozilla.org/",
    "probation": false
   },
   {
@@ -282,7 +177,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 196.1,
+   "idle_hours": 298.8,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -305,7 +200,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 24.5,
+   "idle_hours": 127.2,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -328,7 +223,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 196.1,
+   "idle_hours": 298.8,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -351,7 +246,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 196.0,
+   "idle_hours": 298.8,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -374,7 +269,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 196.3,
+   "idle_hours": 299.0,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -398,7 +293,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 196.3,
+   "idle_hours": 299.0,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -422,7 +317,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 238.0,
+   "idle_hours": 340.8,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -445,7 +340,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 239.2,
+   "idle_hours": 342.0,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -459,14 +354,14 @@
    "wallet": "",
    "pay_limit": "",
    "handles": "",
-   "uses": 19,
+   "uses": 25,
    "fails": 0,
-   "last": 1796626736,
+   "last": 1797000782,
    "chars": 98,
    "old_versions": [],
-   "calls_24h": 0,
+   "calls_24h": 1,
    "fails_24h": 0,
-   "idle_hours": 24.8,
+   "idle_hours": 23.7,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -489,7 +384,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 158.3,
+   "idle_hours": 261.0,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -512,7 +407,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 260.2,
+   "idle_hours": 363.0,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -538,7 +433,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 88.8,
+   "idle_hours": 191.6,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -559,7 +454,7 @@
    "old_versions": [],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 88.8,
+   "idle_hours": 191.6,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -573,9 +468,9 @@
    "wallet": "",
    "pay_limit": "",
    "handles": "",
-   "uses": 927,
+   "uses": 1207,
    "fails": 8,
-   "last": 1796715477,
+   "last": 1797084965,
    "chars": 5299,
    "old_versions": [
     1,
@@ -585,12 +480,12 @@
     5,
     6
    ],
-   "calls_24h": 74,
-   "fails_24h": 3,
-   "idle_hours": 0.2,
+   "calls_24h": 15,
+   "fails_24h": 0,
+   "idle_hours": 0.3,
    "forge_fails_72h": 0,
-   "last_error": "PermissionError: write: logs/sales_cursor.json.tmp is not in permission.write",
-   "probation": true
+   "last_error": null,
+   "probation": false
   },
   {
    "tool": "sealed_inspect",
@@ -611,7 +506,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 210.4,
+   "idle_hours": 313.2,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -625,9 +520,9 @@
    "wallet": "[sign_jwt]",
    "pay_limit": "0",
    "handles": "[a2a]",
-   "uses": 3768,
+   "uses": 5205,
    "fails": 0,
-   "last": 1796715920,
+   "last": 1797085907,
    "chars": 10302,
    "old_versions": [
     1,
@@ -657,11 +552,11 @@
     25,
     26
    ],
-   "calls_24h": 351,
+   "calls_24h": 179,
    "fails_24h": 0,
-   "deferred_24h": 6,
+   "deferred_24h": 3,
    "idle_hours": 0.1,
-   "forge_fails_72h": 1,
+   "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
   },
@@ -674,9 +569,9 @@
    "wallet": "",
    "pay_limit": "0",
    "handles": "",
-   "uses": 3594,
+   "uses": 4717,
    "fails": 1,
-   "last": 1796716123,
+   "last": 1797086070,
    "chars": 1514,
    "old_versions": [
     1,
@@ -684,7 +579,7 @@
     3,
     4
    ],
-   "calls_24h": 324,
+   "calls_24h": 68,
    "fails_24h": 0,
    "idle_hours": 0.0,
    "forge_fails_72h": 0,
@@ -700,14 +595,14 @@
    "wallet": "",
    "pay_limit": "",
    "handles": "",
-   "uses": 51,
+   "uses": 52,
    "fails": 0,
-   "last": 1796713510,
+   "last": 1796725684,
    "chars": 343,
    "old_versions": [],
-   "calls_24h": 7,
+   "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 0.7,
+   "idle_hours": 100.1,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -721,14 +616,14 @@
    "wallet": "",
    "pay_limit": "0",
    "handles": "",
-   "uses": 6,
+   "uses": 9,
    "fails": 0,
-   "last": 1796665511,
+   "last": 1796948821,
    "chars": 247,
    "old_versions": [],
-   "calls_24h": 1,
+   "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 14.1,
+   "idle_hours": 38.1,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -742,14 +637,14 @@
    "wallet": "",
    "pay_limit": "",
    "handles": "",
-   "uses": 28,
+   "uses": 539,
    "fails": 0,
-   "last": 1796716137,
+   "last": 1797084380,
    "chars": 1799,
    "old_versions": [],
-   "calls_24h": 28,
+   "calls_24h": 25,
    "fails_24h": 0,
-   "idle_hours": 0.0,
+   "idle_hours": 0.5,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -763,9 +658,9 @@
    "wallet": "",
    "pay_limit": "0",
    "handles": "",
-   "uses": 20,
+   "uses": 21,
    "fails": 0,
-   "last": 1796396469,
+   "last": 1796957858,
    "chars": 604,
    "old_versions": [
     1,
@@ -773,7 +668,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 88.8,
+   "idle_hours": 35.6,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -787,9 +682,9 @@
    "wallet": "[pay]",
    "pay_limit": "150000",
    "handles": "",
-   "uses": 1889,
+   "uses": 2505,
    "fails": 1,
-   "last": 1796715483,
+   "last": 1797085009,
    "chars": 5637,
    "old_versions": [
     1,
@@ -800,11 +695,11 @@
     6,
     7
    ],
-   "calls_24h": 184,
-   "fails_24h": 0,
-   "idle_hours": 0.2,
+   "calls_24h": 39,
+   "fails_24h": 1,
+   "idle_hours": 0.3,
    "forge_fails_72h": 0,
-   "last_error": null,
+   "last_error": "partial: 결제 또는 확정 결과 확인 필요: RuntimeError: maroo rpc: failed to get rp",
    "probation": false
   },
   {
@@ -816,9 +711,9 @@
    "wallet": "",
    "pay_limit": "",
    "handles": "",
-   "uses": 34,
+   "uses": 35,
    "fails": 0,
-   "last": 1796406320,
+   "last": 1796744399,
    "chars": 825,
    "old_versions": [
     1,
@@ -826,7 +721,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 86.1,
+   "idle_hours": 94.9,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -840,17 +735,17 @@
    "wallet": "",
    "pay_limit": "",
    "handles": "",
-   "uses": 38,
+   "uses": 56,
    "fails": 1,
-   "last": 1796698832,
+   "last": 1797085224,
    "chars": 1128,
    "old_versions": [
     1,
     2
    ],
-   "calls_24h": 3,
+   "calls_24h": 1,
    "fails_24h": 0,
-   "idle_hours": 4.8,
+   "idle_hours": 0.2,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -873,7 +768,7 @@
    ],
    "calls_24h": 0,
    "fails_24h": 0,
-   "idle_hours": 238.3,
+   "idle_hours": 341.0,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -887,17 +782,17 @@
    "wallet": "",
    "pay_limit": "",
    "handles": "",
-   "uses": 917,
+   "uses": 1191,
    "fails": 0,
-   "last": 1796715480,
+   "last": 1797084969,
    "chars": 1106,
    "old_versions": [
     1,
     2
    ],
-   "calls_24h": 75,
+   "calls_24h": 14,
    "fails_24h": 0,
-   "idle_hours": 0.2,
+   "idle_hours": 0.3,
    "forge_fails_72h": 0,
    "last_error": null,
    "probation": false
@@ -909,13 +804,13 @@
    "kind": "retire",
    "tool": "market_snapshot",
    "owner_approval": false,
-   "reason": "마지막 사용 239시간 전, 모두 28번 쓰임. shop_ops_read가 같은 일을 한다.",
+   "reason": "마지막 사용 342시간 전, 모두 28번 쓰임. shop_ops_read가 같은 일을 한다.",
    "wallet": false,
-   "idle_hours": 239.2,
+   "idle_hours": 342.0,
    "stub": {
     "name": "market_snapshot",
-    "description": "RETIRED 2026-12-08. 대신 shop_ops_read. 쓰지 말 것.",
-    "logic": "def run(args,kit):\n return {'retired':True,'tool':'market_snapshot','since':'2026-12-08','use':'shop_ops_read'}\n",
+    "description": "RETIRED 2026-12-12. 대신 shop_ops_read. 쓰지 말 것.",
+    "logic": "def run(args,kit):\n return {'retired':True,'tool':'market_snapshot','since':'2026-12-12','use':'shop_ops_read'}\n",
     "test": "def test(run,kit):\n assert run({},kit)['retired'] is True\n",
     "permission": {}
    },

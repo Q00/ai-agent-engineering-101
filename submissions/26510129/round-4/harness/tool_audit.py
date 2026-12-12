@@ -96,6 +96,12 @@ def audit(now=None):
         if not ok:
             m = re.search(r'"error": "((?:[^"\\]|\\.)*)"', obs)
             err = m.group(1) if m else obs[:120]
+        elif '"errors": [{' in obs:
+            # 12-12 23:4x: a call that returns ok with an errors list inside (window_buyer: payment sent but its
+            # confirmation failed) is a partial failure. These were counted as successes, so window_buyer showed
+            # 1 failure in 2,505 calls while 8 such calls happened 11-30..12-12 (one cost a double payment on 12-08).
+            m = re.search(r'"error": "((?:[^"\\]|\\.)*)"', obs.split('"errors": [', 1)[1])
+            ok, err = False, "partial: " + (m.group(1)[:60] if m else "errors in result")
         calls[a].append((t, ok, err))
     # The a2a handler is called by the kit for each customer message, not by the mind: its calls are in talk.jsonl
     # ("by": "tool" = the handler answered, "mind" = it deferred or failed and the mind answered).
@@ -196,7 +202,22 @@ def audit(now=None):
             recent.append({"at": time.strftime("%H:%M", time.localtime(f["ts"])), "tool": f.get("tool"),
                            "version": f.get("version"), "passed": f.get("passed"),
                            "ticket": rec.get("ticket") if rec else None})
+    # 12-12: what the core tools achieve, not only whether they crash (report only, never a ticket):
+    # window_buyer declines by reason, and customers who say the checkout signature did not verify.
+    declines = collections.Counter()
+    for e in jl(os.path.join(R4, "logs", "react.jsonl")):
+        if e.get("action") == "window_buyer" and e.get("ts", 0) >= now - 86400:
+            try:
+                for u in json.loads(e.get("observation") or "")["result"].get("declined", []):
+                    declines[u.get("why")] += 1
+            except (ValueError, KeyError, TypeError, AttributeError):
+                pass
+    sig = re.compile(r"서명[이가]?\s*(확인되지|확인이 안|확인 안|검증되지|맞지 않|일치하지)|결제가 거절|거절됐")
+    complaints = sum(1 for e in jl(os.path.join(R4, "logs", "talk.jsonl"))
+                     if e.get("ts", 0) >= now - 86400 and sig.search(str(e.get("text") or "")))
+    effect = {"declines": dict(declines.most_common(5)), "signature_complaints": complaints}
     return {"generated": int(now), "recent_forges": recent, "generated_at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)),
+            "effect": effect,
             "policy": {k: pol[k] for k in pol if k.endswith(("hours", "errors", "list"))},
             "tools": list(tools.values()), "tickets": tickets,
             "lifecycle": list(decisions.values())[-20:]}
@@ -222,6 +243,13 @@ def markdown(a):
     core = [t for t in tools if t["calls_24h"] >= 20]
     lines.append("- 많이 쓰는 도구 24시간: " + ", ".join(f"{t['tool']} v{t['version']} {t['calls_24h']}회/실패 {t['fails_24h']}"
                                                   for t in sorted(core, key=lambda t: -t["calls_24h"])))
+    for t in tools:                       # 12-12: partial failures are listed apart so they are not mistaken for crashes
+        if t.get("last_error", "") and str(t.get("last_error")).startswith("partial:"):
+            lines.append(f"- 부분 실패: {t['tool']} v{t['version']} 24시간 {t['fails_24h']}건, 마지막: {t['last_error'][:90]}")
+    eff = a.get("effect") or {}
+    if eff:
+        lines.append("- 효과(24시간): 매입 거절 사유 " + ", ".join(f"{k} {v}" for k, v in eff.get("declines", {}).items())
+                     + f"; 손님 서명 실패 신고 {eff.get('signature_complaints', 0)}건")
     for f in a.get("recent_forges", []):
         lines.append(f"- forge {f['at']} {f['tool']} v{f['version']} {'통과' if f['passed'] else '시험 실패'}"
                      + (f" (요청서 {f['ticket']})" if f.get("ticket") else " (요청서 없이 스스로)"))
