@@ -62,7 +62,12 @@ def project_units(units, reservations, policy, category, previous, pricing, now)
             continue
         unit = pricing._with_grade_cost(raw, highest)
         price = pricing._compute_price(unit, now, policy, 0)[0]
-        available[key].append((left if left is not None else 10**8, uid, price))
+        token = pricing._REG_BUYER.set(1)
+        try:
+            regular = pricing._compute_price(unit, now, policy, 1)[0]
+        finally:
+            pricing._REG_BUYER.reset(token)
+        available[key].append((left if left is not None else 10**8, uid, price, regular))
     rows, items, groups = [], [], Counter()
     for sku in sorted(totals):
         previous_row = old.get(sku, {})
@@ -80,7 +85,8 @@ def project_units(units, reservations, policy, category, previous, pricing, now)
             meta = {k: override.get(k, previous_row.get(k, [])) for k in ("aliases", "tags", "spec")}
             rows.append(dict(meta, group=group, name=names[sku], sku=sku, kind=types[sku], grade=grade,
                              quantity=counts[key], available_quantity=len(available[key]),
-                             sell_price=price, min_hours_left=int(hours[key]) if key in hours else None))
+                             sell_price=price, regular_price=min(available[key])[3] if available[key] else None,
+                             min_hours_left=int(hours[key]) if key in hours else None))
         items.append(dict(sku=sku, name=names[sku], count=totals[sku],
                           ABC="/".join(str(counts[sku, g]) for g in "ABC"),
                           min_price=min((prices[sku, g] for g in "ABC" if (sku, g) in prices), default=None),
