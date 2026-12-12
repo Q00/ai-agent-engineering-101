@@ -62,14 +62,14 @@ def check():
                or '"text"' in str(r[2]) or re.search(r"\[[^\]]*\] [^,]*: ", str(r[2]))]
         codes = [r for r in full if re.search(r"\bG[0-9a-f]{8}\b", str(r[2]))]
         bought = [r for r in full if r[1] == "필요" and "샀" in str(r[3])]
-        vague = [r for r in full if not any(k in str(r[3]) for k in ("seq", "observed_at", "forum", "task"))
+        vague = [r for r in full if not any(k in str(r[3]) for k in ("seq", "observed_at", "forum", "task", "village"))  # village <ts> 관측도 근거 번호로 인정
                  or str(r[3]).strip() in ("conversation/forum/village",)]
         empty = [r for r in full if any(k in str(r[2]) for k in TEMPLATE)]
         out.append({"item": "추론 품질", "ok": not raw and not codes and not empty and not bought
                     and not any(not re.search(r"-[0-9a-f]{4}$", str(r[0])) for r in full) and len(vague) <= len(full) * 0.2,
                     "why": f"trait {len(full)}줄 중 원문을 통째로 붙인 값 {len(raw)}줄, sku 코드 나열 {len(codes)}줄, 누구에게나 같은 틀 문장({'·'.join(TEMPLATE)}) {len(empty)}줄, 이미 산 것을 필요로 적은 줄 {len(bought)}줄, "
                            f"번호 없는 사람 키 {sum(not re.search(r'-[0-9a-f]{4}$', str(r[0])) for r in full)}줄, "
-                           f"근거 번호(seq·observed_at·forum id·task) 없는 줄 {len(vague)}줄. trait 값은 짧은 결론, 원문 인용과 번호는 evidence에"
+                           f"근거 번호(seq·observed_at·forum id·task·village) 없는 줄 {len(vague)}줄. trait 값은 짧은 결론, 원문 인용과 번호는 evidence에"
                            + example(raw, codes, empty, full)})
     else:
         out.append({"item": "추론", "ok": False, "why": "traits 표가 없다"})
