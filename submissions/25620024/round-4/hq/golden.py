@@ -122,7 +122,7 @@ def test(run, kit):
 '''
 
 
-def run(root, tools=None):
+def run_cases(root, tools=None):
     """[{id, ok, why, ...}] for every case; one row 'harness' when the tools cannot even be loaded."""
     root = Path(root); tools = Path(tools or root / "tools")
     tmp = Path(tempfile.mkdtemp(prefix="golden-"))
@@ -171,6 +171,40 @@ def run(root, tools=None):
         return [{"id": "harness", "ok": False, "why": f"{type(e).__name__}: {str(e)[:200]}"}]
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+LOAD_TEST = "def test(run, kit):\n    return [{'id': 'load-real-dict', 'ok': True}]\n"
+
+
+def load_check(root, tools=None):
+    """12-12 18:15 (replyform v56): a tool's assert held alone and over golden's little dictionary, but failed over the live
+    data/product_dict.json when shopagent loaded it, and no customer was served. This loads shopagent with the live data."""
+    root = Path(root); tools = Path(tools or root / "tools")
+    tmp = Path(tempfile.mkdtemp(prefix="golden-load-"))
+    try:
+        shutil.copytree(tools, tmp / "tools", ignore=shutil.ignore_patterns(".deprecated", ".hq-*", "__pycache__"))
+        for d in ("data", "hq"):
+            (tmp / d).mkdir()
+            for f in (root / d).glob("*.json"):
+                if f.stat().st_size < 8_000_000: shutil.copy(f, tmp / d / f.name)
+        for f in ("policy.json", "card.json"):
+            if (root / f).exists(): shutil.copy(root / f, tmp / f)
+        (tmp / "tools" / "shopagent" / "test.py").write_text(LOAD_TEST, encoding="utf-8")
+        req = {"root": str(tmp), "market": "https://market.ourolabs.ai", "name": "아마-ZONE", "shop_url": "https://x.example",
+               "tokens": {"shop": "t"}, "addresses": {}, "args": {}}
+        p = subprocess.run([PY, "-I", RUNNER, str(tmp / "tools" / "shopagent"), "test"], input=json.dumps(req), capture_output=True, text=True, timeout=300)
+        last = [l for l in p.stdout.splitlines() if l.startswith("@@forge-result@@")]
+        out = json.loads(last[-1][len("@@forge-result@@"):]) if last else {"ok": False, "error": (p.stderr or "no result")[-300:]}
+        return out["result"] if out.get("ok") else [{"id": "load-real-dict", "ok": False, "why": str(out.get("error"))[-300:]}]
+    except (subprocess.TimeoutExpired, OSError, ValueError) as e:
+        return [{"id": "load-real-dict", "ok": False, "why": f"{type(e).__name__}: {str(e)[:200]}"}]
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def run(root, tools=None):
+    """The cases, then shopagent loaded over the live data (lifeline, promote and the command line all call this)."""
+    return run_cases(root, tools) + load_check(root, tools)
 
 
 if __name__ == "__main__":
