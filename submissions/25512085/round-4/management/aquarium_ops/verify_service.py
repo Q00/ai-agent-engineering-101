@@ -42,7 +42,7 @@ def verify(installed=False):
         a.onj_stock.publish(folder/"shop_catalog.json",catalog)
         print("PASS customer-specific fresh prices, private fields excluded, stale quote omitted")
         mind=a.Mind.__new__(a.Mind)
-        mind.liveness=None
+        mind.liveness=types.SimpleNamespace(observe=lambda *args,**kw:None,progress=lambda *args:None)
         mind.root,mind.roles,mind.pending_lock=root,["shop"],threading.Lock()
         mind.pending, mind.inbox, mind.agent, mind.app_tools={},queue.Queue(),dict(max_steps=8),{}
         mind.model_retry_until,mind.model_failures,mind.directory=0,0,{}
