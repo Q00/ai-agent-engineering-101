@@ -332,7 +332,7 @@ def _run(args, kit):
     tq = re.sub(r"환불\s*(보장\s*)?(조건|규정|정책|기준|가능|되나|돼|보증|보장|여부)", "", text)
     tq = re.sub(r"(불량|고장|파손)\s*(보증|교환|환불)\s*(조건|여부|기간|규정)", "", tq)
     tq = re.sub(r"환불\S{0,3}\s*(확인했|받았|잘 받|감사|고맙)", "", tq)   # 12-10 15:4x: "환불 확인했어요, 감사합니다. 그럼 크리넥스 새 상품…" went to the slow model   # 12-01 21:57: "불량 보증 조건" in a new ask went to the slow model   # 12-01 20:00: "환불 보증 여부" (a kimchi ask, a pan ask) went to the slow model
-    if not re.search(r"(샀|구매한|받은|산 )", tq): tq = tq.replace("고장", "")
+    if not re.search(r"(샀|구매한|받은|(?<![내국외중미])산 )", tq): tq = tq.replace("고장", "")   # 12-12 20:4x: "국내산 부추" read as "산 " (bought)
     # 12-10 04:1x: "화장지하고 달걀 … 사려고 왔소 … 전에 산 게 불량이라 새 상품인지 확인" went to the slow model twice: a past
     # defect mentioned in a new purchase (no refund/exchange asked) is a product question
     if re.search(r"(전에|지난번|예전에)", text) and re.search(r"(사려고|사러|살게|주쇼|주세요|결제서)", text) and not re.search(r"(환불|교환|보상|돌려|반품|o-[0-9a-f]{8,})", text):
