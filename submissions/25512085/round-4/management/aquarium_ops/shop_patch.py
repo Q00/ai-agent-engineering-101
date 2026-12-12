@@ -9,11 +9,11 @@ LINT = "7a586d164db6bc4aea260bf6481666c094ba5b7ac6e015ff4682e7d67be4c8d9"
 
 def candidate(text):
     text = change(text, "import sealed_cycle\n", "import sealed_cycle\nimport onj_stock, onj_turn\n")
-    text = change(text, '        from approved_forge_reservation_summary import loop as reservation_summary_loop',
-                  '''        if market.base.rstrip("/") == onj_stock.MARKET:
-            threading.Thread(target=onj_stock.loop, args=(d, ctx, toolbox.stop_rescan, log),
-                             daemon=True, name="inventory-projection").start()
-        from approved_forge_reservation_summary import loop as reservation_summary_loop''')
+    text = change(text, '            from approved_forge_reservation_summary import loop as reservation_summary_loop',
+                  '''            if market.base.rstrip("/") == onj_stock.MARKET:
+                threading.Thread(target=onj_stock.loop, args=(d, ctx, toolbox.stop_rescan, log),
+                                 daemon=True, name="inventory-projection").start()
+            from approved_forge_reservation_summary import loop as reservation_summary_loop''')
     # Hold the oldest request stable when other customers arrive. Keep all
     # customer lock checks, the live queue, and operation preemption intact.
     start = text.index("        customer_ids = ()")
