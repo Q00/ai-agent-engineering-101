@@ -856,7 +856,21 @@ class Watch:
             r = oc.pop("done")
             bad = [x for x in r["rows"] if not x["ok"]]
             before = (oc.get("last") or {}).get("passed")     # the run before this tool version
+            # 12-12: patch_567 (02:29) and patch_573 (10:20, the owner's price task, correct in an offline test) were both
+            # rolled back within 3 minutes on this message: the test ran just before a supply window with eggs, milk,
+            # rice and spinach off the shelf (1/18, 17 cases "'계란' 목록에도 없음"), against 5/18 from a fuller shelf.
+            # A case that fails only on words the shelf did not hold when the test started is the shelf's, not the
+            # tool's: only the other ("hard") failures are compared with the run before.
+            out = set(r.get("out") or [])
+
+            def stock_only(x):
+                named = [w for w in out if any(f"'{w}'" in q for q in x["problems"])]
+                return bool(named) and all(q.startswith("checkouts ") or any(q in (f"'{w}' 목록에도 없음", f"'{w}' 주문서 없음") for w in out)
+                                           for q in x["problems"])
+            hard = [x for x in bad if not stock_only(x)]
+            before_hard = (oc.get("last") or {}).get("hard")
             oc["last"] = {"ts": r["ts"], "version": r["version"], "tool": r.get("tool"), "passed": len(r["rows"]) - len(bad), "total": len(r["rows"]),
+                          "hard": len(hard), "out": sorted(out),
                           "failed": [f"{x['label']} {x['msg'][:30]!r}: {'; '.join(x['problems'])[:120]}" for x in bad][:10]}
             prev = oc.get("best", 0)
             if len(r["rows"]) - len(bad) < prev:
@@ -867,7 +881,8 @@ class Watch:
             # sentences that had already failed before it (3/18 on 12-04, 6/18 with the patch, the same 6/18 after the
             # rollback at 00:18): the agent blamed the patch and rolled it back. A run that is no worse than the run
             # before the new version is not that version's fault: nothing is sent (the open orders_pass task follows it).
-            if bad and not self.dry and (before is None or len(r["rows"]) - len(bad) < int(before)):
+            if (bad and not self.dry and (before is None or len(r["rows"]) - len(bad) < int(before))
+                    and before_hard is not None and len(hard) > int(before_hard)):
                 lines = "\n".join(f"- {x['msg']!r} → {'; '.join(x['problems'])[:160]} (답: {x['said'][:120]!r})" for x in bad[:8])
                 tl = r.get("tool") or f"shop_a2a v{r['version']}"
                 self.tell_agent(text=f"[운영 감시] {tl} 뒤 손님 주문 시험 {len(r['rows']) - len(bad)}/{len(r['rows'])} 통과. "
@@ -907,6 +922,9 @@ class Watch:
         oc["seen"], oc["running"], oc["started"] = mt, True, time.time()
         import threading
         import test_multi_order as T
+        shelf = " ".join(str(u.get("name") or "") for u in
+                         (((S.read_json(self.dir / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []))
+        out_now = sorted(w for w, ks in T.WORDS.items() if not any(k in shelf for k in ks))   # 12-12: off the shelf at the start
 
         def go():
             try:
@@ -919,7 +937,7 @@ class Watch:
                                          for x in rows) + "\n", encoding="utf-8")
             except OSError:
                 pass
-            oc["done"] = {"ts": int(time.time()), "version": ver, "tool": tool, "rows": rows}
+            oc["done"] = {"ts": int(time.time()), "version": ver, "tool": tool, "rows": rows, "out": out_now}
             oc["running"] = False
 
         threading.Thread(target=go, daemon=True).start()
@@ -1766,6 +1784,17 @@ class Watch:
         ph.update(passed=r["passed"], total=r["total"])
         bad = [c for c in r["cases"] if not c["ok"]]
         regress = forged and prev is not None and r["passed"] <= prev - 2
+
+        def hard_(cs):
+            # 12-12: "'계란' 없는데 다른 상품을 1번 주문서로" only happens while that item is off the shelf (open tasks #555,
+            # #568) and a slow answer is no tool bug: patch_573 fell 29 -> 24 on five such cases 40 s before a supply
+            # window and was rolled back, correct. A rollback is ordered only when the other failures rose by 2+.
+            return [c for c in cs if any(not str(y).startswith("느림") and "없는데 다른 상품" not in str(y) for y in c["why"])]
+        hard_prev = int(ph.get("hard") or 0)
+        ph["hard"] = len(hard_(bad))
+        if regress and ph["hard"] < hard_prev + 2:
+            regress = False
+            ph["stock_only"] = {"at": int(now), "prev": prev, "passed": r["passed"], "hard": ph["hard"], "hard_prev": hard_prev}
         if regress:
             # 11-28: ask the failing sentences once more before ordering a rollback (a unit on hold or one slow answer
             # fails a case by chance; a rollback order on the light model cannot even be carried out)
