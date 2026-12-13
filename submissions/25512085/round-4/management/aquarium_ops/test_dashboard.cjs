@@ -8,6 +8,12 @@ const css = JSON.parse(fs.readFileSync(0, "utf8").trim());
 const assets = path.resolve(__dirname, "../../app/store-presence");
 const now = Math.floor(Date.now()/1000);
 const kpi = {generated_at:now,shops:54,rank:41,balance:3456789,revenue:242819,net:-59810,
+  period_net:-52000,margin:31922,storage_estimate:37997,storage_tail:421,private_confirmed:3,private_unknown:0,
+  windows:[24,6,1].map(hours=>({hours,median:15.4,p90:23.2,waiting:2,eligible:32,converted:16,conversion_pct:50,timeouts:0})),
+  plan:{active:true,limited:true,clearance:[{name:"긴 이름의 C등급 무선 이어폰 예시",price:149000,
+    review_price:141413,wait_h:6,hourly:1252,break_even_h:6,forecast_cost:7512,market_sales:0}],
+    targets:Array.from({length:34},(_,n)=>({name:"상품 예시 " + n,source:"owner",base:2,cap:n%2,
+      held:2,sold:1,expired:1,reason:"보관·폐기 반영 후 손실",profit:-450,wins:1,views:3}))},
   expired:45925, storage:45807, sales:28,stock_in:29,stock_current:true,skus:38,units:55,
   last_supply:now-200,unknown:0,turns:731,busy:171,median_seconds:40.2,signed:140,delivered:103,
   carry:2695,costly:[{name:"긴 상품명이 들어가는 경우에도 정상 표시",hourly:1252}],
@@ -45,6 +51,11 @@ async function test() {
     await page.waitForSelector(".chat-badge",{timeout:3000});
     assert.equal(await text(".chat-badge"),"응대 기록");
     assert.equal(await text("#owner-net"),"-59,810");
+    assert.equal(await text("#owner-period"),"-52,000");
+    assert.ok((await text("#owner-conversion")).includes("50%"));
+    assert.ok((await text("#owner-clearance")).includes("141,413 (미적용)"));
+    assert.ok((await text("#owner-limits")).includes("보류 17종"));
+    assert.equal(await page.locator("#owner-targets>div").count(),34);
     assert.equal(await text("#owner-loss"),"91,732");
     assert.equal(await text("#stat_visit"),"18명");
     assert.equal(await text("#stat_price"),"3건");
@@ -57,15 +68,20 @@ async function test() {
       assert.ok(rect.x >= -1 && rect.x+rect.width <= width+1 && rect.y<450, JSON.stringify(rect));
       if (process.argv.includes("--preview") && width===390)
         console.log("preview " + (await card.screenshot()).toString("base64"));
-      await page.locator(".owner-detail summary").click();
+      await page.locator(".owner-detail summary").first().click();
+      await page.locator("#owner-limits").click();
       assert.ok(await page.locator("#owner-turns").isVisible());
       const clipped = await card.evaluate(n => Array.from(n.querySelectorAll("*"))
         .filter(el=>el.clientWidth>0 && el.scrollWidth>el.clientWidth+1).map(el=>el.id || el.className));
       assert.deepEqual(clipped,[]);
-      await page.locator(".owner-detail summary").click();
+      await page.locator("#owner-limits").click();
+      await page.locator(".owner-detail summary").first().click();
       console.log("PASS",width,"px",Math.round(rect.width),"px card, readable detail");
     }
-    await show({...kpi,net:null,pending:1,stock_current:false,journal_pct:85,batch_errors:3});
+    await show({...kpi,net:null,period_net:null,pending:1,private_unknown:1,stock_current:false,journal_pct:85,batch_errors:3,plan:{active:false}});
+    assert.equal(await text("#owner-period"),"—");
+    assert.ok((await text("#owner-notice")).includes("비공개 정산 1건"));
+    assert.equal(await text("#owner-clearance"),"");
     assert.equal(await text("#owner-net"),"—");
     for(const msg of ["미확정 결제 1건","재고 동기화 지연","85%","3회 연속 실패"])
       assert.ok((await text("#owner-notice")).includes(msg));

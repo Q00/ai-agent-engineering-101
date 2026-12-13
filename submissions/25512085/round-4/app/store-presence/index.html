@@ -6,7 +6,7 @@
   <title>매장 현황 · 온종일마트</title>
   <link rel="stylesheet" href="./store.css?v=33">
   <script defer src="./store.js"></script>
-  <script defer src="./visitors.js?v=21"></script>
+  <script defer src="./visitors.js?v=22"></script>
 <link rel="stylesheet" href="/market-control/radar.css?v=8"><script defer src="/market-control/radar.js"></script>
 <style>
 .hero-title-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
@@ -39,6 +39,12 @@
 .owner-detail{margin:9px 15px 13px;border-top:1px solid #e5dece;padding-top:9px}
 .owner-detail summary{color:#215940;font-weight:750;cursor:pointer;font-size:13px}
 .owner-detail p{margin-top:7px}
+.owner-tape{display:flex;flex-wrap:wrap;gap:4px 16px;margin:4px 14px 0;padding:9px 11px;border-radius:9px;background:#edf5ed;color:#214f38;font-size:13px;font-variant-numeric:tabular-nums;font-weight:650;line-height:1.45}
+.owner-evidence{display:grid;gap:6px;margin:10px 0 6px}
+.owner-evidence>div{display:grid;gap:3px;padding:8px 11px;background:#f6f1e6;border-radius:7px;line-height:1.55}
+.owner-evidence strong{color:#213a2c;font-size:13px}
+.owner-evidence span{font-variant-numeric:tabular-nums}
+#owner-targets{max-height:275px;overflow:auto;overscroll-behavior:contain}
 .owner-notice{margin:0 0 8px;background:#fff5d9;color:#794515;border:1px solid #d8b576;border-radius:10px;padding:8px 12px;font-weight:650;line-height:1.5;font-size:13px}
 .owner-notice[data-urgent="yes"]{background:#fff1e9;color:#903820;border-color:#df9681}
 @media(max-width:680px){
@@ -68,14 +74,27 @@
         <div class="owner-cells">
           <div><small>보유 현금</small><b id="owner-cash">—</b></div>
           <div><small>확인된 매출</small><b id="owner-revenue">—</b></div>
-          <div><small>추정 영업손익</small><b id="owner-net">—</b></div>
-          <div><small>보관료 · 폐기 원가</small><b id="owner-loss">—</b></div>
+          <div><small>청구 기준 손익</small><b id="owner-net">—</b></div>
+          <div><small>보유 기간 기준 추정</small><b id="owner-period">—</b></div>
         </div>
+        <div class="owner-tape"><span id="owner-conversion"></span><span id="owner-speed"></span></div>
         <div class="owner-bottom"><span id="owner-sales"></span><span id="owner-stock"></span><span id="owner-supply"></span></div>
         <details class="owner-detail">
-          <summary>손익 계산 · 고객 응대 · 보관료 상세</summary>
+          <summary>손익과 보관료 · 결제 전환 상세</summary>
+          <p>청구 보관료와 폐기 원가 합계 <strong id="owner-loss">—</strong></p>
           <p id="owner-calc"></p><p id="owner-turns"></p><p id="owner-carry"></p><p id="owner-journal"></p>
-          <p>단위는 크레딧입니다. 매출에서 판매 수수료, 판매 상품 원가, 사입 시 청구된 보관료와 기타 수수료, 폐기 원가를 뺍니다. 확인되지 않은 매출이나 원가가 있으면 손익을 숨깁니다.</p>
+          <p id="owner-private"></p><p id="owner-accrual"></p>
+          <div id="owner-cohorts" class="owner-evidence"></div>
+          <p>결제 전환율은 첨부 후 4분이 지난 고유 결제서 중 정산된 비율입니다. 최근 4분 건은 대조를 기다립니다.</p>
+          <p>단위는 크레딧입니다. 청구 기준은 매출에서 판매 원가·수수료, 청구 보관료, 사입 수수료, 폐기 원가를 뺍니다. 기간 기준은 각 보관료를 청구 사이의 시간에 나눠 넣고 마지막 청구부터 현재까지는 현 재고로 추정합니다. 매출이나 원가가 빠지면 손익을 숨깁니다.</p>
+        </details>
+        <details class="owner-detail" id="owner-policy">
+          <summary id="owner-limits">사입 한도와 청산 검토</summary>
+          <p id="owner-mode"></p>
+          <div id="owner-clearance" class="owner-evidence"></div>
+          <p>검토가는 추가 인하로 아낄 수 있는 보관료와 현 판매가의 10% 중 작은 금액을 기준으로 계산합니다. 같은 등급의 공개 거래가 있으면 그 가격도 반영합니다. 실제 판매에는 기존 점주 지정가를 씁니다.</p>
+          <div id="owner-targets" class="owner-evidence" aria-label="품목별 목표 수량" tabindex="0"></div>
+          <p>수량은 주문할 개수가 아닌 목표 보유 상한입니다. 매입 판단에는 개당 송금 비용 195크레딧을 가정합니다. 재고·가격·현금은 주문 직전에 다시 확인합니다.</p>
         </details>
       </div>
     </section>

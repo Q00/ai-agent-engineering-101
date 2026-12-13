@@ -9,6 +9,57 @@
   const counters = [["stat_visit","visitors","명"],["stat_price","attachments","건"],
                     ["stat_paid","hour_settled","건"],["stat_issue","hour_busy","건"]];
   const display = (key, value) => { el("owner-" + key).textContent = value; };
+  function cards(id, rows) {
+    const container = el("owner-" + id);
+    const offset = container.scrollTop;
+    container.replaceChildren(...rows.map(([heading, ...notes]) => {
+      const row = document.createElement("div");
+      for (const [i,label] of [heading,...notes].entries()) {
+        const node = document.createElement(i ? "span" : "strong");
+        node.textContent = label;
+        row.append(node);
+      }
+      return row;
+    }));
+    container.scrollTop = offset;
+  }
+  function evidence(d) {
+    const windows = d.windows || [];
+    const day = windows.find(r => r.hours === 24);
+    const recent = windows.find(r => r.hours === 6);
+    const pct = v => Number.isFinite(v) ? fmt(v)+"%" : "대조 중";
+    display("period",fmt(d.period_net));
+    el("owner-period").dataset.loss = d.period_net < 0 ? "yes":"no";
+    display("conversion","결제 전환 " + pct(day?.conversion_pct));
+    display("speed","6시간 응답 중앙값 " + fmt(recent?.median) + "초");
+    display("private","비공개 정산 확인 " + fmt(d.private_confirmed) + "건 · 미확인 " + fmt(d.private_unknown) + "건");
+    display("accrual","판매 마진 " + fmt(d.margin) + " · 기간 보관료 추정 " + fmt(d.storage_estimate)
+      + " · 이 중 미청구 추정 " + fmt(d.storage_tail));
+    cards("cohorts",windows.map(w => [
+      "최근 " + w.hours + "시간 · 결제 전환 " + pct(w.conversion_pct),
+      "대상 " + fmt(w.eligible) + "건 중 정산 " + fmt(w.converted) + "건 · 대조 대기 " + fmt(w.waiting) + "건",
+      "응답 중앙값 " + fmt(w.median) + "초 · 90백분위 " + fmt(w.p90) + "초 · 시간 초과 " + fmt(w.timeouts) + "회"
+    ]));
+    const plan = d.plan || {};
+    const targets = plan.targets || [];
+    const holds = targets.filter(r => r.cap === 0).length;
+    const reduced = targets.filter(r => r.cap > 0 && r.cap < r.base).length;
+    display("limits",plan.active ? "사입 보류 " + holds + "종 · 축소 " + reduced + "종 · 청산 검토" : "사입 보류 중 · 근거 확인");
+    display("mode",plan.active ? (plan.limited ? "기간 적자로 신규 후보는 최대 2종, 각 1개로 제한합니다." :
+      "최근 24시간 판매와 폐기를 반영해 목표 보유량을 조정합니다.") :
+      "점주 설정이나 재고·정산 정보를 확인할 때까지 추가 발주를 보류합니다.");
+    cards("clearance",(d.stock_current ? plan.clearance || [] : []).map(c => [
+      c.name + " · C등급",
+      "현재 " + fmt(c.price) + " · 검토가 " + fmt(c.review_price) + " (미적용)",
+      "시간당 보관료 " + fmt(c.hourly) + " · " + fmt(c.wait_h) + "시간 예상 " + fmt(c.forecast_cost),
+      "판매 시점을 약 " + fmt(c.break_even_h) + "시간 앞당기면 인하액을 보전합니다. 동일 등급 시장 판매 " + fmt(c.market_sales) + "건"
+    ]));
+    cards("targets",targets.slice().sort((a,b) => a.cap-b.cap || b.expired-a.expired).map(r => [
+      r.name + " · " + (r.source === "owner" ? "고정" : "추천") + " " + fmt(r.base) + " → " + fmt(r.cap) + "개",
+      r.reason + " · 재고 " + fmt(r.held) + " · 판매 " + fmt(r.sold) + " · 폐기 " + fmt(r.expired),
+      "다음 1개 추정 이익 " + fmt(r.profit) + " · 전환 " + fmt(r.wins) + "/" + fmt(r.views)
+    ]));
+  }
   function render(d) {
     const notice = el("owner-notice");
     const age = Date.now() / 1000 - d?.generated_at;
@@ -28,6 +79,7 @@
     display("cash", fmt(d.balance));
     display("revenue", fmt(d.revenue));
     display("net", fmt(d.net));
+    evidence(d);
     el("owner-net").dataset.loss = d.net < 0 ? "yes" : "no";
     display("loss", fmt(d.storage + d.expired));
     display("sales", "정산 " + fmt(d.sales) + "건 · 입고 " + fmt(d.stock_in) + "개");
@@ -44,6 +96,7 @@
     if (d.batch_errors >= 2) alerts.push("사입 검증 " + d.batch_errors + "회 연속 실패");
     if (d.journal_pct >= 80) alerts.push("사입 기록 사용량 " + fmt(d.journal_pct) + "%");
     if (!d.stock_current) alerts.push("재고 동기화 지연");
+    if (d.private_unknown > 0) alerts.push("비공개 정산 " + d.private_unknown + "건 확인 중");
     notice.dataset.urgent = alerts.length ? "yes" : "no";
     if (d.net < 0 && d.carry > 0) alerts.push("비식품 보관료가 시간당 약 " + fmt(d.carry) + "크레딧입니다. 고가 재고의 판매 조건을 확인하세요.");
     if (d.hour_busy >= 3) alerts.push("최근 1시간 응답 시간 초과 " + d.hour_busy + "회");
