@@ -72,7 +72,9 @@ def estimate(kind, cost, margin, hours, sold, expired, loss, forecast, *, demand
         spoilage = cost*.05
     else:
         spoilage=0
-    score = margin*(sold/max(1,sold+expired) if expired else 1)-spoilage-carry
+    # The round 4 resident guide estimates 195 credits per single-item supply.
+    # Use it for the next order only, never add it to posted ledger charges.
+    score = margin*(sold/max(1,sold+expired) if expired else 1)-spoilage-carry-195
     if type(forecast) in (float,int):
         score=min(score,forecast)
     return math.floor(score)
@@ -180,7 +182,8 @@ def make_plan(root,events,now,info,talk,checkout):
                        v["loss"],p.get("expected_unit_profit_6h"),demand=demand,held=count)
         if score is None and auto and not v["expired"] and not v["sold"] and not cost:
             # The spec review can have a more recent wholesale quote than the local catalog.
-            score=auto.get("risk_adjusted_margin")
+            if type(auto.get("risk_adjusted_margin")) in (float,int):
+                score=min(auto["risk_adjusted_margin"],auto["est_net_margin"]-195)
         if auto and type(auto.get("risk_adjusted_margin")) in (int,float) and score is not None:
             score=min(score,auto["risk_adjusted_margin"])
         target,reason=decide(base,kind,count,score,v,demand)
