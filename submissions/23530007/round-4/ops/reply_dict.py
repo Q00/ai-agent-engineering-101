@@ -123,7 +123,8 @@ def learned_not_product(cfg, names_blob):
 ADVERBS = {"방금", "같이", "나눠", "사는", "아직", "먼저", "다시", "그냥", "조금", "많이", "따로", "전부", "모두"}
 # 12-13 00:50 (owner "응 둘 다 해줘"): modifiers before the item ("낱개 포장 간식", "공용 세탁기", "볶은 보리") were named
 # as goods we do not carry; packaging/use words and adjective forms are learned too
-MODIFIERS = {"낱개", "개별", "소포장", "대포장", "소용량", "대용량", "공용", "포장", "아이", "어린이", "아기", "소형", "대형"}
+MODIFIERS = {"낱개", "개별", "소포장", "대포장", "소용량", "대용량", "공용", "포장", "아이", "어린이", "아기", "소형", "대형",
+             "일반", "가족", "가족용", "가정용", "부모님", "집밥", "아침", "저녁", "점심"}
 MODIFIER_END = re.compile(r"(용|볶은|삶은|구운|말린|작은|큰|싼|비싼|깨끗한|따뜻한|차가운|신선한|맛있는)$")
 NOT_CARRIED = re.compile(r"죄송해요, ([가-힣]{1,12}?)(?:은|는) 저희가 들여오지 않는 물건이에요")
 
@@ -145,7 +146,7 @@ def learned_not_carried(cfg, names_blob, real=(), hours=72):
     # named a wrong word instead of answering the request).
     unit_like = re.compile(r"^(시간|시까지|까지|남음|남은|조건|등급|기한|가격|결제서|상품|정도|이상|이하|이내|구매|발급|최종|그대로)|"
                            r"(시간|까지|조건|등급|기한|가격|결제서)$")
-    ending = re.compile(r"(으면|들어오면|군요|셔서|는지|본|인데|으로|이라|서도|서에|면서|는데|니까)$")
+    ending = re.compile(r"(으면|들어오면|군요|셔서|는지|본|인데|으로|이라|서도|서에|면서|는데|니까|겠소|하오|주시오|시오|겠네|겠지)$")
     for line in lines:
         try:
             j = json.loads(line)
