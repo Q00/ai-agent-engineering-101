@@ -940,6 +940,15 @@ def update(cfg, ctx=None, dry=False):
                 nb_new = sorted(set(nb_new) | cut_h_)
         except Exception as e:  # noqa: BLE001
             print("depth h24_promised_only", e)
+    # 12-13 22:00 owner ("매입을 줄였다가 하나씩 올려보자 ... 상품에 대한 매출 상승률을 봐보자"): experiment. While
+    # depth.exp_scale.value < 1, every food target is scaled (round, at least 1) so stock-outs come earlier; the scale
+    # steps back up by the hour (scratchpad exp runner) and the experiment ends at 1.0 (key removed).
+    try:
+        es_ = float(((dp.get("exp_scale") or {}).get("value")) or 1.0)
+        if 0 < es_ < 1:
+            new = {s_: (max(1, int(round(v_ * es_))) if (c.cat.get(s_) or (None,) * 5)[3] == "food" else v_) for s_, v_ in new.items()}
+    except Exception as e:  # noqa: BLE001
+        print("depth exp_scale", e)
     # 11-28 14:00: a big-ticket line moves on any change (the owner cut the fridge to 3 at 12:50, the stored target stayed
     # 5 because the change was under 3 units, and restock kept buying 400k fridges)
     if not dry:
