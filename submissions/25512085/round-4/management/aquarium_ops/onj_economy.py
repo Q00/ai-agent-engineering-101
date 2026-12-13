@@ -5,6 +5,7 @@ import hashlib
 import json
 import math
 import statistics
+from onj_network import GUIDE
 
 
 def read(path):
@@ -57,7 +58,7 @@ def history(events, costs, talk, checkout, now):
     return h
 
 
-def estimate(kind, cost, margin, hours, sold, expired, loss, forecast, *, demand=0, held=0):
+def estimate(kind, cost, margin, hours, sold, expired, loss, forecast, *, demand=0, held=0, network=GUIDE):
     """Stress the next unit over a conservative holding horizon.
     The market forecast already accounts for 6h carry. Do not subtract it twice.
     """
@@ -72,9 +73,8 @@ def estimate(kind, cost, margin, hours, sold, expired, loss, forecast, *, demand
         spoilage = cost*.05
     else:
         spoilage=0
-    # The round 4 resident guide estimates 195 credits per single-item supply.
-    # Use it for the next order only, never add it to posted ledger charges.
-    score = margin*(sold/max(1,sold+expired) if expired else 1)-spoilage-carry-195
+    # Stress the next order, independent of fees already posted for previous orders.
+    score = margin*(sold/max(1,sold+expired) if expired else 1)-spoilage-carry-network
     if type(forecast) in (float,int):
         score=min(score,forecast)
     return math.floor(score)
@@ -156,6 +156,7 @@ def make_plan(root,events,now,info,talk,checkout):
     automatic={r["sku"]:r for r in review["recommendations"] if r["sku"] not in pinned and 0<=now-review["updated_at"]<=300}
     targets={**pinned,**{s:r["qty"] for s,r in automatic.items()}}
     shortage=info.get("period_net") is not None and info["period_net"]<0
+    network=info.get("network_next",GUIDE)
     for sku,base in targets.items():
         product=items.get(sku,{})
         auto=automatic.get(sku,{})
@@ -179,11 +180,11 @@ def make_plan(root,events,now,info,talk,checkout):
                 projected=min(price,math.ceil((cost+210)/.99*(1+policy.get("b_margin_pct",10)/100)))
             margin=projected-projected//100-210-cost
         score=estimate(kind,cost,margin,product.get("shelf_hours"),v["sold"],v["expired"],
-                       v["loss"],p.get("expected_unit_profit_6h"),demand=demand,held=count)
+                       v["loss"],p.get("expected_unit_profit_6h"),demand=demand,held=count,network=network)
         if score is None and auto and not v["expired"] and not v["sold"] and not cost:
             # The spec review can have a more recent wholesale quote than the local catalog.
             if type(auto.get("risk_adjusted_margin")) in (float,int):
-                score=min(auto["risk_adjusted_margin"],auto["est_net_margin"]-195)
+                score=min(auto["risk_adjusted_margin"],auto["est_net_margin"]-network)
         if auto and type(auto.get("risk_adjusted_margin")) in (int,float) and score is not None:
             score=min(score,auto["risk_adjusted_margin"])
         target,reason=decide(base,kind,count,score,v,demand)

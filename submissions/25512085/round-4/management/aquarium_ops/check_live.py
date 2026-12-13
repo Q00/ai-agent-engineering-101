@@ -40,7 +40,7 @@ def validate():
     print("PASS original archive verified, v5 bytes, unique payments, pending",len(raw),len(quotes),len(pending))
     purchases = [r for r in map(json.loads,raw.splitlines()) if r["stage"]=="pay" and r["window"][1]>=START]
     assert purchases and not any(r["sku"] in ("G831b99a0","Gee8c9d75") for r in purchases)
-    state = read(R/"ledger_daily.json")
+    state = read(R/"ledger_costed.json")
     assert state["first"] <= now-86400 and now-state["through"]<600
     ledger = [r for r in state["ours"] if r["ts"]>=START]
     ledger = resolve(P,ledger,rows(P/"logs/checkout_audit.jsonl",START-125,4<<20))
@@ -99,6 +99,10 @@ def validate():
           kpi["revenue"],kpi["net"],kpi["storage"],kpi["expired"],kpi["carry"])
     print("PASS fresh owner feed, no unconfirmed payments")
     assert kpi["private_unknown"]==0
+    assert kpi["network_waiting"]==0
+    assert kpi["network_total"]==kpi["network_actual"]
+    print("PASS supply receipts, confirmed network expense and next marginal allowance",
+          kpi["network_confirmed"], kpi["network_actual"], kpi["network_next"])
     assert kpi["period_net"]==kpi["net"]+kpi["storage"]-kpi["storage_estimate"]
     print("PASS 24h sealed confirmed, unresolved, allocated storage and period estimate",
           kpi["private_confirmed"],kpi["private_unknown"],kpi["storage_estimate"],kpi["period_net"])
@@ -110,7 +114,7 @@ def validate():
     print("PASS quantity bounds, clearance exclusions. Lines, excluded, overrides, hourly clearance carry",
           len(plan["targets"]),len(args["exclude_skus"]),len(args["qty_override"]),sum(x["hourly"] for x in plan["clearance"]))
     for file in [W/"ops_watchdog.py", W/"restock_demand_review.py", W/"customer_flow_feed.py",
-                 W/"onj_accounts.py",W/"onj_economy.py",K/"onj_advice.py",
+                 W/"onj_accounts.py",W/"onj_economy.py",W/"onj_network.py",K/"onj_advice.py",
                  W/"onj_kpi.py",K/"agent_kit.py",K/"market_kit.py",K/"onj_stock.py",K/"onj_turn.py",K/"onj_service.py",
                  K/"onj_prices.py",K/"harness_bdi.py",K/"harness_tool_linter.py",K/"harness_tool_router.py",
                  A/"market-board/index.html",A/"customer-flow/index.html",A/"store-presence/index.html",

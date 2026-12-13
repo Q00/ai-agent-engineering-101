@@ -10,6 +10,7 @@ import statistics
 import time
 import uuid
 import onj_accounts as accounts
+import onj_network as network
 
 SHOP = "온종일마트"
 
@@ -54,14 +55,14 @@ def rows(path, cutoff, cap):
 def ledger(root, now, get, book=None):
     cache = read(root/"app/customer-flow/ledger_settle_cache.json")
     aliases = {k.rstrip("/") for k,s in cache["url_to_name"].items() if s==SHOP} | {SHOP}
-    book = book or root.parent/"client-app/onj-release-1213/ledger_daily.json"
+    book = book or root.parent/"client-app/onj-release-1213/ledger_costed.json"
     start = now-86400
     state = read(book) if book.exists() else {}
-    if state.get("version")!=2 or state["through"] < start:
+    if state.get("version")!=3 or state["through"] < start:
         first = min((r["seq"] for r in cache["settles"] if r["ts"] >= start-39600),default=None)
         if not first:
             raise ValueError("missing market cursor")
-        state = dict(version=2,seq=max(0,first-500),first=None,through=0,ours=[])
+        state = dict(version=3,seq=max(0,first-500),first=None,through=0,ours=[])
     curs = state["seq"]
     prior = max([state.get("prior_charge",0)]+[r["ts"] for r in state["ours"] if r["ts"]<start
                 and r["kind"]=="supply" and (r.get("storage") or 0)>0])
@@ -92,6 +93,8 @@ def ledger(root, now, get, book=None):
             events.append(dict(seq=curs,ts=e["ts"],kind=kind,
                                **{k:d[k] for k in ("sku","unit","quantity","qty","amount","shop_fee",
                                      "sealed","checkout_hash","cost","storage","total","fees","skus") if k in d}))
+            if kind=="supply":
+                events[-1]["tx_hash"]=d.get("tx_hash")
         if len(page)<500:
             break
         time.sleep(.15)
@@ -99,6 +102,7 @@ def ledger(root, now, get, book=None):
         raise ValueError("incomplete market window")
     if not state["first"] or state["first"]>start or curs<cache["last_seq"]:
         raise ValueError("insufficient coverage")
+    network.reconcile(events)
     state.update(seq=curs,ours=events,prior_charge=prior)
     write(book,state)
     audit=rows(root/"logs/checkout_audit.jsonl",start-125,4<<20) if any(e.get("sealed") for e in events) else ()
@@ -115,7 +119,10 @@ def summarize(events, costs):
     cost=[costs.get(r.get("unit"),{}).get("cost") for r in sales]
     missing=sum(type(x) is not int for x in cost)+len(settled)-len(sales)
     profit=None if missing else revenue-sum(r["shop_fee"] for r in sales)-sum(cost)-storage-expired-sum(r.get("fees") or 0 for r in supply)
-    return dict(sales=len(settled),revenue=revenue,unknown=missing,storage=storage,expired=expired,
+    fees=network.charges(supply)
+    if profit is not None:
+        profit-=fees["network_total"]
+    return dict(**fees,sales=len(settled),revenue=revenue,unknown=missing,storage=storage,expired=expired,
                 net=profit,stock_in=sum(r["qty"] for r in supply),last_supply=max((r["ts"] for r in supply),default=0),
                 private_confirmed=sum(bool(r.get("verified_private")) for r in settled),
                 private_unknown=sum(bool(r.get("sealed")) and not r.get("verified_private") for r in settled),
@@ -172,7 +179,7 @@ def metrics(root, events, now, book=None):
                 signed=sum(1 for r in rows(root/"logs/checkout_audit.jsonl",day,2<<20)),
                 pending=(len(pending) if log is not None else None),journal_pct=round(journal.stat().st_size/1048576*100,1),
                 batch_errors=failed, last_batch=trials[-1]["ts"] if trials else 0)
-    cursor = read(book or root.parent/"client-app/onj-release-1213/ledger_daily.json")
+    cursor = read(book or root.parent/"client-app/onj-release-1213/ledger_costed.json")
     storage,tail=accounts.accrued(events,cursor.get("prior_charge"),now,info["carry"])
     info.update(storage_estimate=storage,storage_tail=tail,ledger_at=cursor["through"],
                 period_net=None if storage is None or info["net"] is None else info["net"]+info["storage"]-storage,

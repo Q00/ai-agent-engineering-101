@@ -6,9 +6,38 @@ from tempfile import TemporaryDirectory
 
 import onj_accounts as a
 import onj_kpi as k
+import onj_network as network
 
 
 class Accounts(unittest.TestCase):
+    def test_receipts_are_matched_once_and_rounded_after_summing(self):
+        rows=[dict(kind="supply",tx_hash="0x"+digit*64) for digit in ("1","2","3")]
+        def response(i,source):
+            return dict(id=i,result=dict(status="0x1",transactionHash=rows[source]["tx_hash"],
+                        gasUsed=hex(22806),effectiveGasPrice=hex(9000000000000)))
+        network.reconcile(rows,lambda keys:[response(1,1),response(2,0),response(0,0)])
+        self.assertNotIn("network_wei",rows[2])
+        report=network.charges(rows)
+        self.assertEqual((report["network_waiting"],report["network_actual"],report["network_total"]),(1,411,617))
+        def later(keys):
+            self.assertEqual(keys,[rows[2]["tx_hash"]])
+            return [response(0,2)]
+        network.reconcile(rows,later)
+        network.reconcile(rows,lambda _:self.fail("rechecked a known receipt"))
+        self.assertEqual(network.charges(rows)["network_total"],616)
+        with self.assertRaises(ValueError):
+            network.reconcile(rows+rows)
+
+    def test_missing_and_failed_receipts_remain_estimates(self):
+        row=dict(kind="supply",tx_hash="0x"+"f"*64)
+        def unavailable(keys):
+            raise TimeoutError()
+        network.reconcile([row],unavailable)
+        network.reconcile([row],lambda keys:[dict(id=0,result=dict(status="0x0",transactionHash=keys[0],
+                                                              gasUsed="0x22",effectiveGasPrice="0x123"))])
+        self.assertEqual(network.charges([row])["network_waiting"],1)
+        self.assertEqual(network.charges([row])["network_total"],195)
+
     def test_sealed_matches_once_and_rejects_ambiguity(self):
         with TemporaryDirectory() as folder:
             root=Path(folder)

@@ -38,9 +38,11 @@ class Operations(unittest.TestCase):
     def test_economic_result(self):
         events = [dict(kind="settle",unit="A",amount=3000,shop_fee=240),
                   dict(kind="expire",cost=1000),
-                  dict(kind="supply",ts=9000,qty=2,total=4000,storage=120,fees=40)]
+                  dict(kind="supply",ts=9000,qty=2,total=4000,storage=120,fees=40,network_wei=205254*10**12)]
         result = kpi.summarize(events,{"A":{"cost":2000}})
-        self.assertEqual(result["net"],-400)
+        self.assertEqual(result["net"],-605)
+        self.assertEqual(result["network_confirmed"],1)
+        self.assertEqual(result["network_next"],206)
         self.assertEqual(result["stock_in"],2)
         self.assertIsNone(kpi.summarize(events,{})["net"])
         self.assertIsNone(kpi.summarize(events+[dict(kind="settle",sealed=True)],{"A":{"cost":2000}})["net"])
