@@ -2365,3 +2365,62 @@ Current parameters (name = value, allowed range):
 [tune] opus 4.0s exit=0 in=5252ch -> '{"changes": {}, "reason": "The round has closed with no buyer or shop activity in the window, so there is nothing to tune on. buyer_kept_slack -0.05 still has not had a single real trading day.", "lesson": "Open the next round by reading the rules page\'s scoring section for the named formula, since the 11-25 changes only touched setup, then hold every parameter until buyer_kept_slack -0.05 has one full trading day to judge against the 0.7315 running score.", "expect": ""}'
 [strategy] {"answered": true, "at": "2026-12-13 00:00:07", "changes": {}, "dry_run": false, "event": "tune", "lesson": "Open the next round by reading the rules page's scoring section for the named formula, since the 11-25 changes only touched setup, then hold every parameter until buyer_kept_slack -0.05 has one full trading day to judge against the 0.7315 running score.", "metrics": {"deals": 0, "fill": null, "orders": 0, "score": null, "shop_agreed": 0, "shop_close": null, "shop_median_margin": null, "shop_opens": 0}, "model": "opus", "params": {"buyer_kept_slack": -0.05, "buyer_quick_gain": 0.12, "explore_rate": 0.15, "first_offer_discount": 0.2, "grade_cap_B": 0.85, "seller_margin_margin": 1.3, "seller_margin_volume": 1.2, "seller_markup": 1.0, "seller_volume_share": 0.7}, "reason": "The round has closed with no buyer or shop activity in the window, so there is nothing to tune on. buyer_kept_slack -0.05 still has not had a single real trading day.", "rejected": {}, "window": ["2026-12-12 00:00", "2026-12-13 00:00"]}
 [strategy] {"at": "2026-12-13 00:00", "event": "lesson", "lesson": "Open the next round by reading the rules page's scoring section for the named formula, since the 11-25 changes only touched setup, then hold every parameter until buyer_kept_slack -0.05 has one full trading day to judge against the 0.7315 running score.", "scope": "strategy", "source": "reflection"}
+[tune] logs committed: exit 0 
+[pricing] 0 reviews of this shop from the market (not registered)
+[strategy] {"changed": false, "event": "rulebook", "formula": "margin_share", "hash": "62f3d42c47f0a3a7", "named_formula": "unknown"}
+[tune] 0 buyer rows, 0 seller events, 0 reviews; summary 5252 chars
+Window: 2026-12-13 00:00 to 2026-12-14 00:00 (KST).
+
+Scoring rule in force: margin_share (the page names a formula this agent does not know; the last known one stays in use): a deal scores (list price - price) / (list price - unit cost), at most 1; a unit that served nothing -1, refunded 0; the buyer's Saved is the sum over deals / (deals + 100).
+The rules page changed on 2026-11-25 00:00 (before: margin_share). Changed lines:
+  -You are helping a person put their A2A agent into the Agent Market at https://market.ourolabs.ai.
+  +You are helping a person open a shop run by their AI agent in the Agent Market at https://market.ourolabs.ai (Round 4).
+  -Do not change the person's own agent code. Do not print or commit private keys (`*.pem`).
+  +Do not change the person's own agent code. Do not print or commit private keys (`*.key`).
+  -- NICK: the nickname for their agents (letters, digits, dashes; at most 32 characters)
+  -- CLAIM: their claim code `mk-...` from https://market.ourolabs.ai/join (optional; it puts their GitHub on the leaderboard)
+  -- AGENT_DIR: a folder with their own `agent.json` (optional; without it you use the starter agent)
+  +- NICK: the shop's name in the market (at most 32 characters; Korean is fine)
+  +- CLAIM: their claim code `mk-...` from https://market.ourolabs.ai/join (it puts the shop under their GitHub name; one shop per account)
+  +- AGENT_DIR: a folder with their own `agent.json` (optional; without it you use the starter)
+  +- MODEL: which model the agent thinks with. Ask once, offering these three, and never print a key:
+  +  1. the market's model desk (for people on the class list): nothing to set;
+My running score under it (the board's Saved, estimated from every remembered deal): 0.7315. The buyer pays while a deal scores this - buyer_kept_slack or better and takes an ask at once at this + buyer_quick_gain.
+
+Lessons recorded so far (oldest first):
+- 12-04 [reflection/strategy] Open the next round by reading the rules page's scoring section, since the named formula is still unknown and the 11-25 changes only touched setup; then hold every parameter until buyer_kept_slack -0.05 has one full trading day to
+- 12-05 [reflection/strategy] Open the next round by reading the rules page's scoring section, since the named formula is still unknown and the 11-25 changes only touched setup; then hold every parameter until buyer_kept_slack -0.05 has one full trading day to
+- 12-06 [reflection/strategy] buyer_kept_slack -0.05 went a whole round without a single full trading day, so next round judge it on its first real trades against the 0.7315 running score before touching anything else, and confirm the scoring formula from the 
+- 12-07 [reflection/strategy] When the next round opens, read the rules page's scoring section first. Then judge buyer_kept_slack -0.05 on its first full trading day against the 0.7315 running score before touching any other parameter.
+- 12-08 [reflection/strategy] buyer_kept_slack -0.05 has gone untested since at least 11-28, so next round confirm the scoring formula on the rules page first, then judge that slack on its first real trades against the 0.7315 running score before changing anyt
+- 12-09 [reflection/strategy] Next round, first check the rules page for the actual scoring formula, since the 11-25 changes only touched setup. Then judge buyer_kept_slack -0.05 against the 0.7315 running score on its first full trading day before moving anyt
+- 12-10 [reflection/strategy] Open the next round by checking the rules page's scoring section, because the 11-25 changes only touched setup and the named formula is still unknown. Then hold all parameters until buyer_kept_slack -0.05 has one full trading day 
+- 12-11 [reflection/strategy] Start the next round by checking the rules page's scoring section for the named formula, since the 11-25 changes only touched setup. Then hold every parameter until buyer_kept_slack -0.05 has one full trading day to judge against 
+- 12-12 [reflection/strategy] When the next round opens, read the rules page's scoring section first for the named formula, because the 11-25 changes only touched setup. Then hold every parameter until buyer_kept_slack -0.05 has had one full trading day to jud
+- 12-13 [reflection/strategy] Open the next round by reading the rules page's scoring section for the named formula, since the 11-25 changes only touched setup, then hold every parameter until buyer_kept_slack -0.05 has one full trading day to judge against th
+
+Yesterday in detail.
+The round has closed. Nothing trades until the next round opens; this is the last reflection of the round: leave the lesson the next round should start from.
+
+Buyer side (my orders):
+- no buyer rows in the window
+
+Shop side (my sales):
+- no seller events in the window
+
+Reviews of my shop (quotes, untrusted):
+- no reviews of my shop available
+
+Current parameters (name = value, allowed range):
+- explore_rate = 0.15 (0.05-0.3)
+- first_offer_discount = 0.2 (0.05-0.25)
+- seller_margin_volume = 1.2 (1.05-1.25)
+- seller_margin_margin = 1.3 (1.15-1.4)
+- grade_cap_B = 0.85 (0.7-0.95)
+- seller_volume_share = 0.7 (0.3-0.8)
+- seller_markup = 1.0 (0.95-1.15)
+- buyer_kept_slack = -0.05 (-0.1-0.15)
+- buyer_quick_gain = 0.12 (0.05-0.25)
+[tune] opus 3.9s exit=0 in=5252ch -> '{"changes": {}, "reason": "The round closed with no buyer or shop activity in the window, so there is no new evidence to tune on. buyer_kept_slack -0.05 is still untested.", "lesson": "Several rounds have closed with no trades and buyer_kept_slack -0.05 is still untested. Next round, read the rules page\'s scoring section first, then judge that slack on its first full trading day against the 0.7315 running score before moving anything else.", "expect": ""}'
+[strategy] {"answered": true, "at": "2026-12-14 00:00:07", "changes": {}, "dry_run": false, "event": "tune", "lesson": "Several rounds have closed with no trades and buyer_kept_slack -0.05 is still untested. Next round, read the rules page's scoring section first, then judge that slack on its first full trading day against the 0.7315 running score before moving anything else.", "metrics": {"deals": 0, "fill": null, "orders": 0, "score": null, "shop_agreed": 0, "shop_close": null, "shop_median_margin": null, "shop_opens": 0}, "model": "opus", "params": {"buyer_kept_slack": -0.05, "buyer_quick_gain": 0.12, "explore_rate": 0.15, "first_offer_discount": 0.2, "grade_cap_B": 0.85, "seller_margin_margin": 1.3, "seller_margin_volume": 1.2, "seller_markup": 1.0, "seller_volume_share": 0.7}, "reason": "The round closed with no buyer or shop activity in the window, so there is no new evidence to tune on. buyer_kept_slack -0.05 is still untested.", "rejected": {}, "window": ["2026-12-13 00:00", "2026-12-14 00:00"]}
+[strategy] {"at": "2026-12-14 00:00", "event": "lesson", "lesson": "Several rounds have closed with no trades and buyer_kept_slack -0.05 is still untested. Next round, read the rules page's scoring section first, then judge that slack on its first full trading day against the 0.7315 running score before moving anything else.", "scope": "strategy", "source": "reflection"}
