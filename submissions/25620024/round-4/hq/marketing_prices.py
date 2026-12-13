@@ -1852,6 +1852,8 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
                                                 list(st.get("no_buy") or []) + [k for k in rates if k not in tg], tg)
                 except (OSError, ValueError): mt = {}
                 tg.update(mt); st_fz["range_expand"] = mt
+            # 12-13 10:4x (diagnosis): '생선 반찬' asked again and again (김순화 06:48 and others); 자반고등어 B to 3 on the shelf, caps as before
+            tg["G82c2dc86"] = max(int(tg.get("G82c2dc86") or 0), 3)
             new = []
             for k, lack, zero, ratio in target_lacks(tg, have):
                 o = ours.get(k) or {}
