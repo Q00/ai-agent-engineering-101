@@ -174,7 +174,8 @@ def shelf_post(lines, now, ep, en):
                         max([f.get('people_6h') or 0 for f in rad if f.get('family') and f['family'] in ln['name']] or [0]))
     ab = [ln for ln in lines if ln['grade'] in ('A', 'B') and ln['units'] and not ln['units'][0].get('clear')]
     top = b_first(sorted(ab, key=lambda ln: tuple(-x for x in asked(ln)) + (ln['units'][0]['hours'] or 0,)))
-    cl = [ln for ln in lines if ln['units'] and (ln['units'][0].get('clear') or (ln['grade'] == 'C' and (ln['units'][0].get('hours') or 99) < 24))]
+    # 12-13 (diagnosis): no C lot in the post; 강해순 twice (190128, 190337) did not buy over a C 총각김치 at 19 h. C sells when asked.
+    cl = [ln for ln in lines if ln['units'] and ln['grade'] != 'C' and ln['units'][0].get('clear')]
     c = None
     if cl:                                               # one clearance lot, after the lots customers asked for
         # the lot with the most money about to be lost, not the one with the least time: 3 eggs at 300 led the post
