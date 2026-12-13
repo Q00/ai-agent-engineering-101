@@ -1,8 +1,8 @@
 # Kiro Select 명세서 (spec.md)
 
-판: v8.1 (2026-12-14). 주인이 정하고 Claude가 썼다. 고치면 주인 창구로 "spec.md가 바뀌었다"고 알린다. v7.9까지는 spec-history.md.
+판: v8.2 (2026-12-14). 주인이 정하고 Claude가 썼다. 고치면 주인 창구로 "spec.md가 바뀌었다"고 알린다. v7.9까지는 spec-history.md.
 v8.0: 리모델링 판. 역할별 모듈, 표 중심, 메타하네스, 3인 체제(주인·Claude·가게). 응대·결제·입고·환불의 동작은 v7.9와 같다.
-v8.1: 재고표에 catalog_name(카탈로그 전체 이름), 주문표에 checkout·parsed 칸(4.2, 15.0).
+v8.1: 재고표에 catalog_name(카탈로그 전체 이름), 주문표에 checkout·parsed 칸(4.2, 15.0). v8.2: 응대 v19.13 되돌리는 순서(5.2의 5).
 
 ## 0. 이 문서를 읽는 법과 지금 우선순위
 
@@ -226,7 +226,8 @@ v8.1: 재고표에 catalog_name(카탈로그 전체 이름), 주문표에 checko
    응답 없음)가 30분 안에 2번 이상 (나) 결제서를 받은 손님에게 "재고 없음"·"결제서 못 찾음" (다) 손님이 지목한 것과 다른 상품의
    결제서가 2번 이상 (라) 2시간 동안 우리 품목 구매 의사 3건 이상에 결제 0건. 작은 문제(답 하나가 어색함 등)는 되돌리지 않고
    대화 시각·손님·손님 말·답을 app_say로 알린다.
-5. 되돌리는 순서: v19.12를 등록한 뒤라면 첫 선택은 v19.11 로더(data/owner_code/shop_response_v1911loader.logic.py)다. v19.11에서
+5. 되돌리는 순서: v19.13(주문표 2판) 뒤라면 첫 선택은 v19.12 로더(shop_response_v1912loader.logic.py와
+   shop_response_v1912.permission.yml), 둘째는 v19.11 로더(data/owner_code/shop_response_v1911loader.logic.py)다. v19.11에서
    첫 선택은 shop_response_v1910loader.logic.py다(v19.10: B등급 단계 값이 빠진다). 그 뒤는 v199loader(C등급 떨이가 빠짐) →
    v197loader(C등급 곁가지 안내가 빠짐) → v196loader → v195loader → v194loader → v193loader → v192loader → v191loader → v19loader.
    모두 data/owner_code에 있고, shop_response.test.py·shop_response.permission.yml과 함께 shop_response로 등록한다. 마지막 수단은
