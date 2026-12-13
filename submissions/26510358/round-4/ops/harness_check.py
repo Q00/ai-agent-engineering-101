@@ -492,8 +492,8 @@ def forum_leads(now, items, window=1800, *, skew=0):
         rc = max(reply_counts[str(pid)], visible[str(pid)])
         out.append({"thread": pid, "item": name, "replies": rc, "ts": float(p.get("ts") or 0),
                     "offer": offer, "current_request": current})
-    out.sort(key=lambda r: (r["replies"] > 0, not r["current_request"], -r["ts"]))
-    return [{k: v for k, v in r.items() if k != "ts"} for r in out[:6]]
+    out.sort(key=lambda r: (r["replies"] > 0, -r["ts"]))
+    return [{k: v for k, v in r.items() if k != "ts"} for r in out]
 
 
 def short(name):
@@ -2333,7 +2333,7 @@ def run(now=None, ledger=None, catalog=None, stock_cache=None):
         pass
     try:     # 12-01 15:20 owner: customers' forum posts are the inflow; answer the ones we can serve, in their thread
         items = json.loads((R / "public" / "catalog.json").read_text(encoding="utf-8")).get("items") or []
-        leads = [r for r in forum_leads(now, items, skew=skew) if r["current_request"] and not r["replies"]]
+        leads = [r for r in forum_leads(now, items, skew=skew) if r["current_request"] and not r["replies"]][:6]
         out["forum_leads"] = leads
         if leads:
             has = any("thread" in (R / "tools" / t / "logic.py").read_text(encoding="utf-8")
