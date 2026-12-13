@@ -262,3 +262,29 @@ shop_refund v4 paid a warranty refund equal to what the shop had received from t
 event's `amount` (the price); every v4 check stays (sealed settle and broken events, the warranty window, the payment
 on chain, the cash floor, one refund per order), and the unsettled path is unchanged. v4 is kept as shop_refund_v4.*.
 `shop_fee_refund_once2` sends the two old differences once each, only when the original refund row matches.
+
+## The remodel's order sheet: v19.12 and v19.13, 12/14 04:09 and 04:20 (the user's call: "주문표기록도 좋아", keep the data and use it)
+
+The response code stays external and its decisions stay as they were; the remodel adds one library, loaded last, that writes
+each customer message's parsed order to `data/orders.jsonl` (spec 15.0) and returns the reply untouched. demand_scan, testset
+and meta_review (forged by the agent the same morning) read it before `logs/talk.jsonl`.
+
+- `shop_orders.logic.py` (v19.12): wraps `understand` to keep the parsed order and `_core` to log one line after the reply:
+  intent, items (the parsed item and the `wanted_words` hits, with a quantity read from "2개"/"두 대"), budget, notes
+  (specs, topics, exclusions), result (deferred > checkout > offered > no_stock > not_in_market > out_of_scope > other), the
+  SKUs a reply names (by `catalog_name` in the stock table, spec v8.1), the checkout's item and price, and whether the parse
+  model answered. Skips internal ops and tests; any error in logging is swallowed.
+- `shop_orders2.logic.py` (v19.13): adds the item names a reply opens with ("노트북: 시장 카탈로그에는 …"), which v19.12 lost
+  for items outside the word list, and counts not_in_market only on that opening or "어느 가게도" (the size-chart sentence
+  "상세 치수표는 시장 카탈로그에 없어" no longer counts). A new name so it could be forged while v19.12 ran: replacing
+  `shop_orders` in place would have failed v19.12's hash check until the new loader was in.
+- `make_v1912.py`, `make_v1913.py` pin the library hash into the previous loader. `replay2.py` is `replay.py` with the parse lane
+  stubbed (`ask_model` never reaches the expert server, whose daily cap is the shop's), the hash-pinned bodies and today's
+  stock table copied into each root.
+
+| Check | Result |
+|---|---|
+| replay, last 1,800 messages, v19.11 → v19.12 (final bytes) | 0 differences, 0 decision changes, checkouts 51/51, errors 0/0; offered 279, all with a SKU |
+| replay, v19.11 → v19.13 (`shop_orders2`, final bytes) | 0 differences, checkouts 51/51, errors 0/0; every not_in_market line names its item |
+| forged | shop_orders v1 544ded58 and shop_response v33 f1518f98 (04:09); shop_orders2 v1 54c22c56 and shop_response v34 7fd46f56 (04:20) |
+| rollback (spec v8.2, 5.2의 5) | `shop_response_v1912loader.logic.py` + `shop_response_v1912.permission.yml`, then `shop_response_v1911loader.logic.py` |
