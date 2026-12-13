@@ -166,6 +166,10 @@ class CheckoutArtifactsTest(unittest.IsolatedAsyncioTestCase):
             (self.root / "public/catalog.json").write_text(json.dumps({"items": [{"units": units, "price": 100}]}))
             return {"ok": True, "result": {"ok": True}}
         toolbox.call.side_effect = price
+        with patch.object(self.kit_module, "REACT_ONLY", True):
+            mind.list_received_stock()
+            toolbox.call.assert_not_called()
+        self.enterContext(patch.object(self.kit_module, "REACT_ONLY", False))
         mind.list_received_stock()
         mind.list_received_stock()
         path.write_text(json.dumps(orders + [{"ts": now, "state": "confirmed", "units": [{"unit": "milk"}]}]))
