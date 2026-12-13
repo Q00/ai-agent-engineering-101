@@ -35,6 +35,12 @@
     display("private","비공개 정산 확인 " + fmt(d.private_confirmed) + "건 · 미확인 " + fmt(d.private_unknown) + "건");
     display("accrual","판매 마진 " + fmt(d.margin) + " · 기간 보관료 추정 " + fmt(d.storage_estimate)
       + " · 이 중 미청구 추정 " + fmt(d.storage_tail));
+    if (el("owner-network")) display("network", Number.isFinite(d.network_total)
+      ? "사입 네트워크 비용 " + fmt(d.network_total) + " 반영 · 영수증 " + fmt(d.network_confirmed)
+        + "건 확인 " + fmt(d.network_actual)
+        + (d.network_waiting ? " · 미확인 " + fmt(d.network_waiting) + "건은 건당 " + fmt(d.network_next) + " 추정" : "")
+        + " · 다음 사입 예상 " + fmt(d.network_next)
+      : "사입 네트워크 비용 확인 중");
     cards("cohorts",windows.map(w => [
       "최근 " + w.hours + "시간 · 결제 전환 " + pct(w.conversion_pct),
       "대상 " + fmt(w.eligible) + "건 중 정산 " + fmt(w.converted) + "건 · 대조 대기 " + fmt(w.waiting) + "건",
@@ -97,6 +103,7 @@
     if (d.journal_pct >= 80) alerts.push("사입 기록 사용량 " + fmt(d.journal_pct) + "%");
     if (!d.stock_current) alerts.push("재고 동기화 지연");
     if (d.private_unknown > 0) alerts.push("비공개 정산 " + d.private_unknown + "건 확인 중");
+    if (d.network_waiting > 0) alerts.push("사입 영수증 " + fmt(d.network_waiting) + "건 추정치 반영");
     notice.dataset.urgent = alerts.length ? "yes" : "no";
     if (d.net < 0 && d.carry > 0) alerts.push("비식품 보관료가 시간당 약 " + fmt(d.carry) + "크레딧입니다. 고가 재고의 판매 조건을 확인하세요.");
     if (d.hour_busy >= 3) alerts.push("최근 1시간 응답 시간 초과 " + d.hour_busy + "회");

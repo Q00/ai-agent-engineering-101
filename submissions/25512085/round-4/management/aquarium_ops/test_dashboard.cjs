@@ -9,6 +9,7 @@ const assets = path.resolve(__dirname, "../../app/store-presence");
 const now = Math.floor(Date.now()/1000);
 const kpi = {generated_at:now,shops:54,rank:41,balance:3456789,revenue:242819,net:-59810,
   period_net:-52000,margin:31922,storage_estimate:37997,storage_tail:421,private_confirmed:3,private_unknown:0,
+  network_actual:10057,network_confirmed:49,network_total:10057,network_next:206,network_waiting:0,
   windows:[24,6,1].map(hours=>({hours,median:15.4,p90:23.2,waiting:2,eligible:32,converted:16,conversion_pct:50,timeouts:0})),
   plan:{active:true,limited:true,clearance:[{name:"긴 이름의 C등급 무선 이어폰 예시",price:149000,
     review_price:141413,wait_h:6,hourly:1252,break_even_h:6,forecast_cost:7512,market_sales:0}],
@@ -52,6 +53,7 @@ async function test() {
     assert.equal(await text(".chat-badge"),"응대 기록");
     assert.equal(await text("#owner-net"),"-59,810");
     assert.equal(await text("#owner-period"),"-52,000");
+    assert.ok((await text("#owner-network")).includes("10,057 반영"));
     assert.ok((await text("#owner-conversion")).includes("50%"));
     assert.ok((await text("#owner-clearance")).includes("141,413 (미적용)"));
     assert.ok((await text("#owner-limits")).includes("보류 17종"));
@@ -78,7 +80,8 @@ async function test() {
       await page.locator(".owner-detail summary").first().click();
       console.log("PASS",width,"px",Math.round(rect.width),"px card, readable detail");
     }
-    await show({...kpi,net:null,period_net:null,pending:1,private_unknown:1,stock_current:false,journal_pct:85,batch_errors:3,plan:{active:false}});
+    await show({...kpi,net:null,period_net:null,pending:1,private_unknown:1,stock_current:false,journal_pct:85,batch_errors:3,plan:{active:false},network_total:10263,network_waiting:1});
+    assert.ok((await text("#owner-network")).includes("미확인 1건은 건당 206 추정"));
     assert.equal(await text("#owner-period"),"—");
     assert.ok((await text("#owner-notice")).includes("비공개 정산 1건"));
     assert.equal(await text("#owner-clearance"),"");
