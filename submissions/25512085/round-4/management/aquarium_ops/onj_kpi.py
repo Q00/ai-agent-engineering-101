@@ -9,6 +9,7 @@ from pathlib import Path
 import statistics
 import time
 import uuid
+import onj_accounts as accounts
 
 SHOP = "온종일마트"
 
@@ -28,7 +29,7 @@ def write(path, value):
 
 def checkout(row):
     code = (row.get("checkout") or {}).get("jwt_sha256")
-    if not isinstance(code,str) or len(code)!=64:
+    if not isinstance(code,str) or not accounts.HASH.fullmatch(code):
         return None
     try:
         return base64.urlsafe_b64encode(bytes.fromhex(code)).decode().rstrip("=")
@@ -50,18 +51,20 @@ def rows(path, cutoff, cap):
                 yield row
 
 
-def ledger(root, now, get):
+def ledger(root, now, get, book=None):
     cache = read(root/"app/customer-flow/ledger_settle_cache.json")
     aliases = {k.rstrip("/") for k,s in cache["url_to_name"].items() if s==SHOP} | {SHOP}
-    book = root.parent/"client-app/onj-release-1213/ledger_daily.json"
+    book = book or root.parent/"client-app/onj-release-1213/ledger_daily.json"
     start = now-86400
     state = read(book) if book.exists() else {}
-    if not state or state["through"] < start:
-        first = min((r["seq"] for r in cache["settles"] if r["ts"] >= start-3600),default=None)
+    if state.get("version")!=2 or state["through"] < start:
+        first = min((r["seq"] for r in cache["settles"] if r["ts"] >= start-39600),default=None)
         if not first:
             raise ValueError("missing market cursor")
-        state = dict(seq=max(0,first-500),first=None,through=0,ours=[])
+        state = dict(version=2,seq=max(0,first-500),first=None,through=0,ours=[])
     curs = state["seq"]
+    prior = max([state.get("prior_charge",0)]+[r["ts"] for r in state["ours"] if r["ts"]<start
+                and r["kind"]=="supply" and (r.get("storage") or 0)>0])
     events = [r for r in state["ours"] if r["ts"]>=start]
     for _ in range(40):
         page = get("/api/ledger?after="+str(curs))
@@ -77,14 +80,18 @@ def ledger(root, now, get):
             d=e.get("data") or {}
             if e["kind"]=="join" and d.get("name")==SHOP:
                 aliases.add(d["url"].rstrip("/"))
-            if e["ts"]<start or str(d.get("shop","")).rstrip("/") not in aliases:
+            if str(d.get("shop","")).rstrip("/") not in aliases:
                 continue
             kind=e["kind"]
+            if e["ts"]<start:
+                if kind=="supply" and (d.get("storage") or 0)>0:
+                    prior=max(prior,e["ts"])
+                continue
             if kind not in ("expire","supply","settle"):
                 continue
             events.append(dict(seq=curs,ts=e["ts"],kind=kind,
                                **{k:d[k] for k in ("sku","unit","quantity","qty","amount","shop_fee",
-                                     "sealed","checkout_hash","cost","storage","total","fees") if k in d}))
+                                     "sealed","checkout_hash","cost","storage","total","fees","skus") if k in d}))
         if len(page)<500:
             break
         time.sleep(.15)
@@ -92,9 +99,10 @@ def ledger(root, now, get):
         raise ValueError("incomplete market window")
     if not state["first"] or state["first"]>start or curs<cache["last_seq"]:
         raise ValueError("insufficient coverage")
-    state.update(seq=curs,ours=events)
+    state.update(seq=curs,ours=events,prior_charge=prior)
     write(book,state)
-    return events
+    audit=rows(root/"logs/checkout_audit.jsonl",start-125,4<<20) if any(e.get("sealed") for e in events) else ()
+    return accounts.resolve(root, events, audit)
 
 
 def summarize(events, costs):
@@ -108,10 +116,13 @@ def summarize(events, costs):
     missing=sum(type(x) is not int for x in cost)+len(settled)-len(sales)
     profit=None if missing else revenue-sum(r["shop_fee"] for r in sales)-sum(cost)-storage-expired-sum(r.get("fees") or 0 for r in supply)
     return dict(sales=len(settled),revenue=revenue,unknown=missing,storage=storage,expired=expired,
-                net=profit,stock_in=sum(r["qty"] for r in supply),last_supply=max((r["ts"] for r in supply),default=0))
+                net=profit,stock_in=sum(r["qty"] for r in supply),last_supply=max((r["ts"] for r in supply),default=0),
+                private_confirmed=sum(bool(r.get("verified_private")) for r in settled),
+                private_unknown=sum(bool(r.get("sealed")) and not r.get("verified_private") for r in settled),
+                margin=None if missing else revenue-sum(r["shop_fee"] for r in sales)-sum(cost))
 
 
-def metrics(root, events, now):
+def metrics(root, events, now, book=None):
     app=root/"app"
     journal=root/"market_input/supply_batch_progress.jsonl"
     pending=set()
@@ -131,7 +142,10 @@ def metrics(root, events, now):
     live=read(app/"market-control/live_inventory.json")
     board_ok=0<=now-board["updated_at"]<300
     sync=(0<=now-stock["generated_at"]<100 and 0<=now-live["updated_at"]<100
-          and stock["total_units"]==live["total_units"] and live["unknown_grade_skus"]==0)
+          and stock.get("source")=="authenticated_inventory" and stock["total_units"]==live["total_units"]
+          and live["unknown_grade_skus"]==0 and live.get("grade_count_mismatch_skus")==0
+          and {(r["sku"],r["grade"]):r["quantity"] for r in stock["rows"]}==
+          {(r["sku"],g):r["grade_"+g.lower()] for r in live["items"] for g in "ABC" if r["grade_"+g.lower()]})
     day=now-86400
     info=summarize(events,read(root/"market_input/telemetry_unit_costs.json"))
     talk=[r for r in rows(root/"logs/talk.jsonl",day,16<<20) if r.get("from") and r.get("from")!="손님-체험"]
@@ -158,4 +172,9 @@ def metrics(root, events, now):
                 signed=sum(1 for r in rows(root/"logs/checkout_audit.jsonl",day,2<<20)),
                 pending=(len(pending) if log is not None else None),journal_pct=round(journal.stat().st_size/1048576*100,1),
                 batch_errors=failed, last_batch=trials[-1]["ts"] if trials else 0)
+    cursor = read(book or root.parent/"client-app/onj-release-1213/ledger_daily.json")
+    storage,tail=accounts.accrued(events,cursor.get("prior_charge"),now,info["carry"])
+    info.update(storage_estimate=storage,storage_tail=tail,ledger_at=cursor["through"],
+                period_net=None if storage is None or info["net"] is None else info["net"]+info["storage"]-storage,
+                windows=accounts.performance(talk,events,now,checkout))
     return info
