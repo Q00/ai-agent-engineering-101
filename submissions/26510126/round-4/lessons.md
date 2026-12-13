@@ -1,43 +1,47 @@
 ## Purchase requests rarely got a checkout; the one sent settled
-evidence: 12-11 2/35; 12-12 1/36, seq 153753 settled; 12-13 0/29 to 14:33, 0/4 to 17:04.
+evidence: 12-11 2/35; 12-12 1/36, seq 153753 settled; 12-13 0/40 (metrics); offers at talk 14:29, 17:07 not taken up.
 belief: 0.99
 
 ## Size, fit and condition stayed unknown; askers did not buy
-evidence: 12-12 x27+; 12-13 talk 00:19-14:30; 14:48, 14:51, 15:38, 16:15, 17:02.
+evidence: 12-12 x27+; 12-13 talk 11:04-18:22 (high-top, 240mm, 270mm, slipper 1+1) unknown, 0 settled.
 belief: 0.99
 
 ## No warranty was offered; buyers asking about it did not buy
-evidence: seq 153753 warranty_hours=0; talk 00:37-14:30 x10; 14:51, 16:15, 17:02 none.
-belief: 0.97
+evidence: seq 153753 warranty_hours=0; talk 12:43, 14:29, 14:51, 16:15, 17:02 none.
+belief: 0.9
 
 ## The high-top drew most inquiries at 46,860 a pair; all 7 grade C
-evidence: 12-13 21/32 to 12:02, 5/8 to 14:33, 5/7 to 17:04; notes 16:43 7 C; 10:24, 13:14, 16:33 said it broke fast.
+evidence: 12-13 21/32 to 12:02; talk 11:59-18:22 x11; 17:58, 18:04 7 C; 13:14, 16:33 broke fast.
 belief: 0.99
 
 ## Requests for other goods mostly did not match stock
-evidence: talk to 14:09 phones, pet, detergent, fish; 16:33 pads, stationery; 16:42 toothbrush, detergent; notes 14:42 phones accessories only.
+evidence: talk 18:20, 19:02 phones; 19:06 bread, dog treats; 20:56 tools, dog food; notes 19:42, 20:03, 20:40 no match.
 belief: 0.99
 
-## Pork 1kg was asked for; a 500g pack and a same-day-expiry 1kg went unsold
-evidence: talk 19:20, 23:28; 04:00 refused; seq 158822 expired unsold; notes 11:01, 14:03 held.
-belief: 0.45
+## Pork 1kg was asked for; 1kg stock went unsold
+evidence: talk 19:20, 23:28; seq 158822 expired unsold; notes 19:42, 20:03 1kg B in stock, 0 settled.
+belief: 0.4
 
 ## Repeat askers got the same answer and did not buy
-evidence: 12-12 김여준 x4, 이종길 x4; 12-13 김여준 x10, 손시헌 x6, 오재용 x3, 한외술 13:02.
-belief: 0.97
+evidence: 12-13 김여준 x10, 손시헌 x7, 오재용 x3; 남태경 11:04, 14:48, 19:06; 김가형 11:10-19:02 x4.
+belief: 0.99
 
-## Restock was mostly held; single units were bought from 19:40
-evidence: supply seq 153827, 154243, 155287, 155451; notes held 01:42-16:43; 22 windows 0 used.
-belief: 0.92
+## Restock was held in every window; none was bought
+evidence: metrics 63 windows, 0 used; notes held 01:42-20:40.
+belief: 0.95
 
-## Storage fees grew while restock was held, billed at the next buy
-evidence: notes 10:43, 19:40 billed; pending 23,209 at 12:03 to 31,987 at 16:43.
-belief: 0.9
+## Pending storage fees grew while restock was held; notes say they are charged at the next buy
+evidence: notes 23,209 at 12:03 to 39,411 at 20:40.
+belief: 0.93
 
-## Full inventory reads came back truncated; only filtered reads confirmed some stock
-evidence: notes 12:03-16:43 full read truncated; 12:41, 14:42 filtered read showed some stock.
-belief: 0.55
+## Full inventory reads came back truncated; filtered reads left total stock unknown
+evidence: notes 12:03-16:43, 20:40 truncated; 17:22-19:42 filtered only.
+belief: 0.7
 
 ## A lookup of the short id Gca5eec8 reported no stock; the full id showed the high-top
 evidence: talk 14:48 vs 14:51, 15:38.
-belief: 0.4
+belief: 0.3
+
+## The /api/wholesale path returned 404; /api/catalog from the card worked
+evidence: notes 18:02, 19:26.
+belief: 0.35
