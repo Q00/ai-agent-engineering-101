@@ -1,9 +1,7 @@
 """Attribute only the shop's successful supply receipts. No signing or sending."""
-import json
 import math
 import re
 import statistics
-import urllib.request
 
 CREDIT=10**15
 GUIDE=195
@@ -11,12 +9,16 @@ TX=re.compile("0x[0-9a-fA-F]{64}")
 
 
 def receipts(hashes):
+    import httpx
     from market_board_feed import RPC
-    req=urllib.request.Request(RPC,data=json.dumps([
-        dict(jsonrpc="2.0",method="eth_getTransactionReceipt",params=[h],id=i)
-        for i,h in enumerate(hashes)]).encode(),headers={"Content-Type":"application/json"})
-    with urllib.request.urlopen(req,timeout=5) as res:
-        return json.loads(res.read())
+    try:
+        res=httpx.post(RPC,json=[
+            dict(jsonrpc="2.0",method="eth_getTransactionReceipt",params=[h],id=i)
+            for i,h in enumerate(hashes)],timeout=5)
+        res.raise_for_status()
+        return res.json()
+    except httpx.HTTPError as exc:
+        raise OSError("supply receipt request unavailable") from exc
 
 
 def reconcile(events,fetch=receipts):
