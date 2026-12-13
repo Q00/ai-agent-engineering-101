@@ -106,6 +106,50 @@ def tail_jsonl(path, since, limit_bytes=3_000_000):
     return out
 
 
+FORUM_GAP_S = 305
+
+
+def forum_history(root, now):
+    """Return the next posting time and accepted posts (host time, post id, parent id)."""
+    next_at, posts = 0, []
+    for step in tail_jsonl(root / "logs/react.jsonl", now - 3600):
+        action, ts = step.get("action"), step["ts"]
+        if action not in ("card_writer", "forum_reply") or ts > now:
+            continue
+        raw = step.get("observation")
+        try:
+            envelope = json.loads(raw) if isinstance(raw, str) else raw
+        except ValueError:
+            envelope = {"error": raw}
+        if not isinstance(envelope, dict):
+            continue
+        result = envelope.get("result", envelope)
+        if not isinstance(result, dict):
+            continue
+        error = str(result.get("error") or envelope.get("error") or "")
+        if re.search(r"\b429\b", error) or result.get("status") == 429:
+            wait = re.search(r'wait"?\s*:\s*(\d+(?:\.\d+)?)', error)
+            delay = float(wait[1]) + 5 if wait else FORUM_GAP_S
+            next_at = max(next_at, ts + delay)
+            continue
+        if error or envelope.get("ok") is False or result.get("ok") is False:
+            continue
+        data = result.get("data")
+        post = data.get("post") if isinstance(data, dict) else None
+        if action == "card_writer":
+            if result.get("forum") != "posted":
+                continue
+            thread = None
+        else:
+            if not post:
+                continue
+            args = step.get("args")
+            thread = args.get("thread") if isinstance(args, dict) else None
+        posts.append((ts, post, thread))
+        next_at = max(next_at, ts + FORUM_GAP_S)
+    return next_at, posts
+
+
 def last_forge(forges):
     """{tool: ts of its last passing forge}."""
     out = {}

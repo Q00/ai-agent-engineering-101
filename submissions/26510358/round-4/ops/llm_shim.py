@@ -487,26 +487,14 @@ FORUM_BACKOFF_S = 600   # 12-09 owner: 26 of 75 card_writer calls in 6 h hit for
 STRING_SKILLS = re.compile(r"skills\s*=\s*\[\s*['\"]")   # 12-09 12:10 card_writer: ['실재고 확인 ...', ...]
 
 
-FORUM_GAP_S = 305        # 12-09: the market allows one forum post per shop per ~300 s (429 body {"wait": s})
 AD_EVERY_S = 330         # the top 5 post an ad every 5-6 min (12:27-12:56: 6 each); we went 11:10 -> 13:00 without one
 
 
 def forum_slot(now):
     """(next second a forum post can go out, last ad ts) from logs/react.jsonl: our last accepted post (card_writer
     'posted' or a forum_reply post) + FORUM_GAP_S, or a 429's own wait. card_writer and forum_reply share the slot."""
-    nxt, last_ad = 0.0, 0.0
-    for r in hermes_loop.tail_jsonl(ROOT / "logs/react.jsonl", now - 3600):
-        a, o, ts = r.get("action"), str(r.get("observation", "")), r.get("ts", 0)
-        if a not in ("card_writer", "forum_reply"):
-            continue
-        if "429" in o:
-            m = re.search(r'wait\\?"?:\s*([\d.]+)', o)
-            nxt = max(nxt, ts + (float(m.group(1)) + 5 if m else FORUM_GAP_S))
-        elif (a == "card_writer" and "posted" in o) or (a == "forum_reply" and '"post"' in o):
-            nxt = max(nxt, ts + FORUM_GAP_S)
-            if a == "card_writer":
-                last_ad = max(last_ad, ts)
-    return nxt, last_ad
+    nxt, posts = hermes_loop.forum_history(ROOT, now)
+    return nxt, max((ts for ts, _, thread in posts if not thread), default=0)
 
 
 def _as_move(out, move):
