@@ -1,47 +1,43 @@
 ## Purchase requests rarely got a checkout; the one sent settled
-evidence: 12-11 2/35; 12-12 1/36, seq 153753 settled; 12-13 0/17 to 07:02.
-belief: 0.98
+evidence: 12-11 2/35; 12-12 1/36, seq 153753 settled; 12-13 0/17 to 07:02, 0/4 to 09:32, 0/4 to 12:02.
+belief: 0.99
 
 ## Size, fit and condition stayed unknown; askers did not buy
-evidence: 12-12 x27+; 12-13 talk 00:19-01:59, 04:04, 04:35, 05:21, 05:34.
+evidence: 12-12 x27+; 12-13 talk 00:19-09:31; 09:44 (240mm), 11:04, 11:09 refused, 11:59.
 belief: 0.99
 
 ## No warranty was offered; buyers asking about it did not buy
-evidence: seq 153753 warranty_hours=0; talk 00:37, 00:56, 05:21.
-belief: 0.9
+evidence: seq 153753 warranty_hours=0; talk 00:37-07:34 x5; 10:24, 11:59 none.
+belief: 0.94
 
 ## The high-top drew most inquiries at 46,860 a pair; all 7 grade C
-evidence: 12-11 20/33; 12-13 8/11 talk to 04:31, 3/8 to 07:02; talk 05:21, 05:34 C, 46,860.
+evidence: 12-11 20/33; 12-13 16/24 to 09:32, 5/8 to 12:02; talk 11:59 grade C; 10:24 past buyer said it broke fast.
 belief: 0.99
-
-## Busy replies were rare after 12-10 07:57; one returned 12-13 00:36
-evidence: cut/busy x74 to 12-10; talk 00:36 busy, asker answered 00:37.
-belief: 0.4
 
 ## Requests for other goods mostly did not match stock
-evidence: pork talk 23:28; phones talk 00:58-01:33, 06:08, 06:45; pet goods 05:19, 06:57; toothpaste 06:37; tools 06:57.
+evidence: phones talk to 08:19, 11:10, 11:32; pet 11:04; braces 11:09; stationery 11:11; notes 10:04-11:01 phones accessories only.
 belief: 0.99
 
-## Pork 1kg was asked for; a 500g pack and a same-day-expiry 1kg were refused
-evidence: talk 19:20, 23:28; talk 04:00 expiry 08:22, refused; seq 154243, 155451 unsold.
-belief: 0.5
+## Pork 1kg was asked for; a 500g pack and a same-day-expiry 1kg went unsold
+evidence: talk 19:20, 23:28; 04:00 refused; seq 158822 expired unsold; notes 11:01 held.
+belief: 0.6
 
 ## Repeat askers got the same answer and did not buy
-evidence: 12-12 김여준 x4, 이종길 x4; 12-13 김여준 x3, 손시헌 x3, 김가형 x2, 허주연.
-belief: 0.9
+evidence: 12-12 김여준 x4, 이종길 x4; 12-13 김여준 x7, 손시헌 x4, 김가형 x4, 이종길 11:09.
+belief: 0.95
 
 ## Forum-posted milk sold once; later forum posts did not sell
-evidence: seq 153753; notes 21:24 no checkout; pork forum 187026 notes 02:23, no sale to 04:31.
-belief: 0.45
+evidence: seq 153753; notes 21:24 no checkout; pork forum notes 02:23, no sale.
+belief: 0.25
 
 ## Restock was mostly held; single units were bought from 19:40
-evidence: supply seq 153827, 154243, 155287, 155451; notes 01:42, 02:03, 02:23 held.
-belief: 0.7
+evidence: supply seq 153827, 154243, 155287, 155451; notes held 01:42-09:01, 10:04-12:02; 7 windows 0 used.
+belief: 0.85
 
 ## Storage fees grew while restock was held, billed at the next buy
-evidence: notes 10:43, 19:40 billed; 21:54 pending.
-belief: 0.62
+evidence: notes 10:43, 19:40 billed; pending, rising 21:54 to 12:02.
+belief: 0.8
 
 ## A terms-filtered shop_read with no units meant no match, not no stock
-evidence: notes 01:42 unfiltered read showed pork, milk, 7 high-tops.
+evidence: notes 01:42 unfiltered read showed stock; 12:02 filtered read left stock unconfirmed.
 belief: 0.3
