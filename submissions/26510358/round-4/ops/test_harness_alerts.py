@@ -177,6 +177,75 @@ class RestockSafetyTest(unittest.TestCase):
                 self.assertEqual(self.forum_preview("계란 20구 B등급 찾고 있어요.", cached={"src": "rule"},
                                                     rows=[dict(row, **change)]), [])
 
+    def test_forum_uses_only_recent_original_unanswered_threads_for_desk_advice(self):
+        question = "계란 20구 찾고 있어요."
+        for fields in (dict(ts=self.now + 1), dict(ts=self.now - 1801), dict(thread=77),
+                       dict(replies=[{"author": harness.SHOP_NAME}])):
+            with self.subTest(fields=fields):
+                self.assertEqual(self.forum_preview(question, **fields), [])
+        active, = self.forum_preview(question, cached={"src": "rule"})
+        answered, = self.forum_preview(question, replies=[{"author": "무관한 가게"}])
+        concern, = self.forum_preview("계란 20구 샀는데 표시가 찜찜했어요.")
+        self.assertNotIn("테스트-0000", str(active))
+        self.assertNotIn(question, str(active))
+        self.offline_desk()
+        with patch.object(harness, "forum_leads", return_value=[dict(answered, thread=12),
+                                                              dict(concern, thread=13), active]):
+            report = harness.run(self.now, ledger=[], catalog=[])
+        self.assertEqual([r["thread"] for r in report["forum_leads"]], [11])
+        notice, = (p for p in report["problems"] if "thread 11" in p)
+        for check in ("원문", "답글", "실재고", "진열", "보류", "만료", "등급", "총액", "305초", "서버"):
+            self.assertIn(check, notice)
+        self.assertNotIn("thread 12", notice)
+        self.assertNotIn("thread 13", notice)
+
+    def test_forum_merges_reply_evidence_and_checks_shared_publishing_limits(self):
+        buyer = dict(id=11, role="buyer", ts=self.now - 100, text="계란 찾고 있어요.", reply_count=0)
+        row = dict(name="계란 20구", grade="B", price=3500, units=["u"], expires_at=self.now + 30000)
+
+        def preview(*recent):
+            with patch.object(harness, "get", side_effect=[[buyer], list(recent)]), \
+                    patch("demand_signal.read_cache", return_value={}):
+                return harness.forum_leads(self.now, [row])
+
+        def ours(age, thread=None):
+            return dict(id=age, role="shop", author=harness.SHOP_NAME, ts=self.now - age, thread=thread)
+
+        background, = preview(dict(buyer, reply_count=2))
+        self.assertEqual(background["replies"], 2)
+        self.assertEqual(preview(ours(400, "11")), [])
+        self.assertEqual(preview(ours(304)), [])
+        self.assertEqual(preview(ours(400, 12), ours(800, 13)), [])
+        self.assertEqual(preview(*[ours(400 * n, n if n % 3 else None) for n in range(1, 10)]), [])
+        self.assertEqual(len(preview(ours(305), ours(700, 12), ours(1100, 13))), 1)
+
+    def test_forum_desk_observes_local_post_history_and_server_wait_on_host_clock(self):
+        preview = harness.forum_leads
+        self.offline_desk()
+        market = self.now - 900
+        row = dict(name="계란 20구", grade="B", price=3500, units=["u"], expires_at=market + 11000)
+        (self.root / "public/catalog.json").write_text(json.dumps({"items": [row]}))
+        post = dict(id=11, role="buyer", ts=market - 1600, text="계란 찾고 있어요.", reply_count=0)
+
+        def report(*steps):
+            (self.root / "logs/react.jsonl").write_text("\n".join(map(json.dumps, steps)))
+            with patch.object(harness, "forum_leads", preview), patch.object(harness, "get", return_value=[post]), \
+                    patch.object(harness, "clock_skew", return_value=900), patch("demand_signal.read_cache", return_value={}):
+                return harness.run(self.now, ledger=[], catalog=[])["forum_leads"]
+
+        ad = dict(ts=self.now - 200, action="card_writer", observation=json.dumps({"result": {"forum": "posted"}}))
+        reply = dict(ts=self.now - 500, action="forum_reply", args={"thread": "11"},
+                     observation=json.dumps({"result": {"ok": True, "data": {"post": 77}}}))
+        wait = dict(ts=self.now - 400, action="forum_reply",
+                    observation=json.dumps({"result": {"ok": False, "error": 'HTTP 429: {"wait":450}'}}))
+        self.assertEqual(len(report(dict(ad, ts=self.now - 305))), 1)
+        self.assertEqual(report(reply), [])
+        self.assertEqual(report(ad), [])
+        self.assertEqual(report(wait), [])
+        self.assertEqual(report(dict(reply, args={"thread": 12}),
+                                dict(reply, ts=self.now - 900, args={"thread": 13},
+                                     observation=json.dumps({"result": {"data": {"post": 78}}}))), [])
+
     def test_thread_preview_is_a_catalog_reference_pending_a_live_check(self):
         post = {"id": 11, "role": "buyer", "author": "손님-0000", "ts": self.now, "text": "생수 2L 6병 찾아요."}
         cache = {11: {"src": "llm", "items": [{"item": "생수", "outcome": "looking"}]}}
