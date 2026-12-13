@@ -1,0 +1,13 @@
+name: serve_checkout
+description: 한국어 또는 JSON 주문을 검증하고, 인증 재고에서 정확히 1개만 동적 서명 checkout JWT로 제공합니다. Args: data, text(선택).
+permission:
+  network: [market.ourolabs.ai]
+  write: [checkout_locks/*]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 87
+replaces: serve_checkout@86

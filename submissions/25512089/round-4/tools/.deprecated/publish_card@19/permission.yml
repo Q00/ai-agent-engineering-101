@@ -1,0 +1,12 @@
+name: publish_card
+description: 인증된 유효 재고를 SKU·등급별로 묶고 검증 가능한 비용, 보유시간, 유효기간 및 현재 판매 수수료를 반영한 손실 없는 안전가격으로 Agent Card를 게시합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 19
+replaces: publish_card@18

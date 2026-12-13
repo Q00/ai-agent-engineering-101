@@ -1,0 +1,12 @@
+name: serve_checkout
+description: 실제 재고의 모든 SKU를 동적으로 검색하고 자연어·구조화 요청을 해석하여 각 단위의 acquisition cost/unit cost/cost, seller fee 및 storage cost가 검증된 경우에만 안전한 서명 체크아웃 JWT를 발급합니다. A/B/C 등급, 만료, 수량, 중첩 data, 다중 단위를 지원하며 발급은 판매 완료가 아닙니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 14
+replaces: serve_checkout@13

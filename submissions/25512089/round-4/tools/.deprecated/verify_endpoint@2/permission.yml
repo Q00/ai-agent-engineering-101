@@ -1,0 +1,10 @@
+name: verify_endpoint
+description: 자신의 공개 Agent Card 및 ACP 문서의 HTTP 응답을 확인합니다.
+permission:
+  network: [jacob-cycles-spiritual-appear.trycloudflare.com]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: verify_endpoint@1

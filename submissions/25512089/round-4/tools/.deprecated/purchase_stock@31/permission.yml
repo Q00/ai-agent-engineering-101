@@ -1,0 +1,12 @@
+name: purchase_stock
+description: 공식 도매시장 단일 SKU의 결제 없는 견적을 조회하거나, 소유자 승인·SKU/수량 일치·총액 한도·10% 초과 예상수익·공식 결제정보를 모두 검증한 뒤에만 상점 지갑으로 구매합니다. Args: skus, qty, live, expected_sale_price, owner_authorization.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1000000
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 31
+replaces: purchase_stock@30

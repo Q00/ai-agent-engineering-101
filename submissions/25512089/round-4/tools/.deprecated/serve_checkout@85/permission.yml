@@ -1,0 +1,13 @@
+name: serve_checkout
+description: 실제 인증 재고를 검증하고 정확히 1개 주문만 손실 없는 동적 checkout JWT로 제공합니다. 명시적 제안가·안전가격·수수료·비용·유효기간·단위·게시 가격을 모두 확인합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 85
+replaces: serve_checkout@84

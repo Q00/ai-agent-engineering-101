@@ -1,0 +1,13 @@
+name: serve_checkout
+description: 한국어 또는 JSON 주문을 검증하고, 실시간 원가·수수료 기준 손실 없는 인증 재고 1개에 대해 원자적 독점 락을 획득한 뒤 필수 필드를 포함한 동적 서명 checkout JWT를 제공합니다. Args: data, text(선택).
+permission:
+  network: [market.ourolabs.ai]
+  write: [checkout_locks]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 89
+replaces: serve_checkout@88

@@ -1,0 +1,12 @@
+name: buy_stock
+description: 도매 견적의 SKU·수량·등급과 비용 및 예상 정산 순이익을 검증한 뒤에만 상점 지갑으로 결제합니다. Args: sku, qty, max_cost, target_price, grade, min_profit, quote_only(선택).
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 200000
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 3
+replaces: buy_stock@2

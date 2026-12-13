@@ -1,0 +1,12 @@
+name: purchase_stock
+description: 공식 도매시장 단일 SKU를 먼저 견적하고, live=true일 때만 명시적 소유자 승인·최대총액·예상 판매가 10% 수익성·결제 필드를 모두 검증한 뒤 shop 지갑으로 결제하여 확정합니다. Args: skus(단일 SKU 배열), qty(1~20), live(기본 false), expected_sale_price, owner_authorization(JSON 문자열: approved, sku, qty, max_total).
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1000000
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 23
+replaces: purchase_stock@22

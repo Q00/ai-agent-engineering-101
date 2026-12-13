@@ -1,0 +1,12 @@
+name: publish_card
+description: 실제 재고 단위별 원가와 비용을 반영한 최소 안전가격으로 다품목 Agent Card를 게시합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 14
+replaces: publish_card@13

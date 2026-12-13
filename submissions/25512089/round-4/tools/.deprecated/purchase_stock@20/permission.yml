@@ -1,0 +1,12 @@
+name: purchase_stock
+description: 단일 SKU 도매 견적 조회 또는 승인된 수익성 검증 후 상점 결제 구매. Args: skus, qty, live, expected_sale_price, owner_authorization.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1000000
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 20
+replaces: purchase_stock@19

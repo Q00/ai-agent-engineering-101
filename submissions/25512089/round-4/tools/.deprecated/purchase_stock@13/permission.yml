@@ -1,0 +1,12 @@
+name: purchase_stock
+description: 공식 도매시장 /api/supply에서 단일 SKU 견적을 조회합니다. live=true일 때 owner_authorization은 SKU, qty, max_total을 담은 JSON 문자열이어야 하며 승인 범위·예상 판매가·결제 필드를 검증한 뒤 shop 지갑으로 결제하고 quote를 확정합니다. Args: skus, qty, live, expected_sale_price, owner_authorization(JSON 문자열).
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1000000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 13
+replaces: purchase_stock@12
