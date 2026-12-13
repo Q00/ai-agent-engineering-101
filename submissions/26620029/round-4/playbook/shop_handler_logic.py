@@ -398,7 +398,7 @@ def _run(args, kit):
     dec, askw = [], set()
     # 12-08 09:58: "콩나물은 1kg라서 이것도 부담인데, 두부 재고는 혹시 없나요?" got 콩나물 again: a clause ending in
     # 인데/는데/지만 plus a comma is its own sentence here, and 부담 declines
-    for sn in re.split(r"(?<!\d)\.(?!\d)|[!?。\n]|(?<=인데|는데|지만),", text):   # 12-09 20:44: "1.4kg" is not a sentence end
+    for sn in re.split(r"(?<!\d)\.(?!\d)|[!?。\n]|(?:(?<=인데)|(?<=는데)|(?<=지만)|(?<=말고요)|(?<=말고)|(?<=아니고)|(?<=됐고)|(?<=괜찮고)),", text):   # 12-09 20:44: "1.4kg" is not a sentence end   # 12-13 15:4x: "쌈채소는 … 말고요, 국내산 부추 1kg 살게요" declined the 부추 too
         # 12-05 09:40: "사과 결제서로 결제하려 했는데 오류가 나서 처리가 안 됐습니다" read '됐습니다' as a decline and dropped
         # the apples (3 in stock): a sentence that reports a failed payment declines nothing
         if re.search(r"(오류|실패|거절|안 ?됐|되지 않|처리가 안)", sn): continue
