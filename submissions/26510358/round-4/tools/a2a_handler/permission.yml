@@ -1,5 +1,5 @@
 name: a2a_handler
-description: 혼합 거절 문장에서 수락한 품목을 보존하도록 완전 취소 분기 조건을 보강하고 C-12 회귀 테스트를 추가합니다.
+description: 기존 결제·보류·정산 동작을 유지하고, 가격·조건 문의에서 기존 결제서를 재발급하지 않으며 명시적 후속 구매를 허용하는 회귀 테스트를 추가합니다.
 permission:
   network: [market.ourolabs.ai, 127.0.0.1]
   write: [holds.json, customers.jsonl, wanted.jsonl, tmp/test/]
@@ -10,5 +10,5 @@ permission:
   handles: [a2a]
 logic: logic.py
 test: test.py
-version: 141
-replaces: a2a_handler@140
+version: 201
+replaces: a2a_handler@200

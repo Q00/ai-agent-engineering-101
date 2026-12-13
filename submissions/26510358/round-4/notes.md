@@ -17,4 +17,7 @@ NOW
 4) P-2 발생 시 stock_and_price 1회 edits forge(<24h 임박 식품 warranty_hours=min(24, max(1, 남은시간))).
 
 FAILED
-12-11 a2a_handler 조건 문의 회귀 테스트 실패: 곤드레 문의에 기존 고등어 결제서 발급 및 3시간 미만 상품 노출. 기존 v175 유지. 다음: 전체 원본 edits forge로 조건 문의 분기와 유통기한 필터 수정 후 회귀 테스트.
+12-11 a2a_handler edits forge 실패: 단골 계란 B 회귀 테스트에서 ValueError; 기존 v180 유지. 다음: 테스트 fixture와 할인 경로의 예외 원인을 확인하고 전체 원본 edits로 수정.
+12-12 a2a_handler 재단조 테스트 실패: 조건 문의에서 기존 결제서가 발급되거나 명시적 재발급이 차단됨. 3시간 미만 식품 발급 픽스처도 수정 필요. 기존 v198 유지. 다음: read_tool a2a_handler 후 조건·명시 재발급·거절 우선순위와 3시간 안전 회귀를 함께 수정.
+12-12 두유 q-33aa9de7adf329bb payment_uncertain·no_recorded_transfer. 전체 공급 매입·이체 중단; 확인된 송금 없이 confirm 재시도 금지. 다음: 원장·은행 송금 증거 읽기 전용 조사.
+12-12 S1 a2a_handler A-16 회귀: 지정 직전 스냅샷 ops/tool_snapshots/a2a_handler/1212-161253/logic.py 48538자, 출력 제한으로 전체 안전 복원 불가. 다음: 전체 logic.py·test.py를 손실 없이 확보해 동일 권한으로 이전 버전 복원 후 시나리오 검증. 결제 0 유지.

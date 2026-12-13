@@ -1,0 +1,14 @@
+name: a2a_handler
+description: 전체 현재 a2a_handler를 보존하고 A-33 대체 규격 재고 선택만 수정합니다. 계란 10구/20구 요청에서 실제 가용 유닛을 조회해 사용자 순서대로 첫 가용 규격만 발행하고 없는 규격은 발행하지 않습니다. C-12 혼합 거절, 서명, 180초 홀드, settle forwarding 및 기존 시나리오를 유지합니다.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [holds.json, customers.jsonl, wanted.jsonl, tmp/test/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 120
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 143
+replaces: a2a_handler@142

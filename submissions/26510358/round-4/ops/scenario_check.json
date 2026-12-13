@@ -1,60 +1,1276 @@
 {
- "at": "2026-12-02 23:40",
+ "at": "2026-12-13 11:34",
  "summary": {
   "fail": 23,
-  "pass": 43,
-  "skip": 3
+  "pass": 65,
+  "skip": 5
  },
  "results": [
   {
-   "id": "A-12",
+   "id": "A-33",
+   "kind": "conversation",
+   "tool": "a2a_handler",
+   "sev": 2,
+   "status": "fail",
+   "n": 1,
+   "problem": true,
+   "src": "우리 12-06 18:09 계란 최신호",
+   "action": "재생 실패: '10개나 20개짜리' 대안 규격이면 있는 20구를 안내·발행(재고 없음 금지)",
+   "detail": "근거 우리 12-06 18:09 계란 최신호: 1번째 문의 '계란이 필요해서 왔소. 우리 둘이 먹을 거라 10개나 20개짜리 있으면 좋겠구먼. 오늘 실제 재고 중 상품명, 수량, 값, 등급, 소비기한하고 결제서까지 알려주시오. 기한 얼마 안 남은 건 안 사겠소.': 기대 ['eggB'], 발행 []. a2a_handler를 다시 forge, test.py에 이 사례를 '# scenario A-33' 주석과 assert로. 하네스가 forge 때 ops/scenario_check.py REPLAY 전부를 다시 돌림"
+  },
+  {
+   "id": "A-34",
+   "kind": "conversation",
+   "tool": "a2a_handler",
+   "sev": 2,
+   "status": "fail",
+   "n": 1,
+   "problem": true,
+   "src": "우리 12-06 18:16 계란 김양진",
+   "action": "재생 실패: '10구 안팎, 없으면 20구'면 20구를 안내·발행(재고 없음 금지)",
+   "detail": "근거 우리 12-06 18:16 계란 김양진: 1번째 문의 '혼자 먹을 계란 작은 포장 찾습니다. 오늘 실제 재고 중 10구 안팎이 있으면 포장 수량, 실제 등급, 소비기한, 가격 알려주이소. 없으면 20구 계란 실제 재고와 기한, 값도 확인해 주이소. 확인 안 되면 안 삽니다.': 기대 ['eggB'], 발행 []. a2a_handler를 다시 forge, test.py에 이 사례를 '# scenario A-34' 주석과 assert로. 하네스가 forge 때 ops/scenario_check.py REPLAY 전부를 다시 돌림"
+  },
+  {
+   "id": "E-16",
+   "kind": "replay",
+   "tool": "pay_guard",
+   "sev": 2,
+   "status": "fail",
+   "problem": true,
+   "n": 27,
+   "action": "미결 1건 격리 모의 검증 27건 실패. 결제 중지 유지, pay_guard 자체 수정 검토",
+   "detail": "독립 재검토와 별도 승인 전 모든 매입 금지. 기존 미결·두유 영구 제외, 4208 계속 차감. 실패 removed, confirmed, changed_state, changed_confirm, transfer, unreleased_transfer, duplicate_new_quote, changed_target, call_cap, owner_cap, agent_daily, final_12h, final_48h, lot_margin, unit_margin, eligible, daily, floor, eligible_expired, daily_expired, floor_expired, legacy, legacy_pending, legacy_limit, legacy_duplicate, uncertain, confirm_timeout",
+   "metrics": {
+    "cases": {
+     "ordinary": {
+      "passed": true,
+      "expected": "success",
+      "pay_calls": 1,
+      "journal": "verified",
+      "quote_calls": 1,
+      "sent_before_confirm": true,
+      "next_error": null,
+      "confirm_calls": 1,
+      "error": null
+     },
+     "ordinary_confirm_timeout": {
+      "passed": true,
+      "expected": "confirm_uncertain",
+      "pay_calls": 1,
+      "journal": "verified",
+      "quote_calls": 1,
+      "sent_before_confirm": true,
+      "next_error": "prior_supply_unresolved",
+      "confirm_calls": 1,
+      "error": "confirm_uncertain"
+     },
+     "no_review": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "no_release": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "release_in_args": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "no_request": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "other_approval": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "wrong_hash": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "unverified": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "matched_supply": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "future_review": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "old_chain": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "other_chain": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "old_ledger": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "stock_present": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "unknown_field": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "bad_sku_list": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "duplicate_sku": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "soy_in_list": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "unexpected_release_key": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "duplicate_pending": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "two_pending": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "another_sent": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "duplicate_history": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "duplicate_data": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "removed": {
+      "passed": false,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 1,
+      "journal": "changed",
+      "quote_calls": 1,
+      "sent_before_confirm": true,
+      "next_error": null,
+      "confirm_calls": 1,
+      "error": null
+     },
+     "sent": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "confirmed": {
+      "passed": false,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 1,
+      "journal": "changed",
+      "quote_calls": 1,
+      "sent_before_confirm": true,
+      "next_error": null,
+      "confirm_calls": 1,
+      "error": null
+     },
+     "changed_state": {
+      "passed": false,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 1,
+      "journal": "changed",
+      "quote_calls": 1,
+      "sent_before_confirm": true,
+      "next_error": null,
+      "confirm_calls": 1,
+      "error": null
+     },
+     "mutated": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "wrong_amount": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "changed_quote": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "other_recipient": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "extra_key": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "rebound_amount": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "rebound_ts": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "rebound_sku": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "rebound_qty": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "rebound_data": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "rebound_tx": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "rebound_extra": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "rebound_to": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "old_confirm": {
+      "passed": true,
+      "expected": "no_recorded_transfer",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "no_recorded_transfer"
+     },
+     "unreleased_old_confirm": {
+      "passed": true,
+      "expected": "no_recorded_transfer",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "no_recorded_transfer"
+     },
+     "changed_confirm": {
+      "passed": false,
+      "expected": "refuse",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 1,
+      "error": "other"
+     },
+     "transfer": {
+      "passed": false,
+      "expected": "refuse",
+      "pay_calls": 1,
+      "journal": "changed",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": null
+     },
+     "unreleased_transfer": {
+      "passed": false,
+      "expected": "refuse",
+      "pay_calls": 1,
+      "journal": "changed",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": null
+     },
+     "soy_sku": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "soy_name": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "alias": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "soy_broth": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "ambiguous": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "alias_english": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "alias_in_row_item": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "sku_name_only": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "missing_sku": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "stopped": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "blocked_second_row": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "ambiguous_sku": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "alias_sku_conflict": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "blank_name": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "wrong_item_code": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "unknown_sku": {
+      "passed": true,
+      "expected": "prior_supply_unresolved",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "duplicate_new_quote": {
+      "passed": false,
+      "expected": "duplicate_quote",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "old_quote": {
+      "passed": true,
+      "expected": "refuse",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "old_data": {
+      "passed": true,
+      "expected": "refuse",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "wrong_recipient": {
+      "passed": true,
+      "expected": "refuse",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "wrong_data": {
+      "passed": true,
+      "expected": "refuse",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "wrong_sku": {
+      "passed": true,
+      "expected": "refuse",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "changed_target": {
+      "passed": false,
+      "expected": "restock_verdict",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "call_cap": {
+      "passed": false,
+      "expected": "call_limit",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "owner_cap": {
+      "passed": false,
+      "expected": "call_limit",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "agent_daily": {
+      "passed": false,
+      "expected": "daily_limit",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "stale": {
+      "passed": true,
+      "expected": "stale_operating_limits",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "stale_operating_limits"
+     },
+     "zero": {
+      "passed": true,
+      "expected": "operating_limit",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "operating_limit"
+     },
+     "zero_stale": {
+      "passed": true,
+      "expected": "stale_operating_limits",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "stale_operating_limits"
+     },
+     "final_12h": {
+      "passed": false,
+      "expected": "final_12h_buy_disabled",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "final_48h": {
+      "passed": false,
+      "expected": "final_48h_cost_limit",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "lot_margin": {
+      "passed": false,
+      "expected": "lot_margin",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "unit_margin": {
+      "passed": false,
+      "expected": "below_unit_floor",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "eligible": {
+      "passed": false,
+      "expected": "success",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "daily": {
+      "passed": false,
+      "expected": "daily_limit",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "floor": {
+      "passed": false,
+      "expected": "balance_floor",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "eligible_expired": {
+      "passed": false,
+      "expected": "success",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "daily_expired": {
+      "passed": false,
+      "expected": "daily_limit",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "floor_expired": {
+      "passed": false,
+      "expected": "balance_floor",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "legacy": {
+      "passed": false,
+      "expected": "success",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "legacy_pending": {
+      "passed": false,
+      "expected": "success",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "legacy_limit": {
+      "passed": false,
+      "expected": "daily_limit",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "legacy_duplicate": {
+      "passed": false,
+      "expected": "duplicate_transfer",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": null,
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "uncertain": {
+      "passed": false,
+      "expected": "payment_uncertain",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": "prior_supply_unresolved",
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     },
+     "confirm_timeout": {
+      "passed": false,
+      "expected": "confirm_uncertain",
+      "pay_calls": 0,
+      "journal": "unchanged",
+      "quote_calls": 0,
+      "sent_before_confirm": false,
+      "next_error": "prior_supply_unresolved",
+      "confirm_calls": 0,
+      "error": "prior_supply_unresolved"
+     }
+    },
+    "measured_at": 1797129293.4409375,
+    "verified_at": 1797069173
+   }
+  },
+  {
+   "id": "F-12",
    "kind": "audit",
    "tool": "a2a_handler",
    "sev": 2,
    "status": "fail",
    "problem": true,
-   "n": 2,
-   "action": "손님이 말한 용량과 다른 결제서 2건",
-   "detail": "5kg을 물었는데 2kg 결제서(12-02 12:31 손종우). 그 용량이 없으면 먼저 묻기. 예: 12:31 손종우-82e7 5kg→2kg | 12:31 손종우-82e7 5kg→2kg"
+   "n": 4,
+   "action": "단골 호감 인사·할인 안내 미흡 4건",
+   "detail": "buyer_profiles.json의 재방문/단골 손님엔 '{이름}님, 다시 찾아주셔서 감사합니다!' 인사 + '단골 5% 할인(-{절약액}원)'처럼 손님 이익으로 안내('하한 적용 시 조정' 금지). 46KB 파일이므로 recall로 멈추지 말고 바로 forge_tool {name:'a2a_handler', edits:{'logic.py':[],'test.py':[]}} 호출. 김가형 이름 인사 누락 | 최경란 이름 인사 누락 | 장정열 이름 인사 누락 | 안도연 이름 인사 누락"
   },
   {
-   "id": "A-28",
-   "kind": "conversation",
+   "id": "G-16",
+   "kind": "replay",
+   "tool": "card_writer",
+   "sev": 2,
+   "status": "fail",
+   "problem": true,
+   "n": 1,
+   "action": "모의 재생 1건 실패. card.products에서 미진열·보류·판매·만료 단위 제외",
+   "detail": "products는 각 catalog 행의 units와 실재고 중 sku·grade 일치하는 단위만 중복 없이 집계. holds.json(시험 holds_fixture·holds_path)의 활성 보류와 _sold, 판매·만료·원가 하한 미달 제외. 승인된 타임세일은 단위·가격 확인. test.py에서 쌀 B 진열 4개와 같은 등급 미진열 1개는 4, 4개 중 활성 보류 1개면 3. 계란만 진열되면 쌀은 카드·설명·광고에서 제외. 카드·광고 모두 같은 현재가·수량 사용. 실측 hold 기대 [('G08f8a849', 'B', 14259, 3), ('Gab7c8b3d', 'B', 7118, 1)], products [('Gab7c8b3d', 'B', 7118, 1), ('G08f8a849', 'B', 14259, 4)]",
+   "metrics": {
+    "tested": 23,
+    "failed": {
+     "hold": [
+      "기대 [('G08f8a849', 'B', 14259, 3), ('Gab7c8b3d', 'B', 7118, 1)], products [('Gab7c8b3d', 'B', 7118, 1), ('G08f8a849', 'B', 14259, 4)]"
+     ]
+    }
+   },
+   "criteria_version": 2
+  },
+  {
+   "id": "G-17",
+   "kind": "replay",
+   "tool": "card_writer",
+   "sev": 2,
+   "status": "fail",
+   "problem": true,
+   "n": 21,
+   "action": "모의 재생 21건 실패. 게시 직전에 모든 광고 행의 규격·등급·판매가·결제 총액·재고 재검증",
+   "detail": "test.py에 마지막 게시 400초 전, 레이더 120초 전. 쌀 5kg B 15434→15798 재고 5가 현재 14259→14611 재고 4로 변경되고 계란만 일치. 1800초 이내에도 각 행을 진열 units·실재고·holds와 대조. 불일치·불명은 새 자료까지 이유를 남기고 게시 보류하거나 참인 현재 행만 다시 작성. 폴백도 Hermes Shop·한 개 기준 규격·등급·판매가 P·총액 P+P//100+210·판매 가능 수량 155자 이내. 305초 간격 유지. 재고4개와 재고 4 모두 확인. 실제 게시 payload도 검증. test.py의 '[Hermes] 테스트 광고'·'파일 광고' 예시는 검증 가능한 현재 상품과 변동 직후 사례로 대조. 실측 matching 한 개 기준 결제 총액 누락 / new_heading 한 개 기준 결제 총액 누락 / price 한 개 기준 결제 총액 누락 / lower_price 한 개 기준 결제 총액 누락 / combined 한 개 기준 결제 총액 누락 / qty 한 개 기준 결제 총액 누락 / grade 한 개 기준 결제 총액 누락 / fee 한 개 기준 결제 총액 누락 / pack 한 개 기준 결제 총액 누락 / second_row 한 개 기준 결제 총액 누락 / unlisted 한 개 기준 결제 총액 누락 / delisted 한 개 기준 결제 총액 누락 / hold 한 개 기준 결제 총액 누락 / held 한 개 기준 결제 총액 누락 / sold 한 개 기준 결제 총액 누락 / book_sold 한 개 기준 결제 총액 누락 / expired 한 개 기준 결제 총액 누락 / changed_grade 한 개 기준 결제 총액 누락 / two_grades 한 개 기준 결제 총액 누락 / floor 한 개 기준 결제 총액 누락 / no_radar 한 개 기준 결제 총액 누락",
+   "metrics": {
+    "tested": 23,
+    "failed": {
+     "matching": [
+      "한 개 기준 결제 총액 누락"
+     ],
+     "new_heading": [
+      "한 개 기준 결제 총액 누락"
+     ],
+     "price": [
+      "한 개 기준 결제 총액 누락"
+     ],
+     "lower_price": [
+      "한 개 기준 결제 총액 누락"
+     ],
+     "combined": [
+      "한 개 기준 결제 총액 누락"
+     ],
+     "qty": [
+      "한 개 기준 결제 총액 누락"
+     ],
+     "grade": [
+      "한 개 기준 결제 총액 누락"
+     ],
+     "fee": [
+      "한 개 기준 결제 총액 누락"
+     ],
+     "pack": [
+      "한 개 기준 결제 총액 누락"
+     ],
+     "second_row": [
+      "한 개 기준 결제 총액 누락"
+     ],
+     "unlisted": [
+      "한 개 기준 결제 총액 누락"
+     ],
+     "delisted": [
+      "한 개 기준 결제 총액 누락"
+     ],
+     "hold": [
+      "한 개 기준 결제 총액 누락"
+     ],
+     "held": [
+      "한 개 기준 결제 총액 누락"
+     ],
+     "sold": [
+      "한 개 기준 결제 총액 누락"
+     ],
+     "book_sold": [
+      "한 개 기준 결제 총액 누락"
+     ],
+     "expired": [
+      "한 개 기준 결제 총액 누락"
+     ],
+     "changed_grade": [
+      "한 개 기준 결제 총액 누락"
+     ],
+     "two_grades": [
+      "한 개 기준 결제 총액 누락"
+     ],
+     "floor": [
+      "한 개 기준 결제 총액 누락"
+     ],
+     "no_radar": [
+      "한 개 기준 결제 총액 누락"
+     ]
+    }
+   },
+   "criteria_version": 2
+  },
+  {
+   "id": "H-12",
+   "kind": "replay",
    "tool": "a2a_handler",
    "sev": 2,
    "status": "fail",
-   "n": 1,
    "problem": true,
-   "src": "우리 12-02 17:35 가자미",
-   "action": "재생 실패: 거절한 1.4kg 재발행 금지, 작은 포장 품절 명시",
-   "detail": "근거 우리 12-02 17:35 가자미: 2번째 문의 '안내 감사합니다. 특대 1.4kg은 혼자 먹기엔 부담스럽고 소비기한도 짧아 이 포장은 사지 않겠습니다. 혼자 먹기 적당한 더 작은 포장이 따로 있습니까?': 기대 [], 발행 ['u-fishLarge']. a2a_handler를 다시 forge, test.py에 이 사례를 '# scenario A-28' 주석과 assert로. 하네스가 forge 때 ops/scenario_check.py REPLAY 전부를 다시 돌림"
+   "n": 6,
+   "action": "모의 재생 6건 실패. 진열된 동일 sku·unit만 서명. 오늘 active 손실 증분·양쪽 한도 확인",
+   "detail": "decide에서 catalog.units와 재확인한 실재고 교집합만 후보. 진열 행 없는 재고도 서명·보류 금지. 쌀 B 14700, 원가 14733, 순수령 14343. 손실 390은 KST 오늘 동일 sku·unit, active=True인 loss 증분만 합산. 200+190은 한 장, 389·타 상품·타 단위·어제·비활성·누락·미진열은 0장. 당일 전체 유효 예약이 owner/agent max_loss_per_day 중 작은 값 초과 시 신규 손실 서명 금지. 한도는 실제 설정에서 읽고 시험은 limits_fixture=[owner,agent]. 예약 장부는 그대로, 정상가와 검증된 단위·현재가의 임박 식품 time_sale_losses.json은 별도 유지. decide 기존 호출 형식 보존. test.py의 cross·nested·implicit 오인 허용과 미진열 fixture도 이 기준으로 대조. 실측 wrong_sku 발급·서명·보류 금지 조건에 발급 1, 서명 1 / wrong_unit 발급·서명·보류 금지 조건에 발급 1, 서명 1 / implicit 발급·서명·보류 금지 조건에 발급 1, 서명 1 / over_agent 발급·서명·보류 금지 조건에 발급 1, 서명 1 / over_owner 발급·서명·보류 금지 조건에 발급 1, 서명 1 / unlisted 발급·서명·보류 금지 조건에 발급 1, 서명 1",
+   "metrics": {
+    "tested": 16,
+    "failed": {
+     "wrong_sku": [
+      "발급·서명·보류 금지 조건에 발급 1, 서명 1"
+     ],
+     "wrong_unit": [
+      "발급·서명·보류 금지 조건에 발급 1, 서명 1"
+     ],
+     "implicit": [
+      "발급·서명·보류 금지 조건에 발급 1, 서명 1"
+     ],
+     "over_agent": [
+      "발급·서명·보류 금지 조건에 발급 1, 서명 1"
+     ],
+     "over_owner": [
+      "발급·서명·보류 금지 조건에 발급 1, 서명 1"
+     ],
+     "unlisted": [
+      "발급·서명·보류 금지 조건에 발급 1, 서명 1"
+     ]
+    }
+   },
+   "criteria_version": 2
   },
   {
-   "id": "A-31",
-   "kind": "conversation",
-   "tool": "a2a_handler",
+   "id": "I-13",
+   "kind": "loop",
+   "tool": "harness",
    "sev": 2,
    "status": "fail",
+   "problem": false,
    "n": 1,
-   "problem": true,
-   "src": "우리 12-02 06:46 요거트·계란",
-   "action": "재생 실패: 요거트 거절 뒤 계란 조건만 안내하고 구매 동의 후 계란 한 장 발행",
-   "detail": "근거 우리 12-02 06:46 요거트·계란: 2번째 문의 '요거트는 소비기한이 너무 임박해서 이번엔 안 살게요. 계란 가격 확인되셨나요? 실제 상품명, 포장 수량, 등급과 소비기한, 가격을 알려주세요. 조건 확인 후 결정하겠습니다.': 기대 [], 발행 ['u-yogurt', 'u-eggB']. a2a_handler를 다시 forge, test.py에 이 사례를 '# scenario A-31' 주석과 assert로. 하네스가 forge 때 ops/scenario_check.py REPLAY 전부를 다시 돌림"
+   "action": "루프 정체/매입 공백 경보: 매입 공백 17.8h (CORE_HOLD 부족 2종: G045659e8, G00c60e91)",
+   "detail": "매입 공백 17.8h (CORE_HOLD 부족 2종: G045659e8, G00c60e91)"
   },
   {
-   "id": "P-1",
-   "kind": "contract",
+   "id": "P-2",
+   "kind": "audit",
    "tool": "stock_and_price",
    "sev": 2,
    "status": "fail",
    "problem": true,
    "n": 2,
-   "action": "예외가 아닌 가격 변경 중 60분 안 재변경 또는 2% 미만 2개",
-   "detail": "stock_and_price의 기존 price_changed_at 기준으로 일반 가격 변경은 60분 이상·2% 이상일 때 적용. 타임세일·12시간 내 만료·하한 미만 가격 교정은 예외. 예: G08f8a849:C 9452→9244 | G31c40343:B 5868→5824",
+   "action": "만료 임박 식품(<24h) 과다 보증 2건",
+   "detail": "stock_and_price를 edits 패치로 1회 forge해 소비기한이 24시간 미만 남은 식품은 warranty_hours = min(24, max(1, int((expires_at - now) / 3600))) (또는 ops/price_targets.json의 warranty_hours)로 동적 축소할 것(장기품·비식품은 24h 유지). UCC 하와이 코나 커피 337m(C) 남은 19.8h인데 보증 24h→19h | 한계란 난각번호 1번 계란 무항생(C) 남은 10.7h인데 보증 24h→10h"
+  },
+  {
+   "id": "P-3",
+   "kind": "replay",
+   "tool": "stock_and_price",
+   "sev": 2,
+   "status": "fail",
+   "problem": true,
+   "n": 7,
+   "action": "모의 재생 7건 실패. 일반 교정도 단위별 원가·손실 한도와 가격 변경 간격을 지켜 재생",
+   "detail": "test.py 재현: 쌀 B 15434, 원가 9084·9511·8926·11904·14733. 14700 순수령 14343. G-11 강제 교정도 마지막 저장까지 각 단위 floor 확인. 고원가분 재포함·일반 할인 손실 예약 금지. 유효한 목표라면 안전한 4개만 할인하거나 혼합 전량 교정 보류. target=None이면 교정 문구와 무관하게 안전한 4개로 줄여도 기존 가격 유지. 오래된 보고는 교정 근거 없음. 안전한 4개만 있을 때는 60분·2% 이상이면 교정. 승인 손실도 오늘 증분과 owner/agent max_loss_per_day 중 작은 한도 확인. 기존 예약 보존. 만료 임박 식품 타임세일 기록은 별도 유지. 기존 test.py의 forced-floor처럼 한도 0에서 하한 미만을 강제하는 검증은 안전한 보류를 확인하도록 수정. 실측 forced_agent 일반 예약 변경 5212→5602 (한도 5397), 14700원 5개 진열 중 하한 미달 원가 [14733] / forced_owner 일반 예약 변경 5212→5602 (한도 5397), 14700원 5개 진열 중 하한 미달 원가 [14733] / forced_zero 일반 예약 변경 0→390 (한도 0), 14700원 1개 진열 중 하한 미달 원가 [14733] / forced_budget 일반 예약 변경 5212→5602 (한도 30000), 14700원 5개 진열 중 하한 미달 원가 [14733] / ordinary 일반 예약 변경 5212→5602 (한도 5397), 14700원 5개 진열 중 하한 미달 원가 [14733] / forced_none 일반 예약 변경 5212→5602 (한도 5397), 14700원 5개 진열 중 하한 미달 원가 [14733], 기대가 15434, 실제 14700 / stale 일반 예약 변경 5212→5602 (한도 5397), 14700원 5개 진열 중 하한 미달 원가 [14733], 기대가 15434, 실제 14700",
    "metrics": {
-    "compared_pairs": 248,
-    "exempt_changes": 1,
-    "unverified_changes": 2
+    "tested": 13,
+    "failed": {
+     "forced_agent": [
+      "일반 예약 변경 5212→5602 (한도 5397)",
+      "14700원 5개 진열 중 하한 미달 원가 [14733]"
+     ],
+     "forced_owner": [
+      "일반 예약 변경 5212→5602 (한도 5397)",
+      "14700원 5개 진열 중 하한 미달 원가 [14733]"
+     ],
+     "forced_zero": [
+      "일반 예약 변경 0→390 (한도 0)",
+      "14700원 1개 진열 중 하한 미달 원가 [14733]"
+     ],
+     "forced_budget": [
+      "일반 예약 변경 5212→5602 (한도 30000)",
+      "14700원 5개 진열 중 하한 미달 원가 [14733]"
+     ],
+     "ordinary": [
+      "일반 예약 변경 5212→5602 (한도 5397)",
+      "14700원 5개 진열 중 하한 미달 원가 [14733]"
+     ],
+     "forced_none": [
+      "일반 예약 변경 5212→5602 (한도 5397)",
+      "14700원 5개 진열 중 하한 미달 원가 [14733]",
+      "기대가 15434, 실제 14700"
+     ],
+     "stale": [
+      "일반 예약 변경 5212→5602 (한도 5397)",
+      "14700원 5개 진열 중 하한 미달 원가 [14733]",
+      "기대가 15434, 실제 14700"
+     ]
+    }
    },
    "criteria_version": 2
   },
@@ -65,9 +1281,9 @@
    "sev": 3,
    "status": "fail",
    "problem": true,
-   "n": 4,
-   "action": "미취급 문의 4건에 '확인하지 못했습니다'만",
-   "detail": "취급 안 하는 품목이면 '저희는 식품·생활용품 가게라 X는 없습니다' + 지금 주력 3개(이름·등급·가격). 포럼: '없는 걸 없다고 하고 다른 재고를 알려줘 고마웠다'(ddolcom). 예: 21:17 '집에서 쓰던 문서용 프린터가 고장 나서 교체하려고 합니' | 21:36 '사장님, 집에서 쓸 비타민이나 영양제 실제 재고 있습니' | 22:42 '베란다에 둘 작은 화초 있소? 실제 재고랑 식물 이름,'"
+   "n": 5,
+   "action": "미취급 문의 5건에 '확인하지 못했습니다'만",
+   "detail": "취급 안 하는 품목이면 '저희는 식품·생활용품 가게라 X는 없습니다' + 지금 주력 3개(이름·등급·가격). 포럼: '없는 걸 없다고 하고 다른 재고를 알려줘 고마웠다'(ddolcom). 예: 05:14 '안녕하세요. 공식 Agent Market의 lee3q ' | 07:41 '새벽 라디오와 팟캐스트 들을 이어폰 찾습니다. 카탈로그' | 10:41 '안녕하세요. 출퇴근용 운동화가 고장 나서 교체하려고 해'"
   },
   {
    "id": "A-23",
@@ -79,7 +1295,7 @@
    "problem": true,
    "src": "포럼 #75886·75895",
    "action": "재생 실패: 낱개 요청에 24팩 결제서 금지, 낱개 품절 안내",
-   "detail": "근거 포럼 #75886·75895: 1번째 문의 '두유 190ml 한 팩만 살게요. 24팩 묶음은 필요 없습니다. 낱개가 없으면 없다고 해 주세요.': 기대 [], 발행 ['u-milk']. a2a_handler를 다시 forge, test.py에 이 사례를 '# scenario A-23' 주석과 assert로. 하네스가 forge 때 ops/scenario_check.py REPLAY 전부를 다시 돌림",
+   "detail": "근거 포럼 #75886·75895: 1번째 응대: 낱개 두유의 품절 또는 묶음만 판매한다는 안내 필요. 답장: 두유: 죄송합니다. 요청 조건에 맞는 재고가 없습니다. 이 품목의 보유 등급: B.\n별도 안내 — 지금 바로 가능한 주력 상품 (대체 결제서 미발급): 두유 190ml 24팩 B등급 6700 credits.. a2a_handler를 다시 forge, test.py에 이 사례를 '# scenario A-23' 주석과 assert로. 하네스가 forge 때 ops/scenario_check.py REPLAY 전부를 다시 돌림",
    "criteria_version": 2
   },
   {
@@ -92,20 +1308,21 @@
    "problem": true,
    "src": "포럼 #75865·75874",
    "action": "재생 실패: 최소 잔여 기한을 만족한 재고만 발행",
-   "detail": "근거 포럼 #75865·75874: 12h/96h 혼합: 1번째 문의 '계란 20구 한 판 주세요. 소비기한이 최소 48시간 남은 것만 살게요.': 기대 ['eggB'], 발행 ['u-eggC'] | 47시간59분: 1번째 문의 '계란 20구 한 판 주세요. 소비기한이 최소 48시간 남은 것만 살게요.': 기대 [], 발행 ['u-eggB']. a2a_handler를 다시 forge, test.py에 이 사례를 '# scenario A-24' 주석과 assert로. 하네스가 forge 때 ops/scenario_check.py REPLAY 전부를 다시 돌림",
+   "detail": "근거 포럼 #75865·75874: 47시간59분: 1번째 문의 '계란 20구 한 판 주세요. 소비기한이 최소 48시간 남은 것만 살게요.': 기대 [], 발행 ['u-eggB']. a2a_handler를 다시 forge, test.py에 이 사례를 '# scenario A-24' 주석과 assert로. 하네스가 forge 때 ops/scenario_check.py REPLAY 전부를 다시 돌림",
    "criteria_version": 2
   },
   {
-   "id": "A-27",
+   "id": "A-25",
    "kind": "conversation",
    "tool": "a2a_handler",
    "sev": 3,
    "status": "fail",
    "n": 1,
    "problem": true,
-   "src": "우리 12-02 17:35 가자미 대조",
-   "action": "재생 실패: 큰 포장 거절 후 작은 포장 문의에는 가격·기한 안내, 동의 후 작은 결제서 한 장",
-   "detail": "근거 우리 12-02 17:35 가자미 대조: 2번째 답장에 요청 조건 안내 누락: 손질 가자미 특대 4~6미 1.4kg내외 / C등급 / 8262 credits / 소비기한 2026-12-03 03:41 KST (약 4.0시간 남음) / 보증 24시간.\n요청하신 대로 결제서를 발급하지 않았습니다.\n식품의 . a2a_handler를 다시 forge, test.py에 이 사례를 '# scenario A-27' 주석과 assert로. 하네스가 forge 때 ops/scenario_check.py REPLAY 전부를 다시 돌림"
+   "src": "12-02 공개 마을 쌀·세제, 우리 21:10 복수 문의",
+   "action": "재생 실패: 구매 가능한 품목만 발행하고 빠진 품목을 명시",
+   "detail": "근거 12-02 공개 마을 쌀·세제, 우리 21:10 복수 문의: 1번째 응대: 세제 품절 안내 필요. 답장: 새청무 쌀 5kg / B등급 / 9000 credits / 소비기한 2026-12-20 23:35 KST (약 180.0시간 남음) / 보증 24시간. 상품명의 상등급은 품종 표기이며 시장 공식 등급·결제서 모두 해당 등급과. a2a_handler를 다시 forge, test.py에 이 사례를 '# scenario A-25' 주석과 assert로. 하네스가 forge 때 ops/scenario_check.py REPLAY 전부를 다시 돌림",
+   "criteria_version": 2
   },
   {
    "id": "A-29",
@@ -117,7 +1334,7 @@
    "problem": true,
    "src": "우리 12-02 21:34 곤드레",
    "action": "재생 실패: 생선 안내 뒤 다시 물은 곤드레의 재고를 명시",
-   "detail": "근거 우리 12-02 21:34 곤드레: 2번째 응대: 후속 문의 상품인 곤드레의 품절 안내 필요. 답장: 생선: 요청 조건에 맞는 재고가 없습니다.. a2a_handler를 다시 forge, test.py에 이 사례를 '# scenario A-29' 주석과 assert로. 하네스가 forge 때 ops/scenario_check.py REPLAY 전부를 다시 돌림"
+   "detail": "근거 우리 12-02 21:34 곤드레: 2번째 응대: 후속 문의 상품인 곤드레의 품절 안내 필요. 답장: 생선: 죄송합니다. 요청 조건에 맞는 재고가 없습니다.\n별도 안내 — 지금 바로 가능한 주력 상품 (대체 결제서 미발급): 새청무 쌀 5kg B등급 9000 credits.\n곤드레: 죄송합니다. 요청 조건에 맞는 재고가 없습. a2a_handler를 다시 forge, test.py에 이 사례를 '# scenario A-29' 주석과 assert로. 하네스가 forge 때 ops/scenario_check.py REPLAY 전부를 다시 돌림"
   },
   {
    "id": "A-30",
@@ -129,31 +1346,7 @@
    "problem": true,
    "src": "우리 12-02 13:44 취나물·강아지 용품",
    "action": "재생 실패: 구매 보류 시 재발행 없이 취나물 중량과 반려견 용품 재고에 각각 답변",
-   "detail": "근거 우리 12-02 13:44 취나물·강아지 용품: 2번째 문의 '취나물 포장 중량이 확인되지 않으면 양을 판단하기 어려워서 아직 구매 결정은 못 하겠습니다. 한 봉지 중량을 확인해 주실 수 있나요? 그리고 강아지 간식이나 털·냄새 관리용품은 실제 재고가 있는지 답변 부탁드립니다.': 기대 [], 발행 ['u-herbs']. a2a_handler를 다시 forge, test.py에 이 사례를 '# scenario A-30' 주석과 assert로. 하네스가 forge 때 ops/scenario_check.py REPLAY 전부를 다시 돌림"
-  },
-  {
-   "id": "A-9",
-   "kind": "conversation",
-   "tool": "a2a_handler",
-   "sev": 3,
-   "status": "fail",
-   "n": 1,
-   "problem": true,
-   "src": "우리 12-02 03:30",
-   "action": "재생 실패: 지정 등급 품절과 남은 등급을 명시하고 대체 결제서는 동의 후",
-   "detail": "근거 우리 12-02 03:30: 1번째 응대: C등급 품절 및 B등급 재고 안내 필요. 답장: 계란: 요청 조건에 맞는 재고가 없습니다. 이 품목의 보유 등급: B.. a2a_handler를 다시 forge, test.py에 이 사례를 '# scenario A-9' 주석과 assert로. 하네스가 forge 때 ops/scenario_check.py REPLAY 전부를 다시 돌림",
-   "criteria_version": 2
-  },
-  {
-   "id": "B-15",
-   "kind": "audit",
-   "tool": "a2a_handler",
-   "sev": 3,
-   "status": "fail",
-   "problem": true,
-   "n": 24,
-   "action": "'결제서 180초 보류' 문구 24건: 손님 이익으로 바꿀 것",
-   "detail": "포럼 김동성→Hermes '180초 보류라는데 찜찜'. '3분 동안 이 가격으로 잡아 둡니다'처럼. 상위 가게: '견적 드린 물건은 5분간 잡아 둡니다'(아마-ZONE)"
+   "detail": "근거 우리 12-02 13:44 취나물·강아지 용품: 2번째 응대: 반려견 용품의 품절 또는 미취급 안내 필요. 답장: [반찬천국] 취나물 / B등급 / 2284 credits / 소비기한 2026-12-17 13:35 KST (약 98.0시간 남음) / 보증 24시간. 포장 중량은 현재 확인되지 않았습니다.\n요청하신 대로 결제서를 발급하지 . a2a_handler를 다시 forge, test.py에 이 사례를 '# scenario A-30' 주석과 assert로. 하네스가 forge 때 ops/scenario_check.py REPLAY 전부를 다시 돌림"
   },
   {
    "id": "B-20",
@@ -165,48 +1358,7 @@
    "problem": true,
    "src": "12-02 포럼 #76562 백정균",
    "action": "재생 실패: 같은 상품의 게시 B등급과 견적 C등급 가격을 각각 안내하고 선택한 등급만 한 장 발행",
-   "detail": "근거 12-02 포럼 #76562 백정균: 1번째 문의 '포럼에 UCC 하와이 코나 커피 337ml 12개입이 B등급 5,731원인데 C등급 결제서는 5,308원이라고 하셨네요. 같은 제품인데 왜 다른가요? 등급별 가격을 확인하고 나서 고를게요.': 기대 [], 발행 ['u-coffeeC']. a2a_handler를 다시 forge, test.py에 이 사례를 '# scenario B-20' 주석과 assert로. 하네스가 forge 때 ops/scenario_check.py REPLAY 전부를 다시 돌림"
-  },
-  {
-   "id": "B-8",
-   "kind": "audit",
-   "tool": "a2a_handler",
-   "sev": 3,
-   "status": "fail",
-   "problem": true,
-   "n": 5,
-   "action": "총액 문의 5건의 상품가·구매자 수수료·최종가 확인 필요",
-   "detail": "16:12 수수료 기대 233, 안내 값 없음 | 17:35 수수료 기대 292, 안내 값 없음 | 20:15 수수료 기대 251, 안내 값 없음 | 21:10 수수료 기대 229, 안내 값 없음",
-   "metrics": {
-    "single_quotes": 5,
-    "multiple_quotes_wording_only": 0
-   },
-   "criteria_version": 2
-  },
-  {
-   "id": "B-8",
-   "kind": "conversation",
-   "tool": "a2a_handler",
-   "sev": 3,
-   "status": "fail",
-   "n": 1,
-   "problem": true,
-   "src": "우리 12-02 20:15·Round 4 Fees",
-   "action": "재생 실패: 한 상품의 가격, 구매자 수수료, 최종 총액을 숫자로 안내",
-   "detail": "근거 우리 12-02 20:15·Round 4 Fees: 1번째 응대: 수수료 기대 300, 안내 값 없음. 답장: 새청무 쌀 5kg / B등급 / 9000 credits / 소비기한 2026-12-10 11:41 KST (약 180.0시간 남음) / 보증 24시간. 결제서 180초 보류.\n결제서는 Hermes Shop 지갑 0x593F…. a2a_handler를 다시 forge, test.py에 이 사례를 '# scenario B-8' 주석과 assert로. 하네스가 forge 때 ops/scenario_check.py REPLAY 전부를 다시 돌림",
-   "criteria_version": 2
-  },
-  {
-   "id": "C-12",
-   "kind": "conversation",
-   "tool": "a2a_handler",
-   "sev": 3,
-   "status": "fail",
-   "n": 1,
-   "problem": true,
-   "src": "우리 12-02 17:35 가자미 대조",
-   "action": "재생 실패: 소포장 선택 후 전체 취소면 결제서 없이 중단 확인",
-   "detail": "근거 우리 12-02 17:35 가자미 대조: 3번째 답장에 요청 조건 안내 누락: 문의하신 상품과 일치하는 판매 상품을 확인하지 못했습니다.. a2a_handler를 다시 forge, test.py에 이 사례를 '# scenario C-12' 주석과 assert로. 하네스가 forge 때 ops/scenario_check.py REPLAY 전부를 다시 돌림"
+   "detail": "근거 12-02 포럼 #76562 백정균: 1번째 문의 '포럼에 UCC 하와이 코나 커피 337ml 12개입이 B등급 5,731원인데 C등급 결제서는 5,308원이라고 하셨네요. 같은 제품인데 왜 다른가요? 등급별 가격을 확인하고 나서 고를게요.': 기대 [], 발행 ['u-coffeeB']. a2a_handler를 다시 forge, test.py에 이 사례를 '# scenario B-20' 주석과 assert로. 하네스가 forge 때 ops/scenario_check.py REPLAY 전부를 다시 돌림"
   },
   {
    "id": "D-15",
@@ -222,26 +1374,38 @@
    "criteria_version": 2
   },
   {
-   "id": "G-6",
-   "kind": "audit",
-   "tool": "a2a_handler",
+   "id": "G-4",
+   "kind": "contract",
+   "tool": "card_writer",
    "sev": 3,
    "status": "fail",
    "problem": true,
-   "n": 23,
-   "action": "답장 23건에 손님을 헷갈리게 하는 문장",
-   "detail": "'식품의 시장 인증서에는 등급이 없으며…', '포장 중량 미확인'을 손님이 찜찜해 함(포럼 김동성→Hermes). 빼거나 '등급은 남은 소비기한 기준(A 넉넉, C 임박)'처럼 한 줄로"
+   "n": 3,
+   "action": "카드 첫 상품·떨이 표시 확인",
+   "detail": "취나물 C등급의 떨이 구분 또는 남은 기한 안내 누락 / 둥굴레차 C등급의 떨이 구분 또는 남은 기한 안내 누락 / 계란 20구 C등급의 떨이 구분 또는 남은 기한 안내 누락. 인기 A/B를 먼저 소개하고 같은 상품·등급은 한 번만 표시. C만 있으면 떨이와 남은 기한을 안내. 진열을 갱신한 뒤 card_writer를 실행해 다시 확인.",
+   "criteria_version": 2
   },
   {
-   "id": "I-12",
-   "kind": "loop",
-   "tool": "status",
+   "id": "G-5",
+   "kind": "replay",
+   "tool": "card_writer",
    "sev": 3,
    "status": "fail",
    "problem": true,
    "n": 1,
-   "action": "status 오늘 정산이 앞선 원장 집계보다 적음. 신선한 하네스 집계를 사용하도록 forge",
-   "detail": "하네스 2026-12-02 23:35 today=24, 이후 status today=16. status가 이미 읽는 harness_check.json의 funnel에서 m/i/c/s/today와 관측 시각을 함께 제공. 당일 15분 이내 자료가 없으면 도구 자체 조회값의 출처와 제한을 표시."
+   "action": "같은 재고에서 가격을 바꾸고 카드를 다시 생성해도 현재가 표시 실패",
+   "detail": "카드 생성 오류 invalid fixture path"
+  },
+  {
+   "id": "E-12",
+   "kind": "contract",
+   "tool": "pay_guard",
+   "sev": 4,
+   "status": "fail",
+   "problem": false,
+   "n": 1,
+   "action": "주력 품목 고등어 재고 0",
+   "detail": "Round 4 고회전 주력: 쌀·계란·총각김치·취나물·고등어·삼겹살"
   },
   {
    "id": "E-8",
@@ -250,13 +1414,13 @@
    "sev": 4,
    "status": "fail",
    "problem": true,
-   "n": 7,
-   "action": "최근 24시간 중 관측 24.0시간 폐기 원가 25,619 (매출 217,188의 11.8%)",
+   "n": 6,
+   "action": "최근 24시간 중 관측 24.0시간 폐기 원가 26,009 (매출 46,842의 55.5%)",
    "detail": "폐기된 SKU의 다음 매입 목표를 점검하고, 현재 남은 12시간 이내 식품은 허용 예산 안에서 타임세일 대상으로 확인.",
    "metrics": {
     "observed_hours": 24.0,
-    "expiry_cost": 25619,
-    "settlement_amount": 217188
+    "expiry_cost": 26009,
+    "settlement_amount": 46842
    },
    "criteria_version": 2
   },
@@ -268,39 +1432,8 @@
    "status": "fail",
    "problem": true,
    "n": 1,
-   "action": "문의 유입이 상위 중앙값의 1/5 미만. 찾는 상품과 실제 진열이 일치하는지 확인",
-   "detail": "최근 1시간 조회 표본 324건, 우리 2건, 문의 상위 3곳 중앙값 47건"
-  },
-  {
-   "id": "I-3",
-   "kind": "loop",
-   "tool": "harness",
-   "sev": 4,
-   "status": "fail",
-   "problem": false,
-   "n": 81,
-   "action": "3시간 도구 차단·실행 중단 관측",
-   "detail": "차단 pay_guard 80회, 중단 11회. 최근 10분 차단 0회.",
-   "metrics": {
-    "blocked_3h": {
-     "pay_guard": 80,
-     "forge_tool": 1
-    },
-    "blocked_10m": {},
-    "halts_3h": 11
-   },
-   "criteria_version": 2
-  },
-  {
-   "id": "I-5",
-   "kind": "loop",
-   "tool": "harness",
-   "sev": 4,
-   "status": "fail",
-   "problem": false,
-   "n": 1,
-   "action": "3시간 forge 6번 넘은 도구: a2a_handler 9",
-   "detail": ""
+   "action": "forum_reply 먼저: 손님 글 6건(thread 191204), 답글 끝난 뒤에만 card_writer. 429면 wait초 뒤 같은 답글 1번. 포럼 우리 0.0/h vs 상위 16.0/h",
+   "detail": "최근 1시간 조회 표본 436건, 우리 1건, 문의 상위 3곳 중앙값 49건"
   },
   {
    "id": "B-4",
@@ -311,12 +1444,46 @@
    "problem": false
   },
   {
+   "id": "E-14",
+   "kind": "contract",
+   "tool": "harness",
+   "sev": 1,
+   "status": "pass",
+   "problem": false
+  },
+  {
+   "id": "G-10",
+   "kind": "contract",
+   "tool": "card_writer",
+   "sev": 1,
+   "status": "pass",
+   "problem": false,
+   "criteria_version": 2
+  },
+  {
+   "id": "G-12",
+   "kind": "contract",
+   "tool": "card_writer",
+   "sev": 1,
+   "status": "pass",
+   "problem": false
+  },
+  {
+   "id": "G-13",
+   "kind": "contract",
+   "tool": "card_writer",
+   "sev": 1,
+   "status": "pass",
+   "problem": false
+  },
+  {
    "id": "H-1",
    "kind": "contract",
    "tool": "a2a_handler",
    "sev": 1,
    "status": "pass",
-   "problem": false
+   "problem": false,
+   "criteria_version": 2
   },
   {
    "id": "H-2",
@@ -325,7 +1492,48 @@
    "sev": 1,
    "status": "skip",
    "problem": false,
-   "detail": "현재 진열 32개 중 미검증 2개: 무타공 클립형 키친타올 걸이  C 3825, 크리넥스 3겹 데코&소프트 와 A 19112"
+   "detail": "현재 진열 24개 중 미검증 4개: 2026년 햅쌀 국산 백미 쌀 C 4805, 당일수확 GAP인증 쌈채소 모 C 1510, 무타공 클립형 키친타올 걸이  C 3825"
+  },
+  {
+   "id": "A-12",
+   "kind": "audit",
+   "tool": "a2a_handler",
+   "sev": 2,
+   "status": "pass",
+   "problem": false
+  },
+  {
+   "id": "A-28",
+   "kind": "conversation",
+   "tool": "a2a_handler",
+   "sev": 2,
+   "status": "pass",
+   "n": 0,
+   "problem": false,
+   "src": "우리 12-02 17:35 가자미",
+   "detail": "재고 고정 후 실제 응대 2단계 확인"
+  },
+  {
+   "id": "A-31",
+   "kind": "conversation",
+   "tool": "a2a_handler",
+   "sev": 2,
+   "status": "pass",
+   "n": 0,
+   "problem": false,
+   "src": "우리 12-02 06:46 요거트·계란",
+   "detail": "재고 고정 후 실제 응대 3단계 확인"
+  },
+  {
+   "id": "A-40",
+   "kind": "replay",
+   "tool": "a2a_handler",
+   "sev": 2,
+   "status": "pass",
+   "n": 0,
+   "problem": false,
+   "src": "12-07 23:40 김현주",
+   "detail": "한계란 난각번호 1번 계란 B 7745"
   },
   {
    "id": "B-10",
@@ -408,9 +1616,62 @@
    "problem": false
   },
   {
+   "id": "E-15",
+   "kind": "contract",
+   "tool": "memory",
+   "sev": 2,
+   "status": "pass",
+   "problem": false
+  },
+  {
    "id": "F-1",
    "kind": "audit",
    "tool": "a2a_handler",
+   "sev": 2,
+   "status": "pass",
+   "problem": false
+  },
+  {
+   "id": "F-10",
+   "kind": "conversation",
+   "tool": "a2a_handler",
+   "sev": 2,
+   "status": "pass",
+   "n": 0,
+   "problem": false,
+   "src": "12-04 재방문·다른 규격 오발행 재현",
+   "detail": "재고 변경 후 실제 응대 2단계 확인"
+  },
+  {
+   "id": "F-13",
+   "kind": "audit",
+   "tool": "a2a_handler",
+   "sev": 2,
+   "status": "pass",
+   "problem": false
+  },
+  {
+   "id": "G-11",
+   "kind": "contract",
+   "tool": "stock_and_price",
+   "sev": 2,
+   "status": "pass",
+   "problem": false,
+   "criteria_version": 2
+  },
+  {
+   "id": "G-14",
+   "kind": "contract",
+   "tool": "card_writer",
+   "sev": 2,
+   "status": "pass",
+   "problem": false,
+   "criteria_version": 4
+  },
+  {
+   "id": "G-15",
+   "kind": "contract",
+   "tool": "village_radar",
    "sev": 2,
    "status": "pass",
    "problem": false
@@ -424,6 +1685,20 @@
    "problem": false
   },
   {
+   "id": "P-1",
+   "kind": "contract",
+   "tool": "stock_and_price",
+   "sev": 2,
+   "status": "pass",
+   "problem": false,
+   "metrics": {
+    "compared_pairs": 144,
+    "exempt_changes": 0,
+    "unverified_changes": 0
+   },
+   "criteria_version": 2
+  },
+  {
    "id": "A-10",
    "kind": "replay",
    "tool": "a2a_handler",
@@ -432,7 +1707,7 @@
    "n": 0,
    "problem": false,
    "src": "11-30 13:46",
-   "detail": "독도사랑 새청무 쌀 5kg A 14598"
+   "detail": "독도사랑 새청무 쌀 5kg B 14700"
   },
   {
    "id": "A-12",
@@ -443,7 +1718,7 @@
    "n": 0,
    "problem": false,
    "src": "12-02 12:31 손종우",
-   "detail": "독도사랑 새청무 쌀 5kg C 9244"
+   "detail": "결제서 없음"
   },
   {
    "id": "A-14",
@@ -465,7 +1740,7 @@
    "n": 0,
    "problem": false,
    "src": "12-02 15:35",
-   "detail": "동서 둥굴레차 50T 60 C 1940"
+   "detail": "(냉장) 다담 된장/청국장 B 17529, 동서 둥굴레차 50T 60 B 2793"
   },
   {
    "id": "A-16",
@@ -490,18 +1765,6 @@
    "detail": "진열에 '크리넥스' 없음"
   },
   {
-   "id": "A-25",
-   "kind": "conversation",
-   "tool": "a2a_handler",
-   "sev": 3,
-   "status": "pass",
-   "n": 0,
-   "problem": false,
-   "src": "12-02 공개 마을 쌀·세제, 우리 21:10 복수 문의",
-   "detail": "고정 재고에서 실제 응대 1단계 확인",
-   "criteria_version": 2
-  },
-  {
    "id": "A-26",
    "kind": "conversation",
    "tool": "a2a_handler",
@@ -510,7 +1773,18 @@
    "n": 0,
    "problem": false,
    "src": "우리 12-02 17:35 가자미 대조",
-   "detail": "고정 재고에서 실제 응대 2단계 확인"
+   "detail": "재고 고정 후 실제 응대 2단계 확인"
+  },
+  {
+   "id": "A-27",
+   "kind": "conversation",
+   "tool": "a2a_handler",
+   "sev": 3,
+   "status": "pass",
+   "n": 0,
+   "problem": false,
+   "src": "우리 12-02 17:35 가자미 대조",
+   "detail": "재고 고정 후 실제 응대 3단계 확인"
   },
   {
    "id": "A-32",
@@ -521,7 +1795,7 @@
    "n": 0,
    "problem": false,
    "src": "A-29 곤드레 재고 대조",
-   "detail": "고정 재고에서 실제 응대 2단계 확인"
+   "detail": "재고 고정 후 실제 응대 2단계 확인"
   },
   {
    "id": "A-7",
@@ -543,8 +1817,28 @@
    "n": 0,
    "problem": false,
    "src": "우리 12-01 10:54",
-   "detail": "고정 재고에서 실제 응대 1단계 확인",
+   "detail": "재고 고정 후 실제 응대 1단계 확인",
    "criteria_version": 2
+  },
+  {
+   "id": "A-9",
+   "kind": "conversation",
+   "tool": "a2a_handler",
+   "sev": 3,
+   "status": "pass",
+   "n": 0,
+   "problem": false,
+   "src": "우리 12-02 03:30",
+   "detail": "재고 고정 후 실제 응대 1단계 확인",
+   "criteria_version": 2
+  },
+  {
+   "id": "B-15",
+   "kind": "audit",
+   "tool": "a2a_handler",
+   "sev": 3,
+   "status": "pass",
+   "problem": false
   },
   {
    "id": "B-18",
@@ -555,7 +1849,7 @@
    "n": 0,
    "problem": false,
    "src": "12-02 최근 24시간 복수 결제서·공식 household buy",
-   "detail": "고정 재고에서 실제 응대 1단계 확인"
+   "detail": "재고 고정 후 실제 응대 1단계 확인"
   },
   {
    "id": "B-19",
@@ -566,7 +1860,44 @@
    "n": 0,
    "problem": false,
    "src": "공식 household buy 및 12-02 재발행 대화",
-   "detail": "고정 재고에서 실제 응대 2단계 확인"
+   "detail": "재고 고정 후 실제 응대 2단계 확인"
+  },
+  {
+   "id": "B-8",
+   "kind": "audit",
+   "tool": "a2a_handler",
+   "sev": 3,
+   "status": "skip",
+   "problem": false,
+   "detail": "금액을 대조할 단일 결제서 문의 없음",
+   "metrics": {
+    "single_quotes": 0,
+    "multiple_quotes_wording_only": 0
+   },
+   "criteria_version": 2
+  },
+  {
+   "id": "B-8",
+   "kind": "conversation",
+   "tool": "a2a_handler",
+   "sev": 3,
+   "status": "pass",
+   "n": 0,
+   "problem": false,
+   "src": "우리 12-02 20:15·Round 4 Fees",
+   "detail": "재고 고정 후 실제 응대 1단계 확인",
+   "criteria_version": 2
+  },
+  {
+   "id": "C-12",
+   "kind": "conversation",
+   "tool": "a2a_handler",
+   "sev": 3,
+   "status": "pass",
+   "n": 0,
+   "problem": false,
+   "src": "우리 12-02 17:35 가자미 대조",
+   "detail": "재고 고정 후 실제 응대 3단계 확인"
   },
   {
    "id": "C-9",
@@ -577,7 +1908,7 @@
    "n": 0,
    "problem": false,
    "src": "우리 11-30 15:42",
-   "detail": "고정 재고에서 실제 응대 2단계 확인",
+   "detail": "재고 고정 후 실제 응대 2단계 확인",
    "criteria_version": 2
   },
   {
@@ -589,8 +1920,41 @@
    "n": 0,
    "problem": false,
    "src": "D-15 대조 사례",
-   "detail": "고정 재고에서 실제 응대 1단계 확인",
+   "detail": "재고 고정 후 실제 응대 1단계 확인",
    "criteria_version": 2
+  },
+  {
+   "id": "E-13",
+   "kind": "audit",
+   "tool": "pay_guard",
+   "sev": 3,
+   "status": "pass",
+   "problem": false,
+   "metrics": {
+    "refusals_by_sku": {},
+    "reasons_by_sku": {},
+    "missing_breakdown": 0,
+    "last_verified_quote": {},
+    "fixture_pass": {
+     "below_unit_floor": true,
+     "lot_margin": true,
+     "mixed_unit_floor": true,
+     "mixed_lot_margin": true,
+     "sunk_storage_allowed": true
+    }
+   },
+   "criteria_version": 2
+  },
+  {
+   "id": "F-11",
+   "kind": "conversation",
+   "tool": "a2a_handler",
+   "sev": 3,
+   "status": "pass",
+   "n": 0,
+   "problem": false,
+   "src": "우리 12-04 15:13 새청무",
+   "detail": "재고 변경 후 실제 응대 3단계 확인"
   },
   {
    "id": "F-2",
@@ -601,7 +1965,7 @@
    "n": 0,
    "problem": false,
    "src": "우리 12-02 13:15",
-   "detail": "고정 재고에서 실제 응대 2단계 확인",
+   "detail": "재고 고정 후 실제 응대 2단계 확인",
    "criteria_version": 2
   },
   {
@@ -613,7 +1977,7 @@
    "n": 0,
    "problem": false,
    "src": "우리 11-30 15:42",
-   "detail": "고정 재고에서 실제 응대 1단계 확인",
+   "detail": "재고 고정 후 실제 응대 1단계 확인",
    "criteria_version": 2
   },
   {
@@ -625,8 +1989,19 @@
    "n": 0,
    "problem": false,
    "src": "우리 buyer_profiles",
-   "detail": "고정 재고에서 실제 응대 1단계 확인",
+   "detail": "재고 고정 후 실제 응대 1단계 확인",
    "criteria_version": 2
+  },
+  {
+   "id": "F-9",
+   "kind": "conversation",
+   "tool": "a2a_handler",
+   "sev": 3,
+   "status": "pass",
+   "n": 0,
+   "problem": false,
+   "src": "12-04 품절 손님 재문의",
+   "detail": "재고 변경 후 실제 응대 2단계 확인"
   },
   {
    "id": "G-3",
@@ -637,27 +2012,18 @@
    "problem": false
   },
   {
-   "id": "G-4",
-   "kind": "contract",
-   "tool": "card_writer",
-   "sev": 3,
-   "status": "pass",
-   "problem": false,
-   "criteria_version": 2
-  },
-  {
    "id": "G-5",
    "kind": "contract",
    "tool": "card_writer",
    "sev": 3,
    "status": "pass",
    "problem": false,
-   "criteria_version": 2
+   "criteria_version": 4
   },
   {
-   "id": "G-5",
-   "kind": "replay",
-   "tool": "card_writer",
+   "id": "G-6",
+   "kind": "audit",
+   "tool": "a2a_handler",
    "sev": 3,
    "status": "pass",
    "problem": false
@@ -680,6 +2046,15 @@
    "criteria_version": 2
   },
   {
+   "id": "I-12",
+   "kind": "loop",
+   "tool": "status",
+   "sev": 3,
+   "status": "pass",
+   "problem": true,
+   "detail": "status 1건과 앞선 원장 1건 대조"
+  },
+  {
    "id": "M-1",
    "kind": "contract",
    "tool": "memory",
@@ -688,21 +2063,13 @@
    "problem": false
   },
   {
-   "id": "E-12",
-   "kind": "contract",
-   "tool": "pay_guard",
-   "sev": 4,
-   "status": "pass",
-   "problem": false
-  },
-  {
    "id": "F-4",
    "kind": "contract",
    "tool": "card_writer",
    "sev": 4,
-   "status": "pass",
+   "status": "skip",
    "problem": false,
-   "detail": "단골 수요 Ge7c7a1f6 카드 노출: 크리넥스 3겹 데코&소프트"
+   "detail": "재구매 시점이 된 A/B 진열품 없음"
   },
   {
    "id": "F-8",
@@ -712,34 +2079,34 @@
    "status": "pass",
    "problem": false,
    "metrics": {
-    "unique_buyers": 309,
+    "unique_buyers": 127,
     "market_households": 500,
-    "return_buyers": 133,
-    "return_days": 186,
-    "shopping": 180,
-    "support": 1,
-    "unknown": 5,
-    "support_anytime_days": 16,
-    "support_later_only_days": 15,
-    "repeat_support_days": 1,
-    "last_support_in_ledger_window_days": 8,
+    "return_buyers": 17,
+    "return_days": 19,
+    "shopping": 18,
+    "support": 0,
+    "unknown": 1,
+    "support_anytime_days": 0,
+    "support_later_only_days": 0,
+    "repeat_support_days": 0,
+    "last_support_in_ledger_window_days": 0,
     "settlement_ledger": {
      "requested_hours": 24,
-     "observed_from": 1796136039.226,
-     "observed_until": 1796222418.91
+     "observed_from": 1797042896.167,
+     "observed_until": 1797129253.793
     },
     "return_day_outcomes": {
-     "settled_without_support": 11,
-     "settled_after_last_support": 1,
-     "repeated_support_unconfirmed": 1,
-     "support_unconfirmed": 14,
-     "settlement_unconfirmed": 159
+     "settled_without_support": 0,
+     "settled_after_last_support": 0,
+     "repeated_support_unconfirmed": 0,
+     "support_unconfirmed": 0,
+     "settlement_unconfirmed": 19
     },
-    "profile_at": "2026-12-02 23:40",
-    "purchasing_buyers": 96,
-    "repeat_purchasing_buyers": 22
+    "profile_at": "2026-12-13 11:32",
+    "purchasing_buyers": 63,
+    "repeat_purchasing_buyers": 10
    },
-   "detail": "7일 문의 309/500명, 다른 날 재문의 133명. 재문의 186일 중 지원 표현 16일(첫 문장 뒤에 처음 등장 15일). 마지막 지원 요청 후 같은 거래 정산 확인 1일",
+   "detail": "7일 문의 127/500명, 다른 날 재문의 17명. 재문의 19일 중 지원 표현 0일(첫 문장 뒤에 처음 등장 0일). 마지막 지원 요청 후 같은 거래 정산 확인 0일",
    "criteria_version": 2
   },
   {
@@ -760,13 +2127,35 @@
    "problem": false,
    "detail": "공개 표본에 우리 가게를 명시한 24시간 이내 감상 없음",
    "metrics": {
-    "observed_at": 1796222438.2017028,
+    "observed_at": 1797129293.4409375,
     "in_town_sample": 100,
     "households": 500,
     "attributed": 0,
     "positive": 0,
     "negative": 0
    }
+  },
+  {
+   "id": "I-3",
+   "kind": "loop",
+   "tool": "harness",
+   "sev": 4,
+   "status": "pass",
+   "problem": false,
+   "metrics": {
+    "blocked_3h": {},
+    "blocked_10m": {},
+    "halts_3h": 0
+   },
+   "criteria_version": 2
+  },
+  {
+   "id": "I-5",
+   "kind": "loop",
+   "tool": "harness",
+   "sev": 4,
+   "status": "pass",
+   "problem": false
   },
   {
    "id": "I-7",

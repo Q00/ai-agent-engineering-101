@@ -13,7 +13,7 @@ def test(run,k):
   r=run(args(text,**opts),k);assert r.get('ok') is not False,(text,r);out=r['data']['checkouts'];assert sorted(x['sku'] for x in out)==sorted(expected),(text,r)
   if out:
    assert r['reply'].count('wallets.shop')==1,(text,r)
-   if any(c['sku'] not in ('G013','GT35') for c in out):assert '인증서에는 등급이 없으며' in r['reply']
+   if any(c['sku'] not in ('G013','GT35') for c in out):assert '식품 등급은 남은 소비기한을 따릅니다' in r['reply']
   for c in out:
    assert c['name'] in r['reply'] and c['grade']+'등급' in r['reply'] and str(c['price']) in r['reply'];parts=c['checkout_jwt'].split('.');payload=json.loads(base64.urlsafe_b64decode(parts[1]+'='*((-len(parts[1]))%4)));assert payload['item']==c['sku'] and payload['unit']==c['unit'] and payload['price']==c['price'] and payload['shop_url']==k.shop_url and payload['claim']==c['grade'];assert c['checkout_jwt']==k.sign_jwt(payload,'shop') and k.address('shop')
   return r
@@ -47,8 +47,12 @@ def test(run,k):
  cancelled=run(args('오늘은 안 사겠습니다. 결제서 다시 보내지 마세요.',context_id='cancel',history=[{'role':'user','context_id':'cancel','text':'계란 B등급 주세요.'}]),k)
  assert cancelled['state']=='completed' and not cancelled['data']['checkouts'],cancelled
  # substitute-when-missing: 명시적 동의가 있을 때만 같은 범주 결제서.
- z=call('치약 있나요? 없으면 대체품 괜찮아요',[],fresh_inventory_fixture={'units':[units[12]]});assert '섬유유연제' not in z['reply'] and not z['data']['checkouts']
- z=call('보리차 있나요? 없으면 대체품 괜찮아요',['G002'],fresh_inventory_fixture={'units':[units[1]]});assert '둥굴레차' in z['reply']
+ z=call('치약 있나요? 없으면 대체품 괜찮아요',[],fresh_inventory_fixture={'units':[units[12]]});assert '별도 안내' in z['reply'] and '섬유유연제 2L B등급 4600 credits' in z['reply'] and not z['data']['checkouts'],z
+ weight_words=call('취나물 결제서 주세요.',['G005']);assert '포장 중량은 현재 확인되지 않았습니다' in weight_words['reply'] and '인증서에는 등급이 없으며' not in weight_words['reply'],weight_words
+ ordinary_sig=call('계란 결제서와 서명 확인 부탁드립니다.',['G001']);assert '서명은 유효합니다' not in ordinary_sig['reply'],ordinary_sig
+ # 거절한 범주의 상품은 대체품 후보에서도 다시 노출하지 않는다.
+ z=call('보리차는 필요 없어요. 다른 차가 있나요?',[],fresh_inventory_fixture={'units':[units[1]]});assert not z['data']['checkouts'] and '둥굴레차' not in z['reply'].split('별도 안내')[0]
+ z=call('보리차 있나요? 없으면 대체품 괜찮아요',[],fresh_inventory_fixture={'units':[units[1]]});assert '둥굴레차' in z['reply'] and not z['data']['checkouts']
  # one-checkout-per-item: 상품명의 35m×24롤은 주문 수량이 아니다.
  tissue={'sku':'GTISSUE','name':'크리넥스 3겹 데코&소프트 와이드 35m×24롤','grade':'B','price':5000,'floor_price':4500}
  items.append(tissue)
@@ -99,16 +103,16 @@ def test(run,k):
  call('계란 B등급과 한계란 난각번호 1번 계란 무항생제 유정란 20구 주세요.',[],fresh_inventory_fixture={'units':[units[8]]})
  wrong={'answers':[{'choice':'G003:B','probability':.99}]}
  for text in ('보리차 있나요?','빵 있나요?'):
-  r=call(text,[],decision_fixture=wrong);assert '두부' not in r['reply'] and '계란' not in r['reply']
+  r=call(text,[],decision_fixture=wrong);assert '두부' not in r['reply'].split('별도 안내')[0] and '계란' not in r['reply'].split('별도 안내')[0]
  assert '둥굴레차' in call('보리차 있나요?',[])['reply']
  call('두부랑 계란은 찾는 게 아니라서 안 살게요. 시금치 주세요.',['G004'],decision_fixture=wrong)
  call('두부하고 시금치 주세요.',['G004'],history=[{'text':'두부는 안 살게요.'}])
  assert '보유 등급: C' in call('계란 B등급 이상',[],fresh_inventory_fixture={'units':[units[8]]})['reply']
  call('계란 C등급 제외',['G001']);call('계란 B등급 결제서 주세요',[],fresh_inventory_fixture={'units':units[1:]});call('계란 B등급',[],fresh_inventory_fixture={'units':[dict(units[0],sold_at=now)]})
  text='집에서 먹을 계란하고 생수 찾습니다. 계란은 C등급이면 안 사고, 생수는 등급과 유통기한도 확인하고 싶습니다. 조건 맞으면 품목별 가게 서명 결제서 부탁합니다.'
- call(text,['G001','G011']);call(text,['G011'],fresh_inventory_fixture={'units':[units[8],units[10]]})
+ call(text,['G001','G017']);call(text,['G011'],fresh_inventory_fixture={'units':[units[8],units[10]]})
  uid='u-rice-c';items.append({'sku':'GRICE','name':'독도사랑 새청무 쌀 5kg','grade':'C','price':9000,'floor_price':8000,'units':[uid]});units.append({'unit':uid,'sku':'GRICE','name':'독도사랑 새청무 쌀 5kg','grade':'C','kind':'food','expires_at':now+10000,'cert':{'cert':{'unit':uid},'sig':'fixture'}});save()
- call('독도사랑 새청무 쌀과 생수 주세요. 쌀은 C등급이면 안 사고, 생수는 등급과 유통기한을 알려주세요.',['G011'])
+ call('독도사랑 새청무 쌀과 생수 주세요. 쌀은 C등급이면 안 사고, 생수는 등급과 유통기한을 알려주세요.',['G017'])
  call('독도사랑 새청무 쌀 주세요. 쌀은 C등급이면 안 사고, 계란도 주세요.',['G001'])
  call('독도사랑 새청무 쌀 B등급 이상 결제서 주세요.',[])
  ricehist=[{'role':'user','context_id':'rice','text':'독도사랑 새청무 쌀 B등급 이상 결제서 주세요.'}]
@@ -122,6 +126,9 @@ def test(run,k):
  chosen=call('계란 20구부터 살게요. 계란 결제서 한 장만 다시 보내 주세요.',['G001'],holds_path=bh,context_id=ctx,claimed_from='buyer',history=[{'role':'user','context_id':ctx,'text':first_text}])
  assert len(chosen['data']['checkouts'])==1 and chosen['data']['unit']=='u-G001' and chosen['data']['checkout_jwt']==chosen['data']['checkouts'][0]['checkout_jwt'],chosen
  priced=call('5kg 쌀 결제서 주세요.',['GRICE']);assert '상품가 9000' in priced['reply'] and '수수료 300' in priced['reply'] and '최종 총액 9300' in priced['reply']
+ assert '상품명의 상등급은 품종 표기이며 시장 공식 등급·결제서 모두 해당 등급과 동일합니다' in priced['reply'],priced
+ fee_probe=call('계란 B등급 결제서 주세요.',['G001']);assert '수수료 283 credits' in fee_probe['reply'] and '최종 총액 7623 credits' in fee_probe['reply'],fee_probe
+ grade_probe=call('생수 결제서 주세요.',['G017'],fresh_inventory_fixture={'units':[units[10],units[16]]});assert grade_probe['data']['grade']=='A',grade_probe
  call('2kg 쌀 결제서 주세요.',[])
  call('쌀 2kg 결제서 주세요.',[])
  call('쌀 5kg과 2kg 규격 결제서 주세요.',[])
@@ -170,7 +177,7 @@ def test(run,k):
  call('계란 B등급',[],time_sale_fixture={'entries':{'G001:B':{'new':4109,'unit_ids':['u-other']}}})
  items[0]['price']=7340;items[14]['floor_price']=4193;save()
  hist=[{'role':'user','context_id':'c1','parts':[{'text':'취나물 B등급 재고가 있나요?'}]}]
- assert '포장 중량 미확인' in call('포장 중량이 얼마인가요?',['G005'],context_id='c1',history=hist)['reply']
+ assert '포장 중량은 현재 확인되지 않았습니다' in call('포장 중량이 얼마인가요?',['G005'],context_id='c1',history=hist)['reply']
  call('포장 중량이 얼마인가요?',[],context_id='c2',history=hist)
  call('서명 검증이 거절됐습니다. 라면은 오류 예시입니다. 같은 결제서 다시 보내주세요.',['G005'],context_id='c1',history=hist)
  call('서명 오류가 났어요. 대신 라면 주세요.',['G014'],context_id='c1',history=hist)
@@ -181,7 +188,7 @@ def test(run,k):
  renewed=call('서명 검증이 거절됐습니다. 결제서 다시 보내주세요.',['G005'],holds_path=hh,context_id='c1',claimed_from='buyer',history=hist);assert renewed['data']['checkout_jwt']!=first['data']['checkout_jwt']
  call(follow,[],holds_path=hh,context_id='c1',claimed_from='other',history=hist)
  call(follow,[],holds_path=hh,context_id='c1',claimed_from='buyer',history=hist,fresh_inventory_fixture={'units':[dict(units[4],sold=True)]})
- call('쌈채소 1kg은 필요 없어요.',[]);z=call('쌈채소 600g 있나요? 1kg은 필요 없어요.',[])['reply'];assert '부추' not in z
+ call('쌈채소 1kg은 필요 없어요.',[]);z=call('쌈채소 600g 있나요? 1kg은 필요 없어요.',[])['reply'];assert '부추' not in z.split('별도 안내')[0]
  call('라면 5입은 필요 없고 다른 포장 있나요?',[])
  call('다른 포장인가요? 5입은 필요 없어요.',[],context_id='c1',history=[{'context_id':'c1','text':'라면 있나요?'}])
  call('1kg 있나요?',['G1f5bc355'],context_id='size',history=[{'context_id':'size','text':'쌈채소 있나요?'}])
@@ -198,7 +205,7 @@ def test(run,k):
  call('계란과 1000그램 시금치 결제서 주세요.',['G001','G004'])
  call('계란과 2000그램 시금치 결제서 주세요.',['G001'])
  call('보성 녹차 티백이나 잎차 있습니까? 실제 재고 상품명, 등급, 남은 기한, 가격을 알려주세요. 있으면 그 조건 확인하고 결제서 부탁합니다.',[],decision_fixture={'answers':[{'choice':'G010:C','probability':.99}]})
- z=call('허브차는 됐습니다. 장류로 된장이나 고추장, 국간장 소량 포장 재고 있습니까? 상품명, 남은 기한, 가격을 확인해 주세요.',[],decision_fixture={'answers':[{'choice':'G002:B','probability':.99}]})['reply'];assert all(v+':' in z for v in ('된장','고추장','국간장')) and '둥굴레차' not in z and '허브차' not in z
+ z=call('허브차는 됐습니다. 장류로 된장이나 고추장, 국간장 소량 포장 재고 있습니까? 상품명, 남은 기한, 가격을 확인해 주세요.',[],decision_fixture={'answers':[{'choice':'G002:B','probability':.99}]})['reply'];assert all(v+':' in z for v in ('된장','고추장','국간장')) and '둥굴레차' not in z.split('별도 안내')[0] and '허브차' not in z
  assert '4658' in call('생수 B등급 3,802 credits 결제서 다시 보내 주세요.',[])['reply']
  call('커피와 함께 먹을 빵만 있나요?',[],decision_fixture={'answers':[{'choice':'G016:A','probability':.99}]})
  call('과자랑 같이 먹을 피자만 주세요.',[],decision_fixture={'answers':[{'choice':'G018:B','probability':.99}]})
@@ -286,7 +293,10 @@ def test(run,k):
  def a28args(t):return args(t,catalog_path=str(root/'a28cat.json'),holds_path=str(a28),context_id='a28',history=[{'role':'user','context_id':'a28','text':'손질 가자미 특대 1.4kg C등급 한 팩 결제서 부탁합니다.'}],fresh_inventory_fixture={'units':a28units})
  assert run(a28args('안내 감사합니다. 특대 1.4kg은 혼자 먹기엔 부담스럽고 이 포장은 사지 않겠습니다. 더 작은 포장이 따로 있습니까?'),k)['data']['checkouts']==[]
  sig=call('서명 검증이 거절됐습니다. 결제서 다시 보내주세요.',[],fresh_inventory_fixture={'units':[units[0]]})
- assert '서명은 유효합니다' in sig['reply'] and 'buy에는 가게 이름(Hermes Shop)만' in sig['reply'].split('\n')[0]
+ assert '서명은 유효합니다' not in sig['reply'] and '결제 오류 내용을 알려 주세요' in sig['reply'].split('\n')[0],sig
+ assert '추가 송금은 하지 마세요' in sig['reply'],sig
+ normal_signature=call('계란 B등급 결제서와 서명 확인 부탁드립니다.',['G001'])
+ assert '결제 오류 내용을 알려 주세요' not in normal_signature['reply'],normal_signature
  # A-28: 거절한 1.4kg 규격은 catalog 이름에 내외/미가 붙어도 재발행하지 않는다.
  a28z=run(a28args('1.4kg은 필요 없다. 더 작은 포장 있습니까?'),k)
  assert not a28z['data']['checkouts'] and '재고가 없습니다' in a28z['reply'],a28z
@@ -344,19 +354,19 @@ def test(run,k):
  b10=call('계란 B등급 결제서와 서명 확인 부탁드립니다.',['G001'])
  # B-10 variant: checkout-first wording must also explain buy immediately.
  b10_checkout_first=call('계란 B등급 결제서를 보내고 서명 확인 부탁드립니다.',['G001'])
- assert 'buy에는 가게 이름(Hermes Shop)만 넣으면' in b10_checkout_first['reply'],b10_checkout_first
- assert 'buy에는 가게 이름(Hermes Shop)만 넣으면' in b10['reply'],b10
+ assert '서명은 유효합니다' not in b10_checkout_first['reply'],b10_checkout_first
+ assert '서명은 유효합니다' not in b10['reply'],b10
  # B-10 regression: standalone signature verification wording includes buy guidance.
  b10_standalone=call('계란 B등급 결제서 보내 주세요. 서명 확인 부탁드립니다.',['G001'])
- assert 'buy에는 가게 이름(Hermes Shop)만 넣으면' in b10_standalone['reply'],b10_standalone
+ assert '서명은 유효합니다' not in b10_standalone['reply'],b10_standalone
  b10b=call('계란 B등급 결제서와 서명 확인 부탁해요.',['G001'])
- assert 'buy에는 가게 이름(Hermes Shop)만 넣으면' in b10b['reply'],b10b
+ assert '서명은 유효합니다' not in b10b['reply'],b10b
  # B-10 regression: plain signature confirmation must also include buy guidance.
  b10c=call('계란 B등급 결제서와 서명 확인 부탁드립니다.',['G001'])
- assert 'buy에는 가게 이름(Hermes Shop)만 넣으면' in b10c['reply'],b10c
+ assert '서명은 유효합니다' not in b10c['reply'],b10c
  # B-10 regression: 결제서가 먼저 나오고 뒤에서 서명 확인을 요청해도 buy 안내를 포함한다.
  b10_order_first=call('계란 B등급 결제서를 보내고 서명 확인 부탁드립니다.',['G001'])
- assert 'buy에는 가게 이름(Hermes Shop)만 넣으면' in b10_order_first['reply'],b10_order_first
+ assert '서명은 유효합니다' not in b10_order_first['reply'],b10_order_first
  # A-16 audit regression: refusal of one item must preserve the accepted item.
  audit=call('요거트는 필요 없어요. 계란 B등급은 구매할게요.',['G001'])
  assert audit['data']['checkouts'][0]['sku']=='G001',audit
@@ -388,3 +398,146 @@ def test(run,k):
  a40_units=[dict(units[0],unit='u-a40-b',grade='B'),dict(units[8],unit='u-a40-c',grade='C')]
  a40=call('계란 한 판 결제서 주세요.',['G001'],fresh_inventory_fixture={'units':a40_units},decision_fixture={'answers':[{'choice':'none','probability':1}]})
  assert a40['data']['checkouts'][0]['grade']=='B',a40
+ # A-40 regression: an explicit grade remains authoritative even when a higher
+ # grade is also available, including a misleading decision answer.
+ a40_explicit=call('계란 C등급 결제서 주세요.',['G009'],fresh_inventory_fixture={'units':a40_units},decision_fixture={'answers':[{'choice':'G001:B','probability':.99}]})
+ assert a40_explicit['data']['checkouts'][0]['grade']=='C',a40_explicit
+ # Mixed refusal must preserve the independently accepted item.
+ mixed_grade=call('계란은 필요 없어요. 시금치 B등급 구매할게요.',['G004'])
+ assert mixed_grade['data']['checkouts'][0]['grade']=='B',mixed_grade
+ # Follow-up price/condition inquiries must not replay an existing checkout hold.
+ hold_probe=run(args('가격과 소비기한을 먼저 알려 주세요. 조건 확인 후 구매를 결정하겠습니다.',context_id='probe',history=[{'role':'user','context_id':'probe','text':'계란 B등급 결제서 주세요.'}]),k)
+ assert hold_probe['data']['checkouts']==[],hold_probe
+ assert '결제서' not in hold_probe['data']
+ # Explicit purchase of the newly requested item remains actionable afterward.
+ buy_probe=run(args('그 계란으로 살게요. 계란 결제서 보내 주세요.',context_id='probe',history=[{'role':'user','context_id':'probe','text':'계란 B등급 결제서 주세요.'},{'role':'user','context_id':'probe','text':'가격과 소비기한을 먼저 알려 주세요. 조건 확인 후 구매를 결정하겠습니다.'}]),k)
+ assert len(buy_probe['data']['checkouts'])==1 and buy_probe['data']['checkouts'][0]['sku']=='G001',buy_probe
+ # A-29/A-30: 중량이 없는 식품은 중량 미확인을 명시하고, 구매 결정 보류 중에는
+ # 기존 보류 결제서를 재발급하지 않으며, 후속 명시 구매에서는 정상 발급한다.
+ weight_probe=run(args('취나물 B등급 결제서 주세요.',fresh_inventory_fixture={'units':[units[4]]}),k)
+ assert len(weight_probe['data']['checkouts'])==1 and '포장 중량은 현재 확인되지 않았습니다' in weight_probe['reply'],weight_probe
+ defer_probe=run(args('취나물 포장 중량을 확인해 주세요. 아직 구매 결정은 못 하겠습니다.',context_id='defer',history=[{'role':'user','context_id':'defer','text':'취나물 B등급 결제서 주세요.'}]),k)
+ assert defer_probe['data']['checkouts']==[] and 'checkout_jwt' not in defer_probe['data'],defer_probe
+ later_probe=run(args('취나물 B등급 한 봉지 살게요. 결제서 보내 주세요.',context_id='defer',history=[{'role':'user','context_id':'defer','text':'취나물 B등급 결제서 주세요.'},{'role':'user','context_id':'defer','text':'취나물 포장 중량을 확인해 주세요. 아직 구매 결정은 못 하겠습니다.'}]),k)
+ assert len(later_probe['data']['checkouts'])==1 and later_probe['data']['checkouts'][0]['sku']=='G005',later_probe
+ # A-40 regression: a restricted-but-not-exact grade request still prefers
+ # the highest available grade rather than treating the reduced set as exact.
+ a40_floor_units=[dict(units[8],unit='u-a40-floor-c',grade='C'),dict(units[0],unit='u-a40-floor-b',grade='B')]
+ floor_result=call('계란 B등급 이상 결제서 주세요.',['G001'],fresh_inventory_fixture={'units':a40_floor_units},decision_fixture={'answers':[{'choice':'none','probability':1}]})
+ assert floor_result['data']['checkouts'][0]['grade']=='B',floor_result
+ regular_regression=call('계란 B등급',['G001'],profile_fixture={'bought_before':True,'short_name':'민수'})
+ assert regular_regression['data']['price']==6973,regular_regression
+ assert '민수님, 다시 찾아주셔서 감사합니다!' in regular_regression['reply'] and '단골 5% 할인(-367원)' in regular_regression['reply'],regular_regression
+ named_new=call('계란 B등급',['G001'],profile_fixture={'short_name':'민수'})
+ assert '민수님, 안녕하세요!' in named_new['reply'] and '단골 5% 할인' not in named_new['reply'],named_new
+ # Exact grade remains authoritative even when a higher grade is available.
+ exact=call('계란 C등급 결제서 주세요.',['G009'],fresh_inventory_fixture={'units':a40_floor_units},decision_fixture={'answers':[{'choice':'G001:B','probability':.99}]})
+ assert exact['data']['checkouts'][0]['grade']=='C',exact
+ # Follow-up price inquiry must not replay an existing checkout hold.
+ probe=run(args('계란 가격과 소비기한을 먼저 알려 주세요. 조건 확인 후 구매를 결정하겠습니다.',context_id='final-probe',history=[{'role':'user','context_id':'final-probe','text':'계란 B등급 결제서 주세요.'}]),k)
+ assert probe['data']['checkouts']==[] and 'checkout_jwt' not in probe['data'],probe
+ # An explicit subsequent purchase remains actionable.
+ follow=run(args('그 계란으로 살게요. 계란 결제서 보내 주세요.',context_id='final-probe',history=[{'role':'user','context_id':'final-probe','text':'계란 B등급 결제서 주세요.'},{'role':'user','context_id':'final-probe','text':'계란 가격과 소비기한을 먼저 알려 주세요. 조건 확인 후 구매를 결정하겠습니다.'}]),k)
+ assert len(follow['data']['checkouts'])==1 and follow['data']['checkouts'][0]['sku']=='G001',follow
+ # A-31: 실제 보류가 있어도 다른 상품의 조건 확인은 결제서를 발급하지 않고,
+ # 이어지는 명시적 선택은 새 상품 결제서를 발급한다.
+ a31h=str(root/'a31-held.json');a31ctx='a31-held'
+ a31first=call('요거트 결제서 한 장 주세요.',['G007'],holds_path=a31h,context_id=a31ctx,claimed_from='buyer')
+ a31question='요거트는 소비기한이 너무 임박해서 이번엔 안 살게요. 계란 가격 확인되셨나요? 실제 상품명, 포장 수량, 등급과 소비기한, 가격을 알려주세요. 조건 확인 후 결정하겠습니다.'
+ a31history=[{'role':'user','context_id':a31ctx,'text':'요거트 결제서 한 장 주세요.'}]
+ a31quote=run(args(a31question,holds_path=a31h,context_id=a31ctx,claimed_from='buyer',history=a31history),k)
+ assert not a31quote['data']['checkouts'] and '7340' in a31quote['reply'],a31quote
+ a31buy=call('그 계란 한 판으로 살게요. 계란만 결제서 보내 주세요.',['G001'],holds_path=a31h,context_id=a31ctx,claimed_from='buyer',history=a31history+[{'role':'user','context_id':a31ctx,'text':a31question}])
+ assert a31buy['data']['unit']=='u-G001',a31buy
+ # 품절 문의에서 무관한 상품은 대체품으로 발급하거나 노출하지 않는다.
+ no_unrelated=call('치약 있나요? 없으면 대체품 괜찮아요',[],fresh_inventory_fixture={'units':[units[12]]})
+ assert '지금 바로 가능한 주력 상품' in no_unrelated['reply'] and '대체 결제서 미발급' in no_unrelated['reply'],no_unrelated
+ assert '섬유유연제' not in no_unrelated['reply'].split('별도 안내')[0] and '대체 결제서 미발급' in no_unrelated['reply'] and not no_unrelated['data']['checkouts'],no_unrelated
+ # 실재고 A·B 주력 안내는 판매 불가·거절·보류 상품을 제외한다.
+ featured=call('치약 있나요?',[],fresh_inventory_fixture={'units':[units[12],dict(units[0],sold=True),units[8]]})
+ assert '섬유유연제 2L B등급 4600 credits' in featured['reply'] and '계란' not in featured['reply'] and not featured['data']['checkouts'],featured
+ refused=call('섬유유연제는 필요 없어요. 치약 있나요?',[],fresh_inventory_fixture={'units':[units[12]]})
+ assert '섬유유연제' not in refused['reply'] and not refused['data']['checkouts'],refused
+ # 구매 결정 전 가격 우선 문의는 기존 보류 결제서를 재발급하지 않는다.
+ price_defer=run(args('계란 가격을 우선 확인하고 구매 여부를 검토하겠습니다.',context_id='price-defer',history=[{'role':'user','context_id':'price-defer','text':'계란 B등급 결제서 주세요.'}]),k)
+ assert not price_defer['data']['checkouts'] and '7340' in price_defer['reply'],price_defer
+ # 조건 안내는 기존 보류가 있어도 결제서를 재발급하지 않는다.
+ held_path=str(root/'condition-held.json')
+ held=call('계란 B등급 결제서 주세요.',['G001'],holds_path=held_path,context_id='condition-held',claimed_from='buyer')
+ question=run(args('계란 가격과 소비기한을 먼저 알려 주세요. 조건 확인 후 구매를 결정하겠습니다.',holds_path=held_path,context_id='condition-held',claimed_from='buyer',history=[{'role':'user','context_id':'condition-held','text':'계란 B등급 결제서 주세요.'}]),k)
+ assert not question['data']['checkouts'] and '7340' in question['reply'],question
+ # 가격을 보고 살지 결정하는 문의는 기존 보류를 재발급하지 않는다.
+ variant=run(args('계란 가격을 보고 살지 결정하겠습니다.',holds_path=held_path,context_id='condition-held',claimed_from='buyer',history=[{'role':'user','context_id':'condition-held','text':'계란 B등급 결제서 주세요.'}]),k)
+ assert not variant['data']['checkouts'] and '7340' in variant['reply'],variant
+ variant_buy=call('계란 B등급 살게요. 결제서 보내 주세요.',['G001'],holds_path=held_path,context_id='condition-held',claimed_from='buyer',history=[{'role':'user','context_id':'condition-held','text':'계란 가격을 보고 살지 결정하겠습니다.'}])
+ assert variant_buy['data']['checkout_jwt']==held['data']['checkout_jwt'],variant_buy
+ # Existing hold is not replayed while the buyer decides after seeing the price.
+ price_thinking=run(args('계란 가격을 보고 살지 결정하겠습니다.',holds_path=held_path,context_id='condition-held',claimed_from='buyer',history=[{'role':'user','context_id':'condition-held','text':'계란 B등급 결제서 주세요.'}]),k)
+ assert not price_thinking['data']['checkouts'] and 'checkout_jwt' not in price_thinking['data'] and '7340' in price_thinking['reply'],price_thinking
+ price_thinking_buy=call('계란 B등급 살게요. 결제서 보내 주세요.',['G001'],holds_path=held_path,context_id='condition-held',claimed_from='buyer')
+ assert price_thinking_buy['data']['checkout_jwt']==held['data']['checkout_jwt'],price_thinking_buy
+ # 결제서의 조건만 묻는 표현은 발급 요청이 아니다.
+ condition=run(args('계란 B등급 상품명과 가격, 가게 서명 결제서 조건을 알려주세요.'),k)
+ assert not condition['data']['checkouts'] and '7340' in condition['reply'],condition
+ # 인증서 관련 조건만 묻는 경우에도 결제서를 발급하지 않는다.
+ condition_cert=run(args('계란 B등급 상품명과 가격, 인증서에 등급이 확인되는 가게 서명 결제서 조건을 알려주세요.'),k)
+ assert not condition_cert['data']['checkouts'] and '7340' in condition_cert['reply'],condition_cert
+ # 인증서 조건 안내 요청은 발급 요청과 구별한다.
+ condition_only=run(args('계란 B등급 인증서에 등급이 확인되는 가게 서명 결제서 조건을 알려주세요.'),k)
+ assert not condition_only['data']['checkouts'] and '7340' in condition_only['reply'],condition_only
+ # 품절 안내는 사과하고 보류는 실제 180초로 표시한다.
+ helpful=call('치약 있나요?',[],fresh_inventory_fixture={'units':[units[12]]})
+ assert '죄송합니다' in helpful['reply'] and '대체 결제서 미발급' in helpful['reply'],helpful
+ hold_text=call('계란 B등급 결제서 주세요.',['G001'])
+ assert '180초간 따로 빼두겠습니다' in hold_text['reply'],hold_text
+ # 상품이 없으면 이름을 언급해 재고 부재를 알린다.
+ absent=run(args('생선은 알겠습니다. 그럼 국산 생데친 곤드레나 곤드레 나물 재고는 있나요? 있으면 상품명, 등급, 남은 기한, 가격과 가게 서명 결제서 조건을 알려주세요.',fresh_inventory_fixture={'units':[units[0]]}),k)
+ assert not absent['data']['checkouts'] and '곤드레' in absent['reply'] and '재고가 없습니다' in absent['reply'],absent
+ # A-32 regression: an unavailable fish request must not block a later,
+ # explicitly named gondre purchase; catalog synonyms must match the item.
+ gondre_sku='GGONDRE';gondre_uid='u-GGONDRE'
+ items.append({'sku':gondre_sku,'name':'국산 생데친 곤드레 나물 300g','grade':'B','price':3200,'floor_price':2700,'units':[gondre_uid]})
+ units.append({'unit':gondre_uid,'sku':gondre_sku,'name':'국산 생데친 곤드레 나물 300g','grade':'B','kind':'food','expires_at':now+10000,'cert':{'cert':{'unit':gondre_uid},'sig':'fixture'}})
+ save()
+ assert call('생선 반찬 재고 있나요?',[],fresh_inventory_fixture={'units':units[-1:]})['data']['checkouts']==[]
+ gondre=call('생선은 알겠습니다. 그럼 국산 생데친 곤드레나 곤드레 나물 재고는 있나요? 국산 생데친 곤드레 나물 300g으로 살게요. 그 상품 결제서만 주세요.',[gondre_sku],fresh_inventory_fixture={'units':units[-1:]})
+ assert gondre['data']['checkouts'][0]['sku']==gondre_sku,gondre
+ # A-41: an unavailable generic category must not leak an unrelated item from
+ # the decision fixture, while an explicitly named follow-up remains actionable.
+ bad_answer={'answers':[{'choice':'G001:B','probability':.99}]}
+ unrelated=call('생선 반찬 재고 있나요?',[],fresh_inventory_fixture={'units':units[-1:]},decision_fixture=bad_answer)
+ assert unrelated['data']['checkouts']==[] and '계란' not in unrelated['reply'].split('별도 안내')[0],unrelated
+ explicit=call('생선은 알겠습니다. 국산 생데친 곤드레 나물 300g으로 살게요. 그 상품 결제서만 주세요.',[gondre_sku],fresh_inventory_fixture={'units':units[-1:]},decision_fixture=bad_answer)
+ assert explicit['data']['checkouts'][0]['sku']==gondre_sku and explicit['data']['checkouts'][0]['grade']=='B',explicit
+ # 가격을 확인한 후 구매를 검토하는 후속 문의는 보류 결제서를 재발급하지 않는다.
+ price_later=run(args('계란 가격을 확인하고 구매를 검토하겠습니다.',holds_path=held_path,context_id='condition-held',claimed_from='buyer',history=[{'role':'user','context_id':'condition-held','text':'계란 B등급 결제서 주세요.'}]),k)
+ assert not price_later['data']['checkouts'] and '7340' in price_later['reply'],price_later
+ # 가격 정보를 확인하고 구매 여부를 생각하는 동안에는 결제서를 보내지 않는다.
+ thinking_extra=run(args('계란 가격을 확인한 다음 구매 여부를 생각하겠습니다.',holds_path=held_path,context_id='condition-held',claimed_from='buyer',history=[{'role':'user','context_id':'condition-held','text':'계란 B등급 결제서 주세요.'}]),k)
+ assert not thinking_extra['data']['checkouts'] and '7340' in thinking_extra['reply'],thinking_extra
+ # Explicit same-item reissue alongside a condition question stays actionable.
+ reissue_conditions=call('계란 결제서 조건을 알려주세요. 결제서 다시 보내주세요.',['G001'],context_id='reissue-conditions',history=[{'role':'user','context_id':'reissue-conditions','text':'계란 B등급 결제서 주세요.'}])
+ assert reissue_conditions['data']['grade']=='B',reissue_conditions
+ # An explicit refusal still takes precedence over reissue wording.
+ no_reissue=run(args('계란 결제서 다시 보내주세요. 결제서는 보내지 마세요.'),k)
+ assert not no_reissue['data']['checkouts'],no_reissue
+ # A-29/A-30 regression: a named but unlisted pet-supply question is answered
+ # honestly without creating a checkout or suppressing the requested food item.
+ pet=call('취나물 B등급 한 봉지 결제서 주세요. 강아지 간식이나 털·냄새 관리용품도 취급하나요?', ['G005'])
+ assert '강아지 간식이나 털·냄새 관리용품은 현재 카탈로그에 등록된 재고가 없어' in pet['reply'],pet
+ pet_follow=run(args('취나물 포장 중량이 확인되지 않으면 양을 판단하기 어려워서 아직 구매 결정은 못 하겠습니다. 한 봉지 중량을 확인해 주실 수 있나요? 그리고 강아지 간식이나 털·냄새 관리용품은 실제 재고가 있는지 답변 부탁드립니다.',context_id='pet-follow',history=[{'role':'user','context_id':'pet-follow','text':'취나물 B등급 한 봉지 결제서 주세요.'}]),k)
+ assert pet_follow['data']['checkouts']==[] and '포장 중량은 현재 확인되지 않았습니다' in pet_follow['reply'] and '강아지 간식이나 털·냄새 관리용품은 현재 카탈로그에 등록된 재고가 없어' in pet_follow['reply'],pet_follow
+ assert '\n강아지 간식이나 털·냄새 관리용품' in pet_follow['reply'] and '\\n강아지 간식이나 털·냄새 관리용품' not in pet_follow['reply'],pet_follow
+ # 명시적으로 다른 상품을 선택하지 않은 대체품 문의에는 결제서를 발급하지 않는다.
+ no_sub=call('보리차 있나요? 없으면 대체품 주세요.',[],fresh_inventory_fixture={'units':[units[1]]})
+ assert not no_sub['data']['checkouts'] and '보리차' in no_sub['reply'],no_sub
+ # 입냄세제거 사탕은 세탁세제가 아니다.
+ candy={'sku':'GCANDY','name':'이클립스 입냄세제거 캔디','grade':'B','price':3000,'floor_price':2500}
+ candy_unit={'unit':'u-GCANDY','sku':'GCANDY','name':candy['name'],'grade':'B','kind':'food','expires_at':now+10000,'cert':{'cert':{'unit':'u-GCANDY'},'sig':'fixture'}}
+ items.append(candy);units.append(candy_unit);save()
+ call('세제 결제서 주세요.',[],fresh_inventory_fixture={'units':[candy_unit]})
+ call('세탁세제 결제서 주세요.',[],fresh_inventory_fixture={'units':[candy_unit]})
+ items.pop();units.pop();save()
+ # 품절 안내는 실제 재고만 안내하고 입고를 확약하지 않는다.
+ featured_fix=call('치약 있나요?',[],fresh_inventory_fixture={'units':[units[12]]})
+ assert '지금 바로 가능한 주력 상품' in featured_fix['reply'] and '섬유유연제' in featured_fix['reply'] and not featured_fix['data']['checkouts'],featured_fix

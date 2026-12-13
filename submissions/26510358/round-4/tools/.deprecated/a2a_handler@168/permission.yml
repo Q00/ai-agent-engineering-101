@@ -1,0 +1,14 @@
+name: a2a_handler
+description: 기존 결제·보류·정산 동작을 유지하면서 무등급 상품의 등급 우선순위와 명시 등급 보존을 회귀 검증합니다.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [holds.json, customers.jsonl, wanted.jsonl, tmp/test/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 120
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 168
+replaces: a2a_handler@167

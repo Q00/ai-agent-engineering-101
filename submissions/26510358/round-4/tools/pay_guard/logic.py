@@ -141,9 +141,9 @@ def run(a,k):
      if type(price) is not int or price<=0:return fail('no_verified_grade_price')
      if u['grade']=='B' and type(med) in (int,float):price=min(price,int(med*0.98))
      receive=price-price*bps//10000-210
-     if receive<u['cost']:return fail('below_unit_floor')
+     if receive<u['cost']:return fail('below_unit_floor',margin={'expected_net':int(receive),'goods_cost':int(u['cost']),'storage':int(storage),'network_fee':int(fee),'shortfall':int(u['cost']-receive),'grades':[u['grade']]})
      net+=receive
-    if net<n+fee:return fail('lot_margin')
+    if net<goods+fee:return fail('lot_margin',margin={'expected_net':int(net),'goods_cost':int(goods),'storage':int(storage),'network_fee':int(fee),'shortfall':int(goods+fee-net),'grades':[unit['grade'] for unit in us]})
    else:n=a.get('credits');to=a.get('to','');data=a.get('data_hex','0x')
    if type(n) is not int or n<=0 or not isinstance(to,str) or not re.fullmatch(r'0x[0-9a-fA-F]{40}',to) or not isinstance(data,str) or not re.fullmatch(r'0x(?:[0-9a-fA-F]{2})*',data):return fail('invalid_payment')
    if n>cap:return fail('call_limit')

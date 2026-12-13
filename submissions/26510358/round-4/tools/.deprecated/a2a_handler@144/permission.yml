@@ -1,0 +1,14 @@
+name: a2a_handler
+description: 전체 현재 a2a_handler를 보존하고 A-* 핸들러 로드 실패와 재고 선택 회귀를 수정합니다. 실제 재고를 매 checkout마다 조회해 계란 규격·타임세일·다중 품목을 정확히 발행하고 기존 서명, 180초 hold, settle forwarding, 원장 기록을 유지합니다.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [holds.json, customers.jsonl, wanted.jsonl, time_sale_losses.json, tmp/test/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 120
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 144
+replaces: a2a_handler@143

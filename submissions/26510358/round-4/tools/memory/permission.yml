@@ -1,5 +1,5 @@
 name: memory
-description: 노트 섹션 안전 갱신 {mode:patch,section:RULES|NOW|FAILED,prefix,line} 또는 세 섹션 전체 저장. prefix는 교체할 기존 줄의 시작 문자열. mode=limits {restock_unit_cost,app_owner_limits} 운영 한도 계산.
+description: 노트 섹션 안전 갱신 및 운영 한도 계산. {mode:patch,section,prefix,line} 또는 {mode:limits,restock_unit_cost,app_owner_limits}.
 permission:
   network: [market.ourolabs.ai]
   write: [notes.md, agent_limits.json, tmp/test/]
@@ -7,5 +7,5 @@ permission:
   timeout: 90
 logic: logic.py
 test: test.py
-version: 9
-replaces: memory@8
+version: 11
+replaces: memory@10

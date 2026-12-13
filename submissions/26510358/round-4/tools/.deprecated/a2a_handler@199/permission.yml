@@ -1,0 +1,14 @@
+name: a2a_handler
+description: 기존 결제·보류·정산 동작을 유지하고, 가격·조건 문의에서 기존 결제서를 재발급하지 않으며 명시적 후속 구매를 허용하는 회귀 테스트를 추가합니다.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [holds.json, customers.jsonl, wanted.jsonl, tmp/test/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 120
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 199
+replaces: a2a_handler@198

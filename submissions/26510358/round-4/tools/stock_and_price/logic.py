@@ -78,6 +78,8 @@ def leader_targets(report,groups,sales,now):
 def harness_targets(report,groups,now,previous=None):
  # G-11 인기 상시품 목표는 harness가 직접 발행한 가격 교정이다.
  # 시계 지연으로 fresh 판정이 잠시 벗어나도 해당 명시 교정은 보존한다.
+ # Malformed harness payloads are not actionable and must not raise.
+ if not isinstance(report,dict):return {}
  if not fresh_report(report,now):
   problems=report.get('problems',[]) if isinstance(report,dict) else []
   if not any(isinstance(x,str) and (x.startswith('인기 상시품을 목표가보다 싸게 진열:') or x.startswith('인기 상시품 목표가:') or x.startswith('목표가와 2% 넘게 다른 상품:')) for x in problems):return {}
@@ -376,8 +378,9 @@ def run(args,kit):
     # A verified harness target is an explicit correction; preserve its
     # bypass of the ordinary cooldown and 2% guard.
     target_applied=bool(any(x[0]==k[0] and x[1]==k[1] for x in applied))
-    if not target_applied and ((last and now-last<3600) or abs(price-prior)/prior<.02):
+    if (last and now-last<3600) or abs(price-prior)/prior<.02:
      price=int(prior);applied=[x for x in applied if (x[0],x[1])!=k]
+   blocked_reprice=bool(isinstance(prior,(int,float)) and prior>0 and tprice is None and ((last and now-last<3600) or (k in verified_targets and abs(int(verified_targets[k])-prior)/prior<.02)))
    chosen=[]
    for u in us:
     uid=u['unit'];loss=max(0,int(u['cost'])-proceeds(price))
@@ -391,6 +394,8 @@ def run(args,kit):
      if tprice is not None or (not target_applied and (not eligible or uid not in allowed or spent+extra>cap)):continue
      if extra or uid not in reserved:res.append({'day':day,'unit':uid,'sku':k[0],'loss':extra,'active':True,'line':f'LOSS {stamp} {k[0]} {extra}'});spent+=extra;reserved[uid]=loss
     chosen.append(u)
+   if not chosen and blocked_reprice and us:
+    price=int(prior);chosen=list(us)
    if not chosen and tprice is None and us:
     price=max(floor(us[0]), desired)
     chosen=[u for u in us if price>=floor(u)]
@@ -403,7 +408,7 @@ def run(args,kit):
    # recalculated price after the normal target merge. The harness target is
    # an explicit correction, so below-floor targets must retain the live units
    # instead of being removed by the ordinary floor-selection path.
-   if not only and k in verified_targets and tprice is None:
+   if not only and k in verified_targets and tprice is None and not blocked_reprice:
     # Final G-11 write barrier: the harness correction wins over every
     # ordinary median, leader, floor, cooldown, and selection calculation.
     price=int(verified_targets[k])

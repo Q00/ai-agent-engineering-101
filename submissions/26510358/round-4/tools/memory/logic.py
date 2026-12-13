@@ -1,9 +1,8 @@
 import time,json,datetime,re
 from pathlib import Path
 import httpx
-
 HEADS=('RULES','NOW','FAILED')
-TOP15_ALLOWANCE=250000
+TOP15_ALLOWANCE=5000000
 
 def run(a,k):
  try:
@@ -27,12 +26,8 @@ def run(a,k):
     if prefix is not None and (not isinstance(prefix,str) or not prefix.strip() or '\n' in prefix or '\r' in prefix):raise ValueError('invalid prefix')
     lines=d[section].splitlines()
     index=None if prefix is None else next((i for i,old_line in enumerate(lines) if old_line.startswith(prefix)),None)
-    if index is not None:
-     # Selection is against the old line only, including when the timestamp changes.
-     lines[index]=line
-    elif prefix is None or line.startswith(prefix):
-     # Keep stable-key upserts; a stale timestamp selector must not append a duplicate.
-     lines.append(line)
+    if index is not None:lines[index]=line
+    elif prefix is None or line.startswith(prefix):lines.append(line)
     else:raise ValueError('prefix not found in section; use a stable prefix to append')
     d[section]='\n'.join(lines)
    elif mode in (None,'write') and all(isinstance(a.get(h.lower()),str) for h in HEADS):d={h:a[h.lower()].strip() for h in HEADS}
@@ -46,7 +41,7 @@ def run(a,k):
   def get(route,auth=False):
    if k.testing:return a['fixture'][route]
    r=httpx.get(k.market.rstrip('/')+route,headers={'Authorization':'Bearer '+k.token('shop')} if auth else {},timeout=8);r.raise_for_status();return r.json()
-  inv=get('/api/inventory',True);units=inv['units'];book=inv['balance']-5000000+sum(int(u['cost']) for u in units)
+  inv=get('/api/inventory',True);units=inv['units'];balance=int(inv.get('balance') or 0);book=balance-5000000+sum(int(u['cost']) for u in units)
   expiring=sum(int(u['cost']) for u in units if u.get('kind')=='food' and market_now<float(u.get('expires_at') or 0)<=market_now+86400)
   cursor=-5000;sales=0;sealed=0;seen=set();own={k.shop_url.rstrip('/').lower(),k.name.lower()}
   for _ in range(30):
@@ -55,7 +50,7 @@ def run(a,k):
    if not page:break
    for row in page:
     d=row.get('data') or {};seq=row['seq']
-    if seq in seen or row.get('kind')!='settle' or row.get('round',4)!=4 or not market_now-86400<=float(row.get('ts',0))<=market_now+10 or not any(str(d.get(f) or '').rstrip('/').lower() in own for f in ('shop_url','shop')):continue
+    if seq in seen or row.get('kind')!='settle' or row.get('round',4)!=4 or not market_now-86400<=float(row.get('ts') or 0)<=market_now+10 or not any(str(d.get(f) or '').rstrip('/').lower() in own for f in ('shop_url','shop')):continue
     seen.add(seq)
     if type(d.get('amount')) is int and d['amount']>0:sales+=d['amount']
     else:sealed+=1
@@ -69,7 +64,8 @@ def run(a,k):
   if cost<=0 and not a.get('stop_reason'):raise ValueError('provide positive unit cost or stop_reason')
   def cap(key,want,default):return max(0,min(want,int(owner.get(key,default)),int(inline[key]) if key in inline else want))
   base=sales+30000
-  limits={'max_pay_per_day':cap('max_pay_per_day',base+TOP15_ALLOWANCE,200000),'max_pay_per_call':cap('max_pay_per_call',max(cost,0)*3,20000),'max_loss_per_day':cap('max_loss_per_day',expiring//2,30000),'base_pay_per_day':cap('max_pay_per_day',base,200000)}
+  per_call=cost*3 if cost>0 else 0
+  limits={'max_pay_per_day':cap('max_pay_per_day',base+TOP15_ALLOWANCE,200000),'max_pay_per_call':cap('max_pay_per_call',per_call,20000),'max_loss_per_day':cap('max_loss_per_day',expiring//2,30000),'base_pay_per_day':cap('max_pay_per_day',base,200000)}
   limits.update(reason=f'24h 확인 매출 {sales} (비공개 {sealed}건 제외) + 30000; 추가 {TOP15_ALLOWANCE}은 인기품만; 매입 단가 {cost} × 3; 24h 만료 식품 원가 {expiring} / 2; {a.get("stop_reason", "소유자 상한 적용")}',set_at=datetime.datetime.fromtimestamp(now,datetime.timezone(datetime.timedelta(hours=9))).strftime('%Y-%m-%d %H:%M'))
-  save('agent_limits.json',json.dumps(limits,ensure_ascii=False));return {'ok':True,'book':book,'balance':inv['balance'],'sales_24h':sales,'limits':limits}
+  save('agent_limits.json',json.dumps(limits,ensure_ascii=False));return {'ok':True,'book':book,'balance':balance,'sales_24h':sales,'limits':limits}
  except Exception as e:return {'ok':False,'error':str(e)[:200]}

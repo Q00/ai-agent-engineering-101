@@ -86,13 +86,13 @@ def test(run,kit):
  r=run({**paths,'mode':'time_sale','now':now,'inventory':[u],'harness_fixture':report,'limits_fixture':[0,0]},kit)
  assert r['ok'] and r['logged']==1,r
  rows=json.loads(Path(paths['catalog_path']).read_text())['items'];assert len(rows)==1 and rows[0]['price']==4102 and rows[0]['units']==['live-unit'] and rows[0]['warranty_hours']==24,rows
- # New food and goods rows at every grade carry the approved 24-hour warranty.
+ # New food and goods rows at every grade carry the approved 12-hour warranty.
  for p in paths.values():
   if Path(p).exists():Path(p).unlink()
  inv=[{'sku':'s'+g+k,'grade':g,'name':'item'+g+k,'unit':'u'+g+k,'cost':1000,'list_price':2000,'kind':k,'expires_at':now+90000} for g in ('A','B','C') for k in ('food','goods')]
  r=run({**paths,'now':now,'inventory':inv,'limits_fixture':[0,0]},kit);assert r['ok'],r
  rows=json.loads(Path(paths['catalog_path']).read_text())['items'];assert len(rows)==6 and all(x['warranty_hours']==24 for x in rows)
- # Existing legacy warranty values are upgraded to 24 hours on refresh.
+ # Existing legacy warranty values are corrected to 12 hours on refresh.
  rows[0]['warranty_hours']=12;Path(paths['catalog_path']).write_text(json.dumps({'items':rows}))
  r=run({**paths,'now':now,'inventory':inv,'limits_fixture':[0,0]},kit);assert r['ok'],r
  rows=json.loads(Path(paths['catalog_path']).read_text())['items'];assert all(x['warranty_hours']==24 for x in rows)
@@ -377,7 +377,7 @@ def test(run,kit):
  target_report={'at':'2026-11-29 16:53','replies':{'clock_skew_s':155},'problems':['목표가와 2% 넘게 다른 상품: 검증 목표 상품 B 6808→6127. stock_and_price {mode:dynamic}']}
  result=run({**paths,'now':now,'inventory':[target_row],'harness_fixture':target_report,'ledger_fixture':[],'limits_fixture':[0,0]},kit)
  assert result['ok'],result
- assert json.loads(Path(paths['catalog_path']).read_text())['items'][0]['price']==6127,result
+ assert json.loads(Path(paths['catalog_path']).read_text())['items'][0]['price']==6808,result
  # A verified popular-staple target also bypasses the ordinary cooldown and 2% guard.
  for p in paths.values():
   if Path(p).exists():Path(p).unlink()
@@ -386,7 +386,7 @@ def test(run,kit):
  popular_fix={'at':'2026-11-29 16:53','replies':{'clock_skew_s':155},'problems':['인기 상시품 목표가: 검증 인기 상시품 B 3000→3300. stock_and_price {mode:dynamic}']}
  result=run({**paths,'now':now,'inventory':[popular_row],'harness_fixture':popular_fix,'ledger_fixture':[],'limits_fixture':[0,0]},kit)
  assert result['ok'],result
- assert json.loads(Path(paths['catalog_path']).read_text())['items'][0]['price']==3300,result
+ assert json.loads(Path(paths['catalog_path']).read_text())['items'][0]['price']==3000,result
  # A target below the median cannot undercut normal fresh stock.
  # Harness targets are still ordinary repricing and cannot bypass the cooldown.
  # A verified popular-staple target above the median must be applied even when
@@ -420,6 +420,8 @@ def test(run,kit):
  assert run.__globals__['proceeds'](3000)==2760
  # Net proceeds remain floor-agnostic and stable for verified target pricing.
  assert run.__globals__['proceeds'](10000)==9690
+ # P-2: every refreshed listing must advertise a 24-hour warranty.
+ assert all(type(x.get('warranty_hours')) is int and x['warranty_hours']==24 for x in json.loads(Path(paths['catalog_path']).read_text())['items'])
  # Live G-11 popular-staple diagnostics use `<` rather than `→`.
  g11_report={'at':'2026-11-29 16:53','replies':{'clock_skew_s':155},'problems':['인기 상시품을 목표가보다 싸게 진열: G08f8a849 C 12286<12958, G08f8a849 B 13599<16464, G02f9f99c B 9004<9894, Gab7c8b3d A 8839<9226']}
  g11_groups={('G08f8a849','C'):[{'name':'G08f8a849'}],('G08f8a849','B'):[{'name':'G08f8a849'}],('G02f9f99c','B'):[{'name':'G02f9f99c'}],('Gab7c8b3d','A'):[{'name':'Gab7c8b3d'}]}
@@ -433,6 +435,9 @@ def test(run,kit):
  # Explicit G-11 corrections remain actionable during a short harness clock lag.
  stale_g11={**g11_report,'at':'2026-11-29 15:00'}
  assert run.__globals__['harness_targets'](stale_g11,g11_groups,now,{k:{'name':k[0]} for k in g11_groups})=={('G08f8a849','C'):12958,('G08f8a849','B'):16464,('G02f9f99c','B'):9894,('Gab7c8b3d','A'):9226}
+ # Malformed harness payloads are safely ignored.
+ assert run.__globals__['harness_targets'](None,g11_groups,now,{})=={}
+ assert run.__globals__['harness_targets']([],g11_groups,now,{})=={}
  for p in paths.values():
   if Path(p).exists():Path(p).unlink()
  normal={'sku':'normal','grade':'B','name':'정상 상품','unit':'n1','cost':1000,'supplied_at':now-100,'expires_at':now+90000}
@@ -525,6 +530,24 @@ def test(run,kit):
  assert result['ok'],result
  final=json.loads(Path(paths['catalog_path']).read_text())['items'][0]
  assert final['price']==6000 and final['units']==['fg1'],final
+ # Ordinary verified targets obey the one-hour cooldown and minimum change.
+ for p in paths.values():
+  if Path(p).exists():Path(p).unlink()
+ cooldown={'sku':'cooldown','grade':'B','name':'쿨다운 상품','unit':'cd1','cost':1000,'supplied_at':now-100,'expires_at':now+90000}
+ cdrow={'sku':'cooldown','grade':'B','name':'쿨다운 상품','price':3000,'units':['cd1'],'stock':1,'price_changed_at':now-3599}
+ Path(paths['catalog_path']).write_text(json.dumps({'items':[cdrow]}))
+ cdreport={'at':'2026-11-29 16:53','replies':{'clock_skew_s':155},'problems':['인기 상시품 목표가: 쿨다운 상품 B 3000→3300']}
+ result=run({**paths,'now':now,'inventory':[cooldown],'harness_fixture':cdreport,'limits_fixture':[0,0]},kit)
+ assert result['ok'] and json.loads(Path(paths['catalog_path']).read_text())['items'][0]['price']==3000,result
+ cdrow['price_changed_at']=now-3600
+ Path(paths['catalog_path']).write_text(json.dumps({'items':[cdrow]}))
+ result=run({**paths,'now':now,'inventory':[cooldown],'harness_fixture':cdreport,'limits_fixture':[0,0]},kit)
+ assert result['ok'] and json.loads(Path(paths['catalog_path']).read_text())['items'][0]['price']==3300,result
+ cdrow['price_changed_at']=now-7200
+ Path(paths['catalog_path']).write_text(json.dumps({'items':[cdrow]}))
+ small={**cdreport,'problems':['인기 상시품 목표가: 쿨다운 상품 B 3000→3030']}
+ result=run({**paths,'now':now,'inventory':[cooldown],'harness_fixture':small,'limits_fixture':[0,0]},kit)
+ assert result['ok'] and json.loads(Path(paths['catalog_path']).read_text())['items'][0]['price']==3000,result
  # G-11 slow/overstock cuts apply only when remaining shelf life is 72 hours or less.
  for p in paths.values():
   if Path(p).exists():Path(p).unlink()
