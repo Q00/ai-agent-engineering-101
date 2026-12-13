@@ -1,0 +1,27 @@
+2026-12-13T14:06:49.678534+09:00
+replies 6 median 12.656 timeout 0 with checkout 1
+batch 12-13 14:05:18 dict_keys(['max_items']) ['ok', 'result'] ['ok', 'confirmed_total_credits', 'uncertain_total_credits'] {'ok': True, 'confirmed_total_credits': 22785.0} None []
+paid (window start KST, sku, qty if listed, gross) [('12-13 14:03:42', 'Ge7c7a1f6', None, 22785)]
+actions [('12-13 14:05:18', 'supply_batch'), ('12-13 14:05:26', 'shop_inventory'), ('12-13 14:05:37', 'write_note'), ('12-13 14:05:45', 'app_say'), ('12-13 14:05:51', 'sleep'), ('12-13 14:06:31', 'app_say'), ('12-13 14:06:38', 'sleep')]
+mtime 12-13 14:05:58 state {'stock_current': True, 'pending': 0, 'sales': 49, 'private_confirmed': 3, 'private_unknown': 0, 'revenue': 416451, 'margin': 57092, 'storage': 64445, 'storage_estimate': 63504, 'period_net': -59030, 'net': -59971, 'journal_pct': 37.6}
+plan {'active': True, 'version': 2, 'limited': True} 34 Counter({'보관·폐기 반영 후 손실': 14, '판매·수요 반영': 10, '판매량 확인 중': 6, '적자 중 시험 수량 제한': 2, '결제 미전환 반복': 1, '적자 중 소량 시험': 1})
+ledger {'version': 2, 'prior_charge': 1797050597.525, 'seq': 161055}
+flow {'our_buy': 49, 'total_visits': 478, 'quoted_total': 91} {'sealed_matched': 3, 'sealed_settles_excluded': 0}
+phase {'pid': 15028, 'phase': 'inbox', 'a2a_active': 0, 'failures': 0}
+window False 12-13 14:21:38 12-13 14:24:38
+truncated result True Counter({'cost_above_cap': 3, 'cost_cap_unverified': 1})
+current plan [('Ge0830546', 'owner', 1, 1, 0, 592), ('G159be1f8', 'owner', 2, 2, 1, 73), ('G0746760c', 'owner', 2, 2, 0, 2), ('G940f24aa', 'owner', 1, 1, 0, 167), ('G6c17800f', 'owner', 1, 1, 0, 52), ('G886cc996', 'auto', 1, 1, 0, 942)]
+window attempts
+{'stage': 'start', 'sku': 'Ge7c7a1f6'}
+{'stage': 'pay', 'sku': 'Ge7c7a1f6'}
+{'stage': 'start', 'sku': 'Ge0830546'}
+{'stage': 'start', 'sku': 'G159be1f8'}
+{'stage': 'start', 'sku': 'G0746760c'}
+{'stage': 'start', 'sku': 'G940f24aa'}
+{'stage': 'start', 'sku': 'G6c17800f'}
+{'stage': 'start', 'sku': 'G886cc996'}
+new ledger [('12-13 14:04:15', {'kind': 'supply', 'sku': 'Ge7c7a1f6', 'total': 19308, 'storage': 3477, 'fees': 0, 'qty': 1})]
+owner and adjusted target for the purchase [{'sku': 'Ge7c7a1f6', 'base': 3, 'cap': 2, 'held': 2, 'sold': 3, 'expired': 0, 'profit': 3046}]
+latest stock for this SKU [('A', 1), ('B', 1)]
+shop active {'alive': True, 'stock_units': 54, 'rank': 34}
+24h matrix {'hours': 24, 'turns': 612, 'attached': 103, 'waiting': 0, 'eligible': 103, 'converted': 49, 'conversion_pct': 47.6, 'median': 22.4, 'p90': 64.5, 'timeouts': 53}
