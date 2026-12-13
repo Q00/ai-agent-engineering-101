@@ -12,6 +12,7 @@ class Economics(unittest.TestCase):
         self.assertLess(econ.estimate("goods",10000,1000,0,0,0,0,None),0)
         self.assertLess(econ.estimate("food",2400,600,36,2,2,5000,None),0)
         self.assertLess(econ.estimate("food",2400,160,36,2,0,0,None),0)
+        self.assertEqual(econ.estimate("food",2400,197,72,3,0,0,None,network=206),-9)
 
     def test_new_target_is_within_owner_ceiling(self):
         for base in (1,2,3):

@@ -43,6 +43,7 @@ def candidates():
 
 def build():
     return [(W/"onj_accounts.py",(V/"onj_accounts.py").read_bytes(),None),
+            (W/"onj_network.py",(V/"onj_network.py").read_bytes(),None),
             (W/"onj_economy.py",(V/"onj_economy.py").read_bytes(),None),
             (W/"onj_kpi.py",(V/"onj_kpi.py").read_bytes(),"8449f130227a8714"),
             (W/"customer_flow_feed.py",feed(),FLOW),
