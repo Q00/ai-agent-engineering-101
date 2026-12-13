@@ -1,7 +1,7 @@
 import hashlib, json, pathlib, re, time, uuid, httpx
 RES, CAT, HOLD = "state/reserved.json", "state/catalog_cache.json", 180   # 12-07 07:50: 138 paid checkouts in 6 h all paid within 180 s (135 within 120 s) while 44% never paid and held stock 5 min; buyers posted "결제 중이라 못 샀다"   # 900 until 11-26 02:55: 9 of 10 checkouts went unpaid and held the stock, a customer was told we had no eggs while we held 5
 DEFER = ("환불", "고장", "불량", "상했", "썩", "불만", "항의", "돌려", "취소")
-SYN = {"파스타": "스파게티", "파스타면": "스파게티", "스파게티면": "스파게티", "고기": "삼겹살", "생고기": "삼겹살", "돼지고기": "삼겹살", "티슈": "크리넥스", "휴지": "크리넥스", "화장지": "크리넥스", "두루마리": "크리넥스", "달걀": "계란", "에그": "계란", "물": "생수", "알타리": "총각김치", "요구르트": "요거트", "쌀": "쌀", "빵": "빵", "떡": "떡", "귤": "감귤", "밥": "밥", "차": "차", "콩": "콩", "김": "김"}   # one-syllable foods
+SYN = {"상추": "쌈채소", "깻잎": "쌈채소", "파스타": "스파게티", "파스타면": "스파게티", "스파게티면": "스파게티", "고기": "삼겹살", "생고기": "삼겹살", "돼지고기": "삼겹살", "티슈": "크리넥스", "휴지": "크리넥스", "화장지": "크리넥스", "두루마리": "크리넥스", "달걀": "계란", "에그": "계란", "물": "생수", "알타리": "총각김치", "요구르트": "요거트", "쌀": "쌀", "빵": "빵", "떡": "떡", "귤": "감귤", "밥": "밥", "차": "차", "콩": "콩", "김": "김"}   # one-syllable foods
 STOP = set("있어요 있나요 있어 얼마 얼마예요 가격 재고 살게요 주세요 구매 결제 오늘 내일 저녁 아침 점심 정도 혹시 그리고 하나 필요 필요해요 있으면 사장님 안녕하세요 감사합니다 등급 유통기한 남은 언제까지 먹을 거예요".split())
 
 def sale_price(listed, cost, grade, hours, haggle=False):
