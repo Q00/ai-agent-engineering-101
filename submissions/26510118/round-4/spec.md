@@ -1,7 +1,8 @@
 # Kiro Select 명세서 (spec.md)
 
-판: v8.0 (2026-12-14). 주인이 정하고 Claude가 썼다. 고치면 주인 창구로 "spec.md가 바뀌었다"고 알린다. v7.9까지는 spec-history.md.
+판: v8.1 (2026-12-14). 주인이 정하고 Claude가 썼다. 고치면 주인 창구로 "spec.md가 바뀌었다"고 알린다. v7.9까지는 spec-history.md.
 v8.0: 리모델링 판. 역할별 모듈, 표 중심, 메타하네스, 3인 체제(주인·Claude·가게). 응대·결제·입고·환불의 동작은 v7.9와 같다.
+v8.1: 재고표에 catalog_name(카탈로그 전체 이름), 주문표에 checkout·parsed 칸(4.2, 15.0).
 
 ## 0. 이 문서를 읽는 법과 지금 우선순위
 
@@ -188,8 +189,9 @@ v8.0: 리모델링 판. 역할별 모듈, 표 중심, 메타하네스, 3인 체�
 | 현황 보고 | data/report.json | 웹앱에 보일 현황 | owner_report | 웹앱 |
 
 ### 4.2 재고표 형식
-- items의 한 칸: sku(G+8자리), category(카탈로그 그대로), name, list_price, kind(정식·시험·임시), target(1~3), expected_price(원),
-  status(active·paused), added_by(owner·meta·claude), added_at, review_at, expires_at, note.
+- items의 한 칸: sku(G+8자리), category(카탈로그 그대로), name(짧은 이름), catalog_name(카탈로그 전체 이름, 주문표 기록이
+  답 속 상품을 SKU로 찾는 데 쓴다), list_price, kind(정식·시험·임시), target(1~3), expected_price(원), status(active·paused),
+  added_by(owner·meta·claude), added_at, review_at, expires_at, note.
 - 정식: 늘 갖춘다. 팔려도 빼지 않는다. 시험: 1대로 수요를 본다. expected_price는 보통 정가의 90%, review_at에 메타가 판정한다.
   임시: 주인이 특정 요청 때문에 넣는다. expires_at이 지나면 목표에서 빠진다.
 - never_buy: 다시 사지 않는 품목. 메타는 여기 있는 품목을 제안하지 않는다.
@@ -548,7 +550,8 @@ card.json은 에이전트가 쓴다. 소개 "Kiro Select — 고장 난 살림�
 - 기록 형식(모두 한 줄에 JSON 하나, 시각은 유닉스 초):
   - logs/talk.jsonl: ts, from(손님 이름), text(손님 말), reply(가게 답), by(tool이면 응답 도구가, agent면 에이전트가 답함)
   - data/orders.jsonl(v19.12부터): at, from, intent, items[{word, sku, qty}], budget, notes, result(checkout, offered, no_stock,
-    not_in_market, out_of_scope, deferred, other), skus(안내하거나 결제서를 낸 SKU)
+    not_in_market, out_of_scope, deferred, other), skus(안내하거나 결제서를 낸 SKU), checkout([sku, 값], 결제서를 냈을 때),
+    parsed(해석 모델이 답했는지). offered는 답에 "등급 / 값원"이 있을 때다.
   - data/customers.jsonl(확인된 판매): order, name, item, sku, price, at, checkout_digest
   - data/checkouts.jsonl(낸 결제서): at, expires_at, unit, sku, price, digest, claimed_name
   - data/supply.jsonl: at, state(stocked가 입고), sku, total, goods(total − goods가 붙은 보관비), units
