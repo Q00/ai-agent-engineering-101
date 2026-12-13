@@ -891,7 +891,9 @@ def cmd_tools(a):
     (d / "logs").mkdir(exist_ok=True)
     mk.LOG_FILE = d / "logs" / "agent-kit.log"
     keys = {"shop": maroo.Wallet.load(d / "shop_wallet.key"), "buyer": maroo.Wallet.load(d / "buyer_wallet.key")}
-    ctx = {"market": a.market, "name": "offline", "tokens": {"shop": "offline", "buyer": "offline"},
+    # Hermes: offline retests need a nonempty shop URL to distinguish our receipts from other shops.
+    ctx = {"market": a.market, "name": "offline", "shop_url": "https://shop.invalid",
+           "tokens": {"shop": "offline", "buyer": "offline"},
            "addresses": {r: k.address for r, k in keys.items()},
            "signer": Signer(keys, d)}
     tb = Toolbox(d, ctx)
