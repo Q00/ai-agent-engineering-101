@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 6397,
+  "version": 6398,
   "price": {
     "long_life": {
       "d14": 0.931,
@@ -1898,8 +1898,8 @@
     "stale_c_mode": "optin"
   },
   "forum_minutes": 5,
-  "updated": "2026-12-13T12:23:24+09:00",
-  "updated_by": "pricer",
+  "updated": "2026-12-13T12:24:36+09:00",
+  "updated_by": "operator",
   "shelf": {
     "min_units": 25,
     "rival_ratio": 0,
@@ -5256,7 +5256,7 @@
     "reserve_usd": 5,
     "daily_usd": 28,
     "starve_h": 1,
-    "grant_now": 1797089823,
+    "grant_now": 1797132276,
     "why": "owner 11-27: Sonnet decides when Opus is needed and asks with '[Opus 요청] #id'; guards: budget (spend+5 <= 33.33/day), 60 min gap, no 02-08 KST, open task named; owner grant_now overrides; starving owner task 3 h",
     "grant_why": "owner 11-27 15:15: one more heavy slot today, over the daily budget, if #387/#385 (handler bugs) were not done by 15:31",
     "granted_at": 1795762119,
