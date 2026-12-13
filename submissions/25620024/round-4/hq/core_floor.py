@@ -22,6 +22,7 @@ WINDOW_EXTRA = 30000
 RICE_IN_LINE = 30000                                      # 12-13: 5kg counted in the stock-target line up to two bags
 INV_ALL_MAX = 340000                                      # 12-13: all stock at cost; over it the freeze as before
 SHORT = ("G02f9f99c", "G159be1f8")                        # 총각김치 2kg, 취나물: short dates, to the floor only
+FISH, FISH_B_CAP = "G82c2dc86", 5700                     # 12-13: 자반고등어 B cap (diagnosis), 3 units at most
 OFF_AT = 1797238800                                       # 2026-12-14 18:00 KST
 
 
@@ -62,6 +63,14 @@ def apply(plan, now):
         ab = int((judg.get(it["sku"]) or {}).get("ab_on_shelf", 0) or 0)
         if ab >= FLOOR: items.remove(it)
         else: it["qty"], it["want"] = min(int(it.get("qty", 1)), FLOOR - ab), min(int(it.get("want", 0) or 0) or FLOOR - ab, FLOOR - ab)
+    # 12-13 13:2x (diagnosis): 자반고등어 B quoted 5,649 over our B cap 5,173 while ddolcom/SUNGJINHO sell B at 5,716/6,185. B cap 5,700,
+    # at most 3 units; A cap and the C refusal as they were.
+    for it in items:
+        if it.get("sku") == FISH:
+            c = dict(it.get("caps") or {}); c["B"] = max(int(c.get("B") or 0), FISH_B_CAP); it["caps"] = c
+            if it.get("bands"): it["bands"] = [[it["bands"][0][0], max(int(it["bands"][0][1]), FISH_B_CAP)]] + [list(b) for b in it["bands"][1:]]
+            it["max_unit_cost"] = max(int(it.get("max_unit_cost") or 0), FISH_B_CAP)
+            it["qty"], it["want"] = min(int(it.get("qty", 1)), 3), min(int(it.get("want", 1) or 1), 3)
     # 12-12 22:xx (owner via diagnosis): 5kg may spend up to 30,000 over the window's money while its A/B shelf is under 8,
     # cumulative cash is not below 0 (cash guard first), and 5kg stock stays under 120,000 at cost. supply reads window_extra.
     for it in items:
@@ -96,3 +105,5 @@ assert _w["items"][0]["window_extra"] == 30000
 assert apply({"cash_round": -1, "items": [{"sku": RICE, "qty": 2}], "judgment": {RICE: {"ab_on_shelf": 3}}}, 0)["items"][0]["window_extra"] == 0
 assert apply({"items": [{"sku": RICE, "qty": 2}], "judgment": {RICE: {"ab_on_shelf": 8}}}, 0)["items"][0]["window_extra"] == 0
 assert apply({"items": [{"sku": RICE, "qty": 2, "expected_unit_cost": 14600}], "judgment": {RICE: {"ab_on_shelf": 7}}}, 0)["items"][0]["window_extra"] == 120000 - 7 * 14600
+_f = apply({"items": [{"sku": FISH, "qty": 4, "want": 5, "caps": {"A": 5466, "B": 5173}, "bands": [[4405, 5290], [5291, 5668]], "max_unit_cost": 5466}]}, 0)["items"][0]
+assert _f["caps"] == {"A": 5466, "B": 5700} and _f["bands"] == [[4405, 5700], [5291, 5668]] and _f["max_unit_cost"] == 5700 and _f["qty"] == 3 and _f["want"] == 3
