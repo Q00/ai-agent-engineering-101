@@ -79,6 +79,30 @@ def main():
     card_age = (now - os.path.getmtime(AGENT / "card.json")) / 60 if (AGENT / "card.json").exists() else 1e9
     if card_age > 120:
         issues.append(("warn", "card_stale", f"카드가 {int(card_age)}분째 그대로다"))
+    # 12-14 05:17: prices.json had 10 rows (3 of them B) but the card description is cut at 400 chars after a long
+    # header, so only 7 C rows were shown; the market settles mostly A/B (24h: B 1351, A 399, C 82)
+    desc = str(card.get("description", ""))
+    prices = (read_json(AGENT / "data" / "prices.json", {}) or {}).get("prices", {})
+    hidden = [k for k, p in prices.items() if k.split("|")[-1] in ("A", "B") and f" {k.split('|')[-1]} {p}(" not in desc]
+    if hidden:
+        issues.append(("critical", "card_hides_ab", f"카드 설명(400자)에 A·B등급 {len(hidden)}개가 안 보인다({', '.join(hidden)}). 머리말이 길어 C등급 줄만 들어간다. "
+                       "shop_presence card: 머리말을 한두 줄로 줄이고, 줄 순서를 등급(A→B→C) 다음 기한순으로 바꾼다"))
+    if "기한 없음" in desc:
+        issues.append(("warn", "card_no_expiry", "카드에 '(기한 없음)' 줄이 있다. 12-14 05:12 만료된 크리넥스가 기한 값 없이 남아 그렇게 보였다. "
+                       "shop_presence card: expires_at이 숫자가 아니면 그 유닛을 카드와 prices에서 뺀다"))
+    # 12-14: forum visibility (AGENTS.md 2: shops with <10 posts/24h sell ~0); count our shop posts in data/forum.db
+    try:
+        import sqlite3
+        db = sqlite3.connect(f"file:{AGENT / 'data' / 'forum.db'}?mode=ro", uri=True)
+        ours = db.execute("SELECT count(*) FROM posts WHERE author='이야기장부' AND ts>?", (now - 86400,)).fetchone()[0]
+        top = db.execute("SELECT count(*) c FROM posts WHERE role='shop' AND ts>? GROUP BY author ORDER BY c DESC LIMIT 5",
+                         (now - 86400,)).fetchall()
+        db.close()
+        if ours < 24 and top:
+            issues.append(("warn", "forum_quiet", f"24시간 우리 포럼 글 {ours}개, 상위 가게는 {top[-1][0]}~{top[0][0]}개. 손님은 포럼에서 가게를 안다. "
+                           "재고 목록 글(품목·등급·값·기한, B 먼저)을 schedule로 1시간마다 올린다. 기록 작업(archive_market 등) 주기를 늘려 자리를 만든다"))
+    except Exception:
+        pass
     if not card.get("skills"):
         issues.append(("warn", "card_skills", "카드에 skills가 없다(A2A 규격 필수 항목, 손님 키트가 거를 수 있다)"))
 
