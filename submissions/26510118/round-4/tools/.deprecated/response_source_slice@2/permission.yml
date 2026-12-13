@@ -1,0 +1,9 @@
+name: response_source_slice
+description: 내부 점검: tools/shop_response의 현재 logic.py 또는 test.py를 원문 또는 압축해 읽음. args {part:logic|test,offset?:0 이상,packed?:bool}. 쓰기·네트워크 없음.
+permission:
+  pay_limit: 0
+  timeout: 5
+logic: logic.py
+test: test.py
+version: 2
+replaces: response_source_slice@1

@@ -1,0 +1,13 @@
+name: shop_supply
+description: 내부 도매 입고 {op:status|buy|resume|auto,sku?,qty?:1,inquiry?,reviewed?:[SKU들]}. buy와 auto의 매입 상한은 예상가−판매수수료−3만원을 goods에 적용; 미등록 SKU는 정가 90% 예상. 현금 하한·송금은 total 기준. reviewed에는 현재 창에 실제 전문가 검토를 마친 SKU만. resume은 저장 송금의 확정만 재요청. 비A는 견적 만료 뒤 같은 창 1회만 재견적.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/supply.jsonl, data/journal.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 3500000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 7
+replaces: shop_supply@6

@@ -1,0 +1,13 @@
+name: shop_response
+description: A2A 재고·가격 상담과 구매 확정 결제서. args {text,data?,claimed_from?,task_id?,history?}. data {action:buy,sku}는 명시 구매 요청. 확인 불가 주문은 정책의 기본 잠금 적용.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [data/inquiries.jsonl, data/checkout_locks.json, data/checkout_locks.tmp, data/checkout_locks.lock, data/checkouts.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_response@1

@@ -1,0 +1,13 @@
+name: shop_supply
+description: 내부 도매 입고 {op:status|buy|resume|auto,sku?,qty?:1~2,inquiry?,max_total?}. auto는 열린 창에서 정책 목표의 부족분을 SKU당 최대 3개씩 보충하고 일지에 기록한다. resume은 저장 송금 확정만 재요청.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/supply.jsonl, data/journal.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 3500000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 4
+replaces: shop_supply@3

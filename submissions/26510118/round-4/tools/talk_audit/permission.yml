@@ -1,0 +1,9 @@
+name: talk_audit
+description: 내부 읽기 전용 대화 점검 {now?:Unix초,op?:hourly,hours?:1~24}. 기본 30분 진단. hourly는 KST 시간대별 구매 의사 후보 메시지·고유 발급·실입금 검증 주문을 독립 집계. 원문·이름·서명·지문 미출력.
+permission:
+  pay_limit: 0
+  timeout: 8
+logic: logic.py
+test: test.py
+version: 3
+replaces: talk_audit@2

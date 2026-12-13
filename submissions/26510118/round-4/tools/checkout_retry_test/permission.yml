@@ -1,0 +1,8 @@
+name: checkout_retry_test
+description: 기존 v22 격리 회귀 유지. {op:preserve_v16|spec_1_to_6,candidate?:bool}는 보관 시험 또는 명세 11.5 문항 1~6을 독립 모의 상태로 재생. 운영 상태·서명·송금·네트워크 없음.
+permission:
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 24
+replaces: checkout_retry_test@23

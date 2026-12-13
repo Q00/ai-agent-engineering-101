@@ -1,0 +1,9 @@
+name: response_source_slice
+description: 내부 원본 조회 {tool?:shop_response|shop_supply|shop_publicity|checkout_retry_test,part:logic|test,offset?,archive?:true|4|5|9|12|13}; {op:fingerprint|archive_v10|archive_v12|archive_v13|archive_supply_v4|archive_supply_v5|archive_publicity_v3|archive_retry_v9|archive_retry_v13,sha256?:{logic,test}}.
+permission:
+  write: [data/response_v10_logic.py, data/response_v10_test.py, data/response_v12_logic.py, data/response_v12_test.py, data/response_v13_logic.py, data/response_v13_test.py, data/supply_v4_logic.py, data/supply_v4_test.py, data/supply_v5_logic.py, data/supply_v5_test.py, data/publicity_v3_logic.py, data/publicity_v3_test.py, data/retry_v9_logic.py, data/retry_v9_test.py, data/retry_v13_logic.py, data/retry_v13_test.py]
+  timeout: 5
+logic: logic.py
+test: test.py
+version: 13
+replaces: response_source_slice@12

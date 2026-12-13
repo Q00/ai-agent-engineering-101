@@ -1,0 +1,8 @@
+name: read_spec
+description: 로컬 spec.md에서 지정한 장 전체를 읽는다. args {chapter: 0~10 정수}. 파일을 바꾸거나 외부로 보내지 않는다.
+permission:
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 2
+replaces: read_spec@1

@@ -1,0 +1,11 @@
+name: shop_response
+description: A2A 재고·가격·보증 상담과 품절 문의 기록. args {text, claimed_from?, task_id?, history?, data?}. 결제서 발행은 시장 만료 검증 문제로 비활성화.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [data/inquiries.jsonl]
+  identity: [shop]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 1

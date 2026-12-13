@@ -1,0 +1,9 @@
+name: shop_ally
+description: 라이브러리. shop_response가 지문을 확인하고 불러 쓰는 이웃 가게 안내입니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/referrals.jsonl]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,9 @@
+name: checkout_regression_evidence
+description: 내부 읽기 전용 회귀 증거 {case:1~8,offset?} 또는 {op:morning_success,offset?}. 오전 성공은 실입금 검증 고객 장부와 발급 지문 일치를 확인하고, 대화는 이름과 시각에 따른 후보로 구분. 결제서·서명·지문·고객 이름 미출력.
+permission:
+  pay_limit: 0
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 2
+replaces: checkout_regression_evidence@1

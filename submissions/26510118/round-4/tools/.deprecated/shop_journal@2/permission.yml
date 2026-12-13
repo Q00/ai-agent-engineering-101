@@ -1,0 +1,10 @@
+name: shop_journal
+description: 내부 일지·시작 브리핑·마을 수요 레이더. args {op:brief|record|radar,kind?:owner_decision|snapshot|learning|radar,text?:문자열,facts?:객체}. radar는 공개 마을 상태와 수요를 20분 단위로 기록한다.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [data/journal.jsonl]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_journal@1

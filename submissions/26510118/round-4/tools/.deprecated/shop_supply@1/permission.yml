@@ -1,0 +1,12 @@
+name: shop_supply
+description: 내부 도매 입고. args {op:status|buy|resume,sku?:정확한 상품 코드,qty?:1~2,inquiry?:실제 문의 근거 적용 여부}. resume은 저장된 송금의 확정만 다시 요청. status는 송금하지 않음.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [data/supply.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1500000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1

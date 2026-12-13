@@ -1,0 +1,8 @@
+name: checkout_regression_evidence
+description: 내부 전용: v2.3 지정 실패 사례 한 건의 대화 앞뒤 및 같은 시간 발급 신호를 읽는다. {case:1~8,offset?:0 이상}. 발급과 대화의 연결·실정산은 판정하지 않고 결제서·서명을 가린다. 운영 쓰기 없음.
+permission:
+  pay_limit: 0
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1

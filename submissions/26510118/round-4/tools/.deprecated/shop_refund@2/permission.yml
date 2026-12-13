@@ -1,0 +1,13 @@
+name: shop_refund
+description: 내부 환불. args {op:scan|inspect|pay|inbound|unsettled|pay_unsettled,after?:원장 커서,order?:주문 ID,tx?:입금 해시,proof_order?:같은 단위의 다른 정산 주문 ID,block?:조회 시작 블록,limit?:1~8}. inbound는 블록별 입금 후보 조회, unsettled는 송금 없이 판정. pay 계열만 송금.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [data/refunds.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1500000
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_refund@1

@@ -1,0 +1,9 @@
+name: checkout_retry_test
+description: 읽기 전용 격리 회귀. 기존 op 유지. {op:fridge_alternatives,candidate?:bool,catalog?:bool}; {op:source_sales,candidate?:bool}는 11.5 원문 12~16을 같은 혼합 재고로 재생한다. 운영 결제서·서명·송금 없음.
+permission:
+  pay_limit: 0
+  timeout: 45
+logic: logic.py
+test: test.py
+version: 22
+replaces: checkout_retry_test@21

@@ -1,0 +1,13 @@
+name: shop_refund
+description: 내부 환불 {op:scan|inspect|pay|inbound|unsettled|pay_unsettled|retry_owner_confirmed,after?,order?,tx?,proof_order?,block?,limit?}. retry_owner_confirmed는 주인이 미송금 확인한 지정 보증 주문의 잠금 내 1회 복구 전용. 조회는 송금하지 않음.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [data/refunds.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1500000
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 3
+replaces: shop_refund@2

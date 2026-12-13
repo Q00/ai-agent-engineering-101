@@ -1,0 +1,11 @@
+name: shop_cleanup
+description: 내부 재고 정리 점검: 가격 사다리, 잠금, 48시간 정리 목표 경과, 보관비를 확인하고 선택적으로 일별 보관비 기록. {op:status|daily,offset?:0 이상,limit?:1~12}. 판매·폐기·송금 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/holding_daily.jsonl]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_cleanup@1

@@ -1,0 +1,14 @@
+name: shop_response
+description: A2A 실재고 상담·검증 결제서. 재고·잠금 확인 후 상품별 안내와 결제서를 발급하며, 지정된 내부 응답 및 정리 특가 연동을 수행합니다.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [data/checkout_locks.json, data/checkout_locks.tmp, data/checkout_locks.lock, data/talk_memory.json, data/talk_memory.tmp, data/inquiries.jsonl, data/checkouts.jsonl, data/journal.jsonl, data/shop_inbox.jsonl, data/shop_inbox.lock, data/cpush.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 25
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 30
+replaces: shop_response@29

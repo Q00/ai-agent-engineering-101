@@ -1,0 +1,9 @@
+name: market_card
+description: 공식 시장 카드·문서·공개 소스와 은행 체인 정보를 조회. args {entity:directory|orders|clearing|wholesale|forum|board|bank|model|chain|docs|source_tree|source,path?,offset?,find?}. next_offset으로 이어 읽기.
+permission:
+  network: [market.ourolabs.ai, api.github.com]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 4
+replaces: market_card@3

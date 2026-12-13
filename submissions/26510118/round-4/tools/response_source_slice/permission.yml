@@ -1,0 +1,9 @@
+name: response_source_slice
+description: 내부 코드 검색 {op:search,q,regex?,file?,context?,limit?,after?}, 원본 페이지 {tool?,part:logic|test,offset?,archive?}, 지문 {op:fingerprint,tool?} 및 기존 보관과 archive_retry_v22. 보관은 일치한 원본만 지정 경로에 기록.
+permission:
+  write: [data/response_v10_logic.py, data/response_v10_test.py, data/response_v12_logic.py, data/response_v12_test.py, data/response_v13_logic.py, data/response_v13_test.py, data/response_v16_logic.py, data/response_v16_test.py, data/supply_v4_logic.py, data/supply_v4_test.py, data/supply_v5_logic.py, data/supply_v5_test.py, data/publicity_v3_logic.py, data/publicity_v3_test.py, data/retry_v9_logic.py, data/retry_v9_test.py, data/retry_v13_logic.py, data/retry_v13_test.py, data/retry_v15_logic.py, data/retry_v15_test.py, data/retry_v16_logic.py, data/retry_v16_test.py, data/retry_v22_logic.py, data/retry_v22_test.py]
+  timeout: 5
+logic: logic.py
+test: test.py
+version: 18
+replaces: response_source_slice@17

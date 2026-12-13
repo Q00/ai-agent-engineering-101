@@ -1,0 +1,10 @@
+name: response_source_slice
+description: 내부 응답 원본 조회 {part:logic|test,offset?:정수, archive?:true}; {op:fingerprint|archive_v10}. archive는 보존본 지문을 검증한다.
+permission:
+  write: [data/response_v10_logic.py, data/response_v10_test.py]
+  pay_limit: 0
+  timeout: 5
+logic: logic.py
+test: test.py
+version: 6
+replaces: response_source_slice@5

@@ -1,0 +1,8 @@
+name: checkout_retry_test
+description: 격리 회귀: 기존 v22 인수 유지. {op:preserve_v16,candidate?:bool}는 보관 시험을 독립 규칙·정책과 메모리 수신함으로 실행. 운영 JSON·서명·송금·네트워크 없음.
+permission:
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 23
+replaces: checkout_retry_test@22

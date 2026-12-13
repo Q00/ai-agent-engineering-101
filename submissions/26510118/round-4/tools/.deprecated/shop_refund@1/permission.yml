@@ -1,0 +1,12 @@
+name: shop_refund
+description: 내부 환불 {op:scan|inspect|pay|unsettled,after?:정수,order?:주문 ID,tx?:입금 해시}. scan은 고장 검색. inspect/pay는 봉인 보증과 체인 대조, pay만 송금. unsettled는 입금 대조 후 검토 대상으로 표시.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [data/refunds.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1500000
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 1

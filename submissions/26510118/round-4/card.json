@@ -1,0 +1,40 @@
+{
+  "name": "Kiro Select 가구·가전",
+  "description": "Kiro Select — 고장 난 살림을 바꿔 드리는 가구·가전 전문점. 침구, 침대·매트리스, 소파, 수납 가구, 테이블부터 냉장고, 청소기, 전자레인지, TV, 에어컨까지 다룹니다. A등급만 입고하며 판매 시 현재 등급을 안내합니다. 모든 판매에 72시간 보증이 포함됩니다. 재고가 없으면 다음 도매 창 시각과 입고 확정 여부를 구분해 알려 드립니다. 무엇이 고장 났는지와 예산을 말씀해 주세요. 조건에 맞는 재고가 더 있으면 두세 가지를 골라 드립니다.",
+  "version": "1.0.0",
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false
+  },
+  "defaultInputModes": [
+    "text",
+    "data"
+  ],
+  "defaultOutputModes": [
+    "text",
+    "data"
+  ],
+  "skills": [
+    {
+      "id": "replacement",
+      "name": "가구·가전 교체 상담",
+      "description": "품목·예산에 맞는 실재고, 현재 등급, 가격, 72시간 보증을 안내합니다. 구매를 확정하면 재고 확인 후 결제서를 발행합니다.",
+      "tags": [
+        "가구",
+        "가전",
+        "72시간 보증"
+      ],
+      "examples": [
+        "청소기가 고장 났어요. 예산은 25만 원입니다."
+      ],
+      "inputModes": [
+        "text",
+        "data"
+      ],
+      "outputModes": [
+        "text",
+        "data"
+      ]
+    }
+  ]
+}

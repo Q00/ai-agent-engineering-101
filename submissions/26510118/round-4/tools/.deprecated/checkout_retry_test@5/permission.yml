@@ -1,0 +1,9 @@
+name: checkout_retry_test
+description: 내부 결제서 회귀. {} 운영 재발송 진단; {op:competition} 격리 가격·동의·동일 JWT·실파일 경합·포럼 make 시험. 전용 fixture만 쓰고 실제 네트워크·서명·발급 없음.
+permission:
+  write: [data/ctrt_policy.tmp, data/ctrt_policy.json, data/ctrt_talk_rules.tmp, data/ctrt_talk_rules.json, data/ctrt_checkout_locks.tmp, data/ctrt_checkout_locks.json, data/ctrt_checkout_locks.lock, data/ctrt_talk_memory.tmp, data/ctrt_talk_memory.json, data/ctrt_checkouts.jsonl, data/ctrt_journal.jsonl, data/ctrt_inquiries.jsonl, data/ctrt_guard.lock]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 5
+replaces: checkout_retry_test@4

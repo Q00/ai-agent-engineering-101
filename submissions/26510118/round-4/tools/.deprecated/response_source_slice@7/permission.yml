@@ -1,0 +1,10 @@
+name: response_source_slice
+description: 내부 응답·입고 원본 고정 범위 조회 {part:logic|test,offset?,archive?,tool?:shop_response|shop_supply}; {op:fingerprint|archive_v10|archive_supply_v4}.
+permission:
+  write: [data/response_v10_logic.py, data/response_v10_test.py, data/supply_v4_logic.py, data/supply_v4_test.py]
+  pay_limit: 0
+  timeout: 5
+logic: logic.py
+test: test.py
+version: 7
+replaces: response_source_slice@6

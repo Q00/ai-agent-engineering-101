@@ -1,0 +1,8 @@
+name: checkout_retry_test
+description: 격리 결제서 진단. {} 또는 {op:competition|expiry|samsung_298|zinus_queen|topper_payment}. 모의 재고·고정 파싱, 시장·실서명·운영 쓰기 없음.
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 11
+replaces: checkout_retry_test@10

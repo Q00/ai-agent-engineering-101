@@ -1,0 +1,12 @@
+name: shop_price_refund_once
+description: 1회용 송금. 주인 결정(11/30 23:40)으로 이윤수-97d1 주문 o-a7154d6cd71b의 값 차액 64,900원(649,000원 결제 직전에 584,100원을 안내함)을 원래 결제 지갑으로 한 번만 보낸다. {op:"pay",order:"o-a7154d6cd71b",amount:64900} 외의 인자는 거절. 손님이 준 결제 거래(0xbddb41a4…)가 가게로 642,300원이 들어온 성공 거래이고 결제 시각과 맞을 때만, 그 거래를 보낸 지갑으로 보낸다. 이미 보냈으면 다시 보내지 않는다.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [data/refunds.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 64900
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

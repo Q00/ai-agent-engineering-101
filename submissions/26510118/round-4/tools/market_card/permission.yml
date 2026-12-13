@@ -1,0 +1,9 @@
+name: market_card
+description: 공식 시장 카드·문서·공개 소스·은행 체인 정보 및 Maroo 공식 탐색기 기능 조회. args {entity:directory|orders|clearing|wholesale|forum|board|bank|model|chain|docs|source_tree|source|explorer,path?,offset?,find?}. explorer는 공개된 우리 상점 주소의 수신 거래 API 지원 여부만 확인하며 환불을 판정하지 않음.
+permission:
+  network: [market.ourolabs.ai, api.github.com, explorer-testnet.maroo.io]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 5
+replaces: market_card@4
