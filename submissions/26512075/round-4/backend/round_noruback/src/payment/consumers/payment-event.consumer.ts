@@ -57,12 +57,19 @@ function parsePaymentMessage(message: unknown): PaymentMessage {
 
     const { event: eventType, contract_id: contractId, amount, fee } = payload;
 
+    const order = payload.market_settlement;
+    const validFee = order === undefined
+        ? typeof amount === 'number' && amount >= MIN_PAYMENT_AMOUNT && typeof fee === 'number' && fee > 0 && fee <= amount
+        : isRecord(order) && order.amount === amount && typeof amount === 'number' && amount > 0 &&
+          typeof order.shop_fee === 'number' && Number.isSafeInteger(order.shop_fee) && order.shop_fee >= 0 && order.shop_fee <= amount &&
+          typeof order.buyer_fee === 'number' && Number.isSafeInteger(order.buyer_fee) && order.buyer_fee >= 0 &&
+          fee === order.shop_fee + order.buyer_fee;
     if (
         payload.schema !== 'meshkit.transaction-event/v1' ||
         (eventType !== 'settled' && eventType !== 'refunded') ||
         typeof contractId !== 'string' || contractId.length === 0 ||
-        typeof amount !== 'number' || !Number.isSafeInteger(amount) || amount < MIN_PAYMENT_AMOUNT ||
-        typeof fee !== 'number' || !Number.isSafeInteger(fee) || fee <= 0 || fee > amount
+        typeof amount !== 'number' || !Number.isSafeInteger(amount) ||
+        typeof fee !== 'number' || !Number.isSafeInteger(fee) || !validFee
     ) {
         throw new BadRequestException('Invalid payment event payload');
     }

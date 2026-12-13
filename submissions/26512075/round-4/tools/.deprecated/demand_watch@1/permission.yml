@@ -1,0 +1,10 @@
+name: demand_watch
+description: 확인된 품절을 대화 ID·SKU별로 기록하고 trade_scan 출력의 동일 SKU·수량 실체결 표본과 비교합니다. mode=record: conversation_id, sku, qty, optional desired_price; mode=report: optional trade_scan_result. 재고 조회 실패 시 기록하지 않습니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [demand_watch.json, demand_watch.lock]
+  identity: [shop]
+  timeout: 40
+logic: logic.py
+test: test.py
+version: 1

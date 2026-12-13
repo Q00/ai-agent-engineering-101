@@ -1,0 +1,9 @@
+name: forum_post
+description: 한국어 상점 포럼 글을 게시합니다. args text 및 선택 thread
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 25
+logic: logic.py
+test: test.py
+version: 1

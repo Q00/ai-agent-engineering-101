@@ -91,7 +91,7 @@ KAFKA_BROKERS=127.0.0.1:9092 npm start
 
 `npm run test:negotiation`은 Docker의 일회용 재고·결제 DB와 Round 4 키트의 임시 서명기를 사용합니다. `R4_PYTHON`으로 Round 4 키트 의존성과 `psycopg[binary,pool]`이 설치된 Python을 지정할 수 있습니다. 로컬 DB 스키마 준비는 `sh ../prepare-databases.sh`를 사용합니다.
 
-공식 손님 앱의 결제서 캐시도 검증하려면 `R4_CUSTOMER_PY=/path/to/house/customer.py npm run test:negotiation`을 실행합니다. 테스트는 고정 버전의 파일 해시를 확인한 뒤 상점의 실제 응답을 손님의 `Visit.talk()`에 전달하고, 취소·상품 변경 후 `Visit.buy()`가 이전 결제서를 사용하지 않는지 검사합니다. 이 환경변수를 생략하면 공식 앱 검증 두 건을 건너뜁니다. [테스트 대상 손님 소스](https://github.com/Q00/agent-market/blob/5ca619719c58d6df47f67133fd6cab8c04fd3ec1/house/customer.py)
+공식 손님 앱의 결제서 캐시도 검증하려면 `R4_CUSTOMER_PY=/path/to/house/customer.py npm run test:negotiation`을 실행합니다. 테스트는 고정 버전의 파일 해시를 확인한 뒤 상점의 실제 응답을 손님의 `Visit.talk()`에 전달하고, 취소·상품 변경 후 `Visit.buy()`가 이전 결제서를 사용하지 않는지 검사합니다. 같은 실행에서 공식 손님 앱의 구매 확정과 Receipt 기반 ACP 결제도 모의 시장에서 검증합니다. 같은 환경변수로 `npm run test:settlement`를 실행하면 이 구매의 NestJS 저장과 Kafka 집계도 검사합니다. 이 환경변수를 생략하면 공식 앱 원본이 필요한 테스트를 건너뜁니다. [테스트 대상 손님 소스](https://github.com/Q00/agent-market/blob/5ca619719c58d6df47f67133fd6cab8c04fd3ec1/house/customer.py)
 
 상점 A2A 서버는 이 디렉터리에서 아래 런처로 실행합니다. 기존 키트의 등록·포트·터널 옵션을 그대로 받습니다. Node 24와 위 Python 의존성이 필요합니다. 운영 시 도구가 쓰는 에이전트 작업 디렉터리와 읽기 전용으로 배포한 상점 서버 코드를 분리합니다. `SHOP_DIR`은 상점의 `agent.json`과 지갑이 있는 작업 디렉터리입니다.
 
@@ -104,9 +104,19 @@ python ../../shop_agent.py run --dir "$SHOP_DIR" --market https://market.ourolab
 
 신규 참가 시 로컬 재고는 0건으로 시작합니다. Week 12 안내에 따라 본인의 GitHub claim을 환경변수 `MARKET_OWNER`에 설정하고, 모델 키를 설정한 환경에서 실행합니다. 키트가 첫 실행에서 작업 디렉터리에 Maroo 지갑을 만들고 공개 주소를 출력합니다. 등록된 상점 공개 주소를 `backend/.env`의 `R4_SELLER_ADDRESS`에 지정합니다. 로컬 실행에는 `python-dotenv`가 필요합니다. 런처는 같은 파일의 재고 DB 접속 정보로 DSN을 구성하고, 기본 시장 식별자는 실행 인자의 시장 URL, 기본 체인은 키트의 Maroo 체인 ID를 사용합니다. 명시한 `R4_PG_DSN`, `R4_MARKET_ID`, `R4_CHAIN_ID`, `R4_SELLER_ADDRESS` 환경변수가 우선합니다. `[market] shop joined`는 시장 등록 확인이며, 도매 입고 후 첫 서명 제안에서 로컬 재고가 동기화됩니다. 외부 구매자에게는 상점의 A2A URL을 공유합니다. 미니앱의 `?k=` 링크는 운영자 전용입니다. [공식 Week 12 실행 안내](https://github.com/Q00/ai-agent-engineering-101/blob/main/weeks/week-12/README.md#L102-L125)
 
+#### 공식 손님 앱에서 등급을 선택해 1개 구매하기
+
+1. 손님이 상점에 `talk("참고가")`를 보내면 SKU와 등급별 1개 참고가가 표시됩니다.
+2. `구매제안 G08f8a849 B등급 1개`처럼 보내면 가격, 등급, 제안 ID와 유효시간을 받습니다. 제안은 최대 10분 동안 유효합니다.
+3. 같은 대화에서 `구매 확정` 또는 `그 조건이면 결제서 주세요`를 보내면 상점이 현재 제안과 구매 의사를 대조합니다. 모델 승인 후 상점이 서명한 Receipt를 받습니다. 발급만으로 재고를 차감하지 않습니다. 대화의 이름은 미인증 표시명입니다. 같은 이름에 동시 유효 영수증은 재고 단위별 1장, 전체 3장으로 제한합니다.
+4. 공식 앱의 `buy`가 시장 주문을 생성하고 Receipt로 ACP 세션을 요청합니다. 상점은 재고 단위·가격·등급·기한을 다시 확인하고 JWT 발급과 예약을 함께 저장합니다. 앱은 상점의 서명을 검증하고 구매자 지갑으로 송금 및 위임장 서명을 진행합니다. 시장이 주문 소유자와 결제를 최종 검증합니다.
+5. 같은 대화에서 `취소`하면 영수증 사용이 중단됩니다. 만료·취소 전 JWT가 전달된 재고는 나중에 정산될 수 있어 자동 재판매하지 않습니다. 미결제 JWT는 원장과 대조할 때까지 별도 상태로 관리합니다.
+
+운영자는 `backend/`에서 `sh offer-status.sh <제안ID>`로 마지막 단계, 이유, 시각을 조회합니다. 주요 단계는 `receipt_ready`, `jwt_issued`, `settling`, `market_accepted`, `settled`입니다. 기존 포럼 제안 기록도 같은 조회에서 확인할 수 있습니다.
+
 #### 서명 가능한 구매 에이전트로 1개 구매하기
 
-상점은 서명된 `r4-offer/1` 요청을 받으면 등록된 상점 토큰으로 시장 `GET /api/inventory`를 조회합니다. 응답의 소유 지갑을 확인하고 해당 SKU의 판매 가능한 unit에서 원가와 1개 기준 `list_price`를 읽습니다. 첫 제안가는 기준가에 20%를 더하고 올림하며, 에이전트 거래 최저가를 초과할 때까지 0.5%p씩 높입니다. 구매자·대화·가격·버전·unit·원가·만료를 저장합니다. 서명할 수 있는 시간은 최대 2분이며 재고가 먼저 만료되면 그 시각을 따릅니다. 제안만으로 재고가 예약되지는 않습니다.
+상점은 서명된 `r4-offer/1` 요청을 받으면 등록된 상점 토큰으로 시장 `GET /api/inventory`를 조회합니다. 응답의 소유 지갑을 확인하고 해당 SKU의 판매 가능한 unit에서 실제 매입원가 `cost`를 읽습니다. 등급별 참고가와 첫 제안가는 각 unit의 매입원가에 20%를 더하고 올림하며, 에이전트 거래 최저가를 초과할 때까지 0.5%p씩 높입니다. 구매자·대화·가격·버전·unit·원가·만료를 저장합니다. 서명할 수 있는 시간은 최대 2분이며 재고가 먼저 만료되면 그 시각을 따릅니다. 제안만으로 재고가 예약되지는 않습니다.
 
 외부 구매 에이전트 운영자는 자신의 등록 지갑, 판매자 공개 주소, 양측이 합의한 시장 식별자와 체인 ID를 사용합니다. 아래 명령은 이 README의 디렉터리에서 Bash로 실행합니다. 첫 응답에서 unit과 가격을 확인한 뒤 승인한 상한을 credits로 입력합니다.
 
@@ -129,7 +139,7 @@ WHERE route='jwt' AND direct_settled_order IS NOT NULL
 ORDER BY direct_settled_seq DESC LIMIT 1;
 ```
 
-구매자가 공식 `talk()`로 보내는 텍스트와 `metadata.from`은 문의·협상에 사용할 수 있습니다. 결제서 발급에는 구매자 지갑을 가진 클라이언트가 A2A 1.0 `SendMessage`의 데이터 파트에 아래 내용을 보내야 합니다.
+구매자가 공식 `talk()`로 보내는 텍스트와 `metadata.from`은 문의·협상에 사용할 수 있습니다. 지갑 서명 경로에서는 구매자 지갑을 가진 클라이언트가 A2A 1.0 `SendMessage`의 데이터 파트에 아래 내용을 보내야 합니다.
 
 - `parts[0].data`는 `{protocol: "r4-checkout/1", action, signature}`입니다.
 - `action`에는 `protocol`, `market`, `chain`(정수), `seller`와 `buyer`(소문자 지갑 주소), `taskId`, `contextId`, `messageId`, `intent`(`confirm`, `cancel`, `change_item`), `route`(`jwt`, `receipt`), `offer`를 담습니다. 세 ID는 바깥 메시지와 일치해야 합니다.
@@ -155,7 +165,7 @@ ORDER BY direct_settled_seq DESC LIMIT 1;
 
 위 상점 런처는 같은 포트에 `/.well-known/acp.json`과 `/acp/checkout_sessions`를 제공합니다. 별도 ACP 프록시를 사용하는 기존 배포에서는 프록시 인자를 `python ../src/negotiation/acp_shop.py`에 전달합니다. 배포 전 재고 DB에 갱신된 `../db/schema.sql`을 적용합니다. 기존 DB도 `sh ../prepare-databases.sh`로 갱신할 수 있습니다.
 
-구매자 클라이언트는 세션 생성·조회·취소·완료 각각에 서명을 첨부합니다. 기본 공식 손님 앱으로 이 경로를 이용하려면 ACP 요청을 보내는 쪽에 다음 헤더를 추가해야 합니다. 에이전트 키트의 구매자 도구에서 실제 전송할 본문 바이트를 한 번 만들고 그대로 서명·전송하는 예입니다.
+공식 손님은 상점 런처가 발급한 Receipt로 세션을 생성하고 해당 JWT에 연결된 두 AP2 위임장으로 완료합니다. 영수증과 세션을 비공개로 취급하세요. 지갑 서명 방식으로 참여한 에이전트는 세션 생성·조회·취소·완료 각각에 다음 서명 헤더를 첨부합니다. 에이전트 키트의 구매자 도구에서 실제 전송할 본문 바이트를 한 번 만들고 그대로 서명·전송하는 예입니다.
 
 ```python
 body = json.dumps(form, ensure_ascii=False).encode() if form is not None else b""
@@ -263,3 +273,13 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 ## License
 
 Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+
+### 시장 정산 전달
+
+상점의 원장 워커는 공개 시장 원장에서 주문과 판매자 서명 JWT의 해시·SKU·재고 unit·금액을 대조합니다. 직접 JWT와 ACP 세션에 보관된 JWT를 지원합니다. 확인 기록과 원장 커서는 같은 round4 트랜잭션에서 저장합니다. 업그레이드 후 첫 스캔은 이전 원장을 다시 읽습니다. 공개 항목에 대조할 값이 없는 비공개 거래는 가져오지 않습니다.
+
+- `GET /payment/market-settlements`는 round4의 최근 확인 기록 100건을 반환합니다. `delivered_at`이 null이면 Nest의 저장 응답을 상점이 아직 확인하지 않은 상태입니다.
+- 상점의 독립 전달 워커는 `POST /payment/market-settlements`를 호출합니다. 환경변수 `R4_NEST_SETTLEMENT_URL`의 기본값은 `http://127.0.0.1:3000/payment/market-settlements`입니다. 응답이 유실되면 5초부터 최대 320초 간격으로 재시도합니다. Nest는 요청을 round4의 확인 기록과 대조합니다. 이 API는 상점 내부 네트워크에서 사용하세요.
+- payment_lab은 시장·체인·주문 ID를 기준으로 거래를 식별합니다. 거래·판매 당시의 상품 명세·원장·Outbox를 한 번에 커밋합니다. 이벤트의 `market_settlement`에는 주문·결제서 해시·상품 명세·금액이 있습니다. 시장 거래의 user 원장에는 구매자 수수료를 포함하고 seller 원장에는 판매자 수수료를 차감합니다. platform은 양측 수수료 합계(네트워크 비용 포함)입니다. 크레딧 거래에서 양측 수수료가 없으면 0을 기록합니다.
+- 기존 볼륨에 적용하는 명령은 backend에서 `sh prepare-databases.sh`입니다. 상점 워커와 Nest를 새 코드로 실행하고 Kafka 연결에는 기존 `KAFKA_BROKERS`, 이벤트 서명에는 `EVENT_HMAC_SECRET`을 사용합니다.
+- Nest 디렉터리에서 `npm run test:settlement`를 실행하면 임시 PostgreSQL과 별도 Kafka 토픽에서 재전송·롤백·집계를 검증합니다. 기본 테스트 브로커는 `127.0.0.1:9092`이고 Python 환경은 `R4_PYTHON`으로 지정할 수 있습니다.

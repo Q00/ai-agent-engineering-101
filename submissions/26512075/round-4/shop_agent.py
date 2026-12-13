@@ -14,11 +14,15 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse, Response
 
 ROOT = Path(__file__).resolve().parent
-sys.path.insert(0, str(ROOT.parents[2] / "scripts" / "round4"))
+sys.path.insert(0, str(ROOT / "scripts" / "round4"))
 sys.path.insert(0, str(ROOT / "backend/src/negotiation"))
 import agent_kit
 from acp_shop import GrantCheckedAcpShop
 from checkout_maintenance import attach_maintenance
+from forum_purchase import forum_purchase, handles_forum_purchase
+from talk_prices import TalkPriceHandler
+from market_inventory import inquiry_snapshot
+from stock_inquiry import trade_status_reply
 from market_offer import QUOTE_PROTOCOL, quote_response
 from negotiation import ADDRESS, MAX_PRICE, integer, verified
 
@@ -80,6 +84,21 @@ def authenticate(command, message, ctx):
     return proof if verified(proof, command.get("signature"), buyer) else None
 
 
+def accepts_offer(mind, buyer, offer):
+    source = "customer receipt review (unverified talk identity)" if buyer.startswith("talk:") else f"authenticated buyer {buyer}"
+    event = mind.deliver(agent_kit.Event("a2a", source,
+        "Review the confirmed seller offer. Use reply with data.intent=confirm only if you accept it.",
+        {"offer": offer}, offer["taskId"]))
+    if not event.done.wait(agent_kit.A2A_WAIT):
+        event.done.set()
+        return "model_timeout", "상점 모델의 승인 응답 시간이 지났습니다. 잠시 후 다시 시도해 주세요."
+    answer = event.answer or {}
+    if not answer or getattr(event, "model_unavailable", False):
+        return "model_unavailable", "상점 모델을 일시적으로 사용할 수 없습니다."
+    approved = isinstance(answer.get("data"), dict) and answer["data"].get("intent") == "confirm"
+    return "approved" if approved else "approval_held", answer.get("reply")
+
+
 def checkout(request, command, mind, ctx):
     message = request["params"]["message"]
     proof = authenticate(command, message, ctx)
@@ -106,14 +125,9 @@ def checkout(request, command, mind, ctx):
     decision = {"intent": intent, "confirmedOffer": proof["offer"]}
     replay = row and row[5:] == (mid, proof["route"])
     if intent == "confirm" and offer and offer == proof["offer"] and not replay:
-        event = mind.deliver(agent_kit.Event("a2a", f"authenticated buyer {buyer}",
-            "Review the confirmed seller offer. Use reply with data.intent=confirm only if you accept it.",
-            {"offer": offer}, task))
-        if not event.done.wait(agent_kit.A2A_WAIT):
-            event.done.set()
-        data = (event.answer or {}).get("data")
-        if not isinstance(data, dict) or data.get("intent") != "confirm":
-            decision = {"intent": "inquiry", "replyText": (event.answer or {}).get("reply") or "구매 확정을 보류했습니다."}
+        status, reply = accepts_offer(mind, buyer, offer)
+        if status != "approved":
+            decision = {"intent": "inquiry", "replyText": reply or "구매 확정을 보류했습니다."}
 
     if "proofExpiresAt" in proof and proof["proofExpiresAt"] <= time.time() * 1000:
         return {"jsonrpc": "2.0", "id": request.get("id"),
@@ -180,11 +194,14 @@ def configure_checkout(ctx):
 
 
 def shop_app(root, name, mind, toolbox, public):
-    app = kit_agent_app(root, name, mind, toolbox, public)
     if "shop" not in mind.roles:
-        return app
+        return kit_agent_app(root, name, mind, toolbox, public)
+    prices = TalkPriceHandler(toolbox)
+    app = kit_agent_app(root, name, mind, prices, public)
 
     configure_checkout(toolbox.ctx)
+    toolbox.shop_status_reply = lambda text: trade_status_reply(toolbox.ctx, text)
+    toolbox.forum_sale_stock = lambda: inquiry_snapshot(toolbox.ctx)
 
     async def dispatch(req, call_next):
         path = req.url.path.lstrip("/")
@@ -195,7 +212,7 @@ def shop_app(root, name, mind, toolbox, public):
             remote = agent_kit.mk.Market(ctx["market"])
             remote.token["shop"] = ctx["tokens"]["shop"]
             try:
-                acp = GrantCheckedAcpShop(ctx["signer"].keys["shop"], remote)
+                acp = GrantCheckedAcpShop(ctx["signer"].keys["shop"], remote, customer_ctx=ctx)
                 return await acp.handle(req, path, await req.body(), ctx["shop_url"])
             finally:
                 remote.c.close()
@@ -210,6 +227,18 @@ def shop_app(root, name, mind, toolbox, public):
                 parts = message.get("parts") if isinstance(message, dict) else None
                 commands = [p["data"] for p in parts if isinstance(p, dict) and isinstance(p.get("data"), dict)
                             and p["data"].get("protocol") in (PROTOCOL, QUOTE_PROTOCOL)] if isinstance(parts, list) else []
+                try:
+                    suggestion = await asyncio.to_thread(prices.continuation, message) if rpc["method"] == "SendMessage" else None
+                except psycopg.Error:
+                    return JSONResponse({"jsonrpc": "2.0", "id": rpc.get("id"), "error": {
+                        "code": -32003, "message": "제안 정보를 확인할 수 없습니다. 같은 대화에서 다시 시도해 주세요."}})
+                if rpc["method"] == "SendMessage" and (suggestion or handles_forum_purchase(message)):
+                    try:
+                        result = await asyncio.to_thread(forum_purchase, message, toolbox.ctx, mind, accepts_offer, suggestion)
+                    except (psycopg.Error, httpx.HTTPError, OSError, KeyError, ValueError):
+                        return JSONResponse({"jsonrpc": "2.0", "id": rpc.get("id"), "error": {
+                            "code": -32003, "message": "구매 확인을 처리할 수 없습니다. 같은 대화에서 다시 시도해 주세요."}})
+                    return JSONResponse({"jsonrpc": "2.0", "id": rpc.get("id"), "result": {"task": result}})
                 if commands and rpc["method"] == "SendMessage":
                     if len(commands) != 1 or message.get("role") != "ROLE_USER":
                         return JSONResponse({"jsonrpc":"2.0", "id":rpc.get("id"),
@@ -223,7 +252,7 @@ def shop_app(root, name, mind, toolbox, public):
                         result = {"jsonrpc":"2.0", "id":rpc.get("id"),
                                   "error":{"code":-32003, "message":"Checkout service unavailable"}}
                     return JSONResponse(result)
-                # Only the authenticated branch above can deliver a checkout. Conversation
+                # Only the checkout and signed Receipt branches may return payment artifacts. Conversation
                 # handlers may return other structured data (for example a negotiation quote).
                 plain_text = isinstance(parts, list) and all(isinstance(p, dict) and "text" in p for p in parts)
                 response = await call_next(req)

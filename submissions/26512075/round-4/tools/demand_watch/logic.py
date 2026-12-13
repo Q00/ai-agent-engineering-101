@@ -16,7 +16,7 @@ def update(records,a,inv,now):
  if not isinstance(cid,str) or not cid or not isinstance(sku,str) or not sku or type(qty)!=int or qty<1 or (price is not None and (type(price)!=int or price<0)): return {'error':'invalid_request'}
  try: count=available(inv,sku,now)
  except Exception: return {'error':'inventory_unavailable','recorded':False}
- if count>=qty: return {'recorded':False,'reason':'sufficient_stock','available':count}
+ if count>0: return {'recorded':False,'reason':'sufficient_stock' if count>=qty else 'insufficient_quantity_not_sold_out','available':count}
  key=cid+'\x00'+sku
  if key in records:
   r=records[key]

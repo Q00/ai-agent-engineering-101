@@ -27,22 +27,26 @@ def integer(value, low, high):
     return type(value) is int and low <= value <= high
 
 
-def verified(payload, encoded, buyer):
+def recovered_signer(payload, encoded):
     from eth_account import Account
     from eth_account.messages import encode_defunct
     from eth_keys.exceptions import BadSignature
 
     try:
         if not isinstance(encoded, str) or len(encoded) != 88:
-            return False
+            return None
         signature = base64.b64decode(encoded, validate=True)
         if len(signature) != 65:
-            return False
+            return None
         return Account.recover_message(
             encode_defunct(primitive=canonical(payload)), signature=signature
-        ).lower() == buyer
+        ).lower()
     except (ValueError, TypeError, binascii.Error, BadSignature):
-        return False
+        return None
+
+
+def verified(payload, encoded, buyer):
+    return bool(buyer) and recovered_signer(payload, encoded) == buyer
 
 
 @dataclass(frozen=True)

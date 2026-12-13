@@ -8,13 +8,27 @@ import os
 import httpx
 import psycopg
 
+from psycopg.rows import dict_row
+
 from checkout_service import market
+from market_inventory import release_stock, sync_inventory
 
 
 def expire_reservations(conn):
     with conn.transaction():
         conn.execute("""DELETE FROM public.checkout_request_nonce
                         WHERE expires_at <= extract(epoch FROM clock_timestamp()) * 1000""")
+        # A receipt alone holds nothing. A delivered JWT can still settle at the market,
+        # so expiration closes local use but never recycles that unit.
+        conn.execute("""UPDATE negotiation_grant g SET forum_stage=CASE
+                WHEN customer_receipt IS NULL THEN 'offer_inactive'
+                WHEN fingerprint IS NULL THEN 'receipt_expired' ELSE 'jwt_expired' END,
+                forum_stage_at=clock_timestamp()
+            WHERE buyer LIKE 'talk:%' AND revoked_at IS NULL
+              AND expires_at <= extract(epoch FROM clock_timestamp())
+              AND forum_stage NOT IN ('receipt_expired','jwt_expired','offer_inactive','settled')
+              AND NOT EXISTS (SELECT 1 FROM negotiation_checkout c WHERE c.trade_id=g.trade_id
+                              AND c.acp_session->>'status' IN ('settling','completed'))""")
         trades = conn.execute("""SELECT g.trade_id FROM public.negotiation_grant g
             WHERE g.revoked_at IS NULL AND g.fingerprint IS NOT NULL
               AND g.expires_at <= extract(epoch FROM clock_timestamp())
@@ -26,7 +40,7 @@ def expire_reservations(conn):
                                                    WHERE c.trade_id=g.trade_id) RETURNING sku,quantity""",
                                 ([row[0] for row in trades],)).fetchall()
         for sku, quantity in sorted(restored):
-            conn.execute("UPDATE public.inventory SET stock=stock+%s WHERE sku=%s", (quantity, sku))
+            release_stock(conn, sku, quantity)
         return len(restored)
 
 
@@ -34,7 +48,7 @@ def reconcile_page(conn, base, scope):
     with conn.transaction():
         conn.execute("""INSERT INTO public.checkout_ledger_cursor(market,chain,seller)
                         VALUES (%s,%s,%s) ON CONFLICT DO NOTHING""", scope)
-        cursor = conn.execute("""SELECT seq FROM public.checkout_ledger_cursor
+        cursor = conn.execute("""SELECT LEAST(seq, settlement_delivery_seq) FROM public.checkout_ledger_cursor
             WHERE (market,chain,seller)=(%s,%s,%s) FOR UPDATE""", scope).fetchone()[0]
         response = httpx.get(base.rstrip("/") + "/api/ledger", params={"after": cursor}, timeout=3)
         response.raise_for_status()
@@ -49,25 +63,48 @@ def reconcile_page(conn, base, scope):
             data = row["data"]
             if row["kind"] != "settle" or not isinstance(data.get("unit"), str):
                 continue
-            saved = conn.execute("""SELECT trade_id, artifact->>'checkout_jwt' FROM public.negotiation_checkout
-                WHERE route='jwt' AND inventory_unit=%s AND direct_settled_seq IS NULL""", (data["unit"],)).fetchone()
+            if not isinstance(data.get("order"), str) or not data["order"].strip():
+                continue
+            saved = conn.execute("""SELECT c.trade_id, CASE c.route WHEN 'jwt' THEN c.artifact->>'checkout_jwt'
+                    ELSE c.acp_session->>'checkout_jwt' END, g.sku, g.unit_price, g.quantity, c.route
+                FROM public.negotiation_checkout c JOIN public.negotiation_grant g USING (trade_id)
+                WHERE c.inventory_unit=%s AND g.inventory_unit=c.inventory_unit
+                  AND NOT EXISTS (SELECT 1 FROM public.confirmed_market_settlements s WHERE s.trade_id=c.trade_id)
+                  AND (c.direct_settled_seq IS NULL OR
+                       (c.direct_settled_seq=%s AND c.direct_settled_order=%s))""",
+                                 (data["unit"], cursor, data["order"])).fetchone()
             if not saved:
                 continue
-            trade, token = saved
+            trade, token, sku, price, quantity, route = saved
+            if not isinstance(token, str):
+                continue
             digest = market.b64url(hashlib.sha256(token.encode()).digest())
             # Historical settlements must still match after JWT expiry or local cancellation.
             payload = market.jwt_payload(token, scope[2])
             if (not isinstance(payload, dict) or digest != data.get("checkout_hash")
-                    or not isinstance(data.get("order"), str) or not data["order"]
-                    or payload["shop_url"].rstrip("/") != data.get("shop")
-                    or type(data.get("amount")) is not int or payload["price"] != data["amount"]
-                    or payload["item"] != data.get("item") or payload["unit"] != data["unit"]):
+                    or not isinstance(payload.get("shop_url"), str) or payload["shop_url"].rstrip("/") != data.get("shop")
+                    or type(data.get("amount")) is not int or not (payload.get("price") == data["amount"] == price)
+                    or not (payload.get("item") == data.get("item") == sku) or data.get("sku", sku) != sku
+                    or payload.get("unit") != data["unit"] or quantity != 1):
                 continue
-            conn.execute("""UPDATE public.negotiation_checkout SET direct_settled_seq=%s,direct_settled_order=%s
-                WHERE trade_id=%s AND direct_settled_seq IS NULL""", (cursor, data["order"], trade))
+            shop_fee, buyer_fee = data.get("shop_fee", 0), data.get("buyer_fee", 0)
+            if (("shop_fee" in data) != ("buyer_fee" in data) or ("tx_hash" in data and "shop_fee" not in data)
+                    or type(shop_fee) is not int or not 0 <= shop_fee <= price
+                    or type(buyer_fee) is not int or not 0 <= buyer_fee <= 2**53 - 1 - price):
+                raise ValueError("incomplete market fee evidence")
+            if route == "jwt":
+                conn.execute("""UPDATE public.negotiation_checkout SET direct_settled_seq=%s,direct_settled_order=%s
+                    WHERE trade_id=%s AND direct_settled_seq IS NULL""", (cursor, data["order"], trade))
+            conn.execute("""INSERT INTO public.confirmed_market_settlements
+                (market,chain,order_id,trade_id,ledger_seq,checkout_hash,sku,inventory_unit,quantity,amount,shop_fee,buyer_fee)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                         (*scope[:2], data["order"], trade, cursor, digest, payload["item"], payload["unit"], quantity, price, shop_fee, buyer_fee))
+            if route == "receipt":
+                conn.execute("""UPDATE negotiation_grant SET forum_stage='settled',forum_stage_at=clock_timestamp()
+                    WHERE trade_id=%s AND buyer LIKE 'talk:%%'""", (trade,))
         if rows:
-            conn.execute("""UPDATE public.checkout_ledger_cursor SET seq=%s
-                WHERE (market,chain,seller)=(%s,%s,%s)""", (cursor, *scope))
+            conn.execute("""UPDATE public.checkout_ledger_cursor SET seq=GREATEST(seq,%s), settlement_delivery_seq=%s
+                WHERE (market,chain,seller)=(%s,%s,%s)""", (cursor, cursor, *scope))
         return len(rows)
 
 
@@ -81,6 +118,34 @@ def maintenance_pass(ctx):
         return rows == 500 or released == 200
 
 
+def deliver_next(ctx):
+    """Claim one confirmed order durably. A lost response leaves it eligible for replay."""
+    with psycopg.connect(os.environ["R4_PG_DSN"], autocommit=True, connect_timeout=3, row_factory=dict_row) as conn:
+        if market.maroo.normalize_address(ctx["addresses"]["shop"]) != market.maroo.normalize_address(os.environ["R4_SELLER_ADDRESS"]):
+            raise ValueError("unexpected shop identity")
+        row = conn.execute("""WITH pending AS (
+                SELECT trade_id FROM public.confirmed_market_settlements
+                WHERE delivered_at IS NULL AND next_attempt_at <= now() AND market=%s AND chain=%s
+                ORDER BY next_attempt_at, ledger_seq LIMIT 1 FOR UPDATE SKIP LOCKED
+            ) UPDATE public.confirmed_market_settlements s SET attempts=attempts+1,
+                next_attempt_at=now() + (5 * (1 << LEAST(attempts,6))) * interval '1 second'
+              FROM pending WHERE s.trade_id=pending.trade_id
+              RETURNING market, chain::text, order_id, checkout_hash, sku, inventory_unit, quantity, amount, shop_fee, buyer_fee""",
+                           (os.environ["R4_MARKET_ID"], int(os.environ["R4_CHAIN_ID"]))).fetchone()
+        if not row:
+            return False
+        url = os.environ.get("R4_NEST_SETTLEMENT_URL", "http://127.0.0.1:3000/payment/market-settlements")
+        response = httpx.post(url, json=row, timeout=3)
+        response.raise_for_status()
+        ack = response.json()
+        if not isinstance(ack, dict) or not ack.get("event_id") or any(ack.get(k) != row[k] for k in ("market", "chain", "order_id", "checkout_hash")):
+            raise ValueError("invalid Nest settlement acknowledgement")
+        conn.execute("""UPDATE public.confirmed_market_settlements SET delivered_at=now()
+                        WHERE (market,chain,order_id)=(%s,%s,%s) AND delivered_at IS NULL""",
+                     (row["market"], row["chain"], row["order_id"]))
+        return True
+
+
 def attach_maintenance(app, ctx):
     original = app.router.lifespan_context
 
@@ -88,23 +153,29 @@ def attach_maintenance(app, ctx):
     async def lifespan(application):
         stop = asyncio.Event()
 
-        async def worker():
+        async def worker(operation, interval=5, ready=None):
             while not stop.is_set():
+                delay = interval
                 try:
-                    if await asyncio.to_thread(maintenance_pass, ctx):
+                    if ready is not None and not ready():
+                        # The HTTP server starts before the market returns the shop token.
+                        delay = 1
+                    elif await asyncio.to_thread(operation, ctx):
                         continue
                 except (KeyError, ValueError, OSError, psycopg.Error, httpx.HTTPError) as error:
-                    logging.getLogger(__name__).warning("Checkout maintenance retry (%s)", type(error).__name__)
+                    logging.getLogger(__name__).warning("%s retry (%s)", operation.__name__, type(error).__name__)
                 try:
-                    await asyncio.wait_for(stop.wait(), timeout=5)
-                except TimeoutError:
+                    await asyncio.wait_for(stop.wait(), timeout=delay)
+                except asyncio.TimeoutError:
                     pass
 
         async with original(application) as state:
-            task = asyncio.create_task(worker())
+            tasks = [asyncio.create_task(worker(op)) for op in (maintenance_pass, deliver_next)]
+            tasks.append(asyncio.create_task(worker(sync_inventory, interval=30,
+                                                    ready=lambda: ctx["tokens"].get("shop"))))
             try:
                 yield state
             finally:
                 stop.set()
-                await task
+                await asyncio.gather(*tasks)
     app.router.lifespan_context = lifespan

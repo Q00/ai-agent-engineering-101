@@ -1,0 +1,13 @@
+name: supply_buy
+description: 선택한 SKU의 도매 견적과 모든 재고 단위의 SKU·수량·금액을 확인한 후 매입합니다. buy: {mode:'buy', sku, qty:1~3}, 건당 최대 50,000 credits. recover: {mode:'recover'}로 기존 결제 정산을 확인합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [supply_state.json, supply_state.tmp, supply_buy.lock]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 50000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 2
+replaces: supply_buy@1

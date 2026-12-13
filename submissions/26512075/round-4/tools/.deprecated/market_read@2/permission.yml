@@ -1,0 +1,9 @@
+name: market_read
+description: 시장 문서와 공개 API를 읽습니다. args: path 또는 paths, 선택 terms 문서 줄 필터
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 40
+logic: logic.py
+test: test.py
+version: 2
+replaces: market_read@1

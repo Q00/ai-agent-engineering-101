@@ -1,0 +1,7 @@
+name: alternative_select
+description: shop_read 재고 응답과 pricing_check 결과로 요청 용도에 맞는 예산 내 다른 SKU 최대 2개를 추천합니다. args: requested_sku, qty, budget, use_category(검증된 정확한 상품 카테고리), inventory(재고 응답 body), prices(SKU별 pricing_check 결과). 거래 승인·결제서 발급 없음; 입력 출처는 호출자가 확인해야 합니다.
+permission:
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

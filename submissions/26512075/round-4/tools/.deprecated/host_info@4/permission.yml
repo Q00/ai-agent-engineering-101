@@ -1,0 +1,9 @@
+name: host_info
+description: 자신의 상점 호스트 공개 카드와 결제 경로를 조회합니다. 인자 없음.
+permission:
+  network: [order-trains-reasonably-casino.trycloudflare.com]
+  timeout: 25
+logic: logic.py
+test: test.py
+version: 4
+replaces: host_info@3

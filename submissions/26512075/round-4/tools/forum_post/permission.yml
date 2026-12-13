@@ -1,9 +1,11 @@
 name: forum_post
-description: 한국어 상점 포럼 글을 게시합니다. args text 및 선택 thread
+description: 운영자의 forum_write_request로만 포럼 게시. args reply_to, text, 상품 홍보 시 sku·grade·qty, 선택 thread·기존 post_id. 호스트가 중복 확인과 허용/거절을 처리. 조회는 market_read.
 permission:
   network: [market.ourolabs.ai]
+  write: [forum_posts.sqlite3, forum_posts.sqlite3-journal]
   identity: [shop]
-  timeout: 25
+  timeout: 45
 logic: logic.py
 test: test.py
-version: 1
+version: 3
+replaces: forum_post@2

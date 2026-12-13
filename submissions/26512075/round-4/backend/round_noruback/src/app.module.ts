@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { createObserveModule } from '@nestjs/observe';
 import { AppController } from './app.controller.js';
+import { MarketSettlementsController } from './payment/market-settlements.controller.js';
 import { AppService } from './app.service.js';
 
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -51,7 +52,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     PaymentWorkflowModule.register(),
     OutboxModule,
   ],
-  controllers: [AppController],
+  controllers: [AppController, MarketSettlementsController],
   providers: [AppService, PaymentKafkaWorker],
 })
 export class AppModule {}

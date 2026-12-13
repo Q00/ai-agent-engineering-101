@@ -98,6 +98,11 @@ class PostgresStore:
                 product = self.read_product(conn, sku, locked=True)
             result = reservation(payload, fingerprint, grant, product, clock)
             if result["data"]["code"] == "reserved" and grant[-1] is None:
+                if conn.execute("""SELECT 1 FROM inventory i JOIN negotiation_grant g ON g.sku=i.sku
+                    WHERE g.trade_id=%s AND i.market_stock IS NOT NULL AND g.inventory_unit IS NOT NULL
+                    AND NOT EXISTS (SELECT 1 FROM available_market_units a WHERE a.unit=g.inventory_unit AND a.sku=i.sku)""",
+                    (trade,)).fetchone():
+                    return reply("insufficient_stock")
                 conn.execute("UPDATE inventory SET stock = stock - %s WHERE sku = %s", (payload["quantity"], sku))
                 conn.execute("UPDATE negotiation_grant SET fingerprint = %s WHERE trade_id = %s", (fingerprint, trade))
             return result

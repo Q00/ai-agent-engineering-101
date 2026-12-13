@@ -2,7 +2,7 @@ import {
     BadRequestException, ConflictException, Inject, Injectable, NotFoundException
 } from '@nestjs/common';
 
-import { randomUUID } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import type { Pool, PoolClient } from 'pg';
 import { PAYMENT_DB_POOL } from '../payment.service.js';
 import { signPaymentEvent } from '../payment-event-auth.js';
@@ -14,10 +14,27 @@ type EventType = 'settled' | 'refunded';
 type PaymentStatus = 'paid' | EventType;
 
 
+export interface PaymentTradeItem {
+    sku: string;
+    inventory_unit: string;
+    quantity: number;
+}
+
+export interface ConfirmedMarketSettlement extends PaymentTradeItem {
+    market: string;
+    chain: string;
+    order_id: string;
+    checkout_hash: string;
+    shop_fee: number;
+    buyer_fee: number;
+    amount: number;
+}
+
 export interface VerifiedPaymentContract {
     contractId: string;
     contractHash: string;
     wrapper: unknown;
+    item?: PaymentTradeItem;
     amount: bigint;
 }
 
@@ -32,6 +49,7 @@ export interface RecordedPayment {
 
 interface EventBase {
     schema: 'meshkit.transaction-event/v1';
+    market_settlement?: ConfirmedMarketSettlement;
     contract_id: string;
     contract_hash: string;
     amount: number;
@@ -117,11 +135,36 @@ function eventFromRow(row: EventRow): PaymentLedgerEvent {
 export class PaymentLedgerService {
     constructor(@Inject(PAYMENT_DB_POOL) private readonly pool: Pool) {}
 
-    async recordPaid(contract: VerifiedPaymentContract): Promise<RecordedPayment> {
+    recordPaid(contract: VerifiedPaymentContract): Promise<RecordedPayment> {
+        return this.inTransaction('BEGIN', client => this.writePaid(client, contract));
+    }
+
+    recordMarketSettlement(order: ConfirmedMarketSettlement): Promise<PaymentLedgerEvent> {
+        const key = JSON.stringify([order.market, order.chain, order.order_id]);
+        const txnId = 'market:' + createHash('sha256').update(key).digest('hex');
+        return this.inTransaction('BEGIN', async client => {
+            await this.writePaid(client, {
+                contractId: txnId, contractHash: order.checkout_hash, wrapper: order, amount: BigInt(order.amount),
+                item: { sku: order.sku, inventory_unit: order.inventory_unit, quantity: order.quantity },
+            }, order);
+            const inserted = await client.query(`INSERT INTO public.payment_market_orders (market,chain,order_id,txn_id)
+                VALUES ($1,$2,$3,$4) ON CONFLICT (market,chain,order_id) DO NOTHING`,
+                [order.market, order.chain, order.order_id, txnId]);
+            if (!inserted.rowCount) {
+                const same = await client.query(`SELECT 1 FROM public.payment_market_orders
+                    WHERE (market,chain,order_id,txn_id)=($1,$2,$3,$4)`, [order.market, order.chain, order.order_id, txnId]);
+                if (!same.rowCount) throw new ConflictException('Market order belongs to a different payment');
+            }
+            return this.postOnClient(client, txnId, 'settled', order);
+        });
+    }
+
+    private async writePaid(client: PoolClient, contract: VerifiedPaymentContract, order?: ConfirmedMarketSettlement): Promise<RecordedPayment> {
         const { contractId, contractHash, amount } = contract;
 
-        if (amount < BigInt(MIN_PAYMENT_AMOUNT) || amount > MAX_EVENT_AMOUNT) {
-            throw new BadRequestException(`Payment amount must be a safe integer of at least ${MIN_PAYMENT_AMOUNT} credits`);
+        const minimum = order ? 1 : MIN_PAYMENT_AMOUNT;
+        if (amount < BigInt(minimum) || amount > MAX_EVENT_AMOUNT) {
+            throw new BadRequestException(`Payment amount must be a safe integer of at least ${minimum} credits`);
         }
 
         const wrapper = JSON.stringify(contract.wrapper);
@@ -129,36 +172,35 @@ export class PaymentLedgerService {
             throw new BadRequestException('Original contract wrapper is required');
         }
 
-        return this.inTransaction('Begin Isolation Level Read Committed', async (client) => {
-            
-            const ins = await client.query<PaymentRow>(
-                `INSERT INTO public.payment_trades
-                    (txn_id, contract_id, contract_hash, contract_wrapper, amount, fee, status)
-                VALUES ($1, $1, $2, $3::jsonb, $4, $5, 'paid')
-                ON CONFLICT DO NOTHING
-                RETURNING ${PAYMENT_COLUMNS}
-                `,
-                [contractId, contractHash, wrapper, amount.toString(), roundedFee(amount).toString()],
-            );
-
-            if (ins.rows[0]) {
-                return paymentFromRow(ins.rows[0]);
+        const inserted = await client.query<PaymentRow>(
+            `INSERT INTO public.payment_trades (txn_id, contract_id, contract_hash, contract_wrapper, amount, fee, status, market_confirmed)
+             VALUES ($1, $1, $2, $3::jsonb, $4, $5, 'paid', $6) ON CONFLICT DO NOTHING RETURNING ${PAYMENT_COLUMNS}`,
+            [contractId, contractHash, wrapper, amount.toString(), order ? order.shop_fee + order.buyer_fee : roundedFee(amount).toString(), Boolean(order)],
+        );
+        const item = contract.item;
+        if (inserted.rows[0]) {
+            if (item) {
+                await client.query(`INSERT INTO public.payment_trade_items (txn_id, sku, inventory_unit, quantity)
+                    VALUES ($1,$2,$3,$4)`, [contractId, item.sku, item.inventory_unit, item.quantity]);
             }
+            return paymentFromRow(inserted.rows[0]);
+        }
 
-            const existing = await client.query<PaymentRow & { same_wrapper: boolean }> (
-                `SELECT ${PAYMENT_COLUMNS}, contract_wrapper = $2::jsonb AS same_wrapper
-                 FROM public.payment_trades
-                 WHERE txn_id = $1 AND contract_id = $1
-                `, [contractId, wrapper]
-            );
-
-            const row = existing.rows[0];
-            if (!row || row.contract_hash !== contractHash || BigInt(row.amount) !== amount || !row.same_wrapper) {
-                throw new ConflictException('Payment already exists with different contract values');
-            }
-
-            return paymentFromRow(row);
-        });
+        const existing = await client.query<PaymentRow & { same_wrapper: boolean }>(
+            `SELECT ${PAYMENT_COLUMNS}, (contract_wrapper = $2::jsonb AND market_confirmed = $3) AS same_wrapper
+             FROM public.payment_trades WHERE txn_id = $1 AND contract_id = $1`, [contractId, wrapper, Boolean(order)],
+        );
+        const row = existing.rows[0];
+        if (!row || row.contract_hash !== contractHash || BigInt(row.amount) !== amount || !row.same_wrapper) {
+            throw new ConflictException('Payment already exists with different contract values');
+        }
+        const { rows: [stored] } = await client.query<PaymentTradeItem>(
+            'SELECT sku, inventory_unit, quantity FROM public.payment_trade_items WHERE txn_id=$1', [contractId],
+        );
+        if (stored?.sku !== item?.sku || stored?.inventory_unit !== item?.inventory_unit || stored?.quantity !== item?.quantity) {
+            throw new ConflictException('Payment already exists with different item values');
+        }
+        return paymentFromRow(row);
     }
 
     settle(txnId: string): Promise<PaymentLedgerEvent> {
@@ -207,7 +249,11 @@ export class PaymentLedgerService {
   }
 
   private post(txnId: string, eventType: EventType): Promise<PaymentLedgerEvent> {
-    return this.inTransaction('BEGIN ISOLATION LEVEL READ COMMITTED', async (client) => {
+    return this.inTransaction('BEGIN', client => this.postOnClient(client, txnId, eventType));
+  }
+
+  private async postOnClient(client: PoolClient, txnId: string, eventType: EventType,
+                             order?: ConfirmedMarketSettlement): Promise<PaymentLedgerEvent> {
       const row = await this.findPayment(client, txnId, true);
       const existing = await this.findEvent(client, txnId, eventType);
       if (existing) return eventFromRow(existing);
@@ -230,14 +276,15 @@ export class PaymentLedgerService {
         contract_hash: row.contract_hash,
         amount: Number(amount),
         fee: Number(fee),
+        ...(order && { market_settlement: order }),
       };
       const phase = isSettlement ? 'settlement' : 'refund';
       let moves: LedgerMove[];
       let payload: PaymentEventPayload;
       if (isSettlement) {
         moves = [
-          { account: 'user', delta: -amount },
-          { account: 'seller', delta: amount - fee },
+          { account: 'user', delta: -amount - BigInt(order?.buyer_fee ?? 0) },
+          { account: 'seller', delta: amount - (order ? BigInt(order.shop_fee) : fee) },
           { account: 'platform', delta: fee },
         ];
         payload = { ...base, event: 'settled', settled_at: clock };
@@ -253,6 +300,7 @@ export class PaymentLedgerService {
         moves = original.rows.map(row => ({ account: row.account, delta: -BigInt(row.delta) }));
         payload = {
           ...base,
+          ...(settlement.payload.market_settlement && { market_settlement: settlement.payload.market_settlement }),
           event: 'refunded',
           refunded_at: clock,
           reverses_event_id: settlement.event_id,
@@ -286,7 +334,6 @@ export class PaymentLedgerService {
       );
 
       return { eventId, eventType, payload, authTag };
-    });
   }
 
   private async findPayment(client: PoolClient, txnId: string, lock: boolean): Promise<PaymentRow> {

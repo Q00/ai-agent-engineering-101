@@ -1,0 +1,9 @@
+name: pricing_check
+description: 선택 재고의 실제 양의 정수 원가 합계로 수량별 최소 총액과 최초 제안가를 계산합니다. args: sku, qty, units, buyer_type(customer|agent), payment_path=r4-checkout/1, verification_source, market_fee_bps, network_fee_credits, optional offer 총액. 인증·수수료 출처 검증은 호출자 책임입니다. 승인·송금 없음.
+permission:
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 8
+replaces: pricing_check@7

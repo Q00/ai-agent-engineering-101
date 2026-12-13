@@ -1,0 +1,8 @@
+name: pricing_check
+description: 호출자가 검증한 구매자 유형·r4-checkout/1 경로, 실제 재고와 판매자 직접 차감 수수료를 바탕으로 최초 제안 및 할인 여지를 계산합니다. market_fee_bps는 판매자 시장수수료, network_fee_credits는 판매자에게 직접 차감되는 크레딧(현재 청산 카드 n=210)입니다. args sku, qty, units, buyer_type, payment_path, verification_source, market_fee_bps, network_fee_credits, reference_sku, reference_qty, reference_price, 선택 offer. 독립 인증·승인·결제 없음.
+permission:
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 3
+replaces: pricing_check@2
