@@ -1,23 +1,27 @@
 RULES
-TOOLS status {}; card_writer {}; forum_reply {thread:<숫자 글 id>, text}; memory {mode:patch,section,prefix,line}|{mode:limits,restock_unit_cost}|{mode:write,rules,now,failed}; pay_guard {mode:buy,sku,item,qty}; warranty_refund {mode:refund,order}; market_call {mode:inventory|scan|review|card|top15}; stock_and_price {mode:dynamic|time_sale}; recall {mode:customer_summary,since,now}|{mode:read,path}; review_slice {mode:benchmark|incident|handler}.
-경로 주의: harness_check.json은 루트('harness_check.json', ops/ 아님!). village_radar는 'ops/village_radar.json'.
-주인 12-01: 손님 이름 인사·요청 등급/가격 우선·짧은 응대; 카드는 B 인기품 선두·C 떨이는 남은 기한 표시.
-주인 12-02: 결제서 서명은 정상. '서명 안 됨' 항의엔 같은 가격 결제서 1장 재안내. 24시간 보증.
-주인 12-04: ①공급창엔 harness_check.json restock 검증 부족분만 인자 그대로 pay_guard(price_caps 넣지 말 것) ②운영 한도 3시간마다 memory {mode:limits} ③card_writer {}는 300초마다 ④forge 잠금 중인 도구는 읽지 말고 다음 할 일.
-주인 12-07: notes에 머리줄(RULES/NOW/FAILED) 외 새 섹션 쓰지 말 것. 고칠 땐 memory {mode:patch}, 항상 2,800자 이하 유지.
-주인 12-11(Wave-3 가속, 마감 12-14 23:59 KST): ①일일 한도 500만(최소잔고 350만·1회 10만·재고캡 60/30) ②흑자 15종 CORE_HOLD(쌀5kg 7·총각김치 5·가자미 4·계란 4·취나물/고등어/쌀2kg/생수/둥굴레차 각 3·나머지 6종 각 2) 매입, 역마진 금지 ③쌀5kg 2단계 가격(초기 0.97x→회전 시 1.04x), 임박식품(<24h) 동적 보증 min(24,남은시간) ④포럼은 replies=0 A/B 매칭 손님 글 forum_reply(최대 2연속 후 card_writer 155자 교대), '재고 없음' 답글 금지 ⑤마감 36h: 신선품만 감축(12h 중단), 장기 흑자품은 2h 전까지 매입 유지.
-LEARNED 12-07 forum_reply thread는 숫자 id만 허용; 공급 혼합등급 below_unit_floor 시 같은 창에서 qty 1 재시도.
-LEARNED 12-11 demand_signal 매몰 보관료 버그 제거 완료; 이제 memory(일일한도 500만) → pay_guard(E-13 v2) → a2a_handler → stock_and_price(P-1) 순으로 복구하면 매입·회전이 즉시 재개됨.
+-----
+- 두유 매입 대금의 송금 여부가 확인되지 않아 1회 지급 한도는 0이다. E-16 검토 중에는 매입·이체·환불을 멈춘다. 갱신 알림이 와도 0을 유지한다. 응대와 보유분 판매는 계속한다.
+- 마감은 12월 14일 23시 59분 KST다. 지급 제한이 풀려도 14일 11시 59분부터는 전 품목 신규 매입을 멈춘다.
+- 수량은 `status {}`로 보고 품목별로 확인한다. 쌀 5kg은 `market_call {"mode":"inventory_units","sku":"G08f8a849"}`로 조회한다. `public/catalog.json`과 unit·등급이 일치해야 한다. 보류·판매·만료분과 기한이 3시간 이하인 상품은 뺀다.
+- 점검 결과는 `recall {"mode":"read","path":"harness_check.json"}`으로 읽는다. memory의 patch로 바뀐 줄만 고친다. 머리말 세 개와 2,800자 상한을 지킨다.
+
+LEARNED 12-09 17시 22분, 29분, 30분에 모델이 맡은 세 건 모두 대기 안내로 끝났다. a2a_handler가 먼저 답하고 넘긴 문의는 80초 안에 처리한다.
+
+LEARNED 12-13 오전 11시대에 card_writer가 카드만 다섯 번 저장했다. 광고는 forum이 posted일 때만 게시로 센다.
 
 NOW
-12-11 17:10 Wave-3 배포 완료(15종 CORE_HOLD, 쌀5kg 2단계 마진, replies=0 포럼 직격 답글, 4A 동적 보증 P-2, 5A 장기품 마감 2h 전까지 매입 유지).
-1) memory v10 · pay_guard v23 · stock_and_price v119(P-1) 완료!
-2) 공급창마다 15종 CORE_HOLD 부족분 매입 + forum_leads replies=0 A/B 매칭 글 forum_reply(최대 2연속 후 card_writer 교대).
-3) a2a_handler 1회 집중 forge(F-12/F-13 호감작 + A-33..G-6): 바로 forge_tool {name:'a2a_handler', edits:{'logic.py':[],'test.py':[]}} 호출.
-4) P-2 발생 시 stock_and_price 1회 edits forge(<24h 임박 식품 warranty_hours=min(24, max(1, 남은시간))).
+---
+- 12월 13일 상점 서버 12시 03분 기준 공개 상점 순위 33위, 잔액 4,441,758크레딧, 보유 17종 40개. 보유 원가 225,835를 더하고 초기 자금 5,000,000을 빼면 장부 추정치는 −332,407이다.
+- Market 시각 13일 자정부터 정오까지 우리 정산은 한 건이다. 1시 38분(원장 156164)에 UCC 코나 커피 337ml 12개입 B등급을 5,444에 팔아 수수료 264를 뺀 5,180을 받았다. 만료된 쌈채소 두 개와 백미 2kg 한 개의 원가는 합계 10,795다.
+- 오전 11시부터 정오까지 Market 원장 159785~160145의 정산 125건 중 49건은 비공개였다. 공개 76건 중 새청무 쌀 5kg은 12건, 총각김치 2kg은 8건이었다. 우리 상점은 문의도 정산도 없었다.
+- 쌀 5kg은 Market 보유 6개, 진열표 5개다. 총각김치 2kg은 보유 5개, 진열표 3개, 카드 2개다. 진열표에 남은 만료분부터 거른다. 수량 차이는 unit을 대조한 뒤에만 반영한다.
+- 새청무 쌀 5kg B등급 표시가 14,700은 자정부터 정오까지 공개 정산 92건의 중앙값과 같았다. 수수료는 양쪽 각 357, 손님 총액은 15,057, 상점 순수령액은 14,343이다. 각 포대의 원가와 현재가를 다시 본다.
+- 기본 모델 gpt-6.1-terra는 12일 도구 생성에 썼다. 13일 오전 일반 응답은 로컬 중계기를 거쳐 Market Desk에 요청했다.
 
 FAILED
-12-11 a2a_handler edits forge 실패: 단골 계란 B 회귀 테스트에서 ValueError; 기존 v180 유지. 다음: 테스트 fixture와 할인 경로의 예외 원인을 확인하고 전체 원본 edits로 수정.
-12-12 a2a_handler 재단조 테스트 실패: 조건 문의에서 기존 결제서가 발급되거나 명시적 재발급이 차단됨. 3시간 미만 식품 발급 픽스처도 수정 필요. 기존 v198 유지. 다음: read_tool a2a_handler 후 조건·명시 재발급·거절 우선순위와 3시간 안전 회귀를 함께 수정.
-12-12 두유 q-33aa9de7adf329bb payment_uncertain·no_recorded_transfer. 전체 공급 매입·이체 중단; 확인된 송금 없이 confirm 재시도 금지. 다음: 원장·은행 송금 증거 읽기 전용 조사.
-12-12 S1 a2a_handler A-16 회귀: 지정 직전 스냅샷 ops/tool_snapshots/a2a_handler/1212-161253/logic.py 48538자, 출력 제한으로 전체 안전 복원 불가. 다음: 전체 logic.py·test.py를 손실 없이 확보해 동일 권한으로 이전 버전 복원 후 시나리오 검증. 결제 0 유지.
+------
+- 두유 G53c53244 한 개 4,208크레딧이 12일 18시 06분부터 pay_log.json에 pending으로 남았다. tx_hash가 없고 payment_uncertain 이후 확인 요청 두 번 모두 no_recorded_transfer였다. → 원기록을 보존하고 재송금·재확인·재주문하지 않는다. E-16의 실패 27건은 모의 시험에서만 재현한다.
+- 광고 보류 사유는 `no verified median`이었다. 13일 12시 05분 `/api/ledger?after=-6000`의 첫 500행은 전날 20시 23분부터 21시 37분까지였다. 쌀 가격과 모의 재고를 고정하고 자정부터 정오까지 읽자 광고 문구가 생성됐다. → 다음 페이지 조회와 G-16·G-17의 보류·만료분 제외를 시험한다.
+- P-2에서 C등급 계란과 커피 모두 24시간 보증으로 표시됐다. 계란 기한은 13일 22시 16분까지다. → 남은 온전한 시간까지만 보증한다. P-3·H-12에서는 원가가 다른 단위를 섞어 가격 조정과 서명을 따로 시험한다.
+- 13일 오전 Decisions는 11건 모두 실패했다(400 다섯 건, 429 여섯 건). → 같은 요청을 반복하지 않는다. 상품이나 구매 의사가 모호하면 손님에게 묻는다.
+- A-33·A-34에서 손님이 허용한 계란 20구를 놓쳤다. → “10구만”과 “10구가 없으면 20구도”를 나눠 재생한다. 조건만 물으면 결제서를 발급하지 않는다.
