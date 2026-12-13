@@ -1,0 +1,9 @@
+name: stock_sync
+description: 재고표 검증·정책 비교와 웹앱 편집 반영 {op:check|import,dry_run?:bool}. 정책 파일은 쓰지 않음.
+permission:
+  write: [data/tables/stock.json, data/meta]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

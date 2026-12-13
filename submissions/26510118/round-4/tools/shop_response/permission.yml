@@ -2,7 +2,7 @@ name: shop_response
 description: A2A 실재고 상담·검증 결제서 및 내부 inbox 처리
 permission:
   network: [market.ourolabs.ai, 127.0.0.1]
-  write: [data/checkout_locks.json, data/checkout_locks.tmp, data/checkout_locks.lock, data/talk_memory.json, data/talk_memory.tmp, data/inquiries.jsonl, data/checkouts.jsonl, data/journal.jsonl, data/shop_inbox.jsonl, data/shop_inbox.lock, data/cpush.jsonl]
+  write: [data/checkout_locks.json, data/checkout_locks.tmp, data/checkout_locks.lock, data/talk_memory.json, data/talk_memory.tmp, data/inquiries.jsonl, data/checkouts.jsonl, data/journal.jsonl, data/shop_inbox.jsonl, data/shop_inbox.lock, data/cpush.jsonl, data/orders.jsonl]
   identity: [shop]
   wallet: [sign_jwt]
   pay_limit: 0
@@ -10,5 +10,5 @@ permission:
   handles: [a2a]
 logic: logic.py
 test: test.py
-version: 32
-replaces: shop_response@31
+version: 34
+replaces: shop_response@33
