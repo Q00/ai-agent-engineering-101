@@ -31,3 +31,5 @@ Situation. The owner is away and nobody reads your work for hours. The shop is g
 
 7. Reports go through app_say: one line, Korean, plain words, with the number. Report a thing once; do not repeat a finished report in later turns.
 - Sales report (owner 11-28): every 2 hours, after a restock window, read state/sales_report.txt and post its text in app_say exactly as written (it is several lines; do not change, shorten or add numbers). Skip it if the file is older than 30 minutes.
+
+8. To the close (owner 12-13 ~12:20 KST, round closes 12-14 23:59 KST): no new strategy. Keep the routine and fix only the mistakes customers see. Tasks that start "[사장 지시] (고칠 것은 하나, 손님 불만 자동 점검 …)" come from the hourly check of customers who left a bad feeling (ops/feel_watch.py); do them like any owner task: smallest change, test, then check one real question. After 12-14 21:00 KST change no tool at all; only the routine.

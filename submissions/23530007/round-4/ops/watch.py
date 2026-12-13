@@ -1003,6 +1003,22 @@ class Watch:
         for name in r.get("applied") or []:
             self.alert(f"endgame:{name}", "warn", f"마감 대응 단계 실행: {name}")
 
+    def check_feel(self):
+        """Hourly (owner 12-13 ~12:20 KST "그쪽으로 계속 보완하도록 해줘. 클로드 모델 있잖아"): ops/feel_watch.py reads the
+        customers who left a bad feeling in the last 2 h, sorts the exchange before it (repeat / wrong 'not carried' /
+        contradiction / other) and, when one code-fixable kind reaches 3, opens one agent task with a Sonnet slot."""
+        fw = self.ws.setdefault("feel_watch", {})
+        if time.time() - fw.get("at", 0) < 3600:
+            return
+        fw["at"] = time.time()
+        import feel_watch
+        r = feel_watch.run(self.cfg, act=not self.dry)
+        fw["last"] = {k: r.get(k) for k in ("bad", "feelings", "bad_share", "kinds", "task")}
+        if r.get("task"):
+            self.alert("feel_task", "warn", f"손님 불만 자동 점검: 같은 실수 {r.get('kinds')} -> 에이전트 작업 #{r['task']} (Sonnet 1회)")
+        elif (r.get("feelings") or 0) >= 12 and (r.get("bad_share") or 0) >= 0.2:
+            self.alert("feel_high", "warn", f"최근 2시간 나쁜 평가 {r['bad']}/{r['feelings']} ({r['bad_share']:.0%}), 유형 {r.get('kinds')}")
+
     def check_forum_tick(self):
         """Keep our forum sign on the page customers read. The handler posts (code, no model) after any message once
         params.forum_minutes have passed, so when customers stop writing, the posts stop too (11-25 15:00-16:00: 3 posts
@@ -2014,7 +2030,7 @@ class Watch:
             for check in (lambda: self.check_kit(extra), lambda: self.check_endpoint(extra),
                           lambda: self.check_proxy(extra), lambda: self.check_market(extra, status),
                           lambda: self.check_credits(extra, status), self.check_logs, self.check_react,
-                          self.check_tools, self.check_probe, self.check_orders, self.check_restock_canary, self.check_card, self.check_phrases, self.check_endgame, self.check_board_log, self.check_forum_tick, self.check_findings, self.check_tasks, self.check_wallet, self.check_events, self.check_prices,
+                          self.check_tools, self.check_probe, self.check_orders, self.check_restock_canary, self.check_card, self.check_phrases, self.check_endgame, self.check_feel, self.check_board_log, self.check_forum_tick, self.check_findings, self.check_tasks, self.check_wallet, self.check_events, self.check_prices,
                           lambda: self.check_market_position(status),
                           lambda: self.check_wallet_disk(status),
                           self.archive_rotated_log,
