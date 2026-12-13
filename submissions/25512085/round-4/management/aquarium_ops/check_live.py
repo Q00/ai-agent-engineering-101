@@ -13,6 +13,8 @@ import ast
 
 from release import P, A, W, R, K
 from onj_kpi import read, rows, checkout
+from onj_accounts import resolve, performance
+from onj_advice import cap_args
 from supply_guard import inspect_journal
 
 START = 1797093649
@@ -41,6 +43,7 @@ def validate():
     state = read(R/"ledger_daily.json")
     assert state["first"] <= now-86400 and now-state["through"]<600
     ledger = [r for r in state["ours"] if r["ts"]>=START]
+    ledger = resolve(P,ledger,rows(P/"logs/checkout_audit.jsonl",START-125,4<<20))
     supplies = [r for r in ledger if r["kind"]=="supply"]
     paid=Counter((r["sku"],r["wei"]) for r in purchases)
     actual=Counter((r["sku"],(r["total"]+(r.get("storage") or 0)+(r.get("fees") or 0))*10**15) for r in supplies)
@@ -62,7 +65,7 @@ def validate():
     ready = 1797095472  # 02:11:12 KST, first wake after second restart
     steady = [r for r in talk if r["ts"]-r["elapsed_ms"]/1000>=ready]
     if steady:
-        print("Requests starting after final wake, count, median seconds, timeouts",len(steady),
+        print("Requests starting after morning wake, count, median seconds, timeouts",len(steady),
               statistics.median(r["elapsed_ms"] for r in steady)/1000,
               sum(str(r.get("reply")).startswith("확인하는 데 조금 시간이 걸리고") for r in steady))
     batches = [r["outcome"]["result"] for r in rows(P/"logs/react.jsonl",START,8<<20)
@@ -77,7 +80,15 @@ def validate():
     assert all(signed.get(o["jwt_sha256"])==o["price"] for o in delivered.values())
     assert matches and all(s["amount"]==delivered[s["checkout_hash"]]["price"] for s in matches)
     print("PASS signature, attachment and ledger price, counts",len(signed),len(delivered),len(matches))
-    print("Matched settlement seqs", [s["seq"] for s in matches])
+    start2=dt.datetime(2026,12,13,13,56,48,tzinfo=dt.timezone(dt.timedelta(hours=9))).timestamp()
+    after=[r for r in talk if r["ts"]-r["elapsed_ms"]/1000>=start2]
+    recent={checkout(r) for r in after if checkout(r)}
+    issued={r["jwt_sha256"] for r in rows(P/"logs/checkout_audit.jsonl",start2,2<<20)}
+    confirmed=[s for s in matches if s["checkout_hash"] in recent]
+    print("Since 13:56:48 KST, signed, attached, confirmed",len(issued),len(recent),len(confirmed))
+    print("After change, mature conversions exclude last 4 minutes",performance(after,ledger,now,checkout)[0])
+    print("After change, supply entries and goods cost",len([r for r in supplies if r["ts"]>=start2]),
+          sum(r["total"] for r in supplies if r["ts"]>=start2))
     kpi=read(A/"store-presence/owner-summary.json")
     assert now-kpi["generated_at"]<240 and not kpi["pending"] and kpi["stock_current"]
     visits=read(A/"customer-flow/flow.json")["windows"]["24h"]
@@ -87,7 +98,19 @@ def validate():
     print("24h revenue, net estimate, collected storage, expired cost, estimated carry/h",
           kpi["revenue"],kpi["net"],kpi["storage"],kpi["expired"],kpi["carry"])
     print("PASS fresh owner feed, no unconfirmed payments")
+    assert kpi["private_unknown"]==0
+    assert kpi["period_net"]==kpi["net"]+kpi["storage"]-kpi["storage_estimate"]
+    print("PASS 24h sealed confirmed, unresolved, allocated storage and period estimate",
+          kpi["private_confirmed"],kpi["private_unknown"],kpi["storage_estimate"],kpi["period_net"])
+    plan=kpi["plan"]
+    args=cap_args(P,{},now)
+    assert plan["active"] and all(0<=x["cap"]<=x["base"] for x in plan["targets"])
+    assert all(x["sku"] in args["exclude_skus"] for x in plan["clearance"])
+    assert all(x["sku"] in args["exclude_skus"] for x in plan["targets"] if not x["cap"] and x["source"]=="owner")
+    print("PASS quantity bounds, clearance exclusions. Lines, excluded, overrides, hourly clearance carry",
+          len(plan["targets"]),len(args["exclude_skus"]),len(args["qty_override"]),sum(x["hourly"] for x in plan["clearance"]))
     for file in [W/"ops_watchdog.py", W/"restock_demand_review.py", W/"customer_flow_feed.py",
+                 W/"onj_accounts.py",W/"onj_economy.py",K/"onj_advice.py",
                  W/"onj_kpi.py",K/"agent_kit.py",K/"market_kit.py",K/"onj_stock.py",K/"onj_turn.py",K/"onj_service.py",
                  K/"onj_prices.py",K/"harness_bdi.py",K/"harness_tool_linter.py",K/"harness_tool_router.py",
                  A/"market-board/index.html",A/"customer-flow/index.html",A/"store-presence/index.html",
