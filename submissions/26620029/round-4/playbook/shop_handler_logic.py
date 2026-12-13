@@ -258,7 +258,7 @@ def pick(units, ws, need, now, hold, cheap=False, text="", first=False):
         # 12-08 21:54: "구워 먹을 생선 … 손질 가자미"(sold out) got 볶음용 지리멸치 (category 가공/조리 생선): dried
         # anchovies and shrimp are not what "생선" asks for
         if "생선" in ws and re.search(r"(멸치|새우|어묵)", nm) and hit("생선", ct): s -= 2 * len("생선")   # 12-06 02:39: "생선" found no 고등어/가자미 (category 해산물)
-        if re.search(r"반찬(?!거리|천국|에\s*(쓸|넣|할)|용|으로)", re.sub(r"다른\s*반찬(은|는|도)?\s*(권하지|괜찮|필요\s*없|안\s*(사|살|권|주)|말고|사지)", " ", re.sub(r"\[[^\]]*\]", " ", text))) and re.search(r"(반찬|김치)", ct) and not re.search(r"(생선|고기|두부|계란|달걀|김|멸치)\s*반찬", text) and not re.search(r"반찬(이랑|하고|과|와|이나|나)?\s*\S*\s*(에|에다)?\s*(쓸|넣을)", text) and not re.search(r"반찬\s*(으로|용).*(고기|돼지|삼겹|닭|생선|두부|계란|달걀)", text): s += 1   # weakest: any named product wins
+        if re.search(r"반찬(?!거리|천국|에\s*(쓸|넣|할)|용|으로)", re.sub(r"다른\s*반찬(은|는|도)?\s*(권하지|괜찮|필요\s*없|안\s*(사|살|권|주)|말고|사지)", " ", re.sub(r"\[[^\]]*\]", " ", text))) and re.search(r"(반찬|김치)", ct) and not re.search(r"(생선|고기|두부|계란|달걀|김|멸치|고등어|가자미|자반|삼겹살|돼지)\s*반찬", text) and not re.search(r"반찬(이랑|하고|과|와|이나|나)?\s*\S*\s*(에|에다)?\s*(쓸|넣을)", text) and not re.search(r"반찬\s*(으로|용).*(고기|돼지|삼겹|닭|생선|두부|계란|달걀)", text): s += 1   # weakest: any named product wins
         if re.search(r"(현미|흑미|찹쌀|찰보리|보리|잡곡|귀리)", nm) and not re.search(r"(현미|흑미|찹쌀|보리|잡곡|귀리)", text) and re.search(r"(백미|새청무|신동진|추청|오대|삼광|고시히카리|이천|철원|경기미)", text): s = 0   # 12-11 18:31: "새청무 쌀 5kg" / "백미" got 백진주 현미 10kg twice and the buyer paid 21,600 for it
         if u["sku"] in text: s += 50             # the customer named the SKU code
         left = (float(u["expires_at"]) - now) / 3600 if u.get("expires_at") else None
