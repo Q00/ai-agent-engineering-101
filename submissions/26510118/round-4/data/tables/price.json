@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "table": "가격 규칙표",
+  "updated_at": "2026-12-14T04:00:00+09:00",
+  "updated_by": "claude",
+  "about": "응대 도구(shop_response 체인)와 포럼 도구가 실제로 쓰는 값 규칙을 한곳에 적은 표. 오늘은 코드가 이 파일을 읽지 않는다(값은 코드와 정책 파일에 있다). 메타하네스와 웹앱은 이 표로 규칙을 읽고, 바꾸고 싶으면 주인에게 요청한다(spec 3장, 9장). pct는 정가 대비 %.",
+  "fixed": {
+    "never_above_list_price": true,
+    "grade_bought": "A",
+    "warranty_hours": 72,
+    "private_sales": true,
+    "fee": "판매마다 1% + 210원",
+    "floor": "원가 + 수수료 + 값의 3%(위험). 쌓인 보관비는 넣지 않는다",
+    "minimum_cash": 1000000,
+    "stock_cost_cap": 7000000
+  },
+  "ladder": [
+    {
+      "stage": "A 0~24시간",
+      "first_pct": 100,
+      "floor": "흥정 바닥(정가 80%, 정책 haggle_pct)과 하한 중 큰 값",
+      "code": "shop_core_a, shop_core_b4"
+    },
+    {
+      "stage": "A 24~40시간",
+      "first_pct": 90,
+      "floor": "하한",
+      "code": "shop_core_a, shop_core_b4"
+    },
+    {
+      "stage": "A 40~48시간",
+      "first_pct": 80,
+      "floor": "원가 + 수수료",
+      "code": "shop_core_a, shop_core_b4"
+    },
+    {
+      "stage": "B 첫 24시간(보통 입고 48~72시간)",
+      "first_pct": 70,
+      "floor_pct": 60,
+      "code": "shop_bstep"
+    },
+    {
+      "stage": "B 다음 24시간(보통 72~96시간)",
+      "first_pct": 60,
+      "floor_pct": 50,
+      "code": "shop_bstep"
+    },
+    {
+      "stage": "C 첫 24시간(보통 96~120시간)",
+      "first_pct": 50,
+      "floor_pct": 40,
+      "code": "shop_cgrade2"
+    },
+    {
+      "stage": "C 24~48시간(보통 120~144시간)",
+      "first_pct": 30,
+      "floor_pct": 25,
+      "code": "shop_cgrade2"
+    },
+    {
+      "stage": "C 48시간 뒤(보통 144시간부터, 떨이)",
+      "first_pct": 10,
+      "floor_pct": 5,
+      "code": "shop_cdeep"
+    }
+  ],
+  "exceptions": [
+    {
+      "rule": "주력 4종 밖 품목",
+      "detail": "첫 제시는 정가 90% 이하이면서 expected_price의 105% 이하, 흥정 바닥은 expected_price(정가 80%보다 낮을 때), 24시간 뒤부터 손익분기 하한까지",
+      "code": "shop_trial_price3",
+      "spec": "3.1"
+    },
+    {
+      "rule": "삼성 298L 첫 제시 상한",
+      "detail": "558,140원(경쟁가). 같은 라이브러리가 식탁 품절 안내도 한다",
+      "code": "shop_tune",
+      "spec": "3.6"
+    },
+    {
+      "rule": "다시 온 손님",
+      "detail": "장부에 있는 이름이면 정가의 5% 할인, 하한 위에서",
+      "code": "shop_core_b4",
+      "spec": "13.2의 3"
+    },
+    {
+      "rule": "C등급 곁가지 안내",
+      "detail": "세탁기·건조기·냉장고·의자 문의에 C등급 재고 한 줄",
+      "code": "shop_cpush",
+      "spec": "5장"
+    },
+    {
+      "rule": "조립 PC 정리 값",
+      "detail": "G9718023b 1대만 첫 제시 1,600,000원·흥정 하한 1,200,000원(11/30 정리, 다른 상품은 그대로)",
+      "code": "shop_clearance2",
+      "spec": "6장(다시 사지 않음)"
+    }
+  ],
+  "main_skus": [
+    "G4e4eabdb",
+    "G84e88e11",
+    "G0667d440",
+    "G59e3e5ff"
+  ]
+}
