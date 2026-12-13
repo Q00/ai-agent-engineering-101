@@ -395,7 +395,7 @@ def _run(args, kit):
         if proc not in text: units = [u for u in units if proc not in re.sub(r"\[[^\]]*\]", " ", u.get("name", "")) or not any(f in u.get("name", "") for f in ("사과", "배", "귤", "감귤", "포도", "토마토"))]
     # 11-29 10:50: "부추 1kg은 양이 많아 사지 않겠습니다. 막걸리 있으면..." got the same 부추 checkout again; the customer
     # posted that the offer came twice. A product named in a sentence that declines it is not offered again.
-    dec, askw = [], set()
+    dec, askw, strong = [], set(), []
     # 12-08 09:58: "콩나물은 1kg라서 이것도 부담인데, 두부 재고는 혹시 없나요?" got 콩나물 again: a clause ending in
     # 인데/는데/지만 plus a comma is its own sentence here, and 부담 declines
     for sn in re.split(r"(?<!\d)\.(?!\d)|[!?。\n]|(?:(?<=인데)|(?<=는데)|(?<=지만)|(?<=말고요)|(?<=말고)|(?<=아니고)|(?<=됐고)|(?<=괜찮고)),", text):   # 12-09 20:44: "1.4kg" is not a sentence end   # 12-13 15:4x: "쌈채소는 … 말고요, 국내산 부추 1kg 살게요" declined the 부추 too
@@ -408,9 +408,10 @@ def _run(args, kit):
         # about OTHER products declines the alternatives, not what was asked
         # 12-11 18:31: "안내하신 백진주 현미 10kg은 다른 상품이라 사지 않겠습니다" was read as "no other products" and the
         # 현미 was issued again (and paid): "X은/는 다른 상품이라" declines X itself
-        mx = re.search(r"(.+?)(은|는)\s*(제가 찾는 것과\s*|찾던 것과\s*)?다른\s*(상품|물건|제품|것)(이라|이고|입니다|이에요|이네요)", sn)
+        mx = re.search(r"(.+?)(은|는)\s*(제가 찾는 것과\s*|찾던 것과\s*)?(다른\s*(상품|물건|제품|것)|[^.]{0,20}대체품)(이라|이고|입니다|이에요|이네요|이어서)", sn)   # 12-14 06:49: "쌈채소 모둠은 찾던 배추·깻잎 대체품이라 구매하지 않겠습니다" got the 쌈채소 checkout again
         if mx and re.search(r"(필요 없|안 사|안 살|사지 않|구매하지 않|않겠|않을게)", sn):
             dec += [w for w in words(mx.group(1)) if len(w) >= 2]
+            if "대체품" in sn: strong += [w for w in words(mx.group(1)) if len(w) >= 2]   # a synonym ask elsewhere (깻잎 -> 쌈채소) does not lift it
             continue
         if re.search(r"(^|\s)((다른|비슷한)\s+(?!손님|분|사람|가게)\S+|대체품)", sn) and re.search(r"(필요 없|안 사|안 살|안 삽|사지 않|권하지|권하진|권하실|괜찮)", sn):   # 12-11 22:43/23:09: "안 삽니다", "권하진 않으셔도"
             # 12-09 10:23: "생선이나 다른 물건은 필요 없어요" got 가자미: the product before "…나 다른" is declined too
@@ -426,7 +427,7 @@ def _run(args, kit):
     dec = [w for w in dec if not any(w == a or w in a for a in alt)]
     # 12-09 11:35: "이번 김수미 김치 결제서는 받지 않을게요. 다른 상품으로 말씀하신 한상궁김치 총각김치 … 살게요" got none:
     # 김치 from the declining sentence dropped the 한상궁 kimchi named in the next one. A word asked for again stays.
-    dec = [w for w in dec if not any(w in a for a in askw)]
+    dec = [w for w in dec if w in strong or not any(w in a for a in askw)]
     if dec:
         units = [u for u in units if not any(w in re.sub(r"\[[^\]]*\]", " ", u.get("name", "")) for w in dec)]
         hist = ""      # the declined item is in the history too
