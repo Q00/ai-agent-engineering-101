@@ -1810,11 +1810,13 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         fz_p = root / "hq" / "freeze_state.json"
         fzs = json.loads(fz_p.read_text(encoding="utf-8")) if fz_p.exists() else {}
         was_fz, flips = fzs.get("on", False), [t for t in fzs.get("flips", []) if t > now - 3 * 3600]
-        inv_fz = last_inv
+        import core_floor                                  # 12-13 (owner via diagnosis): 5kg over two bags counted apart; all stock over 340,000 freezes
+        inv_fz, inv_over = core_floor.inv_for_line(last_inv, int((judgment.get(core_floor.RICE) or {}).get("ab_on_shelf") or 0))
         # diagnosis 16:1x: more than 2 flips in 3 hours -> release only under 120,000
         fz = stock_freeze(inv_fz, was_fz, lo=120000 if len(flips) > 2 else 130000)
         tgt_on = load_flags(root / "hq" / "flags.json")["inventory_target"]
         if tgt_on: fz, tgt_hi = target_line(inv_fz, was_fz, cash_round, **({"hi": 220000, "lo_gap": 20000} if push else {}))   # 12-09 push: 220k, release 200k   # per-item targets: 180k (140k under +300k cash), release 165k
+        if inv_over: fz = True
         if inv_fz is None: fz = True                       # 12-04 (diagnosis): stock unknown (no metrics row in 40 min) -> frozen
         if fz != was_fz: flips.append(int(now))
         exc_since = fzs.get("exc_since") or int(now)

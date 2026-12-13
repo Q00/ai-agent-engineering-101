@@ -19,12 +19,27 @@ FLOORS = {RICE: 8, RICE2: 3}
 RICE_STOCK_MAX = 120000
 RICE_QTY = QTY[RICE]
 WINDOW_EXTRA = 30000
+RICE_IN_LINE = 30000                                      # 12-13: 5kg counted in the stock-target line up to two bags
+INV_ALL_MAX = 340000                                      # 12-13: all stock at cost; over it the freeze as before
+SHORT = ("G02f9f99c", "G159be1f8")                        # 총각김치 2kg, 취나물: short dates, to the floor only
 OFF_AT = 1797238800                                       # 2026-12-14 18:00 KST
 
 
 def rice_cost(it, judg):
     """5kg A/B on the shelf at cost (the 120,000 is 8 x 14,600 of 5kg; 2kg at ~5,000 is left out)."""
     return int(it.get("expected_unit_cost") or it.get("max_unit_cost") or 14600) * int((judg.get(it["sku"]) or {}).get("ab_on_shelf", 0) or 0)
+
+
+def inv_for_line(inv, rice_ab, unit=14600):
+    """12-13 10:2x (owner '응 따로 세도록 지시해', via diagnosis): the stock-target line (push 220,000) counts 5kg rice at cost only up
+    to 30,000 (two bags); 5kg over that up to 120,000 is counted apart. All stock at cost over 340,000 freezes as before.
+    -> (stock counted against the line, over 340,000)"""
+    if inv is None: return None, False
+    return inv - max(0, min(rice_ab * unit, RICE_STOCK_MAX) - RICE_IN_LINE), inv > INV_ALL_MAX
+
+
+assert inv_for_line(224339, 7) == (224339 - (7 * 14600 - 30000), False) and inv_for_line(100000, 1) == (100000, False)
+assert inv_for_line(350000, 12) == (350000 - 90000, True) and inv_for_line(None, 3) == (None, False)
 
 
 def apply(plan, now):
@@ -41,6 +56,12 @@ def apply(plan, now):
             q = min(q, need, room) if need else int(it.get("qty", 1))
         if q != it.get("qty") or need > int(it.get("want", 0) or 0):
             it["qty"], it["want"] = q, max(int(it.get("want", 0) or 0), need, q); done.append(it["sku"])
+    # 12-13 10:2x (owner '응 따로 세도록 지시해', via diagnosis): with rice counted apart, 취나물 and 총각김치 (short dates) fill
+    # only to the core floor of 4 A/B; a line at or over it goes.
+    for it in [i for i in items if i.get("sku") in SHORT]:
+        ab = int((judg.get(it["sku"]) or {}).get("ab_on_shelf", 0) or 0)
+        if ab >= FLOOR: items.remove(it)
+        else: it["qty"], it["want"] = min(int(it.get("qty", 1)), FLOOR - ab), min(int(it.get("want", 0) or 0) or FLOOR - ab, FLOOR - ab)
     # 12-12 22:xx (owner via diagnosis): 5kg may spend up to 30,000 over the window's money while its A/B shelf is under 8,
     # cumulative cash is not below 0 (cash guard first), and 5kg stock stays under 120,000 at cost. supply reads window_extra.
     for it in items:
@@ -62,7 +83,9 @@ _r = apply(_p, OFF_AT - 1)
 assert [i["sku"] for i in _r["items"]] == ["Gab7c8b3d", RICE, "x"] and _r["items"][1]["qty"] == 2 and _r["items"][1]["want"] == 8
 assert _r["items"][0]["qty"] == 2 and _r["items"][0]["want"] == 3 and _r["items"][2] == {"sku": "x", "qty": 1}
 assert apply({"items": [{"sku": RICE, "qty": 2}]}, OFF_AT)["items"][0]["qty"] == 2           # off at the close
-assert apply({"items": [{"sku": "G159be1f8", "qty": 1, "want": 1}], "judgment": {"G159be1f8": {"ab_on_shelf": 5}}}, 0)["items"][0]["qty"] == 1
+assert apply({"items": [{"sku": "G159be1f8", "qty": 1, "want": 1}], "judgment": {"G159be1f8": {"ab_on_shelf": 5}}}, 0)["items"] == []   # 12-13: at the floor, no line
+_s = apply({"items": [{"sku": "G02f9f99c", "qty": 2, "want": 6}], "judgment": {"G02f9f99c": {"ab_on_shelf": 3}}}, 0)["items"][0]
+assert _s["qty"] == 1 and _s["want"] == 1
 _q = apply({"items": [{"sku": "x", "qty": 1}, {"sku": RICE2, "qty": 1, "want": 2, "expected_unit_cost": 5000}, {"sku": RICE, "qty": 2, "expected_unit_cost": 14600}],
             "judgment": {RICE: {"ab_on_shelf": 6}, RICE2: {"ab_on_shelf": 0}}}, 0)
 assert [i["sku"] for i in _q["items"]] == [RICE, RICE2, "x"] and _q["items"][0]["qty"] == 2 and _q["items"][1]["qty"] == 2   # 5kg 6 on the shelf: 2 to 8
