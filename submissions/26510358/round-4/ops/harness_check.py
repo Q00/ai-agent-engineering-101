@@ -1910,12 +1910,12 @@ def demand_shortages(rows):
     return direct, forecast
 
 
-def shelf(now, ledger, catalog_items=None):
+def shelf(now, ledger, catalog_items=None, *, skew=None):
     """Two checks the goal already asked for but the agent skipped (11-29): no restock for 16 h while verdicts said
     buy (the shelf fell to 18 lines, leaders hold 40), and food near expiry left at full price (7 units expired in 24 h,
     27,498 of cost, eggs three times; mackerel got its time sale 1.3 h before expiry). Times are compared on the
     market's clock (clock_skew)."""
-    skew, mnow = clock_skew(), now - clock_skew()
+    mnow = now - (clock_skew() if skew is None else skew)
     last = max((e["ts"] for e in ledger if e.get("kind") == "supply" and (e.get("data") or {}).get("shop") == SHOP_NAME), default=0)
     med = defaultdict(list)
     for e in ledger:
@@ -2125,7 +2125,7 @@ def run(now=None, ledger=None, catalog=None, stock_cache=None):
         stock_cache.update(at=now, ledger=ledger, catalog=catalog, forecast=forecast, talk_stamp=talk_stamp())
     out = {"at": time.strftime("%F %H:%M", time.localtime(now)), "replies": replies(now, ledger, held, skew),
            "tools": tools(now), "memory": memory(), "restock": restock(now, ledger, catalog, shop, forecast), "supply": customer_supply(now),
-           "tokens": tokens_today(now), "shelf": shelf(now, ledger),
+           "tokens": tokens_today(now), "shelf": shelf(now, ledger, skew=skew),
            "notes": notes_health(), "learning": learning(), "tool_use": tool_use()}
     out["excess_stock"] = overstock_items()
     p = out["replies"]

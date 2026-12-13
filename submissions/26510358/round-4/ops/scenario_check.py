@@ -630,7 +630,6 @@ def a12_size_swap(ctx):
     for r in ctx["cust"](12):
         want = re.findall(r"(\d+(?:\.\d+)?)\s*kg", r["text"])
         for c in r["co"]:
-            nm = str(c.get("item")) + " " + str(c.get("name", ""))
             got = re.findall(r"(\d+(?:\.\d+)?)\s*kg", " ".join(x["name"] for x in ctx["catalog"] if x.get("sku") == c.get("item"))[:60])
             if want and got and not set(want) & set(got):
                 bad.append(f"{_hm(r['at'])} {r['buyer']} {want[0]}kg→{got[0]}kg")

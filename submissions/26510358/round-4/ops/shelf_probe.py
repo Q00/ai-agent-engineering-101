@@ -159,8 +159,8 @@ def run(now=None, logic=None, write=True):
                 try:
                     r2, f2, _ = L.parse(st, [], {}, items)
                     rows2 = L.decide(r2, f2, {}, items, units, {}, now, False, "", res, st, ts, None)[0] if r2 else []
-                except Exception as e:
-                    rows2 = None
+                except Exception:
+                    r2, rows2 = None, None
                 if not rows2 or not any(r[1].get("sku") == x["sku"] for r in rows2):
                     out["fail"].append({"item": label, "why": f"손님식 짧은 이름 '{sn}'으로 물으면 결제서 없음"
                                         + ("" if r2 else " (품목을 못 알아봄)")})
