@@ -539,7 +539,9 @@ def write_draw_order(cfg, c, targets_, skip=()):
     top_ |= {k for k in ((((P_.get("depth") or {}).get("draw") or {}).get("retry_sku")) or {}) if not str(k).startswith("_")}
     for s, t in (targets_ or {}).items():
         need = int(t) - held[s]
-        if need <= 0 or s in set(skip):
+        # 12-13 17:40 owner ("응 고등어 멈추고 우유 사과 쪽으로 돌려줘"): depth.draw.skip lines are never drawn, even when
+        # promised (mackerel: 36 quotes in 12 h, 0 bought, 2 expired in 24 h); their quote goes to the next line
+        if need <= 0 or s in set(skip) or s in set(((((P_.get("depth") or {}).get("draw") or {}).get("skip")) or [])):
             continue
         lp = (c.cat.get(s) or (None,) * 5)[2] or 0
         must = s in prom and not fresh[s]          # a customer was promised it and no A/B unit is on the shelf
