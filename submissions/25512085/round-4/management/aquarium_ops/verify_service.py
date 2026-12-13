@@ -11,8 +11,8 @@ from release import R, K
 
 
 def verify(installed=False):
-    from service_patch import plan
-    files = [(p,p.read_bytes(),None) for p in (K/"onj_service.py",K/"agent_kit.py")] if installed else plan()
+    from ops2_shop import plan
+    files = [(p,p.read_bytes(),None) for p in (K/"onj_advice.py",K/"onj_service.py",K/"agent_kit.py")] if installed else plan()
     for path,raw,_ in files:
         m=types.ModuleType(path.stem)
         m.__file__=str(path)
@@ -41,6 +41,8 @@ def verify(installed=False):
         catalog["generated_at"]=int(time.time())
         a.onj_stock.publish(folder/"shop_catalog.json",catalog)
         print("PASS customer-specific fresh prices, private fields excluded, stale quote omitted")
+        from test_advice import make_fixture
+        make_fixture(root,catalog)
         mind=a.Mind.__new__(a.Mind)
         mind.liveness=types.SimpleNamespace(observe=lambda *args,**kw:None,progress=lambda *args:None)
         mind.root,mind.roles,mind.pending_lock=root,["shop"],threading.Lock()
@@ -54,6 +56,7 @@ def verify(installed=False):
         human=a.Event("human","owner","ordinary")
         calls=[]
         turns=[]
+        lookups=[]
         def complete(messages):
             assert "first customer" in messages[1]["content"] and "1940" in messages[1]["content"]
             assert "ordinary" not in messages[1]["content"]
@@ -63,6 +66,10 @@ def verify(installed=False):
             return json.dumps(dict(thought="",action="reply",args=dict(to=ev.id,state="completed",text="1940")))
         mind.model=types.SimpleNamespace(complete=complete)
         def blocking(name,args,**kwargs):
+            if name=="shop_inventory":
+                assert args=={"items":[]} and kwargs["deadline"]<=ev.reply_by
+                lookups.append(name)
+                return dict(ok=True,result=dict(ok=True,items=[row]))
             calls.append(name)
             assert name=="supply_batch" and len(calls)==1
             mind.deliver(human)
@@ -74,6 +81,8 @@ def verify(installed=False):
         assert res["result"]["confirmed_total_credits"]==100 and calls==["supply_batch"]
         assert ev.answer["reply"]=="1940" and not mind.waiting_customers()
         assert mind.fresh()==[human] and len(turns)==2
+        assert lookups==["shop_inventory"]
+        print("PASS exactly one bounded live inventory lookup, no second call for the same customer")
         print("PASS answered while supply still blocked, no nested batch, pending owner message preserved")
         def failed(name,args):
             calls.append(name)
