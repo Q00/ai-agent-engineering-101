@@ -27,7 +27,7 @@ def verify(installed=False):
         (root/"logs").mkdir()
         folder=root/"app/market-control"
         folder.mkdir(parents=True)
-        row=dict(sku="G11111111",name="fixture product",grade="B",available_quantity=1,
+        row=dict(sku="G11111111",name="fixture product",grade="B",quantity=1,available_quantity=1,
                  sell_price=2000,regular_price=1940,min_hours_left=40,private_field="secret value")
         catalog=dict(rows=[row],source="authenticated_inventory",generated_at=int(time.time()))
         a.onj_stock.publish(folder/"shop_catalog.json",catalog)
