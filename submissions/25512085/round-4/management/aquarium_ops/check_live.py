@@ -43,10 +43,11 @@ def validate():
     ledger = [r for r in state["ours"] if r["ts"]>=START]
     supplies = [r for r in ledger if r["kind"]=="supply"]
     paid=Counter((r["sku"],r["wei"]) for r in purchases)
-    actual=Counter((r["sku"],r["total"]*10**15) for r in supplies)
+    actual=Counter((r["sku"],(r["total"]+(r.get("storage") or 0)+(r.get("fees") or 0))*10**15) for r in supplies)
     print("Journal and market supply counts",len(purchases),len(supplies))
     assert paid==actual, "Check time of last ledger sync against journal before investigating"
-    print("PASS supply seqs and total", [r["seq"] for r in supplies],sum(r["total"] for r in supplies))
+    print("PASS supply count, merchandise and gross debit",len(supplies),sum(r["total"] for r in supplies),
+          sum(r["wei"] for r in purchases)//10**15)
     cat = read(A/"market-control/shop_catalog.json")
     live = read(A/"market-control/live_inventory.json")
     assert 0<=now-cat["generated_at"]<90 and 0<=now-live["updated_at"]<100

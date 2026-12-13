@@ -33,7 +33,8 @@ class Accounts(unittest.TestCase):
     def test_no_double_charge(self):
         events=[dict(kind="supply",ts=7200,storage=2000),dict(kind="supply",ts=18000,storage=0),
                 dict(kind="supply",ts=21600,storage=4000)]
-        self.assertEqual(a.accrued(events,3600,91800,100),(6450,1950))
+        # Half of the first 2000, the next 4000, then 19.5 unbilled hours.
+        self.assertEqual(a.accrued(events,3600,91800,100),(1000+4000+1950,1950))
         self.assertEqual(a.accrued(events,0,91800,100),(None,None))
         self.assertEqual(a.accrued([],3600,91800,100),(2400,2400))
 
