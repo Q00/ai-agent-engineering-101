@@ -177,4 +177,9 @@ def metrics(root, events, now, book=None):
     info.update(storage_estimate=storage,storage_tail=tail,ledger_at=cursor["through"],
                 period_net=None if storage is None or info["net"] is None else info["net"]+info["storage"]-storage,
                 windows=accounts.performance(talk,events,now,checkout))
+    try:
+        import onj_economy
+        info["plan"]=onj_economy.make_plan(root,events,now,info,talk,checkout)
+    except (ValueError,TypeError,KeyError,AttributeError,OSError,ImportError) as exc:
+        info["plan"]={"active":False,"error":type(exc).__name__}
     return info
