@@ -1,0 +1,11 @@
+name: cand_deskops
+description: 본사 시험용 deskops 후보: 기존 기능을 유지하고 미예약 임박 식품의 떨이 대기열을 읽기 전용으로 표시합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/settle_state.json, data/village_cache.json, data/leads_done.json, data/care.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: cand_deskops@1

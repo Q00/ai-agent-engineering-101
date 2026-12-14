@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""forum_watch.py: the forum, every 5 minutes (owner 11-29). Code only, no model. Called from hq/lifeline.py.
+
+A customer's post leaves the screen in 2-3 minutes; the review team reads the forum every 20. This reads what is new:
+  1. customers who could not find something -> data/leads.json at once, so the 5-minute shelf post can name them
+     while they are still at the market (the review team keeps doing the rest; it skips leads already there);
+  2. a customer post that names our shop and complains -> one line in the owner's app now, and hq/forum_watch.jsonl;
+  3. another shop's post that advertises one of our focus items at the same grade under our price (5% or more) -> one
+     line in the app, at most once an hour per item and grade, and hq/forum_watch.jsonl. A price with no grade beside it is not compared.
+"""
+import json, re, sys, time, urllib.request
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+import review_team  # noqa: E402  (wants(), about_us(): the same reading of a post as the review team's)
+
+NAME = "아마-ZONE"
+# 11-29 15:30: "사기 전에" (before buying) was read as 사기 (a swindle): 3 of 4 'complaints' since 13:00 were that phrase or praise
+BAD = re.compile(r"거절|오류|불편|못 샀|없다더니|안 왔|못 받|이상해|이상하|틀렸|다른 상품(?:을|이|으로)?\s*(?:받|왔|줬|보냈|주더)|엉뚱|비싸|사기(?:네|다|야|꾼|\s*당|\s*같|\s*치|친)|환불|실망|불친절|잘못|찜찜")
+assert not BAD.search("가격이나 기한은 다른 상품이랑 비교해 보세요") and BAD.search("계란 시켰는데 다른 상품이 왔어요")   # 11-29 21:25: #41387 was praise
+# 12-01 08:05: #58174 '억지로 다른 걸 사기보다 다음에 보면 되죠' (praise) was read as 사기 (a swindle); only the swindle forms now
+assert not BAD.search("없으면 억지로 다른 걸 사기보다 다음에 보면 되죠") and BAD.search("사기 당했어요") and BAD.search("이건 사기다")
+assert not BAD.search("사기 전에 결제서 내용도 한번 확인들 하셔요") and BAD.search("완전 사기네요") and BAD.search("영 찜찜하네요")
+FOCUS = {"계란": ("계란", "20구"), "총각김치": ("김치", "2kg"), "취나물": ("취나물", "")}   # what we hold most; a size that must be in their line too
+PRICE = r"(\d{1,3}(?:,\d{3})+|\d{4,6})(?![\d,]|\s*(?:분|시간|개|g|kg|구|ml|L|일|%))\s*(?:원|크레딧|credits|cr)?"   # not 8114분, 1개
+
+
+def get(url):
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"user-agent": "amazone-hq-forum"}), timeout=20) as r: return json.load(r)
+
+
+def tell(root, line):
+    try:
+        mp = root / "app" / "metrics.json"; m = json.loads(mp.read_text(encoding="utf-8"))
+        m.setdefault("alarms", []).append({"kind": "forum", "why": line[:300]}); mp.write_text(json.dumps(m, ensure_ascii=False), encoding="utf-8")
+    except (OSError, ValueError): pass
+
+
+def our_prices(root):
+    """{item: {grade: our lowest price now}} for the focus items on the shelf, A and B only."""
+    try: stock = json.loads((root / "app" / "live.json").read_text(encoding="utf-8")).get("stock", [])
+    except (OSError, ValueError): return {}
+    out = {}
+    for item in FOCUS:
+        for x in stock:
+            if item in str(x.get("name")) and x.get("grade") in ("A", "B") and x.get("price"):
+                g = out.setdefault(item, {}); g[x["grade"]] = min(g.get(x["grade"], 10 ** 9), x["price"])
+    return out
+
+
+def their_price(text, item):
+    """(price, grade) of the item in another shop's post, only when its grade is written next to it (B 9,025원, 취나물 B등급
+    2,860원, 등급 B | ... | 2449크레딧). Most rival lines are C clearance; a price with no grade is not compared."""
+    word, size = FOCUS[item]
+    for m in re.finditer(re.escape(word) + r"[^\n/·|•]{0,40}?" + PRICE, text):
+        seg = m.group(0)
+        if size and size not in seg and size not in text[m.start():m.start() + 60]: continue
+        g = re.findall(r"(?<![A-Za-z])([ABC])(?:\s?등급)?(?![A-Za-z])", seg)
+        n = int(m.group(1).replace(",", ""))
+        if g and 500 <= n <= 100000: return n, g[-1]
+    return None
+
+
+def run(root, market="https://market.ourolabs.ai", now=None):
+    root, now = Path(root), now or time.time()
+    sp = root / "hq" / "forum_watch_state.json"
+    try: st = json.loads(sp.read_text(encoding="utf-8"))
+    except (OSError, ValueError): st = {}
+    if "since" not in st:                                  # first run: start from where the review team is, nothing old is re-read
+        try: st["since"] = json.loads((root / "hq" / "forum_state.json").read_text(encoding="utf-8")).get("since", 0)
+        except (OSError, ValueError): st["since"] = 0
+    lp = root / "data" / "leads.json"
+    try: ld = json.loads(lp.read_text(encoding="utf-8"))
+    except (OSError, ValueError): ld = {"leads": []}
+    have = {(l.get("id"), l.get("family")) for l in ld.get("leads", [])}
+    ours, rows_out, new_leads, alerted = our_prices(root), [], 0, st.setdefault("alerted", {})
+    since = st["since"]
+    try: others = tuple(v for v in json.loads((root / "hq" / "market_state.json").read_text(encoding="utf-8")).get("shops", {}).values() if v and v != NAME)
+    except (OSError, ValueError): others = ()
+    for _ in range(5):
+        rows = get(f"{market}/api/forum?since={since}&limit=100") or []
+        for p in rows:
+            text, who = str(p.get("text") or ""), p.get("author")
+            if p.get("role") == "buyer":
+                for fam, sent in review_team.wants(text):               # 1. could not find it
+                    if (p["id"], fam) not in have:
+                        ld.setdefault("leads", []).append({"id": p["id"], "ts": p["ts"], "who": who, "family": fam, "said": sent, "by": "forum_watch"})
+                        have.add((p["id"], fam)); new_leads += 1
+                if NAME in text:                                        # 2. about us, and unhappy
+                    said = review_team.about_us(text, NAME, others)
+                    if BAD.search(said):
+                        line = f'[게시판 불만] {str(who).split("-")[0]}님 #{p["id"]}: "{said[:110]}"'
+                        rows_out.append({"ts": int(now), "kind": "complaint", "post": p["id"], "who": who, "said": said[:300]}); tell(root, line)
+            elif p.get("role") == "shop" and who != NAME:               # 3. another shop under our price
+                for item, mine in ours.items():
+                    hit = their_price(text, item)
+                    if not hit or hit[1] not in mine: continue          # the same grade only (their C against our B says nothing)
+                    n, g = hit
+                    if n <= 0.95 * mine[g] and now - alerted.get(item + g, 0) > 3600:
+                        alerted[item + g] = int(now)
+                        line = f'[경쟁 가격] {who} {item} {g}등급 {n:,} 광고 · 우리 {g}등급 {mine[g]:,}'
+                        rows_out.append({"ts": int(now), "kind": "cheaper", "post": p["id"], "shop": who, "item": item, "grade": g, "theirs": n, "ours": mine[g]}); tell(root, line)
+        if rows: since = rows[-1]["id"]
+        if len(rows) < 100: break
+    st["since"] = since
+    if new_leads:
+        ld["leads"] = [l for l in ld["leads"] if l.get("ts", 0) > now - 6 * 3600][-400:]
+        lp.write_text(json.dumps(ld, ensure_ascii=False), encoding="utf-8")
+    if rows_out:
+        with open(root / "hq" / "forum_watch.jsonl", "a", encoding="utf-8") as f: f.write("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows_out))
+    sp.write_text(json.dumps(st), encoding="utf-8")
+    return {"new_leads": new_leads, "alerts": rows_out, "since": since}
+
+
+assert their_price("[가게] 한계란 1번 20구 B 6,900원 / 김치", "계란") == (6900, "B")
+assert their_price("계란 10구 B 4,500원", "계란") is None                 # another size
+assert their_price("취나물 B등급 2,860원 · 손질", "취나물") == (2860, "B")
+assert their_price("반찬천국 취나물 C 1870원 · 한상궁", "취나물") == (1870, "C")
+assert their_price("임박 취나물 1,443(C,11/29 15시까지)", "취나물") is None    # the grade after the price: not read, so not compared
+assert their_price("G159be1f8 취나물 · A등급 · 8114분 · 1개 · 2862", "취나물") is None   # minutes are not a price
+assert their_price("[반찬천국] 취나물 G159be1f8 | 등급 B | 남은 83시간 | 2449크레딧", "취나물") is None   # the '|' cuts it: not compared
+
+if __name__ == "__main__":
+    import argparse
+    ap = argparse.ArgumentParser(); ap.add_argument("--dir", required=True); a = ap.parse_args()
+    print(run(a.dir))

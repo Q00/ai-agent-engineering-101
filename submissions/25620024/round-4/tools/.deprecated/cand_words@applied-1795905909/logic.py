@@ -1,0 +1,85 @@
+"""words (세일즈): the word lists: synonyms, routine phrases, and the words that send a message to a manager.
+"""
+import json, re, time, os, io, math, datetime, fcntl, httpx
+_M_words = True
+globals().setdefault('TESTING', [False])
+
+
+def _need(*mods):
+    for m in mods:
+        if '_M_' + m not in globals():
+            exec(compile(open(f'tools/{m}/logic.py', encoding='utf-8').read(), m, 'exec'), globals())
+
+
+
+MULTI = re.compile(r'이랑|랑 |하고|그리고|,| 와 | 과 |및')
+
+
+STOP = set('국내산 무항생제 가정용 제철과일 손질 대용량 플레인 오리지널 본사공식 무료배송 정식수입 당일수확 상온보관 신선한 향긋함 '
+           '아삭한 식감 필수 채소 단단한 무라벨 무가당 고단백 유정란 난각번호 특대 내외 팩당 한끼해줘 맛있는 인증 모듬 햇곡 국산'.split())
+
+
+SYN = {'달걀': '계란', '에그': '계란', '물': '생수', '김치': '김치', '알타리': '총각김치', '요구르트': '요거트', '생선': '가자미 고등어',
+       '채소': '시금치 쌈채소 부추 콩나물', '야채': '시금치 쌈채소 부추 콩나물', '과일': '사과', '반찬': '취나물 김치', '나물': '취나물 콩나물'}
+
+
+NOISE = {'있어요', '있나요', '주세요', '얼마', '얼마예요', '얼마에요', '있습니까', '안녕하세요', '혹시', '지금', '하나', '사고', '싶어요', '살게요', '구매', '사려고', '하는데요', '있으면'}
+
+
+TO_MODEL = ('넉넉', '신선', '오래', '제외', '소량', '작은', '적은', '미만', '이상', '보다', '단위', '포장', '중량', '용량', '몇', '거부', '거절', '일치', '추천', '뭐가', '뭘', '어떤', '어느', '예산', '깎', '싸게', '싼', '할인', '대신', '말고', '비슷', '며칠', '일주일', '까지',
+            '동안', '저녁', '아침', '점심', '내일', '오늘', '모레', '주말', '이내', '환불', '불만', '못 받', '받지 못', '미수령', '?' * 2)
+
+
+ROUTINE = re.compile(r'안녕하세요|실제|현재|지금도?|아직|재고가?|수량|(시장 )?(확인서|인증서?)|등급|(소비|유통)?기한|최종|판매 ?가격|가격|총액|'
+                     r'서명(된|이 확인되는|으로 검증되는)?|가게 지갑|유효한?|결제서|결제창|checkout_jwt|checkout|signed|결제\S*|구매\S*|'
+                     r'알려\s*주\S*|보내\s*주\S*|부탁\S*|확인\S*|있나요|있습니까|있으면|있는지|주세요|찾고 있\S*|필요\S*|하겠습니다|할게요|'
+                     r'게시하신|올리신|포럼에|안내하신|해당|상품|그리고|함께|같이')
+
+
+def keywords(name):
+    return [w for w in re.findall(r'[가-힣]{2,}|[0-9]+[가-힣a-zA-Z]+', str(name)) if w not in STOP]
+
+
+def routine(text):
+    """What is left of a message once the phrases every careful customer adds are taken out ("실제 등급·소비기한·가격을
+    알려주시고 서명된 checkout도 부탁드려요"). The fixed reply already answers all of those."""
+    return re.sub(r'[\s.,·?!~()\[\]/:]+', ' ', ROUTINE.sub(' ', text)).strip()
+
+
+def run(args, kit):
+    text = str(args.get('text', '')); rest = routine(text)
+    return {'ok': True, 'rest': rest, 'goes_to_manager': bool(len(rest) > 45 or any(w in rest for w in TO_MODEL) or MULTI.search(rest))}
+
+
+_CAT = {}
+def in_catalog(item):
+    """'food' / 'goods' when the wholesale catalog carries something by that name, None when it carries nothing like it,
+    'unknown' when HQ's list is not there (data/catalog_names.json, written every 20 minutes from /api/catalog).
+    11-29: every missing item was answered with 'noted as something to bring in'; laundry detergent is not in the
+    catalog at all (19 customers in a day) and one of them wrote on the forum that we had promised it."""
+    if not _CAT:
+        try: _CAT.update({k: str(v).replace(' ', '') for k, v in json.load(open('data/catalog_names.json', encoding='utf-8')).items() if k in ('food', 'goods', 'no_promise')})
+        except Exception: pass
+    if not _CAT: return 'unknown'
+    toks = re.findall(r'[가-힣A-Za-z]{2,}', str(item))
+    for key in ([str(item).replace(' ', '')] if len(str(item).replace(' ', '')) >= 2 else []) + toks[-1:]:   # the whole name, then its head noun
+        for kind in ('food', 'goods'):
+            if key in _CAT.get(kind, ''): return kind
+    return None
+
+
+def missing_lines(missing):
+    """What we say about items we do not hold, by what the market can supply. No promise we cannot keep."""
+    by = {}
+    # a food we have decided not to buy (policy no_buy: apples) gets no 'we will bring it in' either
+    bar = _CAT.get('no_promise', '') if (in_catalog('') or True) else ''
+    hold = lambda m: any(k and k in bar for k in [str(m).replace(' ', '')] + re.findall(r'[가-힣A-Za-z]{2,}', str(m))[-1:])
+    for m in missing:
+        k = in_catalog(m)
+        by.setdefault('goods' if k == 'food' and hold(m) else k, []).append(m)
+    out = []
+    if by.get('food'): out.append(f'{", ".join(by["food"])}: 지금 재고에 없습니다. 찾는 분이 많으면 다음 도매 창에 들여옵니다.')
+    for k in ('goods', 'unknown'):
+        if by.get(k): out.append(f'{", ".join(by[k])}: 지금 재고에 없습니다.')
+    if by.get(None): out.append(f'{", ".join(by[None])}: 시장 도매에 들어오지 않는 품목이라 저희도 들여올 수 없습니다.')
+    return out

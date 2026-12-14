@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>아마-ZONE</title>
+<style>
+/* Tokens follow the Ouroboros console (github.com/Q00/ouroboros): neutral grays only, color only for status and focus. */
+:root{--font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,Roboto,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,"D2Coding",monospace;
+  --bg:#fff;--card:#f5f5f5;--raised:#fff;--hover:#ececec;--line:#e5e5e5;--line-strong:#d4d4d4;
+  --text:#171717;--text-soft:#404040;--text-mute:#666;--primary:#171717;--primary-ink:#fff;
+  --ok:#10a370;--warn:#d99a00;--fail:#dc2626;--focus:#0b5fc4;--scrim:rgb(0 0 0/.32);
+  --shadow-2:0 8px 24px -6px rgb(0 0 0/.14),0 2px 6px rgb(0 0 0/.05);
+  --shadow-3:0 24px 64px -12px rgb(0 0 0/.26),0 4px 12px rgb(0 0 0/.06);
+  --ease:cubic-bezier(.22,1,.36,1);color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0a0a0a;--card:#141414;--raised:#1a1a1a;--hover:#1f1f1f;--line:#232323;
+  --line-strong:#363636;--text:#fafafa;--text-soft:#cfcfcf;--text-mute:#9a9a9a;--primary:#fafafa;--primary-ink:#0a0a0a;
+  --ok:#34d399;--warn:#fbbf24;--fail:#f87171;--focus:#6eabff;--scrim:rgb(0 0 0/.64);
+  --shadow-2:0 10px 28px -6px rgb(0 0 0/.7),0 2px 6px rgb(0 0 0/.4);
+  --shadow-3:0 28px 72px -12px rgb(0 0 0/.85),0 4px 12px rgb(0 0 0/.5);color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.55 var(--font);-webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;overscroll-behavior:none;word-break:keep-all}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.app{height:var(--app-h,100dvh);display:grid;grid-template-rows:auto auto auto 1fr auto;max-width:760px;margin:0 auto;background:var(--bg)}
+@media (min-width:800px){.app{border-left:1px solid var(--line);border-right:1px solid var(--line)}}
+
+header{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
+  border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:saturate(1.4) blur(14px);
+  -webkit-backdrop-filter:saturate(1.4) blur(14px)}
+.avatar{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--primary);
+  color:var(--primary-ink);font-weight:700;font-size:15px}
+.who{flex:1;min-width:0}
+.who b{display:block;font-size:15px;font-weight:650;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status{display:inline-flex;align-items:center;gap:6px;color:var(--text-mute);font-size:12px;margin-top:1px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--line-strong);flex:none}
+.status.on .dot{background:var(--ok)}
+.status.busy .dot{background:var(--warn);animation:pulse 1s ease-in-out infinite}
+.status.off .dot{background:var(--fail)}
+.btn{flex:none;min-height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line-strong);background:var(--bg);
+  font-size:13px;font-weight:500;transition:background .12s}
+.btn:active{transform:scale(.97)}
+
+#scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px 8px}
+.empty{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 8px;gap:8px}
+.empty .avatar{width:60px;height:60px;border-radius:16px;font-size:24px;box-shadow:var(--shadow-2)}
+.empty h2{margin:10px 0 0;font-size:20px;letter-spacing:-.02em}
+.empty p{margin:0;color:var(--text-mute);font-size:13px;max-width:280px}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:7px 14px;font-size:13px;color:var(--text-soft)}
+.chip:active{background:var(--hover)}
+
+.row{display:flex;margin:3px 0}
+.row.me{justify-content:flex-end}
+.bubble{max-width:80%;padding:9px 14px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere;animation:in .2s var(--ease)}
+.me .bubble{background:var(--primary);color:var(--primary-ink);border-bottom-right-radius:6px}
+.me.pending .bubble{opacity:.5}
+.agent .bubble,.other .bubble{background:var(--card);border-bottom-left-radius:6px}
+.name{font-size:12px;color:var(--text-mute);margin:12px 0 3px 4px}
+.sys{text-align:center;color:var(--text-mute);font-size:12px;margin:12px 0}
+.card{margin:8px 0;background:var(--raised);border:1px solid var(--line);box-shadow:var(--shadow-2);border-radius:12px;padding:12px 14px;max-width:80%}
+.card .k{font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--text-mute)}
+.card b{display:block;margin-top:2px}
+.card div{white-space:pre-wrap;color:var(--text-soft);font-size:14px;margin-top:2px}
+.typing .bubble{display:flex;gap:4px;padding:14px}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--text-mute);animation:pulse 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
+@keyframes in{from{opacity:0;transform:translateY(4px)}}
+
+footer{padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--bg)}
+form{display:flex;align-items:flex-end;gap:8px;background:var(--card);border:1px solid transparent;border-radius:22px;
+  padding:5px 5px 5px 16px;transition:border-color .12s}
+form:focus-within{border-color:var(--line-strong)}
+textarea{flex:1;min-width:0;border:0;outline:0;resize:none;background:transparent;color:var(--text);font:inherit;font-size:16px;
+  line-height:1.4;padding:7px 0;max-height:140px}
+textarea::placeholder{color:var(--text-mute)}
+.send{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:var(--primary);color:var(--primary-ink);display:grid;place-items:center;
+  transition:opacity .12s}
+.send:disabled{opacity:.25;cursor:default}
+
+.shade{position:fixed;inset:0;background:var(--scrim);display:flex;align-items:flex-end;justify-content:center;z-index:10;
+  animation:fade .2s var(--ease)}
+.sheet{width:100%;max-width:560px;max-height:84dvh;overflow-y:auto;background:var(--raised);border-radius:16px 16px 0 0;box-shadow:var(--shadow-3);
+  padding:8px 20px calc(20px + env(safe-area-inset-bottom));animation:up .32s var(--ease)}
+@media (min-width:600px){.shade{align-items:center}.sheet{border-radius:16px;padding-bottom:20px}}
+.grip{width:36px;height:4px;border-radius:2px;background:var(--line-strong);margin:4px auto 16px}
+.sheet h3{margin:0 0 4px;font-size:17px;letter-spacing:-.01em}
+.sheet .sub{color:var(--text-mute);font-size:13px;margin:0 0 16px}
+.kv{background:var(--card);border-radius:10px;overflow:hidden;margin-bottom:16px}
+.kv div{display:flex;justify-content:space-between;gap:16px;padding:10px 14px;font-size:14px}
+.kv div+div{border-top:1px solid var(--line)}
+.kv span:first-child{color:var(--text-mute);font-family:var(--mono);font-size:13px}
+.kv span:last-child{text-align:right;overflow-wrap:anywhere;font-weight:500}
+.mono{font-family:var(--mono);font-size:13px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.actions button{min-height:46px;border-radius:10px;border:1px solid var(--line-strong);background:var(--bg);font-weight:600}
+.actions .yes{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+.actions button:active{transform:scale(.98)}
+.sec{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-mute);margin:20px 0 8px}
+.list{background:var(--card);border-radius:10px;overflow:hidden}
+.list div{padding:10px 14px;font-size:14px}
+.list div+div{border-top:1px solid var(--line)}
+.list small{display:block;color:var(--text-mute);font-size:12px;margin-top:2px}
+.none{color:var(--text-mute);font-size:13px;padding:2px 0}
+.credit{margin-top:22px;padding-top:14px;border-top:1px solid var(--line);color:var(--text-mute);font-size:12px;text-align:center}
+.credit a{color:var(--text-soft);text-decoration:none;font-weight:600}
+@keyframes up{from{transform:translateY(32px);opacity:0}}
+@keyframes fade{from{opacity:0}}
+.shopbar{display:flex;gap:6px 14px;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--card);font-size:12.5px;color:var(--text-mute)}
+.shopbar b{color:var(--text);font-weight:650;font-variant-numeric:tabular-nums}
+.shopbar .at{margin-left:auto}
+.approve{margin:10px 0;padding:14px;border:1px solid var(--line-strong);border-radius:14px;background:var(--raised);box-shadow:var(--shadow-2)}
+.approve .k{font-size:12px;font-weight:650;color:var(--warn);margin-bottom:4px}
+.approve .body{white-space:pre-wrap;margin-bottom:10px}
+.approve input{width:100%;padding:9px 11px;border:1px solid var(--line-strong);border-radius:10px;background:var(--bg);color:var(--text);font:inherit;margin-bottom:8px}
+.approve .btns{display:flex;gap:8px}
+.approve button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line-strong);background:var(--card);font-weight:650}
+.approve button.yes{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+.approve.done{box-shadow:none;opacity:.75}
+.approve.done .k{color:var(--ok)}
+.app>header{grid-row:1}.app>.shopbar{grid-row:2}.app>.tabs{grid-row:3}.app>#scroll,.app>#panel{grid-row:4;min-height:0}.app>footer{grid-row:5}
+.tabs{display:flex;border-bottom:1px solid var(--line);background:var(--bg)}
+.tabs button{flex:1;padding:10px 4px;border:0;background:none;font-size:14px;font-weight:600;color:var(--text-mute);border-bottom:2px solid transparent;position:relative}
+.tabs button.on{color:var(--text);border-bottom-color:var(--text)}
+.tabs .badge{position:absolute;top:6px;margin-left:3px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--fail);color:#fff;font-size:11px;line-height:16px}
+#panel{overflow-y:auto;padding:14px 16px 28px;-webkit-overflow-scrolling:touch}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:16px}
+@media (min-width:560px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.kpi{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.kpi span{display:block;font-size:12px;color:var(--text-mute)}
+.kpi b{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi small{display:block;font-size:12px;color:var(--text-mute)}
+.h{font-size:13px;font-weight:700;color:var(--text-soft);margin:18px 0 8px}
+.rows{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.rows>div{display:flex;gap:10px;align-items:baseline;padding:10px 12px;border-bottom:1px solid var(--line);font-size:14px}
+.rows>div:last-child{border-bottom:0}
+.rows .l{flex:1;min-width:0}
+.rows .l small{display:block;color:var(--text-mute);font-size:12.5px;overflow-wrap:anywhere}
+.rows .r{flex:none;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.rows .r small{display:block;font-weight:400;color:var(--text-mute);font-size:12px}
+.tag{display:inline-block;padding:1px 6px;border-radius:6px;font-size:11.5px;font-weight:650;border:1px solid var(--line-strong);color:var(--text-soft);margin-left:4px}
+.tag.warn{color:var(--warn);border-color:var(--warn)}.tag.ok{color:var(--ok);border-color:var(--ok)}.tag.fail{color:var(--fail);border-color:var(--fail)}
+.empty2{padding:22px;text-align:center;color:var(--text-mute);font-size:14px}
+.quick{display:flex;gap:6px;overflow-x:auto;padding:0 0 8px;scrollbar-width:none}
+.quick button{flex:none;padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:13px;color:var(--text-soft)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="avatar" id="av">A</div>
+    <div class="who"><b id="nm">Agent</b><div class="status" id="st"><span class="dot"></span><span id="stt">연결하는 중</span></div></div>
+    <button class="btn" id="act" type="button">활동</button>
+  </header>
+  <div class="shopbar" id="shopbar"><span>가게 현황을 불러오는 중</span></div>
+  <div class="tabs" id="tabs">
+    <button type="button" data-tab="chat" class="on">대화<span class="badge" id="apbadge" hidden></span></button>
+    <button type="button" data-tab="now">현황</button>
+    <button type="button" data-tab="stock">재고</button>
+    <button type="button" data-tab="guests">손님</button>
+    <button type="button" data-tab="loop">순환</button>
+  </div>
+  <div id="panel" hidden></div>
+  <div id="scroll"><div id="log"></div></div>
+  <footer>
+    <div class="quick" id="quick">
+      <button type="button" data-say="판매 현황 알려줘">판매 현황</button>
+      <button type="button" data-say="재고 현황 알려줘">재고 현황</button>
+      <button type="button" data-say="승인 기다리는 일이 있으면 [승인 요청 #번호] 형식으로 다시 보내줘">승인 대기</button>
+      <button type="button" data-pre="[사장님 의견] ">의견 쓰기</button>
+      <button type="button" data-pre="[사장님 지시] ">지시 쓰기</button>
+    </div>
+    <form id="f">
+      <textarea id="t" rows="1" placeholder="메시지 보내기" enterkeyhint="send" autocomplete="off"></textarea>
+      <button class="send" id="go" aria-label="보내기" disabled>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+      </button>
+    </form>
+  </footer>
+</div>
+<div class="shade" id="consent" hidden><div class="sheet" role="dialog" aria-modal="true">
+  <div class="grip"></div>
+  <h3>에이전트가 허락을 구합니다</h3>
+  <p class="sub" id="cname"></p>
+  <div class="kv" id="cargs"></div>
+  <div class="actions"><button type="button" id="no">거절</button><button type="button" class="yes" id="yes">허용</button></div>
+</div></div>
+<div class="shade" id="activity" hidden><div class="sheet" role="dialog" aria-modal="true">
+  <div class="grip"></div>
+  <h3>에이전트 활동</h3>
+  <p class="sub">대화하는 동안에도 에이전트는 시장에서 계속 움직입니다.</p>
+  <div class="sec">최근 움직임</div><div id="moves"></div>
+  <div class="sec">에이전트가 만든 도구</div><div id="forged"></div>
+  <div class="sec">이 앱이 준 도구</div><div id="apptools"></div>
+  <div style="margin:8px 0"><a href="monitor.html">현황판 · 손님 흐름 보기 (재고·자금·판매·방문 → 결과 → 이유)</a></div>
+    <div class="credit">Built with the agent market mini app kit, inspired by
+    <a href="https://github.com/Q00/meshkit" target="_blank" rel="noopener">MeshKit</a> and
+    <a href="https://github.com/Q00/ouroboros" target="_blank" rel="noopener">Ouroboros</a></div>
+</div></div>
+<script src="/miniapp.js"></script>
+<script src="/apbar.js" defer></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+let me = 'guest-' + Math.random().toString(36).slice(2, 6);
+try { me = localStorage.getItem('miniapp-user') || me; localStorage.setItem('miniapp-user', me) } catch (e) {}
+const touch = matchMedia('(pointer: coarse)').matches;
+let view = {chat: [], consents: [], moves: [], forged: {}, app_tools: {}}, cards = [], pending = [], waiting = 0, seen = 0, drawn = '';
+const handled = new Set();
+
+// An example page tool: the agent can show the person a card in the chat.
+miniapp.offer('show_card', 'show the person a card in the chat; args {title, body}', a => {
+  cards.push({who: 'card', title: a.title || '', text: a.body || '', ts: Date.now() / 1000}); draw(); return 'shown';
+});
+
+function draw() {
+  const items = view.chat.concat(cards).sort((a, b) => a.ts - b.ts);
+  const mine = view.chat.filter(m => m.who === me).length;
+  pending = pending.filter(p => mine <= p.base);
+  const key = JSON.stringify([items.length, items.at(-1), pending, waiting, view.agent]);
+  if (key === drawn) return;
+  drawn = key;
+  const sc = $('scroll'), atEnd = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
+  const name = view.agent || 'Agent';
+  if (!items.length && !pending.length) {
+    $('log').innerHTML = `<div class="empty"><div class="avatar">${esc(name[0].toUpperCase())}</div><h2>${esc(name)}</h2>
+      <p>아마-ZONE 지점장입니다. 여기서 현황을 묻고, 의견을 보내고, 승인 요청에 답하실 수 있습니다.</p>
+      <div class="chips">${['판매 현황 알려줘', '재고 현황 알려줘', '지금 뭐 하고 있어?'].map(s => `<button class="chip" type="button">${s}</button>`).join('')}</div></div>`;
+    $('log').querySelectorAll('.chip').forEach(b => b.onclick = () => send(b.textContent));
+    return;
+  }
+  let html = '', last = '';
+  for (const m of items) {
+    if (m.who === 'card') {
+      html += `<div class="card"><div class="k">${esc(name)}</div><b>${esc(m.title)}</b><div>${esc(m.text)}</div></div>`;
+    } else if (m.who === 'kit') {
+      html += `<div class="sys">${esc(m.text)}</div>`;
+    } else if (m.who === me) {
+      html += `<div class="row me"><div class="bubble">${esc(m.text)}</div></div>`;
+    } else {
+      const cls = m.who === 'agent' ? 'agent' : 'other';
+      if (cls === 'other' && last !== m.who) html += `<div class="name">${esc(m.who)}</div>`;
+      if (cls === 'agent' && last && last !== m.who && last !== me && last !== 'card' && last !== 'kit')
+        html += `<div class="name">${esc(name)}</div>`;
+      const ap = cls === 'agent' && /^\[승인 요청 #([\w-]+)\]\s*([\s\S]*)$/.exec(m.text);
+      if (ap) {
+        const ans = view.chat.find(x => x.who !== 'agent' && x.who !== 'kit' && x.text.startsWith(`[승인 답] #${ap[1]} `));
+        html += ans ? `<div class="approve done"><div class="k">승인 요청 #${esc(ap[1])} · 답함</div><div class="body">${esc(ap[2])}</div><div>${esc(ans.text.replace(/^\[승인 답\] #[\w-]+ /, ''))}</div></div>`
+          : `<div class="approve" data-id="${esc(ap[1])}"><div class="k">승인 요청 #${esc(ap[1])}</div><div class="body">${esc(ap[2])}</div>
+             <input class="ap-note" placeholder="의견 (선택)" autocomplete="off">
+             <div class="btns"><button type="button" class="ap-no">거절</button><button type="button" class="yes ap-yes">승인</button></div></div>`;
+      } else html += `<div class="row ${cls}"><div class="bubble">${esc(m.text === '(the agent is busy; ask again)' ? '(지점장이 다른 일을 하느라 2분 안에 받지 못했습니다. 이 메시지는 처리되지 않았으니 잠시 뒤 다시 보내 주세요)' : m.text)}</div></div>`;
+    }
+    last = m.who;
+  }
+  for (const p of pending) html += `<div class="row me pending"><div class="bubble">${esc(p.text)}</div></div>`;
+  if (waiting) html += `<div class="row agent typing"><div class="bubble"><i></i><i></i><i></i></div></div>`;
+  $('log').innerHTML = html;
+  if (atEnd || pending.length) sc.scrollTop = sc.scrollHeight;
+}
+
+function status() {
+  const st = $('st'), on = Date.now() - seen < 6000;
+  st.className = 'status ' + (!on ? 'off' : waiting ? 'busy' : 'on');
+  $('stt').textContent = !on ? '연결 끊김' : waiting ? '답을 쓰는 중' : '시장에서 거래 중';
+}
+setInterval(status, 1000);
+
+function list(el, rows) {
+  el.innerHTML = rows.length ? `<div class="list">${rows.map(([a, b]) => `<div>${esc(a)}${b ? `<small>${esc(b)}</small>` : ''}</div>`).join('')}</div>`
+                             : '<div class="none">아직 없습니다.</div>';
+}
+
+function showConsent() {
+  const c = view.consents.find(c => !handled.has(c.id));
+  $('consent').hidden = !c;
+  if (!c) return;
+  if ($('consent').dataset.id === c.id) return;
+  $('consent').dataset.id = c.id;
+  $('cname').innerHTML = `<span class="mono">${esc(c.name)}</span> 실행을 요청했습니다. 허용하면 이 내용 그대로 실행합니다.`;
+  const args = Object.entries(c.args || {});
+  $('cargs').innerHTML = args.length ? args.map(([k, v]) => `<div><span>${esc(k)}</span><span>${esc(typeof v === 'string' ? v : JSON.stringify(v))}</span></div>`).join('')
+                                     : '<div><span>인자</span><span>없음</span></div>';
+  const answer = ok => { handled.add(c.id); miniapp.consent(c.id, ok); $('consent').hidden = true; $('consent').dataset.id = ''; };
+  $('yes').onclick = () => answer(true);
+  $('no').onclick = () => answer(false);
+}
+
+// Approvals: the branch manager asks with app_say "[승인 요청 #id] ..."; the answer goes back as a chat message, so it
+// works whenever the owner opens the app, not only while the page happens to be open.
+$('log').addEventListener('click', e => {
+  const b = e.target.closest('.ap-yes,.ap-no'); if (!b) return;
+  const card = b.closest('.approve'), note = card.querySelector('.ap-note').value.trim();
+  send(`[승인 답] #${card.dataset.id} ${b.classList.contains('ap-yes') ? '승인' : '거절'}${note ? ' · 의견: ' + note : ''}`);
+});
+$('quick').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.say) return send(b.dataset.say);
+  const t = $('t'); t.value = b.dataset.pre + t.value.replace(/^\[사장님 (의견|지시)\] /, ''); t.focus(); t.dispatchEvent(new Event('input'));
+});
+// Tabs: 대화 (chat and approvals), 현황 (sales), 재고 (the shelf), 손님 (what customers asked). The numbers come from
+// /live.json, which the shop's answering tool rewrites on every customer visit and every forum post.
+let tab = 'chat', live = null, stat = null, met = null, org = null, lp = null;
+const won = n => Number(n || 0).toLocaleString();
+const rowsHtml = (rows, empty) => rows.length ? `<div class="rows">${rows.join('')}</div>` : `<div class="rows"><div class="empty2">${empty}</div></div>`;
+function panel() {
+  const L = live || {}, S = stat || {}, V = L.visits || {};
+  let h = '';
+  if (tab === 'now') {
+    const conv = V.total ? Math.round(100 * (L.sales_count || 0) / V.total) : 0;
+    h = `<div class="kpis">
+      <div class="kpi"><span>판매</span><b>${won(L.sales_count)}건</b><small>매출 ${won(L.revenue)}</small></div>
+      <div class="kpi"><span>손님</span><b>${won(L.customers)}명</b><small>다시 온 손님 ${won(L.repeat_customers)}명</small></div>
+      <div class="kpi"><span>문의</span><b>${won(V.total)}번</b><small>최근 1시간 ${won(V.h1)}번 · 구매율 ${conv}%</small></div>
+      <div class="kpi"><span>순위</span><b>${S.rank ?? '-'}위</b><small>리뷰 ${won(S.reviews)}개</small></div></div>
+      <div class="h">최근 판매</div>` + rowsHtml((L.last_sales || []).map(x => `<div><div class="l">${esc(x.name)}<span class="tag">${esc(x.grade)}</span><small>${esc(x.at)} · ${esc(x.buyer)}</small></div><div class="r">${won(x.amount)}</div></div>`), '아직 판매가 없습니다.')
+      + ((met && met.alarms || []).length ? `<div class="h">경보</div>` + rowsHtml(met.alarms.map(a => `<div><div class="l"><span class="tag fail">경보</span> ${esc(a.why)}</div></div>`), '') : '')
+      + `<div class="h">점장별 성과 (최근 6시간)</div>` + rowsHtml(Object.entries((met && met.managers_6h) || L.managers || {}).map(([k, v]) => `<div><div class="l">${esc(k)}<small>응대 ${won(v.visits)}번 · 견적 ${won(v.quoted)}번${v.refused ? ' · 결제 거절 ' + won(v.refused) : ''}</small></div><div class="r">${v.sales != null ? won(v.sales) + '건' : ''}<small>${v.conversion != null ? '구매율 ' + Math.round(v.conversion * 100) + '%' : ''}</small></div></div>`), '아직 응대 기록이 없습니다.')
+      + (met && met.h1 ? `<div class="h">최근 1시간</div>` + rowsHtml([`<div><div class="l">문의 ${won(met.h1.visits)}번 · 견적 ${won(met.h1.quoted)}번 · 판매 ${won(met.h1.sales)}건</div><div class="r">${met.h1.share != null ? (met.h1.share * 100).toFixed(1) + '%' : '-'}<small>시장 점유율</small></div></div>`], '') : '');
+  } else if (tab === 'stock') {
+    const st = (L.stock || []).slice().sort((a, b) => (a.hours ?? 1e9) - (b.hours ?? 1e9));
+    const units = st.reduce((n, x) => n + x.count, 0);
+    h = `<div class="kpis"><div class="kpi"><span>재고</span><b>${won(new Set(st.map(x => x.name)).size)}종</b><small>${won(units)}개</small></div>
+      <div class="kpi"><span>기한 임박 떨이</span><b>${won(st.filter(x => x.clear).reduce((n, x) => n + x.count, 0))}개</b><small>12시간 미만</small></div></div>
+      <div class="h">남은 기한이 짧은 순</div>` + rowsHtml(st.map(x => `<div><div class="l">${esc(x.name)}<span class="tag">${esc(x.grade)}</span>${x.clear ? '<span class="tag warn">떨이</span>' : ''}<small>남은 ${x.hours ?? '-'}시간 · ${won(x.count)}개</small></div><div class="r">${won(x.price)}</div></div>`), '재고가 없습니다.');
+  } else if (tab === 'guests') {
+    const lab = {quoted: ['견적', 'ok'], missing: ['없는 품목', 'warn'], talked: ['안내', ''], defer: ['불만·환불', 'fail'], no_answer: ['응답 못 함', 'fail']};
+    h = `<div class="h">손님이 찾았는데 없던 것</div>` + rowsHtml((L.asks || []).map(([k, n]) => `<div><div class="l">${esc(k)}</div><div class="r">${won(n)}번</div></div>`), '아직 없습니다.')
+      + `<div class="h">최근 문의</div>` + rowsHtml((L.recent || []).map(x => { const [t, c] = lab[x.result] || [x.result, '']; return `<div><div class="l">${esc(x.from)}<span class="tag ${c}">${esc(t)}</span><small>${esc(x.text)}</small>${(x.picks || []).length ? `<small>→ ${esc(x.picks.join(', '))}</small>` : ''}</div><div class="r"><small>${esc(x.at)}</small><small>${esc(x.by || '')}</small></div></div>`; }), '아직 문의가 없습니다.');
+  }
+  if (tab === 'loop') {
+    // The shop as a loop: sense -> diagnose -> stock -> serve -> reputation -> sense. Every arrow is a real data file with its
+    // age; one that stopped moving is red, what is planned is dashed, the outside world (where we cannot write) is grey.
+    const O = org || {zones: [], links: [], counts: {}}, C = O.counts || {};
+    const st = {live: ['이어짐', 'ok'], stale: ['멈춤', 'fail'], missing: ['파일 없음', 'fail'], planned: ['예정', 'warn'], outside: ['바깥', '']};
+    const zoneOf = {}; O.zones.forEach(z => z.boxes.forEach(b => zoneOf[b.name] = z.id));
+    h = `<div class="kpis"><div class="kpi"><span>이어진 화살표</span><b>${won(C.live)}</b><small>자료가 제때 갱신됨</small></div>
+      <div class="kpi"><span>멈춘 화살표</span><b>${won((C.stale || 0) + (C.missing || 0))}</b><small>있으면 경보</small></div>
+      <div class="kpi"><span>예정</span><b>${won(C.planned)}</b><small>아직 안 만든 것</small></div>
+      <div class="kpi"><span>바깥 세계</span><b>${won(C.outside)}</b><small>직접 쓸 수 없음</small></div></div>
+      <div class="credit" style="margin:0 0 6px">감지 → 이해·진단 → 상품 → 상호작용 → 평판 → 다시 감지</div>`;
+    if (lp) {
+      const evk = {applied: '적용 중', open_tool: '지점장 대기', executed: '실행됨', waiting_owner: '승인 대기', kept: '유지', reverted: '되돌림', failed: '실패', unclear: '모름', not_done: '미실행', rejected: '거절', todo: '사장님 대기', expired: '만료'};
+      const P = lp.projection;
+      if (P) h += `<div class="h">현금 전망 (앞으로 6시간)</div><div class="kpis"><div class="kpi"><span>지금 누적 현금</span><b>${won(lp.cash_round)}</b><small>판매 − 수수료 − 매입</small></div>
+        <div class="kpi"><span>6시간 뒤 전망</span><b>${won(P.cash_round_in_6h)}</b><small>수요가 이어지면</small></div>
+        <div class="kpi"><span>들어올 돈</span><b>${won(P.demand_in_6h)}</b><small>품목별 판매 속도 · 시장 추세 ${P.market_trend}</small></div>
+        <div class="kpi"><span>쓸 수 있는 돈</span><b>${won(Math.max(0, P.may_spend_6h - P.already_spent_6h))}</b><small>이미 쓴 ${won(P.already_spent_6h)}</small></div></div>`;
+      if ((lp.manager_said || []).length) h += `<div class="h">지점장이 남긴 말 (안 계신 동안)</div>` + rowsHtml(lp.manager_said.slice().reverse().map(x => `<div><div class="l"><small>${esc(x.at)}</small>${esc(x.text)}</div></div>`), '');
+      h += `<div class="h">스스로 고치는 중<small style="font-weight:400;color:var(--text-mute)"> · ${esc(lp.at)}</small></div>`
+        + rowsHtml(Object.entries(lp.levers || {}).map(([k, v]) => `<div><div class="l">${esc(v.what)}<small>${esc(k)} · 범위 ${v.min}~${v.max}</small></div><div class="r"><b>${v.value}</b></div></div>`), '')
+        + rowsHtml((lp.recent || []).map(s => `<div><div class="l"><small>${esc(s.at || '')} · ${esc(s.kind || '')}${s.lever ? ' · ' + esc(s.lever) + ' → ' + s.to : ''}${s.by ? ' · ' + esc(s.by) : ''}${s.why ? ' · ' + esc(s.why) : ''}</small>${esc((s.what || '').slice(0, 110))}</div><div class="r"><span class="tag">${evk[s.event] || esc(s.event)}</span></div></div>`), '아직 실행된 제안이 없습니다')
+        + ((lp.hq_todo || []).length ? `<div class="h">사장님을 기다리는 본사 코드 변경</div>` + rowsHtml(lp.hq_todo.map(t => `<div><div class="l">${esc(t.what)}</div></div>`), '') : '');
+    }
+    for (const z of O.zones) {
+      const outl = O.links.filter(l => zoneOf[l.from] === z.id);
+      h += `<div class="h">${esc(z.title)}<small style="font-weight:400;color:var(--text-mute)"> · ${esc(z.who)}</small></div>`
+        + (z.kpi ? `<div class="credit" style="margin:0 0 6px;text-align:left">${esc(z.kpi)}</div>` : '')
+        + rowsHtml(z.boxes.map(b => `<div><div class="l">${esc(b.name)}<small>${esc(b.does)}</small></div><div class="r"><small>${esc(b.runs)}</small></div></div>`), '')
+        + (outl.length ? `<div class="rows" style="margin-top:6px;border-style:dashed">${outl.map(l => { const [t, c] = st[l.state] || [l.state, '']; return `<div><div class="l"><small>${esc(l.from)} → ${esc(l.to)}</small>${l.file ? esc(l.file) : '<span style="color:var(--text-mute)">(파일 아님)</span>'}</div><div class="r"><span class="tag ${c}">${t}</span><small>${l.age_min != null ? won(l.age_min) + '분 전' : ''}</small></div></div>`; }).join('')}</div>` : '');
+    }
+  }
+  $('panel').innerHTML = h + (tab !== 'chat' ? `<div class="credit">${esc(L.as_of || '-')} 기준 · 손님이 오거나 재고 글을 올릴 때마다 갱신</div>` : '');
+}
+function setTab(t) {
+  tab = t;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  $('scroll').hidden = t !== 'chat'; document.querySelector('.app>footer').hidden = t !== 'chat'; $('panel').hidden = t === 'chat';
+  if (t !== 'chat') { panel(); pull(); }
+}
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.tab); });
+async function pull() {
+  try { live = await (await fetch('/live.json?' + Date.now())).json(); } catch (e) {}
+  try { met = await (await fetch('/metrics.json?' + Date.now())).json(); } catch (e) {}
+  try { org = await (await fetch('/org.json?' + Date.now())).json(); } catch (e) {}
+  try { lp = await (await fetch('/loop.json?' + Date.now())).json(); } catch (e) {}
+  if (tab !== 'chat') panel();
+  shop();
+}
+setInterval(pull, 30000);
+
+async function shop() {
+  try {
+    try { stat = await (await fetch('/status.json?' + Date.now())).json(); } catch (e) {}
+    const s = stat || {}, L = live || {}, last = (L.last_sales || [])[0];
+    $('shopbar').innerHTML = `<span>판매 <b>${won(L.sales_count ?? s.sales)}건</b> · <b>${won(L.revenue ?? s.revenue)}</b></span><span>재고 <b>${won(s.skus)}종 ${won(s.units)}개</b></span>
+      <span>문의 <b>${won((L.visits || {}).total ?? s.visits)}</b></span><span>순위 <b>${s.rank ?? '-'}</b></span><span>최근 <b>${esc(last ? last.at + ' ' + last.name.slice(0, 12) : s.last_sale || '-')}</b></span>${(s.alarms || []).map(x => `<span class="tag fail">${esc(x)}</span>`).join('')}<span class="at">${esc(L.as_of || s.updated || '')}</span>`;
+  } catch (e) {}
+}
+pull();
+
+miniapp.onState(s => {
+  seen = Date.now();
+  view = s;
+  const name = s.agent || 'Agent';
+  if ($('nm').textContent !== name) { $('nm').textContent = name; $('av').textContent = name[0].toUpperCase(); document.title = name; }
+  draw(); status(); showConsent();
+  const open = s.chat.filter(m => m.who === 'agent' && /^\[승인 요청 #([\w-]+)\]/.test(m.text) && !s.chat.some(x => x.who !== 'agent' && x.text.startsWith('[승인 답] #' + /#([\w-]+)/.exec(m.text)[1] + ' '))).length;
+  $('apbadge').hidden = !open; $('apbadge').textContent = open;
+  if (open && open !== window._apn && 'vibrate' in navigator) navigator.vibrate(120);
+  window._apn = open;
+  if (!$('activity').hidden) fillActivity();
+});
+
+function fillActivity() {
+  list($('moves'), (view.moves || []).map(m => [m.action, m.thought]));
+  list($('forged'), Object.entries(view.forged || {}).map(([k, v]) => [k, v]));
+  list($('apptools'), Object.entries(view.app_tools || {}).map(([k, v]) => [k, v]));
+}
+$('act').onclick = () => { fillActivity(); $('activity').hidden = false; };
+$('activity').onclick = e => { if (e.target === $('activity')) $('activity').hidden = true; };
+
+async function send(text) {
+  text = text.trim();
+  if (!text) return;
+  pending.push({text, base: view.chat.filter(m => m.who === me).length + pending.length});
+  waiting++; draw(); status();
+  try { await miniapp.chat(text, me) } catch (e) {}
+  waiting--; draw(); status();
+}
+
+const t = $('t');
+function grow() { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 140) + 'px'; $('go').disabled = !t.value.trim(); }
+t.addEventListener('input', grow);
+t.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !touch) { e.preventDefault(); $('f').requestSubmit(); }
+});
+$('f').onsubmit = e => { e.preventDefault(); const v = t.value; t.value = ''; grow(); send(v); if (!touch) t.focus(); };
+// iOS keeps the page height when the keyboard opens and scrolls the page instead: follow the visible area so the
+// header stays on top and the message box sits right above the keyboard.
+const vv = window.visualViewport;
+if (vv) {
+  const fit = () => {
+    if (vv.scale > 1.01) return;
+    document.documentElement.style.setProperty('--app-h', vv.height + 'px');
+    window.scrollTo(0, 0);
+    const sc = $('scroll'); sc.scrollTop = sc.scrollHeight;
+  };
+  vv.addEventListener('resize', fit); fit();
+}
+draw();
+</script>
+</body>
+</html>

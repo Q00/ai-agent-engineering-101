@@ -1,0 +1,9 @@
+name: townday
+description: 재경. 월급날 5%, 장날 3%, 겹치면 7% (시장 /api/village). args: 없음
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/village_cache.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

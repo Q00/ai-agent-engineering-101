@@ -1,0 +1,12 @@
+name: cand_forumpost
+description: 본사 3시간 시험 후보: 정규 게시 첫 240자에 취나물이 있으면 게시 직전 미예약 진열 로트의 등급과 현재 가격을 확인해 표시하고 확인 실패나 품절 시 취나물 문구를 제거합니다. 원본 게시 도구는 유지합니다. args: text,key,thread,lead_candidates.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/book.jsonl]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 7
+replaces: cand_forumpost@6

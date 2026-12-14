@@ -1,0 +1,12 @@
+name: cand_forumpost
+description: 본사 시험 후보. 정규 게시 직전 상품 사전·실재고·예약 및 기존 진열 가격을 확인해 미예약 A/B 취나물 2개 이상일 때 가장 기한이 가까운 단위를 선두에 표시하고, 그 외에는 원본 게시 동작을 유지합니다. args: text,key,thread,lead_candidates.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/book.jsonl]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 5
+replaces: cand_forumpost@4

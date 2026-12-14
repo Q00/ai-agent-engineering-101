@@ -1,0 +1,9 @@
+name: replyform
+description: 다품목 요청별 재고 결과를 결제서 안내 앞에 표시하고 일치하는 상품만 견적에 포함합니다. args 없음.
+permission:
+  write: [data/asks.jsonl, data/care.json, data/care_seen.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 10
+replaces: replyform@9

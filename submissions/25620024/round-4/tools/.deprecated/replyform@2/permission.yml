@@ -1,0 +1,9 @@
+name: replyform
+description: 세일즈 응답 구성. 예약된 첫 상품의 최종 견적과 결제서 데이터 안내를 앞에 표시합니다. args: 없음
+permission:
+  write: [data/asks.jsonl, data/care.json, data/care_seen.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: replyform@1

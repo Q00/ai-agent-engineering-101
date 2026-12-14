@@ -1,0 +1,14 @@
+name: shopagent
+description: httpx 재고에서 list_price를 사용하고 한국어 만원 예산을 정확히 해석해 상품명·등급·남은 유통기한·가격과 checkout_jwt를 A2A로 응답합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 7
+replaces: shopagent@6

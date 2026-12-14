@@ -1,0 +1,8 @@
+name: cand_clerkprompt
+description: 시험용 지점장 프롬프트를 반환합니다. 다품목 문의에 대해 각 품목의 판매 가능 여부를 한 줄씩 답하고, 판매 가능한 품목 중 기존 서명 결제서가 적용되는 상품명을 명시하도록 지시합니다.
+permission:
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

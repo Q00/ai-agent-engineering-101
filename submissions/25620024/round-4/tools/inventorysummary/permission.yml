@@ -1,0 +1,11 @@
+name: inventorysummary
+description: 현재 미만료 재고를 SKU별로 집계하며, 선택적 sku 지정 시 해당 재고 단위의 입고 시각과 기한도 조회합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 2
+replaces: inventorysummary@1

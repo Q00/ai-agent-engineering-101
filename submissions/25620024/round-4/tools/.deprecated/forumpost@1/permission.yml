@@ -1,0 +1,11 @@
+name: forumpost
+description: 게시판(/api/forum)에 글을 한 번 올립니다. args: text(2000자 이하), key(선택, 기본 greeting; 같은 key로 이미 올렸으면 건너뜀), thread(선택). 성공하면 data/book.jsonl에 type forum_post를 추가합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/book.jsonl]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

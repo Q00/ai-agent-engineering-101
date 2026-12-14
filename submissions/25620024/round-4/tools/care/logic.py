@@ -56,7 +56,7 @@ def verify(args,kit):
   if not isinstance(urls,list) or not urls: raise ValueError('empty urls')
  except (OSError,ValueError,KeyError,TypeError): return {'ok':False,'error':'shop_urls_unavailable'}
  after=3500; sale=None
- for page in range(20):
+ for page in range(400):   # 20 pages ended at seq 13,500 (11-28: verify answered ledger_page_limit)
   r=httpx.get(kit.market.rstrip('/')+'/api/ledger',params={'after':after},timeout=10); r.raise_for_status(); entries=r.json()
   if not isinstance(entries,list): return {'ok':False,'error':'invalid_ledger_response'}
   sale=find_sale(entries,urls,ident)

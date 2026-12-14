@@ -1,0 +1,20 @@
+def test(run, kit):
+    g=run.__globals__; o={'name':'국산 콩나물 300g','price':12345,'claim':'B','hours_left':23,'warranty_hours':24}
+    c={'args':{'claimed_from':'운영자-점검'},'options':[o],'body':['- 기존 견적'],'lines':[],'d':{},'rpct':0}
+    assert '콩나물 300g' in g['compose'](c)
+    c['args']['required_grade']='A'; assert '예약과 결제서를 만들지 않았습니다' in g['compose'](c)
+    c={'args':{'requested_sku':'other'},'options':[dict(o,sku='x')],'body':[]}; assert '일치하지 않습니다' in g['compose'](c)
+    L = [{'name': '취나물 200g', 'grade': 'B', 'units': [{'hours': 100, 'price': 2300}]}, {'name': '햅쌀 5kg', 'grade': 'A', 'units': [{'hours': 700, 'price': 19000}] * 2},
+         {'name': '시금치 1kg', 'grade': 'C', 'units': [{'hours': 5, 'price': 1000}]}]
+    r = g['compose']({'args': {}, 'options': [], 'body': [], 'lines': L, 'missing': ['무쳐 먹을 나물'], 't': '무쳐 먹을 나물 있나요'})
+    assert r.startswith('무쳐 먹을 나물: 지금 재고에 없습니다') and '취나물 200g' in r and '2,300크레딧' in r and '햅쌀' not in r and '시금치' not in r
+    r = g['compose']({'args': {}, 'options': [], 'body': [], 'lines': L, 'missing': ['말티즈 사료'], 't': '말티즈 사료 급해요'})
+    assert '지금 재고에 없습니다' in r and '같은 쓰임' not in r                      # nothing of the same use: nothing is pushed
+    r = g['compose']({'args': {}, 'options': [], 'body': [], 'lines': L, 'missing': ['사리곰탕 10봉'], 't': '둘이 한 끼 먹을 용도예요'})
+    assert '햅쌀 5kg' in r and '재고 2개' in r
+    assert '오늘·내일' in g['compose']({'args': {}, 'options': [dict(o, claim='C', hours_left=7)], 'body': []}) and '오늘·내일' not in g['compose']({'args': {}, 'options': [dict(o, claim='C', hours_left=200)], 'body': []})
+    assert '지금 드릴 수 있는 것' in g['compose']({'args': {}, 'options': [], 'body': [], 'lines': L, 'missing': []})
+    cond = "자반고등어은(는) 지금 기한 임박 떨이만 있습니다: C등급 · 남은 8시간 · 3,102크레딧. 오늘 안에 드실 거면 '떨이로 주세요'라고 말씀해 주세요."
+    assert g['compose']({'args': {}, 'options': [], 'body': [], 'lines': L, 'missing': [], 'd': {'advice': cond}}) == cond
+    assert '지금 드릴 수 있는 것' in g['compose']({'args': {}, 'options': [], 'body': [], 'lines': L, 'missing': [], 'd': {'advice': '손님께 귀리를 권하세요'}})
+    assert g['compose']({'args': {}, 'options': [o], 'body': [], 'd': {'advice': cond}}).count('떨이만 있습니다') == 1

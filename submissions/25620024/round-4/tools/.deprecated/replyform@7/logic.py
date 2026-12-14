@@ -1,0 +1,100 @@
+import json, time
+
+def _grade_ok(o, a):
+    g = str(o.get('claim') or o.get('grade') or '').upper()
+    required = a.get('required_grade') or a.get('min_grade')
+    excluded = a.get('excluded_grade') or a.get('exclude_grade')
+    if required:
+        order = {'A':3, 'B':2, 'C':1}
+        if g not in order or order[g] < order.get(str(required).upper(), 0): return False
+    if excluded:
+        bad = {str(x).upper() for x in (excluded if isinstance(excluded, list) else [excluded])}
+        if g in bad: return False
+    return True
+
+def _same_product(o, a):
+    # Explicit identifiers are authoritative; never substitute a different SKU.
+    wanted_sku = a.get('sku') or a.get('requested_sku')
+    if wanted_sku and str(o.get('sku') or o.get('lot_sku') or '') != str(wanted_sku): return False
+    wanted = a.get('requested_name') or a.get('product_name') or a.get('item_name')
+    if wanted:
+        name = str(o.get('name') or o.get('product_name') or '').strip().casefold()
+        w = str(wanted).strip().casefold()
+        if name != w and w not in name: return False
+    category = a.get('category') or a.get('product_group') or a.get('item_group')
+    if category:
+        oc = str(o.get('category') or o.get('product_group') or o.get('group') or '').casefold()
+        if oc and str(category).casefold() not in oc: return False
+    qty = a.get('quantity') or a.get('requested_quantity') or a.get('qty')
+    if qty is not None:
+        available = o.get('available_qty', o.get('qty', o.get('quantity')))
+        if available is not None:
+            try:
+                if int(available) < int(qty): return False
+            except (ValueError, TypeError): return False
+        unit = o.get('unit_quantity') or o.get('pack_qty')
+        if unit is not None and a.get('unit_quantity') is not None and str(unit) != str(a['unit_quantity']): return False
+    return True
+
+USES = [(('나물', '무쳐', '무침', '채소', '시금치', '쌈'), ('나물', '시금치', '콩나물')), (('반찬', '김치'), ('김치', '나물')),
+        (('한 끼', '한끼', '밥', '쌀', '라면', '식사'), ('쌀', '계란')), (('과일', '감귤', '귤', '사과'), ('사과',)),
+        (('생선', '고등어', '가자미'), ('고등어', '가자미')), (('차', '커피', '음료'), ('차', '커피'))]
+
+def same_use(c, missing):
+    """One A/B line on the shelf that does the same job as what the customer could not get (11-27: 35% of visits ended
+    'missing', answered with six unpriced lines and not a word that the item was out). One, never a list: customers
+    write that they do not buy what is pushed on them."""
+    asked = ' '.join(missing) + ' ' + str(c.get('t') or '')
+    for words, fams in USES:
+        if any(w in ' '.join(missing) for w in words) or (not any(any(w in ' '.join(missing) for w in ws) for ws, _ in USES) and any(w in asked for w in words)):
+            for f in fams:
+                for x in c.get('lines', []):
+                    if x.get('grade') in ('A', 'B') and f in str(x.get('name')) and x.get('units') and not any(m in str(x.get('name')) for m in missing):
+                        return x
+    return None
+
+def compose(c):
+    a = c.get('args') or {}; options = list(c.get('options') or [])
+    eligible = [o for o in options if _grade_ok(o, a) and _same_product(o, a)]
+    rejected = len(options) - len(eligible); c['options'] = eligible
+    if rejected and not eligible:
+        return '확인한 재고가 고객님이 요청하신 상품·규격·등급 조건과 일치하지 않습니다. 조건에 맞는 재고가 없어 예약과 결제서를 만들지 않았습니다.'
+    body = list(c.get('body') or []); missing = c.get('missing') or []
+    if missing: body += [f'- {", ".join(missing)}: 지금 재고에 없습니다. 들여올 품목으로 적어 두었습니다.']
+    # 11-27 09:28: a customer asked for mackerel only; the one unit was clearance (C, 8 h), kept out of the quote because
+    # they had not asked for cheap or today, and the sentence that says so (intake puts it in d.advice) was never printed:
+    # they got six other items and wrote 'no answer about the mackerel'. Only the code's two sentences, never model text.
+    adv = str((c.get('d') or {}).get('advice') or '')
+    cond = adv if ('기한 임박 떨이만 있습니다' in adv or adv.startswith('말씀하신 조건(')) else ''
+    if not eligible and cond and not missing: return cond
+    if not eligible and missing:
+        x = same_use(c, missing)
+        out = [f'{", ".join(missing)}: 지금 재고에 없습니다. 들여올 품목으로 적어 두었습니다.']
+        if x:
+            u = x['units'][0]
+            out.append(f"같은 쓰임으로는 {x.get('name')} 하나가 있습니다 · 인증 등급 {x.get('grade')} · 남은 기한 약 {u.get('hours')}시간 · {int(u.get('price') or 0):,}크레딧 · 재고 {len(x['units'])}개. 원하시면 말씀해 주세요, 결제서를 바로 드립니다. 필요 없으시면 권하지 않겠습니다.")
+        return '\n'.join(([cond] if cond else []) + out)
+    if not eligible:
+        # 11-26 18:47 - 11-27 12:15: 36 of 36 'talked' visits named an item and got this one list; 23 never saw their item in
+        # it, and a customer who wrote 'if you have no apples, say so' got the list again. Now: what they named and we
+        # have, with price; or that we do not have it and one item of the same use; the list only for small talk.
+        ml, t = globals().get('match_lines'), str(c.get('t') or '')
+        hits = ml(t, c.get('lines', [])) if ml and t else {}
+        if hits:
+            named = [sorted([l for _, l in v], key=lambda l: l['grade'])[0] for v in sorted(hits.values(), key=lambda v: -max(n for n, _ in v))[:3]]
+            return '\n'.join(['말씀하신 품목의 지금 재고입니다:'] + [f"- {x['name']} · 인증 등급 {x['grade']} · 남은 기한 약 {x['units'][0]['hours']}시간 · {int(x['units'][0]['price']):,}크레딧 · 재고 {len(x['units'])}개" for x in named if x.get('units')] + ['사실 품목을 말씀해 주시면 결제서를 바로 드립니다.'])
+        if (c.get('d') or {}).get('intent') in ('buy', 'browse') and t:
+            x = same_use(c, [])
+            return '찾으시는 품목은 지금 진열에 없습니다.' + (f"\n같은 쓰임으로는 {x.get('name')} 하나가 있습니다 · 인증 등급 {x.get('grade')} · 남은 기한 약 {x['units'][0].get('hours')}시간 · {int(x['units'][0].get('price') or 0):,}크레딧. 원하시면 말씀해 주세요. 필요 없으시면 권하지 않겠습니다." if x else '')
+        top = [x for x in c.get('lines', []) if x.get('grade') in ('A','B')][:6]
+        return '\n'.join(['지금 드릴 수 있는 것:'] + [f"- {x.get('name')} · 인증 등급 {x.get('grade')} · 남은 기한 약 {x.get('units',[{'hours':0}])[0].get('hours')}시간" for x in top] + ['원하시는 것을 말씀해 주시면 바로 결제서를 드립니다.'])
+    o = eligible[0]
+    reply = f"{o.get('name')} · 최종가 {o.get('price')}크레딧 · 인증 등급 {o.get('claim',o.get('grade',''))} · 남은 기한 약 {o.get('hours_left')}시간 · 예약 수량 1개\n결제서(checkout_jwt)는 이 답장의 데이터에 그대로 들어 있습니다. 옮겨 적지 말고 buy에 가게 이름 아마-ZONE만 넣으시면 결제됩니다.\n" + ('다시 찾아 주셔서 감사합니다. 단골 할인 '+str(c['rpct'])+'%를 넣었습니다.\n' if c.get('rpct') else '') + '\n'.join(body)
+    reply += f"\n등급 {o.get('claim',o.get('grade',''))}은 결제서에 적혀 있고, 시장이 정산할 때 맞는지 확인해 기록합니다. 보증은 구매 후 {o.get('warranty_hours')}시간입니다.\n견적은 5분간 잡아 둡니다."
+    if str(o.get('claim', o.get('grade', ''))).upper() == 'C' and isinstance(o.get('hours_left'), (int, float)) and o['hours_left'] < 48:
+        reply += f"\nC등급이고 남은 기한이 {int(o['hours_left'])}시간이라 오늘·내일 바로 드실 용도에 맞습니다."
+    if cond: reply += '\n' + cond
+    if len(eligible)>1: reply += '\n결제서는 첫 상품을 먼저 드립니다. 결제하신 뒤 다음 상품 이름을 말씀해 주세요.'
+    return reply
+
+def run(args, kit): return {'ok':True,'tool':'replyform','has':['compose']}

@@ -1,0 +1,11 @@
+name: cand_care
+description: 결제 실패 후 출금 신고를 접수합니다. 거래 해시 중복을 방지하고 확인 중 상태와 후속 제출 안내를 한국어로 답합니다. args: op=refund_pending, order, customer, tx_hash, amount, item
+permission:
+  write: [data/care_pending.jsonl]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: cand_care@1

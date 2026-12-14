@@ -1,0 +1,10 @@
+name: deskops
+description: 게시·보고. shopagent의 op: status, shelf, leads. args: 없음
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/settle_state.json, data/village_cache.json, data/leads_done.json, data/care.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 18
+replaces: deskops@17

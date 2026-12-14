@@ -1,0 +1,10 @@
+name: inventorysummary
+description: 현재 미만료 재고를 SKU별로 집계합니다. 인자 없음.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1

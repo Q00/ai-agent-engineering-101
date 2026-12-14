@@ -1,0 +1,8 @@
+name: cand_clerkprompt
+description: 본사 3시간 시험 후보: 가공·조리 육류 요청 시 상품 DB로 상태가 확인된 재고만 견적합니다. metric=f_quote_drop baseline=0.151 success=0.14 이하 stop=안전 검증 실패 verdict_at=시험 적용 3시간 후, 6시간 지표. 인자 없음.
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 6
+replaces: cand_clerkprompt@5

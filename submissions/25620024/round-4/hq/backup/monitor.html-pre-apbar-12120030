@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#d6e4d0">
+<title>아마-ZONE 현황판 · 손님 흐름</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&family=Noto+Sans+KR:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Same look as the market's own town page: a mint sky over a cream street, the shop's green signboard and striped
+   awning, cream price-tag cards with a dark toy outline, and a wooden notice board for the HQ diagnosis. Light by choice. */
+:root {
+  color-scheme: light;
+  --sky: #d6e4d0; --street: #f6f3e8; --paper: #fffdf6; --paper-2: #f3efe2; --outline: #2b2b28;
+  --ink: #23231f; --muted: #6b6a60;
+  --green: #3fa67b; --green-d: #2a7d59; --mint: #4fd1a0; --wood: #85502f; --wood-d: #643a21;
+  --jar: #d9452f; --bottle: #4a7f99; --lamp: #f2d24b;
+  --f-title: "Noto Serif KR", Georgia, serif;
+  --f-sign: "Noto Sans KR", "Apple SD Gothic Neo", system-ui, sans-serif;
+  --f-body: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --f-num: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --pop: 0 4px 0 var(--outline);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: linear-gradient(180deg, var(--sky) 0, var(--sky) 360px, var(--street) 560px) var(--street);
+  color: var(--ink); font-family: var(--f-body); font-size: 16px; line-height: 1.5; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: max(12px, env(safe-area-inset-top, 0px)) 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 20px; }
+h1, h2, h3 { margin: 0; font-weight: 700; text-wrap: balance; }
+.num { font-family: var(--f-num); font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+
+/* top bar, like the town page header */
+.topbar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; padding: 4px 0 2px; }
+.topbar .brand { font-family: var(--f-title); font-size: 1.35rem; }
+.live { font-family: var(--f-num); font-size: .78rem; letter-spacing: .14em; color: var(--muted); }
+.live::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #ef8f7d; margin-right: 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-left: auto; }
+.chip { font-family: var(--f-num); font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.chip b { color: var(--ink); font-weight: 700; letter-spacing: 0; }
+.chip.alarm { color: #fff; background: var(--jar); padding: 2px 10px; border-radius: 999px; border: 2px solid var(--outline); letter-spacing: 0; }
+
+/* the shop's signboard and awning */
+.sign { justify-self: center; width: min(100%, 640px); border: 6px solid var(--outline); border-radius: 22px; overflow: hidden;
+  background: var(--paper); box-shadow: 0 6px 0 rgba(43,43,40,.25); }
+.sign h1 { font-family: var(--f-sign); font-weight: 900; font-size: clamp(2.6rem, 11vw, 4.4rem); line-height: 1.1; color: #fff;
+  background: var(--green); text-align: center; padding: 14px 12px 10px; letter-spacing: -.01em; }
+.sign .sub { font-family: var(--f-sign); font-weight: 700; font-size: clamp(1rem, 3.6vw, 1.35rem); text-align: center; padding: 8px 12px; }
+.awning { height: 34px; margin: -8px -4px 0; border-radius: 6px 6px 0 0; border-bottom: 6px solid var(--green-d);
+  background: repeating-linear-gradient(90deg, var(--mint) 0 56px, #fbfaf4 56px 112px); }
+@media (min-width: 900px) { .awning { margin-inline: 40px; } }
+
+/* run buttons: chunky toy buttons */
+.runs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.run { display: grid; gap: 6px; padding: 14px; border-radius: 14px; background: var(--paper); border: 3px solid var(--outline); box-shadow: var(--pop); }
+.run button { font-family: var(--f-sign); font-weight: 900; font-size: 1.25rem; min-height: 54px; border-radius: 12px; cursor: pointer;
+  color: #fff; border: 3px solid var(--outline); box-shadow: 0 5px 0 var(--outline); transition: transform .12s ease, box-shadow .12s ease, filter .2s ease; }
+.run.diag button { background: var(--green-d); }
+.run.ops button { background: var(--wood); }
+.run button:hover { filter: brightness(1.08); }
+.run button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--outline); }
+.run button:disabled { filter: grayscale(.5); cursor: progress; }
+.run p { margin: 0; font-size: .85rem; color: var(--muted); }
+.run .said { color: var(--ink); white-space: pre-wrap; word-break: break-word; }
+button:focus-visible, a:focus-visible, [role="tab"]:focus-visible { outline: 3px solid var(--bottle); outline-offset: 3px; }
+
+/* tiles: shelf labels */
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (min-width: 900px) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.tile { padding: 12px 14px; border-radius: 10px; background: var(--paper); border: 3px solid var(--outline); box-shadow: var(--pop);
+  display: grid; gap: 2px; min-width: 0; text-align: center; }
+.tile .k { font-size: .82rem; font-weight: 700; }
+.tile .v { font-family: var(--f-num); font-weight: 700; font-size: clamp(1.25rem, 4.2vw, 1.8rem); line-height: 1.2; overflow-wrap: anywhere; }
+.tile .s { font-size: .78rem; color: var(--muted); }
+.v.pink { color: var(--jar); } .v.cyan { color: var(--bottle); } .v.bulb { color: var(--wood); }
+.v.green { color: var(--green-d); } .v.red { color: var(--jar); }
+
+/* board */
+.board { display: grid; gap: 18px; }
+@media (min-width: 900px) { .board { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.card { background: var(--paper); border: 3px solid var(--outline); border-radius: 14px; padding: 16px; box-shadow: var(--pop);
+  display: grid; gap: 12px; align-content: start; min-width: 0; }
+.card h2 { font-family: var(--f-sign); font-weight: 900; font-size: 1.25rem; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.card h2::before { content: ""; width: 12px; height: 12px; border-radius: 3px; background: var(--green); border: 2px solid var(--outline); align-self: center; }
+.card h2 small { font-family: var(--f-body); font-weight: 400; font-size: .8rem; color: var(--muted); }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; min-width: 420px; }
+th, td { text-align: left; padding: 8px 6px; border-bottom: 1px dashed #cfc9b6; vertical-align: top; }
+th { font-family: var(--f-num); font-size: .72rem; color: var(--muted); font-weight: 500; letter-spacing: .1em; }
+td.r, th.r { text-align: right; }
+.grade { display: inline-block; min-width: 26px; text-align: center; font-family: var(--f-num); font-weight: 700; border-radius: 6px; padding: 0 6px; border: 2px solid var(--outline); }
+.g-A { background: var(--mint); } .g-B { background: #cfe3ee; } .g-C { background: var(--lamp); }
+.tag { font-size: .72rem; font-weight: 700; padding: 0 6px; border-radius: 6px; background: var(--jar); color: #fff; margin-left: 4px; }
+.soon { color: var(--jar); font-weight: 700; }
+.money { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.money div { padding: 10px; border-radius: 10px; background: var(--paper-2); border: 2px solid #d9d3bf; }
+.money dt { font-size: .78rem; color: var(--muted); } .money dd { margin: 0; font-family: var(--f-num); font-weight: 700; font-size: 1.05rem; }
+.bars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; align-items: end; height: 120px; padding-top: 8px; }
+.bar { position: relative; border-radius: 5px 5px 0 0; background: var(--green); border: 2px solid var(--outline); border-bottom: 0; min-height: 3px; }
+.bar span { position: absolute; top: -20px; left: 50%; transform: translateX(-50%); font-family: var(--f-num); font-size: .7rem; }
+.axis { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; font-family: var(--f-num); font-size: .66rem; color: var(--muted); text-align: center;
+  border-top: 3px solid var(--wood); padding-top: 4px; }
+ul.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+ul.list li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 8px; background: var(--paper-2); font-size: .9rem; }
+ul.list li .n { white-space: nowrap; font-family: var(--f-num); }
+ul.list li .t { min-width: 0; overflow-wrap: anywhere; }
+.rank { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 8px; border-radius: 50%; font-family: var(--f-num); font-weight: 700;
+  font-size: .8rem; color: #fff; background: var(--green-d); }
+
+/* 재고·손님·순환 (미니앱 홈 탭과 같은 자료) */
+#mcard .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 10px 0; }
+#mcard .kpi { padding: 10px 12px; border: 2px solid var(--outline); border-radius: 10px; background: var(--paper); }
+#mcard .kpi span, #mcard .kpi small { display: block; font-size: .78rem; color: var(--muted); }
+#mcard .kpi b { font-family: var(--f-num); font-size: 1.2rem; }
+#mcard .h { font-weight: 700; margin: 14px 0 6px; }
+#mcard .rows { border: 2px solid var(--outline); border-radius: 10px; overflow: hidden; background: var(--paper); }
+#mcard .rows > div { display: flex; gap: 10px; align-items: baseline; padding: 8px 12px; border-bottom: 1px dashed var(--muted); font-size: .9rem; }
+#mcard .rows > div:last-child { border-bottom: 0; }
+#mcard .rows .l { flex: 1; min-width: 0; }
+#mcard .rows small { display: block; color: var(--muted); font-size: .78rem; overflow-wrap: anywhere; }
+#mcard .rows .r { flex: none; text-align: right; font-family: var(--f-num); font-weight: 700; }
+#mcard .tag { background: var(--paper-2); color: var(--ink); border: 1px solid var(--outline); }
+#mcard .tag.ok { background: var(--green-d); color: #fff; } #mcard .tag.warn { background: var(--lamp); } #mcard .tag.fail { background: var(--jar); color: #fff; }
+#mcard .empty2 { padding: 16px; text-align: center; color: var(--muted); }
+#mcard .credit { color: var(--muted); font-size: .8rem; margin: 8px 0 0; }
+.pinned { display: grid; gap: 8px; margin-bottom: 8px; }
+/* tabs */
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+[role="tab"] { font-family: var(--f-body); font-weight: 700; font-size: .9rem; min-height: 44px; padding: 0 14px; border-radius: 999px; cursor: pointer;
+  color: var(--ink); background: var(--paper); border: 2px solid var(--outline); }
+[role="tab"][aria-selected="true"] { color: #fff; background: var(--green-d); }
+.town iframe { width: 100%; height: min(72vh, 760px); border: 3px solid var(--outline); border-radius: 10px; background: #fff; }
+.town .bar-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+a { color: var(--green-d); font-weight: 700; }
+.note { font-size: .85rem; color: var(--muted); margin: 0; }
+
+/* HQ diagnosis on the wooden notice board */
+.card.board-wood { background: var(--wood); border-color: var(--wood-d); }
+.card.board-wood h2 { color: #fff; }
+.card.board-wood h2::before { background: var(--lamp); }
+.card.board-wood .inner { background: var(--paper); border: 3px solid var(--outline); border-radius: 10px; padding: 14px; display: grid; gap: 8px; }
+.incident { font-size: .85rem; display: grid; gap: 2px; padding: 8px 10px; border-radius: 8px; background: var(--paper-2); }
+.incident b { color: var(--wood); font-family: var(--f-num); font-weight: 700; }
+.wide { grid-column: 1 / -1; }
+[hidden] { display: none !important; }   /* .payask·.btns 같은 display 규칙이 hidden을 덮지 않게 */
+.payask { margin: 8px 0; padding: 14px; border-radius: 14px; background: var(--lamp); border: 3px solid var(--outline); box-shadow: var(--pop); display: grid; gap: 10px; }
+.payask .q { font-weight: 900; font-size: 1.1rem; word-break: break-word; }
+.payask .btns { display: flex; gap: 10px; }
+.payask button { flex: 1; min-height: 56px; font-size: 1.2rem; font-weight: 900; border-radius: 12px; border: 3px solid var(--outline); cursor: pointer; }
+.payask .py { background: var(--green-d); color: #fff; } .payask .pn { background: var(--jar); color: #fff; }
+.payask button:disabled { filter: grayscale(.6); cursor: not-allowed; }
+.payask .done { font-weight: 900; font-size: 1.1rem; }
+.payask .close { flex: 0 0 auto; min-height: 44px; font-size: 1rem; background: var(--paper); }
+/* 지점장 대화·승인 (미니앱 홈과 같은 대화) */
+.chatlog { max-height: 360px; overflow-y: auto; display: grid; gap: 8px; padding: 4px 2px; }
+.msg { max-width: 85%; padding: 8px 12px; border-radius: 12px; border: 2px solid var(--outline); white-space: pre-wrap; word-break: break-word; font-size: .92rem; }
+.msg.agent { background: var(--paper-2); justify-self: start; }
+.msg.me { background: var(--mint); justify-self: end; }
+.msg.kit { border: 0; color: var(--muted); font-size: .8rem; justify-self: center; background: none; }
+.msg .who { display: block; font-size: .72rem; color: var(--muted); }
+.msg.dropped { background: #fde3dc; border-style: dashed; }
+.msg .drop-note { display: block; font-size: .78rem; font-weight: 700; color: var(--jar); margin-top: 4px; }
+.msg .resend { margin-top: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 2px solid var(--outline); background: var(--paper); font-weight: 700; cursor: pointer; }
+.approve { border: 3px solid var(--wood); border-radius: 12px; padding: 10px 12px; background: #fff7df; display: grid; gap: 6px; }
+.approve.done { border-color: var(--muted); background: var(--paper-2); }
+.approve .btns, .consent .btns { display: flex; gap: 8px; }
+.approve button, .consent button, .chatform button { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 2px solid var(--outline); font-weight: 700; cursor: pointer; background: var(--paper); }
+.approve .yes, .consent .yes, .chatform button { background: var(--green-d); color: #fff; }
+.approve input, .chatform textarea { font: inherit; font-size: 16px; padding: 8px 10px; border: 2px solid var(--outline); border-radius: 10px; min-width: 0; }
+.chatform { display: flex; gap: 8px; }
+.chatform textarea { flex: 1; resize: vertical; min-height: 44px; }
+.consent { border: 3px solid var(--jar); border-radius: 12px; padding: 10px 12px; display: grid; gap: 6px; }
+.quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.quick button { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 2px solid var(--outline); background: var(--paper); cursor: pointer; font-size: .85rem; }
+details.activity summary { cursor: pointer; font-weight: 700; }
+details.activity li { font-size: .85rem; margin: 2px 0; }
+pre.json { margin: 0; font-family: var(--f-num); font-size: .75rem; background: var(--paper-2); border-radius: 8px; padding: 8px; max-height: 220px; overflow: auto; white-space: pre-wrap; word-break: break-all; }
+/* customer funnel Sankey (app/funnel.json from hq/funnel.py) */
+.ftiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
+.ftiles .tile { padding: 8px 10px; box-shadow: none; border-width: 2px; }
+.ftiles .tile .v { font-size: 1.3rem; }
+.hold { margin: 6px 0; padding: 10px 14px; border-radius: 8px; background: var(--jar); color: #fff; border: 2px solid var(--outline); font-weight: 700; }
+.warn { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--lamp); border: 2px solid var(--outline); font-weight: 700; }
+.flow-box svg { display: block; min-width: 760px; width: 100%; height: auto; }
+.flow-box .node { cursor: pointer; }
+.flow-box .node:focus-visible rect.box { stroke: var(--bottle); stroke-width: 3; }
+.flow-box text { font-family: var(--f-body); fill: var(--ink); }
+.flow-box text.n { font-family: var(--f-num); font-weight: 700; }
+.flow-box text.col { font-size: 12px; fill: var(--muted); font-weight: 700; }
+.flowcard h3 { margin: 4px 0 0; font-size: 1rem; }
+footer { text-align: center; font-family: var(--f-num); font-size: .75rem; letter-spacing: .08em; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .run button { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<p class="hold" id="hold" role="alert" hidden></p>
+<section class="payask" id="payask" role="alertdialog" aria-labelledby="pay-q" hidden>
+  <span class="chip">결제 확인 요청 · 13주차 모의 결제 (실제 돈은 움직이지 않음)</span>
+  <div class="q" id="pay-q"></div>
+  <div class="btns" id="pay-btns"><button type="button" class="py" id="pay-y">Y 승인</button><button type="button" class="pn" id="pay-n">N 거절</button></div>
+  <div class="btns" id="pay-donebox" hidden><p class="done" id="pay-done" style="margin:0;flex:1"></p><button type="button" class="close" id="pay-close">닫기</button></div>
+  <p class="muted" id="pay-said" style="margin:0"></p>
+</section>
+<div class="topbar" aria-live="polite">
+  <span class="brand">Agent Market Town</span><span class="live">LIVE</span>
+  <div class="chips">
+    <a class="chip" href="/">← 미니앱 홈</a>
+    <span class="chip">Rank <b id="rank">–</b></span>
+    <span class="chip">Updated <b id="updated">–</b></span>
+    <span class="chip" id="safe" hidden>안전 모드: 매입 정지</span>
+  </div>
+</div>
+<header>
+  <div class="sign"><h1>아마-ZONE</h1><div class="sub">· 집밥 재료 전문 · 운영 현황판</div></div>
+</header>
+<div class="awning" aria-hidden="true"></div>
+
+<section class="runs" aria-label="실행 버튼">
+  <div class="run diag">
+    <button id="btn-diag" type="button">진단 실행</button>
+    <p>사장님이 누르면 30분 제한 없이 6분 안에 시작합니다(자동 진단은 30분에 한 번).</p>
+    <p id="diag-said" class="said"></p>
+  </div>
+  <div class="run ops">
+    <button id="btn-ops" type="button">운영 실행</button>
+    <p>지점장이 바로 한 바퀴 돕니다: 대기 손님 → 도매 창 → 리드 → 게시.</p>
+    <p id="ops-said" class="said"></p>
+  </div>
+</section>
+
+<section class="board" aria-label="지점장">
+  <div class="card wide" id="chatcard">
+    <h2>지점장 대화·승인 <small id="chat-meta">미니앱 홈과 같은 대화입니다</small></h2>
+    <div id="consents"></div>
+    <div id="pinned" class="pinned"></div>
+    <div id="chatlog" class="chatlog" aria-live="polite"><p class="muted">불러오는 중…</p></div>
+    <div class="quick" id="quick">
+      <button type="button" data-say="판매 현황 알려줘">판매 현황</button>
+      <button type="button" data-say="재고 현황 알려줘">재고 현황</button>
+      <button type="button" data-say="지금 뭐 하고 있어?">지금 뭐 해?</button>
+      <button type="button" data-pre="[사장님 지시] ">지시 쓰기</button>
+      <button type="button" data-pre="[사장님 의견] ">의견 쓰기</button>
+    </div>
+    <form class="chatform" id="chatform"><textarea id="chat-t" rows="1" placeholder="지점장에게 메시지" aria-label="지점장에게 보낼 메시지"></textarea><button type="submit">보내기</button></form>
+    <p id="chat-said" class="muted" style="margin:0"></p>
+    <details class="activity"><summary>에이전트 활동 (최근 움직임·만든 도구)</summary><div id="activity"></div></details>
+  </div>
+</section>
+
+<section class="tiles" aria-label="요약">
+  <div class="tile"><span class="k">재고</span><span class="v pink" id="t-stock">–</span><span class="s" id="t-stock-s"></span></div>
+  <div class="tile"><span class="k">지갑 잔액 (크레딧)</span><span class="v cyan" id="t-wallet">–</span><span class="s">마루 체인에서 읽음</span></div>
+  <div class="tile"><span class="k">6시간 판매</span><span class="v bulb" id="t-sales">–</span><span class="s" id="t-sales-s"></span></div>
+  <div class="tile"><span class="k">6시간 순현금</span><span class="v" id="t-net">–</span><span class="s">판매 − 매입</span></div>
+</section>
+
+<section class="board">
+  <div class="card">
+    <h2>재고 현황 <small id="stock-meta"></small></h2>
+    <div class="scroll"><table>
+      <thead><tr><th>상품</th><th>등급</th><th class="r">남은 기한</th><th class="r">가격</th><th class="r">개수</th></tr></thead>
+      <tbody id="stock-rows"><tr><td colspan="5" class="muted">불러오는 중…</td></tr></tbody>
+    </table></div>
+  </div>
+
+  <div class="card">
+    <h2>판매 현황 <small id="sales-meta"></small></h2>
+    <div class="bars" id="bars" role="img" aria-label="최근 12시간 시간별 판매 건수"></div>
+    <div class="axis" id="axis"></div>
+    <ul class="list" id="last-sales"></ul>
+  </div>
+
+  <div class="card">
+    <h2>자금 현황 <small>매입·판매·폐기 (크레딧)</small></h2>
+    <dl class="money" id="money"></dl>
+    <p class="note">순현금 = 판매 − 매입. 폐기는 유통기한이 지나 버린 재고의 원가입니다.</p>
+  </div>
+
+  <div class="card">
+    <h2>인기 상품</h2>
+    <div class="tabs" role="tablist" aria-label="인기 상품 종류">
+      <button role="tab" id="tab-today" aria-selected="true" aria-controls="pop" data-pop="today">오늘 인기</button>
+      <button role="tab" id="tab-all" aria-selected="false" aria-controls="pop" data-pop="all_time">누적 인기</button>
+      <button role="tab" id="tab-rise" aria-selected="false" aria-controls="pop" data-pop="rising">급상승</button>
+    </div>
+    <ul class="list" id="pop" role="tabpanel"></ul>
+    <p class="note" id="pop-note"></p>
+  </div>
+
+  <div class="card wide flowcard">
+    <h2>손님 흐름 <small id="fn-meta"></small></h2>
+    <p class="warn" id="fn-warn" hidden></p>
+    <div class="ftiles" id="fn-tiles"></div>
+    <p class="note" id="fn-change"></p>
+    <div id="flow-box" class="flow-box scroll"></div>
+    <p class="note" id="flow-foot"></p>
+    <h3>새는 곳 (큰 순서)</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>새는 곳</th><th class="r">손님</th><th class="r">다른 가게로</th><th>고칠 곳</th></tr></thead>
+      <tbody id="fn-leaks"></tbody>
+    </table></div>
+    <div id="fn-lessons-wrap" hidden><h3>시도와 결과</h3>
+      <div class="scroll"><table><thead><tr><th>언제</th><th>새는 곳</th><th>바꾼 것</th><th>결과</th></tr></thead><tbody id="fn-lessons"></tbody></table></div>
+    </div>
+  </div>
+
+  <div class="card wide board-wood">
+    <h2>본사 진단과 경보</h2>
+    <div class="inner">
+      <p id="diag-summary" class="muted" style="margin:0">–</p>
+      <div id="incidents" style="display:grid;gap:6px"></div>
+    </div>
+  </div>
+
+  <div class="card wide" id="mcard">
+    <h2>재고 · 손님 · 순환 <small>미니앱 홈의 탭과 같은 자료</small></h2>
+    <div class="tabs" id="m-tabs" role="tablist">
+      <button type="button" role="tab" data-t="stock" aria-selected="true">재고</button>
+      <button type="button" role="tab" data-t="guests" aria-selected="false">손님</button>
+      <button type="button" role="tab" data-t="loop" aria-selected="false">순환</button>
+    </div>
+    <div id="m-panel"><p class="muted">불러오는 중…</p></div>
+  </div>
+
+  <div class="card wide town">
+    <div class="bar-row">
+      <h2>마을 모습</h2>
+      <div class="tabs" role="tablist" aria-label="마을 창">
+        <button role="tab" aria-selected="true" aria-controls="town-frame" data-src="https://market.ourolabs.ai/town">마을</button>
+        <button role="tab" aria-selected="false" aria-controls="town-frame" data-src="https://market.ourolabs.ai/board">샵 현황</button>
+        <button role="tab" aria-selected="false" aria-controls="town-frame" data-src="https://market.ourolabs.ai/forum">게시판</button>
+      </div>
+    </div>
+    <iframe id="town-frame" title="마을 모습" loading="lazy" src="https://market.ourolabs.ai/town"></iframe>
+    <p class="note"><a id="town-open" href="https://market.ourolabs.ai/town" target="_blank" rel="noopener">새 창으로 열기</a> · 휴대폰에서는 새 창이 더 보기 편합니다.</p>
+  </div>
+</section>
+
+<footer>1분마다 새로 고침 · 본사가 5분마다 현황 파일을 씁니다</footer>
+</div>
+
+<script src="/miniapp.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const won = n => (n == null ? "–" : Math.round(n).toLocaleString("ko-KR"));
+// every text that reaches innerHTML is escaped: shop and product names are written by other agents on the market
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const left = h => h == null ? "–" : h >= 48 ? `${Math.round(h / 24)}일` : `${Math.round(h)}시간`;
+let data = null, funnel = null, pop = "today";
+
+function render(d) {
+  data = d;
+  $("rank").textContent = d.rank ?? "–";
+  $("updated").textContent = d.updated ?? "–";
+  $("safe").hidden = !d.safe_mode; $("safe").className = "chip alarm";
+  const h = d.buy_hold;   // textContent: the reason is never parsed as HTML
+  $("hold").hidden = !h;
+  if (h) $("hold").textContent = `매입 멈춤: ${h.why}` + (h.ts ? `, ${Math.max(0, Math.floor((Date.now() / 1000 - h.ts) / 60))}분째` : "");
+
+  $("t-stock").textContent = `${won(d.stock.units)}개`;
+  $("t-stock-s").textContent = `${d.stock.skus}종`;
+  $("t-wallet").textContent = d.funds.wallet == null ? "확인 불가" : won(d.funds.wallet);
+  const h6 = d.sales.h6 || {};
+  $("t-sales").textContent = `${h6.sales ?? 0}건`;
+  $("t-sales-s").textContent = `매출 ${won(h6.revenue)} · 전환 ${h6.conversion != null ? Math.round(h6.conversion * 100) + "%" : "–"}`;
+  const net = d.funds.h6.net; $("t-net").textContent = (net > 0 ? "+" : "") + won(net);
+  $("t-net").className = "v " + (net >= 0 ? "green" : "red");
+
+  $("stock-meta").textContent = `${d.stock.skus}종 ${d.stock.units}개`;
+  const rows = [...d.stock.rows].sort((a, b) => (a.hours ?? 1e9) - (b.hours ?? 1e9));
+  $("stock-rows").innerHTML = rows.length ? rows.map(r => `<tr>
+      <td>${esc(r.name)}${r.clear ? '<span class="tag">떨이</span>' : ""}</td>
+      <td><span class="grade g-${esc(r.grade)}">${esc(r.grade)}</span></td>
+      <td class="r num ${r.hours < 24 ? "soon" : ""}">${left(r.hours)}</td>
+      <td class="r num">${won(r.price)}</td>
+      <td class="r num">${r.count ?? 1}</td></tr>`).join("")
+    : '<tr><td colspan="5" class="muted">진열된 재고가 없습니다.</td></tr>';
+
+  const hourly = d.sales.hourly || [], max = Math.max(1, ...hourly);
+  $("bars").innerHTML = hourly.map(n => `<div class="bar" style="height:${Math.max(3, n / max * 100)}%"><span>${n || ""}</span></div>`).join("");
+  $("axis").innerHTML = hourly.map((_, i) => `<span>${i === 11 ? "지금" : (11 - i) + "h"}</span>`).join("");
+  $("sales-meta").textContent = `누적 ${won(d.sales.total)}건 · ${won(d.sales.revenue)}크레딧 · 단골 ${d.sales.repeat ?? "–"}명`;
+  $("last-sales").innerHTML = (d.sales.last || []).map(s =>
+    `<li><span class="t"><span class="num muted">${esc(s.at)}</span> ${esc(s.name)} <span class="grade g-${esc(s.grade)}">${esc(s.grade)}</span></span><span class="n">${won(s.amount)}</span></li>`).join("")
+    || '<li class="muted">최근 판매가 없습니다.</li>';
+
+  const m = (k, x) => `<div><dt>${k}</dt><dd>${won(x)}</dd></div>`;
+  const f6 = d.funds.h6, f24 = d.funds.h24;
+  $("money").innerHTML = m("6시간 판매", f6.in) + m("6시간 매입", f6.out) + m("24시간 판매", f24.in) + m("24시간 매입", f24.out)
+    + m("24시간 폐기", f24.lost) + `<div><dt>24시간 순현금</dt><dd style="color:var(--${f24.net >= 0 ? "green" : "red"})">${(f24.net > 0 ? "+" : "") + won(f24.net)}</dd></div>`;
+
+  renderPop();
+  $("fn-change").textContent = d.funnel_change ? "1시간 전과 비교 · " + d.funnel_change : "";
+  $("diag-summary").textContent = d.diagnosis.summary ? `${d.diagnosis.at || ""} ${d.diagnosis.summary}` : "아직 본사 진단이 없습니다.";
+  $("incidents").innerHTML = (d.incidents || []).map(i =>
+    `<div class="incident"><span><b>${esc(i.at)}</b> ${esc(i.kind)}</span><span class="muted">${esc(i.result)}</span></div>`).join("");
+  if (d.runs && d.runs.diag_note) $("diag-said").textContent = d.runs.diag_note;
+}
+
+// Customer funnel: links [from, to, n]; a node's column is its depth from the 응대 nodes (같은 방식: app/funnel.html).
+const FN_COLS = ["응대", "결과", "이유", "다른 가게", "그 가게 이유"];
+const FN_FIRST = ["전부 견적", "일부만 있음", "없음", "대화만"];
+const FN_HUE = ["#4a7f99", "#2a7d59", "#85502f", "#d9452f", "#9a9783"];
+const FN_RESULT = { "우리 구매": "#2a7d59", "다른 가게": "#d9452f", "구매 없음": "#9a9783" };
+const GREY = "#b9b5a6";
+// 구매 쪽 "글:" 노드는 손님 글의 낱말 분류일 뿐 동기가 아님: 따로 이름 붙여 칸 맨 아래 회색으로 (다른 가게의 "글:" 노드와도 분리됨)
+const buyPost = b => b.startsWith("구매 ") ? b : b.startsWith("글: ") ? "구매 글: " + b.slice(3) : "구매 " + b;   // funnel.py 177f5e5부터는 이미 "구매 글: …"
+const pct = x => x == null ? "–" : (x * 100).toFixed(1) + "%";
+let flowPick = null;
+function renderFunnel() {
+  const f = funnel, box = $("flow-box");
+  const stale = !f || !f.links || !f.ts || Date.now() / 1000 - f.ts > 7200;
+  $("fn-warn").hidden = !(f && f.warning); if (f && f.warning) $("fn-warn").textContent = "주의: " + f.warning;
+  if (stale) {
+    $("fn-meta").textContent = "";
+    box.innerHTML = `<p class="muted">손님 흐름 데이터 없음${f && f.at ? ` (${esc(f.at)})` : ""}</p>`;
+    $("fn-tiles").innerHTML = $("fn-leaks").innerHTML = $("flow-foot").textContent = ""; $("fn-lessons-wrap").hidden = true;
+    return;
+  }
+  const m = f.metrics || {};
+  $("fn-meta").textContent = `${f.at} 기준 · 최근 ${f.window_h}시간 방문 (방문 뒤 1시간 추적) · 다른 칸은 24시간 창`;
+  $("fn-tiles").innerHTML = [["방문", m.f_visits ?? "–", ""], ["우리 구매율", pct(m.f_buy_rate), "green"], ["다른 가게율", pct(m.f_rival_rate), "red"],
+    ["구매 없음", pct(m.f_none_rate), ""], ["품목 없음·품절", pct(m.f_missing_rate), "bulb"], ["견적 후 이탈", pct(m.f_quote_drop), "bulb"]]
+    .map(([k, v, c]) => `<div class="tile"><span class="k">${k}</span><span class="v ${c}">${esc(v)}</span></div>`).join("");
+
+  const L = f.links.map(([a, b, n]) => [a, a === "우리 구매" ? buyPost(b) : b, n]), col = {}, nodes = {};
+  L.forEach(([a]) => { if (FN_FIRST.includes(a)) col[a] = 0; });
+  for (let k = 0; k < 5; k++) L.forEach(([a, b]) => { if (col[a] !== undefined && col[b] === undefined) col[b] = col[a] + 1; });
+  L.forEach(([a, b, n]) => { [a, b].forEach(x => nodes[x] = nodes[x] || { name: x, c: col[x], in: 0, out: 0 }); nodes[a].out += n; nodes[b].in += n; });
+  const W = Math.max(box.clientWidth || 900, 760), nodeW = 128, gap = 8, minH = 26, top = 22;
+  const cols = FN_COLS.map((_, c) => Object.values(nodes).filter(z => z.c === c).map(z => (z.v = Math.max(z.in, z.out), z)).sort((x, y) => (x.name.startsWith("구매 ") - y.name.startsWith("구매 ")) || y.v - x.v));
+  const scale = 380 / Math.max(...cols.map(g => g.reduce((s, z) => s + z.v, 0)), 1);
+  let H = 0;
+  cols.forEach((g, c) => { let y = top; g.forEach(z => { z.h = Math.max(z.v * scale, minH); z.x = c * (W - nodeW) / 4; z.y = y; y += z.h + gap; }); H = Math.max(H, y); });
+  const hue = z => z.name.startsWith("구매 ") ? GREY : FN_RESULT[z.name] && z.c === 1 ? FN_RESULT[z.name] : FN_HUE[z.c];
+  const near = z => flowPick && (z.name === flowPick || L.some(([a, b]) => (a === flowPick && b === z.name) || (b === flowPick && a === z.name)));
+  const live = L.filter(([a, b]) => nodes[a].c != null && nodes[b].c != null);
+  const outY = {}, inY = {};
+  let bands = "";
+  [...live].sort((p, q) => nodes[p[0]].y - nodes[q[0]].y || nodes[p[1]].y - nodes[q[1]].y).forEach(([a, b, n]) => {
+    const A = nodes[a], B = nodes[b], h = n * scale, x0 = A.x + nodeW, x1 = B.x, mid = (x0 + x1) / 2;
+    const y0 = A.y + (outY[a] || 0), y1 = B.y + (inY[b] || 0); outY[a] = (outY[a] || 0) + h; inY[b] = (inY[b] || 0) + h;
+    const on = !flowPick || a === flowPick || b === flowPick, color = B.c === 1 || hue(B) === GREY ? hue(B) : hue(A);
+    bands += `<path d="M${x0},${y0} C${mid},${y0} ${mid},${y1} ${x1},${y1} v${h} C${mid},${y1 + h} ${mid},${y0 + h} ${x0},${y0 + h} Z" fill="${color}" opacity="${flowPick ? (on ? .7 : .08) : .35}"><title>${esc(a)} → ${esc(b)} · ${n}명</title></path>`;
+  });
+  const short = t => t.length > 12 ? t.slice(0, 11) + "…" : t;
+  const heads = FN_COLS.map((t, c) => `<text class="col" x="${c * (W - nodeW) / 4 + 2}" y="13">${t}</text>`).join("");
+  const boxes = cols.flat().map(z => {
+    const picked = flowPick === z.name;
+    return `<g class="node" role="button" tabindex="0" aria-pressed="${picked}" aria-label="${esc(z.name)} ${z.v}명" data-n="${esc(z.name)}" opacity="${flowPick && !near(z) ? .4 : 1}">
+      <title>${esc(z.name)} · ${z.v}명</title>
+      <rect class="box" x="${z.x + 1}" y="${z.y}" width="${nodeW - 2}" height="${z.h}" rx="5" fill="${picked ? "#d8efe2" : "#fffdf6"}" stroke="#2b2b28" stroke-width="2"/>
+      <rect x="${z.x + 4}" y="${z.y + 3}" width="4" height="${z.h - 6}" rx="2" fill="${hue(z)}"/>
+      <text x="${z.x + 12}" y="${z.y + Math.min(z.h / 2 + 4, 17)}" font-size="12">${esc(short(z.name))} <tspan class="n">${z.v}</tspan></text></g>`;
+  }).join("");
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="응대에서 결과, 이유, 다른 가게까지 이어지는 손님 흐름">${heads}${bands}${boxes}</svg>`;
+  box.querySelectorAll(".node").forEach(g => {
+    const pick = () => { flowPick = flowPick === g.dataset.n ? null : g.dataset.n; renderFunnel(); };
+    g.addEventListener("click", pick);
+    g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+  });
+  $("flow-foot").textContent = flowPick ? `${flowPick}: 이 칸에 닿은 선만 진하게 · 다시 누르면 전체` : "선 굵기 = 손님 수. 칸을 누르면 그 칸에 닿은 선만 진하게 보입니다. 휴대폰에서는 옆으로 밀어 보세요.";
+  $("fn-leaks").innerHTML = (f.leaks || []).map(l => `<tr><td>${esc(l.leak)}</td><td class="r num">${esc(l.people)} (${pct(l.share)})</td><td class="r num">${esc(l.to_rivals)}</td><td>${esc(l.fix)}</td></tr>`).join("")
+    || '<tr><td colspan="4" class="muted">새는 곳이 없습니다.</td></tr>';
+  const ls = f.lessons || [];
+  $("fn-lessons-wrap").hidden = !ls.length;
+  $("fn-lessons").innerHTML = ls.slice().reverse().map(x => `<tr><td>${esc(x.at)}</td><td>${esc(x.leak)}</td><td>${esc(x.change)}</td><td>${esc(x.verdict)}</td></tr>`).join("");
+}
+let flowResize; addEventListener("resize", () => { clearTimeout(flowResize); flowResize = setTimeout(renderFunnel, 150); });
+
+function renderPop() {
+  if (!data) return;
+  const p = data.popular;
+  if (pop === "rising") {
+    $("pop").innerHTML = (p.rising || []).map((r, i) =>
+      `<li><span class="t"><span class="rank">${i + 1}</span>${esc(r.family)}</span><span class="n">${r.before} → ${r.now}명</span></li>`).join("")
+      || '<li class="muted">최근 3시간에 늘어난 품목이 없습니다.</li>';
+    $("pop-note").textContent = "시장 전체 게시판에서 그 품목을 말한 손님 수: 직전 3시간 → 최근 3시간.";
+  } else {
+    $("pop").innerHTML = (p[pop] || []).map((r, i) =>
+      `<li><span class="t"><span class="rank">${i + 1}</span>${esc(r.name)}</span><span class="n">${r.n}건 · ${won(r.revenue)}</span></li>`).join("")
+      || '<li class="muted">판매 기록이 없습니다.</li>';
+    $("pop-note").textContent = pop === "today" ? "우리 가게 최근 24시간 판매 건수 순." : "우리 가게 라운드 전체 판매 건수 순.";
+  }
+}
+
+function tabs(list, onPick) {
+  list.forEach(b => b.addEventListener("click", () => {
+    list.forEach(x => x.setAttribute("aria-selected", String(x === b)));
+    onPick(b);
+  }));
+}
+tabs([...document.querySelectorAll("[data-pop]")], b => { pop = b.dataset.pop; renderPop(); });
+tabs([...document.querySelectorAll("[data-src]")], b => { $("town-frame").src = b.dataset.src; $("town-open").href = b.dataset.src; });
+
+async function load() {
+  try {
+    const r = await fetch("/monitor.json?" + Date.now(), { cache: "no-store" });
+    if (r.ok) render(await r.json());
+  } catch (e) { $("updated").textContent = "읽기 실패"; }
+  try {   // separate file so a missing funnel never blanks the other cards
+    const r = await fetch("/funnel.json?" + Date.now(), { cache: "no-store" });
+    funnel = r.ok ? await r.json() : null;
+  } catch (e) { funnel = null; }
+  renderFunnel();
+}
+
+function runButton(btn, out, text) {
+  btn.addEventListener("click", async () => {
+    if (!window.miniapp) { out.textContent = "미니앱 주소에서 열었을 때만 동작합니다."; return; }
+    btn.disabled = true; out.textContent = "보내는 중…";
+    try {
+      const r = await window.miniapp.chat(text, "사장님");
+      out.textContent = r && r.reply ? "지점장: " + r.reply : "지점장이 다른 일을 하느라 받지 못했습니다. 이 요청은 처리되지 않았으니 잠시 뒤 다시 눌러 주세요.";
+    } catch (e) { out.textContent = "보내지 못했습니다. 잠시 뒤 다시 눌러 주세요."; }
+    btn.disabled = false;
+  });
+}
+runButton($("btn-diag"), $("diag-said"), "[진단 실행] 사장님 버튼: 본사 진단을 요청했습니다. 본사가 6분 안에 시작합니다. 접수했다고 한 줄로만 답해 주세요.");
+runButton($("btn-ops"), $("ops-said"), "[운영 실행] 사장님 버튼: 지금 운영 한 바퀴 돌아 주세요 (대기 손님 → 도매 창 → 리드 → 게시). 끝나면 한 줄로 보고해 주세요.");
+
+// ---- 지점장 대화·승인: 미니앱 홈(index.html)과 같은 규칙. 사장님 이름으로 보내야 본사 피드가 버튼을 알아본다.
+const ME = "사장님";
+let chatSeen = "", sending = 0;
+const APQ = /^\[승인 요청 #([\w-]+)\]\s*([\s\S]*)$/;
+async function say(text) {
+  text = text.trim(); if (!text) return;
+  if (!window.miniapp) { $("chat-said").textContent = "미니앱 주소에서 열었을 때만 보낼 수 있습니다."; return; }
+  sending++; $("chat-said").textContent = "지점장이 답을 쓰는 중…";
+  try { const r = await window.miniapp.chat(text, ME); $("chat-said").textContent = r && r.reply ? "" : "지점장이 다른 일을 하느라 받지 못했습니다. 메시지는 처리되지 않았으니 잠시 뒤 다시 보내 주세요."; }
+  catch (e) { $("chat-said").textContent = "보내지 못했습니다. 잠시 뒤 다시 보내 주세요."; }
+  sending--;
+}
+let chatShown = [];
+function drawChat(v) {
+  const chat = (v.chat || []).slice(-40); chatShown = chat;
+  const key = JSON.stringify([chat.length, chat.at(-1), (v.consents || []).map(c => c.id)]);
+  if (key === chatSeen) return; chatSeen = key;
+  const box = $("chatlog"), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+  const all = v.chat || [];
+  const isOpen = m => { const a = m.who === "agent" && APQ.exec(m.text || ""); return a && !all.some(x => x.who !== "agent" && x.who !== "kit" && String(x.text).startsWith(`[승인 답] #${a[1]} `)); };
+  const opens = all.filter(isOpen);
+  $("pinned").innerHTML = opens.map(m => { const ap = APQ.exec(m.text); return `<div class="approve" data-id="${esc(ap[1])}"><b>답하지 않은 승인 요청 #${esc(ap[1])}</b><div>${esc(ap[2])}</div>
+    <input class="ap-note" placeholder="의견 (선택)" aria-label="승인 의견" autocomplete="off">
+    <div class="btns"><button type="button" class="ap-no">거절</button><button type="button" class="yes ap-yes">승인</button></div></div>`; }).join("");
+  box.innerHTML = chat.length ? chat.map((m, i) => {
+    const ap = m.who === "agent" && APQ.exec(m.text || "");
+    if (ap && isOpen(m)) return `<div class="msg agent">승인 요청 #${esc(ap[1])} · 위에 고정</div>`;
+    if (ap) {
+      const ans = all.find(x => x.who !== "agent" && x.who !== "kit" && String(x.text).startsWith(`[승인 답] #${ap[1]} `));
+      return ans ? `<div class="approve done"><b>승인 요청 #${esc(ap[1])} · 답함</b><div>${esc(ap[2])}</div><div>${esc(ans.text.replace(/^\[승인 답\] #[\w-]+ /, ""))}</div></div>`
+        : `<div class="approve" data-id="${esc(ap[1])}"><b>승인 요청 #${esc(ap[1])}</b><div>${esc(ap[2])}</div>
+           <input class="ap-note" placeholder="의견 (선택)" aria-label="승인 의견" autocomplete="off">
+           <div class="btns"><button type="button" class="ap-no">거절</button><button type="button" class="yes ap-yes">승인</button></div></div>`;
+    }
+    const cls = m.who === "agent" ? "agent" : m.who === "kit" ? "kit" : "me";
+    const who = cls === "me" && m.who !== ME ? `<span class="who">${esc(m.who)}</span>` : "";
+    const dropped = cls === "me" && (chat[i + 1] || {}).text === "(the agent is busy; ask again)";
+    if (dropped) return `<div class="msg me dropped">${who}${esc(m.text)}<span class="drop-note">처리 안 됨 · 지점장이 받지 못한 메시지</span><button type="button" class="resend" data-i="${i}">다시 보내기</button></div>`;
+    return `<div class="msg ${cls}">${who}${esc(m.text === "(the agent is busy; ask again)" ? "(지점장이 다른 일을 하느라 2분 안에 받지 못했습니다. 이 메시지는 처리되지 않았으니 잠시 뒤 다시 보내 주세요)" : m.text)}</div>`;
+  }).join("") : `<p class="muted">아직 대화가 없습니다.</p>`;
+  if (atEnd) box.scrollTop = box.scrollHeight;
+  const open = all.filter(m => m.who === "agent" && APQ.test(m.text || "") &&
+    !all.some(x => x.who !== "agent" && String(x.text).startsWith("[승인 답] #" + APQ.exec(m.text)[1] + " "))).length;
+  $("chat-meta").textContent = open ? `답하지 않은 승인 요청 ${open}건` : "미니앱 홈과 같은 대화입니다";
+  // MeshKit 실행 허락(지금은 meshkit.json이 없어 보통 비어 있음)
+  $("consents").innerHTML = (v.consents || []).map(c => `<div class="consent" data-id="${esc(c.id)}"><b>${esc(c.name)} 실행 허락 요청</b>
+    <pre class="json">${esc(JSON.stringify(c.args || {}, null, 1))}</pre>
+    <div class="btns"><button type="button" class="c-no">거절</button><button type="button" class="yes c-yes">허용</button></div></div>`).join("");
+  const mv = (v.moves || []).slice(0, 8).map(m => `<li>${esc(m.action)} <small class="muted">${esc(m.thought || "")}</small></li>`).join("");
+  const fg = Object.entries(v.forged || {}).map(([k, d]) => `<li><b>${esc(k)}</b> <small class="muted">${esc(d)}</small></li>`).join("");
+  $("activity").innerHTML = `<p style="margin:6px 0 0"><b>최근 움직임</b></p><ul>${mv || "<li>없음</li>"}</ul><p style="margin:0"><b>에이전트가 만든 도구</b></p><ul>${fg || "<li>없음</li>"}</ul>`;
+}
+$("chatlog").addEventListener("click", e => {
+  const b = e.target.closest(".resend"); if (!b) return;
+  const m = chatShown[Number(b.dataset.i)]; if (!m) return;
+  b.disabled = true; say(m.text);
+});
+function onAp(e) {
+  const b = e.target.closest(".ap-yes,.ap-no"); if (!b) return;
+  const card = b.closest(".approve"), note = card.querySelector(".ap-note").value.trim();
+  b.disabled = true;
+  say(`[승인 답] #${card.dataset.id} ${b.classList.contains("ap-yes") ? "승인" : "거절"}${note ? " · 의견: " + note : ""}`);
+}
+$("chatlog").addEventListener("click", onAp); $("pinned").addEventListener("click", onAp);
+$("consents").addEventListener("click", e => {
+  const b = e.target.closest(".c-yes,.c-no"); if (!b || !window.miniapp) return;
+  const card = b.closest(".consent"); window.miniapp.consent(card.dataset.id, b.classList.contains("c-yes")); card.remove();
+});
+$("quick").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.say) return say(b.dataset.say);
+  const t = $("chat-t"); t.value = b.dataset.pre + t.value.replace(/^\[사장님 (의견|지시)\] /, ""); t.focus();
+});
+$("chatform").addEventListener("submit", e => { e.preventDefault(); const t = $("chat-t"), v = t.value; t.value = ""; say(v); });
+$("chat-t").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !matchMedia("(pointer: coarse)").matches) { e.preventDefault(); $("chatform").requestSubmit(); } });
+if (window.miniapp) window.miniapp.onState(drawChat);   // 1.5초마다; 이 페이지는 도구를 offer하지 않는다(홈의 show_card와 겹치지 않게)
+else $("chatlog").innerHTML = `<p class="muted">미니앱 주소에서 열었을 때만 대화가 보입니다.</p>`;
+
+// ---- 재고·손님·순환: 미니앱 홈(index.html)의 같은 탭을 옮겨 온 것. live.json·org.json·loop.json을 그대로 읽는다.
+let mTab = "stock", mLive = null, mOrg = null, mLp = null;
+const rowsHtml = (rows, empty) => rows.length ? `<div class="rows">${rows.join("")}</div>` : `<div class="rows"><div class="empty2">${empty}</div></div>`;
+function drawM() {
+  const L = mLive || {}; let h = "";
+  if (mTab === "stock") {
+    const st = (L.stock || []).slice().sort((a, b) => (a.hours ?? 1e9) - (b.hours ?? 1e9));
+    const units = st.reduce((n, x) => n + x.count, 0);
+    h = `<div class="kpis"><div class="kpi"><span>재고</span><b>${won(new Set(st.map(x => x.name)).size)}종</b><small>${won(units)}개</small></div>
+      <div class="kpi"><span>기한 임박 떨이</span><b>${won(st.filter(x => x.clear).reduce((n, x) => n + x.count, 0))}개</b><small>12시간 미만</small></div></div>
+      <div class="h">남은 기한이 짧은 순</div>` + rowsHtml(st.map(x => `<div><div class="l">${esc(x.name)}<span class="tag">${esc(x.grade)}</span>${x.clear ? '<span class="tag warn">떨이</span>' : ""}<small>남은 ${x.hours ?? "-"}시간 · ${won(x.count)}개</small></div><div class="r">${won(x.price)}</div></div>`), "재고가 없습니다.");
+  } else if (mTab === "guests") {
+    const lab = {quoted: ["견적", "ok"], missing: ["없는 품목", "warn"], talked: ["안내", ""], defer: ["불만·환불", "fail"], no_answer: ["응답 못 함", "fail"]};
+    h = `<div class="h">손님이 찾았는데 없던 것</div>` + rowsHtml((L.asks || []).map(([k, n]) => `<div><div class="l">${esc(k)}</div><div class="r">${won(n)}번</div></div>`), "아직 없습니다.")
+      + `<div class="h">최근 문의</div>` + rowsHtml((L.recent || []).map(x => { const [t, c] = lab[x.result] || [x.result, ""]; return `<div><div class="l">${esc(x.from)}<span class="tag ${c}">${esc(t)}</span><small>${esc(x.text)}</small>${(x.picks || []).length ? `<small>→ ${esc(x.picks.join(", "))}</small>` : ""}</div><div class="r"><small>${esc(x.at)}</small><small>${esc(x.by || "")}</small></div></div>`; }), "아직 문의가 없습니다.");
+  } else {
+    const O = mOrg || {zones: [], links: [], counts: {}}, C = O.counts || {}, lp = mLp;
+    const st = {live: ["이어짐", "ok"], stale: ["멈춤", "fail"], missing: ["파일 없음", "fail"], planned: ["예정", "warn"], outside: ["바깥", ""]};
+    const zoneOf = {}; O.zones.forEach(z => z.boxes.forEach(b => zoneOf[b.name] = z.id));
+    h = `<div class="kpis"><div class="kpi"><span>이어진 화살표</span><b>${won(C.live)}</b><small>자료가 제때 갱신됨</small></div>
+      <div class="kpi"><span>멈춘 화살표</span><b>${won((C.stale || 0) + (C.missing || 0))}</b><small>있으면 경보</small></div>
+      <div class="kpi"><span>예정</span><b>${won(C.planned)}</b><small>아직 안 만든 것</small></div>
+      <div class="kpi"><span>바깥 세계</span><b>${won(C.outside)}</b><small>직접 쓸 수 없음</small></div></div>
+      <p class="note">감지 → 이해·진단 → 상품 → 상호작용 → 평판 → 다시 감지</p>`;
+    if (lp) {
+      const evk = {applied: "적용 중", open_tool: "지점장 대기", executed: "실행됨", waiting_owner: "승인 대기", kept: "유지", reverted: "되돌림", failed: "실패", unclear: "모름", not_done: "미실행", rejected: "거절", todo: "사장님 대기", expired: "만료"};
+      const P = lp.projection;
+      if (P) h += `<div class="h">현금 전망 (앞으로 6시간)</div><div class="kpis"><div class="kpi"><span>지금 누적 현금</span><b>${won(lp.cash_round)}</b><small>판매 − 수수료 − 매입</small></div>
+        <div class="kpi"><span>6시간 뒤 전망</span><b>${won(P.cash_round_in_6h)}</b><small>수요가 이어지면</small></div>
+        <div class="kpi"><span>들어올 돈</span><b>${won(P.demand_in_6h)}</b><small>품목별 판매 속도 · 시장 추세 ${esc(P.market_trend)}</small></div>
+        <div class="kpi"><span>쓸 수 있는 돈</span><b>${won(Math.max(0, P.may_spend_6h - P.already_spent_6h))}</b><small>이미 쓴 ${won(P.already_spent_6h)}</small></div></div>`;
+      if ((lp.manager_said || []).length) h += `<div class="h">지점장이 남긴 말 (안 계신 동안)</div>` + rowsHtml(lp.manager_said.slice().reverse().map(x => `<div><div class="l"><small>${esc(x.at)}</small>${esc(x.text)}</div></div>`), "");
+      h += `<div class="h">스스로 고치는 중 <small class="muted">· ${esc(lp.at)}</small></div>`
+        + rowsHtml(Object.entries(lp.levers || {}).map(([k, v]) => `<div><div class="l">${esc(v.what)}<small>${esc(k)} · 범위 ${v.min}~${v.max}</small></div><div class="r"><b>${esc(v.value)}</b></div></div>`), "")
+        + rowsHtml((lp.recent || []).map(x => `<div><div class="l"><small>${esc(x.at || "")} · ${esc(x.kind || "")}${x.lever ? " · " + esc(x.lever) + " → " + esc(x.to) : ""}${x.by ? " · " + esc(x.by) : ""}${x.why ? " · " + esc(x.why) : ""}</small>${esc((x.what || "").slice(0, 110))}</div><div class="r"><span class="tag">${evk[x.event] || esc(x.event)}</span></div></div>`), "아직 실행된 제안이 없습니다")
+        + ((lp.hq_todo || []).length ? `<div class="h">사장님을 기다리는 본사 코드 변경</div>` + rowsHtml(lp.hq_todo.map(t => `<div><div class="l">${esc(t.what)}</div></div>`), "") : "");
+    }
+    for (const z of O.zones) {
+      const outl = O.links.filter(l => zoneOf[l.from] === z.id);
+      h += `<div class="h">${esc(z.title)} <small class="muted">· ${esc(z.who)}</small></div>`
+        + (z.kpi ? `<p class="note">${esc(z.kpi)}</p>` : "")
+        + rowsHtml(z.boxes.map(b => `<div><div class="l">${esc(b.name)}<small>${esc(b.does)}</small></div><div class="r"><small>${esc(b.runs)}</small></div></div>`), "")
+        + (outl.length ? `<div class="rows" style="margin-top:6px;border-style:dashed">${outl.map(l => { const [t, c] = st[l.state] || [l.state, ""]; return `<div><div class="l"><small>${esc(l.from)} → ${esc(l.to)}</small>${l.file ? esc(l.file) : '<span class="muted">(파일 아님)</span>'}</div><div class="r"><span class="tag ${c}">${t}</span><small>${l.age_min != null ? won(l.age_min) + "분 전" : ""}</small></div></div>`; }).join("")}</div>` : "");
+    }
+  }
+  $("m-panel").innerHTML = h + `<p class="credit">${esc(L.as_of || "-")} 기준 · 손님이 오거나 재고 글을 올릴 때마다 갱신</p>`;
+}
+async function loadM() {
+  const get = async f => { try { const r = await fetch(f + "?" + Date.now(), { cache: "no-store" }); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+  [mLive, mOrg, mLp] = await Promise.all([get("/live.json"), get("/org.json"), get("/loop.json")]);
+  drawM();
+}
+$("m-tabs").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  mTab = b.dataset.t; document.querySelectorAll("#m-tabs button").forEach(x => x.setAttribute("aria-selected", String(x === b))); drawM();
+});
+loadM(); setInterval(loadM, 30000);
+
+// ---- 결제 확인(Y/N): hq/pay_confirm.py가 app/pay_confirm.json을 쓰고, 누른 답을 대화에서 읽어 간다.
+let payId = "", payClosed = "";
+async function loadPay() {
+  let p = null;
+  try { const r = await fetch("/pay_confirm.json?" + Date.now(), { cache: "no-store" }); p = r.ok ? await r.json() : null; } catch (e) {}
+  const open = p && p.id && !p.answered && Date.now() / 1000 < p.expires;
+  // 끝난 요청은 버튼 없이 결과만 1분 보여 주고 사라진다(닫기로 바로 숨길 수 있음).
+  const recent = p && p.answered && Date.now() / 1000 - p.answered_at < 60 && payClosed !== p.id;
+  $("payask").hidden = !(open || recent);
+  if (!p) return;
+  if (p.id !== payId) { payId = p.id; $("pay-y").disabled = $("pay-n").disabled = false; $("pay-said").textContent = ""; }
+  $("pay-q").textContent = p.ask || "";
+  $("pay-btns").hidden = !open; $("pay-donebox").hidden = !!open;
+  if (p.answered) {
+    const at = new Date(p.answered_at * 1000).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
+    $("pay-done").textContent = p.answered === "timeout" ? "시간이 지나 답 없이 끝났습니다. 다시 하려면 run.py를 새로 실행하세요."
+      : `✓ ${p.answered === "y" ? "Y 승인" : "N 거절"}으로 끝났습니다 (${at}). 더 누를 것이 없습니다.`;
+    $("pay-said").textContent = "";
+  } else if (!open) {
+    $("pay-done").textContent = "기한이 지난 요청입니다."; $("payask").hidden = true;
+  } else if (open) {
+    const left = Math.max(0, Math.round(p.expires - Date.now() / 1000));
+    if (!$("pay-y").disabled) $("pay-said").textContent = `${Math.floor(left / 60)}분 ${left % 60}초 안에 눌러 주세요.`;
+  }
+}
+async function payAnswer(yes) {
+  if (!payId) return;
+  if (!window.miniapp) { $("pay-said").textContent = "미니앱 주소에서 열었을 때만 누를 수 있습니다."; return; }
+  $("pay-y").disabled = $("pay-n").disabled = true;
+  $("pay-said").textContent = "보내는 중…";
+  // 답은 키트 저장(app-data/pay_answer.json)으로 간다: 페이지만 쓸 수 있고 지점장 대화에는 안 보인다.
+  // 저장이 안 되는 키트(구버전)일 때만 예전처럼 대화 한 줄로 보낸다.
+  const ans = yes ? "Y" : "N";
+  try {
+    let r = null;
+    if (window.miniapp.save) { try { r = await window.miniapp.save("pay_answer", {id: payId, answer: ans, at: Date.now() / 1000}); } catch (e) {} }
+    if (!(r && r.saved)) await window.miniapp.chat(`[결제 확인 답] #${payId} ${ans} · 13주차 모의 결제 확인입니다. 지점장은 따로 할 일이 없습니다.`, ME);
+  }
+  catch (e) { $("pay-said").textContent = "보내지 못했습니다. 다시 눌러 주세요."; $("pay-y").disabled = $("pay-n").disabled = false; return; }
+  $("pay-said").textContent = "보냈습니다. 결제 게이트가 읽는 중…";
+}
+$("pay-y").addEventListener("click", () => payAnswer(true));
+$("pay-n").addEventListener("click", () => payAnswer(false));
+$("pay-close").addEventListener("click", () => { payClosed = payId; $("payask").hidden = true; });
+loadPay(); setInterval(loadPay, 3000);
+
+load();
+setInterval(load, 60000);
+</script>
+</body>
+</html>

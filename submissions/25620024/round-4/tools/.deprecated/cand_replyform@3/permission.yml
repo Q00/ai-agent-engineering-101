@@ -1,0 +1,9 @@
+name: cand_replyform
+description: 본사 3시간 시험 후보: 같은 요리에 함께 쓰겠다고 명시한 보조 재료가 미예약 재고와 규격에 맞고 기존 답변에 없을 때 한 줄 안내. metric=f_split_loss baseline=20 success=최근 6시간 4건 이하 stop=안전 검증 실패 verdict_at=적용 3시간 후.
+permission:
+  write: [data/asks.jsonl, data/care.json, data/care_seen.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: cand_replyform@2

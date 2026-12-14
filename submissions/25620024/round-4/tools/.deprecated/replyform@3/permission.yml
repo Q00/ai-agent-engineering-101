@@ -1,0 +1,9 @@
+name: replyform
+description: 세일즈 응답 구성. 예약 직전 선택 상품의 시장 인증 등급을 고객의 필수 등급·제외 등급과 대조하고, 적격 상품만 최종 견적과 결제서 데이터를 안내합니다. args: 없음
+permission:
+  write: [data/asks.jsonl, data/care.json, data/care_seen.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: replyform@2

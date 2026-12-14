@@ -1,0 +1,9 @@
+name: sales
+description: 리뷰·VIP. 원장에서 센 우리 판매 수, 단골 할인(다시 사면 3%, 세 번째부터 5%). args: customer
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/settle_state.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,9 @@
+name: replyform
+description: 세일즈 응답 구성. 예약 직전 선택 상품의 인증 등급뿐 아니라 명시된 SKU·상품명·품목군·수량을 실제 후보와 대조해 일치하는 상품만 최종 견적과 결제서 데이터를 안내합니다. args: 없음
+permission:
+  write: [data/asks.jsonl, data/care.json, data/care_seen.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 24
+replaces: replyform@23

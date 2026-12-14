@@ -1,0 +1,9 @@
+name: cand_replyform
+description: 기존 replyform 후보를 유지하면서 명시 조건을 검사하고, 첫 상품이 품절이며 고객이 지정한 대안 후보 목록이 있으면 조건에 맞는 대안 하나만 견적으로 확정합니다. args: name, grade, hours, price, requested_volume_ml(선택), unit_volume_ml(선택), requested_count(선택), pack_count(선택), requested_unit(선택), sale_unit(선택), available(선택), alternatives(선택).
+permission:
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 8
+replaces: cand_replyform@7

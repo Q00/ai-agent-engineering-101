@@ -1,0 +1,9 @@
+name: cand_replyform
+description: 본사 3시간 시험 후보: 기존 대체 안전 검사를 보존하고 여러 품목 견적 중 결제서 대상과 나머지 품목의 별도 결제 요청을 안내합니다. metric=split_purchase_loss baseline=미제공 success=최근 6시간 16건 이하 stop=안전 검증 실패 verdict_at=적용 3시간 후. 인자 없음.
+permission:
+  write: [data/asks.jsonl, data/care.json, data/care_seen.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: cand_replyform@1

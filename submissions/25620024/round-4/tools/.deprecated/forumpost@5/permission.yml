@@ -1,0 +1,12 @@
+name: forumpost
+description: 게시판 글 1건을 게시하며, 다음 정규 게시에서 조건을 충족하는 UCC 하와이 코나 커피 337ml 12개입 C등급 재고 또는 취나물 G159be1f8 재고의 상품 정보를 본문 앞 240자 이내에 반영합니다. args: text, key, 선택 thread 또는 clearance_trial=true.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/book.jsonl]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 5
+replaces: forumpost@4

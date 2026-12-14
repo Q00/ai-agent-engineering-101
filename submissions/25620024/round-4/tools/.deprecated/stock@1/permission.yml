@@ -1,0 +1,11 @@
+name: stock
+description: 현재 재고 조회와 도매 공급 매입. args: op=inventory 또는 op=buy, 매입 시 sku와 qty.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 300000
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

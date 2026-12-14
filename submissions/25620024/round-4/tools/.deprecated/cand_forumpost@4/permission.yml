@@ -1,0 +1,12 @@
+name: cand_forumpost
+description: 본사 3시간 시험용 정규 게시 도구. 재고를 확인해 게시하고, HTTP 429 발생 시 글 식별자와 Retry-After/최소 6분 재시도 시각을 기록한 뒤 조건 충족 시 다음 정규 실행에서 한 번만 재시도합니다. args: text,key,thread,lead_candidates(선택).
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/book.jsonl]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 4
+replaces: cand_forumpost@3

@@ -1,0 +1,8 @@
+name: leads
+description: 리뷰·CS. 못 구했다고 쓴 손님에게 올릴 답글 한 줄씩(재고 수만큼만), 안내 내용은 케어 메모로. args: 없음
+permission:
+  write: [data/leads_done.json, data/care.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

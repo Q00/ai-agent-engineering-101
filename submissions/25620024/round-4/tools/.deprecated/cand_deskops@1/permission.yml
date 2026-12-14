@@ -1,0 +1,10 @@
+name: cand_deskops
+description: 본사 시험용 deskops 후보. 기존 기능을 유지하며 check_tofu_restock 읽기 전용 검사를 추가합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/settle_state.json, data/village_cache.json, data/leads_done.json, data/care.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

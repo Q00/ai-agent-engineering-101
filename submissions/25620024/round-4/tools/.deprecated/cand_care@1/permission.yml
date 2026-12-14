@@ -1,0 +1,11 @@
+name: cand_care
+description: 본사 시험용 환불 접수 후보. 거래 해시가 있는 미수령 티슈 환불 요청을 주문·금액·고객·해시 기준으로 중복 방지하며 확인 중 상태로 장부에 기록하고 즉시 안내를 반환합니다. 실제 송금은 하지 않습니다. args: op=refund_pending, order, customer, tx_hash, amount, item.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/book.jsonl]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

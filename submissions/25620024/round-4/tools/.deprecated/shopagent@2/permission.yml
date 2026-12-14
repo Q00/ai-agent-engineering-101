@@ -1,0 +1,14 @@
+name: shopagent
+description: 아마-ZONE 카드 작성, 재고 기반 한국어 상품 추천 및 checkout_jwt A2A 응답
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 2
+replaces: shopagent@1

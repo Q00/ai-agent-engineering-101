@@ -1,0 +1,10 @@
+name: cand_deskops
+description: 미예약 상태이고 소비기한이 12시간 미만인 식품 중 가장 먼저 만료되는 로트의 상품명, 수량, 남은 시간, 떨이 가격을 조회합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -211,6 +211,7 @@ textarea::placeholder{color:var(--text-mute)}
     <a href="https://github.com/Q00/ouroboros" target="_blank" rel="noopener">Ouroboros</a></div>
 </div></div>
 <script src="/miniapp.js"></script>
+<script src="/apbar.js?v=1212b" defer></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -261,7 +262,7 @@ function draw() {
           : `<div class="approve" data-id="${esc(ap[1])}"><div class="k">승인 요청 #${esc(ap[1])}</div><div class="body">${esc(ap[2])}</div>
              <input class="ap-note" placeholder="의견 (선택)" autocomplete="off">
              <div class="btns"><button type="button" class="ap-no">거절</button><button type="button" class="yes ap-yes">승인</button></div></div>`;
-      } else html += `<div class="row ${cls}"><div class="bubble">${esc(m.text)}</div></div>`;
+      } else html += `<div class="row ${cls}"><div class="bubble">${esc(m.text === '(the agent is busy; ask again)' ? '(지점장이 다른 일을 하느라 2분 안에 받지 못했습니다. 이 메시지는 처리되지 않았으니 잠시 뒤 다시 보내 주세요)' : m.text)}</div></div>`;
     }
     last = m.who;
   }

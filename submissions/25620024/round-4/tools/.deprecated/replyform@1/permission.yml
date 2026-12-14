@@ -1,0 +1,8 @@
+name: replyform
+description: 세일즈. 응대 3단계(compose): 정해진 틀의 답장(먼저 챙길 말, 견적 줄, 없는 품목, 점장의 한마디, 결제 방법). args: 없음
+permission:
+  write: [data/asks.jsonl, data/care.json, data/care_seen.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

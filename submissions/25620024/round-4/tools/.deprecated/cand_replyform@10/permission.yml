@@ -1,0 +1,9 @@
+name: cand_replyform
+description: 기존 후보 기능을 유지하며 결제서가 있으면 예약 확정 SKU를 표시하고 중복 SKU를 제거합니다. 고객의 최소 잔여 소비기한을 예약 직전에 검사하며 미달 또는 확인 불가 시 거절합니다.
+permission:
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 10
+replaces: cand_replyform@9

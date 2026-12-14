@@ -1,0 +1,12 @@
+name: unsettledrefund
+description: 미정산 의심 송금의 체인·원장·장부를 검사합니다. tx_hash, customer, approved; 승인 없으면 송금하지 않습니다.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [data/book.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 30000
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 1

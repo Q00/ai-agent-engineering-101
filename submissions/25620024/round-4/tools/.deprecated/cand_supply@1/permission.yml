@@ -1,0 +1,9 @@
+name: cand_supply
+description: 읽기 전용 최근 UTC 24시간 도매 매입 대사. 시장 원장과 data/book.jsonl을 tx_hash로 비교합니다.
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1

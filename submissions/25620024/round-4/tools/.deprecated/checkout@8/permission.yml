@@ -1,0 +1,12 @@
+name: checkout
+description: 세일즈. 견적: 5분 예약, 장부, 서명한 결제서(답장당 하나, 짧게). args: 없음
+permission:
+  write: [data/book.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 8
+replaces: checkout@7

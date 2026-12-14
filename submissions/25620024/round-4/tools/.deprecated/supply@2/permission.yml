@@ -1,0 +1,13 @@
+name: supply
+description: 본사 data/buy_plan.json을 따라 도매 창이 열렸을 때 한 번 소량 매입합니다. 인자 없음. 계획이 없거나 만료되면 구매하지 않고, 창이 닫혀 있으면 opens_at만 반환합니다. 송금 전 수신자·단가·실행 누계·재고 원가 한도를 모두 검사하고, 결과를 data/book.jsonl에 type supply로 추가합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/book.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 60000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 2
+replaces: supply@1

@@ -1,0 +1,10 @@
+name: cand_replyform
+description: 본사 3시간 시험 후보. 명시된 품목별 포장 구성 수량 상한을 예약 전에 상품 DB와 대조합니다. op=judge는 판정 파일 등록용입니다.
+permission:
+  write: [judge.json]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 4
+replaces: cand_replyform@3

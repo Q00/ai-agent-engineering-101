@@ -1,0 +1,9 @@
+name: intake
+description: 세일즈. 응대 1단계(understand): 규칙 → 점장 모델 → 재고 검색. args: 없음
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 11
+replaces: intake@10

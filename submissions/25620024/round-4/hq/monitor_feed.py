@@ -150,7 +150,7 @@ def buttons(root, app, now, dry):
             if not ok:
                 st["diag_note"] = note
                 continue
-            st["diag_at"], st["diag_note"] = now, "본사 진단 시작"
+            st["diag_at"], st["diag_note"] = now, "진단 요청 접수: 본사가 6분 안에 시작"
             if not dry:
                 # 12-03: this feed runs as market, which cannot run codex under /root; root's 5-minute hq/consult_runner.py takes the request
                 (root / "hq/consult_request.json").write_text(json.dumps({"by": "owner", "at": int(now)}), encoding="utf-8")
@@ -209,6 +209,28 @@ def buy_hold(root):
     return {"why": str(h.get("why") or "이유 없음")[:200], "ts": h.get("ts")}
 
 
+BUSY = "(the agent is busy; ask again)"
+APQ = re.compile(r"^\[승인 요청 #([\w-]+)\]\s*([\s\S]*)$")
+APA = re.compile(r"^\[승인 답\] #([\w-]+) ")
+
+
+def approvals(chat, now, days=7):  # 3일이면 12-09 요청이 라운드 중에 사라짐(12-12 강정숙 건)
+    """Open owner approvals in the whole chat: an agent "[승인 요청 #id]" with no answer the agent took (an answer followed by
+    the kit's busy line was dropped by the kit, so it does not count). Newest first, at most 10, last `days` days."""
+    answered = {}
+    for i, m in enumerate(chat):
+        a = m.get("who") not in ("agent", "kit") and APA.match(str(m.get("text", "")))
+        if a and (chat[i + 1] if i + 1 < len(chat) else {}).get("text") != BUSY:
+            answered[a.group(1)] = i
+    out = {}
+    for i, m in enumerate(chat):
+        r = m.get("who") == "agent" and APQ.match(str(m.get("text", "")))
+        # 답 뒤에 지점장이 같은 #id로 다시 묻는 경우(예: 원 거래 해시 요청)는 새 질문이므로 열린 것으로 본다
+        if r and answered.get(r.group(1), -1) < i and now - m.get("ts", 0) < days * 86400:
+            out[r.group(1)] = {"id": r.group(1), "text": r.group(2)[:600], "at": kst(m.get("ts", 0), "%m-%d %H:%M"), "ts": m.get("ts", 0)}
+    return sorted(out.values(), key=lambda x: -x["ts"])[:10]
+
+
 def build(root, app="http://127.0.0.1:8800", dry=False, now=None):
     now = now or time.time()
     live, status, metrics = rd(root / "app/live.json", {}), rd(root / "app/status.json", {}), rd(root / "app/metrics.json", {})
@@ -238,6 +260,8 @@ def build(root, app="http://127.0.0.1:8800", dry=False, now=None):
         "incidents": [{"at": i.get("at"), "kind": i.get("kind"), "result": i.get("result")}
                       for i in jl(root / "hq/incidents.jsonl", 5)][::-1],
         "diagnosis": {"at": consult.get("at"), "summary": str((consult.get("answer") or {}).get("summary") or consult.get("summary") or "")[:400]},
+        "approvals": [x for x in approvals(jl(root / ".kit/chat.jsonl"), now)
+                      if x["id"] not in set((rd(root / "app-data/ap_closed.json", {}) or {}).get("ids") or [])],   # 사장님이 "이미 처리됨"으로 닫은 것
         "runs": {"diag_at": st.get("diag_at"), "ops_at": st.get("ops_at"), "diag_note": diag_result(root, st)},
     }
 
@@ -279,6 +303,15 @@ def selftest():
         assert diag_result(r, st) == "진단 실패: 오류로 멈춤(운영 확인 필요)"
         st["diag_at"] = time.time() + 60   # a newer press the log has not answered yet
         assert diag_result(r, st) == "본사 진단 시작"
+    c = [{"who": "agent", "text": "[승인 요청 #a] 환불?", "ts": now - 50}, {"who": "agent", "text": "[승인 요청 #b] 매입?", "ts": now - 40},
+         {"who": "사장님", "text": "[승인 답] #a 승인", "ts": now - 30}, {"who": "agent", "text": "ok", "ts": now - 29},
+         {"who": "사장님", "text": "[승인 답] #b 승인", "ts": now - 20}, {"who": "agent", "text": BUSY, "ts": now - 19},
+         {"who": "agent", "text": "[승인 요청 #old] x", "ts": now - 9 * 86400}]
+    c += [{"who": "사장님", "text": "[승인 답] #c 승인", "ts": now - 50}, {"who": "agent", "text": "ok", "ts": now - 49},
+          {"who": "agent", "text": "[승인 요청 #c] 원 거래 해시를 알려 주세요", "ts": now - 48},
+          {"who": "agent", "text": "[승인 요청 #환불-d-1] x", "ts": now - 47}, {"who": "사장님", "text": "[승인 답] #환불-d-1 승인", "ts": now - 46},
+          {"who": "agent", "text": "ok", "ts": now - 45}]
+    assert sorted(x["id"] for x in approvals(c, now)) == ["b", "c"]  # c re-asked after its answer; 한글 id d answered   # a answered; b's answer was dropped (busy); old is past 7 days
     print("selftest ok")
 
 

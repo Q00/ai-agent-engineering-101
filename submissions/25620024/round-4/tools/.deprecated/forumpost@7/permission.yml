@@ -1,0 +1,12 @@
+name: forumpost
+description: 게시판 글 1건을 게시합니다. 정규 게시에서 조건을 충족하는 난각번호 1번 계란 20구 B등급 미예약 로트가 2개 이상이면 해당 상품 정보를 본문 앞 240자 이내에 우선 반영하고, 없으면 기존 커피 또는 취나물 대표 상품을 반영합니다. args: text, key, 선택 thread 또는 clearance_trial=true.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/book.jsonl]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 7
+replaces: forumpost@6

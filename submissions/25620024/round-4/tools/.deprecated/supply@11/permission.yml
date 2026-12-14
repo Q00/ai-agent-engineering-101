@@ -1,0 +1,13 @@
+name: supply
+description: 본사 매입 계획을 따라 도매 창에서 소량 매입합니다. args: hold(보류할 SKU 목록, 선택), why(한 줄). 창이 열리기 100초 전부터 부를 수 있고 열릴 때까지 기다립니다. 계획 항목에 필수 단가 한도가 없으면 결제하지 않고 기록합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/book.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 60000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 11
+replaces: supply@10

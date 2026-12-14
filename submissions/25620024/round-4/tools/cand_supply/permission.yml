@@ -1,0 +1,13 @@
+name: cand_supply
+description: 본사 3시간 시험 후보. 기존 supply 매입을 실행하고, 창이 열려 있을 때 승인된 새청무 5kg의 미예약 A/B 재고와 해당 창 견적 기록이 모두 없으면 결과 요약 첫 줄에 알립니다. args: hold, why. 통과선: 3시간 뒤 최근 6시간 주력품 품절 경쟁점 이탈 5건에서 3건 이하.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/book.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 60000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 3
+replaces: cand_supply@2

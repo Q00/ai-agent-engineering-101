@@ -1,0 +1,9 @@
+name: cand_replyform
+description: 본사 시험용 견적 첫 줄 조립 후보. 실제 상품 후보와 SKU·상품명을 대조하고 판매 단위 중량·입수를 상품명 뒤에 표시하며 예약 수량을 별도로 표시합니다. args: options, requested_sku, requested_name, quantity, product_db(선택).
+permission:
+  write: [data/asks.jsonl, data/care.json, data/care_seen.json]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1
