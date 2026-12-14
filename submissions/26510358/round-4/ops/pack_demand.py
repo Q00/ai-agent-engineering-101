@@ -2,7 +2,7 @@
 import re
 
 
-SIZE = re.compile(r'(\d+(?:\.\d+)?|한|두)\s*(kg|ml|g|l|개입|팩입|병입|롤입|팩|개|병|입|구|롤|매)(?![a-z])', re.I)
+SIZE = re.compile(r'(\d+(?:\.\d+)?|한|두)\s*(kg|ml|g|l|개입|팩입|병입|롤입|팩|개|병|입|구|롤|매|티백|t)(?![a-z])', re.I)
 MULTIPLIER = re.compile(r'[x×*]\s*(\d+)(?![\d.])', re.I)
 SMALL = re.compile(r'소포장|소량|작은\s*(?:묶음|포장|규격)|낱개|단품')
 SINGLE = re.compile(r'낱개|단품')
@@ -12,7 +12,7 @@ REJECT = re.compile(r'\s*(?:짜리|묶음|포장|같은\s*대용량)?\s*(?:은|�
 CLAUSE_END = re.compile(r'[?!;。\n]|(?<!\d)\.|\.(?!\d)|,(?!\d)')
 JOIN = re.compile(r'(?:이랑|랑|하고|이나|나|그리고|및|와|과)\s+')
 KEYS = ["계란", "두부", "취나물", "시금치", "김치", "우유", "콩나물", "쌀", "돼지고기", "삼겹살", "고등어", "커피", "생수", "과일", "빵"]
-MISS_WORDS = KEYS + ["세제", "휴지", "라면", "원두", "귤", "감귤", "부추", "쌈채소", "가자미", "요거트", "된장", "현미", "치약", "샴푸"]
+MISS_WORDS = KEYS + ["세제", "휴지", "라면", "원두", "귤", "감귤", "부추", "쌈채소", "가자미", "요거트", "된장", "현미", "치약", "샴푸", "둥굴레차"]
 FALSE_MATCHES = {
     "세제": ("입냄세제", "냄새제거", "금연사탕", "캔디"),
 }
@@ -57,6 +57,8 @@ def _sizes(text):
         if unit in ('kg', 'l'):
             number *= 1000
             unit = 'g' if unit == 'kg' else 'ml'
+        elif unit == '티백':
+            unit = 't'
         elif unit in ('개입', '팩입', '병입', '롤입', '개', '팩', '병', '입'):
             unit = 'count'
         yield (number, unit), m.end()

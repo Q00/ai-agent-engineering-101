@@ -1,0 +1,12 @@
+name: card_writer
+description: 진열 단위·실재고·활성 보류 및 원가 하한을 검증하여 Agent Card를 보존하며 갱신하고 현재가와 수량이 검증된 광고를 305초 간격으로 게시합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, forum_publish_state.json, tmp/test/]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 100
+replaces: card_writer@99

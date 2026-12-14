@@ -426,61 +426,54 @@ def _forum_match(items, now, name, scope, grade, llm):
         return offer
 
 
-def forum_leads(now, items, window=1800, *, skew=0):
-    """Use market time for posts and the host clock for local tool observations."""
-    from hermes_loop import FORUM_GAP_S, forum_history
-    next_at, accepted = forum_history(R, now)
-    if now < next_at:
-        return []
-    now -= skew
+def forum_leads(now, items, window=1800, *, host_now=None):
+    """Read recent requests on the market clock. Check local post history on the host clock."""
+    from forum_history import local_history, post_id
+    host_now = now if host_now is None else host_now
+    history = local_history(R, host_now)
 
-    def _as_list(f):
-        return f if isinstance(f, list) else next((v for v in (f or {}).values() if isinstance(v, list)), [])
-    try:
-        buyer_posts = _as_list(get("/api/forum?role=buyer&limit=80"))
-    except (OSError, ValueError):
-        buyer_posts = []
-    try:
-        recent_posts = _as_list(get("/api/forum?limit=60"))
-    except (OSError, ValueError):
-        recent_posts = []
-    if not buyer_posts and not recent_posts:
-        return []
-    merged, answered, reply_counts = {}, set(), Counter()
-    ours = {str(pid) if pid else ("ad", ts): (ts - skew, thread) for ts, pid, thread in accepted}
-    for p in recent_posts + buyer_posts:
-        if not isinstance(p, dict) or p.get("id") is None:
+    def posts(path):
+        try:
+            data = get(path)
+        except (OSError, ValueError):
+            return []
+        if isinstance(data, dict):
+            return next((v for v in data.values() if isinstance(v, list)), [])
+        return data if isinstance(data, list) else []
+
+    buyers = posts("/api/forum?role=buyer&limit=80")
+    recent = posts("/api/forum?limit=100")
+    merged, reply_counts, children, answered = {}, Counter(), defaultdict(set), set()
+    for p in recent + buyers:
+        if not isinstance(p, dict) or not (pid := post_id(p.get("id"))):
             continue
-        pid = str(p["id"])
-        merged[pid] = p
-        replies = p["replies"] if isinstance(p.get("replies"), list) else []
-        if any(isinstance(r, dict) and r.get("author") == SHOP_NAME for r in replies):
+        ts = p.get("ts")
+        if type(ts) not in (int, float) or not 0 <= now-ts < 3600:
+            continue
+        parent = post_id(p.get("thread"))
+        if p.get("author") == SHOP_NAME:
+            history.record(host_now - (now-ts), parent)
+        if parent:
+            children[parent].add(pid)
+        if p.get("role") != "buyer" or p.get("thread") is not None or now-ts > window:
+            continue
+        nested = p.get("replies") if isinstance(p.get("replies"), list) else []
+        if any(isinstance(reply, dict) and reply.get("author") == SHOP_NAME for reply in nested):
             answered.add(pid)
-        reply_counts[pid] = max(reply_counts[pid], int(p.get("reply_count") or 0), len(replies))
-        if p.get("author") == SHOP_NAME and 0 <= now - float(p.get("ts") or 0) < 3600:
-            ours[pid] = (float(p["ts"]), p.get("thread"))
-
-    # The two feeds overlap. Count each accepted reply once, even if the buyer feed is stale.
-    posts = list(merged.values())
-    visible = Counter(str(p["thread"]) for p in posts if p.get("thread"))
-    recent = sorted(ours.values(), key=lambda row: row[0], reverse=True)
-    threads = [str(thread) for _, thread in recent if thread]
-    if (recent and now - recent[0][0] < FORUM_GAP_S) or len(threads) >= 6:
+        reply_counts[pid] = max(reply_counts[pid], post_id(p.get("reply_count")) or 0, len(nested))
+        merged[pid] = p
+    if not merged or not history.can_reply(host_now):
         return []
-    if len(recent) >= 2 and all(thread for _, thread in recent[:2]):
-        return []
-    answered.update(threads)
     from demand_signal import read_cache
     intents = read_cache()
+    answered.update(history.replies)
     out = []
-    for p in posts:
-        if (p.get("role") != "buyer" or p.get("thread") or str(p["id"]) in answered
-                or not 0 <= now - float(p.get("ts") or 0) <= window):
+    for pid, p in merged.items():
+        if pid in answered:
             continue
         t = str(p.get("text") or "")
         if SHOP_NAME in t:
             continue                     # a post about us is answered by talking to that buyer, not by a pitch
-        pid = p.get("id")
         cached = intents.get(pid, intents.get(str(pid)))
         request = _forum_request(t, cached)
         if not request:
@@ -489,11 +482,11 @@ def forum_leads(now, items, window=1800, *, skew=0):
         offer = _forum_match(items, now, name, scope, grade, (cached or {}).get("src") == "llm")
         if not offer:
             continue
-        rc = max(reply_counts[str(pid)], visible[str(pid)])
+        rc = max(reply_counts[pid], len(children[pid]))
         out.append({"thread": pid, "item": name, "replies": rc, "ts": float(p.get("ts") or 0),
                     "offer": offer, "current_request": current})
     out.sort(key=lambda r: (r["replies"] > 0, -r["ts"]))
-    return [{k: v for k, v in r.items() if k != "ts"} for r in out]
+    return [{k: v for k, v in r.items() if k != "ts"} for r in out[:6]]
 
 
 def short(name):
@@ -615,33 +608,43 @@ def high_ticket(now, ledger, catalog):
 AD_WORDS = ("계란", "둥굴레차", "총각김치", "취나물", "시금치", "두부", "고등어", "가자미", "김치", "커피", "쌀", "부추", "칼국수")
 
 
-def forum_ad_gaps(now, ledger, posts=None, items=None):
-    """12-06 21:30: our forum ads of the last hour named only 둥굴레차 C 2,060 and a cracker while we held eggs and rice,
-    the market's two best sellers (rice 314/24h, eggs 176). card_writer reads /api/ledger?after=-500 (about 1 h), so most
-    of our SKU-grades have no 12 h median there, and it drops any line priced above that median. Leaders (아마-ZONE)
-    list rice/eggs first and name the buyers who asked. Inquiries: us 4/h vs top shops' median 38/h."""
-    posts = get("/api/forum?role=shop&limit=100") if posts is None else posts
-    ours = [p for p in posts if isinstance(p, dict) and p.get("author") == SHOP_NAME and 0 <= now - (p.get("ts") or 0) <= 3600]
+def forum_ad_gaps(now, ledger, posts=None, items=None, *, host_now=None, market_catalog=()):
+    """Only suggest independently eligible merchandise missing from recent original ads."""
+    import benchmark
+    from scenario_check import headline_candidates
+    posts = benchmark.forum_rows(now, get) if posts is None else posts
+    ours = [p for p in posts if isinstance(p, dict) and p.get("author") == SHOP_NAME
+            and p.get("role") == "shop" and p.get("thread") is None and 0 <= now - (p.get("ts") or 0) < 3600]
     if len(ours) < 2:
         return None
     text = " ".join(str(p.get("text") or "") for p in ours)
     if items is None:
         items = json.loads((R / "public" / "catalog.json").read_text(encoding="utf-8")).get("items") or []
-    top = [sku for sku, _, n in staples(now, ledger) if n >= 100]   # 23:15: 50 also flagged 둥굴레차 C once rice/eggs were in
+    top = [sku for sku, _, n in staples(now, ledger) if n >= 100]
+    prices = defaultdict(list)
+    for row in ledger:
+        d = row.get("data") or {}
+        if (row.get("kind") == "settle" and now-43200 <= row.get("ts", 0) <= now
+                and type(d.get("amount")) is int and d["amount"] > 0 and d.get("sku") in top):
+            prices[d["sku"], d.get("grade")].append(d["amount"])
+    hours = {x["sku"]: x["shelf_hours"] for x in market_catalog or ()
+             if isinstance(x, dict) and x.get("sku") and x.get("shelf_hours")}
     held, seen = [], set()
     for it in sorted(items, key=lambda x: (top.index(x["sku"]) if x.get("sku") in top else 99, x.get("grade", "Z"))):
         w = next((w for w in AD_WORDS if w in str(it.get("name") or "")), None)
-        if it.get("sku") in top and (it.get("stock") or 0) > 0 and w and w not in seen:
+        samples = prices[it.get("sku"), it.get("grade")]
+        if not samples or not w or w in seen or type(it.get("price")) is not int or not 0 < it["price"] <= statistics.median(samples):
+            continue
+        ctx = dict(catalog=[it], now=host_now or now, market_now=now, shelf_hours=hours)
+        if any(headline_candidates(ctx)):
             seen.add(w)
             held.append((w, it.get("grade"), it.get("price")))
     missing = [h for h in held if h[0] not in text]
     if not missing:
         return None
-    shown = sorted({w for w in AD_WORDS if w in text}) or ["인기 품목 없음"]
-    return (f"포럼 광고가 인기 품목을 빠뜨림: 최근 1시간 글 {len(ours)}개가 {'·'.join(shown)}만, 보유 중인 "
+    return (f"최근 1시간 광고 {len(ours)}개에 없는 인기 상품 후보 "
             + ", ".join(f"{w} {g} {p}" for w, g, p in missing[:3])
-            + " 없음. card_writer에서 forum_ad_155의 각 행을 최신 진열·실재고·보류와 대조. "
-            "폴백도 규격·등급·판매가·한 개 결제 총액·수량을 155자 이내로 확인하고 불명확하면 게시 보류")
+            + ". 게시 전 최신 진열·실재고·보류를 대조하고 규격·등급·판매가·한 개 결제 총액·수량이 불명확하면 제외")
 
 
 def price_changes(targets):
@@ -655,14 +658,43 @@ def incoming_skus(restock):
             if (r.get("target_held") or 0) > (r.get("held_now") or 0)}
 
 
-def price_inventory(items, stock, restock):
+def price_inventory(items, stock, restock, *, now=None, market_catalog=()):
     """Do not force a price when incoming or unlisted units could be in the tool's batch."""
+    items = [x for x in items if isinstance(x, dict) and isinstance(x.get("sku"), str) and x["sku"]]
     held = Counter()
+    hours = {p["sku"]: p["shelf_hours"] for p in market_catalog or ()
+             if isinstance(p, dict) and p.get("sku") and type(p.get("shelf_hours")) in (int, float)
+             and p["shelf_hours"] > 0}
+    shelf = {}
+    if hours and now is not None:
+        try:
+            shelf = json.loads((R / "ops/shelf_units.json").read_text(encoding="utf-8")).get("units") or {}
+        except (OSError, ValueError):
+            pass
+    seen, changed = {}, set()
     for x in items:
-        if x.get("sku"):
-            held[x["sku"]] += len(x.get("units") or [])
+        sku = x["sku"]
+        for uid in x.get("units") or []:
+            if not isinstance(uid, str) or not uid:
+                changed.add(sku)
+                continue
+            if uid in seen:
+                changed.update((sku, seen[uid]))
+            seen[uid] = sku
+            held[sku] += 1
+            if sku not in hours or now is None:
+                continue
+            unit = shelf.get(uid) or {}
+            expiry = unit.get("expires_at")
+            if unit.get("sku") != sku or type(expiry) not in (int, float) or not expiry > now:
+                changed.add(sku)
+                continue
+            share = (expiry - now) / (hours[sku] * 3600)
+            if x.get("grade") != ("A" if share >= .8 else "B" if share >= .45 else "C"):
+                # Both source and destination batches have changed cost composition.
+                changed.add(sku)
     incoming = incoming_skus(restock)
-    return [x for x in items if x.get("sku") and x["sku"] not in incoming and held[x["sku"]] == stock.get(x["sku"])]
+    return [x for x in items if x["sku"] not in incoming | changed and held[x["sku"]] == stock.get(x["sku"])]
 
 
 def price_correction(targets):
@@ -679,6 +711,8 @@ def price_correction(targets):
     message = f"목표가와 {label} 다른 상품 {len(lines)}개: " + ", ".join(lines)
     if keep:
         message += ". 게시가 유지: " + ", ".join(keep)
+    if any(t.get("excluded") and t.get("endgame") for t in targets):
+        return message + ". stock_and_price mode=dynamic, max_loss_per_day=0. 활성 예약·견적과 원가 하한을 검토한 뒤 판단"
     return message + ". stock_and_price {mode:dynamic} 실행"
 
 
@@ -779,6 +813,64 @@ def staple_q30(sku, grade, prices):
         return sorted(prices)[3 * (len(prices) - 1) // 10]
 
 
+def closing_holds_clear(holds, now):
+    """The desk clock runs behind the register. Require both expiry records to have passed."""
+    if not isinstance(holds, dict):
+        return False
+    for uid, row in holds.items():
+        if uid in ("_sold", "_cursor"):
+            continue
+        if not isinstance(row, dict) or not isinstance(row.get("checkout"), dict):
+            return False
+        expiry, checkout = row.get("expires_at"), row["checkout"]
+        if (type(expiry) not in (int, float) or not math.isfinite(expiry) or not 0 < expiry <= now
+                or checkout.get("unit") != uid or type(checkout.get("hold_until")) is not int
+                or checkout["hold_until"] != int(expiry)):
+            return False
+    return True
+
+
+def closing_tea_price(now, ledger, recent, item, batch, floor):
+    """For the verified C tea lot, use B only to check for a price inversion."""
+    sku = item["sku"]
+    try:
+        price = item["price"]
+        if (not 0 < item["price_changed_at"] <= now-3600 or item.get("active", True) is not True
+                or item.get("sellable", True) is not True or item["stock"] != len(batch)
+                or item["seller_fee"] != price//100+210 or item["net_proceeds"] != price-item["seller_fee"]
+                or item["expires_at"] != min(u["expires_at"] for u in batch)
+                or item["expires_at"] <= now+21600
+                or any(u["sku"] != sku or u["unit"] != uid for u, uid in zip(batch, item["units"]))):
+            return
+        if (not ledger or ledger[0]["ts"] > now-43100 or not 0 <= now-ledger[-1]["ts"] <= 300
+                or any(b["seq"] != a["seq"]+1 for a, b in zip(ledger, ledger[1:]))):
+            return
+        holds = json.loads((R / "holds.json").read_text())
+        if not closing_holds_clear(holds, now) or set(item["units"]).intersection(holds.get("_sold", [])):
+            return
+        c, b = recent.get((sku, "C"), []), recent.get((sku, "B"), [])
+        for sales, minimum in ((c, 5), (b, 12)):
+            if (len(sales) < minimum
+                    or len({e["data"]["shop"] for e in sales if e["data"].get("shop")}) < 3):
+                return
+        med_b = int(statistics.median(e["data"]["amount"] for e in b))
+        last = [e["data"]["amount"] for e in c if now-e["ts"] <= 3600]
+        if not last or price*100 < med_b*120 or any(e["data"]["shop"] in (SHOP_URL, SHOP_NAME) for e in c):
+            return
+        # Even a returning buyer's 5% discount must leave the full 3% cost buffer.
+        safe = math.ceil(floor*100/95)
+        recent_c = int(statistics.median(last))
+        reference = min(recent_c, int(statistics.median(e["data"]["amount"] for e in c)))
+        target = max(safe, reference*97//100)
+        if safe <= reference and price*75 <= target*100 <= price*98:
+            return dict(target=target, floor=safe, median_b=med_b, market_b=len(b),
+                        median_1h=recent_c, market_1h=len(last), eligible=len(batch),
+                        endgame=True, slow=True, clearance=False, loss=0,
+                        why="마감 전 둥굴레차 C의 최근 1시간·12시간 동급 정산가 대조. 단골 5% 할인 후에도 원가 완충 유지")
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError):
+        return
+
+
 def _planned_prices(now, ledger, catalog_items):
     """Compute buffered targets without publishing another document during the hero audit."""
     try:
@@ -845,6 +937,14 @@ def _planned_prices(now, ledger, catalog_items):
         if q30 := staple_q30(sku, grade, amounts):
             row.update(q30=q30, q30_eligible_units=sum(math.ceil(_handler_floor(c) * 1.03) <= q30 for c in costs))
         if hours_left is not None and 0 < hours_left <= ENDGAME_H:
+            if (key == ("G0746760c", "C") and hours_left <= 1.5
+                    and not any(t.get("sku") == sku and t.get("grade") != grade for t in catalog_items)
+                    and not any(t.get("sku") == sku and t.get("grade") == grade and t.get("target") is None
+                                for t in prev_doc.get("targets", []))):
+                tea = closing_tea_price(now, ledger, recent, x, batch, floor)
+                if tea:
+                    out.append(dict(row, **tea))
+                    continue
             # Apply the endgame turnover policy without assuming any score for unsold inventory.
             fh = _handler_floor(max(costs))
             m6 = [e["data"]["amount"] for e in recent[key] if now - e["ts"] <= 21600]
@@ -961,9 +1061,161 @@ def _planned_prices(now, ledger, catalog_items):
     return out
 
 
-def price_targets(now, ledger, catalog_items):
+def closing_rice_target(now, ledger, items, *, stock, restock, market_catalog):
+    """Quote only a proven, stable B shelf when an already excluded costly unit is the entire gap."""
+    from time_sale_bridge import _handler_floor
+    sku = RICE_STAGE2_SKU
+
+    def read(name):
+        return json.loads((R / name).read_text(encoding="utf-8"))
+
+    try:
+        end = datetime.strptime(read("owner_limits.json")["round_end_estimate"], "%Y-%m-%d %H:%M")
+        close = end.replace(tzinfo=KST).timestamp()
+        if not 0 < close-now <= 4*3600 or sku in incoming_skus(restock):
+            return None
+        if (R / "ops/price_targets.json").exists():
+            for old in read("ops/price_targets.json")["targets"]:
+                if (old.get("sku"), old.get("grade")) == (sku, "B") and old.get("target") is None:
+                    return None
+        # The regular whole-lot path continues to reject unlisted or incoming stock.
+        # Independently reconcile the shop's unit history back to the live count.
+        book = read(".kit/desk_ledger.json")
+        if (not ledger or ledger[0]["ts"] > now-43100 or not 0 <= now-ledger[-1]["ts"] <= 300
+                or not ledger[0]["seq"] <= book["seq"] <= ledger[-1]["seq"]
+                or any(b["seq"] != a["seq"]+1 for a, b in zip(ledger, ledger[1:]))):
+            return None
+        if any(e["seq"] > book["seq"] and (e.get("data") or {}).get("shop") in (SHOP_NAME, SHOP_URL)
+               and e["kind"] in ("supply", "settle", "expire") for e in ledger):
+            return None
+        active = set()
+        for ts, kind, data in book["rows"]:
+            if kind == "supply" and data["sku"] == sku:
+                batch = set(data["units"])
+                if len(batch) != data["qty"] or active & batch or ts > now-3600:
+                    return None
+                active.update(batch)
+            elif kind == "settle" and data.get("sku") == sku:
+                if ts > now-3600:
+                    return None
+                active.discard(data["unit"])
+            elif kind == "expire":
+                active.difference_update(data["units"])
+        holds = read("holds.json")
+        if (not active or len(active) != stock.get(sku) or active.intersection(holds.get("_sold", []))
+                or not closing_holds_clear(holds, now)):
+            return None
+        shelf = read("ops/shelf_units.json")["units"]
+        hours, = [p["shelf_hours"] for p in market_catalog if p.get("sku") == sku]
+        if type(hours) not in (float, int) or not math.isfinite(hours) or hours <= 0:
+            return None
+        rows = [r for r in items if r.get("sku") == sku]
+        b, = [r for r in rows if r["grade"] == "B"]
+        if (any(r["grade"] not in ("B", "C") or r.get("time_sale") or type(r["price"]) is not int
+                or r.get("active", True) is not True or r.get("sellable", True) is not True
+                or r["price"] <= 0 or not r["units"] or r["stock"] != len(r["units"]) for r in rows)
+                or len(rows) > 2 or not 0 < b["price_changed_at"] <= now-3600):
+            return None
+        listed = [u for r in rows for u in r["units"]]
+        excluded = active.difference(listed)
+        if (not excluded or not set(listed) < active or len(set(listed)) != len(listed)
+                or any(u in active for r in items if r.get("sku") != sku for u in r.get("units", []))):
+            return None
+        current = b["price"]
+        for uid in active:
+            u = shelf[uid]
+            if u["unit"] != uid or u["sku"] != sku or type(u["cost"]) is not int or u["cost"] <= 0:
+                return None
+            ref = b if uid in excluded else next(r for r in rows if uid in r["units"])
+            floor = _handler_floor(u["cost"])
+            if (floor > ref["price"]) != (uid in excluded):
+                return None
+            for at in (now, close):
+                left = (u["expires_at"]-at)/(hours*3600)
+                grade = "B" if .45 <= left < .8 else "C" if 0 < left < .45 else None
+                if grade != ref["grade"]:
+                    return None
+        if any(r["expires_at"] != min(shelf[u]["expires_at"] for u in r["units"]) for r in rows):
+            return None
+        sales = [e for e in public_sales(now, ledger, 43200)
+                 if (e["data"]["sku"], e["data"]["grade"]) == (sku, "B")]
+        recent = [e["data"] for e in sales if now-e["ts"] <= 10800]
+        prices = [e["data"]["amount"] for e in sales]
+        q30 = staple_q30(sku, "B", prices)
+        if not q30 or len(recent) < 5 or len({r.get("shop") for r in recent if r.get("shop")}) < 3:
+            return None
+        med, short = int(statistics.median(prices)), int(statistics.median(r["amount"] for r in recent))
+        floor = math.ceil(max(_handler_floor(shelf[u]["cost"]) for u in b["units"]) * 1.03)
+        lower = max([floor, math.ceil(med*.92)] + [r["price"]+1 for r in rows if r["grade"] == "C"])
+        if lower > current:
+            return None
+        target = max(lower, min(current, q30, short))
+        if (current-target)*100 < 2*current:
+            target = current
+        return dict(sku=sku, grade="B", name=b["name"][:20], price=current, target=target,
+                    floor=floor, loss=0, endgame=True, market_12h=len(prices), median=med, q30=q30,
+                    market_3h=len(recent), median_3h=short, set_at=now, eligible=len(b["units"]),
+                    excluded=len(excluded), warranty_hours=recommended_warranty_hours(b, now),
+                    why="마감 전 쌀 B의 검증된 기존 진열분만 동급 12시간 하위 30%와 3시간 중앙값 비교. 고원가 미진열분 제외")
+    except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError, OverflowError):
+        return None
+
+
+def settled_tea_offer(now, ledger, items, *, stock, restock, market_catalog):
+    """Retain the price after a proven two-to-one tea sale, pending a fresh catalog."""
+    from time_sale_bridge import _handler_floor
+    sku = "G0746760c"
+
+    def read(path):
+        return json.loads((R / path).read_text(encoding="utf-8"))
+
+    try:
+        end = datetime.strptime(read("owner_limits.json")["round_end_estimate"], "%Y-%m-%d %H:%M")
+        if (not 0 < end.replace(tzinfo=KST).timestamp()-now <= 5400 or stock.get(sku) != 1
+                or not ledger or ledger[0]["ts"] > now-43100 or not 0 <= now-ledger[-1]["ts"] <= 300
+                or any(b["seq"] != a["seq"]+1 for a, b in zip(ledger, ledger[1:]))):
+            return
+        item, = [i for i in items if i.get("sku") == sku]
+        price = item["price"]
+        if (item["grade"] != "C" or item["stock"] != 2 or len(item["units"]) != 2
+                or item.get("active", True) is not True or item.get("sellable", True) is not True
+                or item.get("time_sale") or type(price) is not int or item["seller_fee"] != price//100+210
+                or item["net_proceeds"] != price-item["seller_fee"]):
+            return
+        sale, = [e for e in public_sales(now, ledger, 3600) if e["data"].get("shop") == SHOP_URL
+                 and e["data"]["sku"] == sku and e["data"].get("unit") in item["units"]]
+        d = sale["data"]
+        if (d["grade"] != "C" or d["expires_at"] != item["expires_at"] or d["amount"] != price
+                or d["shop_fee"] != item["seller_fee"] or item["price_changed_at"] > sale["ts"]):
+            return
+        uid, = set(item["units"]) - {d["unit"]}
+        holds = read("holds.json")
+        if not closing_holds_clear(holds, now) or uid in holds.get("_sold", []):
+            return
+        unit = read("ops/shelf_units.json")["units"][uid]
+        if (unit["unit"] != uid or unit["sku"] != sku or unit["expires_at"] <= now+21600
+                or type(unit["cost"]) is not int or unit["cost"] <= 0):
+            return
+        remaining = dict(item, units=[uid], stock=1, expires_at=unit["expires_at"])
+        verified = price_inventory([remaining if x is item else x for x in items], stock, restock,
+                                   now=now, market_catalog=market_catalog)
+        floor = math.ceil(math.ceil(_handler_floor(unit["cost"])*1.03)*100/95)
+        if remaining not in verified or price < floor:
+            return
+        return dict(sku=sku, grade="C", name=item["name"][:20], price=price, target=price, loss=0,
+                    sale_seq=sale["seq"], eligible=1, floor=floor, endgame=True, set_at=now,
+                    warranty_hours=recommended_warranty_hours(remaining, now),
+                    why="공개 정산으로 빠진 차 1개를 대조해 남은 1개의 기존 판매가 유지")
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError):
+        return
+
+
+def price_targets(now, ledger, catalog_items, *, closing=None, settled=None):
     """12시간 동급 실거래와 진열 단위별 원가를 확인해 판매 목표가를 계산한다."""
     out = _planned_prices(now, ledger, catalog_items)
+    for extra in (closing, settled):
+        if extra and not any(item.get("sku") == extra["sku"] for item in catalog_items or []):
+            out.append(extra)
     doc = {"at": time.strftime("%F %H:%M", time.localtime(now)), "policy_version": PRICE_POLICY_VERSION,
            "rule": price_targets.__doc__.strip().splitlines()[0], "targets": out}
     publish_prices(doc)
@@ -1925,12 +2177,12 @@ def demand_shortages(rows):
     return direct, forecast
 
 
-def shelf(now, ledger, catalog_items=None, *, skew=None):
+def shelf(now, ledger, catalog_items=None):
     """Two checks the goal already asked for but the agent skipped (11-29): no restock for 16 h while verdicts said
     buy (the shelf fell to 18 lines, leaders hold 40), and food near expiry left at full price (7 units expired in 24 h,
     27,498 of cost, eggs three times; mackerel got its time sale 1.3 h before expiry). Times are compared on the
     market's clock (clock_skew)."""
-    mnow = now - (clock_skew() if skew is None else skew)
+    skew, mnow = clock_skew(), now - clock_skew()
     last = max((e["ts"] for e in ledger if e.get("kind") == "supply" and (e.get("data") or {}).get("shop") == SHOP_NAME), default=0)
     med = defaultdict(list)
     for e in ledger:
@@ -2140,7 +2392,7 @@ def run(now=None, ledger=None, catalog=None, stock_cache=None):
         stock_cache.update(at=now, ledger=ledger, catalog=catalog, forecast=forecast, talk_stamp=talk_stamp())
     out = {"at": time.strftime("%F %H:%M", time.localtime(now)), "replies": replies(now, ledger, held, skew),
            "tools": tools(now), "memory": memory(), "restock": restock(now, ledger, catalog, shop, forecast), "supply": customer_supply(now),
-           "tokens": tokens_today(now), "shelf": shelf(now, ledger, skew=skew),
+           "tokens": tokens_today(now), "shelf": shelf(now, ledger),
            "notes": notes_health(), "learning": learning(), "tool_use": tool_use()}
     out["excess_stock"] = overstock_items()
     p = out["replies"]
@@ -2332,8 +2584,9 @@ def run(now=None, ledger=None, catalog=None, stock_cache=None):
     except (OSError, ValueError, KeyError, TypeError):
         pass
     try:     # 12-01 15:20 owner: customers' forum posts are the inflow; answer the ones we can serve, in their thread
-        items = json.loads((R / "public" / "catalog.json").read_text(encoding="utf-8")).get("items") or []
-        leads = [r for r in forum_leads(now, items, skew=skew) if r["current_request"] and not r["replies"]][:6]
+        listing = json.loads((R / "public" / "catalog.json").read_text(encoding="utf-8"))
+        leads = [p for p in forum_leads(now-skew, listing.get("items") or [], host_now=now)
+                 if p.get("current_request") and p.get("replies") == 0 and not p["offer"].startswith("게시 보류")]
         out["forum_leads"] = leads
         if leads:
             has = any("thread" in (R / "tools" / t / "logic.py").read_text(encoding="utf-8")
@@ -2363,8 +2616,13 @@ def run(now=None, ledger=None, catalog=None, stock_cache=None):
     off = []
     try:
         listed = json.loads((R / "public" / "catalog.json").read_text(encoding="utf-8")).get("items") or []
-        verified = price_inventory(listed, shop.get("stock") or {}, out["restock"])
-        pt = price_targets(now - skew, ledger, verified)
+        verified = price_inventory(listed, shop.get("stock") or {}, out["restock"],
+                                   now=now-skew, market_catalog=catalog)
+        closing = closing_rice_target(now-skew, ledger, listed, stock=shop.get("stock") or {},
+                                      restock=out["restock"], market_catalog=catalog)
+        settled = settled_tea_offer(now-skew, ledger, listed, stock=shop.get("stock") or {},
+                                    restock=out["restock"], market_catalog=catalog)
+        pt = price_targets(now - skew, ledger, verified, closing=closing, settled=settled)
         has_dyn = "price_targets" in (R / "tools/stock_and_price/logic.py").read_text(encoding="utf-8")
         # 12-06 15:10 owner: the agent called stock_and_price 75 times in 3 h for targets the tool had already put in
         # targets_below_floor (rice C 12500->12125 for 17 h). Leave out only genuine below-floor rejections (target < low),
@@ -2446,7 +2704,7 @@ def run(now=None, ledger=None, catalog=None, stock_cache=None):
     except (OSError, ValueError):
         pass
     try:
-        miss_ad = forum_ad_gaps(now, ledger)
+        miss_ad = forum_ad_gaps(now-skew, ledger, host_now=now, market_catalog=catalog)
         if miss_ad:
             out["problems"].append(miss_ad)
     except Exception as e:
@@ -2488,7 +2746,7 @@ def run(now=None, ledger=None, catalog=None, stock_cache=None):
             out["household_feedback"] = scenario_check.household_feedback(get("/api/village"), now)
         except (OSError, ValueError):
             out["household_feedback"] = {}
-        res = scenario_check.run_all(now, ledger, out)
+        res = scenario_check.run_all(now, ledger, out, market_catalog=catalog, market_now=now-skew)
         scenario_check.write(res, now)
         out["scenarios"] = {"summary": dict(Counter(r["status"] for r in res)),
                             "fail": [f"{r['id']} {r['tool']} {r.get('action', '')}"[:120] for r in res if r["status"] == "fail"]}

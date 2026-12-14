@@ -244,8 +244,19 @@ def reply_error(sid, reply, checkouts, turn=1):
     return None
 
 
-def checkout_error(checkout, key, kit, regular, expires_at):
+def fixture_kind(sku):
+    return "goods" if sku == "ROLL" else "food"
+
+
+def checkout_error(checkout, key, kit, regular, expires_at, *, observed_at=None):
     sku, name, grade, price, _, warranty = GOODS[key]
+    # The catalog is the original offer. A short-lived food checkout must also
+    # obey the remaining whole hours at issue, in both the envelope and JWT.
+    if observed_at is not None and fixture_kind(sku) == "food":
+        seconds = expires_at - observed_at
+        if seconds <= 10800:
+            return "소비기한 3시간 이내 식품 결제서 발급"
+        warranty = min(warranty, int(seconds // 3600))
     if regular:
         price = max(price - 600, price * 95 // 100)
     envelope = {"unit": "u-" + key, "sku": sku, "name": name, "grade": grade, "price": price,
@@ -268,14 +279,14 @@ def run_steps(handler, sid, case, directory, lifetime_seconds=None, stock_by_tur
     root.mkdir(parents=True)
     items, units = [], []
     expiry = {}
-    now = time.time()
+    now = int(time.time())
     for key in keys:
         sku, name, grade, price, hours, warranty = GOODS[key]
         expiry[key] = now + (hours * 3600 if lifetime_seconds is None else lifetime_seconds)
         items.append(dict(sku=sku, name=name, grade=grade, price=price, warranty_hours=warranty,
                           units=["u-" + key], floor_price=price - 600))
         units.append(dict(unit="u-" + key, sku=sku, name=name, grade=grade,
-                          kind="goods" if sku == "ROLL" else "food", expires_at=expiry[key],
+                          kind=fixture_kind(sku), expires_at=expiry[key],
                           cert={"sig": "fixture", "cert": {"expires_at": expiry[key]}}))
     cat = root / "catalog.json"
     history = []
@@ -295,7 +306,10 @@ def run_steps(handler, sid, case, directory, lifetime_seconds=None, stock_by_tur
             kit.checkout_terms = request.pop("_checkout_terms", None)
             return {"ok": True, "result": handler.run(request, kit)}
 
-        result = handle(call, args, [i for key, i in zip(keys, items) if key in available], items)["result"]
+        # Keep each synthetic conversation at its declared instant. Fixture
+        # construction time must not turn exactly four hours into three.
+        with patch.object(time, "time", return_value=now):
+            result = handle(call, args, [i for key, i in zip(keys, items) if key in available], items)["result"]
         if small_quote and (set(kit.signed) != signed_before or json.loads((root / "holds.json").read_text()) != holds_before):
             return "fail", "작은 포장 문의에서 선택 전 새 보류·서명 또는 기존 보류 갱신"
         if result.get("ok") is False:
@@ -328,7 +342,7 @@ def run_steps(handler, sid, case, directory, lifetime_seconds=None, stock_by_tur
             if token != expected_token:
                 return "fail", f"{n}번째 등급 선택과 구매자가 받는 결제서 불일치"
         for checkout, key in zip(checkouts, expected):
-            error = checkout_error(checkout, key, kit, profile.get("bought_before"), expiry[key])
+            error = checkout_error(checkout, key, kit, profile.get("bought_before"), expiry[key], observed_at=now)
             if error:
                 return "fail", f"{n}번째 {error}"
         error = reply_error(sid, reply, checkouts, n)

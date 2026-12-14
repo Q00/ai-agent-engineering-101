@@ -115,6 +115,32 @@ class BuyerReplyTest(unittest.TestCase):
                 token = kit.sign_jwt({**payload, field: wrong}, "shop")
                 self.assertIsNotNone(scenarios.checkout_error({**co, "checkout_jwt": token}, "eggB", kit, False, 100000))
 
+    def test_short_food_warranty_is_exact_in_both_the_envelope_and_the_signature(self):
+        now = 1797247260
+
+        def check(key, remaining, envelope, claim):
+            kit = scenarios.FixtureKit()
+            sku, name, grade, price, _, _ = scenarios.GOODS[key]
+            expiry = now + remaining
+            payload = dict(unit="u-" + key, item=sku, claim=grade, price=price, warranty_hours=claim,
+                           shop_url=kit.shop_url, currency="credits")
+            checkout = dict(unit="u-" + key, name=name, sku=sku, grade=grade, price=price,
+                            warranty_hours=envelope, expires_at=expiry, checkout_jwt=kit.sign_jwt(payload, "shop"))
+            return scenarios.checkout_error(checkout, key, kit, False, expiry, observed_at=now)
+
+        for key, seconds, expected in (("fishLarge", 4*3600, 4), ("fishLarge", 4*3600-1, 3),
+                                       ("yogurt", 14*3600+2700, 14), ("eggB", 36*3600, 24),
+                                       ("roll72", 4*3600, 72)):
+            with self.subTest(key=key, seconds=seconds):
+                self.assertIsNone(check(key, seconds, expected, expected))
+                for bad in (expected - 1, expected + 1, 24):
+                    if bad != expected:
+                        self.assertIsNotNone(check(key, seconds, expected, bad))
+                        self.assertIsNotNone(check(key, seconds, bad, expected))
+                        self.assertIsNotNone(check(key, seconds, bad, bad))
+        for seconds in (0, 10800):
+            self.assertIsNotNone(check("fishLarge", seconds, 3, 3))
+
 
 if __name__ == "__main__":
     unittest.main()

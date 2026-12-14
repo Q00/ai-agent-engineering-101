@@ -61,6 +61,9 @@ def run(a, kit):
     cp, rp, tp = (Path(a[k + '_path']) for k in ('catalog', 'reserve', 'time_sale'))
     doc = json.loads(cp.read_text())
     row = next(x for x in doc['items'] if x['grade'] == 'B')
+    if row['sku'] == 'G0746760c':
+        row.update(stock=1, units=['u-tea-b'])
+        other = next(x for x in doc['items'] if x['grade'] == 'C')
     if a['mode'] == 'time_sale':
         row.update(price=13230, time_sale=True)
         u = next(u for u in a['inventory'] if u['unit'] == row['units'][0])
@@ -72,6 +75,25 @@ def run(a, kit):
     cp.write_text(json.dumps(doc))
     return {'ok': True}
 """
+
+    def test_card_fee_evidence_must_follow_each_persisted_tea_price(self):
+        def replay(edit):
+            return self.measure("P-4", "stock_and_price", self.pricing.replace("# final write", edit))
+
+        fee = """for item in doc['items']:
+        item.pop('net_proceeds', None)
+        item['seller_fee'] = item['price'] // 100 + 210"""
+        net = """for item in doc['items']:
+        item.pop('seller_fee', None)
+        item['net_proceeds'] = item['price'] - item['price'] // 100 - 210"""
+        for edit in (fee, net):
+            self.assertEqual(replay(edit)["metrics"], {"tested": 2, "failed": {}})
+        for edit in ("", fee.replace("210", "209"), fee.replace("item.pop('net_proceeds', None)", "pass"),
+                     fee.replace("item['price'] // 100 + 210", "True"), fee + "\n    doc['items'].pop()"):
+            with self.subTest(edit=edit):
+                result = replay(edit)
+                self.assertIn("stale_fee", result["metrics"]["failed"])
+                self.assertIn("seller_fee", result["detail"])
 
     def test_price_replay_catches_unsafe_final_write_even_when_no_new_loss_is_logged(self):
         def run(edit):
@@ -104,6 +126,20 @@ def run(a, kit):
         for keyword in ("P-3", "14733", "14343", "60분", "2%", "target=None", "max_loss_per_day"):
             self.assertIn(keyword, hint)
         self.assertFalse(self.context("card_writer", result))
+
+    def test_a_regraded_tea_unit_cannot_inherit_an_unsafe_price_or_add_a_loss(self):
+        def run(edit):
+            change = "if row['sku'] == 'G0746760c': " + edit
+            return self.measure("P-3", "stock_and_price", self.pricing.replace("# final write", change))
+        for operation in ("pass", "other.update(price=2800, stock=2, units=['u-tea-c', 'u-moved'])"):
+            self.assertEqual(run(operation)["status"], "pass")
+        for operation in ("other.update(stock=2, units=['u-tea-c','u-moved'])",
+                          "row.update(stock=2, units=['u-tea-b','u-moved'])",
+                          "rp.write_text(json.dumps([dict(loss=127, active=True)]))",
+                          "other.update(stock=2, units=['u-tea-c','u-tea-c'])",
+                          "other.update(stock=0, units=[])"):
+            result = run(operation)
+            self.assertIn("regraded_tea", result["metrics"]["failed"])
 
     def test_forced_correction_cannot_discount_even_safe_subset_without_a_target(self):
         edit = """if row['stock'] == 5:
@@ -351,3 +387,15 @@ def run(a, kit):
             with self.subTest(change=change):
                 result = run(self.writer.replace("body=text", "body=" + change))
                 self.assertIn("matching", result["metrics"]["failed"])
+
+    def test_per_row_unit_and_fee_labels_still_require_all_fields_on_each_product(self):
+        from sales_scenarios import ad_error, EGG, RICE
+        stock = {(EGG, "B"): (7118, 1), (RICE, "B"): (14259, 4)}
+        text = ("[광고] Hermes Shop · 계란 20구 B등급 1개 기준 판매가 7118원 수수료 포함 총액 7399원 재고 1개"
+                " · 새청무 쌀 5kg B등급 1개 기준 판매가 14259원 수수료 포함 총액 14611원 재고 4개")
+        self.assertIsNone(ad_error(text, stock))
+        for old, bad in (("14611원", "14612원"), ("총액 7399원", ""), ("7118원", "14259원"),
+                         ("재고 4개", "재고 3개"), ("계란 20구", "계란 10구"), ("쌀 5kg", "쌀 2kg"),
+                         ("1개 기준", "11개 기준"), ("수수료 포함", "수수료 별도")):
+            with self.subTest(old=old, bad=bad):
+                self.assertIsNotNone(ad_error(text.replace(old, bad, 1), stock))

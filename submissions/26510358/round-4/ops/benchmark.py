@@ -31,58 +31,82 @@ def get(path):
 
 
 def ledger(seconds, now):
-    last = get("/api/ledger?after=-1")
-    seq, out = (last[-1]["seq"] if last else 0) - 16000, []
-    for _ in range(60):
-        page = get(f"/api/ledger?after={max(seq, 0)}")
-        if not page:
-            break
-        out += [e for e in page if now - e.get("ts", 0) <= seconds]
-        seq = page[-1]["seq"]
-        if len(page) < 50:
-            break
-    return out
+    from harness_check import ledger_since
+    return [row for row in ledger_since(seconds, now, get) if now-seconds < row["ts"] <= now]
+
+
+def forum_rows(now, fetch=None):
+    """The latest 100 rows arrive oldest first. Read earlier id ranges until the full hour is covered."""
+    fetch = fetch or get
+    page = fetch("/api/forum?limit=100")
+    rows = {p["id"]: p for p in page}
+    if len(page) >= 100:
+        boundary = min(rows)
+        for _ in range(80):
+            if boundary <= 1 or min(p["ts"] for p in rows.values()) <= now-3600:
+                break
+            before = max(1, boundary-101)
+            page = fetch(f"/api/forum?since={before}&limit=100")
+            if not page:
+                raise ValueError("forum page unavailable")
+            rows.update({p["id"]: p for p in page if before < p["id"] < boundary})
+            boundary = before+1 if before > 1 else 1
+        else:
+            raise ValueError("incomplete forum hour")
+    return [p for p in rows.values() if p["role"] == "shop" and now-3600 < p["ts"] <= now]
+
+
+def forum_hour(now):
+    return Counter(p["author"] for p in forum_rows(now))
 
 
 def run(now=None):
-    now = now or time.time()
+    observed = time.time() if now is None else now
+    if now is None:
+        now = get("/api/restock")["now"]
     L = ledger(86400, now)
     shops = get("/api/shops")["shops"]
     byurl = {s["url"]: s for s in shops}
     byname = {s["name"]: s for s in shops}
     board = {s["name"]: s for s in get("/api/board")["shops"]}
     cat = {x["sku"]: x for x in get("/api/catalog")}
-    st = [e for e in L if e["kind"] == "settle" and (e.get("data") or {}).get("sku")]
+    sales = [e for e in L if e["kind"] == "settle" and (e.get("data") or {}).get("shop")]
+    st = [e for e in sales if e["data"].get("sku") and e["data"].get("amount", 0) > 0]
     med = defaultdict(list)
     for e in st:
         med[(e["data"]["sku"], e["data"].get("grade"))].append(e["data"].get("amount") or 0)
     med = {k: statistics.median(v) for k, v in med.items() if len(v) >= 3}
     top15 = [s for s, _ in Counter(e["data"]["sku"] for e in st).most_common(15)]
     per = defaultdict(list)
-    for e in st:
-        per[byurl.get(e["data"].get("shop"), {}).get("name", e["data"].get("shop"))].append(e)
+    names = {url: s["name"] for url, s in byurl.items()}
+    names.update({e["data"]["url"]: e["data"]["name"] for e in L if e.get("kind") == "join"
+                  and e["data"].get("role") == "shop" and e["data"].get("url")})
+    for e in sales:
+        shop = e["data"]["shop"]
+        per[names.get(shop, shop)].append(e)
     try:
-        forum = get("/api/forum?role=shop&limit=500")
-        span = max(0.25, (forum[0]["ts"] - forum[-1]["ts"]) / 3600)
-        posts = Counter(p.get("author") for p in forum)
-    except (OSError, ValueError, KeyError, IndexError):
-        span, posts = 1, Counter()
+        posts = forum_hour(now)
+    except (OSError, ValueError, KeyError, TypeError):
+        posts = None
 
     def row(name):
-        E = per.get(name, [])
-        buyers = Counter(e["data"].get("buyer") for e in E)
+        all_sales = per.get(name, [])
+        E = [e for e in all_sales if e["data"].get("sku") and e["data"].get("amount", 0) > 0]
+        buyers = Counter(e["data"]["buyer"] for e in E if e["data"].get("buyer"))
         gaps = [e["data"]["amount"] / med[(e["data"]["sku"], e["data"].get("grade"))] - 1
                 for e in E if (e["data"]["sku"], e["data"].get("grade")) in med]
         stock = (byname.get(name) or {}).get("stock") or {}
         goods = [e for e in E if cat.get(e["data"]["sku"], {}).get("kind") == "goods"]
         card = ((board.get(name) or {}).get("card") or {}).get("description") or ""
-        return {"shop": name, "rank": (board.get(name) or {}).get("rank"), "settles": len(E), "buyers": len(buyers),
-                "repeat_pct": round(100 * sum(1 for v in buyers.values() if v >= 2) / max(1, len(buyers))),
+        return {"shop": name, "rank": (board.get(name) or {}).get("rank"), "settles": len(all_sales),
+                "sealed": sum("sealed" in e["data"] for e in all_sales), "visible": len(E),
+                "buyers": len(buyers) if buyers or not all_sales else None,
+                "repeat_pct": round(100 * sum(1 for v in buyers.values() if v >= 2) / len(buyers)) if buyers else None,
                 "price_gap_pct": round(100 * statistics.mean(gaps), 1) if gaps else None,
                 "top15_held": sum(1 for s in top15 if stock.get(s)), "lines": len(stock), "units": sum(stock.values()),
-                "forum_per_h": round(posts.get(name, 0) / span, 1),
-                "goods_pct": round(100 * len(goods) / max(1, len(E))),
-                "avg_price": round(sum(e["data"].get("amount") or 0 for e in E) / max(1, len(E))),
+                "forum_per_h": posts[name] if posts is not None else None,
+                "goods_pct": round(100 * len(goods) / len(E)) if E else None,
+                "avg_price": round(statistics.mean(e["data"]["amount"] for e in E)) if E else None,
                 "card": card[:90]}
 
     leaders = [n for n, _ in sorted(per.items(), key=lambda kv: -len(kv[1])) if n in byname][:5]
@@ -105,7 +129,10 @@ def run(now=None):
     mine = (byname.get(SHOP_NAME) or {}).get("stock") or {}
     top = [{"sku": s, "name": cat.get(s, {}).get("name", "")[:24],
             "median_b": med.get((s, "B")), "we_hold": bool(mine.get(s))} for s in top15]
-    return {"at": time.strftime("%F %H:%M", time.localtime(now)), "shops": rows, "top15": top, "gaps": gaps[:3]}
+    ranked = sorted((s for s in board.values() if type(s.get("rank")) is int), key=lambda s: s["rank"])
+    return {"at": time.strftime("%F %H:%M", time.localtime(observed)), "market_ts": now, "shops": rows,
+            "board_leaders": [row(s["name"]) for s in ranked[:5]], "settles": len(sales), "visible": len(st),
+            "forum_complete": posts is not None, "top15": top, "gaps": gaps[:3]}
 
 
 def write(now=None):

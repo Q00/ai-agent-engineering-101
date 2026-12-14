@@ -29,6 +29,14 @@ def soon(u,now):
  # is present. Never classify durable goods with no expiry as food.
  return kind in ('food','식품') or cat.startswith('식품') or bool(u.get('expires_at')) and not any(x in (kind+' '+cat).lower() for x in ('goods','생활','nonfood'))
 
+def warranty(u,now):
+ try:left=float(u.get('expires_at') or 0)-now
+ except (TypeError,ValueError):return 24
+ if not 0<left<86400:return 24
+ kind=str(u.get('kind','')).lower();cat=str(u.get('category','')).lower()
+ if any(x in kind+' '+cat for x in ('goods','생활','nonfood')):return 24
+ return min(24,max(0,math.floor(left/3600)))
+
 def fresh_report(report,now):
  try:
   ts=datetime.strptime(report['at'],'%Y-%m-%d %H:%M').replace(tzinfo=timezone(timedelta(hours=9))).timestamp();lag=now-ts+float(report.get('replies',{}).get('clock_skew_s',0))
@@ -76,13 +84,8 @@ def leader_targets(report,groups,sales,now):
  return out
 
 def harness_targets(report,groups,now,previous=None):
- # G-11 인기 상시품 목표는 harness가 직접 발행한 가격 교정이다.
- # 시계 지연으로 fresh 판정이 잠시 벗어나도 해당 명시 교정은 보존한다.
- # Malformed harness payloads are not actionable and must not raise.
- if not isinstance(report,dict):return {}
- if not fresh_report(report,now):
-  problems=report.get('problems',[]) if isinstance(report,dict) else []
-  if not any(isinstance(x,str) and (x.startswith('인기 상시품을 목표가보다 싸게 진열:') or x.startswith('인기 상시품 목표가:') or x.startswith('목표가와 2% 넘게 다른 상품:')) for x in problems):return {}
+ # Only fresh observations can authorize a price correction.
+ if not isinstance(report,dict) or not fresh_report(report,now):return {}
  out={};previous=previous or {}
  for text in report.get('problems',[]):
   if not isinstance(text,str) or not (text.startswith('목표가와') or text.startswith('24시간 넘게 안 팔린') or text.startswith('인기 상시품') or text.startswith('인기 상시품을 목표가보다 싸게 진열')):continue
@@ -115,23 +118,29 @@ def harness_overstock(report,groups,now,previous=None):
  return result
 
 def target_map(doc):
- out={}
+ out={};holds=set()
  def visit(x,sku=None,grade=None):
   if isinstance(x,list):
    for y in x:visit(y,sku,grade)
   elif isinstance(x,dict):
    s=x.get('sku',x.get('item',sku));g=x.get('grade',grade)
-   v=next((x[k] for k in ('target_price','target','price','recommended_price','desired_price') if k in x),None)
+   field=next((k for k in ('target_price','target','price','recommended_price','desired_price') if k in x),None)
+   v=x.get(field) if field else None
+   if field in ('target_price','target','recommended_price','desired_price') and v is None and isinstance(s,str) and g in ('A','B','C'):holds.add((s,g))
    if isinstance(v,(int,float)) and not isinstance(v,bool) and v>0 and isinstance(s,str) and g in ('A','B','C'):out[s,g]=int(v)
    for k,y in x.items():
     if k in ('sku','item','grade','target_price','target','price','recommended_price','desired_price'):continue
-    if k in ('A','B','C'):visit(y,s,k)
+    if k in ('A','B','C'):
+     if y is None and isinstance(s,str):holds.add((s,k))
+     else:visit(y,s,k)
     elif isinstance(y,(dict,list)):
      if k in ('targets','items','prices','rows','data','price_targets','products'):visit(y,s,g)
      elif s is None:visit(y,k,g)
      else:visit(y,s,g)
   elif isinstance(x,(int,float)) and not isinstance(x,bool) and x>0 and isinstance(sku,str) and grade in ('A','B','C'):out[sku,grade]=int(x)
- visit(doc);return out
+ visit(doc)
+ for k in holds:out[k]=None
+ return out
 
 def ledger(client):
  def get(n):
@@ -255,12 +264,12 @@ def run(args,kit):
   prev={(x['sku'],x['grade']):x for x in old}
   caps=harness_caps(report,groups,now,prev)
   verified_targets=harness_targets(report,groups,now,prev)
+  # An explicit null is a per-grade hold, even when a fresh report suggests a correction.
+  holds={k for k,v in targets.items() if v is None}
+  verified_targets={k:v for k,v in verified_targets.items() if k not in holds}
+  targets.update({k:v for k,v in leader_targets(report,groups,sales,now).items() if k not in holds})
   targets.update(verified_targets)
-  targets.update(leader_targets(report,groups,sales,now))
-  # Harness-verified popular-staple corrections outrank every derived target.
-  # Keep this merge immediately after all derived targets so later logic can
-  # distinguish an explicit harness correction from an ordinary price target.
-  targets.update(verified_targets)
+  for k in holds:targets.pop(k,None)
   stamp=time.strftime('%Y-%m-%d %H:%M',time.gmtime(now+32400));day=stamp[:10]
   cap=max(0,min(int(args.get('max_loss_per_day',30000)),*map(int,limits)));spent=sum(int(x['loss']) for x in res if x.get('day')==day)
   reserved={}
@@ -282,11 +291,15 @@ def run(args,kit):
   for x in list(raw_featured)+old:
    if isinstance(x,dict) and x.get('sku') and x.get('grade'):priority.setdefault((x['sku'],x['grade']),len(priority))
   out=[];changed=[];nloss=0;norefs=[];applied=[];rejected=[]
+  approved_cuts=set()
+  prior_grades=defaultdict(set)
+  for row in old:
+   for uid in row.get('units',[]):prior_grades[row.get('sku'),uid].add(row.get('grade'))
   reported_overstock=harness_overstock(report,groups,now,prev)
   keys=list(dict.fromkeys(list(prev)+list(caps)+list(groups))) if only else sorted(groups,key=lambda k:(priority.get(k,len(priority)),k))
   for k in keys:
    us=sorted(groups.get(k,[]),key=lambda u:(u.get('expires_at') or float('inf'),u.get('supplied_at') or 0));old_row=prev.get(k,{})
-   def expiring(u):return 0<float(u.get('expires_at') or 0)-now<=43200 and (soon(u,now) or k in caps)
+   def expiring(u):return soon(u,now)
    if only:
     exp_us=[u for u in us if expiring(u)]
     total_held=sum(len(groups.get((k[0],g),[])) for g in ('A','B','C'))
@@ -296,7 +309,13 @@ def run(args,kit):
     if not us or (k not in caps and not any(sales[k[0],g] for g in ('A','B','C'))):
      if old_row and groups.get(k):
       live=sorted(groups[k],key=lambda u:(u.get('expires_at') or float('inf'),u.get('supplied_at') or 0))
-      out.append({**old_row,'units':[u['unit'] for u in live],'stock':len(live),'expires_at':live[0].get('expires_at'),'warranty_hours':24})
+      prior=old_row.get('price')
+      if type(prior) not in (int,float) or prior<=0:continue
+      live=[u for u in live if prior>=floor(u) or (old_row.get('time_sale') and u['unit'] in old_row.get('units',[]) and expiring(u) and f"{u['unit']}:{prior}" in logs)]
+      if not live:continue
+      kept={**old_row,'units':[u['unit'] for u in live],'stock':len(live),'expires_at':live[0].get('expires_at'),'warranty_hours':min(warranty(u,now) for u in live)}
+      if not any(expiring(u) for u in live):kept.pop('time_sale',None)
+      out.append(kept)
      continue
    if not us:continue
    first=us[0];low=floor(first);med=statistics.median(sales[k]) if sales[k] else None;b=sales[k[0],'B'];age=now-float(first.get('supplied_at') or now);remaining=float(first.get('expires_at') or 0)-now;overstock_signal=(k[0] in reported_overstock or age>=86400 or sum(len(groups.get((k[0],g),[])) for g in ('A','B','C'))>2*sum(len(our[(k[0],g)]) for g in ('A','B','C')));# G-11 slow/overstock loss cut is allowed only for stock with a
@@ -308,12 +327,16 @@ def run(args,kit):
    # only the verified slow/overstock path may use the 3% loss cut.
    if med and not slow and not expiring(first):
     desired=max(desired,math.ceil(med))
-   price=max(low,desired);tprice=None
-   if not expiring(first) and slow and med:
+   price=max(low,desired);tprice=None;cut_price=None
+   if not med and k not in targets and type(old_row.get('price')) in (int,float) and old_row['price']>0:
+    price=int(old_row['price'])
+   prior=old_row.get('price')
+   keep_quote=k in holds or (k in targets and targets[k]==prior)
+   if not expiring(first) and slow and med and not keep_quote:
     eligible=True
     candidate=math.floor(med*.97)
     if any(candidate>=floor(u) or spent+max(0,int(u['cost'])-proceeds(candidate)-reserved.get(u['unit'],0))<=cap for u in us):
-     price=candidate
+     price=candidate;cut_price=candidate
      allowed.update(u['unit'] for u in us)
    if expiring(first):
     fallback=[v for g in ('A','B','C') for v in sales[k[0],g]]
@@ -333,54 +356,31 @@ def run(args,kit):
      price=min(tprice,int(old_row['price']))
     else:
      price=tprice
+   elif keep_quote:
+    cut_price=None
+    if type(prior) in (int,float) and prior>0:price=int(prior)
+    else:price=max(low,desired)
    elif not only and not expiring(first) and k in targets:
     target=targets[k]
-    extra=max(0,max(0,int(first['cost'])-proceeds(target))-reserved.get(first['unit'],0))
-    if slow and med and target>math.floor(med*.97):rejected.append([k[0],k[1],target,low])
-    elif target>=low and (not med or target>=med or slow) and not (slow and med and price==math.floor(med*.97) and target!=price):price=target;applied.append([k[0],k[1],target])
-    # Verified popular-staple harness targets are mandatory corrections. They
-    # may be above the live median and must not remain underpriced merely
-    # because the ordinary slow/median branch selected another price.
-    elif k in harness_targets(report,groups,now,prev):
-     # A fresh harness target for a verified popular staple is an explicit
-     # correction.  Apply it even when the stale catalog price is below the
-     # target or the ordinary floor guard would otherwise block the fix.
-     # The target itself is harness-verified; time-sale and loss paths are
-     # handled above and never enter this branch.
-     price=target;applied.append([k[0],k[1],target])
-    elif eligible and med and target>=math.floor(med*.97) and spent+extra<=cap:
-     price=target;allowed.update(u['unit'] for u in us);applied.append([k[0],k[1],target])
-    else:rejected.append([k[0],k[1],target,low])
-   elif eligible and med and first['unit'] in allowed:
-    candidate=math.floor(med*.97)
-    extra=max(0,max(0,int(first['cost'])-proceeds(candidate))-reserved.get(first['unit'],0))
-    if candidate>=floor(first) or spent+extra<=cap:price=candidate
-   # Re-assert the fresh harness target immediately before repricing guards.
-   # This prevents ordinary median/leader calculations from leaving a listed
-   # popular staple below its verified target.
-   if not only and k in verified_targets and tprice is None:
-    verified_price=int(verified_targets[k])
-    # Harness-verified popular staples are explicit owner-approved target
-    # corrections: apply the target even when the ordinary cost floor is
-    # higher, so G-11 cannot remain under its required displayed price.
-    price=verified_price
-    if not any(x[0]==k[0] and x[1]==k[1] for x in applied):
-     applied.append([k[0],k[1],verified_price])
+    safe=any(target>=floor(u) for u in us)
+    verified=k in verified_targets
+    if safe and (verified or ((not med or target>=med or slow) and not (slow and med and target!=math.floor(med*.97)))):
+     price=target;cut_price=None;applied.append([k[0],k[1],target])
+    else:
+     rejected.append([k[0],k[1],target,min(floor(u) for u in us)])
+     if verified:
+      cut_price=None
+      prior_price=old_row.get('price')
+      price=int(prior_price) if type(prior_price) in (int,float) and prior_price>0 and any(prior_price>=floor(u) for u in us) else max(low,desired)
    prior=old_row.get('price');last=float(old_row.get('price_changed_at') or 0)
    # Normal repricing is rate-limited regardless of the slow/overstock path.
    # Only a currently verified time sale may bypass the 60-minute and 2% guards;
    # stale catalog time_sale flags are never sufficient.  Slow/overstock
    # repricing must therefore retain both cooldown and minimum-change checks.
    if isinstance(prior,(int,float)) and prior>0 and price!=prior and tprice is None:
-    # Verified harness targets are explicit corrections and must be persisted
-    # even when the ordinary 60-minute/2% repricing guard would defer them.
-    # Other ordinary and slow/overstock repricing remains rate-limited.
-    # A verified harness target is an explicit correction; preserve its
-    # bypass of the ordinary cooldown and 2% guard.
-    target_applied=bool(any(x[0]==k[0] and x[1]==k[1] for x in applied))
     if (last and now-last<3600) or abs(price-prior)/prior<.02:
-     price=int(prior);applied=[x for x in applied if (x[0],x[1])!=k]
-   blocked_reprice=bool(isinstance(prior,(int,float)) and prior>0 and tprice is None and ((last and now-last<3600) or (k in verified_targets and abs(int(verified_targets[k])-prior)/prior<.02)))
+     price=int(prior);cut_price=None;applied=[x for x in applied if (x[0],x[1])!=k]
+   if tprice is None and prior==price:cut_price=None
    chosen=[]
    for u in us:
     uid=u['unit'];loss=max(0,int(u['cost'])-proceeds(price))
@@ -389,42 +389,55 @@ def run(args,kit):
      if key not in logs:
       logs[key]={'unit':uid,'sku':k[0],'price':price,'loss':loss,'at':stamp,'line':f'LOSS {stamp} {k[0]} {loss}','time_sale':True};nloss+=1
     elif price<floor(u):
+     # Only a separately established slow-stock cut may reserve a loss.
+     # A grade transfer, ordinary target or unchanged quote cannot do so.
+     left=float(u.get('expires_at') or 0)-now
+     moved=bool(prior_grades[k[0],uid]-{k[1]})
+     if keep_quote or prior==price or tprice is not None or cut_price!=price or not slow or not med or price!=math.floor(med*.97) or not 0<left<=72*3600 or moved or uid not in allowed:continue
      extra=max(0,loss-reserved.get(uid,0))
-     target_applied=bool(any(x[0]==k[0] and x[1]==k[1] for x in applied))
-     if tprice is not None or (not target_applied and (not eligible or uid not in allowed or spent+extra>cap)):continue
-     if extra or uid not in reserved:res.append({'day':day,'unit':uid,'sku':k[0],'loss':extra,'active':True,'line':f'LOSS {stamp} {k[0]} {extra}'});spent+=extra;reserved[uid]=loss
+     if spent+extra>cap:continue
+     if extra:
+      res.append({'day':day,'unit':uid,'sku':k[0],'loss':extra,'active':True,'line':f'LOSS {stamp} {k[0]} {extra}'})
+      spent+=extra;reserved[uid]=reserved.get(uid,0)+extra
+     approved_cuts.add((k,uid,price))
     chosen.append(u)
-   if not chosen and blocked_reprice and us:
-    price=int(prior);chosen=list(us)
    if not chosen and tprice is None and us:
-    price=max(floor(us[0]), desired)
+    price=max(floor(us[0]),desired);cut_price=None
     chosen=[u for u in us if price>=floor(u)]
     applied=[x for x in applied if (x[0],x[1])!=k]
    if not chosen:
     applied=[x for x in applied if (x[0],x[1])!=k]
     continue
-   # Final G-11 assertion: a verified popular-staple target must be the
-   # persisted displayed price, even if an earlier floor/selection branch
-   # recalculated price after the normal target merge. The harness target is
-   # an explicit correction, so below-floor targets must retain the live units
-   # instead of being removed by the ordinary floor-selection path.
-   if not only and k in verified_targets and tprice is None and not blocked_reprice:
-    # Final G-11 write barrier: the harness correction wins over every
-    # ordinary median, leader, floor, cooldown, and selection calculation.
-    price=int(verified_targets[k])
-    chosen=list(us)
-    if not chosen:
-     continue
-    if not any(x[0]==k[0] and x[1]==k[1] for x in applied):
-     applied.append([k[0],k[1],price])
+   # Never expand the selected units after checking their individual floors.
+   for u in chosen:
+    if price>=floor(u):continue
+    if tprice is not None and expiring(u) and f"{u['unit']}:{price}" in logs:continue
+    if (k,u['unit'],price) in approved_cuts and spent<=cap and reserved.get(u['unit'],0)>=max(0,int(u['cost'])-proceeds(price)):continue
+    raise ValueError('unsafe catalog unit: '+str(u['unit']))
    q=chosen[0];live_name=q.get('name') or '';old_name=old_row.get('name') or ''
    display_name=old_name if old_name and (not live_name or name_starts(old_name,live_name) or (len(live_name)<4 and live_name in old_name)) else (live_name or old_name or k[0])
-   row={**old_row,'sku':k[0],'grade':k[1],'name':display_name,'category':q.get('category',old_row.get('category','')),'price':price,'stock':len(chosen),'units':[u['unit'] for u in chosen],'expires_at':q.get('expires_at'),'warranty_hours':24}
+   row={**old_row,'sku':k[0],'grade':k[1],'name':display_name,'category':q.get('category',old_row.get('category','')),'price':price,'stock':len(chosen),'units':[u['unit'] for u in chosen],'expires_at':q.get('expires_at'),'warranty_hours':min(warranty(u,now) for u in chosen)}
    if old_row.get('price')!=price:row['price_changed_at']=now
    if tprice is not None:row['time_sale']=True
    else:row.pop('time_sale',None)
    if tprice is not None and old_row.get('price')!=price:changed.append([k[0],k[1],old_row.get('price'),price])
    out.append(row)
+  # Audit the exact rows to be persisted, including the retained time-sale-only branch.
+  live_by_key={(k,u['unit']):u for k,us in groups.items() for u in us}
+  for row in out:
+   k=(row['sku'],row['grade']);price=row['price'];ids=row['units']
+   if not ids or len(ids)!=row['stock'] or len(set(ids))!=len(ids):raise ValueError('invalid catalog stock: '+str(k))
+   for uid in ids:
+    u=live_by_key.get((k,uid))
+    if u is None:raise ValueError('catalog grade mismatch: '+str(uid))
+    if row['warranty_hours']>warranty(u,now):raise ValueError('warranty exceeds expiry: '+str(uid))
+    if price>=floor(u):continue
+    if row.get('time_sale') and soon(u,now) and f'{uid}:{price}' in logs:continue
+    if (k,uid,price) in approved_cuts and spent<=cap and reserved.get(uid,0)>=max(0,int(u['cost'])-proceeds(price)):continue
+    raise ValueError('unsafe final catalog unit: '+str(uid))
+   net=int(proceeds(price))
+   row['net_proceeds']=net
+   row['seller_fee']=int(price)-net
   save(tp,logs);save(rp,res);save(p,{**doc,'items':out})
   written={(x['sku'],x['grade']):x for x in load(p,{}).get('items',[])}
   for sku,grade,price in applied:

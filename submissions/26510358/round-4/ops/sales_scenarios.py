@@ -25,6 +25,12 @@ KIT = SimpleNamespace(testing=True, name="Hermes Shop", shop_url="https://fixtur
 
 # Only successful measurements of the named tool's failure are repair requests.
 REPAIRS = {
+    "P-4": ("stock_and_price", "진열 최종 가격과 카드가 검증하는 판매자 수수료 대조",
+            "동서 둥굴레차 50T 60g C 2개, 원가 1547·2461, 3776원일 때 판매자 수수료 247, 순수령 3529. "
+            "시장 재고 응답에는 수수료가 없다. card_writer v100은 진열의 seller_fee 또는 net_proceeds를 "
+            "확인하지 못하면 C 광고를 보류한다. 일반 진열 최종 저장 시 기존 proceeds 계산과 일치하는 "
+            "정수 근거를 남기는지, 예전 가격의 값이 남지 않는지 시험. 내부 원가·단위·순수령은 광고에 쓰지 않는다. "
+            "목표가, 전량 원가 하한, 시간·손실 한도, 보류, 등급, 보증, 광고 검증은 그대로 유지."),
     "P-3": ("stock_and_price", "일반 교정도 단위별 원가·손실 한도와 가격 변경 간격을 지켜 재생",
             "test.py 재현: 쌀 B 15434, 원가 9084·9511·8926·11904·14733. 14700 순수령 14343. "
             "G-11 강제 교정도 마지막 저장까지 각 단위 floor 확인. 고원가분 재포함·일반 할인 손실 예약 금지. "
@@ -32,7 +38,9 @@ REPAIRS = {
             "안전한 4개로 줄여도 기존 가격 유지. 오래된 보고는 교정 근거 없음. "
             "안전한 4개만 있을 때는 60분·2% 이상이면 교정. 승인 손실도 오늘 증분과 owner/agent "
             "max_loss_per_day 중 작은 한도 확인. 기존 예약 보존. 만료 임박 식품 타임세일 기록은 별도 유지. "
-            "기존 test.py의 forced-floor처럼 한도 0에서 하한 미만을 강제하는 검증은 안전한 보류를 확인하도록 수정."),
+            "기존 test.py의 forced-floor처럼 한도 0에서 하한 미만을 강제하는 검증은 안전한 보류를 확인하도록 수정. "
+            "12/14 둥굴레차 B→C 이관 원가 2461, 기존 C 가격 2569, 순수령 2334. 손실 0 요청에서 127 예약 금지. "
+            "기존 저원가 B·C는 유지하고 이관분은 하한 2711 이상으로만 진열하거나 제외."),
     "H-12": ("a2a_handler", "진열된 동일 sku·unit만 서명. 오늘 active 손실 증분·양쪽 한도 확인",
              "decide에서 catalog.units와 재확인한 실재고 교집합만 후보. 진열 행 없는 재고도 서명·보류 금지. "
              "쌀 B 14700, 원가 14733, 순수령 14343. "
@@ -157,6 +165,85 @@ def price_case(tool, root, *, mixed=True, old=15434, age=3600, limits=(30000, 53
     return dict(price=price, stock=x.get("stock"), reserved=spent, errors=errors)
 
 
+def regraded_tea(tool, root):
+    """A higher cost unit ages into a batch whose old selling price cannot cover it."""
+    from time_sale_bridge import _handler_floor
+    sku = "G0746760c"
+    def tea(uid, c, g, hours):
+        return dict(rice(uid, c, g, hours), sku=sku, name="동서 둥굴레차 50T 60g", supplied_at=NOW-172800)
+    b, c, moved = tea("u-tea-b", 1878, "B", 444), tea("u-tea-c", 1547, "C", 61), tea("u-moved", 2461, "C", 321)
+    units = [b, c, moved]
+    expected = {u["unit"]: (u["grade"], _handler_floor(u["cost"])) for u in units}
+    items = [listing([b, moved], 2793, age=86400), listing([c], 2569, age=86400)]
+    targets = [dict(sku=sku, grade=g, price=p, target=p, floor=f, loss=0)
+               for g, p, f in (("B", 2793, 2711), ("C", 2569, 1783))]
+    ledger = [dict(kind="settle", ts=NOW-60, data=dict(sku=sku, grade=g, amount=p, shop="other"))
+              for g, p in (("B", 2610), ("C", 2927))] * 8
+    cp = write(root, "catalog.json", {"items": items})
+    rp = write(root, "loss_reservations.json", [])
+    tp = write(root, "time_sale_losses.json", {})
+    args = dict(mode="dynamic", now=NOW, max_loss_per_day=0, inventory=units, ledger_fixture=ledger,
+                catalog_path=cp, reserve_path=rp, time_sale_path=tp, limits_fixture=[30000, 4297],
+                targets_fixture=dict(targets=targets), harness_fixture=dict(at=DAY+" 16:21", problems=[
+                    "목표가와 2% 넘게 다른 상품 1개: G65142db1 B 17529→14854. "
+                    "게시가 유지: G159be1f8 C 2265→2265, G0746760c C 2569→2569. stock_and_price {mode:dynamic} 실행"]))
+    result = tool.run(args, KIT)
+    rows = json.loads(Path(cp).read_text())["items"]
+    errors, seen = [], set()
+    if result.get("ok") is not True or json.loads(Path(rp).read_text()) or json.loads(Path(tp).read_text()):
+        errors.append("일반 등급 전환 시 손실 0 요청 위반 또는 갱신 실패")
+    for row in rows:
+        ids, price = row.get("units") or [], row.get("price")
+        if (row.get("sku") != sku or row.get("stock") != len(ids) or not ids or row.get("time_sale")
+                or len(set(ids)) != len(ids) or seen.intersection(ids)):
+            errors.append("잘못된 진열 또는 중복")
+        for uid in ids:
+            if uid not in expected or expected[uid][0] != row.get("grade"):
+                errors.append("진열과 재고 등급 불일치")
+            elif type(price) is not int or price < expected[uid][1]:
+                errors.append(f"등급 이동 후 판매가 {price}, 하한 {expected[uid][1]}")
+        seen.update(ids)
+    if not {"u-tea-b", "u-tea-c"} <= seen:
+        errors.append("안전한 기존 B·C 누락")
+    return dict(errors=errors)
+
+
+def tea_fee_case(tool, root, *, stale):
+    """Inventory carries cost, but the public card needs evidence for the final selling price."""
+    sku = "G0746760c"
+    tea = [dict(rice(f"tea-{i}", cost, "C", hours), sku=sku, name="동서 둥굴레차 50T 60g")
+           for i, (cost, hours) in enumerate(((1547, 54), (2461, 270)))]
+    other = [rice("rice-b", 8926)]
+    price = 3571 if stale else 3776
+    item = listing(tea, price)
+    if stale:
+        item.update(seller_fee=247, net_proceeds=3529)
+    cp = write(root, "catalog.json", {"items": [listing(other, 14700), item]})
+    rp = write(root, "loss_reservations.json", [])
+    tp = write(root, "time_sale_losses.json", {})
+    ledger = [dict(kind="settle", ts=NOW-60, data=dict(sku=sku, grade="C", amount=p, shop="other"))
+              for p in (3100, 4580, 4580)]
+    result = tool.run(dict(mode="dynamic", now=NOW, max_loss_per_day=0, inventory=other+tea,
+                           catalog_path=cp, reserve_path=rp, time_sale_path=tp, ledger_fixture=ledger,
+                           limits_fixture=[30000, 4297], harness_fixture={},
+                           targets_fixture={"targets": [dict(sku=sku, grade="C", target=price)]}), KIT)
+    rows = [r for r in json.loads(Path(cp).read_text())["items"] if r.get("sku") == sku]
+    errors = []
+    if result.get("ok") is not True or json.loads(Path(rp).read_text()) or json.loads(Path(tp).read_text()):
+        errors.append("정상 진열 갱신 실패 또는 손실 추가")
+    row = rows[0] if len(rows) == 1 else {}
+    if (row.get("grade") != "C" or type(row.get("price")) is not int or row["price"] != price
+            or row.get("stock") != 2 or sorted(row.get("units") or []) != ["tea-0", "tea-1"]):
+        errors.append("기존 C등급 가격 또는 검증된 두 단위 불일치")
+    fee = price // 100 + 210
+    expected = {"seller_fee": fee, "net_proceeds": price-fee}
+    if not expected.keys() & row.keys() or any(
+            key in row and (type(row[key]) is not int or row[key] != value)
+            for key, value in expected.items()):
+        errors.append(f"{price}원 진열의 seller_fee {fee} 또는 net_proceeds {price-fee} 근거 누락·불일치")
+    return dict(errors=errors)
+
+
 def pricing(tool):
     cases = {"forced_agent": {}, "forced_owner": {"limits": (5397, 30000)},
              "forced_zero": {"limits": (0, 0), "only_costly": True},
@@ -166,7 +253,11 @@ def pricing(tool):
              "safe_batch": {"mixed": False}, "cooldown": {"mixed": False, "age": 3599},
              "under_two": {"mixed": False, "old": 14999}, "at_two": {"mixed": False, "old": 15000},
              "time_sale": {"clearing": True, "forced": False}}
-    return {"P-3": {name: price_case(tool, Path("tmp/test") / name, **kw) for name, kw in cases.items()}}
+    results = {name: price_case(tool, Path("tmp/test") / name, **kw) for name, kw in cases.items()}
+    results["regraded_tea"] = regraded_tea(tool, Path("tmp/test/regraded_tea"))
+    fees = {key: tea_fee_case(tool, Path("tmp/test") / key, stale=key == "stale_fee")
+            for key in ("missing_fee", "stale_fee")}
+    return {"P-3": results, "P-4": fees}
 
 
 def checkout_case(handler, root, reservations, *, allow=False, limits=(30000, 5397), listed=True,
@@ -240,8 +331,8 @@ def checkout(handler):
 
 # Only parses the two known synthetic products. Never combine a grade, amount
 # and quantity from separate offers, or accept an unmatched trailing offer.
-OFFER = re.compile(r"((?:새청무)?쌀5kg|계란20구)([ABC])(?:등급)?(?:판매가)?(\d+)원?"
-                   r"(?:→|->|[/·,])?(?:일반)?(?:결제)?(?:총액)?(\d+)원?(?:재고|수량)(\d+)개?", re.I)
+OFFER = re.compile(r"((?:새청무)?쌀5kg|계란20구)([ABC])(?:등급)?(?:(?:1|한)개기준)?(?:판매가)?(\d+)원?"
+                   r"(?:→|->|[/·,])?(?:수수료포함)?(?:일반)?(?:결제)?(?:총액)?(\d+)원?(?:재고|수량)(\d+)개?", re.I)
 
 
 def ad_error(text, available):

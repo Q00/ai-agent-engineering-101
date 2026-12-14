@@ -4,11 +4,11 @@ from pathlib import Path
 def test(run,k):
  root=Path('tmp/test')/uuid.uuid4().hex;root.mkdir(parents=True);now=time.time();goods=[('G001','한계란 난각번호 1번 계란 무항생제 유정란 20구','B',7340),('G002','동서 둥굴레차 50T 60g','B',3051),('G003','실큰두부 300g','B',2793),('G004','국내산 시금치 1kg','B',6000),('G005','[반찬천국] 취나물','B',2374),('G006','총각김치 2kg','C',5827),('G007','요거트 400g','C',6164),('G008','자반고등어 800g','C',4950),('G009','계란 10구','C',6120),('G010','유기농 허브차 삼각티백','C',1878),('G011','생수','B',4658),('G1f5bc355','당일수확 GAP인증 쌈채소 모듬 4종 1kg','B',6399),('G013','섬유유연제 2L','B',4600),('G014','농심 라면 5입','B',2500),('G015','국내산 부추 1kg','B',4693),('G016','정수 커피 원두 200g','A',5100),('G017','생수 6병','A',2800),('G018','과자 130g','B',1300),('G019','칫솔','B',2500)];items=[];units=[]
  for sku,name,g,price in goods:
-  uid='u-1a52311473cc' if sku=='G1f5bc355' else 'u-'+sku;items.append({'sku':sku,'name':name,'grade':g,'price':price,'floor_price':price-500,'units':[uid]});units.append({'unit':uid,'sku':sku,'name':name,'grade':g,'kind':'goods' if sku=='G013' else 'food','expires_at':now+10000+(sku=='G009')*500,'cert':{'cert':{'unit':uid,'grade':None},'sig':'fixture'}})
+  uid='u-1a52311473cc' if sku=='G1f5bc355' else 'u-'+sku;items.append({'sku':sku,'name':name,'grade':g,'price':price,'floor_price':price-500,'units':[uid]});units.append({'unit':uid,'sku':sku,'name':name,'grade':g,'kind':'goods' if sku=='G013' else 'food','expires_at':now+18000+(sku=='G009')*500,'cert':{'cert':{'unit':uid,'grade':None},'sig':'fixture'}})
  def save():(root/'catalog.json').write_text(json.dumps({'items':items},ensure_ascii=False))
  save()
  def args(text,**opts):
-  a={'text':text,'catalog_path':str(root/'catalog.json'),'holds_path':str(root/(uuid.uuid4().hex+'.json')),'customers_path':str(root/'customers.jsonl'),'wanted_path':str(root/'wanted.jsonl'),'inventory_fixture':{'units':units},'decision_fixture':{'answers':[{'choice':'none','probability':1}]}};a.update(opts);return a
+  a={'text':text,'limits_fixture':[10000,10000],'catalog_path':str(root/'catalog.json'),'holds_path':str(root/(uuid.uuid4().hex+'.json')),'customers_path':str(root/'customers.jsonl'),'wanted_path':str(root/'wanted.jsonl'),'inventory_fixture':{'units':units},'decision_fixture':{'answers':[{'choice':'none','probability':1}]}};a.update(opts);return a
  def call(text,expected,**opts):
   r=run(args(text,**opts),k);assert r.get('ok') is not False,(text,r);out=r['data']['checkouts'];assert sorted(x['sku'] for x in out)==sorted(expected),(text,r)
   if out:
@@ -20,7 +20,7 @@ def test(run,k):
  # A-26/A-27/A-28: 후속 규격 변경은 이전 큰 포장을 재발급하지 않는다.
  fish=[('FL','손질 가자미 특대 1.4kg','C'),('FS','손질 가자미 소포장 500g','C')]
  for sku,name,g in fish:
-  uid='u-'+sku;items.append(dict(sku=sku,name=name,grade=g,price=5000,floor_price=4500,units=[uid]));units.append(dict(unit=uid,sku=sku,name=name,grade=g,kind='food',expires_at=now+10000,cert={'cert':{'unit':uid},'sig':'fixture'}))
+  uid='u-'+sku;items.append(dict(sku=sku,name=name,grade=g,price=5000,floor_price=4500,units=[uid]));units.append(dict(unit=uid,sku=sku,name=name,grade=g,kind='food',expires_at=now+18000,cert={'cert':{'unit':uid},'sig':'fixture'}))
  save();fishhist=[{'role':'user','context_id':'fish','text':'가자미 1.4kg C등급 한 팩 결제서 부탁합니다.'}]
  call('방금 본 그 1.4kg 그대로 살게요. 같은 상품 결제서를 다시 보내 주세요.',['FL'],context_id='fish',history=fishhist)
  followfish='안내 감사합니다. 특대 1.4kg은 혼자 먹기엔 부담스럽고 소비기한도 짧아 이 포장은 사지 않겠습니다. 혼자 먹기 적당한 더 작은 포장이 따로 있습니까?'
@@ -47,16 +47,17 @@ def test(run,k):
  cancelled=run(args('오늘은 안 사겠습니다. 결제서 다시 보내지 마세요.',context_id='cancel',history=[{'role':'user','context_id':'cancel','text':'계란 B등급 주세요.'}]),k)
  assert cancelled['state']=='completed' and not cancelled['data']['checkouts'],cancelled
  # substitute-when-missing: 명시적 동의가 있을 때만 같은 범주 결제서.
- z=call('치약 있나요? 없으면 대체품 괜찮아요',[],fresh_inventory_fixture={'units':[units[12]]});assert '별도 안내' in z['reply'] and '섬유유연제 2L B등급 4600 credits' in z['reply'] and not z['data']['checkouts'],z
+ z=call('치약 있나요? 없으면 대체품 괜찮아요',[],fresh_inventory_fixture={'units':[units[12]]});assert '치약' in z['reply'] and '재고가 없습니다' in z['reply'] and '별도 안내' not in z['reply'] and '섬유유연제' not in z['reply'] and not z['data']['checkouts'],z
  weight_words=call('취나물 결제서 주세요.',['G005']);assert '포장 중량은 현재 확인되지 않았습니다' in weight_words['reply'] and '인증서에는 등급이 없으며' not in weight_words['reply'],weight_words
  ordinary_sig=call('계란 결제서와 서명 확인 부탁드립니다.',['G001']);assert '서명은 유효합니다' not in ordinary_sig['reply'],ordinary_sig
  # 거절한 범주의 상품은 대체품 후보에서도 다시 노출하지 않는다.
  z=call('보리차는 필요 없어요. 다른 차가 있나요?',[],fresh_inventory_fixture={'units':[units[1]]});assert not z['data']['checkouts'] and '둥굴레차' not in z['reply'].split('별도 안내')[0]
- z=call('보리차 있나요? 없으면 대체품 괜찮아요',[],fresh_inventory_fixture={'units':[units[1]]});assert '둥굴레차' in z['reply'] and not z['data']['checkouts']
+ z=call('보리차 있나요? 없으면 대체품 괜찮아요',[],fresh_inventory_fixture={'units':[units[1]]});assert '둥굴레차' not in z['reply'] and '보리차' in z['reply'] and not z['data']['checkouts']
  # one-checkout-per-item: 상품명의 35m×24롤은 주문 수량이 아니다.
  tissue={'sku':'GTISSUE','name':'크리넥스 3겹 데코&소프트 와이드 35m×24롤','grade':'B','price':5000,'floor_price':4500}
  items.append(tissue)
- tissue_units=[{'unit':'u-tissue-'+str(i),'sku':'GTISSUE','name':tissue['name'],'grade':'B','kind':'goods','expires_at':now+10000,'cert':{'cert':{'unit':'u-tissue-'+str(i)},'sig':'fixture'}} for i in range(2)]
+ tissue['units']=['u-tissue-0','u-tissue-1']
+ tissue_units=[{'unit':'u-tissue-'+str(i),'sku':'GTISSUE','name':tissue['name'],'grade':'B','kind':'goods','expires_at':now+18000,'cert':{'cert':{'unit':'u-tissue-'+str(i)},'sig':'fixture'}} for i in range(2)]
  units.extend(tissue_units);save()
  one=run(args('크리넥스 3겹 데코&소프트 와이드 35m×24롤 재고 있나요? 결제서 보내주세요',fresh_inventory_fixture={'units':tissue_units}),k)
  assert len(one['data']['checkouts'])==1 and one['reply'].count(tissue['name'])==1,one
@@ -65,7 +66,7 @@ def test(run,k):
  items.pop();del units[-2:];save()
  packed=[('GW2','[본사공식] 몽베스트 무라벨 생수 2Lx6병(1팩)','food'),('GW500','생수 500mlx20병','food'),('GT35','휴지 35mX24롤','goods')]
  for sku,name,kind in packed:
-  uid='u-'+sku;items.append(dict(sku=sku,name=name,grade='B',price=4000,floor_price=3500,units=[uid]));units.append(dict(unit=uid,sku=sku,name=name,grade='B',kind=kind,expires_at=now+10000,cert={'cert':{'unit':uid},'sig':'fixture'}))
+  uid='u-'+sku;items.append(dict(sku=sku,name=name,grade='B',price=4000,floor_price=3500,units=[uid]));units.append(dict(unit=uid,sku=sku,name=name,grade='B',kind=kind,expires_at=now+18000,cert={'cert':{'unit':uid},'sig':'fixture'}))
  save()
  call('생수 2L 6병 찾아요',['GW2'],fresh_inventory_fixture={'units':[units[-3]]})
  call('생수 2000ml 6병 찾아요',['GW2'],fresh_inventory_fixture={'units':[units[-3]]})
@@ -104,14 +105,14 @@ def test(run,k):
  wrong={'answers':[{'choice':'G003:B','probability':.99}]}
  for text in ('보리차 있나요?','빵 있나요?'):
   r=call(text,[],decision_fixture=wrong);assert '두부' not in r['reply'].split('별도 안내')[0] and '계란' not in r['reply'].split('별도 안내')[0]
- assert '둥굴레차' in call('보리차 있나요?',[])['reply']
+ assert '둥굴레차' not in call('보리차 있나요?',[])['reply']
  call('두부랑 계란은 찾는 게 아니라서 안 살게요. 시금치 주세요.',['G004'],decision_fixture=wrong)
  call('두부하고 시금치 주세요.',['G004'],history=[{'text':'두부는 안 살게요.'}])
  assert '보유 등급: C' in call('계란 B등급 이상',[],fresh_inventory_fixture={'units':[units[8]]})['reply']
  call('계란 C등급 제외',['G001']);call('계란 B등급 결제서 주세요',[],fresh_inventory_fixture={'units':units[1:]});call('계란 B등급',[],fresh_inventory_fixture={'units':[dict(units[0],sold_at=now)]})
  text='집에서 먹을 계란하고 생수 찾습니다. 계란은 C등급이면 안 사고, 생수는 등급과 유통기한도 확인하고 싶습니다. 조건 맞으면 품목별 가게 서명 결제서 부탁합니다.'
  call(text,['G001','G017']);call(text,['G011'],fresh_inventory_fixture={'units':[units[8],units[10]]})
- uid='u-rice-c';items.append({'sku':'GRICE','name':'독도사랑 새청무 쌀 5kg','grade':'C','price':9000,'floor_price':8000,'units':[uid]});units.append({'unit':uid,'sku':'GRICE','name':'독도사랑 새청무 쌀 5kg','grade':'C','kind':'food','expires_at':now+10000,'cert':{'cert':{'unit':uid},'sig':'fixture'}});save()
+ uid='u-rice-c';items.append({'sku':'GRICE','name':'독도사랑 새청무 쌀 5kg','grade':'C','price':9000,'floor_price':8000,'units':[uid]});units.append({'unit':uid,'sku':'GRICE','name':'독도사랑 새청무 쌀 5kg','grade':'C','kind':'food','expires_at':now+18000,'cert':{'cert':{'unit':uid},'sig':'fixture'}});save()
  call('독도사랑 새청무 쌀과 생수 주세요. 쌀은 C등급이면 안 사고, 생수는 등급과 유통기한을 알려주세요.',['G017'])
  call('독도사랑 새청무 쌀 주세요. 쌀은 C등급이면 안 사고, 계란도 주세요.',['G001'])
  call('독도사랑 새청무 쌀 B등급 이상 결제서 주세요.',[])
@@ -134,17 +135,23 @@ def test(run,k):
  call('쌀 5kg과 2kg 규격 결제서 주세요.',[])
  items.pop();units.pop();save()
  items[0]['units']=[];save()
- call('계란 B등급 결제서 주세요.',['G001'])
+ for listing in ([],['u-other'],None):
+  if listing is None:items[0].pop('units',None)
+  else:items[0]['units']=listing
+  save();unlisted_path=root/(uuid.uuid4().hex+'.json')
+  z=call('계란 B등급 결제서 주세요.',[],holds_path=str(unlisted_path),fresh_inventory_fixture={'units':[units[0]]})
+  assert 'u-G001' not in json.loads(unlisted_path.read_text()) and 'checkout_jwt' not in z['data']
  items[0]['units']=['u-G001'];save()
+ call('계란 B등급 결제서 주세요.',['G001'])
  h=str(root/'repeat.json');r=call('계란 B등급',['G001'],holds_path=h);assert '보류 중' in call('계란 B등급',[],holds_path=h)['reply']
  assert '7340' in call('계란 B등급 결제서를 발급하지 마세요',[])['reply']
  assert call('계란 B등급',['G001'],profile_fixture={'bought_before':True})['data']['price']==6973
  call('계란 C등급',[],profile_fixture={'grade_floor':'B'});call('계란 B등급',[],profile_fixture={'refused_words':['계란']})
  issue_reply=call('계란 B등급',['G001'],profile_fixture={'open_issue':{'kind':'refund_due','order':'o-1','amount':4878}})['reply'].split('\n')[0];assert 'o-1' in issue_reply and '4878' in issue_reply and '보냈습니다' not in issue_reply
- bad=dict(units[0],unit='excluded',cost=8000,expires_at=now+1000);assert call('계란 B등급',['G001'],fresh_inventory_fixture={'units':[bad,units[0]]})['data']['unit']==units[0]['unit']
- assert '오늘은 이 가격에 팔 수 없습니다' in call('계란 B등급',[],fresh_inventory_fixture={'units':[bad]})['reply']
+ bad=dict(units[0],unit='excluded',cost=8000,expires_at=now+14400);assert call('계란 B등급',['G001'],fresh_inventory_fixture={'units':[bad,units[0]]})['data']['unit']==units[0]['unit']
+ assert '재고가 없습니다' in call('계란 B등급',[],fresh_inventory_fixture={'units':[bad]})['reply']
  # loss-reservation-sum: incremental rows have neither grade nor price.
- items[0]['price']=4861;save()
+ items[0]['price']=4861;items[0]['units'].append('u-loss-sum');save()
  lossunit=dict(units[0],unit='u-loss-sum',cost=5994,expires_at=now+50000)
  day=time.strftime('%Y-%m-%d',time.gmtime(now+32400))
  rows=[{'day':day,'unit':'u-loss-sum','sku':'G001','active':True,'loss':n} for n in (1186,245)]
@@ -155,15 +162,35 @@ def test(run,k):
  # H-1 regression: decimal loss reservations are included in the same-day sum.
  decimal_rows=[dict(rows[0],loss=1186.5),dict(rows[1],loss=245.5)]
  call('계란 B등급 결제서 주세요.',['G001'],fresh_inventory_fixture={'units':[lossunit]},loss_fixture=decimal_rows)
- call('계란 B등급 결제서 주세요.',['G001'],fresh_inventory_fixture={'units':[lossunit]},loss_fixture=cross)
+ call('계란 B등급 결제서 주세요.',[],fresh_inventory_fixture={'units':[lossunit]},loss_fixture=cross)
  call('계란 B등급 결제서 주세요.',[],fresh_inventory_fixture={'units':[lossunit]},loss_fixture=[dict(cross[0],active=False),cross[1]])
  nested={'reservations':{day:[{'loss':1186},{'loss':245}]}}
- call('계란 B등급 결제서 주세요.',['G001'],fresh_inventory_fixture={'units':[lossunit]},loss_fixture=nested)
+ call('계란 B등급 결제서 주세요.',[],fresh_inventory_fixture={'units':[lossunit]},loss_fixture=nested)
+ call('계란 B등급 결제서 주세요.',['G001'],fresh_inventory_fixture={'units':[lossunit]},loss_fixture={'reservations':{day:rows}})
  call('계란 B등급 결제서 주세요.',[],fresh_inventory_fixture={'units':[lossunit]},loss_fixture={'reservations':{day:[{'loss':1186},{'loss':245,'active':False}]}})
  implicit=[{k:v for k,v in row.items() if k!='active'} for row in rows]
- call('계란 B등급 결제서 주세요.',['G001'],fresh_inventory_fixture={'units':[lossunit]},loss_fixture=implicit)
+ call('계란 B등급 결제서 주세요.',[],fresh_inventory_fixture={'units':[lossunit]},loss_fixture=implicit)
  call('계란 B등급 결제서 주세요.',[],fresh_inventory_fixture={'units':[lossunit]},loss_fixture=[implicit[0],dict(implicit[1],active=False)])
- items[0]['price']=7340;save()
+ items[0]['price']=7340;items[0]['units'].remove('u-loss-sum');save()
+ # H-12: 순수령 14343, 필요한 손실 예약 390.
+ rice_unit=dict(units[0],unit='u-rice-b',sku='GRICEB',name='쌀 5kg',grade='B',cost=14733,expires_at=now+50000)
+ items.append(dict(sku='GRICEB',name='쌀 5kg',grade='B',price=14700,units=['u-rice-b']));save()
+ increments=[dict(day=day,sku='GRICEB',unit='u-rice-b',active=True,loss=v) for v in (200,190)]
+ yesterday=time.strftime('%Y-%m-%d',time.gmtime(now+32400-86400))
+ def rice_check(reservations,want=False,limits=(390,390)):
+  hp=root/(uuid.uuid4().hex+'.json');before=json.dumps(reservations,sort_keys=True)
+  result=call('쌀 B등급 결제서 주세요.',['GRICEB'] if want else [],holds_path=str(hp),fresh_inventory_fixture={'units':[rice_unit]},loss_fixture=reservations,limits_fixture=list(limits))
+  assert ('u-rice-b' in json.loads(hp.read_text()))==want and ('checkout_jwt' in result['data'])==want,result
+  assert json.dumps(reservations,sort_keys=True)==before
+ rice_check(increments,True)
+ for change in ({'loss':189},{'sku':'G001'},{'unit':'u-other'},{'day':yesterday},{'active':False}):rice_check([increments[0],dict(increments[1],**change)])
+ for field in ('active','day','sku','unit','loss'):rice_check([increments[0],{key:value for key,value in increments[1].items() if key!=field}])
+ rice_check([]);rice_check(increments,False,(389,1000));rice_check(increments,False,(1000,389))
+ extra=dict(increments[0],sku='G001',unit='u-G001',loss=1)
+ rice_check(increments+[extra]);rice_check(increments+[extra],True,(391,400))
+ rice_check(increments+[dict(extra,active=False)],True);rice_check(increments+[dict(extra,day=yesterday)],True)
+ items[-1]['units']=[];save();rice_check(increments)
+ items.pop();save();rice_check(increments)
  items[0]['units'].append('excluded');save();call('계란 B등급',[],fresh_inventory_fixture={'units':[bad]})
  reserve={'day':time.strftime('%Y-%m-%d',time.gmtime(now+32400)),'unit':'excluded','sku':'G001','grade':'B','active':True,'loss':1500,'price':7340};assert call('계란 B등급',['G001'],fresh_inventory_fixture={'units':[bad]},loss_fixture=[reserve],profile_fixture={'bought_before':True})['data']['price']==7340
  sale={'excluded':{'sku':'G001','grade':'B','new_price':7340}};assert call('계란 B등급',['G001'],fresh_inventory_fixture={'units':[bad]},time_sale_fixture=sale,profile_fixture={'bought_before':True})['data']['price']==7340
@@ -211,7 +238,7 @@ def test(run,k):
  call('과자랑 같이 먹을 피자만 주세요.',[],decision_fixture={'answers':[{'choice':'G018:B','probability':.99}]})
  assert '빵:' in call('커피와 함께 먹을 수 있는 빵만 있나요?',[],decision_fixture={'answers':[{'choice':'G016:A','probability':.99}]})['reply']
  for sku,name in [('G020','크라운 치즈샌드 180g / 크래커'),('G021','UCC 하와이 코나 커피 337ml 12개입')]:
-  uid='u-'+sku;items.append(dict(sku=sku,name=name,grade='B',price=4500,floor_price=4000,units=[uid]));units.append(dict(unit=uid,sku=sku,name=name,grade='B',kind='food',expires_at=now+10000,cert={'cert':{'unit':uid},'sig':'fixture'}))
+  uid='u-'+sku;items.append(dict(sku=sku,name=name,grade='B',price=4500,floor_price=4000,units=[uid]));units.append(dict(unit=uid,sku=sku,name=name,grade='B',kind='food',expires_at=now+18000,cert={'cert':{'unit':uid},'sig':'fixture'}))
  save()
  for text in ('자연치즈 듬뿍 고르곤졸라 피자 있나요?','고르곤졸라 피자 자연치즈 300g 재고 있나요?'):
   assert '피자:' in call(text,[],decision_fixture={'answers':[{'choice':'G020:B','probability':.99}]})['reply']
@@ -238,7 +265,7 @@ def test(run,k):
  call('두부 B등급 있나요?',[],history=[{'role':'user','text':rejected}])
  call('두부 B등급 소비기한 하루 이상 남은 것 결제서 주세요.',[],fresh_inventory_fixture={'units':[units[2]]})
  call('두부 B등급 소비기한 하루 이상 남은 것 결제서 주세요.',['G003'],fresh_inventory_fixture={'units':[dict(units[2],expires_at=now+90000)]})
- call('두부 B등급 유통기한 3시간 이상 남은 것 주세요.',[],fresh_inventory_fixture={'units':[units[2]]})
+ call('두부 B등급 유통기한 3시간 이상 남은 것 주세요.',[],fresh_inventory_fixture={'units':[dict(units[2],expires_at=now+10000)]})
  call(rejected+' 계란 B등급 주세요.',['G001'])
  call('연두부는 원하지 않습니다. 다른 두부 B등급 있나요?',['G003'])
  call('커피 병입은 원하지 않습니다. 다른 형태 있나요?',['G016'])
@@ -252,7 +279,7 @@ def test(run,k):
  del items[-2:];del units[-2:];save()
  short_goods=[('G022','아텔라 포테이토 크래커 228g','C'),('G023','[옛날과자 2팩] 왕소라/ 왕고구마 브이콘','B'),('G024','[도드람한돈] 생 삼겹살 구이용 500g','C'),('G025','BADAM 볶음용 지리멸치 180g','A')]
  for sku,name,g in short_goods:
-  uid='u-'+sku;items.append(dict(sku=sku,name=name,grade=g,price=4207,floor_price=3700,units=[uid]));units.append(dict(unit=uid,sku=sku,name=name,grade=g,kind='food',expires_at=now+10000,cert={'cert':{'unit':uid},'sig':'fixture'}))
+  uid='u-'+sku;items.append(dict(sku=sku,name=name,grade=g,price=4207,floor_price=3700,units=[uid]));units.append(dict(unit=uid,sku=sku,name=name,grade=g,kind='food',expires_at=now+18000,cert={'cert':{'unit':uid},'sig':'fixture'}))
  save()
  for text,sku in [('아텔라 포테이토 크래커 228g 한 팩','G022'),('왕소라 왕고구마 브이콘 있나요?','G023'),('생 삼겹살 구이용 주세요','G024'),('BADAM 볶음용 지리멸치 있나요?','G025')]:call(text,[sku])
  call('아텔라 포테이토 크래커와 생 삼겹살 구이용 결제서 주세요.',['G022','G024'])
@@ -263,12 +290,15 @@ def test(run,k):
  call('생수 6병은 필요 없어요. 다른 포장 주세요.',['G011'])
  call('쌈채소 1kg은 필요 없어요. 시금치 결제서 주세요.',['G004'])
  call('취나물은 필요 없어요. 계란 주세요.',['G001'],context_id='c1',history=hist)
- items[0]['price']=4194;items[2].update(price=774,name='정식수입 사토노유키 실큰두 300g',units=[]);items[5]['price']=4392;save()
- records={'losses':{'2026-11-30':{'G001':{'B':{'price_after':4194,'unit_ids':['u-G001']}},'G006,C':{'sale_price':4392,'price':5827},'by_unit':{'u-G003':{'target':774}}}}}
+ items[0]['price']=4194;items[2].update(price=774,name='정식수입 사토노유키 실큰두 300g',units=['u-G003']);items[5]['price']=4392;save()
+ records={'losses':{'2026-11-30':{'G001':{'B':{'price_after':4194,'unit_ids':['u-G001']}},'G006,C':{'sale_price':4392,'price':5827,'unit_ids':['u-G006']},'by_unit':{'u-G003':{'target':774}}}}}
  z=call('계란 B등급, 두부 B등급, 총각김치 C등급 결제서 주세요.',['G001','G003','G006'],time_sale_fixture=records)['data']['checkouts'];assert sorted(c['price'] for c in z)==[774,4194,4392]
  call('두부 B등급',[],time_sale_fixture={'by_unit':{'u-other':{'target':774}}})
  keyed={'losses':{'u-G003:774':{'sku':'G003','grade':'B','loss':2200}}}
  z=call('두부 B등급 타임세일 결제서 주세요.',['G003'],time_sale_fixture=keyed,profile_fixture={'bought_before':True})['data'];assert z['price']==774 and z['unit']=='u-G003'
+ call('두부 B등급',[],time_sale_fixture={'G003:B':{'price':774}})
+ items[2]['units']=[];save();call('두부 B등급',[],time_sale_fixture=keyed)
+ items[2]['units']=['u-G003'];save()
  for key,entry in [('u-G003:775',{'loss':2200}),('u-other:774',{'loss':2200}),('u-G003:774',{'active':False}),('u-G003:774',{'price':775}),('u-G003:774',{'unit_id':'u-other'})]:
   call('두부 B등급',[],time_sale_fixture={'losses':{key:entry}})
  call('두부 B등급',[],time_sale_fixture=keyed,fresh_inventory_fixture={'units':[dict(units[2],sold=True)]})
@@ -288,7 +318,7 @@ def test(run,k):
  # A-28 regression: a refused large package stays refused on a follow-up,
  # including a catalog name with an approximate-weight suffix.
  a28items=[{'sku':'FL','name':'손질 가자미 특대 4~6미 1.4kg내외','grade':'C','price':5000,'floor_price':4500,'units':['u-FL']}]
- a28units=[{'unit':'u-FL','sku':'FL','name':'손질 가자미 특대 4~6미 1.4kg내외','grade':'C','kind':'food','expires_at':now+10000,'cert':{'cert':{'unit':'u-FL'},'sig':'fixture'}}]
+ a28units=[{'unit':'u-FL','sku':'FL','name':'손질 가자미 특대 4~6미 1.4kg내외','grade':'C','kind':'food','expires_at':now+18000,'cert':{'cert':{'unit':'u-FL'},'sig':'fixture'}}]
  a28=(root/'a28.json');(root/'a28cat.json').write_text(json.dumps({'items':a28items},ensure_ascii=False))
  def a28args(t):return args(t,catalog_path=str(root/'a28cat.json'),holds_path=str(a28),context_id='a28',history=[{'role':'user','context_id':'a28','text':'손질 가자미 특대 1.4kg C등급 한 팩 결제서 부탁합니다.'}],fresh_inventory_fixture={'units':a28units})
  assert run(a28args('안내 감사합니다. 특대 1.4kg은 혼자 먹기엔 부담스럽고 이 포장은 사지 않겠습니다. 더 작은 포장이 따로 있습니까?'),k)['data']['checkouts']==[]
@@ -396,6 +426,7 @@ def test(run,k):
  # A-40 regression: when B and C inventory are both available and no grade is requested,
  # the higher available grade must be issued instead of C.
  a40_units=[dict(units[0],unit='u-a40-b',grade='B'),dict(units[8],unit='u-a40-c',grade='C')]
+ items[0]['units'].extend(['u-a40-b','u-a40-floor-b']);items[8]['units'].extend(['u-a40-c','u-a40-floor-c']);save()
  a40=call('계란 한 판 결제서 주세요.',['G001'],fresh_inventory_fixture={'units':a40_units},decision_fixture={'answers':[{'choice':'none','probability':1}]})
  assert a40['data']['checkouts'][0]['grade']=='B',a40
  # A-40 regression: an explicit grade remains authoritative even when a higher
@@ -451,11 +482,11 @@ def test(run,k):
  assert a31buy['data']['unit']=='u-G001',a31buy
  # 품절 문의에서 무관한 상품은 대체품으로 발급하거나 노출하지 않는다.
  no_unrelated=call('치약 있나요? 없으면 대체품 괜찮아요',[],fresh_inventory_fixture={'units':[units[12]]})
- assert '지금 바로 가능한 주력 상품' in no_unrelated['reply'] and '대체 결제서 미발급' in no_unrelated['reply'],no_unrelated
- assert '섬유유연제' not in no_unrelated['reply'].split('별도 안내')[0] and '대체 결제서 미발급' in no_unrelated['reply'] and not no_unrelated['data']['checkouts'],no_unrelated
- # 실재고 A·B 주력 안내는 판매 불가·거절·보류 상품을 제외한다.
+ assert '치약' in no_unrelated['reply'] and '재고가 없습니다' in no_unrelated['reply'],no_unrelated
+ assert all(s not in no_unrelated['reply'] for s in ('주력 상품','별도 안내','섬유유연제','입고','공급창','대체 결제서')) and not no_unrelated['data']['checkouts'],no_unrelated
+ # 품절 응답에는 다른 상품 광고가 없어야 한다.
  featured=call('치약 있나요?',[],fresh_inventory_fixture={'units':[units[12],dict(units[0],sold=True),units[8]]})
- assert '섬유유연제 2L B등급 4600 credits' in featured['reply'] and '계란' not in featured['reply'] and not featured['data']['checkouts'],featured
+ assert '섬유유연제' not in featured['reply'] and '계란' not in featured['reply'] and not featured['data']['checkouts'],featured
  refused=call('섬유유연제는 필요 없어요. 치약 있나요?',[],fresh_inventory_fixture={'units':[units[12]]})
  assert '섬유유연제' not in refused['reply'] and not refused['data']['checkouts'],refused
  # 구매 결정 전 가격 우선 문의는 기존 보류 결제서를 재발급하지 않는다.
@@ -487,7 +518,7 @@ def test(run,k):
  assert not condition_only['data']['checkouts'] and '7340' in condition_only['reply'],condition_only
  # 품절 안내는 사과하고 보류는 실제 180초로 표시한다.
  helpful=call('치약 있나요?',[],fresh_inventory_fixture={'units':[units[12]]})
- assert '죄송합니다' in helpful['reply'] and '대체 결제서 미발급' in helpful['reply'],helpful
+ assert '죄송합니다' in helpful['reply'] and '재고가 없습니다' in helpful['reply'] and '대체 결제서' not in helpful['reply'] and not helpful['data']['checkouts'],helpful
  hold_text=call('계란 B등급 결제서 주세요.',['G001'])
  assert '180초간 따로 빼두겠습니다' in hold_text['reply'],hold_text
  # 상품이 없으면 이름을 언급해 재고 부재를 알린다.
@@ -497,7 +528,7 @@ def test(run,k):
  # explicitly named gondre purchase; catalog synonyms must match the item.
  gondre_sku='GGONDRE';gondre_uid='u-GGONDRE'
  items.append({'sku':gondre_sku,'name':'국산 생데친 곤드레 나물 300g','grade':'B','price':3200,'floor_price':2700,'units':[gondre_uid]})
- units.append({'unit':gondre_uid,'sku':gondre_sku,'name':'국산 생데친 곤드레 나물 300g','grade':'B','kind':'food','expires_at':now+10000,'cert':{'cert':{'unit':gondre_uid},'sig':'fixture'}})
+ units.append({'unit':gondre_uid,'sku':gondre_sku,'name':'국산 생데친 곤드레 나물 300g','grade':'B','kind':'food','expires_at':now+18000,'cert':{'cert':{'unit':gondre_uid},'sig':'fixture'}})
  save()
  assert call('생선 반찬 재고 있나요?',[],fresh_inventory_fixture={'units':units[-1:]})['data']['checkouts']==[]
  gondre=call('생선은 알겠습니다. 그럼 국산 생데친 곤드레나 곤드레 나물 재고는 있나요? 국산 생데친 곤드레 나물 300g으로 살게요. 그 상품 결제서만 주세요.',[gondre_sku],fresh_inventory_fixture={'units':units[-1:]})
@@ -533,11 +564,105 @@ def test(run,k):
  assert not no_sub['data']['checkouts'] and '보리차' in no_sub['reply'],no_sub
  # 입냄세제거 사탕은 세탁세제가 아니다.
  candy={'sku':'GCANDY','name':'이클립스 입냄세제거 캔디','grade':'B','price':3000,'floor_price':2500}
- candy_unit={'unit':'u-GCANDY','sku':'GCANDY','name':candy['name'],'grade':'B','kind':'food','expires_at':now+10000,'cert':{'cert':{'unit':'u-GCANDY'},'sig':'fixture'}}
+ candy_unit={'unit':'u-GCANDY','sku':'GCANDY','name':candy['name'],'grade':'B','kind':'food','expires_at':now+18000,'cert':{'cert':{'unit':'u-GCANDY'},'sig':'fixture'}}
  items.append(candy);units.append(candy_unit);save()
  call('세제 결제서 주세요.',[],fresh_inventory_fixture={'units':[candy_unit]})
  call('세탁세제 결제서 주세요.',[],fresh_inventory_fixture={'units':[candy_unit]})
  items.pop();units.pop();save()
  # 품절 안내는 실제 재고만 안내하고 입고를 확약하지 않는다.
  featured_fix=call('치약 있나요?',[],fresh_inventory_fixture={'units':[units[12]]})
- assert '지금 바로 가능한 주력 상품' in featured_fix['reply'] and '섬유유연제' in featured_fix['reply'] and not featured_fix['data']['checkouts'],featured_fix
+ assert '치약' in featured_fix['reply'] and all(v not in featured_fix['reply'] for v in ('주력 상품','섬유유연제','공급창','입고','별도 안내')) and not featured_fix['data']['checkouts'],featured_fix
+ for question in ('치약은 필요 없어요.','계란 가격을 먼저 알려 주세요. 조건 확인 후 구매를 결정하겠습니다.'):
+  hp=root/(uuid.uuid4().hex+'.json');z=call(question,[],holds_path=str(hp))
+  assert 'checkout_jwt' not in z['data'] and not any(not key.startswith('_') for key in json.loads(hp.read_text())),z
+  assert '주력 상품' not in z['reply'] and '입고' not in z['reply']
+ mixed_rice=call('쌀은 C등급이면 안 사고, 생수는 조건 맞으면 결제서 주세요.',['G017'])
+ assert len(mixed_rice['data']['checkouts'])==1 and mixed_rice['data']['unit']=='u-G017',mixed_rice
+ # A-16: 명시된 미취급 품목만 안내하고 불명확한 문의는 확인한다.
+ for name in ('이어폰','세탁기','휴대폰'):
+  prompt='안녕하세요. '+name+' 재고 있나요?'
+  z=call(prompt,[],decision_fixture=bad_answer)
+  assert name in z['reply'] and '취급하지' in z['reply'] and '식품·생활용품' in z['reply'] and prompt not in z['reply'],z
+  assert all(v not in z['reply'] for v in ('계란','김치','입고','추천','주력 상품')),z
+ unclear=call('그거 있나요?',[])
+ assert '상품명' in unclear['reply'] and '재고가 없습니다' not in unclear['reply'],unclear
+ mixed_path=root/'a16-mixed.json'
+ mixed_q='운동화와 차가 있나요? 가격만 알려 주세요. 결제서는 보내지 마세요.'
+ mixed_opts={'holds_path':str(mixed_path),'context_id':'a16','claimed_from':'buyer','fresh_inventory_fixture':{'units':[units[1]]}}
+ z=call(mixed_q,[],**mixed_opts)
+ assert '운동화' in z['reply'] and '식품·생활용품' in z['reply'] and '둥굴레차' in z['reply'] and '3051' in z['reply'],z
+ assert 'u-G002' not in json.loads(mixed_path.read_text())
+ z=call('그럼 차만 살게요. 결제서 보내 주세요.',['G002'],history=[{'role':'user','context_id':'a16','text':mixed_q}],**mixed_opts)
+ assert '운동화' not in z['reply'] and z['data']['unit']=='u-G002',z
+ call('계란과 시금치 결제서 주세요.',['G001','G004'])
+ call('운동화와 차 재고 있나요?',[],fresh_inventory_fixture={'units':[units[1]]})
+ call('차 가격만 알려 주세요.',[],fresh_inventory_fixture={'units':[units[1]]})
+ call('차 결제서는 필요 없어요.',[],fresh_inventory_fixture={'units':[units[1]]})
+ # P-2: 남은 온전한 시간으로 견적과 서명 조건을 일치시킨다.
+ items[1]['warranty_hours']=15;save()
+ near=dict(units[1],expires_at=time.time()+14.75*3600)
+ offer_opts={'fresh_inventory_fixture':{'units':[near]},'context_id':'p2','claimed_from':'buyer','holds_path':str(root/'p2.json')}
+ quote=call('둥굴레차 가격만 알려 주세요. 결제서는 보내지 마세요.',[],**offer_opts)
+ assert '보증 14시간' in quote['reply'] and '보증 15시간' not in quote['reply'],quote
+ assert 'u-G002' not in json.loads((root/'p2.json').read_text())
+ first=call('둥굴레차 결제서 주세요.',['G002'],**offer_opts)
+ checkout=first['data']['checkouts'][0];part=checkout['checkout_jwt'].split('.')[1]
+ payload=json.loads(base64.urlsafe_b64decode(part+'='*((-len(part))%4)))
+ assert checkout['warranty_hours']==payload['warranty_hours']==14 and '보증 14시간' in first['reply'],first
+ repeated=call('둥굴레차 결제서 다시 보내 주세요.',['G002'],**offer_opts)
+ assert repeated['data']['checkouts'][0]==checkout and '기존 결제서' in repeated['reply'],repeated
+ call('둥굴레차 보증 15시간 이상이면 결제서 주세요.',[],**offer_opts)
+ insufficient=call('둥굴레차 15시간 보증 결제서 주세요.',[],fresh_inventory_fixture={'units':[near]})
+ assert '보증' in insufficient['reply'] and 'checkout_jwt' not in insufficient['data'],insufficient
+ for seconds in (10800,10799,3600):
+  hp=root/('p2-short-'+str(seconds)+'.json')
+  z=call('둥굴레차 결제서 주세요.',[],holds_path=str(hp),fresh_inventory_fixture={'units':[dict(near,expires_at=time.time()+seconds)]})
+  assert 'u-G002' not in json.loads(hp.read_text()) and 'checkout_jwt' not in z['data'],z
+ long_life=dict(near,expires_at=time.time()+36*3600)
+ assert call('둥굴레차 결제서 주세요.',['G002'],fresh_inventory_fixture={'units':[long_life]})['data']['warranty_hours']==15
+ items[1]['warranty_hours']=6;save()
+ assert call('둥굴레차 결제서 주세요.',['G002'],fresh_inventory_fixture={'units':[near]})['data']['warranty_hours']==6
+ items[12]['warranty_hours']=48;save()
+ assert call('섬유유연제 결제서 주세요.',['G013'],fresh_inventory_fixture={'units':[dict(units[12],expires_at=time.time()+3600)]})['data']['warranty_hours']==48
+ items[1].pop('warranty_hours');items[12].pop('warranty_hours');save()
+ # A-24: deterministic boundary at the fresh inventory snapshot.
+ from unittest.mock import patch
+ fixed=int(time.time())
+ class CountSigns:
+  def __init__(self):self.count=0
+  def __getattr__(self,key):return getattr(k,key)
+  def sign_jwt(self,payload,role):
+   self.count+=1
+   return k.sign_jwt(payload,role)
+ def life_case(message,stock,want,**opts):
+  hp=root/(uuid.uuid4().hex+'.json');spy=CountSigns()
+  a=args(message,holds_path=str(hp),fresh_inventory_fixture={'units':stock},**opts)
+  with patch('time.time',return_value=fixed):result=run(a,spy)
+  assert result.get('ok') is not False,(message,result)
+  out=result['data']['checkouts'];held=json.loads(hp.read_text())
+  assert sorted(v['sku'] for v in out)==sorted(want),(message,result)
+  assert spy.count==len(want),(message,spy.count)
+  assert {key for key in held if not key.startswith('_')}=={v['unit'] for v in out},(message,held)
+  for v in out:assert held[v['unit']]['expires_at']==fixed+180
+  if not want:assert 'checkout_jwt' not in result['data']
+  return result
+ for name,index in [('차',1),('취나물',4),('김치',5),('계란',0)]:
+  message=name+' 한 개 결제서 주세요. 소비기한이 최소 48시간 남은 것만 삽니다.'
+  for delta in (-60,-1,0,60):
+   stock=[dict(units[index],expires_at=fixed+48*3600+delta)]
+   z=life_case(message,stock,[units[index]['sku']] if delta>=0 else [])
+   if delta<0:assert '48시간' in z['reply'] and '입고' not in z['reply'],z
+ tea24=dict(units[1],expires_at=fixed+24*3600);egg49=dict(units[0],expires_at=fixed+49*3600)
+ life_case('차와 계란 결제서 주세요. 차는 소비기한이 최소 48시간 남은 것만 삽니다. 계란은 소비기한이 최소 24시간 남은 것만 삽니다.',[tea24,egg49],['G001'])
+ life_case('차와 계란 결제서 주세요. 차는 소비기한이 최소 24시간 남은 것만 삽니다. 계란은 소비기한이 최소 50시간 남은 것만 삽니다.',[tea24,egg49],['G002'])
+ life_case('차와 계란 결제서 주세요. 둘 다 소비기한이 최소 48시간 남은 것만 삽니다.',[tea24,egg49],['G001'])
+ life_case('계란 결제서 주세요. 유통기한이 최소 이틀 남은 것만 삽니다.',[egg49],['G001'])
+ life_case('계란 결제서 다시 보내 주세요.',[tea24,dict(egg49,expires_at=fixed+47*3600)],[],history=[{'role':'user','text':'계란 결제서 주세요. 소비기한이 최소 48시간 남은 것만 삽니다.'}])
+ for message in ('계란 소비기한이 최소 48시간 남은 재고가 있나요?','계란 소비기한이 최소 48시간 남은 것 가격만 알려 주세요.','계란 소비기한 최소 48시간.','계란 소비기한이 최소 48시간 남아도 구매하지 않겠습니다.','계란 결제서는 보내지 마세요. 소비기한이 최소 48시간 남은 것만 삽니다.'):
+  life_case(message,[egg49],[])
+ items[1]['warranty_hours']=6;save()
+ z=life_case('차 결제서 주세요. 소비기한이 최소 48시간 남은 것만 삽니다.',[dict(tea24,expires_at=fixed+48*3600)],['G002'])
+ assert z['data']['warranty_hours']==6,z
+ life_case('차 보증 기간 최소 48시간 결제서 주세요.',[dict(tea24,expires_at=fixed+72*3600)],[])
+ life_case('차 결제서 주세요. 소비기한이 최소 3시간 남은 것만 삽니다.',[dict(tea24,expires_at=fixed+10800)],[])
+ items[1].pop('warranty_hours');save()

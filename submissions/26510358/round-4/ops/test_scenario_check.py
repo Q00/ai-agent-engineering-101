@@ -11,6 +11,25 @@ import scenario_check as sc
 class ScenarioEvidenceTest(unittest.TestCase):
     now = 1_800_000_000
 
+    def test_card_cannot_turn_mint_candy_into_laundry_detergent(self):
+        candy = dict(name="이클립스 사탕 입냄세제거", grade="B", price=3553)
+        real = dict(name="세탁세제", grade="B", price=3553)
+        def check(desc, *products):
+            with patch.object(sc, "_load", return_value=dict(description=desc, products=products)):
+                return sc.g18_card_identity({})
+        self.assertTrue(check("세제 B등급 3553원 재고 1개", candy))
+        self.assertTrue(check("세제 B등급 3,553원 재고 1개", candy, dict(real, price=3990)))
+        self.assertIsNone(check("이클립스 사탕 B등급 3553원 재고 1개", candy))
+        self.assertIsNone(check("세제 B등급 3553원 재고 1개", candy, real))
+        self.assertIsNone(check("세제 B등급 3553원 재고 1개", real))
+
+    def test_clearance_with_a_remaining_lifetime_in_minutes_is_explicit(self):
+        for ending, bad in (("남은 기한 1322분", False), ("할인 1322원", True)):
+            card = dict(description="쌀 B등급 14700원 · 떨이 · 취나물 C등급 2265원 재고 2개 " + ending,
+                        products=[dict(grade="B"), dict(grade="C")])
+            with patch.object(sc, "_load", return_value=card):
+                self.assertEqual(bool(sc.g4_card_first_grade({})), bad)
+
     def test_only_current_refusals_supply_exact_quote_costs(self):
         now = self.now
         with tempfile.TemporaryDirectory() as tmp, patch.object(sc, "R", Path(tmp)):
@@ -172,6 +191,8 @@ class ScenarioEvidenceTest(unittest.TestCase):
                 "import json\nfrom pathlib import Path\n"
                 "def run(a, kit):\n"
                 "    url = kit.shop_url\n"
+                "    assert Path(a['holds_path']).parent == Path('tmp/test')\n"
+                "    assert json.loads(Path(a['holds_path']).read_text()) == {}\n"
                 "    items = json.loads(Path(a['catalog_path']).read_text())['items']\n"
                 "    p = items[0]['price']\n"
                 "    card = {'url': url, 'description': f'둥굴레차 B등급 {p}원', 'products': [{'sku': 'tea', 'grade': 'B', 'price': p}]}\n"
@@ -209,11 +230,38 @@ class ScenarioEvidenceTest(unittest.TestCase):
             ]
             self.assertEqual(sc.g10_card_leads_with_best_sellers({"catalog": cat_b})["n"], 1)
 
+    def test_g10_never_asks_for_a_held_sold_expiring_or_regraded_egg(self):
+        market_now = self.now-220
+        ctx = dict(now=self.now, market_now=market_now, shelf_hours={"egg": 10},
+                   catalog=[dict(sku="egg", grade="B", units=["one", "two"], stock=2)])
+        unit = dict(sku="egg", expires_at=market_now+16200)
+        state = {"benchmark.json": {"top15": [dict(sku="egg", name="계란 20구", we_hold=True)]},
+                 "card.json": {"description": "새청무 쌀 5kg B등급"},
+                 "holds.json": {"_sold": ["two"]},
+                 "ops/shelf_units.json": {"units": {"one": unit, "two": dict(unit)}}}
+        with tempfile.TemporaryDirectory() as tmp, patch.object(sc, "R", Path(tmp)), \
+                patch.object(sc, "_load", side_effect=lambda name, default: state.get(name, default)):
+            check = lambda: sc.g10_card_leads_with_best_sellers(ctx)
+            self.assertIsNotNone(check())  # exactly 45% remaining at the market, still B
+            self.assertNotIn("globals()", check()["action"])
+            unit["expires_at"] -= 1
+            self.assertIsNone(check())
+            unit["expires_at"] = market_now+9*3600  # A cannot be sold as B
+            self.assertIsNone(check())
+            ctx["shelf_hours"]["egg"] = 5
+            unit["expires_at"] = self.now+10800
+            self.assertIsNone(check())
+            unit["expires_at"] += 1
+            state["holds.json"]["one"] = {"expires_at": self.now+20}
+            self.assertIsNone(check())
+            state["holds.json"]["one"]["expires_at"] = self.now
+            self.assertIsNotNone(check())
+
     def test_g14_sev2_ignores_pre_control_start_and_unpublished_drafts_and_catches_over_155(self):
         import change_control as cc
         g14_meta = next(x for x in sc.CHECKS if x[0] == "G-14")
         self.assertEqual(g14_meta[3], 2)
-        self.assertEqual(cc.CRITERIA_VERSIONS.get(("G-10", "contract")), 2)
+        self.assertEqual(cc.CRITERIA_VERSIONS.get(("G-10", "contract")), 3)
         with tempfile.TemporaryDirectory() as tmp, patch.object(sc, "R", Path(tmp)), patch.object(cc, "CONTROL_START", self.now - 300):
             root = Path(tmp)
             (root / "ops").mkdir()
@@ -394,7 +442,7 @@ class ScenarioEvidenceTest(unittest.TestCase):
                      "reply": "양영호님, 다시 찾아주셔서 감사합니다! 단골 5% 할인(-395원) 적용해 7,505원에 드립니다.", "co": [{"price": 7505}]}]
             self.assertIsNone(sc.f12_regular_goodwill_greeting({"now": self.now, "cust": lambda h: warm}))
 
-    def test_f13_catches_unsolicited_sig_boilerplate_fee_mismatch_and_cold_oos(self):
+    def test_f13_catches_unsolicited_signature_fee_mismatch_and_unrelated_stockout_ad(self):
         # 1) Unsolicited signature boilerplate
         unsol = [{"at": self.now - 60, "buyer": "양영호-2bb9", "text": "계란 20구 있나요?",
                   "reply": "결제할 때 buy에는 가게 이름(Hermes Shop)만 넣으면 받은 결제서로 결제됩니다. 서명은 유효합니다. 한계란 6875원", "co": [{"price": 6875}]}]
@@ -403,16 +451,22 @@ class ScenarioEvidenceTest(unittest.TestCase):
         bad_fee = [{"at": self.now - 60, "buyer": "양영호-2bb9", "text": "계란 얼마예요?",
                     "reply": "양영호님, 상품가 6875 credits / 구매자 수수료 300 credits / 최종 총액 7175 credits.", "co": [{"price": 6875}]}]
         self.assertGreaterEqual(sc.f13_trust_fee_and_kind_oos({"now": self.now, "cust": lambda h: bad_fee})["n"], 1)
-        # 3) Cold OOS with "(입고 미확정)" and no helpful alternative/next-restock promise
-        cold_oos = [{"at": self.now - 60, "buyer": "이은미-c888", "text": "돼지고기 있나요?",
-                     "reply": "돼지고기: 요청 조건에 맞는 재고가 없습니다. 다음 공급창: 13:06 KST (입고 미확정).", "co": []}]
-        self.assertGreaterEqual(sc.f13_trust_fee_and_kind_oos({"now": self.now, "cust": lambda h: cold_oos})["n"], 1)
-        # 4) Clean accurate reply + warm OOS -> pass
+        # A stockout should not double as an ad or a promise. A three-minute hold must not become five.
+        for reply in ("요청 조건에 맞는 재고가 없습니다. 별도 안내 — 지금 바로 가능한 주력 상품: 총각김치",
+                      "품절이라 다음 공급창에 A·B등급 우선 입고 예정입니다.",
+                      "결제서를 5분간 따로 빼두겠습니다."):
+            with self.subTest(reply=reply):
+                rows = [dict(text="휴대폰 있나요? 다른 상품 추천은 하지 마세요.", reply=reply, co=[])]
+                check = sc.f13_trust_fee_and_kind_oos({"now": self.now, "cust": lambda h: rows})
+                self.assertGreaterEqual(check["n"], 1)
+                self.assertNotIn("5분간 따로 빼두겠습니다", check["detail"])
+                self.assertIn("180초", check["detail"])
         good = [
             {"at": self.now - 60, "buyer": "양영호-2bb9", "text": "계란 얼마예요?",
-             "reply": "양영호님, 상품가 6875 credits / 구매자 수수료 278 credits / 최종 총액 7153 credits. 5분간 따로 빼두겠습니다.", "co": [{"price": 6875}]},
+             "reply": "양영호님, 상품가 6875 credits / 구매자 수수료 278 credits / 최종 총액 7153 credits. 180초간 따로 빼두겠습니다.", "co": [{"price": 6875}]},
             {"at": self.now - 50, "buyer": "이은미-c888", "text": "돼지고기 있나요?",
-             "reply": "이은미님, 돼지고기는 현재 품절이라 다음 공급창에 A·B등급 우선 입고 예정입니다. 지금 바로 가능한 주력: 새청무 쌀 5kg B등급 14,259원.", "co": []},
+             "reply": "돼지고기는 요청 조건에 맞는 재고가 없습니다. (입고 미확정)", "co": []},
+            {"text": "5kg 쌀 없으면 2kg도 괜찮습니다.", "reply": "5kg은 품절입니다. 2kg B등급은 있습니다."},
         ]
         self.assertIsNone(sc.f13_trust_fee_and_kind_oos({"now": self.now, "cust": lambda h: good}))
 
@@ -476,6 +530,9 @@ class ScenarioEvidenceTest(unittest.TestCase):
             rep = llm_shim.customer_repair_context("a2a_handler", files)
             self.assertIn("GOODWILL & TRUST RULES", rep)
             self.assertIn("price // 100 + 210", rep)
+            self.assertNotIn("5분간 따로", rep)
+            self.assertNotIn("우선 입고 예정", rep)
+            self.assertIn("180초", rep)
 
     def test_p2_dynamic_expiring_warranty_flags_over_insured_near_expiry_food(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(sc, "R", Path(tmp)):

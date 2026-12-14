@@ -630,6 +630,7 @@ def a12_size_swap(ctx):
     for r in ctx["cust"](12):
         want = re.findall(r"(\d+(?:\.\d+)?)\s*kg", r["text"])
         for c in r["co"]:
+            nm = str(c.get("item")) + " " + str(c.get("name", ""))
             got = re.findall(r"(\d+(?:\.\d+)?)\s*kg", " ".join(x["name"] for x in ctx["catalog"] if x.get("sku") == c.get("item"))[:60])
             if want and got and not set(want) & set(got):
                 bad.append(f"{_hm(r['at'])} {r['buyer']} {want[0]}kg→{got[0]}kg")
@@ -796,6 +797,38 @@ def reviewed_supply(ctx):
                     + ", ".join(failed)), "metrics": metrics}
 
 
+def headline_candidates(ctx):
+    """Match the writer's three-hour filter and the kit's live food grade before demanding a headline."""
+    now = ctx.get("now") or time.time()
+    market_now = ctx.get("market_now", now)
+    shelf = _load("ops/shelf_units.json", {}).get("units") or {}
+    holds = _load("holds.json", {})
+    sold = set(holds.get("_sold") or [])
+    for row in ctx.get("catalog") or ():
+        if not isinstance(row, dict) or row.get("grade") not in ("A", "B") or not row.get("stock", 1):
+            continue
+        sku = row.get("sku")
+        hours = ctx.get("shelf_hours", {}).get(sku)
+        for uid in row.get("units") or ():
+            if not isinstance(uid, str) or uid in sold:
+                continue
+            hold, unit = holds.get(uid) or {}, shelf.get(uid) or {}
+            if (unit.get("sku", sku) != sku or unit.get("sold") or unit.get("sold_at") or unit.get("held")
+                    or hold.get("expires_at", hold.get("until", 0)) > now):
+                continue
+            expiry = unit.get("expires_at", row.get("expires_at"))
+            if expiry is not None:
+                if type(expiry) not in (float, int) or not expiry > now + 10800:
+                    continue
+                if type(hours) in (float, int) and hours > 0:
+                    share = (expiry - market_now) / (hours * 3600)
+                    grade = "A" if share >= .8 else "B" if share >= .45 else "C"
+                    if grade != row["grade"]:
+                        continue
+            yield sku
+            break
+
+
 @check("G-10", "contract", "card_writer", 1)
 def g10_card_leads_with_best_sellers(ctx):
     """12-07 18:20 owner (판매 병목): card_writer v60 loads benchmark.json with `bench=check={}` and then
@@ -809,21 +842,19 @@ def g10_card_leads_with_best_sellers(ctx):
         pass
     card = str(_load("card.json", {}).get("description") or "")
     bench = _load("benchmark.json", {}).get("top15") or []
-    ab_skus = {x.get("sku") for x in (ctx.get("catalog") or []) if isinstance(x, dict) and x.get("units") and x.get("grade") in ("A", "B")}
-    held = [e for e in bench if isinstance(e, dict) and e.get("we_hold") and (not ab_skus or e.get("sku") in ab_skus)]
-    if ctx.get("catalog"):
-        held = [e for e in bench if isinstance(e, dict) and e.get("we_hold") and e.get("sku") in ab_skus]
+    ab_skus = set(headline_candidates(ctx))
+    held = [e for e in bench if isinstance(e, dict) and e.get("we_hold") and e.get("sku") in ab_skus]
     head = card[:160]
     missing = [str(e.get("name") or "")[:12] for e in held[:2]
                if not any(w in head for w in re.findall(r"[가-힣]+", str(e.get("name") or ""))[:4])]
     local_bug = "globals()[k]" in src
     if not missing and not local_bug:
         return None
-    return _fail(1, "[S G-10 card_writer] 다시 forge: 카드가 보유 A/B 인기품(" + "·".join(missing or ["쌀/계란"])
-                 + ")을 앞 160자에 안 씀. globals()[k]= 대신 bench=json.loads(...) 직접 대입",
-                 "benchmark.json·harness_check.json을 지역변수 bench·check에 직접 읽을 것(globals()는 지역 bench={}를 못 바꿔 "
-                 "top15가 늘 비어 있음). 상투 문구(60자)를 줄이고 카드 첫머리에 보유 A·B 인기품(쌀 5kg, 계란 20구 …)을 먼저, "
-                 "그다음 나머지. 비인기 과자·칼국수를 가격 오름차순으로 앞세우지 말 것. 떨이 C는 남은 기한 3시간 미만이면 카드에서 뺄 것.")
+    reason = ("globals()[k]= 대신 bench=json.loads(...) 직접 대입" if local_bug else
+              "검증 가능한 A/B 인기품이 카드 첫 160자에 없음 " + "·".join(missing))
+    return _fail(1, "[S G-10 card_writer] " + reason,
+                 "실재고·등급과 보류를 다시 확인하고 판매 가능한 인기품의 정확한 규격을 먼저 안내한다. "
+                 "3시간 이내 만료분과 미진열 단위는 제외한다. " + reason)
 
 
 def underpriced_staples(targets, items, now):
@@ -983,7 +1014,8 @@ def g4_card_first_grade(ctx):
         seen.add(key)
         if grade == "C":
             extra = opening[offer.end():offers[i + 1].start() if i + 1 < len(offers) else None]
-            if clearance < 0 or offer.start() < clearance or not re.search(r"(?:남은\s*[\d.]+\s*(?:시간|일)|[\d.]+\s*(?:시간|일)\s*남|기한 정보 없음)", extra):
+            if clearance < 0 or offer.start() < clearance or not re.search(
+                    r"(?:남은\s*(?:기한\s*)?[\d.]+\s*(?:분|시간|일)|[\d.]+\s*(?:분|시간|일)\s*남|기한 정보 없음)", extra):
                 issues.append(f"{name} C등급의 떨이 구분 또는 남은 기한 안내 누락")
         elif 0 <= clearance < offer.start():
             issues.append("A/B 상품이 떨이 구역에 표시됨")
@@ -991,6 +1023,23 @@ def g4_card_first_grade(ctx):
         return _fail(len(issues), "카드 첫 상품·떨이 표시 확인", " / ".join(issues[:3]) +
                      ". 인기 A/B를 먼저 소개하고 같은 상품·등급은 한 번만 표시. C만 있으면 떨이와 남은 기한을 안내. "
                      "진열을 갱신한 뒤 card_writer를 실행해 다시 확인.")
+
+
+@check("G-18", "contract", "card_writer", 2)
+def g18_card_identity(ctx):
+    """Do not turn '입냄세제거' into an offer of detergent at the price of mints."""
+    card = _load("card.json", {})
+    items = card.get("products") or []
+    bad = []
+    for grade, amount in re.findall(r"(?:^|·)\s*(?:세탁)?세제\s+([ABC])등급\s*([\d,]+)원",
+                                    str(card.get("description", ""))):
+        same = [p for p in items if p.get("grade") == grade and p.get("price") == int(amount.replace(",", ""))]
+        if (any(re.search("사탕|이클립스|입냄세제거", p.get("name", "")) for p in same)
+                and not any("세제" in p.get("name", "").replace("입냄세제거", "") for p in same)):
+            bad.append(f"세제 {grade} {amount}원")
+    if bad:
+        return _fail(len(bad), "카드가 사탕을 세제로 잘못 표시함",
+                     ", ".join(bad) + ". 규격을 보존한 정확한 짧은 이름을 쓴다. 입냄세제거는 세제가 아님.")
 
 
 @check("G-5", "contract", "card_writer", 3)
@@ -1064,7 +1113,9 @@ def _card_price_probe(logic):
     items = [{"sku": "tea", "name": "동서 둥굴레차 50T", "grade": "B", "units": ["u-tea"], "price": 2503}]
     inv = [{"unit": "u-" + x["sku"], "sku": x["sku"], "grade": "B", "kind": "food", "expires_at": 188000}
            for x in items]
-    args = {"now": 100000, "catalog_path": str(catalog), "card_path": str(output),
+    holds = base / "holds.json"
+    holds.write_text("{}")
+    args = {"now": 100000, "catalog_path": str(catalog), "card_path": str(output), "holds_path": str(holds),
             "forum_state_path": str(base / "forum.json"), "forum_fixture": [],
             "ledger_fixture": [{"ts": 99999, "kind": "settle", "data": {"sku": "tea", "grade": "B", "amount": 2600}}],
             "inventory_fixture": {"units": inv}}
@@ -1285,8 +1336,7 @@ def i11_traffic(ctx):
         return skip("최근 시장 문의 비교 표본 부족 또는 만료")
     detail = f"최근 1시간 조회 표본 {t['sample']}건, 우리 {t['ours']}건, 문의 상위 3곳 중앙값 {t['top_median']:g}건"
     if t["ours"] * 5 < t["top_median"]:
-        # 12-04 owner: action first (status shows 110 chars). Leaders post 16/h on the forum, we 4/h; card_writer posts
-        # at most once per 300 s, so the cadence is set by how often the agent calls it.
+        # The first 110 characters are visible in status. Both kinds of posts share a slot.
         bench = _load("benchmark.json", {})
         ours_f = next((s.get("forum_per_h") for s in bench.get("shops") or [] if s.get("shop") == "Hermes Shop"), None)
         lead_f = [s.get("forum_per_h") for s in (bench.get("shops") or [])[:3] if isinstance(s.get("forum_per_h"), (int, float))]
@@ -1297,9 +1347,9 @@ def i11_traffic(ctx):
             # 12-06 23:30 owner ("손님 유입"): 55 buyer posts in 45 min, shops answered 4; our replies hit 429 right after
             # card_writer's ad took the forum slot (23:04, 23:10). A named reply to a buyer who looked for what we hold
             # comes first; the ad waits.
-            return _fail(1, f"forum_reply 먼저: 손님 글 {len(leads)}건(thread {leads[0]['thread']}), 답글 끝난 뒤에만 card_writer. "
-                            f"429면 wait초 뒤 같은 답글 1번. {forum}", detail)
-        return _fail(1, f"card_writer {{}} 300초마다 실행(포럼·카드 노출), 공급창 사이 sleep 전에 1회. {forum}", detail)
+            return _fail(1, f"forum_reply 후보 {len(leads)}건(thread {leads[0]['thread']}). 원문·답글·실재고 재확인. "
+                            f"광고와 305초 간격 공유. 429면 서버 대기 후 다시 검증. {forum}", detail)
+        return _fail(1, f"card_writer {{}} 게시 전 실재고 재확인. 답글과 305초 이상 간격 공유, 서버 대기 준수. {forum}", detail)
     return {"status": "pass", "problem": False, "detail": detail}
 
 
@@ -1542,8 +1592,7 @@ def f12_regular_goodwill_greeting(ctx):
         return _fail(
             len(hits),
             f"[S F-12 a2a_handler] 단골 호감 인사·할인 안내 미흡 {len(hits)}건",
-            "buyer_profiles.json의 재방문/단골 손님엔 '{이름}님, 다시 찾아주셔서 감사합니다!' 인사 + "
-            "'단골 5% 할인(-{절약액}원)'처럼 손님 이익으로 안내('하한 적용 시 조정' 금지). "
+            "구매 이력이 확인된 손님에게만 재방문 인사. 실제 할인 적용 시 결제서와 일치하는 절약액만 안내. "
             "46KB 파일이므로 recall로 멈추지 말고 바로 forge_tool {name:'a2a_handler', edits:{'logic.py':[],'test.py':[]}} 호출. "
             + " | ".join(hits[:4]),
         )
@@ -1551,8 +1600,7 @@ def f12_regular_goodwill_greeting(ctx):
 
 @check("F-13", "audit", "a2a_handler", 2)
 def f13_trust_fee_and_kind_oos(ctx):
-    """12-11: remove unsolicited signature boilerplate, fix buyer fee formula (floor(P*0.01)+210, not hardcoded 300),
-    and replace cold '(입고 미확정)' out-of-stock replies with warm restock/top-3 guidance."""
+    """Audit what a buyer can rely on, including a precise refusal when stock is absent."""
     hits = []
     for r in ctx["cust"](6):
         text = str(r.get("text") or "")
@@ -1568,14 +1616,18 @@ def f13_trust_fee_and_kind_oos(ctx):
             m = re.search(r"구매자\s*수수료\s*([\d,]+)", reply)
             if m and int(m.group(1).replace(",", "")) != want_fee:
                 hits.append(f"수수료 오차(상품가 {p} → 표시 {m.group(1)}, 실제 {want_fee})")
-        if "요청 조건에 맞는 재고가 없습니다" in reply and "(입고 미확정)" in reply and not any(w in reply for w in ("주력", "우선 입고", "대신", "추천")):
-            hits.append("품절 찬물 응대(입고 미확정)")
+        if "지금 바로 가능한 주력" in reply:
+            hits.append("요청과 무관한 주력 상품 광고")
+        if "우선 입고 예정" in reply or "우선 입고를 검토" in reply:
+            hits.append("매입 중단 중 입고 예고")
+        if re.search(r"(?:5분|300초)(?:간|\s).*?(?:빼두|보류|예약)", reply):
+            hits.append("실제보다 긴 보류 시간")
     if hits:
         return _fail(
             len(hits),
             f"[S F-13 a2a_handler] 신뢰 저해 문구·수수료 오차·품절 응대 {len(hits)}건",
             "① 묻지 않은 '결제할 때 buy에는… 서명은 유효합니다' 제거 ② 구매자 수수료는 300 고정 대신 price//100+210으로 계산 "
-            "③ '180초 보류'→'5분간 따로 빼두겠습니다' ④ 품절 시 '(입고 미확정)' 대신 '다음 공급창에 A·B등급 우선 입고 예정 + 현재 주력 3종' 안내 "
+            "③ 새 보류는 180초, 기존 보류는 잔여 시간만 안내. ④ 품절 시 요청 상품별 사실만 전달. 입고 예고·무관한 추천 제외. "
             "(46KB 파일은 forge_tool {name:'a2a_handler', edits:{'logic.py':[],'test.py':[]}} 바로 호출). "
             + " | ".join(hits[:4]),
         )
@@ -1608,7 +1660,7 @@ def p2_dynamic_expiring_warranty(ctx):
         )
 
 
-def run_all(now=None, ledger=(), report=None):
+def run_all(now=None, ledger=(), report=None, *, market_catalog=(), market_now=None):
     now = now or time.time()
     report = report or {}
     cache = {}
@@ -1618,6 +1670,9 @@ def run_all(now=None, ledger=(), report=None):
             cache[h] = _customers(now, h)
         return cache[h]
     ctx = {"now": now, "ledger": list(ledger or ()), "report": report, "cust": cust,
+           "market_now": market_now if market_now is not None else now,
+           "shelf_hours": {p["sku"]: p["shelf_hours"] for p in market_catalog or ()
+                           if isinstance(p, dict) and p.get("sku") and p.get("shelf_hours")},
            "catalog": _load("public/catalog.json", {}).get("items") or []}
     out = []
     legacy = [("H-1", "contract", "a2a_handler", 1, True, lambda c: h1_loss_reservations(now)),

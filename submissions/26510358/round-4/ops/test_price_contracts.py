@@ -148,6 +148,27 @@ class MarketPriceTest(unittest.TestCase):
         self.assertEqual(harness.price_changes(rows), [])
         self.assertIn("G08f8a849 B 14800→14800", harness.price_correction(rows) or "")
 
+    def test_withdraw_both_grade_targets_if_one_unit_moves_into_a_cheaper_batch(self):
+        b = self.listing(self.tea, [1878, 2461], 2793)
+        c = self.listing(self.tea, [1547], 2569, "C")
+        r = self.listing(self.rice, [9500])
+        current = {self.tea: 3, self.rice: 1}
+        for item, hours in ((b, 60), (c, 30)):
+            for uid in item["units"]:
+                self.units[uid]["expires_at"] = self.now + hours*3600
+        def rows():
+            (self.root / "ops/shelf_units.json").write_text(json.dumps({"units": self.units}))
+            return harness.price_inventory([b, c, r], current, [], now=self.now,
+                                           market_catalog=[dict(sku=self.tea, shelf_hours=100)])
+        moved = b["units"][1]
+        self.assertEqual(rows(), [b, c, r])
+        self.units[moved]["expires_at"] = self.now+45*3600-1
+        self.assertEqual(rows(), [r])
+        self.units[moved]["expires_at"] += 1
+        self.assertEqual(rows(), [b, c, r])
+        b["units"][1] = b["units"][0]
+        self.assertEqual(rows(), [r])
+
     def test_old_stock_cannot_turn_an_underpriced_listing_into_a_loss_target(self):
         cat = [self.listing("Gslow", [14900], 14200)]
         for unit in self.units.values():

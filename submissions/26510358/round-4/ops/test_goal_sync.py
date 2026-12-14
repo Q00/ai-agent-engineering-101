@@ -1,6 +1,7 @@
 """The running kit keeps the goal it read at startup, while the shim reloads patches."""
 import hashlib
 import json
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -13,7 +14,13 @@ class GoalSyncTest(unittest.TestCase):
         root = Path(__file__).resolve().parent.parent
         self.startup = json.loads((root / "agent.json").read_text(encoding="utf-8"))["goal"]
         self.patches = json.loads((root / "ops/goal_patches.json").read_text(encoding="utf-8"))
-        self.enterContext(patch.object(llm_shim, "ROOT", root))
+        # The migration is deterministic. An active payment incident on the deployed shop is
+        # a distinct input covered by the E-16 tests, and must never be cleared for this test.
+        fixture = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (fixture / "ops").mkdir()
+        (fixture / "agent.json").write_text(json.dumps({"goal": self.startup}))
+        (fixture / "ops/goal_patches.json").write_text(json.dumps(self.patches))
+        self.enterContext(patch.object(llm_shim, "ROOT", fixture))
 
     def test_running_kit_and_restarted_kit_receive_the_same_goal_twice(self):
         # The migration input doubles as the December 11 fixture. Undo the five

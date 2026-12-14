@@ -78,14 +78,14 @@ def test(run,kit):
  a={**paths,'mode':'time_sale','now':now,'inventory':[u],'harness_fixture':report,'limits_fixture':[0,0]};r=run(a,kit)
  assert r['ok'] and r['time_changes']==[['egg','C',4287,4102]] and r['logged']==1,r
  written=json.loads(Path(paths['catalog_path']).read_text())['items'][0];assert written['units']==['live-unit'] and written['price']==4102
- assert written['warranty_hours']==24
+ assert written['warranty_hours']==8
  # A live expiring SKU absent from the stale catalog must still receive the harness time-sale cap.
  for p in paths.values():
   if Path(p).exists():Path(p).unlink()
  Path(paths['catalog_path']).write_text(json.dumps({'items':[]}))
  r=run({**paths,'mode':'time_sale','now':now,'inventory':[u],'harness_fixture':report,'limits_fixture':[0,0]},kit)
  assert r['ok'] and r['logged']==1,r
- rows=json.loads(Path(paths['catalog_path']).read_text())['items'];assert len(rows)==1 and rows[0]['price']==4102 and rows[0]['units']==['live-unit'] and rows[0]['warranty_hours']==24,rows
+ rows=json.loads(Path(paths['catalog_path']).read_text())['items'];assert len(rows)==1 and rows[0]['price']==4102 and rows[0]['units']==['live-unit'] and rows[0]['warranty_hours']==8,rows
  # New food and goods rows at every grade carry the approved 12-hour warranty.
  for p in paths.values():
   if Path(p).exists():Path(p).unlink()
@@ -128,7 +128,7 @@ def test(run,kit):
  r=run({**paths,'mode':'time_sale','now':now,'inventory':inv,'harness_fixture':problem,'limits_fixture':[0,0]},kit)
  assert r['ok'] and r['logged']==1,r
  written=json.loads(Path(paths['catalog_path']).read_text())['items'][0]
- assert written['units']==['e1'] and written['price']==4000 and written['time_sale'] and written['warranty_hours']==24,written
+ assert written['units']==['e1'] and written['price']==4000 and written['time_sale'] and written['warranty_hours']==7,written
  # A fresh shelf observation still identifies the exact catalog unit when its price changed.
  for p in paths.values():
   if Path(p).exists():Path(p).unlink()
@@ -164,7 +164,7 @@ def test(run,kit):
  r=run({**paths,'mode':'time_sale','now':now,'inventory':inv,'harness_fixture':report,'limits_fixture':[0,0]},kit)
  assert r['ok'] and r['time_changes']==[['egg','C',4287,4102]] and r['logged']==1,r
  written=json.loads(Path(paths['catalog_path']).read_text())['items'][0]
- assert written['units']==['e1'] and written['price']==4102 and written['warranty_hours']==24,written
+ assert written['units']==['e1'] and written['price']==4102 and written['warranty_hours']==8,written
  # Unique live name can recover fresh expiry even with no catalog row.
  for p in paths.values():
   if Path(p).exists():Path(p).unlink()
@@ -172,7 +172,7 @@ def test(run,kit):
  r=run({**paths,'mode':'time_sale','now':now,'inventory':[live],'harness_fixture':problem,'limits_fixture':[0,0]},kit)
  assert r['ok'] and r['logged']==1,r
  written=json.loads(Path(paths['catalog_path']).read_text())['items'][0]
- assert written['units']==['live'] and written['price']==4102 and written['warranty_hours']==24,written
+ assert written['units']==['live'] and written['price']==4102 and written['warranty_hours']==7,written
  # Ambiguous live units and known long expiry are never inferred.
  for p in paths.values():
   if Path(p).exists():Path(p).unlink()
@@ -240,7 +240,7 @@ def test(run,kit):
  result=run({**paths,'mode':'time_sale','now':now,'inventory':inventory,'harness_fixture':explicit,'limits_fixture':[0,0]},kit)
  assert result['ok'] and result['logged']==1,result
  written=json.loads(Path(paths['catalog_path']).read_text())['items'][0]
- assert written['units']==['e1'] and written['price']==4102 and written['warranty_hours']==24,written
+ assert written['units']==['e1'] and written['price']==4102 and written['warranty_hours']==6,written
  # A full refresh must not raise an existing time-sale price for the same unit.
  # The exception is only active while the unit is currently verified expiring;
  # a normal refresh must never manufacture a time-sale price from stale state.
@@ -426,15 +426,15 @@ def test(run,kit):
  g11_report={'at':'2026-11-29 16:53','replies':{'clock_skew_s':155},'problems':['인기 상시품을 목표가보다 싸게 진열: G08f8a849 C 12286<12958, G08f8a849 B 13599<16464, G02f9f99c B 9004<9894, Gab7c8b3d A 8839<9226']}
  g11_groups={('G08f8a849','C'):[{'name':'G08f8a849'}],('G08f8a849','B'):[{'name':'G08f8a849'}],('G02f9f99c','B'):[{'name':'G02f9f99c'}],('Gab7c8b3d','A'):[{'name':'Gab7c8b3d'}]}
  assert run.__globals__['harness_targets'](g11_report,g11_groups,now,{k:{'name':k[0]} for k in g11_groups})=={('G08f8a849','C'):12958,('G08f8a849','B'):16464,('G02f9f99c','B'):9894,('Gab7c8b3d','A'):9226}
- # A stale explicit popular-staple target remains actionable even with the ordinary wording.
+ # Stale observations cannot authorize corrections.
  stale_target_wording={**g11_report,'at':'2026-11-29 15:00','problems':['인기 상시품 목표가: G08f8a849 C 12286→12958']}
- assert run.__globals__['harness_targets'](stale_target_wording,{('G08f8a849','C'):[{'name':'독도사랑 새청무'}]},now,{})=={('G08f8a849','C'):12958}
+ assert run.__globals__['harness_targets'](stale_target_wording,{('G08f8a849','C'):[{'name':'독도사랑 새청무'}]},now,{})=={}
  # G-11 identifiers may be SKU strings while live product names differ.
  sku_named_groups={('G08f8a849','C'):[{'name':'독도사랑 새청무'}],('G08f8a849','B'):[{'name':'독도사랑 새청무'}],('G02f9f99c','B'):[{'name':'한상궁김치 총각'}],('Gab7c8b3d','A'):[{'name':'상품명'}]}
  assert run.__globals__['harness_targets'](g11_report,sku_named_groups,now,{})=={('G08f8a849','C'):12958,('G08f8a849','B'):16464,('G02f9f99c','B'):9894,('Gab7c8b3d','A'):9226}
- # Explicit G-11 corrections remain actionable during a short harness clock lag.
+ # Reject G-11 observations outside the freshness window.
  stale_g11={**g11_report,'at':'2026-11-29 15:00'}
- assert run.__globals__['harness_targets'](stale_g11,g11_groups,now,{k:{'name':k[0]} for k in g11_groups})=={('G08f8a849','C'):12958,('G08f8a849','B'):16464,('G02f9f99c','B'):9894,('Gab7c8b3d','A'):9226}
+ assert run.__globals__['harness_targets'](stale_g11,g11_groups,now,{k:{'name':k[0]} for k in g11_groups})=={}
  # Malformed harness payloads are safely ignored.
  assert run.__globals__['harness_targets'](None,g11_groups,now,{})=={}
  assert run.__globals__['harness_targets']([],g11_groups,now,{})=={}
@@ -460,8 +460,7 @@ def test(run,kit):
  rr=run({**paths,'now':now,'inventory':g11_items,'harness_fixture':g11_run,'limits_fixture':[0,0]},kit);assert rr['ok'],rr
  got={(x['sku'],x['grade']):x['price'] for x in json.loads(Path(paths['catalog_path']).read_text())['items']}
  assert got=={('G08f8a849','C'):12958,('G08f8a849','B'):16464,('G02f9f99c','B'):9894,('Gab7c8b3d','A'):9226},got
- # A verified popular-staple target below the ordinary cost floor remains
- # persisted instead of being dropped by the below-floor unit filter.
+ # A below-floor target cannot force an ordinary loss.
  for p in paths.values():
   if Path(p).exists():Path(p).unlink()
  forced={'sku':'forced-floor','grade':'B','name':'강제 목표 상품','unit':'ff1','cost':10000,'supplied_at':now-100,'expires_at':now+90000}
@@ -469,7 +468,8 @@ def test(run,kit):
  forced_report={'at':'2026-11-29 16:53','replies':{'clock_skew_s':155},'problems':['인기 상시품 목표가: 강제 목표 상품 B 5000→6000. stock_and_price {mode:dynamic}']}
  result=run({**paths,'now':now,'inventory':[forced],'harness_fixture':forced_report,'ledger_fixture':[],'limits_fixture':[0,0]},kit)
  assert result['ok'],result
- assert json.loads(Path(paths['catalog_path']).read_text())['items'][0]['price']==6000,result
+ assert json.loads(Path(paths['catalog_path']).read_text())['items'][0]['price']>=run.__globals__['floor'](forced),result
+ assert result['reserved_loss']==0 and not result['targets_applied'] and result['targets_below_floor'],result
  # String loss_units and dict featured are accepted without list-concatenation errors.
  # Mixed JSON values are ignored rather than causing string/list type errors.
  # Nested loss-unit containers and booleans must also be ignored safely.
@@ -513,7 +513,7 @@ def test(run,kit):
  scalar={'sku':'scalar','grade':'B','name':'단일 상품','unit':'scalar1','cost':1000,'supplied_at':now-100,'expires_at':now+90000}
  result=run({**paths,'now':now,'inventory':[scalar],'ledger_fixture':[{'kind':'settle','ts':now-10,'data':{'sku':'scalar','grade':'B','amount':3000,'shop':kit.name}}],'loss_units':'scalar1','featured':{'sku':'scalar','grade':'B'},'limits_fixture':[0,0]},kit)
  assert result['ok'],result
- # A verified G-11 target remains actionable even when its target is below the unit floor.
+ # G-11 corrections obey the unit floor through the final write.
  for p in paths.values():
   if Path(p).exists():Path(p).unlink()
  forced2={'sku':'forced-g11','grade':'B','name':'강제 G11 상품','unit':'fg1','cost':10000,'supplied_at':now-100,'expires_at':now+90000}
@@ -522,14 +522,133 @@ def test(run,kit):
  result=run({**paths,'now':now,'inventory':[forced2],'harness_fixture':g11_force,'ledger_fixture':[],'limits_fixture':[0,0]},kit)
  assert result['ok'],result
  forced_written=json.loads(Path(paths['catalog_path']).read_text())['items'][0]
- assert forced_written['price']==6000 and forced_written['units']==['fg1'] and forced_written['stock']==1,result
- # Final write barrier keeps a verified G-11 target after normal pricing logic.
+ assert forced_written['price']>=run.__globals__['floor'](forced2) and forced_written['units']==['fg1'] and forced_written['stock']==1,result
+ assert result['reserved_loss']==0 and not result['targets_applied'],result
+ # A repeat refresh preserves the safe price and creates no reservation.
  forced_written['price_changed_at']=now
  Path(paths['catalog_path']).write_text(json.dumps({'items':[forced_written]}))
  result=run({**paths,'now':now,'inventory':[forced2],'harness_fixture':g11_force,'ledger_fixture':[],'limits_fixture':[0,0]},kit)
  assert result['ok'],result
  final=json.loads(Path(paths['catalog_path']).read_text())['items'][0]
- assert final['price']==6000 and final['units']==['fg1'],final
+ assert final['price']==forced_written['price'] and final['units']==['fg1'] and result['reserved_loss']==0,final
+ # P-3: replay mixed costs, independent limits, stale reports and grade changes.
+ floor=run.__globals__['floor'];proceeds=run.__globals__['proceeds']
+ assert proceeds(14700)==14343 and proceeds(2569)==2334
+ def replay(rows,inventory,**opts):
+  for path in paths.values():
+   if Path(path).exists():Path(path).unlink()
+  Path(paths['catalog_path']).write_text(json.dumps({'items':rows}))
+  existing=opts.pop('existing',[])
+  Path(paths['reserve_path']).write_text(json.dumps(existing))
+  result=run({**paths,'now':now,'inventory':inventory,**opts},kit)
+  assert result['ok'],result
+  return result,json.loads(Path(paths['catalog_path']).read_text())['items'],json.loads(Path(paths['reserve_path']).read_text())
+ rice_units=[{'sku':'rice-test','name':'검증 혼합 쌀','grade':'B','unit':'rice'+str(i),'cost':c,'supplied_at':now-100,'expires_at':now+100*3600} for i,c in enumerate((9084,9511,8926,11904,14733))]
+ rice_row={'sku':'rice-test','name':'검증 혼합 쌀','grade':'B','price':15434,'units':[x['unit'] for x in rice_units],'stock':5,'price_changed_at':now-3600}
+ correction={'at':'2026-11-29 16:53','replies':{'clock_skew_s':155},'problems':['인기 상시품 목표가: rice-test B 15434→14700']}
+ previous_loss=[{'day':day,'unit':'old-loss','sku':'other','loss':50,'active':True}]
+ for limits in ([30000,0],[0,30000],[0,0],[30000,30000],[100,100]):
+  rr,rows,losses=replay([rice_row],rice_units,harness_fixture=correction,limits_fixture=limits,existing=previous_loss)
+  assert losses==previous_loss and rr['reserved_loss']==50,(rr,losses)
+  assert len(rows)==1 and rows[0]['price']==14700 and rows[0]['units']==rice_row['units'][:4] and rows[0]['stock']==4,rows
+  assert all(rows[0]['price']>=floor(x) for x in rice_units if x['unit'] in rows[0]['units'])
+ rr,rows,losses=replay([rice_row],rice_units,targets_fixture={'rice-test':{'B':14700}},limits_fixture=[30000,30000])
+ assert rows[0]['price']==14700 and rows[0]['units']==rice_row['units'][:4] and not losses,rows
+ for report_case in ({},{**correction,'at':'2026-11-29 15:00'},{**correction,'problems':['인기 상시품 목표가: rice-test B 15434→None']}):
+  rr,rows,losses=replay([rice_row],rice_units,harness_fixture=report_case,limits_fixture=[0,0])
+  assert rows[0]['price']==15434 and not losses and not rr['targets_applied'],(rows,rr)
+  assert all(rows[0]['price']>=floor(x) for x in rice_units if x['unit'] in rows[0]['units'])
+ rr,rows,losses=replay([rice_row],rice_units[:4],harness_fixture=correction,limits_fixture=[0,0])
+ assert rows[0]['price']==14700 and rows[0]['stock']==4 and not losses,rows
+ for mode in ('dynamic','time_sale'):
+  held={**rice_row,'price':14700,'price_changed_at':now-1}
+  rr,rows,losses=replay([held],rice_units,mode=mode,harness_fixture=correction,limits_fixture=[30000,30000])
+  assert rows[0]['price']==14700 and rows[0]['units']==rice_row['units'][:4] and not losses,rows
+ tea=[{'sku':'tea-test','name':'둥굴레차','grade':g,'unit':uid,'cost':cost,'expires_at':now+100*3600,'supplied_at':now-100} for g,uid,cost in [('B','tb',1000),('C','tc',1000),('C','move',2461)]]
+ tea_rows=[{'sku':'tea-test','name':'둥굴레차','grade':'B','price':3100,'units':['tb','move'],'stock':2},{'sku':'tea-test','name':'둥굴레차','grade':'C','price':2569,'units':['tc'],'stock':1}]
+ tea_report={**correction,'problems':['인기 상시품 목표가: tea-test C 2569→2569']}
+ for mode in ('dynamic','time_sale'):
+  rr,rows,losses=replay(tea_rows,tea,mode=mode,harness_fixture=tea_report,limits_fixture=[30000,30000],max_loss_per_day=0)
+  by_grade={x['grade']:x for x in rows}
+  assert by_grade['B']['units']==['tb'] and by_grade['C']['units']==['tc'] and by_grade['C']['price']==2569,(rr,rows)
+  assert not losses and rr['reserved_loss']==0 and floor(tea[-1])>=2711,rr
+ # P-3: explicit null holds survive fresh corrections, unlike absent rows.
+ parse_targets=run.__globals__['target_map']
+ null_row={'sku':'rice-test','grade':'B','target':None,'price':14700}
+ assert parse_targets({'items':[null_row]})=={('rice-test','B'):None}
+ assert parse_targets({'rice-test':{'B':None,'C':12500}})=={('rice-test','B'):None,('rice-test','C'):12500}
+ assert parse_targets({'items':[{'sku':'rice-test','grade':'B'}]})=={}
+ rice_event=[{'kind':'settle','ts':now-10,'data':{'sku':'rice-test','grade':'B','amount':15434,'shop':kit.name}}]
+ forced_none={**correction,'problems':['목표가와 2% 넘게 다른 상품: rice-test B 15434→14700. stock_and_price {mode:dynamic}','핵심 5개 가격: 검증 혼합 쌀 B 15434→14700']}
+ for fixture in ({'items':[null_row]},{'rows':[{'sku':'rice-test','grade':'B','target_price':None}]},{'rice-test':{'B':None}}):
+  rr,rows,losses=replay([rice_row],rice_units,targets_fixture=fixture,harness_fixture=forced_none,ledger_fixture=rice_event,limits_fixture=[30000,30000],existing=previous_loss)
+  assert rows[0]['price']==15434 and rows[0]['stock']==5 and not rr['targets_applied'] and losses==previous_loss,(rr,rows,losses)
+  assert all(rows[0]['price']>=floor(x) for x in rice_units if x['unit'] in rows[0]['units'])
+ rr,rows,losses=replay([rice_row],rice_units,targets_fixture={},harness_fixture=forced_none,ledger_fixture=rice_event,limits_fixture=[30000,30000])
+ assert rows[0]['price']==14700 and rows[0]['units']==rice_row['units'][:4] and not losses,(rr,rows)
+ # A hold wins even when the ordinary median would change the quote.
+ changed_event=[{**rice_event[0],'data':{**rice_event[0]['data'],'amount':16000}}]
+ rr,rows,losses=replay([rice_row],rice_units,targets_fixture={'items':[null_row]},ledger_fixture=changed_event)
+ assert rows[0]['price']==15434 and not losses and not rr['targets_applied'],(rr,rows)
+ # A hold is local to one grade. Other targets remain eligible.
+ rice_c={**rice_units[0],'grade':'C','unit':'riceC'}
+ rr,rows,losses=replay([rice_row,{**rice_row,'grade':'C','units':['riceC'],'stock':1,'price':12000}],rice_units+[rice_c],targets_fixture={'rice-test':{'B':None,'C':12500}},harness_fixture=forced_none,ledger_fixture=rice_event)
+ assert {x['grade']:x['price'] for x in rows}=={'B':15434,'C':12500} and not losses,(rr,rows)
+ # P-2: a grade transfer and same-price instruction cannot reserve a loss,
+ # even with a positive budget and a median that activates the slow path.
+ tea_short=[{**x,'kind':'food','expires_at':now+19*3600+120,'supplied_at':now-90000} for x in tea]
+ tea_events=[{'kind':'settle','ts':now-10,'data':{'sku':'tea-test','grade':'C','amount':2500,'shop':'other'}}]
+ for mode in ('dynamic','time_sale'):
+  for target in (None,2569):
+   rr,rows,losses=replay(tea_rows,tea_short,mode=mode,harness_fixture=tea_report,targets_fixture={'tea-test':{'C':target}},ledger_fixture=tea_events,limits_fixture=[30000,30000],existing=previous_loss)
+   by_grade={x['grade']:x for x in rows}
+   assert by_grade['B']['units']==['tb'] and by_grade['C']['units']==['tc'] and by_grade['C']['stock']==1 and by_grade['C']['price']==2569,(rr,rows)
+   assert all(x['warranty_hours']==19 for x in rows) and losses==previous_loss and rr['reserved_loss']==50,(rr,rows,losses)
+   assert all(x['price']>=floor(u) for x in rows for u in tea_short if u['unit'] in x['units'])
+ # Same-grade costly units cannot use the slow path to evade an unchanged quote.
+ costly={**tea_short[-1],'unit':'costly'}
+ rr,rows,losses=replay([tea_rows[1]],[tea_short[1],costly],mode='time_sale',harness_fixture=tea_report,ledger_fixture=tea_events,limits_fixture=[30000,30000])
+ assert rows[0]['price']==2569 and rows[0]['units']==['tc'] and not losses,(rr,rows,losses)
+ # Each time-sale exception requires its own eligible expiry and food status.
+ sale_food={**rice_units[0],'kind':'food','cost':16000,'expires_at':now+3500}
+ sale_goods={**rice_units[1],'kind':'goods','cost':16000,'expires_at':now+3600}
+ sale_later={**rice_units[2],'kind':'food','cost':16000,'expires_at':now+50000}
+ sale_report={**correction,'problems':[],'shelf':{'expiring_full_price':[{'sku':'rice-test','grade':'B','name':'검증 혼합 쌀','price':15434,'sale_price':14700}]}}
+ rr,rows,losses=replay([rice_row],[sale_food,sale_goods,sale_later],harness_fixture=sale_report,limits_fixture=[0,0])
+ assert rows[0]['units']==['rice0'] and rows[0]['warranty_hours']==0 and rr['logged']==1 and not losses,(rr,rows)
+ assert list(json.loads(Path(paths['time_sale_path']).read_text()))==['rice0:14700']
+ # A hold cannot suppress a separately verified per-unit food expiry exception.
+ rr,rows,losses=replay([rice_row],[sale_food,sale_goods,sale_later],targets_fixture={'items':[null_row]},harness_fixture=sale_report,limits_fixture=[0,0])
+ assert rows[0]['units']==['rice0'] and rows[0]['price']==14700 and rows[0]['warranty_hours']==0 and rr['logged']==1 and not losses,(rr,rows)
+ assert list(json.loads(Path(paths['time_sale_path']).read_text()))==['rice0:14700']
+ # P-2: cap both ordinary and retained food listings at remaining whole hours.
+ for mode in ('dynamic','time_sale'):
+  food={**rice_units[0],'kind':'food','expires_at':now+19*3600+120}
+  rr,rows,losses=replay([rice_row],[food],mode=mode,limits_fixture=[0,0])
+  assert rows[0]['warranty_hours']==19 and not losses,rows
+ # A slow cut only spends the increment covered by both limits.
+ prior_res=[{'day':day,'unit':'ov0','sku':'over','loss':200,'active':True}]
+ for limits in ([328,500],[500,328],[329,500],[500,329]):
+  rr,rows,losses=replay([],over,ledger_fixture=ev,limits_fixture=limits,existing=prior_res)
+  assert losses[:1]==prior_res and rr['reserved_loss']<=min(limits),(rr,losses)
+  if min(limits)==328:assert losses==prior_res and rows[0]['price']>=floor(over[0]),(rows,losses)
+  else:assert rows[0]['units']==['ov0'] and losses[-1]['loss']==129 and rr['reserved_loss']==329,(rows,losses)
+ # P-4: missing fees and stale fees must be replaced using the final quote.
+ fee_product={'sku':'tea-fee','name':'동서 둥굴레차 50T 60g','grade':'C'}
+ fee_units=[{**fee_product,'unit':uid,'cost':cost,'supplied_at':now-100,'expires_at':now+100*3600} for uid,cost in [('tea1',1547),('tea2',2461)]]
+ for case,prior,fields in [('missing_fee',3776,{}),('stale_fee',3571,{'seller_fee':245,'net_proceeds':3326})]:
+  fee_row={**fee_product,'price':prior,'units':['tea1','tea2'],'stock':2,'price_changed_at':now-7200,**fields}
+  rr,rows,losses=replay([fee_row],fee_units,mode='dynamic',targets_fixture={'tea-fee':{'C':3776}},limits_fixture=[30000,30000])
+  assert len(rows)==1,(case,rows)
+  saved=rows[0]
+  assert saved['sku']=='tea-fee' and saved['grade']=='C' and saved['price']==3776,(case,saved)
+  assert saved['stock']==2 and saved['units']==['tea1','tea2'],(case,saved)
+  assert type(saved['seller_fee']) is int and saved['seller_fee']==247,(case,saved)
+  assert type(saved['net_proceeds']) is int and saved['net_proceeds']==proceeds(saved['price'])==3529,(case,saved)
+  assert saved['seller_fee']+saved['net_proceeds']==saved['price'],(case,saved)
+  assert all(saved['price']>=floor(u) for u in fee_units),(case,saved)
+  assert not losses and rr['reserved_loss']==0 and rr['logged']==0,(case,rr,losses)
+  assert json.loads(Path(paths['time_sale_path']).read_text())=={},case
  # Ordinary verified targets obey the one-hour cooldown and minimum change.
  for p in paths.values():
   if Path(p).exists():Path(p).unlink()

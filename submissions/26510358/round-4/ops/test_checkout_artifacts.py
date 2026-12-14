@@ -26,6 +26,7 @@ class CheckoutArtifactsTest(unittest.IsolatedAsyncioTestCase):
         root = tempfile.TemporaryDirectory()
         self.addCleanup(root.cleanup)
         toolbox = Mock(ctx={"tokens": {}, "addresses": {}})
+        self.addresses = toolbox.ctx["addresses"]
         toolbox.handler.return_value = "a2a"
         self.respond = toolbox.call
         self.kit_module, self.root = module, Path(root.name)
@@ -75,6 +76,29 @@ class CheckoutArtifactsTest(unittest.IsolatedAsyncioTestCase):
         data = self.parts(task)
         self.assertTrue(data, "a text-only answer must also overwrite the buyer's last_data")
         return next((x["checkout_jwt"] for x in data if x.get("checkout_jwt")), None)
+
+    async def test_shop_food_checkout_checks_three_hours_at_signature_even_without_substitution(self):
+        signer = object.__new__(self.kit_module.Signer)
+        signer.keys, signer.caps = {"shop": object()}, {}
+        perms = {"wallet": ["sign_jwt"], "identity": ["shop"]}
+        now = 1797241140
+        with patch.object(self.kit_module.time, "time", return_value=now), \
+                patch.object(self.kit_module.mk, "jwt_sign", return_value="fixture") as sign:
+            for terms in (None, [("snack", "C", 3230)]):
+                cap = signer.grant("a2a_handler", perms, 10, terms)
+                def attempt(expiry, kind="food"):
+                    product = dict(kind=kind, expires_at=expiry)
+                    payload = dict(item="snack", unit="sample", claim="C", price=3230,
+                                   cert={"cert": product}, iat=now-900)
+                    return signer.do(dict(op="sign_jwt", role="shop", payload=payload, cap=cap))
+                sign.reset_mock()
+                for expiry in (now-1, now+181, now+10800, None, "later", float("nan"), float("inf")):
+                    with self.assertRaises(PermissionError):
+                        attempt(expiry)
+                sign.assert_not_called()
+                self.assertEqual(attempt(now+10801), "fixture")
+                self.assertEqual(attempt(None, "goods"), "fixture")
+                self.assertEqual(signer.revoke(cap), [])
 
     async def test_substitute_choice_binds_the_real_handler_signer_hold_and_payment_artifact(self):
         import customer_scenarios as cases
@@ -148,7 +172,19 @@ class CheckoutArtifactsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.respond.call_args.args[1]["text"], ask)
         self.assertEqual(self.respond.call_args.args[1]["history"], [])
 
+    async def test_react_only_does_not_invoke_pricing_on_its_own(self):
+        toolbox = Mock(tools={"stock_and_price": {}})
+        mind = self.kit_module.Mind(self.root, {}, None, toolbox, {}, ["shop"])
+        (self.root / "pay_log.json").write_text(json.dumps([
+            {"ts": time.time(), "state": "confirmed", "units": [{"unit": "rice"}]}]))
+        with patch.object(self.kit_module, "REACT_ONLY", True):
+            mind.list_received_stock()
+        toolbox.call.assert_not_called()
+        self.assertFalse((self.root / "public/catalog.json").exists())
+
     async def test_confirmed_units_reach_the_shelf_and_pricing_failures_retry(self):
+        # The receipt-driven retry path belongs only to the legacy mode.
+        self.enterContext(patch.object(self.kit_module, "REACT_ONLY", False))
         toolbox = Mock(tools={"stock_and_price": {}})
         mind = self.kit_module.Mind(self.root, {}, None, toolbox, {}, ["shop"])
         (self.root / "public").mkdir()
@@ -166,10 +202,6 @@ class CheckoutArtifactsTest(unittest.IsolatedAsyncioTestCase):
             (self.root / "public/catalog.json").write_text(json.dumps({"items": [{"units": units, "price": 100}]}))
             return {"ok": True, "result": {"ok": True}}
         toolbox.call.side_effect = price
-        with patch.object(self.kit_module, "REACT_ONLY", True):
-            mind.list_received_stock()
-            toolbox.call.assert_not_called()
-        self.enterContext(patch.object(self.kit_module, "REACT_ONLY", False))
         mind.list_received_stock()
         mind.list_received_stock()
         path.write_text(json.dumps(orders + [{"ts": now, "state": "confirmed", "units": [{"unit": "milk"}]}]))
@@ -180,6 +212,45 @@ class CheckoutArtifactsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(toolbox.call.call_count, 3)
         log = [json.loads(s) for s in (self.root / "logs/react.jsonl").read_text().splitlines()]
         self.assertEqual([r["listed_units"] for r in log], [0, 1, 1])
+
+    def signed_offer(self):
+        wallet = self.kit_module.maroo.Wallet.generate()
+        self.addresses["shop"] = wallet.address
+        claims = dict(shop="Test Shop", shop_url="http://shop.test", price=13546, item="rice", claim="B",
+                      unit="rice-unit", warranty_hours=24, iat=int(time.time()))
+        token = self.kit_module.mk.jwt_sign(wallet, claims)
+        offer = dict(checkout_jwt=token, price=13546, sku="rice", grade="B", unit="rice-unit",
+                     warranty_hours=24, hold_until=claims["iat"] + 180)
+        return dict(offer, checkouts=[offer])
+
+    @staticmethod
+    def said(task):
+        return " ".join(p.get("text", "") for p in task["status"]["message"]["parts"])
+
+    async def test_single_checkout_help_in_the_buyer_message_preserves_the_signed_artifact(self):
+        data = self.signed_offer()
+        task = await self.send("쌀 B 13546", data, text="서명이 안 맞아요. 결제서 다시 보내주세요.")
+        message = self.said(task)
+        self.assertIn("buy", message)
+        self.assertIn("가게 이름(Test Shop)만", message)
+        self.assertIn("서명", message)
+        self.assertIn("출금", message)
+        self.assertNotIn(data["checkout_jwt"], message)
+        self.assertEqual(self.selected(task), data["checkout_jwt"])
+        self.assertEqual(len(self.parts(task)), 1)
+        self.assertEqual(self.parts(task)[0], data)
+
+    async def test_no_buy_help_for_ambiguous_or_unverified_artifacts(self):
+        data = self.signed_offer()
+        offer, = data["checkouts"]
+        for bad in ({"checkouts": []}, {"checkouts": [offer]}, dict(data, checkouts=[offer, offer]),
+                    dict(data, checkout_jwt="different"), dict(data, price=1),
+                    dict(data, checkouts=[dict(offer, grade="A")]),
+                    dict(data, hold_until=1, checkouts=[dict(offer, hold_until=1)]),
+                    dict(data, receipt={"sig_seller": "other"})):
+            self.assertEqual(self.said(await self.send("견적", bad)), "견적")
+        self.signed_offer()  # A different, unrelated in-memory test signing key.
+        self.assertEqual(self.said(await self.send("견적", data)), "견적")
 
     async def test_reissue_selection_and_empty_turns_through_sdk(self):
         first = await self.send("첫 제안", {"checkout_jwt": "first", "checkouts": [{"checkout_jwt": "first"}]})
