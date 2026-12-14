@@ -434,7 +434,7 @@ function drawHome() {
     for (const p of hm.hourly) {
       if (hm.closed && p.ts > hm.close) continue;           // the board keeps reading after the close; the round ends there
       const d = byDay.get(kday(p.ts)) || {};
-      pts.push({ts: p.ts, v: p.wallet, day: kday(p.ts), hour: true, sales: d.sales, amount: d.amount});
+      pts.push({ts: p.ts, v: p.wallet, day: kday(p.ts), hour: true, sales: d.sales, amount: d.amount, rank: p.rank, shops: p.shops});
     }
   } else {
     for (const d of hm.series || []) if (d.wallet != null) pts.push({ts: d.day === today ? a.at : dayTs(d.day), v: d.wallet, day: d.day, sales: d.sales, amount: d.amount});
@@ -529,10 +529,12 @@ function lineChart(pts) {
     cross.setAttribute('x1', X(p.ts)); cross.setAttribute('x2', X(p.ts)); cross.setAttribute('visibility', 'visible');
     dot.setAttribute('cx', X(p.ts)); dot.setAttribute('cy', Y(p.v)); dot.setAttribute('visibility', 'visible');
     tip.replaceChildren(h('b', {text: md(p.day) + (p.start ? ' 시작' : p.hour ? ' ' + hhmm(p.ts) : '')}), h('span', {text: `현금 ${won(p.v)}`}),
-      p.sales != null ? h('span', {class: 'muted', text: `그날 판매 ${p.sales}건 · ${man(p.amount)}원`}) : null);
+      p.sales != null ? h('span', {class: 'muted', text: `그날 판매 ${p.sales}건 · ${man(p.amount)}원`}) : null,
+      p.rank ? h('span', {class: 'muted', text: `현금 ${p.rank}위 · 게시판 ${p.shops}곳 중`}) : null);
     tip.hidden = false;
     const left = X(p.ts) / W * r.width;
-    tip.style.left = Math.min(r.width - 170, Math.max(0, left - 85)) + 'px'; tip.style.top = Math.max(0, Y(p.v) / H * r.height - 74) + 'px';
+    tip.style.left = Math.min(r.width - 170, Math.max(0, left - 85)) + 'px'; const py = Y(p.v) / H * r.height, above = py - tip.offsetHeight - 12;
+    tip.style.top = (above >= 0 ? above : py + 14) + 'px';             // below the point when there is no room above
   };
   const leave = () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); };
   svg.onmousemove = move; svg.ontouchstart = move; svg.ontouchmove = move; svg.onmouseleave = leave; svg.ontouchend = () => setTimeout(leave, 1500);
