@@ -1367,6 +1367,8 @@ function renderOps() {
   $('op-tools-note').textContent = tl.generated_at ? `도구 감사 ${tl.generated_at.slice(11, 16)} · 그림자 ${sd.generated ? sd.generated.slice(6) : '-'}` : '';
   $('op-tools').innerHTML =
     `<div class="op-kv"><div><b>${(tl.open_tickets || []).length}</b><small>열린 요청서</small></div><div><b>${(tl.partial || []).reduce((s, x) => s + (x.fails_24h || 0), 0)}</b><small>결제 확인 실패 (24시간)</small></div><div><b>${W.known ? Math.round(W.covered / (W.known + W.inferred_in_gaps) * 100) : '-'}%</b><small>공급창 처리율</small></div></div>
+     <div class="op-sub">결제 확인 실패 검증 (송금 ↔ 장부 입고)</div>
+     ${(tl.partial_checks || []).length ? `<div class="op-list">${tl.partial_checks.map(c => `<div class="op-msg"><div class="w"><b>${esc(c.at || '')}</b></div><div><span class="op-chip ${c.verdict === 'ok' ? 'ok' : c.verdict === 'paid_no_stock' ? 'bad' : 'warn'}">${c.verdict === 'ok' ? '손실 없음' : c.verdict === 'paid_no_stock' ? '입고 없는 결제' : '판정 못 함'}</span> ${c.verdict === 'ok' ? `송금 ${c.payments}건 모두 입고 확인` : c.verdict === 'paid_no_stock' ? esc((c.missing || []).map(m => `${m.at} ${won(m.credits)}원`).join(', ')) : esc(c.note || '')}</div></div>`).join('')}</div>` : '<div class="note">최근 24시간 결제 확인 실패 없음</div>'}
      <div class="op-sub">매입 거절 사유 (24시간)</div>
      <div class="op-chips">${Object.entries(eff.declines || {}).map(([k, v]) => `<span class="op-chip">${esc(k)} ${v}</span>`).join('') || '<span class="note">없음</span>'}</div>
      <div class="op-sub">그림자 커널이 열었을 요청서</div>

@@ -692,9 +692,15 @@ def ops(now, plan, ledger=None):
     rice = next((x for x in sh if x["short"] and "쌀" in x["short"]), None)
     if rice and rice["A"] + rice["B"] + rice["C"] == 0 and rice["target"]:
         al.append({"level": "bad", "text": "쌀이 0개입니다"})
-    for t in out["tools"]["partial"]:
-        if (t.get("fails_24h") or 0) >= 2:
-            al.append({"level": "warn", "text": f"{t['tool']} 결제 확인 실패 {t['fails_24h']}건 (24시간): 이중 결제 여부 확인 필요"})
+    checks = ta.get("partial_checks") or []
+    out["tools"]["partial_checks"] = checks
+    for c in checks:                          # 12-14: each payment-confirmation error is checked against money and stock
+        if c.get("verdict") == "paid_no_stock":
+            al.append({"level": "bad", "text": f"결제했는데 입고가 없음 ({c['at']}, " + ", ".join(f"{m['credits']:,}원" for m in c.get("missing", []))
+                       + "): 이중 결제 의심, 환불·조사 필요"})
+    pending = [t for t in out["tools"]["partial"] if (t.get("fails_24h") or 0) >= 1]
+    if pending and not checks:
+        al.append({"level": "warn", "text": f"{pending[0]['tool']} 결제 확인 실패 {pending[0]['fails_24h']}건: 검증 대기 (10분 뒤 장부와 대조)"})
     if not h_alive:
         al.append({"level": "warn", "text": "감시 하네스가 꺼져 있습니다 (10분 안에 keepalive가 다시 켭니다)"})
     out["alerts"] = al

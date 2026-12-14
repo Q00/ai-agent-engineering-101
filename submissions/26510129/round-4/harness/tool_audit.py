@@ -216,11 +216,95 @@ def audit(now=None):
     complaints = sum(1 for e in jl(os.path.join(R4, "logs", "talk.jsonl"))
                      if e.get("ts", 0) >= now - 86400 and sig.search(str(e.get("text") or "")))
     effect = {"declines": dict(declines.most_common(5)), "signature_complaints": complaints}
+    try:
+        partial_checks = check_partials(now)
+    except Exception as e:                    # the network or the cache may fail; the audit itself must not
+        partial_checks = [{"verdict": "error", "note": f"{type(e).__name__}: {str(e)[:120]}"}]
     return {"generated": int(now), "recent_forges": recent, "generated_at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)),
-            "effect": effect,
+            "effect": effect, "partial_checks": partial_checks,
             "policy": {k: pol[k] for k in pol if k.endswith(("hours", "errors", "list"))},
             "tools": list(tools.values()), "tickets": tickets,
             "lifecycle": list(decisions.values())[-20:]}
+
+
+SUP = os.path.join(R4, "harness", "out", "supply_cache.json")
+
+
+def _our_supplies(now):
+    """Our supply rows of the last 48 h from the public ledger, kept in a small incremental cache (the harness's full
+    ledger cache is ~100 MB). Each row carries the tx_hash of the payment that bought it."""
+    import urllib.request
+    st = read_json(SUP)
+    if not st:
+        big = os.path.expanduser("~/Desktop/han/agent-market/harness-cache/ledger.json")
+        L = json.load(open(big))
+        st = {"seq": L[-1]["seq"], "rows": [r for r in L if r.get("kind") == "supply"
+                                             and (r.get("data") or {}).get("shop") == "jiseokkk" and r["ts"] > now - 48 * 3600]}
+    for _ in range(20):
+        page = json.load(urllib.request.urlopen(urllib.request.Request(
+            f"https://market.ourolabs.ai/api/ledger?after={st['seq']}", headers={"user-agent": "market-study/1.0"}), timeout=60))
+        if not page:
+            break
+        st["seq"] = page[-1]["seq"]
+        st["rows"] += [r for r in page if r.get("kind") == "supply" and (r.get("data") or {}).get("shop") == "jiseokkk"]
+        if len(page) < 500:
+            break
+    st["rows"] = [r for r in st["rows"] if r["ts"] > now - 48 * 3600]
+    json.dump(st, open(SUP, "w"))
+    return st["rows"]
+
+
+def read_json(p):
+    try:
+        return json.load(open(p))
+    except (OSError, ValueError):
+        return None
+
+
+def check_partials(now):
+    """12-14 (the person: "도구 확인해", then "이렇게 도구 이상 감지하는거 알려주는 거 보고서에 커밋될 수 있도록"):
+    every window_buyer call of the last 24 h that returned a payment-confirmation error is checked against money
+    and stock. Payments come from logs/agent-kit.log ("[maroo] window_buyer sent X tOKRW ... /tx/<hash>") around that
+    call; deliveries from the public ledger (our supply rows, each with the paying tx_hash). A payment without a
+    delivery is money that left without stock (the 12-08 double payment). Checks younger than 10 min wait."""
+    calls = []
+    for e in jl(os.path.join(R4, "logs", "react.jsonl")):
+        if e.get("action") != "window_buyer" or e.get("ts", 0) < now - 86400:
+            continue
+        try:
+            r = json.loads(e.get("observation") or "")["result"]
+        except (ValueError, KeyError, TypeError):
+            continue
+        if isinstance(r, dict) and r.get("errors"):
+            calls.append((e["ts"], r))
+    if not calls:
+        return []
+    supplies = _our_supplies(now)
+    paid_tx = {str((r.get("data") or {}).get("tx_hash") or "").lower(): r for r in supplies}
+    log = open(os.path.join(R4, "logs", "agent-kit.log"), encoding="utf-8", errors="replace").read().splitlines()[-60000:]
+    out = []
+    for ts, r in calls:
+        if now - ts < 600:
+            continue
+        hhmmss = time.strftime("%H:%M:%S", time.localtime(ts))
+        idx = max((i for i, l in enumerate(log) if l.startswith(hhmmss + " [mind] window_buyer")), default=None)
+        names = ", ".join(sorted({str(x.get("sku")) for x in r["errors"]}))
+        row = {"at": time.strftime("%m-%d %H:%M", time.localtime(ts)), "skus": names, "error": str(r["errors"][0].get("error"))[:90]}
+        if idx is None:
+            row.update(verdict="unknown", note="이 매입 호출을 에이전트 로그에서 찾지 못함")
+            out.append(row)
+            continue
+        pays = []
+        for l in log[max(0, idx - 40):idx + 60]:
+            m = re.match(r"(\d\d:\d\d:\d\d) \[maroo\] window_buyer sent ([0-9.]+) tOKRW .*?/tx/(0x[0-9a-fA-F]+)", l)
+            if m:
+                pays.append({"at": m.group(1), "credits": round(float(m.group(2)) * 1000), "tx": m.group(3).lower()})
+        missing = [p for p in pays if p["tx"] not in paid_tx]
+        row.update(payments=len(pays), delivered=len(pays) - len(missing),
+                   missing=[{"at": p["at"], "credits": p["credits"], "tx": p["tx"][:14]} for p in missing],
+                   verdict="ok" if not missing else "paid_no_stock")
+        out.append(row)
+    return out
 
 
 def _top_errors(obs):
@@ -256,6 +340,14 @@ def markdown(a):
     for t in tools:                       # 12-12: partial failures are listed apart so they are not mistaken for crashes
         if t.get("last_error", "") and str(t.get("last_error")).startswith("partial:"):
             lines.append(f"- 부분 실패: {t['tool']} v{t['version']} 24시간 {t['fails_24h']}건, 마지막: {t['last_error'][:90]}")
+    for c in a.get("partial_checks") or []:   # 12-14: every payment-confirmation error checked against money and stock
+        if c.get("verdict") == "ok":
+            lines.append(f"- 결제 확인 실패 검증 {c['at']} ({c['skus']}): 그 호출의 송금 {c['payments']}건이 모두 장부에 입고됨 → 이중 결제·손실 없음")
+        elif c.get("verdict") == "paid_no_stock":
+            lines.append(f"- ⚠ 결제 확인 실패 검증 {c['at']} ({c['skus']}): 송금 {c['payments']}건 중 {len(c['missing'])}건이 입고 없음 "
+                         + ", ".join(f"{m['at']} {m['credits']:,}원 {m['tx']}" for m in c["missing"]) + " → 이중 결제 의심, 환불·조사 필요")
+        else:
+            lines.append(f"- 결제 확인 실패 검증 {c.get('at', '')}: 판정 못 함 ({c.get('note', '')})")
     eff = a.get("effect") or {}
     if eff:
         lines.append("- 효과(24시간): 매입 거절 사유 " + ", ".join(f"{k} {v}" for k, v in eff.get("declines", {}).items())
