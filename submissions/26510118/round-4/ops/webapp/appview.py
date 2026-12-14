@@ -24,6 +24,9 @@ CATALOG_URL = "https://market.ourolabs.ai/api/catalog"
 SHOP = "Kiro Select 가구·가전"
 OLD_SPECS = Path("/var/lib/kiro/pre-remodel-1214")        # spec.md.v<ver>: each superseded spec, kept by the remodel session
 OLD_MARK = "옛 판, 지금 규칙 아님"
+CLOSE = 1797260340                                         # 2026-12-14 23:59 KST, when the market closed
+DECISIONS = Path("/opt/kiro/webapp/owner_decisions.json")  # made from spec.md's git history (make_decisions.py)
+STOCK_BEFORE = OLD_SPECS / "stock.json.1214-1840"          # the stock table before the 18:10 supply stop
 
 
 def read_json(p):
@@ -144,8 +147,13 @@ def midnight():
 
 
 def today_numbers(d):
-    """Today's numbers straight from the shop's records, so the page does not wait for the 3-hour report."""
+    """Today's numbers straight from the shop's records, so the page does not wait for the 3-hour report.
+    After the close 'today' is the last market day, 12/14."""
     t0 = midnight()
+    last_day = time.time() > CLOSE
+    if last_day:
+        lt = time.localtime(CLOSE)
+        t0 = time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, 0, 0, 0, 0, 0, -1))
     sales = [r for r in tail(d / "customers.jsonl", 3000, 3_000_000) if (r.get("at") or 0) >= t0]
     checkouts = [r for r in tail(d / "checkouts.jsonl", 3000, 3_000_000) if (r.get("at") or 0) >= t0]
     stocked = [r for r in tail(d / "supply.jsonl", 2000, 2_000_000) if (r.get("at") or 0) >= t0 and r.get("state") == "stocked"]
@@ -158,7 +166,7 @@ def today_numbers(d):
                 w = str((i.get("word") if isinstance(i, dict) else i) or "").strip()[:20]
                 if w:
                     missed[w] = missed.get(w, 0) + 1
-    return {"at": int(time.time()), "since": int(t0),
+    return {"at": int(time.time()), "since": int(t0), "last_day": last_day,
             "sales": {"count": len(sales), "total": sum(int(r.get("price") or 0) for r in sales)},
             "checkouts": len(checkouts),
             "supply": {"count": len(stocked), "units": sum(len(r.get("units") or []) for r in stocked),
@@ -189,11 +197,15 @@ def home_numbers(d):
     """The home page: our money day by day since the start, what we hold now at cost, the totals and the records.
     Our own shop only; other shops' numbers are not copied."""
     kst = lambda t: time.strftime("%m-%d", time.localtime(t))
-    pts = []
+    pts, hourly = [], {}
     for x in jsonl(BOARD):
-        s = (x.get("shops") or {}).get(SHOP) or {}
+        shops = x.get("shops") or {}
+        s = shops.get(SHOP) or {}
         if isinstance(s.get("wallet"), int) and x.get("ts"):
             pts.append((x["ts"], s["wallet"], s.get("stock_units")))
+            # one point an hour (the last reading in it), with our place by cash among the shops on that board line
+            rank = 1 + sum(1 for k, v in shops.items() if k != SHOP and isinstance(v.get("wallet"), int) and v["wallet"] > s["wallet"])
+            hourly[int(x["ts"]) // 3600] = {"ts": int(x["ts"]), "wallet": s["wallet"], "rank": rank, "shops": len(shops)}
     sales, checkouts, supply = jsonl(d / "customers.jsonl"), jsonl(d / "checkouts.jsonl"), jsonl(d / "supply.jsonl")
     days = {}
     for ts, w, _ in pts:
@@ -203,6 +215,21 @@ def home_numbers(d):
             v = days.setdefault(kst(r["at"]), {})
             v["sales"] = v.get("sales", 0) + 1
             v["amount"] = v.get("amount", 0) + int(r.get("price") or 0)
+    for r in supply:                       # stocked only; storage is what the next stock payment carries (total - goods)
+        if r.get("state") == "stocked" and r.get("at"):
+            v = days.setdefault(kst(r["at"]), {})
+            v["units_in"] = v.get("units_in", 0) + len(r.get("units") or [])
+            v["goods"] = v.get("goods", 0) + int(r.get("goods") or r.get("total") or 0)
+            v["storage"] = v.get("storage", 0) + max(0, int(r.get("total") or 0) - int(r.get("goods") or r.get("total") or 0))
+    for r in jsonl(A / "logs" / "forge.jsonl"):
+        if r.get("ts"):
+            v = days.setdefault(kst(r["ts"]), {})
+            v["forge"] = v.get("forge", 0) + 1
+            v["forge_failed"] = v.get("forge_failed", 0) + (0 if r.get("passed") else 1)
+    for e in ((read_json(DECISIONS) or {}).get("entries") or []):
+        if e.get("at"):
+            v = days.setdefault(kst(e["at"]), {})
+            v["spec"] = v.get("spec", 0) + 1
     series = [{"day": k, **v} for k, v in sorted(days.items())]
     # what we hold now: units stocked since the sales log began that have no recorded sale, at what we paid for them
     log_from = min((r["at"] for r in sales if r.get("at")), default=None)
@@ -233,7 +260,8 @@ def home_numbers(d):
     peak = max(pts, key=lambda p: p[1], default=None)
     first_stock = min((r["at"] for r in supply if r.get("state") == "stocked" and r.get("at")), default=None)
     last = pts[-1] if pts else None
-    return {"at": int(time.time()), "start": START, "series": series,
+    return {"at": int(time.time()), "start": START, "series": series, "closed": time.time() > CLOSE, "close": CLOSE,
+            "hourly": [hourly[k] for k in sorted(hourly)],
             "now": {"at": int(last[0]), "wallet": last[1], "units_board": last[2]} if last else None,
             "held": {"units": len(held), "cost": sum(h["cost"] for h in held), "since": int(log_from) if log_from else None,
                      "items": sorted(held, key=lambda h: -h["at"])[:40]},
@@ -318,6 +346,24 @@ def spec_views():
     return views
 
 
+def forge_view(d):
+    """Every tool registration attempt (logs/forge.jsonl), failed ones included, as they were logged."""
+    rows = [{"ts": r.get("ts"), "tool": r.get("tool"), "version": r.get("version"), "passed": bool(r.get("passed")),
+             "error": (str(r.get("error"))[:160] if r.get("error") else None)} for r in jsonl(A / "logs" / "forge.jsonl")]
+    return {"at": int(time.time()), "rows": rows}
+
+
+def stock_before():
+    """A read-only copy of the stock table as it was before the owner stopped restocking (12/14 18:10)."""
+    s = read_json(STOCK_BEFORE)
+    if not isinstance(s, dict):
+        return None
+    keep = ("sku", "name", "kind", "target", "expected_price", "status", "category", "note")
+    return {"note": "입고 중단 전 재고표 (12/14 04:10 판, 18:10 주인 결정으로 입고 중단). 읽기 전용 사본, 가게는 읽지 않는다.",
+            "updated_at": s.get("updated_at"), "updated_by": s.get("updated_by"), "stopped_at": 1797239400,
+            "items": [{k: i.get(k) for k in keep} for i in s.get("items") or [] if isinstance(i, dict)]}
+
+
 FIELDS = ("kind", "target", "expected_price", "status", "note", "expires_at")
 
 
@@ -377,6 +423,9 @@ def main():
         "view_home": home_numbers(d),
     }
     views.update(spec_views())
+    views["view_forge"] = forge_view(d)
+    views["view_decisions"] = read_json(DECISIONS)
+    views["view_stock_before"] = stock_before()
     # whether the policy file's restock_targets (what the supply tool buys) match the stock table (spec 4.3)
     stock, policy = views["view_stock"], read_json(d / "policy.json")
     targets = ((policy or {}).get("adjustable") or {}).get("restock_targets")
