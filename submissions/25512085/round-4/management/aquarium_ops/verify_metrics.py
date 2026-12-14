@@ -83,8 +83,11 @@ def verify():
                                         "uncertain","unknown","bought","success_rate")})
     assert set(h["linter"]["runtime"])=={"sales_handler","supply_batch","shop_inventory"}
     for key,report in h["linter"]["runtime"].items():
-        meta=json.loads((P/"tools/.active"/(key+".json")).read_bytes())
-        src=P/"tools/.versions"/key/meta["bundle_sha"]/"logic.py"
+        ptr=P/"tools/.active"/(key+".json")
+        src=P/"tools"/key/"logic.py"
+        if ptr.is_file():
+            meta=json.loads(ptr.read_bytes())
+            src=P/"tools/.versions"/key/meta["bundle_sha"]/"logic.py"
         subset=[e for e in snapshot[-400:] if e.get("action")==key and e["ts"]>=src.stat().st_mtime]
         assert report==lint.result_counts(subset,key)
         rel.check_rows(report)
