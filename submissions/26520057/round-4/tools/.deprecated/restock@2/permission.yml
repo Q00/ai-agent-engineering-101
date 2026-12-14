@@ -1,0 +1,12 @@
+name: restock
+description: 도매 창구가 열려 있으면 수요와 공급가를 보고 실제로 소량 구매해 재고를 채운다. args {reserve: 남길 현금 credits(기본 1500000), max_items: 최대 SKU 수(기본 6), max_unit_cost: 한 개 최대 공급가(기본 150000), budget: 이번 창구 최대 지출(기본 600000)}. 창구가 닫혀 있으면 시각만 반환한다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1000000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 2
+replaces: restock@1

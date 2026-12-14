@@ -1,0 +1,10 @@
+name: inspect_shop
+description: Shows raw shop data from the market. args {path: GET path on market, default /api/inventory; auth: true/false default true; length: max chars default 5000}. Returns {status,text}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

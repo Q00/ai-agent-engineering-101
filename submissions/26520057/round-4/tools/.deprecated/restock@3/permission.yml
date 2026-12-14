@@ -1,0 +1,12 @@
+name: restock
+description: 도매 창구가 열려 있으면 카탈로그에서 팔릴 만한 SKU(식품은 유통기한 720h 이상, 잡화 포함)를 골라 견적(402)을 받고, 견적 총액이 list_price*max_ratio 이하일 때만 kit.pay로 결제한 뒤 tx_hash로 확정해 실제 재고를 채운다. args {max_items(기본6), max_ratio(기본0.92), budget(기본500000), min_price(기본4000), max_price(기본80000)}. 닫혀 있으면 다음 시각만 반환.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1000000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 3
+replaces: restock@2

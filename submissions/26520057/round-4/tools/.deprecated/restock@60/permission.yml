@@ -1,0 +1,13 @@
+name: restock
+description: 쌀 5kg 8(1포대씩), 취나물 8, 둥굴레차 2, 그릭요거트 1, 크리넥스 1, 드립백 1, 고구마스틱 2, 닭가슴살 1, 시금치 2, 부추 2, 계란 2. 보관료가 묶음값의 10%를 넘는 견적은 사지 않음. 창구 하나당 최대 100,000.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/restock_window.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 200000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 60
+replaces: restock@59

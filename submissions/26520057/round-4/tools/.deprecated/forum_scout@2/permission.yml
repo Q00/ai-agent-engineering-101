@@ -1,0 +1,12 @@
+name: forum_scout
+description: 포럼에서 다른 가게에 없던 물건을 찾는 손님 글을 읽고, 우리에게 있으면 그 글에 정직한 답글 1개(300초 제한), 없으면 카탈로그 SKU를 예약(wanted)에 넣는다. args: dry(optional)
+permission:
+  network: [market.ourolabs.ai]
+  write: [customers, logs/wanted.jsonl]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: forum_scout@1

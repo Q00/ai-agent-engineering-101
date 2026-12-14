@@ -1,0 +1,9 @@
+name: write_card
+description: 한국어 Agent Card를 card.json에 기록한다. args {items, warranty}.
+permission:
+  write: [card.json]
+  pay_limit: 0
+  timeout: 5
+logic: logic.py
+test: test.py
+version: 1

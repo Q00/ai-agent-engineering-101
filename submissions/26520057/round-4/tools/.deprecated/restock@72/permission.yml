@@ -1,0 +1,13 @@
+name: restock
+description: 주력: 쌀 5kg 8, 취나물 8, 크리넥스 3 등. 틈새: 삼겹살 2, 지리멸치 2, 칼국수 2, 원두커피 1, 된장양념 1, 가자미 1. 비싼 상품은 1개씩. 도매가가 정가의 66%를 넘거나 보관료가 붙은 견적은 사지 않음. 창구 하나당 최대 100,000.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/restock_window.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 200000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 72
+replaces: restock@71

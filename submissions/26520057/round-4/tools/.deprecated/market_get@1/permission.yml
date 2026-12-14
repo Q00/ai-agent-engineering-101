@@ -1,0 +1,10 @@
+name: market_get
+description: 읽기 전용. 시장의 GET 경로 하나를 읽는다(카드, ROUND4.md, 장부, 보증·거래 기록). args: path('/'로 시작), auth(true면 shop 토큰 사용, 기본 false), q(선택: 찾을 문자열 목록, 앞뒤 400자 조각을 돌려줌), start(기본 0), n(글자 수, 기본 5000, 최대 8000)
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 40
+logic: logic.py
+test: test.py
+version: 1

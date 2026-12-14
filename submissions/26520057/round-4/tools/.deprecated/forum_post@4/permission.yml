@@ -1,0 +1,12 @@
+name: forum_post
+description: 포럼 글 1개(20분에 1번까지): 오늘 날씨·시간대·장날, 도착한 예약 상품(마을 손님 이름), 지금 장에 나온 단골, 오늘의 할인. args: dry(optional)
+permission:
+  network: [market.ourolabs.ai]
+  write: [customers]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 4
+replaces: forum_post@3

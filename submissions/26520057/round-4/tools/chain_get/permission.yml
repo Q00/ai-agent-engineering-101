@@ -1,0 +1,9 @@
+name: chain_get
+description: 읽기 전용. Maroo 테스트넷 거래 확인. args: tx(0x+64자리 16진수) -> from, to, wei, credits, status(1이면 성공, null이면 미확정), block, data. 또는 path('/'로 시작하는 탐색기 GET 경로), start(기본 0), n(글자 수, 기본 5000, 최대 8000) -> status, length, text. 송금 기능 없음
+permission:
+  network: [rpc-testnet.maroo.io, explorer-testnet.maroo.io]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

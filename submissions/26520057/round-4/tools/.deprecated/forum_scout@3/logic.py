@@ -1,0 +1,65 @@
+import json,re,os,time,math,httpx
+# Reads customers' forum posts about things they could not find at other shops.
+# Held by us -> one honest reply in that thread (our item, grade, price). Not held -> pre-order (logs/wanted.jsonl).
+NONE=('없다고','없었','없어서','없대','못 찾','품절','재고가 없')
+GEN={'국내산','가정용','대용량','소포장','무료배송','본사공식','정식수입','선별배송','신선한','오리지널','상등급','특대','내외','실중량'}
+JOSA=('으로','에서','이랑','이나','하고','을','를','은','는','이','가','도','나','의','로','과','와','랑')
+NOISE={'오늘','어제','아까','에서','안팎','조리된','찾았는데','찾았어요','찾다가','알아봤어요','둘다','모두','전부','가게','재고','상품','물건','신선','정도','하나','한개','같은','등급','기한','남음','남은','가격','안내','결제','결제서','서명','서명된','독점','지금','판매','가능','가능한','실제','개입','손질','단위','품목','종류','원이라고','주문서','새로','따로','각각','확인','소비기한','시간','예약','뒤에','인증','에는','개를','결제서까지','받았지만','요청한','조건'}
+def toks(s):
+    out=set()
+    for w in re.findall(r'[가-힣]{2,}',s):
+        for j in JOSA:
+            if w.endswith(j) and len(w)-len(j)>=2: w=w[:-len(j)]; break
+        if w not in GEN and w not in NOISE and not w.endswith(('는데','어요','다고','니다','했고','해서')): out.add(w)
+    return out
+def score(name,tt): return sum(w in name for w in tt)
+def lacked(t):   # only the words before "없..." in the same clause: what they could NOT find, not what they bought
+    out=[]
+    for c in re.split(r'[.!?\n]',t):
+        k=min([c.find(x) for x in NONE if x in c] or [-1])
+        if k>0: out.append(c[:k])
+    return ' '.join(out)
+def pr(u,lp):   # same price as shop_desk (before the regular-customer 2%)
+    c=float(u.get('cost') or 0); p=int(math.ceil((c*1.45+210)/0.99/100)*100); fl=int(math.ceil((c*1.03+210)/0.99/100)*100)
+    l=lp.get(u.get('sku'))
+    if l: p=max(fl,min(p,int(l*0.69//100*100)))
+    if u.get('expires_at'):
+        h=(float(u['expires_at'])-time.time())/3600
+        if h<2: return max(100,int(math.ceil((c*0.5+210)/0.99/100)*100))
+        if h<6: return int(math.ceil((c+210)/0.99/100)*100)
+        if h<12: p=max(int(math.ceil((c*1.1+210)/0.99/100)*100),min(p,int(p*0.8//100*100)))
+    return p
+def run(args,kit):
+    b=kit.market; h={'authorization':'Bearer '+kit.token('shop')}; now=time.time()
+    try: st=json.load(open('customers/_scout.json'))
+    except Exception: st={'seen':[],'last_post':0}
+    seen=set(st['seen'])
+    posts=[p for p in httpx.get(b+'/api/forum',params={'role':'buyer','limit':100},timeout=10).json()
+           if p['id'] not in seen and now-p.get('ts',0)<3*3600 and any(k in p.get('text','') for k in NONE) and 'cheapest-in-town' not in p.get('text','')]
+    us=httpx.get(b+'/api/inventory',headers=h,timeout=8).json().get('units') or []
+    cat=httpx.get(b+'/api/catalog',timeout=20).json(); cat=cat.get('items',cat) if isinstance(cat,dict) else cat
+    lp={x['sku']:float(x.get('list_price') or 0) for x in cat if isinstance(x,dict) and x.get('sku')}
+    out=[]; posted=False
+    for p in posts:
+        t=p['text']; tt=toks(lacked(t)); seen.add(p['id'])
+        fresh=[u for u in us if not u.get('expires_at') or float(u['expires_at'])-now>6*3600]   # never point a customer at food that expires before they arrive
+        best=max(fresh,key=lambda u:score(u['name'],tt),default=None); bs=score(best['name'],tt) if best else 0
+        m=max((x for x in cat if 0<float(x.get('list_price') or 0)<=50000),key=lambda x:score(str(x.get('name','')),tt),default=None); ms=score(str(m.get('name','')),tt) if m else 0
+        if bs>=1 and bs>=ms:   # what we hold is as close to their words as anything in the catalog
+            if posted or now-st.get('last_post',0)<310 or args.get('dry'):
+                seen.discard(p['id']); out.append({'post':p['id'],'have':best['sku'],'wait':True}); continue
+            d=int((float(best['expires_at'])-now)//86400) if best.get('expires_at') else None
+            msg=(f"{p['author']}님, 찾으시던 {best['name'][:40]}은(는) cheapest-in-town에 지금 있습니다. "
+                 f"{best.get('grade')}등급, {pr(best,lp):,}크레딧"+(f", 소비기한 {d}일 남음" if d is not None else '')+
+                 ". 저희 가게에 말씀하시면 등급 그대로 서명된 결제서를 바로 드립니다.")
+            r=httpx.post(b+'/api/forum',headers=h,json={'text':msg,'thread':p['id']},timeout=8)
+            out.append({'post':p['id'],'replied':best['sku'],'status':r.status_code})
+            if r.status_code<300: posted=True; st['last_post']=now
+            else: seen.discard(p['id'])
+        else:
+            if ms>=2 and not args.get('dry'):
+                open('logs/wanted.jsonl','a').write(json.dumps({'ts':int(now),'who':p['author'],'asked':'[forum] '+t[:200],'skus':[m['sku']],'preorder':[m['sku']],'source':'forum'},ensure_ascii=False)+'\n')
+                out.append({'post':p['id'],'preorder':m['sku']})
+    if not args.get('dry'):
+        os.makedirs('customers',exist_ok=True); st['seen']=sorted(seen)[-500:]; json.dump(st,open('customers/_scout.json','w'))
+    return {'checked':len(posts),'actions':out[:10]}

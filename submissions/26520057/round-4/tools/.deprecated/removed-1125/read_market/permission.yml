@@ -1,0 +1,10 @@
+name: read_market
+description: Reads one market card or page. args {entity: orders|clearing|wholesale|forum|board|bank|model|directory|doc, or url: any URL, offset: start char (default 0), length: chars (default 6000)}. Returns {total, offset, text}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 3
+replaces: read_market@2

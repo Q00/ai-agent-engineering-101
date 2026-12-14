@@ -1,0 +1,12 @@
+name: restock
+description: 도매 창구가 열렸을 때 지정 SKU를 우선 구매하고, 공급 견적 총액이 30,000크레딧 이하인 경우에만 결제·입고한다. 커튼 G000f6cda는 구매하지 않는다. args: skus, qty, budget, max_items, max_ratio
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 30000
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 8
+replaces: restock@7

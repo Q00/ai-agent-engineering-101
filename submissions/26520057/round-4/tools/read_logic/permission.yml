@@ -1,0 +1,8 @@
+name: read_logic
+description: 읽기 전용. 내 디렉터리 안에 있는 내 도구의 logic.py 한 파일을 잘라 읽는다(read_tool 출력이 잘릴 때). args: name(도구 이름), start(기본 0), n(글자 수, 기본 5000, 최대 8000) -> found(경로 목록), length, text. 파일이 안 보이면 found가 빈 목록
+permission:
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

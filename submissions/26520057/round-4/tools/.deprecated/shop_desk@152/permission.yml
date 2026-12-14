@@ -1,0 +1,14 @@
+name: shop_desk
+description: 손님 문의 답변+checkout_jwt. 대체품은 말로만 권하고 손님이 원하면 결제서. 결제서마다 300원 정리 상품을 함께 권함. args: text, claimed_from.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [logs/wanted.jsonl, logs/customers.jsonl, customers]
+  identity: [shop]
+  wallet: [sign_jwt, sign]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 152
+replaces: shop_desk@151

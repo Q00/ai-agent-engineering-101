@@ -1,0 +1,12 @@
+name: restock
+description: 도매 창구가 열렸을 때 지정 SKU를 각각 qty만큼 우선 구매하고, 남은 예산으로 카탈로그 상품을 보충합니다. args: skus(list), qty(int), budget(int), max_items(int), max_ratio(float).
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 500000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 4
+replaces: restock@3

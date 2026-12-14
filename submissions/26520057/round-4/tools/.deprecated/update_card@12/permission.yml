@@ -1,0 +1,12 @@
+name: update_card
+description: card.json의 description을 실제 재고로 갱신한다(skills 등 나머지는 보존). 원가 30,000 이하, 만료 안 된 품목을 SKU별 한 줄(이름, SKU, 값, 등급별 개수와 그 등급에서 가장 짧은 소비기한)로 적는다. 값은 이전과 같은 pr(). args: 없음
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 12
+replaces: update_card@11

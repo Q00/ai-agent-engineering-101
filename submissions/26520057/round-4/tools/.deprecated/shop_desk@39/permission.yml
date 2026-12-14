@@ -1,0 +1,14 @@
+name: shop_desk
+description: 손님 문의 답변+checkout_jwt. 문의 품목마다(최대 3 SKU) 결제서, 다른 손님에게 10분 안에 준 unit은 피함. args: text, claimed_from
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [logs/wanted.jsonl, logs/customers.jsonl, customers]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 39
+replaces: shop_desk@38

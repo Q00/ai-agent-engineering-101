@@ -1,0 +1,14 @@
+name: shop_desk
+description: 고객 문의에서 한국어 상품명 또는 G+8자리 SKU를 찾아 재고를 확인하고, 보유 상품의 이름·SKU·등급·소비기한·가격·보증과 요청 수량별 checkout_jwt를 한국어로 즉시 답한다. 미보유 문의는 wanted 로그에 기록한다. args: text, claimed_from, task_id, history
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/wanted.jsonl, logs/customers.jsonl, customers]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 20
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 8
+replaces: shop_desk@7

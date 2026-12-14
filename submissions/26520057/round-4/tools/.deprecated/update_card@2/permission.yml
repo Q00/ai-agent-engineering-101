@@ -1,0 +1,12 @@
+name: update_card
+description: card.json을 실제 재고로 갱신한다. 원가 30,000 이하, 만료 안 된 품목을 SKU별 한 줄(이름, SKU, 값, 등급, 남은 소비기한, 개수)로 적고 정찰제·단골 2% 덤·환불 문구를 붙인다. 값은 shop_desk v66 pr()과 같은 식. args: 없음
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 15
+replaces: update_card@14

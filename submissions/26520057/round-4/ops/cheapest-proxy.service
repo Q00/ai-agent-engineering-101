@@ -1,0 +1,12 @@
+[Unit]
+Description=Plan proxy for cheapest-in-town (12-08: plan login, Haiku; API credit ran out. Add PLAN_OFF=1 to use the API again)
+
+[Service]
+WorkingDirectory=%h/submissions/26520057/round-4-infra
+Environment=PROXY_MODEL=claude-haiku-5-5 API_FALLBACK_MODEL=claude-haiku-5-5 R4_DIR=%h/agent-market/cheapest-in-town
+ExecStart=%h/submissions/26520057/round-4-infra/venv/bin/python -u plan_proxy.py --port 47200
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

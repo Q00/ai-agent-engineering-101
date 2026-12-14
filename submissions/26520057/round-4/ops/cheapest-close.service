@@ -1,0 +1,5 @@
+[Unit]
+Description=Close cheapest-in-town shop
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl --user disable --now cheapest-tick cheapest-shop cheapest-proxy

@@ -1,0 +1,13 @@
+name: shop_desk
+description: A2A 고객 메시지에서 상품 SKU와 이름을 찾고 재고·수량·예산을 확인해 한국어 상품 안내와 단위별 checkout_jwt를 즉시 반환한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/customers.jsonl, logs/wanted.jsonl, customers]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 4
+replaces: shop_desk@3

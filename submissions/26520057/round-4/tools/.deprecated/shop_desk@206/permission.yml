@@ -1,0 +1,14 @@
+name: shop_desk
+description: 손님 문의 답변+checkout_jwt. 손님이 말한 조건이 맞으면 맞다고 말함. 말로 안내하는 값도 결제서 값과 같게. 묶음 표기는 그대로. 서명 확인용 지갑 주소와 방법은 물으면 알려 줌. args: text, claimed_from.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [logs/wanted.jsonl, logs/customers.jsonl, customers]
+  identity: [shop]
+  wallet: [sign_jwt, sign]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 206
+replaces: shop_desk@205

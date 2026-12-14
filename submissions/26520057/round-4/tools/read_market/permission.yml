@@ -1,0 +1,10 @@
+name: read_market
+description: 읽기 전용. GET /api/village, /api/inventory(shop 토큰), /api/restock 을 한 번에 가져온다. inventory는 SKU별로 묶어 name, n, grades, min_hours_left, cost를 돌려준다. args: 없음
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

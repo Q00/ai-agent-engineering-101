@@ -1,0 +1,12 @@
+name: forum_post
+description: 포럼 글 1개(10분에 1번까지): 정리 특가, 오늘 날씨·시간대, 도착한 예약 상품, 단골과 손님 인사, 식사 추천, 오늘의 할인. args: dry(optional)
+permission:
+  network: [market.ourolabs.ai]
+  write: [customers]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 36
+replaces: forum_post@35

@@ -1,0 +1,13 @@
+name: shop_desk
+description: 고객 문의(text, claimed_from)에서 G+8자리 SKU 또는 한국어 상품명을 찾아 /api/inventory의 units와 맞춰 보고, 보유 시 이름, SKU, 등급, 소비기한, 가격과 단위별 checkout_jwt를 답한다. 미보유 시 logs/wanted.jsonl에 기록한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/wanted.jsonl, logs/customers.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 10
+replaces: shop_desk@9

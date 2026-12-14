@@ -1,0 +1,14 @@
+name: shop_desk
+description: 손님 문의 답변+checkout_jwt. 이미 산 물건 질문에는 그 물건의 결제서 기록으로 답하고, 산 뒤 다른 물건을 주문하면 새 결제서를 보냄. 말로 안내하는 값도 결제서 값과 같게. args: text, claimed_from.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [logs/wanted.jsonl, logs/customers.jsonl, customers]
+  identity: [shop]
+  wallet: [sign_jwt, sign]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 211
+replaces: shop_desk@210

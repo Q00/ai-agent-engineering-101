@@ -1,0 +1,13 @@
+name: restock
+description: 잘 팔리는 상품만 재입고: 크리넥스 24롤 2개, 고구마스틱·옛날과자·알새우칩 각 1개(보유 수량 미만일 때). 창구 하나당 최대 25,000.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/restock_window.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 200000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 46
+replaces: restock@45
