@@ -1,0 +1,10 @@
+name: shop_publicity
+description: 가게 카드와 실재고 포럼 순환 안내. {op:card|preview|post,sku?:상품 코드}. preview는 읽기만, post는 정책 간격·중복 확인 후 한 건 게시. C등급이 된 지 48시간이 지난 재고는 정가 10%로, 두 번에 한 번 정리 특가 글(shop_cdeep). 12/14 18시부터 마감 세일 표시와 한 시간에 한 번 안내 글(shop_sale).
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, data/publicity.jsonl]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
