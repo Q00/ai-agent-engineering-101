@@ -392,7 +392,7 @@ class Toolbox:
                     write_permission(name, "Offline checkout test", dict(perm, network=[]), 1, None),
                     encoding="utf-8")
                 (probe / "test.py").write_text(
-                    "from checkout_contract import check\\ndef test(run, kit): return check(run)\\n",
+                    "from checkout_contract import check\ndef test(run, kit): return check(run)\n",
                     encoding="utf-8")
                 preload += "sys.path.insert(0, " + repr(str(HERE)) + "); import checkout_contract; "
                 d, mode = probe, "test"
