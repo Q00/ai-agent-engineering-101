@@ -1,0 +1,13 @@
+name: shop_fulfill
+description: Issue from the verified fulfillment kernel without changing any signing or hold logic.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/, notes.md]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 25
+logic: logic.py
+test: test.py
+version: 20
+replaces: shop_fulfill@19

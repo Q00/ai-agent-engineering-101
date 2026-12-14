@@ -1,0 +1,12 @@
+name: trade_book
+description: Run trade-book operations. Pass op='food_clearance' to reconcile six hours of clearance sales and expiration costs, or op='sync' to include clearance metrics in the existing sync. Other arguments are passed to the existing trade book.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 65
+logic: logic.py
+test: test.py
+version: 5
+replaces: trade_book@4

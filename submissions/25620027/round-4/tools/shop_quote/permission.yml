@@ -1,0 +1,13 @@
+name: shop_quote
+description: Make the exact grade owner price an upper bound for primary A/B quotes while keeping unit economic floors.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 15
+replaces: shop_quote@14

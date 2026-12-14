@@ -1,0 +1,13 @@
+name: shop_signature_recovery
+description: Detect actual reported signature failures and give a fresh checkout for the exact current item when eligible.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/, notes.md]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 25
+logic: logic.py
+test: test.py
+version: 12
+replaces: shop_signature_recovery@11

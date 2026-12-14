@@ -1,0 +1,10 @@
+name: restock_supply_quote_result
+description: Retain existing supply confirmation, with the hour conversion available to the fish receipt audit.
+permission:
+  write: [state/]
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 9
+replaces: restock_supply_quote_result@8

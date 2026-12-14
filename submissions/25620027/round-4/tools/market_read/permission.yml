@@ -1,0 +1,11 @@
+name: market_read
+description: state/SCHEMA.json 계약을 따른다. args: {op: cards|inventory}. cards reads the market directory and six entity cards and returns their GET contracts. inventory uses shop authentication to read and summarize wholesale inventory units. Requests stay on the market origin and do not follow redirects.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/_test/]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

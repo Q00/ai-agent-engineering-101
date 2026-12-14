@@ -1,0 +1,10 @@
+name: shop_reserved_orders
+description: Preserve verified supply-window information in an authenticated checkout waiting response while removing stock promises.
+permission:
+  write: [state/]
+  pay_limit: 0
+  timeout: 18
+logic: logic.py
+test: test.py
+version: 6
+replaces: shop_reserved_orders@5

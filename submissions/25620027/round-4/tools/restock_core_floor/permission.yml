@@ -1,0 +1,10 @@
+name: restock_core_floor
+description: Restore the six-hour fish minimum, rolling back on purchase-capital expiry loss or combined negative six-hour profit.
+permission:
+  write: [state/]
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 7
+replaces: restock_core_floor@6

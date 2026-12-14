@@ -1,0 +1,13 @@
+name: shop_stock_delivery
+description: Call the approved normal stock path. When enabled, use rules-first mini understanding.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/, notes.md]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 25
+logic: logic.py
+test: test.py
+version: 21
+replaces: shop_stock_delivery@20

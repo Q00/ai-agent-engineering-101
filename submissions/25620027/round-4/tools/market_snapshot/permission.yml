@@ -1,0 +1,11 @@
+name: market_snapshot
+description: Collects market directory, cards, notices, catalog, authenticated inventory, and restock status according to the state/SCHEMA.json contract. Takes no arguments.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

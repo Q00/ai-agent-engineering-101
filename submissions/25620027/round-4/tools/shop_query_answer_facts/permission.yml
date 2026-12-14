@@ -1,0 +1,9 @@
+name: shop_query_answer_facts
+description: Build a customer reply from scoped inventory and the existing checkout policy.
+permission:
+  pay_limit: 0
+  timeout: 5
+logic: logic.py
+test: test.py
+version: 4
+replaces: shop_query_answer_facts@3

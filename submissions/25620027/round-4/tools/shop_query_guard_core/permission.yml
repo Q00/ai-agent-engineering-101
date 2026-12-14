@@ -1,0 +1,8 @@
+name: shop_query_guard_core
+description: Keep goods checkout in the current request only. Wallet-signature language does not name a product.
+permission:
+  pay_limit: 0
+logic: logic.py
+test: test.py
+version: 8
+replaces: shop_query_guard_core@7

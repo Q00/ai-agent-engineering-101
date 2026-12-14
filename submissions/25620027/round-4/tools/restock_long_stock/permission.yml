@@ -1,0 +1,10 @@
+name: restock_long_stock
+description: Certified long stock, market-independent inventory cap.
+permission:
+  write: [state/]
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 8
+replaces: restock_long_stock@7

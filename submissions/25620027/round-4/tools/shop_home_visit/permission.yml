@@ -1,0 +1,10 @@
+name: shop_home_visit
+description: Disable new replenishment promises and records. Preserve approved sale, reservation history and pricing.
+permission:
+  write: [state/]
+  pay_limit: 0
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 5
+replaces: shop_home_visit@4

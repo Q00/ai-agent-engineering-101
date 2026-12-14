@@ -1,0 +1,8 @@
+name: shop_query_scope
+description: Validate inferred categories against real stock and task-bound checkout facts.
+permission:
+  pay_limit: 0
+logic: logic.py
+test: test.py
+version: 3
+replaces: shop_query_scope@2

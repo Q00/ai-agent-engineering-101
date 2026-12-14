@@ -1,0 +1,8 @@
+name: forum_checkout_prices
+description: Calculate ordinary public prices from the checkout pricing path and currently unheld units.
+permission:
+  pay_limit: 0
+logic: logic.py
+test: test.py
+version: 2
+replaces: forum_checkout_prices@1

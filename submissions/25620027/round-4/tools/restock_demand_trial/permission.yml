@@ -1,0 +1,9 @@
+name: restock_demand_trial
+description: Enforce the 48-hour inventory cap and carry the source on each market-scan trial event.
+permission:
+  write: [state/]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 5
+replaces: restock_demand_trial@4

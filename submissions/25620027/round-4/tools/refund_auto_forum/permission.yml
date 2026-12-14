@@ -1,0 +1,9 @@
+name: refund_auto_forum
+description: Reports the tool's purpose: verified refund receipts in the exact public buyer thread. run(args, kit) requires no argument fields.
+permission:
+  pay_limit: 0
+  timeout: 5
+logic: logic.py
+test: test.py
+version: 3
+replaces: refund_auto_forum@2

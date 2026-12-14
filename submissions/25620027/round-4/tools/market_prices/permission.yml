@@ -1,0 +1,11 @@
+name: market_prices
+description: state/SCHEMA.json 계약을 따른다. Reads public ledger prices and board rankings and writes state/prices.json and state/market-ranking.json. Optional args: shop (shop name or card URL), balance (own wallet balance in credits).
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: market_prices@1

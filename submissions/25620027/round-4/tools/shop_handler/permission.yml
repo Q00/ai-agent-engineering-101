@@ -1,0 +1,14 @@
+name: shop_handler
+description: Strip contradictory out-of-stock lines only after the matching checkout is present.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/, notes.md, logs/react.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 40
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 38
+replaces: shop_handler@37

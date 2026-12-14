@@ -1,0 +1,9 @@
+name: supply_ledger
+description: Summarize the shop's supply purchases in a timestamp window. Optional args: start (inclusive Unix timestamp, defaults to 20 minutes ago), end (exclusive Unix timestamp, defaults to one second after now). Returns shop_total, purchase count, and up to 16 purchase rows.
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 25
+logic: logic.py
+test: test.py
+version: 4
+replaces: supply_ledger@3

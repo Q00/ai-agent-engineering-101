@@ -1,0 +1,9 @@
+name: lexicon_update
+description: Atomically update catalog-backed aliases. Call with op='update' and candidates containing 1–10 objects with expression, sku, reason, and optional active. Deactivation requires evidence containing visits (task_id, at, sold), category_visits, and category_sales.
+permission:
+  write: [state/]
+  pay_limit: 0
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1

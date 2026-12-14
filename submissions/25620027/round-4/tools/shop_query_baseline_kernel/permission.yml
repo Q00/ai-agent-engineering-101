@@ -1,0 +1,8 @@
+name: shop_query_baseline_kernel
+description: Use the current named target in ordinary checkout offers. Preserve verified issue and explicit grade limits.
+permission:
+  pay_limit: 0
+logic: logic.py
+test: test.py
+version: 8
+replaces: shop_query_baseline_kernel@7

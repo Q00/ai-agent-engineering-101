@@ -1,0 +1,12 @@
+name: market_coin
+description: 상점 지갑 현금을 크레딧 단위로 조회. 예 {"op":"cash"}.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/, notes.md]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 50
+logic: logic.py
+test: test.py
+version: 3
+replaces: market_coin@2

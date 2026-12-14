@@ -1,0 +1,317 @@
+{
+  "01_market_read": {
+    "tool": "market_read",
+    "permission": {
+      "network": [
+        "MARKET_HOST"
+      ],
+      "identity": [
+        "shop"
+      ],
+      "wallet": [],
+      "write": [
+        "state/_test/"
+      ],
+      "handles": [],
+      "pay_limit": 0,
+      "timeout": 20
+    },
+    "after": {
+      "op": "cards"
+    }
+  },
+  "04_opening_seed": {
+    "tool": "restock",
+    "depends": [
+      "restock_plan_engine",
+      "trade_book"
+    ],
+    "after": {
+      "op": "seed"
+    },
+    "permission": {
+      "network": [
+        "MARKET_HOST"
+      ],
+      "identity": [
+        "shop"
+      ],
+      "wallet": [],
+      "write": [
+        "state/"
+      ],
+      "handles": [],
+      "pay_limit": 0,
+      "timeout": 165
+    }
+  },
+  "03h_shop_bargain": {
+    "tool": "shop_bargain"
+  },
+  "03a_shop_match": {
+    "tool": "shop_match",
+    "depends": [
+      "shop_bargain"
+    ]
+  },
+  "03i_shop_match_bid": {
+    "tool": "shop_match",
+    "depends": [
+      "shop_bargain"
+    ]
+  },
+  "03v_shop_quote_market_fees": {
+    "tool": "shop_quote"
+  },
+  "03c_shop_offer": {
+    "tool": "shop_offer"
+  },
+  "03d_shop_fulfill": {
+    "tool": "shop_fulfill",
+    "depends": [
+      "shop_quote",
+      "shop_bargain"
+    ]
+  },
+  "03g_shop_fulfill_alternatives": {
+    "tool": "shop_fulfill",
+    "depends": [
+      "shop_quote",
+      "shop_bargain"
+    ]
+  },
+  "03j_shop_fulfill_bargain": {
+    "tool": "shop_fulfill",
+    "depends": [
+      "shop_quote",
+      "shop_bargain"
+    ]
+  },
+  "03k_shop_recovery_bargain_fallback": {
+    "tool": "shop_recovery"
+  },
+  "03z_shop_visit_signature_failure": {
+    "tool": "shop_visit_policy"
+  },
+  "03o_shop_quality": {
+    "tool": "shop_quality"
+  },
+  "03_shop_handler": {
+    "tool": "shop_handler",
+    "depends": [
+      "shop_fulfill",
+      "shop_visit_policy",
+      "shop_checkout_ceiling",
+      "shop_bargain_scope"
+    ]
+  },
+  "03m_shop_handler_visit_policy": {
+    "tool": "shop_handler",
+    "depends": [
+      "shop_fulfill",
+      "shop_visit_policy",
+      "shop_recovery",
+      "shop_checkout_ceiling",
+      "shop_bargain_scope"
+    ]
+  },
+  "03r_shop_consent_faq": {
+    "tool": "shop_consent_faq"
+  },
+  "03s_shop_scoped_bids": {
+    "tool": "shop_scoped_bids"
+  },
+  "03t_shop_checkout_ceiling": {
+    "tool": "shop_checkout_ceiling",
+    "depends": [
+      "shop_fulfill",
+      "shop_scoped_bids"
+    ]
+  },
+  "03u_shop_handler_consent_price_bridge": {
+    "tool": "shop_handler",
+    "depends": [
+      "shop_fulfill",
+      "shop_visit_policy",
+      "shop_checkout_ceiling",
+      "shop_bargain_scope"
+    ]
+  },
+  "03w_shop_repair_r10": {
+    "tool": "shop_repair_r10"
+  },
+  "03aa_shop_context_bids": {
+    "tool": "shop_context_bids"
+  },
+  "03ab_shop_bargain_scope": {
+    "tool": "shop_bargain_scope"
+  },
+  "03y_shop_handler_r10_bridge": {
+    "tool": "shop_handler",
+    "depends": [
+      "shop_fulfill",
+      "shop_visit_policy",
+      "shop_checkout_ceiling",
+      "shop_bargain_scope"
+    ]
+  },
+  "05_trade_book": {
+    "tool": "trade_book"
+  },
+  "02b_market_snapshot": {
+    "tool": "market_snapshot"
+  },
+  "02c_market_prices": {
+    "tool": "market_prices"
+  },
+  "02a_market_governance": {
+    "tool": "market_governance"
+  },
+  "04g_quality_restock": {
+    "tool": "quality_restock"
+  },
+  "04i_restock_surge_quantity": {
+    "tool": "restock_plan_engine",
+    "depends": [
+      "quality_restock"
+    ]
+  },
+  "04d_restock_execution": {
+    "tool": "restock",
+    "depends": [
+      "restock_plan_engine",
+      "trade_book"
+    ],
+    "preserve_permission": false
+  },
+  "04f_restock_bounded_wrapper": {
+    "tool": "restock",
+    "depends": [
+      "restock_plan_engine",
+      "trade_book"
+    ]
+  },
+  "02f_market_check_wake_window": {
+    "tool": "market_check",
+    "depends": [
+      "restock",
+      "market_policy_r10"
+    ]
+  },
+  "09_lexicon_update": {
+    "tool": "lexicon_update"
+  },
+  "02g_market_policy_r10": {
+    "tool": "market_policy_r10"
+  },
+  "02i_market_lexicon_cycle": {
+    "tool": "market_lexicon_cycle"
+  },
+  "02h_market_check_policy_bridge": {
+    "tool": "market_check",
+    "depends": [
+      "restock",
+      "market_policy_r10"
+    ]
+  },
+  "06_write_card": {
+    "tool": "write_card"
+  },
+  "07_buyer_settle": {
+    "tool": "buyer_settle"
+  },
+  "08_forum_post": {
+    "tool": "forum_post"
+  },
+  "10_owner_review": {
+    "tool": "owner_review"
+  },
+  "04n_f_market_connection": {
+    "tool": "market_check",
+    "depends": [
+      "stock_feedback"
+    ]
+  },
+  "04o_f_planner_connection": {
+    "tool": "restock_plan_engine",
+    "depends": [
+      "stock_margin_plan",
+      "shop_quote"
+    ]
+  },
+  "04m_f_restock_executor": {
+    "tool": "restock",
+    "depends": [
+      "restock_plan_engine",
+      "market_coin"
+    ]
+  },
+  "04j_f_stock_plan": {
+    "tool": "stock_margin_plan"
+  },
+  "04k_f_stock_feedback": {
+    "tool": "stock_feedback"
+  },
+  "03ac_f_trade_defense": {
+    "tool": "trade_defense"
+  },
+  "03ad_shop_inventory_list": {
+    "tool": "shop_inventory_list",
+    "depends": [
+      "shop_quote"
+    ],
+    "permission": {
+      "network": [
+        "MARKET_HOST"
+      ],
+      "identity": [
+        "shop"
+      ],
+      "wallet": [],
+      "write": [],
+      "handles": [],
+      "pay_limit": 0,
+      "timeout": 12
+    }
+  },
+  "03ae_shop_handler_inventory_bridge": {
+    "tool": "shop_handler",
+    "depends": [
+      "shop_inventory_list",
+      "shop_repair_r10"
+    ]
+  },
+  "04q_restock_miss_priority": {
+    "tool": "restock_miss_priority",
+    "permission": {
+      "network": [],
+      "identity": [],
+      "write": [],
+      "wallet": [],
+      "handles": [],
+      "pay_limit": 0,
+      "timeout": 10
+    }
+  },
+  "04r_f_restock_miss_bridge": {
+    "tool": "restock_plan_engine",
+    "depends": [
+      "restock_miss_priority"
+    ]
+  },
+  "03b_shop_quote": {
+    "tool": "shop_quote"
+  },
+  "03e_shop_recovery": {
+    "tool": "shop_recovery"
+  },
+  "03l_shop_visit_policy": {
+    "tool": "shop_visit_policy"
+  },
+  "04c_restock_plan_engine": {
+    "tool": "restock_plan_engine"
+  },
+  "02_market_check": {
+    "tool": "market_check"
+  }
+}

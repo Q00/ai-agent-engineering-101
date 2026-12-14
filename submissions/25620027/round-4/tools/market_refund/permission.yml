@@ -1,0 +1,13 @@
+name: market_refund
+description: 보증 환불 점검(audit/verified) 또는 주인 승인 중복 송금만 환불(refund_once, tx_hash).
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/, notes.md]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 500000
+  timeout: 75
+logic: logic.py
+test: test.py
+version: 5
+replaces: market_refund@4

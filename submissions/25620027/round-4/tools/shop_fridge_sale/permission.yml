@@ -1,0 +1,9 @@
+name: shop_fridge_sale
+description: Handle already listed refrigerator requests and visit reminders through the existing read and checkout paths.
+permission:
+  pay_limit: 0
+  timeout: 5
+logic: logic.py
+test: test.py
+version: 5
+replaces: shop_fridge_sale@4

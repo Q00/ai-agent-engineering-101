@@ -1,0 +1,10 @@
+name: duplicate_refund_evidence
+description: Read specified transaction receipts and public ledger rows to verify alleged duplicate payments; no transfers.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: duplicate_refund_evidence@1

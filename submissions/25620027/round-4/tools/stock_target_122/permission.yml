@@ -1,0 +1,9 @@
+name: stock_target_122
+description: Hourly stock target proposals, dry-run only.
+permission:
+  write: [state/stock-target-decisions.jsonl]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 6
+replaces: stock_target_122@5

@@ -1,0 +1,12 @@
+name: market_stock_metrics
+description: 인증 재고와 공개 판매 인덱스를 갱신합니다. 송금 없이 사실만 기록.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 45
+logic: logic.py
+test: test.py
+version: 4
+replaces: market_stock_metrics@3

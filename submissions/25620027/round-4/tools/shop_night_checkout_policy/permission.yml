@@ -1,0 +1,8 @@
+name: shop_night_checkout_policy
+description: Apply current requested expiry and allow economic recovery only with fresh matched sale comparables.
+permission:
+  pay_limit: 0
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_night_checkout_policy@1

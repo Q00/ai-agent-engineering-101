@@ -1,0 +1,8 @@
+name: shop_waiting_options
+description: When checkout is reserved, show true alternatives based on the customer message and known supply timing.
+permission:
+  pay_limit: 0
+logic: logic.py
+test: test.py
+version: 3
+replaces: shop_waiting_options@2

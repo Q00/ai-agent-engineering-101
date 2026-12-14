@@ -1,0 +1,10 @@
+name: shop_checkout_one
+description: Prepare one signed checkout per reply and retain the same ordered terms for the next request.
+permission:
+  write: [state/]
+  pay_limit: 0
+  timeout: 5
+logic: logic.py
+test: test.py
+version: 4
+replaces: shop_checkout_one@3

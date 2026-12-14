@@ -1,0 +1,9 @@
+name: refund_auto_send
+description: Returns the purpose of the validated duplicate refund controller for refund_watch. Takes no arguments.
+permission:
+  pay_limit: 0
+  timeout: 5
+logic: logic.py
+test: test.py
+version: 2
+replaces: refund_auto_send@1

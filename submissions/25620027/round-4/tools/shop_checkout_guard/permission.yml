@@ -1,0 +1,11 @@
+name: shop_checkout_guard
+description: Honor the current request and exclude unrequested checkout attachments.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 18
+logic: logic.py
+test: test.py
+version: 34
+replaces: shop_checkout_guard@33

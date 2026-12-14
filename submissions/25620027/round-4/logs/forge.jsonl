@@ -1,0 +1,929 @@
+{"ts": 1795515068, "tool": "market_read", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/_test/"], "identity": ["shop"], "pay_limit": 0, "timeout": 20}}
+{"ts": 1795515688, "tool": "market_coin", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "write": ["state/", "notes.md"], "identity": ["shop"], "wallet": ["pay"], "pay_limit": 500000, "timeout": 30}}
+{"ts": 1795515728, "tool": "restock", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "write": ["state/", "notes.md"], "identity": ["shop"], "pay_limit": 500000, "timeout": 175, "wallet": ["pay"]}}
+{"ts": 1795515769, "tool": "shop_bargain", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1795515826, "tool": "market_check", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": [], "identity": ["shop"], "wallet": [], "pay_limit": 0, "timeout": 40, "handles": []}}
+{"ts": 1795516118, "tool": "shop_match", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "pay_limit": 0, "timeout": 12}}
+{"ts": 1795516165, "tool": "shop_match", "version": 2, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "pay_limit": 0, "timeout": 12}}
+{"ts": 1795516195, "tool": "shop_quote", "version": 1, "passed": true, "error": null, "permission": {"wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 15}}
+{"ts": 1795516224, "tool": "shop_offer", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 15}}
+{"ts": 1795516271, "tool": "shop_fulfill", "version": 1, "passed": true, "error": null, "permission": {"wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 15}}
+{"ts": 1795516318, "tool": "shop_fulfill", "version": 2, "passed": true, "error": null, "permission": {"wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 15}}
+{"ts": 1795516365, "tool": "shop_fulfill", "version": 3, "passed": true, "error": null, "permission": {"wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 15}}
+{"ts": 1795516498, "tool": "shop_recovery", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 15}}
+{"ts": 1795516523, "tool": "shop_visit_policy", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "logs/react.jsonl"], "identity": ["shop"], "pay_limit": 0, "timeout": 14}}
+{"ts": 1795516562, "tool": "shop_quality", "version": 1, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 12}}
+{"ts": 1795516608, "tool": "shop_handler", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "notes.md", "logs/react.jsonl"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 25, "handles": ["a2a"]}}
+{"ts": 1795517296, "tool": "shop_handler", "version": 2, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "notes.md", "logs/react.jsonl"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 25, "handles": ["a2a"]}}
+{"ts": 1795517499, "tool": "shop_consent_faq", "version": 1, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 12}}
+{"ts": 1795517523, "tool": "shop_scoped_bids", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 10}}
+{"ts": 1795517564, "tool": "shop_checkout_ceiling", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 15}}
+{"ts": 1795517583, "tool": "shop_handler", "version": 3, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "notes.md", "logs/react.jsonl"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 25, "handles": ["a2a"]}}
+{"ts": 1795517611, "tool": "shop_repair_r10", "version": 1, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795517634, "tool": "shop_context_bids", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 10}}
+{"ts": 1795517656, "tool": "shop_bargain_scope", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1795517686, "tool": "shop_handler", "version": 4, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "notes.md", "logs/react.jsonl"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 25, "handles": ["a2a"]}}
+{"ts": 1795517717, "tool": "shop_inventory_list", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 12}}
+{"ts": 1795517735, "tool": "shop_handler", "version": 5, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "notes.md", "logs/react.jsonl"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 25, "handles": ["a2a"]}}
+{"ts": 1795517751, "tool": "write_card", "version": 1, "passed": true, "error": null, "permission": {"write": ["card.json", "card.json.tmp", "state/_test/"], "pay_limit": 0, "timeout": 5}}
+{"ts": 1795517778, "tool": "trade_book", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795517811, "tool": "market_snapshot", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "write": ["state/"], "identity": ["shop"], "pay_limit": 0, "timeout": 30}}
+{"ts": 1795517842, "tool": "market_prices", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "pay_limit": 0, "timeout": 30}}
+{"ts": 1795517882, "tool": "market_governance", "version": 1, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 20}}
+{"ts": 1795517957, "tool": "quality_restock", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1795517988, "tool": "restock_plan_engine", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 15}}
+{"ts": 1795518037, "tool": "restock", "version": 2, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "write": ["state/", "notes.md"], "identity": ["shop"], "pay_limit": 500000, "timeout": 175, "wallet": ["pay"]}}
+{"ts": 1795518055, "tool": "restock", "version": 3, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "write": ["state/", "notes.md"], "identity": ["shop"], "pay_limit": 500000, "timeout": 175, "wallet": ["pay"]}}
+{"ts": 1795518098, "tool": "market_check", "version": 2, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "write": ["state/", "notes.md"], "identity": ["shop"], "pay_limit": 500000, "timeout": 175, "wallet": ["pay"]}}
+{"ts": 1795518118, "tool": "lexicon_update", "version": 1, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 15}}
+{"ts": 1795518150, "tool": "market_policy_r10", "version": 1, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795518180, "tool": "market_lexicon_cycle", "version": 1, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 12}}
+{"ts": 1795518206, "tool": "market_check", "version": 3, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "write": ["state/", "notes.md"], "identity": ["shop"], "pay_limit": 500000, "timeout": 175, "wallet": ["pay"]}}
+{"ts": 1795518247, "tool": "buyer_settle", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/_test/"], "identity": ["buyer"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795518271, "tool": "forum_post", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "identity": ["shop"], "pay_limit": 0, "timeout": 20}}
+{"ts": 1795518289, "tool": "owner_review", "version": 1, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 15}}
+{"ts": 1795518945, "tool": "restock_directed", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "pay_limit": 500000, "write": ["state/", "notes.md"], "timeout": 180}}
+{"ts": 1795519515, "tool": "forum_post", "version": 2, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/", "card.json", "card.tmp"], "timeout": 35}}
+{"ts": 1795519541, "tool": "shop_home_visit", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "timeout": 15}}
+{"ts": 1795519561, "tool": "shop_handler", "version": 6, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "write": ["state/", "notes.md", "logs/react.jsonl"], "timeout": 25, "handles": ["a2a"]}}
+{"ts": 1795519570, "tool": "restock", "version": 4, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "write": ["state/", "notes.md"], "timeout": 45}}
+{"ts": 1795521889, "tool": "shop_handler", "version": 7, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "write": ["state/", "notes.md", "logs/react.jsonl"], "timeout": 25, "handles": ["a2a"]}}
+{"ts": 1795522364, "tool": "restock_directed", "version": 2, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "pay_limit": 500000, "write": ["state/", "notes.md"], "timeout": 180}}
+{"ts": 1795522385, "tool": "forum_post", "version": 3, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/", "card.json", "card.tmp"], "timeout": 35}}
+{"ts": 1795522405, "tool": "supply_audit", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": [], "identity": [], "wallet": [], "timeout": 5}}
+{"ts": 1795522908, "tool": "shop_fulfill", "version": 4, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "write": ["state/", "notes.md"], "timeout": 25}}
+{"ts": 1795523115, "tool": "shop_handler", "version": 8, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "write": ["state/", "notes.md", "logs/react.jsonl"], "timeout": 25, "handles": ["a2a"]}}
+{"ts": 1795523487, "tool": "shop_handler", "version": 9, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "write": ["state/", "notes.md", "logs/react.jsonl"], "timeout": 35, "handles": ["a2a"]}}
+{"ts": 1795523962, "tool": "shop_handler", "version": 10, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "write": ["state/", "notes.md", "logs/react.jsonl"], "timeout": 35, "handles": ["a2a"]}}
+{"ts": 1795524144, "tool": "shop_fulfill", "version": 5, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "write": ["state/", "notes.md"], "timeout": 25}}
+{"ts": 1795524266, "tool": "refund_watch", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "write": ["state/"], "timeout": 150}}
+{"ts": 1795524292, "tool": "market_refund", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "pay_limit": 500000, "write": ["state/", "notes.md"], "timeout": 75}}
+{"ts": 1795524314, "tool": "forum_post", "version": 4, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/", "card.json", "card.tmp"], "timeout": 45}}
+{"ts": 1795524628, "tool": "trade_book", "version": 2, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "timeout": 35}}
+{"ts": 1795524647, "tool": "shop_handler", "version": 11, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "write": ["state/", "notes.md", "logs/react.jsonl"], "timeout": 35, "handles": ["a2a"]}}
+{"ts": 1795524661, "tool": "restock_directed", "version": 3, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "pay_limit": 500000, "write": ["state/", "notes.md"], "timeout": 180}}
+{"ts": 1795524683, "tool": "restock_directed", "version": 4, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "pay_limit": 500000, "write": ["state/", "notes.md"], "timeout": 180}}
+{"ts": 1795524852, "tool": "shop_handler", "version": 12, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "write": ["state/", "notes.md", "logs/react.jsonl"], "timeout": 35, "handles": ["a2a"]}}
+{"ts": 1795525712, "tool": "shop_fulfill", "version": 6, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "write": ["state/", "notes.md"], "timeout": 25}}
+{"ts": 1795525753, "tool": "shop_handler", "version": 13, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "write": ["state/", "notes.md", "logs/react.jsonl"], "timeout": 40, "handles": ["a2a"]}}
+{"ts": 1795525782, "tool": "market_refund", "version": 2, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "pay_limit": 500000, "write": ["state/", "notes.md"], "timeout": 75}}
+{"ts": 1795526027, "tool": "forum_post", "version": 5, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/", "card.json", "card.tmp"], "timeout": 45}}
+{"ts": 1795527371, "tool": "shop_match", "version": 3, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "pay_limit": 0, "timeout": 12}}
+{"ts": 1795527409, "tool": "shop_handler", "version": 14, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "write": ["state/", "notes.md", "logs/react.jsonl"], "timeout": 40, "handles": ["a2a"]}}
+{"ts": 1795527438, "tool": "restock_directed", "version": 5, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "pay_limit": 500000, "write": ["state/", "notes.md"], "timeout": 180}}
+{"ts": 1795528087, "tool": "shop_handler", "version": 15, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "write": ["state/", "notes.md", "logs/react.jsonl"], "timeout": 40, "handles": ["a2a"]}}
+{"ts": 1795528316, "tool": "shop_match", "version": 4, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "pay_limit": 0, "timeout": 12}}
+{"ts": 1795528330, "tool": "restock_directed", "version": 6, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "pay_limit": 500000, "write": ["state/", "notes.md"], "timeout": 180}}
+{"ts": 1795528626, "tool": "shop_match", "version": 5, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "pay_limit": 0, "timeout": 12}}
+{"ts": 1795528675, "tool": "shop_match", "version": 6, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "pay_limit": 0, "timeout": 12}}
+{"ts": 1795529188, "tool": "forum_post", "version": 6, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/", "card.json", "card.tmp"], "timeout": 45}}
+{"ts": 1795529205, "tool": "market_check", "version": 4, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "write": ["state/", "notes.md"], "identity": ["shop"], "pay_limit": 500000, "timeout": 175, "wallet": ["pay"]}}
+{"ts": 1795529368, "tool": "forum_post", "version": 7, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/", "card.json", "card.tmp"], "timeout": 45}}
+{"ts": 1795533930, "tool": "forum_contract", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "timeout": 20}}
+{"ts": 1795535730, "tool": "supply_candidates", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": [], "identity": [], "wallet": [], "pay_limit": 0, "timeout": 5, "handles": []}}
+{"ts": 1795537530, "tool": "supply_ledger", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "timeout": 25}}
+{"ts": 1795538704, "tool": "supply_ledger", "version": 2, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "timeout": 25}}
+{"ts": 1795539279, "tool": "supply_candidates", "version": 2, "passed": true, "error": null, "permission": {"timeout": 5}}
+{"ts": 1795544959, "tool": "supply_stock_focus", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": [], "identity": ["shop"], "wallet": [], "pay_limit": 0, "timeout": 15, "handles": []}}
+{"ts": 1795548258, "tool": "restock_source_audit", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": [], "identity": [], "wallet": [], "timeout": 10}}
+{"ts": 1795548461, "tool": "restock_source_audit", "version": 2, "passed": true, "error": null, "permission": {"timeout": 10}}
+{"ts": 1795548997, "tool": "supply_ledger", "version": 3, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "timeout": 25}}
+{"ts": 1795549034, "tool": "restock_directed", "version": 7, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/", "notes.md"], "pay_limit": 500000, "timeout": 180}}
+{"ts": 1795549192, "tool": "supply_candidates", "version": 3, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "timeout": 20}}
+{"ts": 1795549202, "tool": "market_check", "version": 5, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/", "notes.md"], "pay_limit": 500000, "timeout": 175}}
+{"ts": 1795549436, "tool": "shop_quote", "version": 2, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 90}}
+{"ts": 1795549458, "tool": "forum_post", "version": 8, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/", "card.json", "card.tmp"], "timeout": 45}}
+{"ts": 1795549627, "tool": "restock_directed", "version": 8, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/", "notes.md"], "pay_limit": 500000, "timeout": 180}}
+{"ts": 1795549997, "tool": "restock_source_audit", "version": 3, "passed": true, "error": null, "permission": {"timeout": 10}}
+{"ts": 1795552198, "tool": "market_rule_excerpt", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "timeout": 15}}
+{"ts": 1795552642, "tool": "shop_fulfill", "version": 7, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795552784, "tool": "shop_quote", "version": 3, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 90}}
+{"ts": 1795553086, "tool": "write_card", "version": 2, "passed": true, "error": null, "permission": {"write": ["card.json", "card.json.tmp", "state/_test/"], "timeout": 5}}
+{"ts": 1795553223, "tool": "restock_directed", "version": 9, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/", "notes.md"], "pay_limit": 500000, "timeout": 180}}
+{"ts": 1795553553, "tool": "market_coin", "version": 2, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/", "notes.md"], "pay_limit": 500000, "timeout": 50}}
+{"ts": 1795553572, "tool": "restock_directed", "version": 10, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/", "notes.md"], "pay_limit": 500000, "timeout": 180}}
+{"ts": 1795553775, "tool": "shop_quote", "version": 4, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 90}}
+{"ts": 1795553794, "tool": "shop_fulfill", "version": 8, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795553813, "tool": "trade_book", "version": 3, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/"], "pay_limit": 0, "timeout": 65}}
+{"ts": 1795553832, "tool": "forum_post", "version": 9, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/", "card.json", "card.tmp"], "pay_limit": 0, "timeout": 45}}
+{"ts": 1795553857, "tool": "market_policy_r10", "version": 2, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795553866, "tool": "market_governance", "version": 2, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 20}}
+{"ts": 1795554231, "tool": "shop_quote", "version": 5, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 90}}
+{"ts": 1795554255, "tool": "shop_fulfill", "version": 9, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795554876, "tool": "shop_match", "version": 7, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1795554906, "tool": "shop_fulfill", "version": 10, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795554920, "tool": "shop_quote", "version": 6, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 90}}
+{"ts": 1795555142, "tool": "forum_post", "version": 10, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/", "card.json", "card.tmp"], "pay_limit": 0, "timeout": 45}}
+{"ts": 1795555828, "tool": "shop_fulfill", "version": 11, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795556197, "tool": "forum_post", "version": 11, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/", "card.json", "card.tmp"], "pay_limit": 0, "timeout": 45}}
+{"ts": 1795556542, "tool": "forum_post", "version": 12, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/", "card.json", "card.tmp"], "pay_limit": 0, "timeout": 55}}
+{"ts": 1795556762, "tool": "forum_post", "version": 13, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/", "card.json", "card.tmp"], "pay_limit": 0, "timeout": 55}}
+{"ts": 1795556926, "tool": "shop_preorder", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/"], "pay_limit": 0, "timeout": 20}}
+{"ts": 1795556946, "tool": "shop_handler", "version": 16, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "notes.md", "logs/react.jsonl"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 40, "handles": ["a2a"]}}
+{"ts": 1795556972, "tool": "shop_home_visit", "version": 2, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 12}}
+{"ts": 1795557008, "tool": "shop_handler", "version": 17, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "notes.md", "logs/react.jsonl"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 40, "handles": ["a2a"]}}
+{"ts": 1795557029, "tool": "forum_post", "version": 14, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/", "card.json", "card.tmp"], "pay_limit": 0, "timeout": 55}}
+{"ts": 1795557046, "tool": "shop_match", "version": 8, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1795557481, "tool": "shop_home_visit", "version": 3, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 12}}
+{"ts": 1795557525, "tool": "shop_handler", "version": 18, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "notes.md", "logs/react.jsonl"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 40, "handles": ["a2a"]}}
+{"ts": 1795557969, "tool": "forum_post", "version": 15, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/", "card.json", "card.tmp"], "pay_limit": 0, "timeout": 55}}
+{"ts": 1795557987, "tool": "shop_match", "version": 9, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1795558004, "tool": "shop_match", "version": 10, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1795558377, "tool": "market_check", "version": 6, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/"], "pay_limit": 0, "timeout": 75}}
+{"ts": 1795558406, "tool": "shop_quote", "version": 7, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 90}}
+{"ts": 1795559495, "tool": "market_check", "version": 7, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 115}}
+{"ts": 1795559554, "tool": "shop_quote", "version": 8, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 90}}
+{"ts": 1795559691, "tool": "restock_directed", "version": 11, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/", "notes.md"], "pay_limit": 500000, "timeout": 180}}
+{"ts": 1795559728, "tool": "market_check", "version": 8, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 115}}
+{"ts": 1795559909, "tool": "forum_post", "version": 16, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/", "card.json", "card.tmp"], "pay_limit": 0, "timeout": 55}}
+{"ts": 1795560365, "tool": "market_coin", "version": 3, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 50}}
+{"ts": 1795560519, "tool": "restock", "version": 5, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 45}}
+{"ts": 1795561873, "tool": "market_check", "version": 9, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 115}}
+{"ts": 1795562107, "tool": "market_check", "version": 10, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 115}}
+{"ts": 1795562804, "tool": "restock_directed", "version": 12, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/", "notes.md"], "pay_limit": 500000, "timeout": 180}}
+{"ts": 1795562969, "tool": "restock_directed", "version": 13, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/", "notes.md"], "pay_limit": 500000, "timeout": 180}}
+{"ts": 1795564093, "tool": "forum_post", "version": 17, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/", "card.json", "card.tmp"], "pay_limit": 0, "timeout": 55}}
+{"ts": 1795564392, "tool": "forum_post", "version": 18, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/", "card.json", "card.tmp"], "pay_limit": 0, "timeout": 55}}
+{"ts": 1795564734, "tool": "forum_hour_rank", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "pay_limit": 0, "timeout": 30}}
+{"ts": 1795564755, "tool": "write_card", "version": 3, "passed": true, "error": null, "permission": {"write": ["card.json", "card.json.tmp", "state/_test/"], "timeout": 5}}
+{"ts": 1795564774, "tool": "forum_post", "version": 19, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/", "card.json", "card.tmp"], "pay_limit": 0, "timeout": 55}}
+{"ts": 1795565336, "tool": "shop_handler", "version": 19, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "notes.md", "logs/react.jsonl"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 40, "handles": ["a2a"]}}
+{"ts": 1795565341, "tool": "notes_inspect", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": [], "identity": [], "wallet": [], "timeout": 30}}
+{"ts": 1795565348, "tool": "notes_inspect", "version": 2, "passed": true, "error": null, "permission": {"network": [], "write": [], "identity": [], "wallet": [], "timeout": 30}}
+{"ts": 1795565388, "tool": "forum_post", "version": 20, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/", "card.json", "card.tmp"], "pay_limit": 0, "timeout": 55}}
+{"ts": 1795565450, "tool": "shop_handler", "version": 20, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "notes.md", "logs/react.jsonl"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 40, "handles": ["a2a"]}}
+{"ts": 1795565636, "tool": "restock_directed", "version": 14, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/", "notes.md"], "pay_limit": 500000, "timeout": 180}}
+{"ts": 1795566167, "tool": "shop_handler", "version": 21, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "notes.md", "logs/react.jsonl"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 40, "handles": ["a2a"]}}
+{"ts": 1795566497, "tool": "shop_quote", "version": 9, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 90}}
+{"ts": 1795566532, "tool": "shop_fulfill", "version": 12, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "notes.md"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795566557, "tool": "forum_post", "version": 21, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/", "card.json", "card.tmp"], "pay_limit": 0, "timeout": 55}}
+{"ts": 1795568582, "tool": "duplicate_refund_evidence", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "write": [], "identity": ["shop"], "wallet": [], "timeout": 30}}
+{"ts": 1795570400, "tool": "market_refund", "version": 3, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "write": ["state/", "notes.md"], "identity": ["shop"], "wallet": ["pay"], "pay_limit": 500000, "timeout": 75}}
+{"ts": 1795570698, "tool": "forum_hour_rank", "version": 2, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "pay_limit": 0, "timeout": 30}}
+{"ts": 1795570742, "tool": "refund_watch", "version": 2, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "write": ["state/"], "identity": ["shop"], "timeout": 150}}
+{"ts": 1795570774, "tool": "forum_post", "version": 22, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/", "card.json", "card.tmp"], "pay_limit": 0, "timeout": 55}}
+{"ts": 1795573055, "tool": "shop_stock_ready", "version": 1, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795573091, "tool": "shop_handler", "version": 22, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "notes.md", "logs/react.jsonl"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 40, "handles": ["a2a"]}}
+{"ts": 1795580749, "tool": "shop_fulfill", "version": 13, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "notes.md"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795581488, "tool": "shop_checkout_guard", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795582054, "tool": "shop_stock_ready", "version": 2, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795582240, "tool": "restock_stock_policy", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 10}}
+{"ts": 1795582375, "tool": "restock_directed", "version": 15, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/", "notes.md"], "pay_limit": 500000, "timeout": 180}}
+{"ts": 1795582404, "tool": "market_stock_metrics", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/"], "pay_limit": 0, "timeout": 45}}
+{"ts": 1795583473, "tool": "forum_stock_copy", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795583526, "tool": "forum_delivery", "version": 1, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795583669, "tool": "forum_post", "version": 23, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/", "card.json", "card.tmp"], "pay_limit": 0, "timeout": 55}}
+{"ts": 1795583991, "tool": "shop_checkout_pricing", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795584101, "tool": "shop_fulfill", "version": 14, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "notes.md", "logs/checkout-blocks.jsonl"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795584220, "tool": "shop_stock_ready", "version": 3, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795584788, "tool": "shop_fulfill", "version": 15, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "notes.md"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795585081, "tool": "forum_stock_copy", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795585269, "tool": "shop_stock_ready", "version": 4, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795585292, "tool": "shop_checkout_pricing", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795585861, "tool": "shop_reply_recovery", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795587101, "tool": "forum_hour_rank", "version": 3, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "card.json", "card.tmp"], "pay_limit": 0, "timeout": 40}}
+{"ts": 1795588394, "tool": "refund_auto_proof", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795588421, "tool": "refund_auto_send", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795588485, "tool": "refund_auto_forum", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795588520, "tool": "refund_watch", "version": 3, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/"], "pay_limit": 30000, "timeout": 180}}
+{"ts": 1795590517, "tool": "shop_match", "version": 11, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1795590568, "tool": "shop_stock_truth", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 8}}
+{"ts": 1795590594, "tool": "shop_handler", "version": 23, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "notes.md", "logs/react.jsonl"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 40, "handles": ["a2a"]}}
+{"ts": 1795591581, "tool": "refund_owner_once", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/"], "pay_limit": 6445, "timeout": 180}}
+{"ts": 1795592163, "tool": "shop_match", "version": 12, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1795592196, "tool": "shop_checkout_guard", "version": 2, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795592780, "tool": "shop_match", "version": 13, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1795594024, "tool": "shop_home_visit", "version": 4, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 15}}
+{"ts": 1795594075, "tool": "shop_handler", "version": 24, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "notes.md", "logs/react.jsonl"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 40, "handles": ["a2a"]}}
+{"ts": 1795594108, "tool": "forum_stock_copy", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795594146, "tool": "forum_post", "version": 24, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/", "card.json", "card.tmp"], "pay_limit": 0, "timeout": 55}}
+{"ts": 1795596573, "tool": "restock_stock_policy", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 10}}
+{"ts": 1795596617, "tool": "restock_directed", "version": 16, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/", "notes.md"], "pay_limit": 500000, "timeout": 180}}
+{"ts": 1795598724, "tool": "refund_owner_unsettled", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/"], "pay_limit": 22635, "timeout": 180}}
+{"ts": 1795598780, "tool": "shop_checkout_guard", "version": 3, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795598817, "tool": "forum_hour_rank", "version": 4, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/", "card.json", "card.tmp"], "pay_limit": 0, "timeout": 50}}
+{"ts": 1795598848, "tool": "refund_missing_fee", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 10}}
+{"ts": 1795598887, "tool": "refund_watch", "version": 4, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/"], "pay_limit": 30000, "timeout": 180}}
+{"ts": 1795614293, "tool": "shop_checkout_pricing", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795614337, "tool": "shop_fulfill", "version": 16, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/", "notes.md"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795614394, "tool": "forum_stock_copy", "version": 4, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795614434, "tool": "forum_post", "version": 25, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/", "card.json", "card.tmp"], "pay_limit": 0, "timeout": 55}}
+{"ts": 1795614478, "tool": "restock_stock_policy", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 10}}
+{"ts": 1795614523, "tool": "restock_directed", "version": 17, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/", "notes.md"], "pay_limit": 500000, "timeout": 180}}
+{"ts": 1795614564, "tool": "shop_handler", "version": 25, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "write": ["state/", "notes.md", "logs/react.jsonl"], "pay_limit": 0, "timeout": 40, "handles": ["a2a"]}}
+{"ts": 1795617161, "tool": "restock_directed", "version": 18, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "pay_limit": 500000, "wallet": ["pay"], "write": ["state/", "notes.md"], "timeout": 180}}
+{"ts": 1795617365, "tool": "restock_selection", "version": 1, "passed": false, "error": "NameError: name 'limit_plan' is not defined", "permission": {"pay_limit": 0, "timeout": 6}}
+{"ts": 1795617413, "tool": "restock_stock_policy", "version": 4, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 10}}
+{"ts": 1795618053, "tool": "restock_selection", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 6}}
+{"ts": 1795618499, "tool": "restock_selection", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 8}}
+{"ts": 1795618538, "tool": "restock_stock_policy", "version": 5, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 10}}
+{"ts": 1795618636, "tool": "restock_directed", "version": 19, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "pay_limit": 500000, "wallet": ["pay"], "write": ["state/", "notes.md"], "timeout": 180}}
+{"ts": 1795618685, "tool": "shop_named_scope", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 6}}
+{"ts": 1795618706, "tool": "shop_signature_recovery", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "wallet": ["sign_jwt"], "write": ["state/", "notes.md"], "timeout": 25}}
+{"ts": 1795618746, "tool": "shop_checkout_pricing", "version": 4, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795618773, "tool": "shop_stock_delivery", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "wallet": ["sign_jwt"], "write": ["state/", "notes.md"], "timeout": 25}}
+{"ts": 1795618809, "tool": "shop_checkout_guard", "version": 4, "passed": false, "error": "KeyError: 'analyze'", "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795618876, "tool": "shop_checkout_guard", "version": 4, "passed": false, "error": "KeyError: 'analyze'", "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795618981, "tool": "shop_handler", "version": 26, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "wallet": ["sign_jwt"], "write": ["state/", "notes.md", "logs/react.jsonl"], "timeout": 40, "handles": ["a2a"]}}
+{"ts": 1795619238, "tool": "forum_stock_copy", "version": 5, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795619379, "tool": "forum_post", "version": 26, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "write": ["state/", "card.json", "card.tmp"], "timeout": 55}}
+{"ts": 1795619675, "tool": "shop_checkout_guard", "version": 4, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795621760, "tool": "shop_checkout_guard", "version": 5, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795621865, "tool": "shop_handler", "version": 27, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "wallet": ["sign_jwt"], "write": ["state/", "notes.md", "logs/react.jsonl"], "timeout": 40, "handles": ["a2a"]}}
+{"ts": 1795622021, "tool": "restock_selection", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 10}}
+{"ts": 1795622145, "tool": "restock_stock_policy", "version": 6, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 10}}
+{"ts": 1795622248, "tool": "restock_directed", "version": 20, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "pay_limit": 500000, "wallet": ["pay"], "write": ["state/", "notes.md"], "timeout": 180}}
+{"ts": 1795642519, "tool": "shop_reserved_orders", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 20, "write": ["state/"]}}
+{"ts": 1795642637, "tool": "shop_reservation_checkout", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 30, "wallet": ["sign_jwt"], "write": ["state/"]}}
+{"ts": 1795642735, "tool": "shop_checkout_guard", "version": 6, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795642860, "tool": "shop_handler", "version": 28, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 40, "wallet": ["sign_jwt"], "write": ["state/", "notes.md", "logs/react.jsonl"], "handles": ["a2a"]}}
+{"ts": 1795642885, "tool": "restock_booked_supply", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12, "write": ["state/", "notes.md"]}}
+{"ts": 1795642906, "tool": "restock_core_floor", "version": 1, "passed": false, "error": "TypeError: orders() missing 6 required positional arguments: 'signal', 'ledger', 'aliases', 'slot', 'surge', and 'sales'", "permission": {"pay_limit": 0, "timeout": 12, "write": ["state/"]}}
+{"ts": 1795642988, "tool": "restock_window_plan", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "pay_limit": 0, "timeout": 40, "write": ["state/"]}}
+{"ts": 1795643193, "tool": "restock_directed", "version": 21, "passed": false, "error": "FileNotFoundError: [Errno 2] No such file or directory: '/round-4/tools/restock_core_floor/logic.py'", "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "pay_limit": 500000, "timeout": 180, "wallet": ["pay"], "write": ["state/", "notes.md"]}}
+{"ts": 1795643284, "tool": "restock_core_floor", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12, "write": ["state/"]}}
+{"ts": 1795643342, "tool": "restock_directed", "version": 21, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "pay_limit": 500000, "timeout": 180, "wallet": ["pay"], "write": ["state/", "notes.md"]}}
+{"ts": 1795644716, "tool": "restock_booked_supply", "version": 2, "passed": true, "error": null, "permission": {"write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 12}}
+{"ts": 1795644820, "tool": "shop_reserved_orders", "version": 2, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 12}}
+{"ts": 1795645744, "tool": "shop_egg_policy", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 10}}
+{"ts": 1795645867, "tool": "shop_checkout_pricing", "version": 5, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1795645974, "tool": "shop_reserved_orders", "version": 3, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795645996, "tool": "restock_core_floor", "version": 2, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795646012, "tool": "restock_final_policy", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 8}}
+{"ts": 1795646024, "tool": "restock_quote_observer", "version": 1, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795646116, "tool": "restock_window_plan", "version": 2, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "write": ["state/"], "pay_limit": 0, "timeout": 12}}
+{"ts": 1795646238, "tool": "restock_directed", "version": 22, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/", "notes.md"], "timeout": 180, "pay_limit": 500000}}
+{"ts": 1795647239, "tool": "forum_stock_copy", "version": 6, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795647342, "tool": "forum_post", "version": 27, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "write": ["state/", "card.json", "card.tmp"], "timeout": 55}}
+{"ts": 1795648126, "tool": "restock_core_floor", "version": 3, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795648248, "tool": "restock_window_plan", "version": 3, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "write": ["state/"], "pay_limit": 0, "timeout": 12}}
+{"ts": 1795648344, "tool": "restock_directed", "version": 23, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/", "notes.md"], "timeout": 180, "pay_limit": 500000}}
+{"ts": 1795649402, "tool": "restock_directed", "version": 24, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/", "notes.md"], "timeout": 180, "pay_limit": 500000}}
+{"ts": 1795650492, "tool": "shop_preorder", "version": 2, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/"], "pay_limit": 0, "timeout": 20}}
+{"ts": 1795650502, "tool": "shop_home_visit", "version": 5, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 15}}
+{"ts": 1795650657, "tool": "shop_reserved_orders", "version": 4, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795650695, "tool": "forum_delivery", "version": 2, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795653070, "tool": "restock_core_floor", "version": 4, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795654550, "tool": "restock_core_floor", "version": 5, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795654610, "tool": "restock_directed", "version": 25, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/", "notes.md"], "timeout": 180, "pay_limit": 500000}}
+{"ts": 1795660783, "tool": "restock_core_floor", "version": 6, "passed": false, "error": "PermissionError: write: /tmp/tmpyvfu7l8k/core-fish-lifetime.tmp is not in permission.write", "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795660830, "tool": "restock_directed", "version": 26, "passed": false, "error": "KeyError: 'fish_floor_hours'", "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/", "notes.md"], "timeout": 180, "pay_limit": 500000}}
+{"ts": 1795661459, "tool": "restock_core_floor", "version": 6, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795661507, "tool": "restock_directed", "version": 26, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/", "notes.md"], "timeout": 180, "pay_limit": 500000}}
+{"ts": 1795661692, "tool": "restock_demand_trial", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "timeout": 10}}
+{"ts": 1795661904, "tool": "restock_window_buy", "version": 1, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1795661927, "tool": "restock_directed", "version": 27, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/", "notes.md"], "timeout": 180, "pay_limit": 500000}}
+{"ts": 1795662632, "tool": "shop_reservation_trial_book", "version": 1, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1795662672, "tool": "shop_reservation_discount", "version": 1, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1795662733, "tool": "shop_fulfill", "version": 17, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/", "notes.md"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795662783, "tool": "shop_handler", "version": 29, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 40, "wallet": ["sign_jwt"], "write": ["state/", "notes.md", "logs/react.jsonl"], "handles": ["a2a"]}}
+{"ts": 1795662829, "tool": "restock_window_buy", "version": 2, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1795663006, "tool": "shop_reservation_discount", "version": 2, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1795663717, "tool": "restock_demand_candidates", "version": 1, "passed": true, "error": null, "permission": {"timeout": 10}}
+{"ts": 1795663757, "tool": "restock_demand_trial", "version": 2, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "timeout": 10}}
+{"ts": 1795663802, "tool": "restock_window_buy", "version": 3, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1795663861, "tool": "shop_reservation_discount", "version": 3, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1795665106, "tool": "shop_reservation_discount", "version": 4, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1795665499, "tool": "shop_stock_truth", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 8}}
+{"ts": 1795666424, "tool": "restock_demand_trial", "version": 3, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "timeout": 10}}
+{"ts": 1795666470, "tool": "shop_checkout_pricing", "version": 6, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1795666768, "tool": "shop_handler", "version": 30, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 40, "wallet": ["sign_jwt"], "write": ["state/", "notes.md", "logs/react.jsonl"], "handles": ["a2a"]}}
+{"ts": 1795667387, "tool": "restock_demand_trial", "version": 4, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "timeout": 10}}
+{"ts": 1795701294, "tool": "restock_c_prevention", "version": 1, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1795701321, "tool": "restock_directed", "version": 28, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/", "notes.md"], "timeout": 180, "pay_limit": 500000}}
+{"ts": 1795703360, "tool": "restock_c_prevention", "version": 2, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1795703405, "tool": "restock_core_floor", "version": 7, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795705796, "tool": "restock_fish_mixed", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": [], "timeout": 8}}
+{"ts": 1795705897, "tool": "restock_c_prevention", "version": 3, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1795706126, "tool": "shop_stock_delivery", "version": 2, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795706201, "tool": "customer_card_read", "version": 1, "passed": true, "error": null, "permission": {"network": [], "wallet": [], "write": [], "pay_limit": 0, "timeout": 8}}
+{"ts": 1795707038, "tool": "restock_prevention_plan", "version": 1, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1795707059, "tool": "restock_primary_ab", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795707088, "tool": "restock_c_prevention", "version": 4, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1795707354, "tool": "shop_stock_delivery", "version": 3, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795708162, "tool": "restock_stock_cap", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": [], "timeout": 8, "pay_limit": 0}}
+{"ts": 1795708263, "tool": "restock_stock_policy", "version": 7, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 10}}
+{"ts": 1795708336, "tool": "shop_live_disposal_price", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1795708532, "tool": "shop_ordinary_price", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": [], "pay_limit": 0, "timeout": 8}}
+{"ts": 1795708655, "tool": "shop_checkout_pricing", "version": 7, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1795709332, "tool": "restock_primary_ab", "version": 2, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795729185, "tool": "restock_primary_ab", "version": 3, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795738361, "tool": "restock_primary_ab", "version": 4, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795739335, "tool": "restock_window_buy", "version": 4, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1795739643, "tool": "restock_supply_quote_result", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795739683, "tool": "restock_c_prevention", "version": 5, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1795740802, "tool": "shop_suppression_scope", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": [], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795740916, "tool": "shop_checkout_guard", "version": 7, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795741066, "tool": "shop_stock_delivery", "version": 4, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795741720, "tool": "restock_long_stock", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795741734, "tool": "restock_supply_execution_quote", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": [], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795741832, "tool": "restock_window_buy", "version": 5, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1795741861, "tool": "restock_c_prevention", "version": 6, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1795742162, "tool": "shop_suppression_scope", "version": 2, "passed": true, "error": null, "permission": {"network": [], "write": [], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795744274, "tool": "restock_supply_execution_quote", "version": 2, "passed": true, "error": null, "permission": {"network": [], "write": [], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795744412, "tool": "restock_window_buy", "version": 6, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1795745911, "tool": "restock_supply_execution_quote", "version": 3, "passed": false, "error": "FileNotFoundError: [Errno 2] No such file or directory: '/tmp/tmpqhjyladn/c-prevention-windows.jsonl'", "permission": {"network": [], "write": [], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795745972, "tool": "restock_supply_execution_quote", "version": 3, "passed": false, "error": "FileNotFoundError: [Errno 2] No such file or directory: '/tmp/tmpat3z2nnx/c-prevention-windows.jsonl'", "permission": {"network": [], "write": [], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795746077, "tool": "restock_window_buy", "version": 7, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1795752551, "tool": "restock_supply_execution_quote", "version": 3, "passed": true, "error": null, "permission": {"network": [], "write": [], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795752645, "tool": "restock_primary_ab", "version": 5, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795753646, "tool": "restock_supply_quote_result", "version": 2, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795753668, "tool": "restock_directed", "version": 29, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/", "notes.md"], "timeout": 180, "pay_limit": 500000}}
+{"ts": 1795753902, "tool": "shop_stock_delivery", "version": 5, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795754929, "tool": "restock_primary_ab", "version": 6, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795755079, "tool": "restock_supply_execution_quote", "version": 4, "passed": true, "error": null, "permission": {"network": [], "write": [], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795757327, "tool": "shop_p1_priority", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795757463, "tool": "shop_stock_delivery", "version": 6, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795757600, "tool": "shop_handler", "version": 31, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 40, "wallet": ["sign_jwt"], "write": ["state/", "notes.md", "logs/react.jsonl"], "handles": ["a2a"]}}
+{"ts": 1795757737, "tool": "restock_primary_ab", "version": 7, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795758542, "tool": "shop_fulfill", "version": 18, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/", "notes.md"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795758634, "tool": "shop_checkout_guard", "version": 8, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795758838, "tool": "restock_supply_execution_quote", "version": 5, "passed": true, "error": null, "permission": {"network": [], "write": [], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795758902, "tool": "restock_window_buy", "version": 8, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1795759943, "tool": "shop_fulfill", "version": 19, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/", "notes.md"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795760974, "tool": "shop_checkout_capture", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795762280, "tool": "market_lexicon_cycle", "version": 2, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 12}}
+{"ts": 1795762332, "tool": "forum_stock_copy", "version": 7, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795763521, "tool": "restock_veg_trial", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795763561, "tool": "restock_c_prevention", "version": 7, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1795763602, "tool": "restock_directed", "version": 30, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/", "notes.md"], "timeout": 180, "pay_limit": 500000}}
+{"ts": 1795766438, "tool": "forum_rejoin_note", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795767101, "tool": "restock_supply_execution_quote", "version": 6, "passed": true, "error": null, "permission": {"network": [], "write": [], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795767148, "tool": "restock_primary_ab", "version": 8, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795768337, "tool": "shop_quote", "version": 10, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 90}}
+{"ts": 1795768583, "tool": "forum_rejoin_note", "version": 2, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "write": ["state/"], "timeout": 30}}
+{"ts": 1795783981, "tool": "shop_reply_recovery", "version": 2, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795786214, "tool": "shop_waiting_options", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795786357, "tool": "shop_stock_delivery", "version": 7, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795787263, "tool": "restock_quote_observer", "version": 2, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795787299, "tool": "restock_directed", "version": 31, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/", "notes.md"], "timeout": 180, "pay_limit": 500000}}
+{"ts": 1795788649, "tool": "shop_signature_recovery", "version": 2, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "wallet": ["sign_jwt"], "write": ["state/", "notes.md"], "timeout": 25}}
+{"ts": 1795789150, "tool": "shop_stock_delivery", "version": 8, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795789798, "tool": "shop_alternative_scope", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795790022, "tool": "shop_alternative_rank", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795790058, "tool": "shop_reply_alternatives", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795790079, "tool": "shop_p1_quote_checks", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795790120, "tool": "shop_stock_delivery_kernel", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795790154, "tool": "shop_stock_delivery", "version": 9, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795790248, "tool": "shop_checkout_guard", "version": 9, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795791108, "tool": "shop_checkout_guard", "version": 10, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795791152, "tool": "shop_named_scope", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 6}}
+{"ts": 1795791204, "tool": "shop_item_presence", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795791240, "tool": "shop_alternative_scope", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795791297, "tool": "forum_checkout_prices", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795791328, "tool": "forum_front_copy", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795791356, "tool": "forum_front_kernel", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795791392, "tool": "forum_post", "version": 28, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "write": ["state/", "card.json", "card.tmp"], "timeout": 55}}
+{"ts": 1795792122, "tool": "shop_checkout_guard", "version": 11, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795792258, "tool": "shop_stock_delivery", "version": 10, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795794694, "tool": "shop_query_reader", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795794727, "tool": "shop_query_scope", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795794753, "tool": "shop_query_dispatch", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795794823, "tool": "shop_query_baseline_kernel", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795795025, "tool": "shop_stock_delivery", "version": 11, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795795225, "tool": "shop_query_guard_core", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795795243, "tool": "shop_checkout_guard", "version": 12, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795795744, "tool": "shop_night_checkout_policy", "version": 1, "passed": false, "error": "AssertionError: ", "permission": {"pay_limit": 0}}
+{"ts": 1795795820, "tool": "shop_night_checkout_policy", "version": 1, "passed": false, "error": "AssertionError: ", "permission": {"pay_limit": 0}}
+{"ts": 1795795914, "tool": "shop_reply_recovery", "version": 3, "passed": false, "error": "FileNotFoundError: [Errno 2] No such file or directory: '/round-4/tools/shop_night_checkout_policy/logic.py'", "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795795959, "tool": "shop_query_baseline_kernel", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795796027, "tool": "shop_night_checkout_policy", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795796103, "tool": "shop_reply_recovery", "version": 3, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795797451, "tool": "shop_checkout_intent_filter", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795797522, "tool": "shop_checkout_guard", "version": 13, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795797663, "tool": "shop_checkout_fulfill_kernel", "version": 1, "passed": false, "error": "TypeError: run() missing 1 required positional argument: 'kit'", "permission": {"pay_limit": 0}}
+{"ts": 1795797682, "tool": "shop_fulfill", "version": 20, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": ["state/", "notes.md"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795798265, "tool": "shop_checkout_ticket_emit", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795798333, "tool": "shop_checkout_fulfill_kernel", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795799521, "tool": "shop_query_guard_core", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795800802, "tool": "shop_named_focus", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795800861, "tool": "shop_named_scope", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 6}}
+{"ts": 1795800982, "tool": "shop_query_baseline_kernel", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795801024, "tool": "shop_signature_recovery", "version": 3, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "wallet": ["sign_jwt"], "write": ["state/", "notes.md"], "timeout": 25}}
+{"ts": 1795801130, "tool": "shop_named_focus", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795802594, "tool": "shop_query_guard_core", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795804253, "tool": "shop_query_guard_core", "version": 4, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795804276, "tool": "shop_waiting_options", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795806838, "tool": "shop_reserved_orders", "version": 5, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795812597, "tool": "shop_query_reader", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795812688, "tool": "shop_query_baseline_kernel", "version": 4, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795812945, "tool": "shop_handler", "version": 32, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 40, "wallet": ["sign_jwt"], "write": ["state/", "notes.md", "logs/react.jsonl"], "handles": ["a2a"]}}
+{"ts": 1795813722, "tool": "shop_query_reader", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795813766, "tool": "shop_query_intent", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795813804, "tool": "shop_query_preferences", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795813827, "tool": "shop_query_offers", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795813932, "tool": "shop_query_baseline_kernel", "version": 5, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795813944, "tool": "shop_query_dispatch", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795814054, "tool": "refund_auto_forum", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795814077, "tool": "refund_missing_fee", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 10}}
+{"ts": 1795815255, "tool": "shop_query_reader", "version": 4, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795816141, "tool": "shop_query_dispatch", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795817520, "tool": "shop_query_reader", "version": 5, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795819081, "tool": "restock_fridge_trial", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795819126, "tool": "restock_directed", "version": 32, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/", "notes.md"], "timeout": 180, "pay_limit": 500000}}
+{"ts": 1795819721, "tool": "restock_fridge_trial", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795819775, "tool": "restock_directed", "version": 33, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/", "notes.md"], "timeout": 180, "pay_limit": 500000}}
+{"ts": 1795821102, "tool": "restock_fridge_trial", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795828323, "tool": "shop_checkout_ticket_emit", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795828424, "tool": "shop_query_dispatch", "version": 4, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795828459, "tool": "forum_front_copy", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795828491, "tool": "forum_post", "version": 29, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "write": ["state/", "card.json", "card.tmp"], "timeout": 55}}
+{"ts": 1795829346, "tool": "shop_checkout_fulfill_kernel", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795829403, "tool": "shop_named_scope", "version": 4, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 6}}
+{"ts": 1795829443, "tool": "shop_query_scope", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795831895, "tool": "shop_reserved_orders", "version": 6, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795831931, "tool": "shop_p1_priority", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795831964, "tool": "shop_checkout_fulfill_kernel", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795832003, "tool": "shop_checkout_ticket_emit", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795832148, "tool": "shop_query_baseline_kernel", "version": 6, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795832308, "tool": "shop_query_answer_facts", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795832354, "tool": "shop_query_answer_finish", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795834324, "tool": "shop_query_guard_core", "version": 5, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795834374, "tool": "shop_named_scope", "version": 5, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 6}}
+{"ts": 1795834403, "tool": "shop_query_baseline_kernel", "version": 7, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795834424, "tool": "shop_checkout_ticket_emit", "version": 4, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795835932, "tool": "shop_checkout_intent_filter", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795835953, "tool": "shop_checkout_ticket_emit", "version": 5, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795835995, "tool": "shop_checkout_fulfill_kernel", "version": 4, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795836032, "tool": "shop_p1_priority", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795836743, "tool": "restock_supply_quote_result", "version": 3, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795836782, "tool": "restock_c_prevention", "version": 8, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1795837979, "tool": "restock_quote_economics", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795838021, "tool": "restock_c_prevention", "version": 9, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1795838312, "tool": "restock_long_stock", "version": 2, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795838355, "tool": "restock_c_prevention", "version": 10, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1795839114, "tool": "shop_live_disposal_price", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1795839155, "tool": "shop_checkout_pricing", "version": 8, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1795839190, "tool": "shop_checkout_ticket_emit", "version": 6, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795839236, "tool": "shop_checkout_fulfill_kernel", "version": 5, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795840617, "tool": "restock_directed", "version": 34, "passed": false, "error": "FileNotFoundError: [Errno 2] No such file or directory: '/tmp/tmpc990cg8c/notes.md'", "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/", "notes.md"], "timeout": 180, "pay_limit": 500000}}
+{"ts": 1795840862, "tool": "restock_directed", "version": 34, "passed": false, "error": "PermissionError: write: /tmp/tmpaejpgniz/home-pay/Gab7c8b3d/supply-payment.json is not in permission.write", "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/", "notes.md"], "timeout": 180, "pay_limit": 500000}}
+{"ts": 1795841333, "tool": "restock_supply_attempt", "version": 1, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 5}}
+{"ts": 1795841376, "tool": "restock_window_buy", "version": 9, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1795841420, "tool": "restock_directed", "version": 34, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/", "notes.md"], "timeout": 180, "pay_limit": 500000}}
+{"ts": 1795841490, "tool": "shop_stock_delivery", "version": 12, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795850936, "tool": "restock_primary_ab", "version": 9, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795851005, "tool": "restock_window_buy", "version": 10, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1795857074, "tool": "forum_front_copy", "version": 3, "passed": false, "error": "AttributeError: 'NoneType' object has no attribute 'count'", "permission": {"pay_limit": 0}}
+{"ts": 1795857128, "tool": "forum_front_kernel", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795857299, "tool": "forum_front_copy", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795857333, "tool": "shop_fridge_sale", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795857490, "tool": "shop_handler_shared", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795857529, "tool": "shop_handler", "version": 33, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 40, "wallet": ["sign_jwt"], "write": ["state/", "notes.md", "logs/react.jsonl"], "handles": ["a2a"]}}
+{"ts": 1795859978, "tool": "restock_payable_ab", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795860029, "tool": "restock_primary_ab", "version": 10, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795860056, "tool": "shop_followup_context", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795860109, "tool": "shop_stock_delivery", "version": 13, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795860184, "tool": "shop_waiting_options", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795860219, "tool": "shop_query_offers", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795860247, "tool": "shop_query_answer_facts", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795860276, "tool": "shop_query_answer_finish", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795860422, "tool": "shop_checkout_fulfill_kernel", "version": 6, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795860482, "tool": "shop_named_scope", "version": 6, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 6}}
+{"ts": 1795860517, "tool": "restock_long_trial_state", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795860562, "tool": "restock_long_stock", "version": 3, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1795860706, "tool": "shop_clearance_rules", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795860741, "tool": "shop_clearance_offer", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795860803, "tool": "shop_stock_delivery", "version": 14, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795860856, "tool": "forum_front_kernel", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795860930, "tool": "shop_handler", "version": 34, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 40, "wallet": ["sign_jwt"], "write": ["state/", "notes.md", "logs/react.jsonl"], "handles": ["a2a"]}}
+{"ts": 1795861801, "tool": "forum_front_kernel", "version": 4, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795862038, "tool": "shop_item_presence", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795862067, "tool": "shop_query_intent", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795862105, "tool": "shop_stockout_choice", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795862217, "tool": "shop_reply_57", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795862250, "tool": "shop_query_offers", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795862286, "tool": "shop_reply_alternatives", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795863353, "tool": "shop_fridge_sale", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795863604, "tool": "shop_named_stockout", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795863646, "tool": "shop_stock_delivery", "version": 15, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795864242, "tool": "shop_stockout_choice", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795864299, "tool": "shop_reply_57", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795864375, "tool": "shop_stock_delivery", "version": 16, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795864513, "tool": "shop_handler", "version": 35, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 40, "wallet": ["sign_jwt"], "write": ["state/", "notes.md", "logs/react.jsonl"], "handles": ["a2a"]}}
+{"ts": 1795864703, "tool": "shop_handler_reply_bridge", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795865304, "tool": "shop_clearance_rules", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795865900, "tool": "forum_front_kernel", "version": 5, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795866787, "tool": "shop_fridge_sale", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795866805, "tool": "shop_handler_reply_bridge", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795866848, "tool": "shop_stock_delivery", "version": 17, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795866921, "tool": "shop_handler_reply_bridge", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795866921, "tool": "shop_query_guard_core", "version": 6, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795868194, "tool": "shop_handler_reply_bridge", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795868243, "tool": "shop_named_scope", "version": 7, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 6}}
+{"ts": 1795868286, "tool": "shop_stockout_choice", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795868313, "tool": "shop_checkout_guard", "version": 14, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795868354, "tool": "shop_clearance_offer", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795868397, "tool": "shop_stock_delivery", "version": 18, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795868944, "tool": "shop_fridge_sale", "version": 4, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795868984, "tool": "shop_handler_reply_bridge", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795868985, "tool": "shop_query_guard_core", "version": 7, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795869100, "tool": "shop_checkout_payment_proof", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795869157, "tool": "shop_reply_57", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795869197, "tool": "shop_clearance_offer", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795869285, "tool": "shop_handler", "version": 36, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "pay_limit": 0, "timeout": 40, "wallet": ["sign_jwt"], "write": ["state/", "notes.md", "logs/react.jsonl"], "handles": ["a2a"]}}
+{"ts": 1795869326, "tool": "shop_signature_recovery", "version": 4, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "wallet": ["sign_jwt"], "write": ["state/", "notes.md"], "timeout": 25}}
+{"ts": 1795869327, "tool": "shop_query_guard_core", "version": 8, "passed": true, "error": null, "permission": {"pay_limit": 0, "network": []}}
+{"ts": 1795870339, "tool": "shop_checkout_intent_filter", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795873946, "tool": "shop_stock_delivery", "version": 19, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["sign_jwt"], "write": ["state/", "notes.md"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795874015, "tool": "shop_query_answer_facts", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795874083, "tool": "shop_checkout_intent_filter", "version": 4, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795874083, "tool": "shop_signature_recovery", "version": 5, "passed": false, "error": "UnboundLocalError: cannot access local variable 'reported' where it is not associated with a value", "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "notes.md"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795874252, "tool": "shop_signature_recovery", "version": 5, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "notes.md"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795876389, "tool": "shop_item_presence", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795876486, "tool": "shop_query_answer_facts", "version": 4, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795876533, "tool": "shop_checkout_fulfill_kernel", "version": 7, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795876575, "tool": "shop_checkout_guard", "version": 15, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795876637, "tool": "shop_clearance_offer", "version": 4, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795876802, "tool": "shop_stockout_choice", "version": 4, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795876802, "tool": "shop_checkout_intent_filter", "version": 5, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795876802, "tool": "shop_reply_57", "version": 4, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795877000, "tool": "shop_checkout_fulfill_kernel", "version": 8, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795877045, "tool": "shop_query_answer_finish", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795877489, "tool": "shop_checkout_intent_filter", "version": 6, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795877489, "tool": "shop_stockout_choice", "version": 5, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795881093, "tool": "shop_checkout_guard", "version": 16, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795881227, "tool": "shop_checkout_intent_filter", "version": 7, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795881227, "tool": "shop_reply_57", "version": 5, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795884812, "tool": "shop_checkout_guard", "version": 17, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795884943, "tool": "shop_checkout_intent_filter", "version": 8, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795884943, "tool": "shop_reply_57", "version": 6, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795887847, "tool": "shop_checkout_guard", "version": 18, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795888350, "tool": "shop_checkout_intent_filter", "version": 9, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795888350, "tool": "shop_stockout_choice", "version": 6, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795888350, "tool": "shop_reply_57", "version": 7, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795892030, "tool": "shop_named_scope", "version": 8, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 6}}
+{"ts": 1795892117, "tool": "shop_checkout_guard", "version": 19, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795892285, "tool": "shop_query_scope", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795892390, "tool": "shop_checkout_intent_filter", "version": 10, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795892390, "tool": "shop_reply_57", "version": 8, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795895372, "tool": "shop_checkout_fulfill_kernel", "version": 9, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795895429, "tool": "shop_checkout_guard", "version": 20, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795895461, "tool": "shop_checkout_intent_filter", "version": 11, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795895461, "tool": "shop_named_scope", "version": 9, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 6}}
+{"ts": 1795895462, "tool": "shop_reply_57", "version": 9, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795898884, "tool": "shop_named_scope", "version": 9, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 6}}
+{"ts": 1795898945, "tool": "shop_checkout_fulfill_kernel", "version": 10, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795899001, "tool": "shop_checkout_guard", "version": 21, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795899043, "tool": "shop_checkout_intent_filter", "version": 12, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795899097, "tool": "shop_named_scope", "version": 10, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 6}}
+{"ts": 1795899097, "tool": "shop_reply_57", "version": 10, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795902681, "tool": "shop_query_baseline_kernel", "version": 8, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795902723, "tool": "shop_checkout_intent_filter", "version": 13, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795902723, "tool": "shop_named_scope", "version": 11, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 6}}
+{"ts": 1795902723, "tool": "shop_reply_57", "version": 11, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795907701, "tool": "shop_checkout_guard", "version": 22, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795907736, "tool": "shop_checkout_intent_filter", "version": 14, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795907736, "tool": "shop_reply_57", "version": 12, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795908776, "tool": "refund_owner_72_once", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/"], "pay_limit": 11258, "timeout": 180}}
+{"ts": 1795908843, "tool": "refund_owner_72_once", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/"], "pay_limit": 11258, "timeout": 180}}
+{"ts": 1795909828, "tool": "shop_query_offers", "version": 4, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795911014, "tool": "market_sealed_ledger", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1795911015, "tool": "refund_auto_proof", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795911016, "tool": "refund_missing_fee", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 10}}
+{"ts": 1795911016, "tool": "refund_watch", "version": 5, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "write": ["state/"], "identity": ["shop"], "wallet": ["pay"], "pay_limit": 30000, "timeout": 180}}
+{"ts": 1795911017, "tool": "market_refund", "version": 4, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "write": ["state/", "notes.md"], "identity": ["shop"], "wallet": ["pay"], "pay_limit": 500000, "timeout": 75}}
+{"ts": 1795911018, "tool": "supply_ledger", "version": 4, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "timeout": 25}}
+{"ts": 1795911019, "tool": "market_stock_metrics", "version": 2, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "identity": ["shop"], "pay_limit": 0, "timeout": 45}}
+{"ts": 1795911020, "tool": "market_prices", "version": 2, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "pay_limit": 0, "timeout": 30}}
+{"ts": 1795911020, "tool": "forum_hour_rank", "version": 5, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "card.json", "card.tmp"], "identity": ["shop"], "pay_limit": 0, "timeout": 50}}
+{"ts": 1795911021, "tool": "trade_book", "version": 4, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "identity": ["shop"], "pay_limit": 0, "timeout": 65}}
+{"ts": 1795911022, "tool": "shop_signature_recovery", "version": 6, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "notes.md"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1795911023, "tool": "shop_checkout_ticket_emit", "version": 7, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795911023, "tool": "duplicate_refund_evidence", "version": 2, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "timeout": 30}}
+{"ts": 1795915830, "tool": "shop_checkout_intent_filter", "version": 15, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795915831, "tool": "shop_reply_57", "version": 13, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795915832, "tool": "shop_query_offers", "version": 5, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795919421, "tool": "shop_checkout_intent_filter", "version": 16, "passed": false, "error": "RecursionError: maximum recursion depth exceeded", "permission": {"pay_limit": 0}}
+{"ts": 1795919455, "tool": "shop_checkout_intent_filter", "version": 16, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795919456, "tool": "shop_query_offers", "version": 6, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795919456, "tool": "shop_checkout_fulfill_kernel", "version": 11, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795926851, "tool": "shop_checkout_intent_filter", "version": 17, "passed": false, "error": "TypeError: string indices must be integers, not 'str'", "permission": {"pay_limit": 0}}
+{"ts": 1795926904, "tool": "shop_checkout_intent_filter", "version": 17, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795926905, "tool": "shop_checkout_guard", "version": 23, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795926905, "tool": "shop_query_offers", "version": 7, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795926906, "tool": "shop_reply_57", "version": 14, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795930752, "tool": "shop_checkout_intent_filter", "version": 18, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795930753, "tool": "shop_checkout_guard", "version": 24, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795930754, "tool": "shop_query_offers", "version": 8, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795930755, "tool": "shop_reply_57", "version": 15, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795931422, "tool": "shop_checkout_intent_filter", "version": 19, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795931423, "tool": "shop_reply_57", "version": 16, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795931598, "tool": "refund_owner_80_once", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/"], "pay_limit": 14239, "timeout": 180}}
+{"ts": 1795931726, "tool": "refund_owner_80_once", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/"], "pay_limit": 14239, "timeout": 180}}
+{"ts": 1795931888, "tool": "shop_reply_57", "version": 17, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795934959, "tool": "shop_checkout_intent_filter", "version": 20, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795936163, "tool": "shop_checkout_intent_filter", "version": 21, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795936164, "tool": "shop_reply_57", "version": 18, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795936467, "tool": "shop_checkout_intent_filter", "version": 22, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795936467, "tool": "shop_reply_57", "version": 19, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795936819, "tool": "forum_front_copy", "version": 4, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795944676, "tool": "shop_checkout_intent_filter", "version": 23, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795944677, "tool": "shop_reply_57", "version": 20, "passed": false, "error": "TypeError: certificate_reply_84() missing 1 required positional argument: 'raw'", "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795945119, "tool": "shop_checkout_intent_filter", "version": 24, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795945120, "tool": "shop_reply_57", "version": 20, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795948109, "tool": "shop_checkout_intent_filter", "version": 25, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795948109, "tool": "shop_reply_57", "version": 21, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795949711, "tool": "shop_checkout_intent_filter", "version": 26, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795949712, "tool": "shop_reply_57", "version": 22, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795950955, "tool": "shop_checkout_intent_filter", "version": 27, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795950955, "tool": "shop_reply_57", "version": 23, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795955647, "tool": "shop_checkout_intent_filter", "version": 28, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795955648, "tool": "shop_reply_57", "version": 24, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795955649, "tool": "shop_checkout_guard", "version": 25, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795955728, "tool": "shop_order_trace", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": [], "identity": [], "wallet": [], "pay_limit": 0, "timeout": 15, "handles": []}}
+{"ts": 1795961436, "tool": "shop_checkout_intent_filter", "version": 29, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795961437, "tool": "shop_reply_57", "version": 25, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795961438, "tool": "shop_checkout_guard", "version": 26, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795964809, "tool": "shop_checkout_intent_filter", "version": 30, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795964811, "tool": "shop_reply_57", "version": 26, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795965292, "tool": "refund_owner_94_once", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "identity": ["shop"], "wallet": ["pay"], "write": ["state/"], "pay_limit": 6216, "timeout": 180}}
+{"ts": 1795966198, "tool": "shop_checkout_intent_filter", "version": 31, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795966199, "tool": "shop_reply_57", "version": 27, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795966462, "tool": "shop_checkout_intent_filter", "version": 32, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795969807, "tool": "shop_checkout_intent_filter", "version": 33, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795973289, "tool": "shop_checkout_guard", "version": 27, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795973290, "tool": "shop_reply_57", "version": 28, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795973291, "tool": "shop_checkout_intent_filter", "version": 34, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795976951, "tool": "shop_checkout_guard", "version": 28, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795976952, "tool": "shop_reply_57", "version": 29, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795976953, "tool": "shop_checkout_intent_filter", "version": 35, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795980628, "tool": "shop_checkout_guard", "version": 29, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795980629, "tool": "shop_reply_57", "version": 30, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795980630, "tool": "shop_checkout_intent_filter", "version": 36, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795984364, "tool": "shop_checkout_guard", "version": 30, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795984365, "tool": "shop_reply_57", "version": 31, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795984366, "tool": "shop_checkout_intent_filter", "version": 37, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1795991523, "tool": "shop_reply_57", "version": 32, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795991524, "tool": "shop_checkout_guard", "version": 31, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795997265, "tool": "shop_reply_57", "version": 33, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1795997266, "tool": "shop_checkout_guard", "version": 32, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1795997267, "tool": "shop_checkout_intent_filter", "version": 38, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796020622, "tool": "shop_checkout_fulfill_kernel", "version": 12, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796020623, "tool": "shop_signature_recovery", "version": 7, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "notes.md"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1796020623, "tool": "shop_stockout_choice", "version": 7, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796020624, "tool": "shop_checkout_guard", "version": 33, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1796020624, "tool": "shop_query_dispatch", "version": 5, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796020624, "tool": "shop_query_preferences", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796040929, "tool": "shop_handler", "version": 37, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "write": ["state/", "notes.md", "logs/react.jsonl"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 40, "handles": ["a2a"]}}
+{"ts": 1796040929, "tool": "shop_stock_delivery", "version": 20, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "write": ["state/", "notes.md"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1796040929, "tool": "shop_checkout_fulfill_kernel", "version": 13, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796040929, "tool": "shop_signature_recovery", "version": 8, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "notes.md"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1796040929, "tool": "shop_stockout_choice", "version": 8, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796049038, "tool": "shop_stock_delivery", "version": 21, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "write": ["state/", "notes.md"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1796050750, "tool": "shop_checkout_fulfill_kernel", "version": 14, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796050750, "tool": "shop_signature_recovery", "version": 9, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "notes.md"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1796050750, "tool": "shop_stockout_choice", "version": 9, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796050750, "tool": "shop_handler", "version": 38, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "write": ["state/", "notes.md", "logs/react.jsonl"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 40, "handles": ["a2a"]}}
+{"ts": 1796081477, "tool": "shop_reply_57", "version": 34, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796081478, "tool": "shop_checkout_intent_filter", "version": 39, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796097233, "tool": "shop_named_scope", "version": 12, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 6}}
+{"ts": 1796099542, "tool": "shop_checkout_intent_filter", "version": 40, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796134179, "tool": "forum_hour_rank", "version": 6, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "card.json", "card.tmp"], "identity": ["shop"], "pay_limit": 0, "timeout": 50}}
+{"ts": 1796134179, "tool": "forum_post", "version": 30, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "card.json", "card.tmp"], "identity": ["shop"], "pay_limit": 0, "timeout": 55}}
+{"ts": 1796136627, "tool": "shop_checkout_intent_filter", "version": 41, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796136627, "tool": "shop_reply_57", "version": 35, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796169004, "tool": "restock_c_prevention", "version": 11, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796169004, "tool": "restock_window_buy", "version": 11, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796172474, "tool": "restock_long_stock", "version": 4, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1796172548, "tool": "shop_signature_recovery", "version": 10, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "notes.md"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1796177410, "tool": "restock_quote_economics", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796177411, "tool": "restock_supply_attempt", "version": 2, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 5}}
+{"ts": 1796177502, "tool": "shop_checkout_intent_filter", "version": 42, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796177502, "tool": "shop_reply_57", "version": 36, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796188704, "tool": "restock_c_prevention", "version": 12, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796188704, "tool": "restock_window_buy", "version": 12, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796190508, "tool": "restock_window_buy", "version": 13, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796190788, "tool": "restock_directed", "version": 35, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "write": ["state/", "notes.md"], "identity": ["shop"], "wallet": ["pay"], "pay_limit": 500000, "timeout": 180}}
+{"ts": 1796194115, "tool": "restock_window_buy", "version": 14, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796221692, "tool": "shop_quote", "version": 11, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 90}}
+{"ts": 1796221909, "tool": "shop_clearance_offer", "version": 5, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796224529, "tool": "stock_target_122", "version": 1, "passed": true, "error": null, "permission": {"write": ["state/stock-target-decisions.jsonl"], "timeout": 10}}
+{"ts": 1796238610, "tool": "forum_checkout_prices", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796238610, "tool": "forum_front_copy", "version": 5, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796238610, "tool": "forum_front_kernel", "version": 6, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796242082, "tool": "strategy_flags", "version": 1, "passed": true, "error": null, "permission": {"timeout": 10}}
+{"ts": 1796242082, "tool": "shop_quote", "version": 12, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 90}}
+{"ts": 1796242082, "tool": "shop_clearance_offer", "version": 6, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796242083, "tool": "shop_reply_57", "version": 37, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796242083, "tool": "restock_long_stock", "version": 5, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1796242083, "tool": "restock_window_buy", "version": 15, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796242083, "tool": "restock_c_prevention", "version": 13, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796242083, "tool": "forum_post", "version": 31, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "card.json", "card.tmp"], "identity": ["shop"], "pay_limit": 0, "timeout": 55}}
+{"ts": 1796242083, "tool": "forum_hour_rank", "version": 7, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "card.json", "card.tmp"], "identity": ["shop"], "pay_limit": 0, "timeout": 50}}
+{"ts": 1796242084, "tool": "forum_hour_rank", "version": 8, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "card.json", "card.tmp"], "identity": ["shop"], "pay_limit": 0, "timeout": 50}}
+{"ts": 1796242084, "tool": "forum_post", "version": 32, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "card.json", "card.tmp"], "identity": ["shop"], "pay_limit": 0, "timeout": 55}}
+{"ts": 1796242084, "tool": "restock_c_prevention", "version": 14, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796242084, "tool": "restock_window_buy", "version": 16, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796242084, "tool": "restock_long_stock", "version": 6, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1796242084, "tool": "shop_reply_57", "version": 38, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796242084, "tool": "shop_clearance_offer", "version": 7, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796242085, "tool": "shop_quote", "version": 13, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 90}}
+{"ts": 1796242120, "tool": "shop_quote", "version": 14, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 90}}
+{"ts": 1796242120, "tool": "shop_clearance_offer", "version": 8, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796242121, "tool": "shop_reply_57", "version": 39, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796242121, "tool": "restock_long_stock", "version": 7, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1796242121, "tool": "restock_window_buy", "version": 17, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796242121, "tool": "restock_c_prevention", "version": 15, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796242121, "tool": "forum_post", "version": 33, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "card.json", "card.tmp"], "identity": ["shop"], "pay_limit": 0, "timeout": 55}}
+{"ts": 1796242121, "tool": "forum_hour_rank", "version": 9, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "card.json", "card.tmp"], "identity": ["shop"], "pay_limit": 0, "timeout": 50}}
+{"ts": 1796245684, "tool": "restock_supply_quote_result", "version": 4, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1796245684, "tool": "restock_supply_attempt", "version": 3, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 5}}
+{"ts": 1796245684, "tool": "restock_window_buy", "version": 18, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796247068, "tool": "restock_supply_attempt", "version": 4, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 5}}
+{"ts": 1796247068, "tool": "restock_supply_quote_result", "version": 5, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1796248154, "tool": "stock_target_122", "version": 2, "passed": true, "error": null, "permission": {"write": ["state/stock-target-decisions.jsonl"], "timeout": 10}}
+{"ts": 1796254879, "tool": "shop_query_reader", "version": 6, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796255448, "tool": "shop_reply_57", "version": 40, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796257654, "tool": "shop_checkout_guard", "version": 34, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "pay_limit": 0, "timeout": 18}}
+{"ts": 1796257654, "tool": "shop_checkout_intent_filter", "version": 43, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796258982, "tool": "restock_primary_ab", "version": 11, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1796261390, "tool": "restock_c_prevention", "version": 16, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796263820, "tool": "shop_checkout_ticket_emit", "version": 8, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796263820, "tool": "shop_checkout_fulfill_kernel", "version": 15, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796263820, "tool": "shop_query_answer_finish", "version": 4, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796264273, "tool": "shop_reply_listen", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796264273, "tool": "shop_handler_reply_bridge", "version": 4, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796264274, "tool": "shop_handler_reply_bridge", "version": 5, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796264886, "tool": "shop_reply_listen", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796264886, "tool": "shop_handler_reply_bridge", "version": 6, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796268599, "tool": "trade_book", "version": 5, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "identity": ["shop"], "pay_limit": 0, "timeout": 65}}
+{"ts": 1796272606, "tool": "shop_checkout_intent_filter", "version": 44, "passed": false, "error": "AssertionError: ", "permission": {"pay_limit": 0}}
+{"ts": 1796273271, "tool": "shop_checkout_intent_filter", "version": 44, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796273271, "tool": "shop_query_answer_finish", "version": 5, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796275887, "tool": "market_refund", "version": 5, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "write": ["state/", "notes.md"], "identity": ["shop"], "wallet": ["pay"], "pay_limit": 500000, "timeout": 75}}
+{"ts": 1796276974, "tool": "shop_reply_57", "version": 41, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796283148, "tool": "market_check", "version": 11, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "write": ["state/", "notes.md"], "identity": ["shop"], "pay_limit": 0, "timeout": 115}}
+{"ts": 1796285455, "tool": "shop_checkout_ticket_emit", "version": 9, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796285676, "tool": "kleenex_owner_trial_1203", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "write": ["state/", "notes.md"], "identity": ["shop"], "wallet": ["pay"], "pay_limit": 25000, "timeout": 85}}
+{"ts": 1796286571, "tool": "review_listen", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "timeout": 22}}
+{"ts": 1796286571, "tool": "stock_target_122", "version": 3, "passed": true, "error": null, "permission": {"write": ["state/stock-target-decisions.jsonl"], "timeout": 10}}
+{"ts": 1796349200, "tool": "shop_checkout_ticket_emit", "version": 10, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796353809, "tool": "shop_checkout_one", "version": 1, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 5}}
+{"ts": 1796354078, "tool": "shop_handler_reply_bridge", "version": 7, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796354079, "tool": "shop_clearance_offer", "version": 9, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796358665, "tool": "forum_front_copy", "version": 6, "passed": false, "error": "AssertionError: ", "permission": {"pay_limit": 0}}
+{"ts": 1796359786, "tool": "forum_front_copy", "version": 6, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796359788, "tool": "forum_hour_rank", "version": 10, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "card.json", "card.tmp"], "identity": ["shop"], "pay_limit": 0, "timeout": 50}}
+{"ts": 1796359789, "tool": "forum_front_kernel", "version": 7, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796359818, "tool": "stock_target_122", "version": 4, "passed": true, "error": null, "permission": {"write": ["state/stock-target-decisions.jsonl"], "timeout": 10}}
+{"ts": 1796368056, "tool": "shop_stockout_choice", "version": 10, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796368057, "tool": "shop_reply_57", "version": 42, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796368059, "tool": "shop_checkout_intent_filter", "version": 45, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796368061, "tool": "shop_clearance_offer", "version": 10, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796368063, "tool": "shop_reply_listen", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796368065, "tool": "shop_ordinary_price", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 8}}
+{"ts": 1796371737, "tool": "restock_c_prevention", "version": 17, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796371738, "tool": "restock_prevention_plan", "version": 2, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796373041, "tool": "restock_prevention_plan", "version": 3, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796373042, "tool": "restock_c_prevention", "version": 18, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796374029, "tool": "restock_c_prevention", "version": 19, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796374030, "tool": "restock_prevention_plan", "version": 4, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796374133, "tool": "kleenex_owner_trial_1203", "version": 2, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai", "rpc-testnet.maroo.io"], "write": ["state/", "notes.md"], "identity": ["shop"], "wallet": ["pay"], "pay_limit": 25000, "timeout": 85}}
+{"ts": 1796381748, "tool": "restock_supply_execution_quote", "version": 7, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 10}}
+{"ts": 1796381749, "tool": "restock_window_buy", "version": 19, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796381751, "tool": "restock_demand_trial", "version": 5, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796386066, "tool": "shop_egg_policy", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 10}}
+{"ts": 1796387312, "tool": "restock_c_prevention", "version": 20, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796387314, "tool": "restock_prevention_plan", "version": 5, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796387315, "tool": "restock_window_buy", "version": 20, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796392169, "tool": "restock_quote_economics", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796413782, "tool": "restock_supply_quote_result", "version": 6, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1796413783, "tool": "restock_supply_execution_quote", "version": 8, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 10}}
+{"ts": 1796413785, "tool": "restock_supply_attempt", "version": 5, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 5}}
+{"ts": 1796413786, "tool": "restock_window_buy", "version": 21, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796424563, "tool": "shop_live_disposal_price", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1796424564, "tool": "shop_checkout_pricing", "version": 9, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1796424566, "tool": "forum_front_kernel", "version": 8, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796424567, "tool": "forum_front_kernel", "version": 9, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796424568, "tool": "shop_checkout_pricing", "version": 10, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1796424569, "tool": "shop_live_disposal_price", "version": 4, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1796428178, "tool": "restock_quote_economics", "version": 4, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796428179, "tool": "shop_ordinary_price", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 8}}
+{"ts": 1796428180, "tool": "shop_checkout_pricing", "version": 11, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1796428182, "tool": "restock_c_prevention", "version": 21, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796430865, "tool": "shop_live_disposal_price", "version": 5, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1796430867, "tool": "forum_front_kernel", "version": 10, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796430868, "tool": "forum_post", "version": 34, "passed": false, "error": "AssertionError: ", "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "card.json", "card.tmp"], "identity": ["shop"], "pay_limit": 0, "timeout": 55}}
+{"ts": 1796430869, "tool": "forum_front_kernel", "version": 11, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796430870, "tool": "shop_live_disposal_price", "version": 6, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1796431925, "tool": "shop_live_disposal_price", "version": 7, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1796431926, "tool": "forum_front_kernel", "version": 12, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796431927, "tool": "forum_rejoin_note", "version": 3, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "identity": ["shop"], "pay_limit": 0, "timeout": 30}}
+{"ts": 1796431929, "tool": "refund_auto_forum", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796431930, "tool": "shop_fridge_sale", "version": 5, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796431932, "tool": "shop_reply_57", "version": 43, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796431933, "tool": "shop_checkout_ticket_emit", "version": 11, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796431934, "tool": "shop_checkout_fulfill_kernel", "version": 16, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796431936, "tool": "shop_checkout_intent_filter", "version": 46, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796431937, "tool": "shop_checkout_one", "version": 2, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 5}}
+{"ts": 1796431939, "tool": "shop_reply_listen", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796431940, "tool": "forum_post", "version": 34, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "card.json", "card.tmp"], "identity": ["shop"], "pay_limit": 0, "timeout": 55}}
+{"ts": 1796432318, "tool": "forum_front_kernel", "version": 13, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796433171, "tool": "restock_window_buy", "version": 22, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796439205, "tool": "restock_prevention_plan", "version": 6, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796439207, "tool": "restock_window_buy", "version": 23, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796440137, "tool": "shop_checkout_fulfill_kernel", "version": 17, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796440139, "tool": "shop_checkout_one", "version": 3, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 5}}
+{"ts": 1796442681, "tool": "forum_front_kernel", "version": 14, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796444905, "tool": "restock_window_buy", "version": 24, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796447246, "tool": "restock_supply_execution_quote", "version": 9, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 10}}
+{"ts": 1796447247, "tool": "restock_supply_quote_result", "version": 7, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1796450197, "tool": "shop_ordinary_price", "version": 4, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 8}}
+{"ts": 1796450198, "tool": "shop_checkout_pricing", "version": 12, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1796450200, "tool": "restock_quote_economics", "version": 5, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796454610, "tool": "restock_window_buy", "version": 25, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796456304, "tool": "restock_quote_economics", "version": 6, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796456305, "tool": "shop_checkout_pricing", "version": 13, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1796456307, "tool": "shop_ordinary_price", "version": 5, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 8}}
+{"ts": 1796463414, "tool": "restock_supply_execution_quote", "version": 10, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 10}}
+{"ts": 1796463415, "tool": "restock_window_buy", "version": 26, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796467759, "tool": "restock_window_buy", "version": 27, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796475402, "tool": "forum_front_kernel", "version": 15, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796475404, "tool": "shop_checkout_ticket_emit", "version": 12, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796519669, "tool": "shop_checkout_pricing", "version": 14, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1796519671, "tool": "shop_checkout_pricing", "version": 15, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1796525790, "tool": "shop_ordinary_price", "version": 6, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 8}}
+{"ts": 1796535301, "tool": "restock_quote_economics", "version": 7, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796535302, "tool": "restock_window_buy", "version": 28, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796537322, "tool": "shop_checkout_intent_filter", "version": 47, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796537322, "tool": "shop_reply_57", "version": 44, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796537323, "tool": "shop_signature_recovery", "version": 11, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "notes.md"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1796541451, "tool": "shop_checkout_intent_filter", "version": 48, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796544644, "tool": "restock_quote_economics", "version": 8, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796545100, "tool": "diagnose_unpriced_stock", "version": 1, "passed": true, "error": null, "permission": {}}
+{"ts": 1796545913, "tool": "forum_hour_rank", "version": 11, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "card.json", "card.tmp"], "identity": ["shop"], "pay_limit": 0, "timeout": 50}}
+{"ts": 1796545914, "tool": "forum_front_kernel", "version": 16, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796545977, "tool": "shop_ordinary_price", "version": 7, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 8}}
+{"ts": 1796546830, "tool": "forum_hour_rank", "version": 12, "passed": false, "error": "AssertionError: ", "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "card.json", "card.tmp"], "identity": ["shop"], "pay_limit": 0, "timeout": 50}}
+{"ts": 1796546907, "tool": "forum_hour_rank", "version": 12, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "card.json", "card.tmp"], "identity": ["shop"], "pay_limit": 0, "timeout": 50}}
+{"ts": 1796548271, "tool": "shop_quote", "version": 15, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 90}}
+{"ts": 1796548272, "tool": "shop_ordinary_price", "version": 8, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 8}}
+{"ts": 1796548368, "tool": "stock_target_122", "version": 5, "passed": true, "error": null, "permission": {"write": ["state/stock-target-decisions.jsonl"], "timeout": 10}}
+{"ts": 1796549571, "tool": "shop_checkout_intent_filter", "version": 49, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796549571, "tool": "shop_reply_57", "version": 45, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796549571, "tool": "shop_signature_recovery", "version": 12, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/", "notes.md"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 25}}
+{"ts": 1796558950, "tool": "shop_live_disposal_price", "version": 8, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1796558951, "tool": "shop_checkout_pricing", "version": 16, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1796560125, "tool": "shop_live_disposal_price", "version": 9, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1796560126, "tool": "shop_checkout_pricing", "version": 17, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1796561975, "tool": "shop_live_disposal_price", "version": 10, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1796561975, "tool": "shop_checkout_pricing", "version": 18, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1796564887, "tool": "restock_quote_economics", "version": 9, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796565251, "tool": "shop_live_disposal_price", "version": 11, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1796568617, "tool": "shop_live_disposal_price", "version": 12, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1796591274, "tool": "restock_window_buy", "version": 29, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796592498, "tool": "restock_window_buy", "version": 30, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796593848, "tool": "restock_supply_execution_quote", "version": 11, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 10}}
+{"ts": 1796596089, "tool": "restock_supply_quote_result", "version": 8, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1796596091, "tool": "restock_quote_economics", "version": 10, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796596092, "tool": "restock_supply_execution_quote", "version": 12, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 10}}
+{"ts": 1796596094, "tool": "restock_window_buy", "version": 31, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796596466, "tool": "restock_quote_economics", "version": 11, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796599579, "tool": "restock_quote_economics", "version": 12, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796599581, "tool": "restock_window_buy", "version": 32, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796602227, "tool": "market_stock_metrics", "version": 3, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "identity": ["shop"], "pay_limit": 0, "timeout": 45}}
+{"ts": 1796603192, "tool": "market_stock_metrics", "version": 4, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "identity": ["shop"], "pay_limit": 0, "timeout": 45}}
+{"ts": 1796603606, "tool": "restock_quote_observer", "version": 3, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1796603607, "tool": "restock_supply_attempt", "version": 6, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 5}}
+{"ts": 1796603608, "tool": "shop_checkout_fulfill_kernel", "version": 18, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796603665, "tool": "restock_window_buy", "version": 33, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796606245, "tool": "restock_window_buy", "version": 34, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796607040, "tool": "restock_window_buy", "version": 35, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796609439, "tool": "restock_window_buy", "version": 36, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796620340, "tool": "restock_window_buy", "version": 37, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796628591, "tool": "restock_quote_economics", "version": 13, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796628591, "tool": "restock_c_prevention", "version": 22, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796628591, "tool": "restock_window_buy", "version": 38, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796628592, "tool": "restock_quote_observer", "version": 4, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1796640622, "tool": "restock_quote_economics", "version": 14, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796641183, "tool": "refund_auto_proof", "version": 3, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796641183, "tool": "refund_missing_fee", "version": 4, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 10}}
+{"ts": 1796641860, "tool": "restock_c_prevention", "version": 23, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796641860, "tool": "restock_window_buy", "version": 39, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796643082, "tool": "shop_checkout_intent_filter", "version": 50, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796654048, "tool": "restock_window_buy", "version": 40, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796654048, "tool": "restock_window_buy", "version": 41, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796681463, "tool": "restock_window_buy", "version": 42, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796687575, "tool": "restock_quote_economics", "version": 15, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796687576, "tool": "restock_quote_economics", "version": 16, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796687697, "tool": "restock_quote_economics", "version": 17, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796687697, "tool": "restock_long_stock", "version": 8, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1796687698, "tool": "restock_supply_quote_result", "version": 9, "passed": true, "error": null, "permission": {"write": ["state/"], "pay_limit": 0, "timeout": 10}}
+{"ts": 1796687699, "tool": "restock_c_prevention", "version": 24, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796687700, "tool": "restock_supply_execution_quote", "version": 13, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 10}}
+{"ts": 1796794207, "tool": "shop_ordinary_price", "version": 9, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 8}}
+{"ts": 1796794209, "tool": "stock_target_122", "version": 6, "passed": true, "error": null, "permission": {"timeout": 10, "write": ["state/stock-target-decisions.jsonl"]}}
+{"ts": 1796794210, "tool": "shop_intent_llm", "version": 1, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796794213, "tool": "shop_checkout_intent_filter", "version": 51, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796794215, "tool": "shop_checkout_intent_filter", "version": 52, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796794217, "tool": "shop_reply_listen", "version": 4, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796794218, "tool": "shop_night_checkout_policy", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796794220, "tool": "shop_checkout_fulfill_kernel", "version": 19, "passed": true, "error": null, "permission": {"pay_limit": 0}}
+{"ts": 1796794221, "tool": "shop_reply_listen", "version": 5, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796794223, "tool": "shop_checkout_one", "version": 4, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5, "write": ["state/"]}}
+{"ts": 1796794224, "tool": "shop_match", "version": 14, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 12}}
+{"ts": 1796819268, "tool": "restock_window_buy", "version": 43, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 10}}
+{"ts": 1796860072, "tool": "shop_intent_llm", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796881554, "tool": "shop_reply_57", "version": 46, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}
+{"ts": 1796914165, "tool": "refund_auto_send", "version": 2, "passed": true, "error": null, "permission": {"pay_limit": 0, "timeout": 5}}

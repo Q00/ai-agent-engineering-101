@@ -1,0 +1,10 @@
+name: market_policy_r10
+description: Evaluate market fees and scoped owner proposals. Args: now (required timestamp), chain (optional), facts (optional object).
+permission:
+  write: [state/]
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 2
+replaces: market_policy_r10@1
