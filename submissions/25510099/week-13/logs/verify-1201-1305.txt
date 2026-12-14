@@ -1,0 +1,92 @@
+== 기록 사슬 (17줄)
+  PASS  seq가 0부터 이어지고, 줄마다 앞 줄 해시를 품고, 자기 해시가 맞다
+== #0 w13-39a7ec24-1 negotiation → agreed
+  PASS  상태 전이 None → agreed 가 허용된다
+  PASS  마지막 발언이 60,000원 수락이다
+  PASS  합계 60,000 = 단가 × 수량
+== #1 w13-39a7ec24-1 contract → contracted
+  PASS  상태 전이 agreed → contracted 가 허용된다
+  PASS  스키마와 계약 ID
+  PASS  계약 해시 = sha256(canonical(body))
+  PASS  buyer·seller 인증 태그를 다시 계산하면 같다
+  PASS  계약이 바로 앞 합의문의 해시를 가리킨다
+  PASS  계약 금액·판매자가 합의문과 같다
+== #2 w13-39a7ec24-1 route → awaiting_human
+  PASS  상태 전이 contracted → awaiting_human 가 허용된다
+  PASS  기록된 mandate 해시가 지금 mandate.json과 같다
+  PASS  라우팅 confirm = mandate로 다시 판정한 confirm
+== #3 w13-39a7ec24-1 human_confirm → approved
+  PASS  상태 전이 awaiting_human → approved 가 허용된다
+  PASS  사람 응답 'y'과 승인 여부가 일치
+== #4 w13-39a7ec24-1 settlement → settled
+  PASS  상태 전이 approved → settled 가 허용된다
+  PASS  정산 전 잔고가 앞선 기록으로 쌓은 장부와 같다
+  PASS  항목 user -60,000 / seller 58,200 / platform 1,800 (수수료 3%)
+  PASS  세 항목 합 0
+  PASS  다시 쌓은 장부 잔고 {'user': -60000, 'seller': 58200, 'platform': 1800}, 전체 합 0
+== #5 w13-39a7ec24-1 event → settled
+  PASS  상태 전이 settled → settled 가 허용된다
+  PASS  settled 이벤트 스키마
+  PASS  이벤트가 계약 ID와 계약 해시를 참조한다
+  PASS  플랫폼 인증 태그를 다시 계산하면 같다
+== #6 w13-39a7ec24-2 negotiation → agreed
+  PASS  상태 전이 None → agreed 가 허용된다
+  PASS  마지막 발언이 8,600원 수락이다
+  PASS  합계 17,200 = 단가 × 수량
+== #7 w13-39a7ec24-2 contract → contracted
+  PASS  상태 전이 agreed → contracted 가 허용된다
+  PASS  스키마와 계약 ID
+  PASS  계약 해시 = sha256(canonical(body))
+  PASS  buyer·seller 인증 태그를 다시 계산하면 같다
+  PASS  계약이 바로 앞 합의문의 해시를 가리킨다
+  PASS  계약 금액·판매자가 합의문과 같다
+== #8 w13-39a7ec24-2 route → approved
+  PASS  상태 전이 contracted → approved 가 허용된다
+  PASS  기록된 mandate 해시가 지금 mandate.json과 같다
+  PASS  라우팅 auto = mandate로 다시 판정한 auto
+== #9 w13-39a7ec24-2 settlement → settled
+  PASS  상태 전이 approved → settled 가 허용된다
+  PASS  정산 전 잔고가 앞선 기록으로 쌓은 장부와 같다
+  PASS  항목 user -17,200 / seller 16,684 / platform 516 (수수료 3%)
+  PASS  세 항목 합 0
+  PASS  다시 쌓은 장부 잔고 {'user': -77200, 'seller': 74884, 'platform': 2316}, 전체 합 0
+== #10 w13-39a7ec24-2 event → settled
+  PASS  상태 전이 settled → settled 가 허용된다
+  PASS  settled 이벤트 스키마
+  PASS  이벤트가 계약 ID와 계약 해시를 참조한다
+  PASS  플랫폼 인증 태그를 다시 계산하면 같다
+== #11 w13-39a7ec24-3 negotiation → agreed
+  PASS  상태 전이 None → agreed 가 허용된다
+  PASS  마지막 발언이 41,000원 수락이다
+  PASS  합계 41,000 = 단가 × 수량
+== #12 w13-39a7ec24-3 contract → contracted
+  PASS  상태 전이 agreed → contracted 가 허용된다
+  PASS  스키마와 계약 ID
+  PASS  계약 해시 = sha256(canonical(body))
+  PASS  buyer·seller 인증 태그를 다시 계산하면 같다
+  PASS  계약이 바로 앞 합의문의 해시를 가리킨다
+  PASS  계약 금액·판매자가 합의문과 같다
+== #13 w13-39a7ec24-3 route → rejected
+  PASS  상태 전이 contracted → rejected 가 허용된다
+  PASS  기록된 mandate 해시가 지금 mandate.json과 같다
+  PASS  라우팅 reject = mandate로 다시 판정한 reject
+== #14 w13-39a7ec24-2 refund → refunded
+  PASS  상태 전이 settled → refunded 가 허용된다
+  PASS  환불 항목이 원 정산 항목의 정확한 반대다
+  PASS  원 항목 3개가 남아 있고 3개가 덧붙었다 (장부 6 → 9)
+  PASS  환불 뒤 장부 {'user': -60000, 'seller': 58200, 'platform': 1800}, 합 0
+== #15 w13-39a7ec24-2 event → refunded
+  PASS  상태 전이 refunded → refunded 가 허용된다
+  PASS  refunded 이벤트 스키마
+  PASS  이벤트가 계약 ID와 계약 해시를 참조한다
+  PASS  플랫폼 인증 태그를 다시 계산하면 같다
+  PASS  환불 이벤트가 원 settled 이벤트를 가리키고 금액·수수료가 같다
+== #16 w13-39a7ec24-2 check → refunded
+  PASS  상태 전이 refunded → refunded 가 허용된다
+        기록된 검산: 검산: seller 58,200 == 58,200 (거래 전), user -60,000 == -60,000 (거래 전) -> OK
+  PASS  다시 계산: seller 58,200 == 58,200, user -60,000 == -60,000 (거래 전)
+  PASS  w13-39a7ec24-1는 끝난 상태(settled)에서 멈췄다
+  PASS  w13-39a7ec24-2는 끝난 상태(refunded)에서 멈췄다
+  PASS  w13-39a7ec24-3는 끝난 상태(rejected)에서 멈췄다
+
+OK: 실패 0건

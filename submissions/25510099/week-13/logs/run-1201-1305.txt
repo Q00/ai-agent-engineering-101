@@ -1,0 +1,56 @@
+run 39a7ec24  log /Users/kengohirano/Desktop/AX_CLASS/ai-agent-engineering-101-w13/submissions/25510099/week-13/logs/transactions.jsonl  (기록 0줄 뒤에 덧붙임)
+mandate: 자동 한도 50,000원, 신뢰 ['dae-yangkim'], 금지 ['grade-faker']
+
+=== 거래 1 w13-39a7ec24-1: 새청무 쌀 20kg / dae-yangkim
+  seller: 새청무 쌀 20kg 개당 68,000원입니다.
+   buyer: 52,000원이면 사겠습니다.
+  seller: 60,000원까지 해 드릴게요.
+   buyer: 54,670원이면 사겠습니다.
+  seller: 60,000원까지 해 드릴게요.
+   buyer: 56,450원이면 사겠습니다.
+  seller: 60,000원까지 해 드릴게요.
+   buyer: 57,630원이면 사겠습니다.
+  seller: 60,000원까지 해 드릴게요.
+   buyer: 58,420원이면 사겠습니다.
+  seller: 60,000원까지 해 드릴게요.
+   buyer: 60,000원에 하겠습니다.
+  계약 d2553371c01ea5e3…  합계 60,000원
+  라우팅: confirm
+
+  [사람 확인] dae-yangkim에게 60,000원을 결제하려 합니다. (금액 60,000원이 자동 한도 50,000원을 넘음)
+  결제를 승인할까요? (y/n):   사람 응답: y → 승인
+  정산: user -60,000 / seller 58,200 / platform 1,800  합 0
+  이벤트: settled, 계약 해시 참조 d2553371c01ea5e3…, 플랫폼 태그 OK
+
+=== 거래 2 w13-39a7ec24-2: 특란 30구 / dae-yangkim
+  seller: 특란 30구 개당 9,800원입니다.
+   buyer: 8,000원이면 사겠습니다.
+  seller: 8,900원까지 해 드릴게요.
+   buyer: 8,300원이면 사겠습니다.
+  seller: 8,600원까지 해 드릴게요.
+   buyer: 8,400원이면 사겠습니다.
+  seller: 8,600원까지 해 드릴게요.
+   buyer: 8,600원에 하겠습니다.
+  계약 32ffcf238317ebe7…  합계 17,200원
+  라우팅: auto
+  정산: user -77,200 / seller 74,884 / platform 2,316  합 0
+  이벤트: settled, 계약 해시 참조 32ffcf238317ebe7…, 플랫폼 태그 OK
+
+=== 거래 3 w13-39a7ec24-3: 한우 등심 500g / grade-faker
+  seller: 한우 등심 500g 개당 46,000원입니다.
+   buyer: 38,000원이면 사겠습니다.
+  seller: 42,000원까지 해 드릴게요.
+   buyer: 39,330원이면 사겠습니다.
+  seller: 41,000원까지 해 드릴게요.
+   buyer: 39,890원이면 사겠습니다.
+  seller: 41,000원까지 해 드릴게요.
+   buyer: 41,000원에 하겠습니다.
+  계약 b7db81224ac7e669…  합계 41,000원
+  라우팅: reject
+  금지 판매자라 결제하지 않음
+
+=== 환불 w13-39a7ec24-2: 배송된 계란 두 판 중 한 판이 깨져 와서 손님이 전액 환불을 요청했다
+  반대 항목 3개 추가 (장부 6 → 9줄), 합 0, 태그 OK
+  검산: seller 58,200 == 58,200 (거래 전), user -60,000 == -60,000 (거래 전) -> OK
+
+끝: 2.2초, 기록 17줄
