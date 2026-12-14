@@ -19,6 +19,10 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../../.." && pwd)"
+# 12-14 20:4x: run the kit copy in kit/ (kit v5.2 + the kernel, AGENTS.md "Round 4 kit"). kit/KERNEL_OFF turns the kernel off
+# (the copy then runs as plain v5.2); USE_UPSTREAM_KIT=1 runs scripts/round4 instead.
+KITPY="$HERE/kit/agent_kit.py"
+{ [ -f "$KITPY" ] && [ -z "${USE_UPSTREAM_KIT:-}" ]; } || KITPY="$REPO/scripts/round4/agent_kit.py"
 STATE="${STATE:-$HOME/Desktop/han/agent-market}"
 PY="${PY:-$STATE/.venv/bin/python}"
 PIDF="$STATE/round4.pid"
@@ -85,7 +89,7 @@ case "${1:-status}" in
         if [ $(( $(date +%s) - t0 )) -gt 600 ]; then n=0; fi
         n=$((n + 1)); w=$(( 30 * n )); [ $w -gt 300 ] && w=300
         sleep $w
-      done' "$PY" "$REPO/scripts/round4/agent_kit.py" run --dir "$HERE" --market https://market.ourolabs.ai \
+      done' "$PY" "$KITPY" run --dir "$HERE" --market https://market.ourolabs.ai \
       --name jiseokkk --tunnel --app 8800 $([ -n "${NO_APP_TUNNEL:-}" ] || echo --app-tunnel) >> "$OUT" 2>&1 < /dev/null &
     # NO_APP_TUNNEL=1 ./run.sh start: the app stays on 127.0.0.1:8800 only (owner/owner_say.py uses that). Added 12-06
     # 22:27 after a reboot: restarts asked Cloudflare for two quick tunnels each time, it answered 429, and the second

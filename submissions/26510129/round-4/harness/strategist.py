@@ -12,7 +12,7 @@ One turn:
   3. Haiku (claude -p, subscription) proposes at most 2 experiments as JSON, or none.
   4. Code validates each: allowed fields only (a price of a stocked product, a target decrease, rice buy grades),
      price >= highest recent buy cost + 600 and within 15 % of today's price, no target increase during the wind-down,
-     the experiment ends before 21:00 (stage D), one experiment per product. Rejections are kept with the reason.
+     the experiment ends before 22:00 (stage D; 21:00 until the person moved it at 20:3x on 12-14), one experiment per product. Rejections are kept with the reason.
   5. Each valid proposal carries a ready owner message (write_plan, the same format as every other owner message);
      the 운영실 tab shows it with an approve button that sends it through the app's chat.
   6. Applied experiments are found in the agent's own write_plan; after their hours they are judged by code (margin per
@@ -28,9 +28,9 @@ STATE, LEDGER = os.path.join(OUT, "state.json"), os.path.join(OUT, "ledger.jsonl
 MSGS = os.path.expanduser("~/Desktop/han/agent-market/owner-msgs")
 DRY = "--dry" in sys.argv
 T = lambda s: time.mktime(time.strptime(s, "%Y-%m-%d %H:%M"))
-CLOSE, STAGE_D, LAST_PROPOSAL, WIND = T("2026-12-15 00:00"), T("2026-12-14 21:00"), T("2026-12-14 20:00"), T("2026-12-14 12:00")
+CLOSE, STAGE_D, LAST_PROPOSAL, WIND = T("2026-12-15 00:00"), T("2026-12-14 22:00"), T("2026-12-14 21:00"), T("2026-12-14 12:00")
 STAGES = [("12:00", "A", "쌀 8 · 계란 3 · 나머지 1"), ("17:02", "B", "쌀 6 · 계란 2"), ("19:02", "C", "쌀 4 · 계란 1 · 김치·크리넥스·칼국수 0"),
-          ("21:02", "D", "모든 매입 중단"), ("21:20", "가격", "남은 재고 약 10% 인하")]
+          ("22:02", "D", "모든 매입 중단"), ("22:20", "가격", "남은 재고 약 10% 인하")]
 HAIKU = ["claude", "-p", "--model", "haiku", "--effort", "low", "--max-budget-usd", "0.05", "--tools", "",
          "--setting-sources", "", "--safe-mode", "--strict-mcp-config", "--disable-slash-commands",
          "--permission-prompts", "none", "--prompt-suggestions", "false", "--no-session-persistence"]
@@ -42,7 +42,7 @@ SYSTEM = (
     "규칙: 제안은 0~2개. 근거가 약하면 제안하지 말고 no_change_reason을 쓴다. 표에 있는 숫자만 근거로 쓴다. "
     "지난 실험에서 실패한 방향(예: 쌀 B 인상, 할인, 요청 2건으로 품목 추가)은 다시 제안하지 않는다. "
     "가격은 표의 '하한' 아래로 내리지 않고 오늘 가격의 ±15% 안에서만 바꾼다. 재고 정리 중이므로 목표(target)는 줄이기만 한다. "
-    "buy는 쌀(새청무)에만 쓰고 B를 항상 포함한다. 실험은 21:00 전에 끝나야 한다. 새 품목은 추가하지 않는다. "
+    "buy는 쌀(새청무)에만 쓰고 B를 항상 포함한다. 실험은 22:00 전에 끝나야 한다. 새 품목은 추가하지 않는다. "
     "지금 값과 같은 값으로 바꾸는 제안은 하지 않는다.\n"
     "쓸 수 있는 수단과 효과: (1) 가격 - 재고가 남아 안 팔리는 등급은 내리면 마감 전에 팔 수 있고, 시장 중간값보다 많이 비싼 품목은 손님이 다른 가게로 간다. "
     "(2) target 줄이기 - 24시간 판매가 거의 없는 품목은 0으로 해서 돈이 재고로 묶이지 않게 한다. "
@@ -173,7 +173,7 @@ def validate(p, now, plan, f, open_skus):
     if not isinstance(hours, (int, float)) or not 1 <= hours <= 2:
         return "실험 시간은 1~2시간"
     if now >= LAST_PROPOSAL or now + hours * 3600 > STAGE_D:
-        return "21:00(D단계) 전에 끝나야 함"
+        return "22:00(D단계) 전에 끝나야 함"
     r, cur = rows[sku], plan[sku]
     if field in ("price.A", "price.B", "price.C"):
         g = field[-1]
