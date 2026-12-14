@@ -56,6 +56,7 @@ import forge_runner  # noqa: E402  (its permission.yml reader)
 import market_kit as mk  # noqa: E402  (wallets, joining, the tunnel: the same code as kit v4)
 import tool_versions as versions
 import sealed_cycle
+import onj_stock, onj_turn, onj_service, onj_advice
 import approved_forge
 from verified_dispatch import runner_input  # ONJONGIL: Official runner, externally verified input.
 import direct_forge_runtime  # ONJONGIL: Scoped owner grant, never a model-supplied secret.
@@ -135,6 +136,9 @@ def log(line=""):
 
 class Model:
     def __init__(self, agent, market=None, ctx=None):
+        self._completion_lock = threading.Lock()
+        self._completion_children = {}
+        self._completion_closed = False
         cfg = agent.get("llm") or {}
         self.base = (os.environ.get("AGENT_LLM_BASE") or cfg.get("base")
                      or ("https://openrouter.ai/api/v1" if os.environ.get("OPENROUTER_API_KEY") else "")).rstrip("/")
@@ -153,6 +157,10 @@ class Model:
     def complete(self, messages, max_tokens=4000, timeout=180):
         """One chat completion. The whole call is capped: some providers keep a slow answer's connection alive with
         whitespace, so a socket timeout alone never fires."""
+        import http.client
+        import textwrap
+
+        started = time.monotonic()
         key = self.key
         if self.ctx is not None:                        # read at call time: a re-join replaces the tokens
             key = next((t for t in self.ctx["tokens"].values() if t), "")
@@ -160,6 +168,20 @@ class Model:
         req = urllib.request.Request(self.base + "/chat/completions", data=json.dumps(body).encode(),
                                      headers={"authorization": "Bearer " + key, "content-type": "application/json",
                                               "user-agent": f"agent-market-kit/{KIT_VERSION}"})
+        child_source = textwrap.dedent(r"""
+        import base64
+        import http.client
+        import json
+        import socket
+        import sys
+        import urllib.error
+        import urllib.request
+
+        class ModelResponseError(OSError):
+            pass
+
+        url, body, headers = json.load(sys.stdin.buffer)
+        req = urllib.request.Request(url, data=body.encode(), headers=headers)
         box = {}
 
         def call():
@@ -191,14 +213,137 @@ class Model:
                 box["err"] = ModelResponseError(f"HTTP {e.code}")
             except Exception as e:                      # handed to the caller below
                 box["err"] = e
-        t = threading.Thread(target=call, daemon=True)
-        t.start()
-        t.join(timeout)
-        if t.is_alive():
-            raise TimeoutError(f"the model did not answer within {timeout} s")
-        if "err" in box:
-            raise box["err"]
-        return box["out"]
+
+        def error_record(error):
+            if isinstance(error, ModelResponseError):
+                return ["response_error", str(error)]
+            if isinstance(error, urllib.error.URLError):
+                return ["url_error", error_record(error.reason)]
+            if isinstance(error, http.client.RemoteDisconnected):
+                return ["remote_disconnected"]
+            if isinstance(error, http.client.IncompleteRead):
+                return ["incomplete_read", base64.b64encode(error.partial).decode("ascii"), error.expected]
+            if isinstance(error, http.client.LineTooLong):
+                for field in ("header line", "status line", "chunk size", "trailer line"):
+                    if error.args == http.client.LineTooLong(field).args:
+                        return ["line_too_long", field]
+            if isinstance(error, (ConnectionError, socket.gaierror)):
+                # These structured system errors preserve errno/WinError and the OS
+                # message. Do not forward arbitrary exception strings or filenames.
+                if isinstance(error.errno, int) and isinstance(error.strerror, str):
+                    return ["system_error", isinstance(error, socket.gaierror), error.errno,
+                            error.strerror, getattr(error, "winerror", None)]
+            if isinstance(error, TimeoutError):
+                message = "The read operation timed out" if error.args == ("The read operation timed out",) else "timed out"
+                return ["timeout", message]
+            return ["opaque"]
+
+        call()
+        error = box.get("err")
+        packet = ["error", error_record(error)] if error is not None else ["out", box["out"]]
+        sys.stdout.buffer.write(json.dumps(packet).encode())
+        """)
+        payload = json.dumps((req.full_url, req.data.decode(), req.headers)).encode()
+        timeout_message = f"the model did not answer within {timeout} s"
+        deadline = None if timeout is None else started + timeout
+
+        # A separate interpreter owns the socket (and DNS/TLS work). It does
+        # not import the kit. Only our private pipes carry request/result data.
+        # A pipe pump covers blocked writes on older Windows Python versions.
+        channel = {}
+        finished = threading.Event()
+        process = pump = None
+
+        def exchange(child):
+            try:
+                channel["out"], _ = child.communicate(payload)
+            except Exception:
+                channel["failed"] = True
+            finally:
+                finished.set()
+
+        def reap(child):
+            # Called under the model lock. Keep registration until cleanup
+            # completes, so close() can retry after an interrupted finally.
+            if child.poll() is None:
+                child.kill()
+            if pump is not None and pump.ident is not None:
+                finished.wait()
+                pump.join()
+            child.wait()
+            child.stdin.close()
+            child.stdout.close()
+            self._completion_children.pop(child, None)
+
+        try:
+            # Admission and registration are atomic with respect to close.
+            with self._completion_lock:
+                if self._completion_closed:
+                    raise ModelResponseError("model is closed")
+                if deadline is not None and time.monotonic() >= deadline:
+                    raise TimeoutError(timeout_message)
+                process = subprocess.Popen([sys.executable, "-I", "-S", "-c", child_source],
+                                           stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                           stderr=subprocess.DEVNULL)
+                self._completion_children[process] = reap
+                pump = threading.Thread(target=exchange, args=(process,), name="model-complete-pipe")
+                pump.start()
+            ready = finished.wait(None if deadline is None else max(0, deadline - time.monotonic()))
+            expired = not ready or (deadline is not None and time.monotonic() >= deadline)
+        finally:
+            if process is not None:
+                with self._completion_lock:
+                    reap(process)
+                    closed = self._completion_closed
+                    code = process.returncode
+                process = None  # Do not retain the Windows process handle in a traceback.
+                pump = None
+        if closed:
+            raise ModelResponseError("model is closed")
+        if expired:
+            raise TimeoutError(timeout_message)
+        if code != 0 or channel.get("failed") or not channel.get("out"):
+            raise ModelResponseError("completion worker failed")
+        tag, value = json.loads(channel["out"])
+        if deadline is not None and time.monotonic() >= deadline:
+            raise TimeoutError(timeout_message)
+
+        def restore(record):
+            kind, *data = record
+            if kind == "response_error":
+                return ModelResponseError(data[0])
+            if kind == "url_error":
+                return urllib.error.URLError(restore(data[0]))
+            if kind == "remote_disconnected":
+                return http.client.RemoteDisconnected("Remote end closed connection without response")
+            if kind == "incomplete_read":
+                return http.client.IncompleteRead(base64.b64decode(data[0]), data[1])
+            if kind == "line_too_long":
+                return http.client.LineTooLong(data[0])
+            if kind == "system_error":
+                dns, number, message, winerror = data
+                if dns:
+                    return socket.gaierror(number, message)
+                if winerror is not None:
+                    return OSError(number, message, None, winerror, None)
+                return OSError(number, message)
+            if kind == "timeout":
+                return TimeoutError(data[0])
+            return OSError("model request failed")
+
+        if tag == "error":
+            raise restore(value)
+        return value
+
+    def close(self):
+        """Reject new calls and synchronously stop and reap active requests."""
+        with self._completion_lock:
+            self._completion_closed = True
+            for child in self._completion_children:
+                if child.poll() is None:
+                    child.kill()
+            for child, reap in tuple(self._completion_children.items()):
+                reap(child)
 
 
 class ModelResponseError(OSError):
@@ -383,8 +528,18 @@ class Toolbox:
         with self.lock:
             if not versions.NAME.fullmatch(name):
                 return {"ok": False, "error": "invalid tool name"}
-            if self._refresh(name):
+            try:
+                changed = self._refresh(name)
+            except RuntimeError:
+                # Path resolution can raise RuntimeError for a symlink loop.
+                if name != "sync_policy":
+                    raise
+                return {"ok": False, "error": "sync_policy bundle verification failed"}
+            if changed:
                 self._write_status()
+            if name == "sync_policy" and name in self.warnings:
+                # Never fall back to a retained snapshot for this direct writer.
+                return {"ok": False, "error": "sync_policy bundle verification failed"}
             t = self.tools.get(name)
             if t is None:
                 return {"ok": False, "error": "no verified tool"}
@@ -394,6 +549,33 @@ class Toolbox:
             if handler_kind and handler_kind not in (perm.get("handles") or []):
                 return {"ok": False, "error": "handler changed"}
         provenance = {"tool": name, "version": snap.version, "sha": snap.sha}
+        sync_policy = name == "sync_policy"
+        if sync_policy:
+            # HERE is the operator-controlled kit, not a project/worker input.
+            trust = HERE / "sync_policy_trust.json"
+            try:
+                if (trust.is_relative_to(self.root.resolve()) or trust.is_relative_to(self.dir.resolve())
+                        or trust.resolve() != trust or trust.is_symlink()):
+                    return {"ok": False, "error": "sync_policy trust location is not allowed", "_handler": provenance}
+                if not trust.is_file():
+                    return {"ok": False, "error": "sync_policy trust manifest is unavailable", "_handler": provenance}
+                with trust.open("rb") as stream:
+                    if os.fstat(stream.fileno()).st_nlink != 1:
+                        return {"ok": False, "error": "sync_policy trust location is not allowed", "_handler": provenance}
+                    manifest = stream.read(16385)
+                if len(manifest) > 16384:
+                    raise ValueError("oversize manifest")
+                approved = json.loads(manifest.decode("utf-8"))
+                if (not isinstance(approved, list) or not approved
+                        or any(not isinstance(h, str) or not re.fullmatch(r"[0-9a-f]{64}", h) for h in approved)
+                        or len(set(approved)) != len(approved)):
+                    raise ValueError("invalid manifest")
+            except OSError:
+                return {"ok": False, "error": "sync_policy trust manifest is unavailable", "_handler": provenance}
+            except (ValueError, RuntimeError):
+                return {"ok": False, "error": "sync_policy trust manifest is invalid", "_handler": provenance}
+            if snap.bundle_sha not in approved:
+                return {"ok": False, "error": "sync_policy bundle is not approved", "_handler": provenance}
         # ONJONGIL: All sales entrypoints reject caller-supplied waiting context.
         if name == "sales_handler":
             args = strip_waiting_args(args)
@@ -404,11 +586,16 @@ class Toolbox:
             timeout = min(timeout, deadline - time.monotonic())
             if timeout < 1:
                 return {"ok": False, "error": "response deadline", "_handler": provenance}
+        if sync_policy:
+            try:
+                before_policy = integrity.current_bytes(self.root, "policy.json")
+            except (OSError, ValueError, RuntimeError):
+                before_policy = None
+            if before_policy is None:
+                log("[integrity] sync_policy pre-write policy bytes unavailable; worker not started")
+                return {"ok": False, "error": "sync_policy pre-write policy bytes unavailable", "_handler": provenance}
         roles = [r for r in (perm.get("identity") or []) if r in self.ctx["tokens"]]
-        quote_only = name == "sales_handler" and (args or {}).get("mode") == "quote"
-        if quote_only and b"QUOTE_PROTOCOL = 1" not in snap.as_bytes()["logic.py"].splitlines():
-            return {"ok": False, "error": "Installed sales tool does not support read-only quotes."}
-        cap = None if quote_only else self.ctx["signer"].grant(name, perm, timeout)
+        cap = self.ctx["signer"].grant(name, perm, timeout)
         req = {"args": args or {}, "market": self.ctx["market"], "name": self.ctx["name"], "root": str(self.root),
                "shop_url": self.ctx.get("shop_url"), "entities": sorted(self.ctx["tokens"]),
                "deny_ports": self.ctx.get("deny_ports", []), "deny_hosts": self.ctx.get("deny_hosts", []),
@@ -419,9 +606,6 @@ class Toolbox:
         env = {k: os.environ[k] for k in ("PATH", "HOME", "LANG", "LC_ALL", "SYSTEMROOT", "TEMP", "TMP", "TMPDIR",
                                           "SSL_CERT_FILE", "REQUESTS_CA_BUNDLE") if k in os.environ}
         env["PYTHONIOENCODING"] = "utf-8"
-        # ONJONGIL: Only the unchanged, known sync_policy tool is an expected direct policy writer.
-        sync_policy = name == "sync_policy" and snap.bundle_sha == "c38d8f92cb4485fd261d7fba20716d9f55195a58be8e057866e35ad553a2c21c"
-        before_policy = integrity.current_bytes(self.root, "policy.json") if sync_policy else None
         try:
             if defer_if is not None and defer_if():
                 return {"ok": False, "_deferred": True}
@@ -454,15 +638,25 @@ class Toolbox:
             out = {"ok": False, "error": "invalid runner response or process failure"}
         finally:
             sent = self.ctx["signer"].revoke(cap) if cap else []
-        if sent and not out.get("ok"):
-            out["payments_sent"] = sent                  # the money moved even though the tool failed
-        if sync_policy and before_policy is not None and out.get("ok") and isinstance(out.get("result"), dict) and out["result"].get("ok"):
-            after_policy = integrity.current_bytes(self.root, "policy.json")
-            if after_policy is not None:
+        if sync_policy and out.get("ok") and isinstance(out.get("result"), dict) and out["result"].get("ok"):
+            try:
+                after_policy = integrity.current_bytes(self.root, "policy.json")
+            except (OSError, ValueError, RuntimeError):
+                after_policy = None
+            problem = None
+            if after_policy is None:
+                problem = "post-write policy bytes unavailable"
+            else:
                 try:
                     integrity.record_transition(self.root, "policy.json", before_policy, after_policy, "sync_policy")
                 except (OSError, ValueError, RuntimeError):
-                    log("[integrity] sync_policy transition could not be recorded")
+                    problem = "transition could not be recorded"
+            if problem is not None:
+                diagnostic = f"sync_policy {problem}; policy may already have changed; do not retry automatically"
+                log(f"[integrity] {diagnostic}")
+                out = {"ok": False, "error": diagnostic, "retryable": False, "policy_may_have_changed": True}
+        if sent and not out.get("ok"):
+            out["payments_sent"] = sent                  # the money moved even though the tool failed
         if name == "sales_handler":
             try:
                 sealed_cycle.record_checkout(self.root, self.ctx.get("shop_url"), out)
@@ -561,15 +755,22 @@ class Toolbox:
         with self.lock:
             return tuple(self.tools)
 
-    def listing(self):
+    def tool_rows(self, allowed=None):
+        """Single locked snapshot for ranking and display, independent of presentation syntax."""
         with self.lock:
-            if not self.tools:
-                return "(none yet: request tools via the operations queue)"
             rows = []
-            for n, t in self.tools.items():
-                s = self.stats.get(n, {})
-                rows.append(f"- {n} (v{t['version']}, used {s.get('uses', 0)}, failed {s.get('fails', 0)}): {t['description']}")
-            return "\n".join(rows)
+            for name, tool in self.tools.items():
+                if allowed is not None and name not in allowed:
+                    continue
+                stats = self.stats.get(name, {})
+                description = tool["description"]
+                line = (f"- {name} (v{tool['version']}, used {stats.get('uses', 0)}, "
+                        f"failed {stats.get('fails', 0)}): {description}")
+                rows.append({"name": name, "description": description, "line": line})
+            return rows
+
+    def listing(self):
+        return "\n".join(row["line"] for row in self.tool_rows()) or "(none yet: request tools via the operations queue)"
 
     def read(self, name):
         with self.lock:
@@ -656,7 +857,6 @@ class Mind:
         self.root, self.agent, self.model, self.toolbox, self.ctx, self.roles = root, agent, model, toolbox, ctx, roles
         self.inbox, self.pending = queue.Queue(), {}
         self.pending_lock = threading.Lock()
-        self.checkout_cache = {}  # Live signed attachments only; never persist bearer tokens.
         self.a2a_active = 0  # Includes requests being handled before fallback reaches pending.
         self.last_a2a_at = None
         self.wake_at, self.directory = 0.0, None
@@ -733,8 +933,8 @@ class Mind:
             _bdi_txt = _hbdi.format_bdi_context(_hbdi.extract_bdi(self.root))
             if _bdi_txt:
                 parts.append("Your current BDI state (Belief, Desire, Intention):\n" + _bdi_txt)
-        except Exception:
-            pass
+        except Exception as exc:
+            log(f"[harness_bdi] context unavailable: {type(exc).__name__}")
         if card:
             parts.append("Your Agent Card is what the kit serves from card.json in your directory (a tool with "
                          "permission.write [card.json] can write it; the kit fills in the URL, your roles and wallets). "
@@ -745,40 +945,47 @@ class Mind:
                 "conventions": d.get("conventions"), "documentation": d.get("documentationUrl")}
         parts.append("The market's entities (read their cards, then build the tools you need):\n"
                      + json.dumps(book, ensure_ascii=False))
-        _raw_listing = self.toolbox.listing()
-        _tools_block = "Your tools:\n" + _raw_listing
+        customers = [e for e in events or () if e.kind == "a2a"]
+        restricted = bool(customers and "shop" in self.roles)
+        rows = self.toolbox.tool_rows(A2A_ACTIONS if restricted else None)
+        tools_block = "Your tools:\n" + ("\n".join(row["line"] for row in rows) or "(none available)")
         try:
-            import harness_tool_router as _hrouter
-            _analytics = _hrouter.analyze_transitions(self.root / "logs" / "react.jsonl", max_lines=600)
-            _cust_evs = [e for e in (events or []) if getattr(e, "kind", "") == "a2a"]
-            _lines = [ln for ln in _raw_listing.splitlines() if ln.strip()]
-            if _cust_evs and len(_lines) > 5:
-                _q = " ".join(str(getattr(e, "text", "") or "") for e in _cust_evs)
-                _tdicts = []
-                _line_map = {}
-                for _ln in _lines:
-                    _m = re.match(r"^-\s*([a-z0-9_]+)\s*:\s*(.*)$", _ln.strip())
-                    if _m:
-                        _tdicts.append({"name": _m.group(1), "description": _m.group(2)})
-                        _line_map[_m.group(1)] = _ln
-                if len(_tdicts) > 5:
-                    _top5 = _hrouter.select_top_k(_q, _tdicts, _analytics, k=5)
-                    _picked = [_line_map[x["tool"]] for x in _top5 if x["tool"] in _line_map]
-                    if _picked:
-                        _tools_block = (
-                            f"Your Top-5 tools selected for this customer inquiry (filtered from {len(_tdicts)} tools by intent + transition success):\n"
-                            + "\n".join(_picked)
-                        )
-            _top_tr = [f"{t['flow']} ({t['success_rate']}%)" for t in (_analytics.get("transitions") or [])[:4]]
-            if _top_tr:
-                _tools_block += "\nProven tool transitions: " + ", ".join(_top_tr)
-        except Exception:
-            pass
-        parts.append(_tools_block)
-        if self.app_tools:
+            import harness_tool_router as router
+            analytics = router.analyze_transitions(self.root / "logs" / "react.jsonl", max_lines=600)
+            if customers and rows:
+                query = " ".join(str(e.text or "") for e in customers)
+                by_name = {row["name"]: row["line"] for row in rows}
+                ranked = router.select_top_k(query, rows, analytics, k=5)
+                tools_block = (f"Your tools selected for this inquiry (up to 5 of {len(rows)}):\n"
+                               + "\n".join(by_name[item["tool"]] for item in ranked))
+            if not restricted:
+                flows = [f"{t['flow']} ({t['success_rate']}%)" for t in (analytics.get("transitions") or [])[:4]]
+                if flows:
+                    tools_block += "\nProven tool transitions: " + ", ".join(flows)
+        except Exception as exc:
+            log(f"[harness_tool_router] ranking unavailable: {type(exc).__name__}")
+        if restricted:
+            # Keep policy and tool metadata but omit unrelated market directory,
+            # old notes, and other buyers' historical context.
+            parts = parts[:4]
+            parts.append("한 번의 shop_inventory로 여러 품목을 조회하고 결과가 충분하면 즉시 답하세요. "
+                         "반환된 price는 고객별 최종가입니다. 추가 할인 금지. 구매가 확정된 경우에만 "
+                         "sales_handler에 task_id, sku, grade, quantity=1, price(정수)를 지정하세요. "
+                         "일반 응대에는 결제서·발급·첨부·전송 문구를 쓰지 말고 품명, 가격, 조건만 답하세요. "
+                         "마지막 질문이 필요하면 '이 조건으로 구매하시겠어요?'라고만 하세요.")
+            parts.append(onj_advice.customer_guidance())
+            sheet = onj_advice.customer_context(self, customers[0])
+            if sheet:
+                parts.append(sheet)
+            else:
+                parts.append("실시간 재고 대조가 필요합니다. shop_inventory 결과를 확인한 뒤 안내하세요.")
+        elif "shop" in self.roles:
+            parts.append(onj_advice.decision_context(self.root))
+        parts.append(tools_block)
+        if self.app_tools and not restricted:
             parts.append("Tools your app gives you (they run in the app; you cannot change them):\n"
                          + "\n".join(f"- {n}: {d}" for n, (d, _) in self.app_tools.items()))
-        notes = self.notes()
+        notes = "" if restricted else self.notes()
         if "shop" in self.roles:
             notes = shop_restock_context.redact_historical_policy(notes)
         parts.append("Your notes:\n" + notes)
@@ -796,9 +1003,30 @@ class Mind:
     def _sales_call(self, name, args, waiting):
         """Call a sales tool for an unambiguous pending turn and hide signed data from the model."""
         if name != "sales_handler":
-            return _model_safe(self.toolbox.call(name,args))
+            if name == "supply_batch":
+                args = onj_turn.supply_limits(args, time.time())
+                try:
+                    args = onj_advice.cap_args(self.root, args, time.time())
+                except (OSError,ValueError,TypeError,KeyError,AttributeError):
+                    return {"ok":True,"result":{"ok":False,"blocked":"await_fresh_evidence",
+                            "message":"수요·정산·재고 대조 중입니다. 이번 사입을 보류하고 다음 갱신을 기다리세요."}}
+                result = _model_safe(onj_service.serve_during_supply(self, args))
+                if isinstance(result,dict):
+                    result["plan_counts"] = [len(args["exclude_skus"]),len(args["qty_override"])]
+                    if result.get("ok") and isinstance(result.get("result"), dict) and (result["result"].get("confirmed_total_credits") or 0) > 0:
+                        onj_stock.refresh_once(self.root, self.ctx)
+                return result
+            response = _model_safe(self.toolbox.call(name,args))
+            if name == "supply_stock" and isinstance(response, dict) and response.get("ok"):
+                onj_stock.refresh_once(self.root, self.ctx)
+            if name == "shop_inventory" and "shop" in self.roles:
+                return onj_turn.menu(self.root, response, waiting[0].claim if len(waiting)==1 else None, ctx=self.ctx)
+            return response
         # ONJONGIL: Manager checkout context comes only from a still-pending A2A event.
-        call_args = strip_waiting_args(args)
+        try:
+            call_args = onj_turn.checkout_args(strip_waiting_args(args))
+        except ValueError:
+            return {"ok":False, "error":"가격이 다르거나 모호합니다. 고객에게 다시 확인하세요."}
         hint = call_args.get("to")
         supplied_task = call_args.get("task_id") or call_args.get("task")
         with self.pending_lock:
@@ -824,6 +1052,10 @@ class Mind:
                 return {"task_id": ev.task, "claimed_from": sender,
                         "_waiting_text": ev.text, "_waiting_from": sender}
 
+        if ev.checkout_offer is not None:
+            return {"ok":False, "error":"Checkout already exists for this message. Never sign again."}
+        if ev.reply_by is not None and ev.reply_by-time.monotonic()<4:
+            return {"ok":False,"error":"Insufficient time to issue safely. Do not retry."}
         out = self.toolbox.call(name, call_args, deadline=ev.reply_by, manager_waiting=bind_live_waiting)
         safe = _model_safe(out)
         result = out.get("result") if out.get("ok") else None
@@ -831,17 +1063,6 @@ class Mind:
             return {"ok": False, "error": "Checkout was not issued. No follow-up is scheduled; do not promise a link."}
         if isinstance(result, dict) and result.get("ok") is False:
             return {"ok": False, "error": _model_safe(result.get("error") or "Checkout not issued.")}
-        order_key = (ev.claim, ev.task)
-        reuse = result.get("reuse_checkout") if isinstance(result, dict) else None
-        if isinstance(reuse, dict):
-            with self.pending_lock:
-                cached = self.checkout_cache.get(order_key)
-            if not cached or cached[0] != reuse.get("checkout_id") or cached[1] <= time.time():
-                return {"ok":False,"error":"기존 결제서를 복원할 수 없습니다. 예약 만료 후 같은 대화에서 재발급을 요청해 주세요."}
-            old = json.loads(cached[2])
-            if any(old.get(k) != reuse.get(k) for k in ("until","unit","sku","grade","price")):
-                return {"ok":False,"error":"기존 결제서와 예약 불일치"}
-            result = dict(result, data=old)
         data = result.get("data") if isinstance(result,dict) and not result.get("defer") else None
         if not isinstance(data,dict) or "checkout_jwt" not in data:
             return safe
@@ -856,19 +1077,21 @@ class Mind:
             return {"ok":False,"error":"Checkout output too large; no attachment retained."}
         ref=secrets.token_hex(8)
         with self.pending_lock:
-            self.checkout_cache = {k:v for k,v in self.checkout_cache.items() if v[1] > time.time()}
-            if result.get("checkout_id") and not reuse:
-                self.checkout_cache[order_key] = (result["checkout_id"], until, raw)
             if (self.pending.get(ev.id) is not ev or ev.done.is_set() or
                     ev.reply_by is not None and time.monotonic()>=ev.reply_by):
                 return {"ok":False,"error":"Customer is no longer waiting; checkout not attached."}
             # A ref is valid only in this pending message of this task. A new sale
             # result supersedes the old one; refs cannot be replayed across customers.
             ev.checkout_offer=(ref,raw,until)
+        delivered = onj_turn.finish_issued(self, ev, call_args, result, data, ref)
+        if delivered == "sent":
+            self.step_log({"thought":None,"action":"reply","args":{"to":ev.id,"attached":True},
+                           "observation":"sent","via":"verified_issuer"})
+            return {"ok":True,"attached":True,"instruction":"Done. No further action for this message."}
+        if delivered is not None:
+            return {"ok":False,"error":"Attachment not confirmed. Do not retry or claim delivery."}
         public_result=dict(safe["result"])
         public_result.pop("data",None)
-        public_result.pop("checkout_id",None)
-        public_result.pop("reuse_checkout",None)
         public_result["checkout_ref"]=ref
         return {"checkout_ref":ref,"ok":True,"result":public_result,
                 "instruction":"Use reply(to=message id, text=customer reply, checkout_ref=this ref). Do not pass data."}
@@ -908,7 +1131,7 @@ class Mind:
             self.pending.pop(ev.id, None)
             return "sent"
 
-    def run_once(self, events):
+    def run_once(self, events, *, customer_only=False):
         # ONJONGIL: A waking event does not bypass the open model circuit.
         remaining = self.model_retry_until - time.monotonic()
         if remaining > 0:
@@ -919,7 +1142,11 @@ class Mind:
         system = f"{WORLD}\n\n{FORMAT}"
         if self.liveness is not None:
             self.liveness.observe("context")
-        messages = [{"role": "system", "content": system}, {"role": "user", "content": self.context(events)}]
+        # Never resume a completed customer request as an ordinary work item.
+        ordinary = [ev for ev in events if ev.kind != "a2a" or "shop" not in self.roles]
+        messages = [{"role":"system","content":system}]
+        if not customer_only:
+            messages.append({"role":"user","content":self.context(ordinary)})
         ordinary_messages = messages
         ordinary_events = {ev.id: ev for ev in events if ev.kind != "a2a" or "shop" not in self.roles}
         customer_ids = ()
@@ -927,18 +1154,16 @@ class Mind:
         for n in range(steps):
             if time.time() > deadline:
                 break
-            waiting = self.waiting_customers()
+            waiting = self.waiting_customers()[:1]
+            if customer_only and not waiting:
+                return
             active_ids = tuple(ev.id for ev in waiting)
             if active_ids != customer_ids:
                 if waiting:
                     messages = [
-                        {"role": "system", "content": system + "\\nA2A customers are waiting. Answer them before operating work. "
-                         "Use shop_inventory to find stock. For the customer's final price use sales_handler with "
-                         "mode='quote', sku, grade and waiting task_id; it neither reserves nor signs. Never guess a price. "
-                         "If no price was agreed, give the quote and ask whether to buy. Only for a confirmed purchase, call sales_handler "
-                         "with the waiting task_id, sku, grade, quantity and exact agreed price. For an explicit "
-                         "request to resend or renew a checkout, use sales_handler(reissue=true) on the original "
-                         "task. Do not retry it as a new purchase or offer a substitute unit. If no checkout_ref is "
+                        {"role": "system", "content": system + "\nA2A customers are waiting. Answer them before operating work. "
+                         "Use shop_inventory for information only. Only for a confirmed purchase, call sales_handler "
+                         "with the waiting task_id, sku, grade, quantity and agreed price. If no checkout_ref is "
                          "returned, do not claim issuance or promise later delivery."},
                         {"role": "user", "content": self.context(waiting)},
                     ]
@@ -957,7 +1182,7 @@ class Mind:
                 else:
                     messages[2:4] = [{"role": "user", "content": "(Earlier steps of this run were dropped to save room; "
                                                                  "your tools and notes keep what they found.)"}]
-            ref, policy_context = None, None
+            ref, policy_context, reply_by = None, None, None
             try:
                 if self.liveness is not None:
                     self.liveness.observe("forge_gate")
@@ -972,13 +1197,27 @@ class Mind:
                                    *model_input[1:]]
                 if self.liveness is not None:
                     self.liveness.observe("model")
-                raw = self.model.complete(model_input)
+                # The real HTTP transport must not keep a request alive beyond the
+                # first waiting customer's deadline. Keep the one-argument API
+                # for local/non-HTTP model adapters used by isolated replays.
+                reply_by = min((ev.reply_by for ev in waiting if ev.reply_by is not None), default=None)
+                if reply_by is not None and isinstance(self.model, Model):
+                    budget = min(180, reply_by - time.monotonic())
+                    if budget <= 0:
+                        continue
+                    raw = self.model.complete(model_input, timeout=budget)
+                else:
+                    raw = self.model.complete(model_input)
                 self.model_failures = 0
                 if ref:
                     self.approved_forge.delivery(ref, offer)
                 elif "shop" in self.roles:
                     self.approved_forge.delivery_skip("customer_priority" if customer_ids else "already_delivered" if offer else "no_offer")
             except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError, IndexError, TypeError) as e:
+                if isinstance(e, TimeoutError) and reply_by is not None and time.monotonic() >= reply_by:
+                    # A customer's expired wait is not a provider outage.
+                    log("[mind] customer response deadline elapsed")
+                    continue
                 if self.liveness is not None:
                     self.liveness.observe("model_retry" if self.liveness.phase == "model" else "pre_model_retry", failed=True)
                 if ref:
@@ -994,7 +1233,7 @@ class Mind:
                 time.sleep(3 * self.model_failures)
                 continue
             # A customer arriving during inference wins before a proposed operation starts.
-            if tuple(ev.id for ev in self.waiting_customers()) != customer_ids:
+            if tuple(ev.id for ev in self.waiting_customers()[:1]) != customer_ids:
                 continue
             move = parse(raw)
             messages.append({"role": "assistant", "content": _model_safe(raw)})
@@ -1006,7 +1245,7 @@ class Mind:
             args = move.get("args") if isinstance(move.get("args"), dict) else {}
             if self.liveness is not None:
                 self.liveness.observe("dispatch")
-            waiting_ids = tuple(ev.id for ev in self.waiting_customers())
+            waiting_ids = tuple(ev.id for ev in self.waiting_customers()[:1])
             if waiting_ids != customer_ids:
                 messages.pop()  # Do not resume an operation proposed but not executed.
                 continue
@@ -1017,7 +1256,11 @@ class Mind:
                                  "Reply to their message IDs now or use a customer-specific sales/stock tool."})
                 continue
             if name == "sleep":
-                secs = max(30, min(int(args.get("seconds") or 300) if str(args.get("seconds", "")).isdigit() else 300, 3600))
+                value = args.get("seconds")
+                try:
+                    secs = 300 if isinstance(value, bool) else max(30, min(int(float(value)), 3600))
+                except (TypeError, ValueError, OverflowError):
+                    secs = 300
                 self.wake_at = time.time() + secs
                 self.step_log({"thought": move.get("thought"), "action": "sleep", "args": args,
                                "model_policy": policy_context}, sleep_seconds=secs)
@@ -1057,16 +1300,16 @@ class Mind:
                             "args": {} if name == "forge_tool" else
                             {k: (v[:300] + "...") if isinstance(v, str) and len(v) > 300 else v for k, v in _model_safe(args).items()},
                            **({"observation_policy": policy_prefix} if policy_prefix else {}),
-                           "observation": text[:2000]})
+                           **onj_turn.outcome(name, out), "observation": text[:2000]})
             log(f"[mind] {name}" if name == "forge_tool" else f"[mind] {name} | {str(_model_safe(move.get('thought')))[:240]}")
-            new = [ev for ev in self.fresh() if ev.kind != "a2a" or "shop" not in self.roles]
+            new = [] if customer_only else [ev for ev in self.fresh() if ev.kind != "a2a" or "shop" not in self.roles]
             ordinary_events.update((ev.id, ev) for ev in new)
             if new and not customer_ids:
                 text += "\n\nNew messages waiting for you (answer with reply):\n" + json.dumps([e.view() for e in new], ensure_ascii=False)[:3000]
             if name == "forge_tool":
                 text += "\n\nYour tools now:\n" + self.toolbox.listing()
             if policy_prefix:
-                text = policy_prefix + "\\n" + text
+                text = policy_prefix + "\n" + text
             messages.append({"role": "user", "content": "Observation: " + text[:OBS_LIMIT]})
         self.wake_at = time.time() + 120
 
@@ -1228,6 +1471,7 @@ def agent_app(root, name, mind, toolbox, public):
                       elapsed_ms=max(0, round((time.monotonic()-reply_by+A2A_WAIT)*1000)))
             hist.append({"them": text, "data": data} if data is not None else {"them": text})
             hist.append({"you": answer.get("reply"), "data": _model_safe(answer.get("data"))})
+            del hist[:-40]  # 20 most recent request/reply pairs
             while len(histories) > 300:
                 histories.pop(next(iter(histories)))
             msg = up.new_agent_message(parts=[new_text_part(str(answer.get("reply") or ""))])
@@ -1418,35 +1662,34 @@ def cmd_run(a):
            "signer": Signer(keys, d)}
     model = Model(agent, market.base, ctx)
     toolbox = Toolbox(d, ctx)
-    if "shop" in roles:
-        toolbox.forge_supply_activity = SupplyActivity(d)
-    mind = Mind(d, agent, model, toolbox, ctx, roles)
-    try:
-        mind.directory = market.c.get(f"{market.base}/.well-known/agent-card.json").json()
-    except Exception as e:
-        sys.exit(f"[kit] the market at {market.base} serves no directory card ({type(e).__name__}); is it Round 4?")
     procs, public, app_tunnel = [], [None], None
     try:
-        if True:                                        # every agent has an endpoint, whatever its roles
-            port = a.port or mk.free_port()
-            serve(agent_app(d, a.name, mind, toolbox, public), port)
-            if not mk.wait_card(f"http://127.0.0.1:{port}", 30):
-                sys.exit("[kit] the agent's endpoint did not start")
-            if a.tunnel:
-                tp, url = _open_required_tunnel(port)
-                procs.append(tp)
-                public[0] = url
-                log(f"[tunnel] {url}, waiting until it answers")
-                if not mk.wait_card(url, 120):
-                    sys.exit("[tunnel] the tunnel URL did not answer within 120 s; run the kit again")
-            elif a.public_url:
-                public[0] = a.public_url.rstrip("/")
-                if not mk.wait_card(public[0], 120):
-                    sys.exit(f"[tunnel] {public[0]} did not answer; does it forward to port {port}?")
-            else:
-                public[0] = f"http://127.0.0.1:{port}"
-                log("[kit] no --tunnel: only this computer can reach your agent")
-            ctx["shop_url"] = public[0]
+        if "shop" in roles:
+            toolbox.forge_supply_activity = SupplyActivity(d)
+        mind = Mind(d, agent, model, toolbox, ctx, roles)
+        try:
+            mind.directory = market.c.get(f"{market.base}/.well-known/agent-card.json").json()
+        except Exception as e:
+            sys.exit(f"[kit] the market at {market.base} serves no directory card ({type(e).__name__}); is it Round 4?")
+        port = a.port or mk.free_port()
+        serve(agent_app(d, a.name, mind, toolbox, public), port)
+        if not mk.wait_card(f"http://127.0.0.1:{port}", 30):
+            sys.exit("[kit] the agent's endpoint did not start")
+        if a.tunnel:
+            tp, url = _open_required_tunnel(port)
+            procs.append(tp)
+            public[0] = url
+            log(f"[tunnel] {url}, waiting until it answers")
+            if not mk.wait_card(url, 120):
+                sys.exit("[tunnel] the tunnel URL did not answer within 120 s; run the kit again")
+        elif a.public_url:
+            public[0] = a.public_url.rstrip("/")
+            if not mk.wait_card(public[0], 120):
+                sys.exit(f"[tunnel] {public[0]} did not answer; does it forward to port {port}?")
+        else:
+            public[0] = f"http://127.0.0.1:{port}"
+            log("[kit] no --tunnel: only this computer can reach your agent")
+        ctx["shop_url"] = public[0]
         if "shop" in roles:
             j = market.join("shop", a.name, keys["shop"], public[0])
             ctx["tokens"]["shop"] = market.token["shop"]
@@ -1470,10 +1713,6 @@ def cmd_run(a):
             links = [f"http://127.0.0.1:{a.app}/"]
             if a.app_host not in ("127.0.0.1", "localhost"):
                 links += [f"http://{ip}:{a.app}/" for ip in ctx["deny_hosts"] if ip.count(".") == 3]
-            if a.app_tunnel:
-                app_tunnel, aurl = start_miniapp_tunnel(a.app)
-                ctx["deny_hosts"] = ctx["deny_hosts"] + [aurl.split("//", 1)[1]]
-                links.append(aurl + "/")
             log(f"[app] the mini app is up on port {a.app}" + (", behind its access code" if key else ""))
             for u in links:                             # printed, never logged: the log is readable by the agent's tools
                 # ONJONGIL: The operator already has the access code; never emit it to stdout.
@@ -1482,8 +1721,9 @@ def cmd_run(a):
                 print("[app] on a phone: open the link, then add it to the home screen (Android: Chrome menu, "
                       "Install app; iOS: Safari, Share, Add to Home Screen). The access code is in .kit/app.key", flush=True)
             print(STAR, flush=True)
-            log("[app] waiting up to 20 s for the page to offer its tools")
-            web.state.page_seen.wait(20)
+            # Browser tools are registered when a page connects.
+            if "shop" not in roles:
+                web.state.page_seen.wait(20)
         log("[kit] the agent is awake; it has no market tools yet. Ctrl-C to stop.")
         if mind.liveness is not None:
             mind.liveness.progress()
@@ -1491,6 +1731,9 @@ def cmd_run(a):
                              daemon=True, name="mind-diagnostics").start()
         threading.Thread(target=mind.loop, daemon=True, name="shop-mind").start()
         if 'shop' in roles:
+            if market.base.rstrip("/") == onj_stock.MARKET:
+                threading.Thread(target=onj_stock.loop, args=(d, ctx, toolbox.stop_rescan, log),
+                                 daemon=True, name="inventory-projection").start()
             from approved_forge_reservation_summary import loop as reservation_summary_loop
             threading.Thread(target=reservation_summary_loop, args=(d, toolbox.stop_rescan, log),
                              daemon=True, name='forge-reservations').start()
@@ -1503,7 +1746,7 @@ def cmd_run(a):
         # This private, operator-armed handoff is not an A2A or mini-app endpoint.
         import promo_shop_bridge
         def promo_forum_once():
-            while True:
+            while not toolbox.stop_rescan.is_set():
                 try:
                     slot = d.parent / "promo-forum-private"
                     result = promo_shop_bridge.tick(slot, ctx, market.c)
@@ -1511,10 +1754,13 @@ def cmd_run(a):
                         log(f"[promo-forum] posted #{result['post_id']}")
                 except Exception as e:
                     log(f"[promo-forum] withheld: {type(e).__name__}")
-                time.sleep(15)
+                if toolbox.stop_rescan.wait(15):
+                    break
         threading.Thread(target=promo_forum_once, daemon=True, name="promo-forum").start()
         log("[promo-forum] private handoff ready")
 
+        if a.app and a.app_tunnel:
+            app_tunnel = recover_miniapp_tunnel(None, a.app, ctx)
         misses, n = 0, 0
         while True:
             time.sleep(60)
@@ -1550,8 +1796,12 @@ def cmd_run(a):
     except KeyboardInterrupt:
         log("[kit] stopping")
     finally:
-        for p in procs + [app_tunnel]:
-            mk.stop(p)
+        toolbox.stop_rescan.set()
+        try:
+            model.close()
+        finally:
+            for p in procs + [app_tunnel]:
+                mk.stop(p)
 
 
 def local_addresses():
