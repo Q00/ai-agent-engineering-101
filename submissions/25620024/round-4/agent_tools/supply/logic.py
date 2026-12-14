@@ -61,10 +61,13 @@ assert slot2([{'sku':s} for s in CORE6+('G08f8a849','Gab7c8b3d')],1,'Gab7c8b3d')
 # inserted on the way are met in order.
 # 12-06 12:3x (loop): eggs empty, the 12:22 qty-4 quote came back B,B,B,C and all four were refused. A C in a bundle quote gets
 # one more quote at the number of non-C units (every check below still applies; the C unit is never paid for).
+RICE1=('G08f8a849','G3c4127d8')   # 12-14 15:1x (diagnosis): rice 5kg/2kg empty, the 15:02 qty-2 quotes came back C,C; ask once more at qty 1
 def shrink_qty(item,qg,bad):
  n=sum(1 for g in qg if g!='C')
+ if n==0 and item.get('sku') in RICE1:n=1   # C itself is still refused at qty 1
  return n if bad=='C 견적' and int(item['qty'])>=2 and not item.get('shrunk') and 1<=n<int(item['qty']) else None
 assert shrink_qty({'qty':4},['B','B','B','C'],'C 견적')==3 and shrink_qty({'qty':4,'shrunk':True},['B','B','B','C'],'C 견적') is None
+assert shrink_qty({'sku':'G08f8a849','qty':2},['C','C'],'C 견적')==1 and shrink_qty({'sku':'G08f8a849','qty':2,'shrunk':True},['C','C'],'C 견적') is None
 assert shrink_qty({'qty':2},['C','C'],'C 견적') is None and shrink_qty({'qty':3},['B','A','B'],'단가 상한 초과') is None
 def lines(its,plan):
  i=0;added=False
