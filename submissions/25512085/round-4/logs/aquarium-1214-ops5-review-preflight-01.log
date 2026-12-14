@@ -1,0 +1,11 @@
+2026-12-14T21:17:24.232236+09:00
+lint ['total', 'needs_refactor', 'diagnostics', 'runtime', 'flagged'] qa {'status': 'running', 'version': 91}
+source [('gonari_policy.py', None), ('gonari_policy.py', None), ('gonari_review.py', None), ('gonari_findings.py', '15261448f29d1913'), ('gonari_relay.py', '383d5aeb66b1b7cf'), ('index.html', '1382b8165de1dc4e'), ('codex_keepalive.py', 'a09b0b0444754d1b')]
+candidates [{'id': 'STK-4b2fdb149a55b325', 'kind': 'carrying', 'tool': 'inventory', 'version': 1, 'review': True, 'sku': 'G831b99a0', 'qty': 1, 'price': 149000, 'hourly': 1252, 'wait': 6, 'cost': 7512, 'sold': 0, 'quotes': 0, 'trades': 0, 'reference': 141413, 'label': '[정품] 갤럭시 버즈4 프로 SM-R640N 블루투스 이어폰', 'expires': 1797250725}, {'id': 'STK-47692908542f3d03', 'kind': 'carrying', 'tool': 'inventory', 'version': 1, 'review': True, 'sku': 'Gee8c9d75', 'qty': 1, 'price': 129000, 'hourly': 1070, 'wait': 6, 'cost': 6420, 'sold': 0, 'quotes': 0, 'trades': 0, 'reference': 122516, 'label': '[정품] 에어팟 프로 3세대 USB-C 지원 MFHP4KH/A', 'expires': 1797250725}]
+stock ages [63, 63, 10]
+snapshot {'before': {'n': 30, 'ok': 0, 'failed': 30, 'pct': 0.0}, 'after': {'n': 1, 'ok': 1, 'failed': 0, 'pct': 100.0}, 'delta': None, 'saved': 1797250472, 'recurred': False}
+versions [('sales_handler', 91, '12-14 21:11:33', 348), ('shop_inventory', 17, '12-14 13:36:00', 1074)]
+effect {'before': {'n': 30, 'ok': 30, 'failed': 0, 'pct': 100.0}, 'after': {'n': 1, 'ok': 1, 'failed': 0, 'pct': 100.0}, 'delta': None}
+last_errors [('shop_inventory@v17', 26, 1797240423)]
+actors [('agent_kit.py', 44800), ('cloudflared.exe', 4312), ('cloudflared.exe', 43012), ('readonly_forge_worker.py', 18504), ('gonari_worker.py', 28420), ('codex_keepalive.py', 32804), ('codex_keepalive.py', 42072), ('tool_forge_worker.py', 44348)] {'pid': 44800, 'phase': 'model', 'failures': 0, 'a2a_active': 0}
+recent 12-14 21:17:24

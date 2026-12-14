@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 import re
 
+from gonari_review import enrich, stock_options
+
 PROTECTED = {"sales_handler", "supply_batch", "supply_stock", "refund_verified", "sync_policy"}
 KINDS = {
     "permission": ("쓰기 권한 불일치", "저장 경로와 선언을 대조하고 권한 확대 없이 재현"),
@@ -75,8 +77,11 @@ def cases(project, lint, now):
         times = sum(int(i.get("count", 0)) for i in items if i["kind"] == "repeated")
         if times:
             details.append(f"최근 24시간 반복 {times}회")
+        before = len(rows)
         add(primary["tool"], primary["kind"], group["id"], " · ".join(details) or "동시 쓰기 경로 확인",
             group["id"], group.get("title"))
+        if len(rows) > before and primary["kind"] == "repeated":
+            rows[-1]["last_error"] = max(int(i.get("last_at") or 0) for i in items)
     for r in lint["reports"]:
         if r["status"] == "healthy":
             continue
@@ -106,7 +111,8 @@ def records(path, limit=512*1024):
             for line in f:
                 try:
                     event = json.loads(line)
-                    if isinstance(event, dict) and type(event.get("ts")) is int:
+                    if (isinstance(event, dict) and type(event.get("ts")) in (int,float)
+                            and 0 < event["ts"] < 1e11):
                         yield event
                 except (ValueError, RecursionError):
                     continue
@@ -181,21 +187,28 @@ def publish(root, lint, now, receipts=None):
     from tool_versions import atomic
     project = root / "project"
     rows = cases(project, lint, now)
+    try:
+        stock = stock_options(project, now)
+    except (ValueError, KeyError, TypeError, AttributeError):
+        stock = []
+    all_rows = rows + stock
     feed = root / "tool-forge/gonari-signals/current.json"
     try:
         history = json.loads(feed.read_bytes()).get("history", {})
     except (OSError, ValueError):
         history = {}
     history = {k:v for k,v in history.items() if 0 <= now-v["last"] <= 7*86400}
-    for row in rows:
+    for row in all_rows:
         key = row["id"]
         history[key] = dict(tool=row["tool"], version=row["version"], review=row["review"],
                             first=history.get(key, {}).get("first", now), last=now)
-    payload = {"ts": now, "items": rows, "history": history,
-               "pid": json.loads((project/"logs/mind-liveness.json").read_bytes())["pid"]}
-    atomic(feed, json.dumps(payload, ensure_ascii=False, allow_nan=False).encode())
     path = receipts or Path.home() / "AppData/Local/AquariumMarket/gonari-receipts.jsonl"
     delivered, results = trace(root, history, now, path)
-    for row in rows:
+    for row in all_rows:
         row["delivered"] = delivered.get(row["id"])
-    return {"items": rows, "ts": now, "results": results}
+    effects = enrich(root, all_rows, history, results, path, now, records)
+    items = [{k:v for k,v in row.items() if k not in ("label","reference")} for row in all_rows]
+    payload = {"ts": now, "items": items, "history": history,
+               "pid": json.loads((project/"logs/mind-liveness.json").read_bytes())["pid"]}
+    atomic(feed, json.dumps(payload, ensure_ascii=False, allow_nan=False).encode())
+    return {"items": rows, "stock":stock, "effects":effects, "ts": now, "results": results}
