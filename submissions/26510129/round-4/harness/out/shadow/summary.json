@@ -1,21 +1,21 @@
 {
- "generated": "12-14 20:00",
+ "generated": "12-14 21:00",
  "tool_outcomes_24h": {
   "window_buyer_missed": 48,
   "missed_by_reason": {
    "최대 원가 초과": 48
   },
-  "missed_left": 35778,
+  "missed_left": 35840,
   "partial_failures_72h": 3,
-  "handler_quotes": 231,
-  "sales": 184,
-  "signature_complaints": 10
+  "handler_quotes": 229,
+  "sales": 182,
+  "signature_complaints": 9
  },
  "shadow_tickets": [
   {
    "tool": "window_buyer",
    "kind": "tune",
-   "reason": "24시간 동안 거절한 견적 48개는 사도 1개에 400원 넘게 남았어요 (최대 원가 초과 48, 합계 약 35,778원): 원가 상한과 예산을 품목별 plan 데이터로"
+   "reason": "24시간 동안 거절한 견적 48개는 사도 1개에 400원 넘게 남았어요 (최대 원가 초과 48, 합계 약 35,840원): 원가 상한과 예산을 품목별 plan 데이터로"
   },
   {
    "tool": "window_buyer",
@@ -25,7 +25,7 @@
   {
    "tool": "shop_handler",
    "kind": "investigate",
-   "reason": "24시간 동안 손님 10명이 결제서 서명이 확인되지 않는다고 함"
+   "reason": "24시간 동안 손님 9명이 결제서 서명이 확인되지 않는다고 함"
   }
  ],
  "maintenance_calls": [
@@ -66,7 +66,7 @@
   },
   {
    "day": "12-14",
-   "calls": 89,
+   "calls": 94,
    "needed": 0
   }
  ],
@@ -75,56 +75,106 @@
    "day": "12-07",
    "steps": 1326,
    "routine": 1279,
-   "judgment": 47
+   "judgment": 47,
+   "kernel_steps": 0
   },
   {
    "day": "12-08",
    "steps": 1439,
    "routine": 1371,
-   "judgment": 68
+   "judgment": 68,
+   "kernel_steps": 0
   },
   {
    "day": "12-09",
    "steps": 1491,
    "routine": 1457,
-   "judgment": 34
+   "judgment": 34,
+   "kernel_steps": 0
   },
   {
    "day": "12-10",
    "steps": 1447,
    "routine": 1436,
-   "judgment": 11
+   "judgment": 11,
+   "kernel_steps": 0
   },
   {
    "day": "12-11",
    "steps": 1435,
    "routine": 1431,
-   "judgment": 4
+   "judgment": 4,
+   "kernel_steps": 0
   },
   {
    "day": "12-12",
    "steps": 289,
    "routine": 285,
-   "judgment": 4
+   "judgment": 4,
+   "kernel_steps": 0
   },
   {
    "day": "12-13",
    "steps": 1480,
    "routine": 1470,
-   "judgment": 10
+   "judgment": 10,
+   "kernel_steps": 0
   },
   {
    "day": "12-14",
-   "steps": 1252,
-   "routine": 1230,
-   "judgment": 22
+   "steps": 1292,
+   "routine": 1267,
+   "judgment": 25,
+   "kernel_steps": 24
+  }
+ ],
+ "steps_by_hour": [
+  {
+   "hour": "12-14 13",
+   "llm": 53,
+   "kernel": 0
+  },
+  {
+   "hour": "12-14 14",
+   "llm": 63,
+   "kernel": 0
+  },
+  {
+   "hour": "12-14 15",
+   "llm": 66,
+   "kernel": 0
+  },
+  {
+   "hour": "12-14 16",
+   "llm": 67,
+   "kernel": 0
+  },
+  {
+   "hour": "12-14 17",
+   "llm": 72,
+   "kernel": 0
+  },
+  {
+   "hour": "12-14 18",
+   "llm": 81,
+   "kernel": 0
+  },
+  {
+   "hour": "12-14 19",
+   "llm": 69,
+   "kernel": 0
+  },
+  {
+   "hour": "12-14 20",
+   "llm": 40,
+   "kernel": 24
   }
  ],
  "windows": {
-  "known": 1374,
+  "known": 1378,
   "inferred_in_gaps": 59,
-  "covered": 1278,
-  "missed": 71,
+  "covered": 1280,
+  "missed": 73,
   "spacing_s": 1146.0,
   "median_latency_s": 64.0
  },
@@ -134,22 +184,22 @@
   "12-04": 2,
   "12-06": 1,
   "12-12": 62,
-  "12-14": 3
+  "12-14": 5
  },
  "missed_estimate": {
-  "units": 213,
-  "left": 737593
+  "units": 218,
+  "left": 755485
  },
  "rice_b_empty_hours_since_rule_start": 12.4,
  "rice_all_empty_hours": 5.4,
  "rule_rice_fallback": {
   "since": "2026-12-05 00:00",
-  "extra_units": 212,
+  "extra_units": 213,
   "by_grade": {
-   "C": 107,
+   "C": 108,
    "A": 105
   },
-  "left_estimate": 1295859
+  "left_estimate": 1303539
  },
  "product_trial_flags_now": []
 }
