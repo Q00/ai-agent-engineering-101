@@ -36,6 +36,19 @@
   #toolAudit .audit-detail p {margin-top:2px}
   #toolAudit .audit-note {color:#526477;font-size:11.5px;margin-top:4px}
   #toolAudit [role=alert] {color:#9f1239}
+  #salesQA {color:#334155;font-size:12px;line-height:1.55;overflow-wrap:anywhere;margin-bottom:16px}
+  #salesQA .qa-head {display:flex;align-items:baseline;justify-content:space-between;gap:3px 10px;flex-wrap:wrap}
+  #salesQA .qa-head strong {font-size:14px;color:#172d42}
+  #salesQA .qa-side {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:7px;margin:7px 0}
+  #salesQA .qa-row {padding:9px 11px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;min-width:0}
+  #salesQA .qa-row strong {display:block;font-size:13px;margin-bottom:3px}
+  #salesQA .qa-row[data-status=passed] {background:#f0fdf4;border-color:#bbf7d0}
+  #salesQA .qa-row[data-status=passed] strong {color:#166534}
+  #salesQA .qa-row[data-status=mismatch] {background:#fffbeb;border-color:#fde68a}
+  #salesQA .qa-row[data-status=mismatch] strong {color:#92400e}
+  #salesQA .qa-row[data-status=failed] {background:#fff1f2;border-color:#fecdd3}
+  #salesQA .qa-row[data-status=failed] strong {color:#9f1239}
+  #salesQA .qa-note {color:#475569;font-size:11.5px}
   :root{--bg:#faf6ef;--card:#fff;--line:#eadfce;--ink:#2b231b;--muted:#7a6a58;--accent:#d96b27;--ops:#2563eb;--promo:#c026d3;--mgr:#0f766e}
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans KR",sans-serif;background:var(--bg);color:var(--ink)}
@@ -1006,6 +1019,37 @@
         + Number(d.threshold) + '회 이상이면 표시합니다. 예외 처리와 공동 쓰기는 점검 대상이며 실행 성공률에는 영향을 주지 않습니다.</div>';
     }
 
+    function salesQA(h) {
+      const q=h.sales_qa || {};
+      const title='<strong>판매 도구 격리 검증</strong>';
+      const wait={running:"검증 중",stale:"결과 수집 지연",changed:"코드 변경 · 재검증 대기",
+                  unverified:"결과 확인 불가",waiting:"검증 대기"};
+      const delay=!h.updated_at || Date.now()/1000-h.updated_at>420;
+      if (delay || !["passed","failed","mismatch"].includes(q.status) || !q.manager || !q.legacy) {
+        const msg=delay ? wait.stale : (wait[q.status] || wait.waiting);
+        return `<div class="qa-head">${title}<span>${escH(msg)}</span></div>`;
+      }
+      const label={passed:"통과",failed:"실패",mismatch:"검증 환경 불일치"};
+      const row=(section,item,heading) => {
+        if (!["passed","failed","mismatch"].includes(item.status)) {
+          return `<div class="qa-row"><strong>${heading}</strong>결과 확인 불가</div>`;
+        }
+        const total=Number(item.cases), failed=Number(item.failed);
+        const counts=section==="manager"
+          ? `모의 결제서 첨부 ${Number(item.attached)}/${Number(item.expected)}건`
+          : `발급 누락 ${Number(item.missing)}건 · 안내 조건 위반 ${Number(item.offer)}건`;
+        return `<div class="qa-row" data-status="${item.status}" data-qa="${section}">
+          <strong>${heading} · ${label[item.status]}</strong>
+          <b>${total-failed}/${total}건 통과</b>${failed ? " · "+failed+"건 실패" : ""}<br>${counts}</div>`;
+      };
+      const note=q.status==="mismatch"
+        ? "기존 시험은 판매 도구가 즉시 답한다고 가정합니다. 현재는 매니저가 요청을 확인한 뒤 발급합니다. 기존 실패 기록은 유지됩니다."
+        : q.status==="failed" ? "실패한 시험과 운영 기록을 대조해 원인을 확인하세요." : "";
+      return `<div class="qa-head">${title}<span class="qa-note">v${Number(q.version)} · ${escH(fmtTs(q.checked))} 검증</span></div>
+        <div class="qa-side">${row("manager",q.manager,"현재 판매 흐름")}${row("legacy",q.legacy,"기존 회귀 시험")}</div>
+        <div class="qa-note">${note} 모의 고객·재고·서명으로 검사하며 실거래 성공률과 별도로 집계합니다.</div>`;
+    }
+
     function salesAudit(h) {
       const lint = h.linter || {};
       const issue = (lint.diagnostics?.findings || []).find(i =>
@@ -1080,6 +1124,8 @@
               audit.innerHTML = auditReport(d.harness || {});
               restoreAudit();
             }
+            const qa = body.querySelector("#salesQA");
+            if (qa) qa.innerHTML=salesQA(d.harness || {});
             const sales = body.querySelector("#salesAudit");
             if (sales) sales.textContent = salesAudit(d.harness || {});
             panel.innerHTML = harnessMonitor(d.harness || {});
@@ -1110,6 +1156,7 @@
         // Section 1: Closed-Loop Gonari -> Main Agent Advisory + Any Manual Proposals
         const hAll = d.harness || {};
         html += `<section id="toolAudit" aria-label="도구 진단과 개선 제안">${auditReport(hAll)}</section>`;
+        html += `<section id="salesQA" aria-label="판매 도구 격리 검증">${salesQA(hAll)}</section>`;
         const auditLine = String(hAll.bdi_text || "").split("\n").find(l => l.startsWith("[Gonari Audit]")) || "";
         const ga = ((hAll.bdi || {}).belief || {}).gonari_audit || {};
         const bsync = hAll.bdi_sync || {};

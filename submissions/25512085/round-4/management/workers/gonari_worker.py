@@ -930,6 +930,53 @@ def _build_hourly_audit(root: Path) -> str:
 _BOARD_LOCK = threading.Lock()
 
 
+def _sales_qa_summary(root: Path, now, heartbeat):
+    """Expose only counters for the currently registered sales and manager code."""
+    try:
+        worker=root/"tool-forge"/"worker"/"ops-board-state.json"
+        if not worker.is_file():
+            return {"status":"waiting"}
+        if worker.stat().st_size>4*1024*1024:
+            raise ValueError("QA state size")
+        state=json.loads(worker.read_bytes()).get("sales_qa",{})
+        status=state.get("status")
+        if status not in ("passed","failed","mismatch","running"):
+            return {"status":"waiting" if not status else "unverified"}
+        if not 0<=now-int(heartbeat.get("at",0))<=420:
+            return {"status":"stale"}
+        if heartbeat.get("qa_error"):
+            return {"status":"unverified"}
+        project=root/"project"
+        reg=json.loads((project/"logs/tool_registry.json").read_bytes())["active"]["sales_handler"]
+        def digest(path):
+            return hashlib.sha256(path.read_bytes()).hexdigest()
+        rev=state["revision"]
+        if (rev["version"]!=reg["version"] or rev["logic"]!=reg["sha"]
+                or rev["bundle"]!=reg["bundle_sha"] or rev["rules"]!=digest(project/"rules/sales_rules.json")):
+            return {"status":"changed"}
+        kit=root/"client-app"/"round4"
+        files=[kit/k for k in ("agent_kit.py","onj_turn.py","forge_runner.py")]
+        files.append(root/"tool-forge"/"app"/"manager_flow.py")
+        if any(state["sources"][p.name]!=digest(p) for p in files):
+            return {"status":"changed"}
+        result={"status":status,"version":int(rev["version"])}
+        if status=="running":
+            return result if now-state["started"]<420 else {"status":"stale"}
+        result["checked"]=int(state["checked"])
+        for key in ("manager","legacy"):
+            raw=state[key]
+            if raw["status"] not in ("failed","passed","mismatch","unverified"):
+                return {"status":"unverified"}
+            counts={k:v for k,v in raw.items() if k in ("cases","expected","matched","missing",
+                    "attached","failed","wrong","offer") and type(v) is int and 0<=v<=753}
+            if key=="manager" and isinstance(raw.get("failed"),list):
+                counts["failed"]=len(raw["failed"])
+            result[key]=dict(counts,status=raw["status"])
+        return result
+    except (OSError,ValueError,KeyError,TypeError,AttributeError,OverflowError):
+        return {"status":"unverified"}
+
+
 def _sync_proposal_board(root: Path):
     # Chat requests and the periodic audit publish to the same files.
     with _BOARD_LOCK:
@@ -1347,6 +1394,7 @@ def _publish_proposal_board(root: Path):
             "schema": 1, "updated_at": now,
             "bdi": bdi, "bdi_text": harness_bdi.format_bdi_context(bdi),
             "bdi_sync": bdi_sync,
+            "sales_qa": _sales_qa_summary(root, now, tf_worker),
             "transitions": trans["transitions"][:8],
             "transition_window": trans.get("window", {}),
             "top5_sample": {"query": last_q[:80], "tools": top5},

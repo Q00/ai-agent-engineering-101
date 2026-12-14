@@ -11,6 +11,9 @@ const harness = {updated_at:now,bdi_text:"Fixture BDI",transition_window:{lines:
   transitions:[metric,{...metric,flow:"supply_batch -> shop_inventory",measured:0,ok:0,success_rate:null,
   bought:0,policy_blocked:3,rate_limited:1,unknown:1}],
   linter:{total:4,needs_refactor:0,flagged:[],runtime:{supply_batch:metric}}};
+harness.sales_qa={checked:now,version:90,status:"mismatch",
+  manager:{status:"passed",cases:10,failed:0,attached:3,expected:3},
+  legacy:{status:"mismatch",passed:false,cases:753,failed:46,missing:36,offer:10}};
 const issue={kind:"permission",severity:"high",tool:"sales_handler",file:"logic.py",line:257,
   path:"app/market-control/sales_inventory_snapshot.json.tmp",first_at:now-60,
   reason:"권한 목록 확인",advice:"경로를 확인하세요. <img src=x onerror=fail()>"};
@@ -49,6 +52,13 @@ async function run() {
     assert.ok(!/null%|NaN|undefined/.test(text));
     assert.ok((await page.locator('[data-metrics="linter"]').innerText()).includes("매입 발생 1회"));
     const audit=page.locator("#toolAudit");
+    const qa=page.locator("#salesQA");
+    for (const label of ["현재 판매 흐름 · 통과","10/10건","3/3건","검증 환경 불일치",
+                         "707/753건 통과","46건 실패","발급 누락 36건","안내 조건 위반 10건"]) {
+      assert.ok((await qa.innerText()).includes(label),label);
+    }
+    assert.equal(await qa.locator("[data-status=passed]").count(),1);
+    console.log("PASS separate manager and legacy verdicts without combined success");
     const groups=audit.locator(".audit-cause");
     assert.equal(await groups.count(),3);
     assert.equal(await audit.locator(".audit-high").count(),1);
@@ -67,10 +77,14 @@ async function run() {
       if (n) await toggle.click();
     }
     diagnostics.findings[2].count=4;
+    harness.sales_qa.status="changed";
     harness.updated_at+=60;
     await page.clock.fastForward(61000);
     await page.waitForFunction(()=>document.querySelector("#toolAudit").innerText.includes("PermissionError 4회"),null,{timeout:4000});
     assert.equal(await groups.locator("details[open]").count(),1);
+    assert.ok((await qa.innerText()).includes("재검증 대기"));
+    assert.equal(await qa.locator("[data-status=passed]").count(),0);
+    harness.sales_qa.status="mismatch";
     assert.equal(await groups.first().locator(".audit-detail:visible").count(),5);
     await page.locator("#propBoardRefresh").click();
     await page.waitForFunction(()=>document.querySelector('#toolAudit details[open]')?.dataset.audit==="cause-snapshot");
@@ -84,6 +98,8 @@ async function run() {
     console.log("PASS four diagnostics, severity, sites, escaped text and sales summary");
     for (const width of [320,390,768,1440]) {
       await page.setViewportSize({width,height:900});
+      assert.equal(await qa.evaluate(el=>[el,...el.querySelectorAll(".qa-row")].some(e=>
+        e.scrollWidth>e.clientWidth+1||e.getBoundingClientRect().right>innerWidth+1)),false,String(width));
       const overflow=await page.locator("#harnessMonitor").evaluate(el=>
         [el,...el.querySelectorAll(".metric")].some(e=>e.scrollWidth>e.clientWidth+1||e.getBoundingClientRect().right>innerWidth+1));
       assert.equal(overflow,false,String(width));
@@ -97,6 +113,7 @@ async function run() {
     diagnostics.cleared=[{...issue,cleared_at:now+60}];
     diagnostics.findings=diagnostics.findings.slice(-1);
     diagnostics.groups=[];
+    harness.sales_qa={status:"unverified"};
     diagnostics.counts={shared:1};
     Object.assign(metric,{ok:2,measured:3,fail:1,policy_blocked:1,success_rate:66.7,uncertain:1,transport_error:1});
     await page.clock.fastForward(61000);
@@ -104,6 +121,8 @@ async function run() {
     assert.equal(await page.locator("#retain").count(),1);
     assert.equal(await audit.locator("details[open]").count(),1);
     assert.equal(await audit.locator(".audit-high").count(),0);
+    assert.ok((await qa.innerText()).includes("결과 확인 불가"));
+    console.log("PASS invalidated and unverified QA reports never show previous success");
     assert.ok((await audit.innerText()).includes("해제 1건"));
     assert.ok((await page.locator("#salesAudit").innerText()).includes("경고 없음"));
     console.log("PASS resolved issue, accordion retained and health reset");
