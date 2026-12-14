@@ -22,7 +22,7 @@ LATE_FROM, HALF_FROM = 1797249600, 1797256800   # 12-14 21:00 and 23:00 KST
 SHELF_GOAL, PER_SKU, WINDOW_CREDITS, NIGHT_CREDITS = 5, 2, 20000, 80000
 LAST_FROM, LAST = 1797257760, ('G02f9f99c', 'G159be1f8')   # 23:16 KST: 총각김치, 취나물
 SHORT_LIFE = ('G02f9f99c',)   # 총각김치 2kg; shortcut: named by diagnosis, not read from unit life, fine for one night
-CORE, CORE_WINDOW = ('G08f8a849', 'G3c4127d8', 'G159be1f8', 'Gab7c8b3d'), 35000   # rice 5kg, rice 2kg, 총각김치, eggs; ends with buy_stop 21:00
+CORE, CORE_WINDOW = ('G08f8a849', 'G3c4127d8', 'G159be1f8', 'Gab7c8b3d'), 35000   # rice 5kg, rice 2kg, 취나물, eggs; ends with buy_stop 21:00 (comment fixed 12-15: G159be1f8 is 취나물, G02f9f99c is 총각김치)
 
 
 def caps(plan, our_sales, stock, now, cfg, fns, late_spent=0):
