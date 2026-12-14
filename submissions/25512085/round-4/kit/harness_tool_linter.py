@@ -2,6 +2,7 @@
 import ast, json, re, time
 from pathlib import Path
 from harness_outcomes import result_counts
+import harness_diagnostics as diagnostics
 
 REGEX_CALLS = {"compile", "search", "match", "fullmatch", "sub", "subn", "findall", "finditer", "split"}
 WARN_REGEX_COUNT = 30
@@ -10,7 +11,7 @@ WARN_BYTES = 120_000
 WARN_FUNC_LINES = 150
 
 
-def lint_tool_source(name: str, src: str) -> dict:
+def lint_tool_source(name: str, src: str, permission=None, *, scan=None, root=None) -> dict:
     raw_bytes = len(src.encode("utf-8"))
     lines = src.splitlines()
     line_count = len(lines)
@@ -31,7 +32,8 @@ def lint_tool_source(name: str, src: str) -> dict:
                 if isinstance(node.func.value, ast.Name) and node.func.value.id == "re" and node.func.attr in REGEX_CALLS:
                     regex_count += 1
     except SyntaxError as e:
-        return {"tool": name, "status": "error", "feedback": [f"구문 오류: {e}"], "bytes": raw_bytes, "lines": line_count}
+        return {"tool": name, "status": "error", "feedback": [f"구문 오류 {e.lineno}행"], "bytes": raw_bytes,
+                "lines": line_count, "regex_calls": 0}
 
     # Also count compiled regex objects in sales_static_tables.json if tool references _TB
     external_regex = 0
@@ -46,6 +48,14 @@ def lint_tool_source(name: str, src: str) -> dict:
     if max_func_lines >= WARN_FUNC_LINES:
         warnings.append(f"함수 `{max_func_name}`가 {max_func_lines}줄로 너무 깁니다(기준 {WARN_FUNC_LINES}줄 미만). 역할을 쪼개 고치세요.")
 
+    if permission is not None:
+        extra = diagnostics.scan_source(name, tree, permission.get("write") or [], root)
+        if scan is not None:
+            # Gonari reports operational issues separately from code quality.
+            scan.update(extra)
+        else:
+            for item in extra["findings"]:
+                warnings.append(f"{item['file']}:{item['line']} {item['path']} {item['reason']} {item['advice']}")
     status = "needs_refactor" if warnings else "healthy"
     return {
         "tool": name,

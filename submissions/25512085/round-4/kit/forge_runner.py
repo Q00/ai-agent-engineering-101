@@ -221,7 +221,7 @@ def main():
             out = {"ok": True, "result": tns["test"](ns["run"], kit)}
             if _lint_tool_source is not None:
                 try:
-                    _lint = _lint_tool_source(tool.name, text("logic.py"))
+                    _lint = _lint_tool_source(tool.name, text("logic.py"), permission=p)
                     out["harness_metrics"] = {
                         "regex_calls": _lint.get("regex_calls", 0),
                         "lines": _lint.get("lines", 0),
