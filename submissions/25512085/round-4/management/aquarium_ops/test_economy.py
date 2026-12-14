@@ -7,12 +7,29 @@ import onj_economy as econ
 
 class Economics(unittest.TestCase):
     def test_no_double_carry(self):
-        self.assertEqual(econ.estimate("goods",10000,2000,0,6,0,0,1400),1400)
+        # Forecast includes six hours of carry but excludes the Shop's transfer.
+        self.assertEqual(econ.estimate("goods",10000,2000,0,6,0,0,1400),1205)
         self.assertEqual(econ.estimate("goods",10000,2000,0,6,0,0,None),1505)
         self.assertLess(econ.estimate("goods",10000,1000,0,0,0,0,None),0)
         self.assertLess(econ.estimate("food",2400,600,36,2,2,5000,None),0)
         self.assertLess(econ.estimate("food",2400,160,36,2,0,0,None),0)
         self.assertEqual(econ.estimate("food",2400,197,72,3,0,0,None,network=206),-9)
+
+    def test_all_ceiling_paths_pay_once(self):
+        g=econ.unit_economics("goods",10000,2000,0,2,0,0,1400,network=206)
+        self.assertEqual((g["hours"],g["carry"],g["profit"]),(12,600,1400-300-206))
+        f=econ.unit_economics("food",3000,800,36,0,0,0,450,review=300,network=206)
+        self.assertEqual((f["spoilage"],f["profit"]),(150,94))
+        self.assertEqual(econ.unit_economics("food",3000,800,72,1,0,0,None,
+                         review=180,network=206)["profit"],-26)
+        self.assertIsNone(econ.unit_economics("food",None,500,24,0,0,0,None,review=200))
+
+    def test_replacement_price_and_expiry(self):
+        f=econ.unit_economics("food",1200,300,48,3,1,1200,None,sold_cost=1000,network=206)
+        self.assertEqual((f["replacement"],f["expected_margin"],f["spoilage"],f["profit"]),
+                         (200,75,300,-431))
+        self.assertEqual(econ.unit_economics("food",1000,300,48,3,0,0,None,
+                         sold_cost=1200,network=206)["profit"],94)
 
     def test_new_target_is_within_owner_ceiling(self):
         for base in (1,2,3):
@@ -65,6 +82,7 @@ class Economics(unittest.TestCase):
         plan=econ.make_plan(root,[],now,info,[],None)
         self.assertTrue(plan["active"] and plan["limited"])
         self.assertEqual([r["cap"] for r in plan["targets"]],[1,0,1,0,1])
+        self.assertTrue(all(r["profit"]==r["economics"]["profit"] for r in plan["targets"]))
         self.assertEqual(json.loads(orders.read_bytes()),owner)
         for update in (dict(stock_current=False),dict(ledger_at=now-601),dict(pending=None),dict(pending=1)):
             self.assertFalse(econ.make_plan(root,[],now,dict(info,**update),[],None)["active"])

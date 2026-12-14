@@ -58,14 +58,21 @@ def history(events, costs, talk, checkout, now):
     return h
 
 
-def estimate(kind, cost, margin, hours, sold, expired, loss, forecast, *, demand=0, held=0, network=GUIDE):
-    """Stress the next unit over a conservative holding horizon.
-    The market forecast already accounts for 6h carry. Do not subtract it twice.
-    """
+def unit_economics(kind, cost, margin, hours, sold, expired, loss, forecast, *,
+                   held=0, network=GUIDE, sold_cost=None, review=None):
+    """Price the next unit at replacement cost. All ceilings precede the transfer fee."""
     if not cost or cost<=0 or margin is None or kind not in ("food","goods"):
         return None
+    # A more expensive replacement consumes historical margin. Do not assume a
+    # windfall when wholesale prices fall, since the selling price can follow.
+    repricing = max(0, cost-sold_cost) if sold_cost is not None else 0
+    adjusted = margin-repricing
     horizon = max(6,min(48,24*(held+1)/max(1,sold))) if kind=="goods" else 0
     carry = math.ceil(cost*.005*horizon)
+    # The guide already deducts six hours of carry. Compare like margins before
+    # applying the holding horizon, observed expiry and one marginal transfer.
+    if type(forecast) in (float,int) and math.isfinite(forecast):
+        adjusted = min(adjusted, forecast + (math.ceil(cost*.005*6) if kind=="goods" else 0))
     if kind=="food" and expired:
         # Observed disposal loss per resolved unit, not a forecast of certain expiry.
         spoilage = (loss or cost*expired)/max(1,sold+expired)
@@ -73,11 +80,22 @@ def estimate(kind, cost, margin, hours, sold, expired, loss, forecast, *, demand
         spoilage = cost*.05
     else:
         spoilage=0
-    # Stress the next order, independent of fees already posted for previous orders.
-    score = margin*(sold/max(1,sold+expired) if expired else 1)-spoilage-carry-network
-    if type(forecast) in (float,int):
-        score=min(score,forecast)
-    return math.floor(score)
+    expected = adjusted*(sold/(sold+expired) if expired else 1)
+    before_transfer = expected-spoilage-carry
+    # The independent demand review already includes its own carry/expiry.
+    # Use it only as a ceiling, never as an additional cost.
+    if type(review) in (int,float) and math.isfinite(review):
+        before_transfer = min(before_transfer,review)
+    return dict(margin=round(margin,2), replacement=round(repricing,2),
+                expected_margin=round(expected,2), carry=carry, hours=round(horizon,1),
+                spoilage=round(spoilage,2), network=network,
+                review_discount=round(max(0,expected-spoilage-carry-before_transfer),2),
+                profit=math.floor(before_transfer-network))
+
+
+def estimate(kind, cost, margin, hours, sold, expired, loss, forecast, *, demand=0, held=0, network=GUIDE):
+    result=unit_economics(kind,cost,margin,hours,sold,expired,loss,forecast,held=held,network=network)
+    return result["profit"] if result else None
 
 
 def decide(base, kind, have, score, evidence, demand):
@@ -86,7 +104,7 @@ def decide(base, kind, have, score, evidence, demand):
     if score is None or evidence["missing"]:
         return 0,"원가 미확인"
     if score<=0:
-        return 0,"보관·폐기 반영 후 손실"
+        return 0,"보관·폐기·송금 반영 후 이익 없음"
     if kind=="goods" and have and sold<=have:
         return 1,"비식품 보유량 우선 소진"
     if evidence["views"]>=3 and not evidence["wins"]:
@@ -179,14 +197,11 @@ def make_plan(root,events,now,info,talk,checkout):
             else:
                 projected=min(price,math.ceil((cost+210)/.99*(1+policy.get("b_margin_pct",10)/100)))
             margin=projected-projected//100-210-cost
-        score=estimate(kind,cost,margin,product.get("shelf_hours"),v["sold"],v["expired"],
-                       v["loss"],p.get("expected_unit_profit_6h"),demand=demand,held=count,network=network)
-        if score is None and auto and not v["expired"] and not v["sold"] and not cost:
-            # The spec review can have a more recent wholesale quote than the local catalog.
-            if type(auto.get("risk_adjusted_margin")) in (float,int):
-                score=min(auto["risk_adjusted_margin"],auto["est_net_margin"]-network)
-        if auto and type(auto.get("risk_adjusted_margin")) in (int,float) and score is not None:
-            score=min(score,auto["risk_adjusted_margin"])
+        economics=unit_economics(kind,cost,margin,product.get("shelf_hours"),v["sold"],v["expired"],
+                    v["loss"],p.get("expected_unit_profit_6h"),held=count,network=network,
+                    sold_cost=v["cost_sum"]/v["sold"] if v["sold"] and not v["missing"] else None,
+                    review=auto.get("risk_adjusted_margin")) if not v["missing"] else None
+        score=economics["profit"] if economics else None
         target,reason=decide(base,kind,count,score,v,demand)
         if shortage and not v["sold"] and target>1:
             target,reason=1,"적자 중 시험 수량 제한"
@@ -194,7 +209,8 @@ def make_plan(root,events,now,info,talk,checkout):
             target,reason=0,"청산·고가 비식품"
         plans.append(dict(sku=sku,name=str(product.get("name",sku))[:30],kind=kind,held=count,
                           source="auto" if auto else "owner",base=base,cap=min(base,target),reason=reason,
-                          sold=v["sold"],expired=v["expired"],views=v["views"],wins=v["wins"],profit=score))
+                          sold=v["sold"],expired=v["expired"],views=v["views"],wins=v["wins"],
+                          profit=score,economics=economics))
     # During a loss, retain the most profitable new lines with actual demand.
     # Existing owner's pinned maximums and the v5 gate are always authoritative.
     if shortage:
