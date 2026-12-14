@@ -142,3 +142,33 @@ class Delivery(unittest.TestCase):
         self.log.write_text(json.dumps(dict(request_id=relay.request_id(d), status="published",
                                            tool=self.name, ts=NOW-60))+"\n")
         self.assertEqual(self.publish()["results"][0]["status"], "proposed")
+
+    def test_duplicate_receipts_cannot_certify_publication(self):
+        d = gate.draft(diagnosis_id=self.id)
+        relay.record(self.rows, json.dumps(dict(action="forge_tool", args=d)))
+        stamp = json.loads(self.receipts.read_text())["ts"]
+        row = dict(request_id=relay.request_id(d),tool=self.name,ts=stamp,status="published",
+                   lint="healthy",test="passed",version=2,bundle_sha="a"*64)
+        self.log.write_text((json.dumps(row)+"\n")*2)
+        self.registry(self.name, 2, row["bundle_sha"])
+        self.assertEqual(self.publish()["results"][0]["status"], "unconfirmed")
+
+    def test_followup_and_receipt_only_after_parseable_action(self):
+        m = idle()
+        note, first = relay.offer(None, m, "demo")
+        relay.record(first, "model disconnected")
+        self.assertFalse(self.receipts.exists())
+        self.assertTrue(note)
+        m += [dict(role="assistant", content='{"action":"read_tool"}'),
+              dict(role="user",content="Observation: fixture")]
+        self.assertEqual(relay.offer(None, m, "demo")[1], first)
+        relay.record(first, '{"action":"sleep"}')
+        other = idle()
+        other[1]["content"] += " new run"
+        self.assertFalse(relay.offer(None, other, "demo")[1])
+        self.assertNotIn("new run", self.receipts.read_text())
+
+    def test_invalid_report_does_not_reach_prompt(self):
+        for data in [b'{}',b'not JSON', b'{"items": [{}]}']:
+            self.feed.write_bytes(data)
+            self.assertEqual(relay.offer(None,idle(),"demo"), ("", []))
