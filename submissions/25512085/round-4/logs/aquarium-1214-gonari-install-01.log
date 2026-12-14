@@ -1,0 +1,23 @@
+2026-12-14T17:21:32.958847+09:00
+adapter ae20d5723ebe9bd4 -> a09b0b0444754d1b
+cases 4 [('GON-f13f4efbb2853de1', 'sales_handler', 'permission', 90, True), ('GON-d2b2492cefba71e2', 'sales_handler', 'suppressed', 90, True), ('GON-7ebad2e68e1f327c', 'sales_handler', 'suppressed', 90, True), ('GON-83329cc9dc3cbaa5', 'supply_batch', 'size', 5, True)]
+revisions [('sales_handler', True), ('supply_batch', True), ('shop_inventory', True), ('post_inventory_forum', True)]
+active [('direct_forge_runtime.py', '7edb252429a25e7c'), ('harness_tool_linter.py', 'd17f2e6e8bc61d9f'), ('gonari_worker.py', 'd215b287978faf84'), ('readonly_forge_worker.py', 'fa76d181163b5e58'), ('index.html', 'f631fdf5b74eae1b')]
+inbox 0 shop 44800 URL 623eca277e779bfd
+account Aquarium file shape [('readonly_forge_worker.py', 11062), ('gonari_worker.py', 86749), ('gonari_relay.py', 7816), ('gonari_findings.py', 10355), ('upgrade_gonari_bridge.py', 1421), ('direct_forge_runtime.py', 8697), ('index.html', 91059), ('harness_tool_linter.py', 10586)]
+PASS compile, live read-only candidate and fixed adapter match
+PASS all deployment preimages and tunnel identities
+backup gonari-pre-1214-c0b98fa6
+created read-only summary channel gonari-signals
+harness_tool_linter.py 9021f27431bbcfea
+direct_forge_runtime.py 05fbe2f73ff04a5f
+readonly_forge_worker.py b0d1a25874ef7404
+gonari_findings.py 15261448f29d1913
+gonari_worker.py ffaf7a3c762ae16b
+gonari_relay.py fa77c36c2fd49084
+codex_keepalive.py a09b0b0444754d1b
+index.html 1382b8165de1dc4e
+restored previous file contents; no service restart
+Traceback (most recent call last):
+  File "<stdin>", line 107, in <module>
+AssertionError: acl changed
