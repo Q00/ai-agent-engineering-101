@@ -18,6 +18,9 @@ def price_fns(root):
     return g
 
 
+CORE, CORE_WINDOW = ('G08f8a849', 'G3c4127d8', 'G159be1f8', 'Gab7c8b3d'), 35000   # rice 5kg, rice 2kg, 총각김치, eggs; ends with buy_stop 21:00
+
+
 def caps(plan, our_sales, stock, now, cfg, fns):
     """18:00-21:00: per SKU at most (its last 6 h sales an hour x hours to the close x cap_ratio) - what is on the shelf."""
     st = fns['closeout_stage'](cfg, now)
@@ -26,7 +29,12 @@ def caps(plan, our_sales, stock, now, cfg, fns):
     sold6 = collections.Counter(s.get('sku') for s in our_sales if float(s.get('ts') or 0) > now - 6 * 3600)
     have = lambda k: int(stock.get(k) or 0) if not isinstance(stock.get(k), (list, dict)) else len(stock.get(k))
     skus = {i['sku'] for i in plan.get('items') or []} | {i['sku'] for i in plan.get('backup') or []}
-    plan['closeout_max'] = {k: max(0, int(sold6[k] / 6 * hours * st['cap_ratio']) - have(k)) for k in skus}
+    ratio = lambda k: 1.0 if k in CORE else st['cap_ratio']   # 12-14 18:4x (owner '네, 풀어', via diagnosis): 6 h sales hold the 12:13-14:52 stop
+    plan['closeout_max'] = {k: max(0, int(sold6[k] / 6 * hours * ratio(k)) - have(k)) for k in skus}
+    # same approval: the four may spend up to CORE_WINDOW in a window (supply adds window_extra to max_window_credits); others as before
+    for i in plan.get('items') or []:
+        if i['sku'] in CORE:
+            i['window_extra'] = max(int(i.get('window_extra') or 0), CORE_WINDOW - int(plan.get('max_window_credits') or 0))
     return plan
 
 
@@ -46,6 +54,8 @@ def _test():
     p = caps({'items': [{'sku': 'egg'}, {'sku': 'tea'}], 'backup': [{'sku': 'rice'}]}, [{'sku': 'egg', 'ts': 900}] * 12 + [{'sku': 'tea', 'ts': 900}],
              {'egg': 2}, 1000, {}, fns)
     assert p['closeout_max'] == {'egg': 6, 'tea': 0, 'rice': 0}, p['closeout_max']   # 12/6 x 6 h x 0.7 = 8.4 -> 8 - 2 on shelf
+    q = caps({'items': [{'sku': 'Gab7c8b3d'}, {'sku': 'tea'}], 'max_window_credits': 20000}, [{'sku': 'Gab7c8b3d', 'ts': 900}] * 12, {'Gab7c8b3d': 2}, 1000, {}, fns)
+    assert q['closeout_max']['Gab7c8b3d'] == 10 and q['items'][0]['window_extra'] == 15000 and 'window_extra' not in q['items'][1]   # ratio 1.0: 12 - 2
 
 
 _test()
