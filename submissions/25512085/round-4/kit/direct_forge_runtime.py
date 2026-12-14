@@ -78,7 +78,7 @@ def publish(root, draft, kit_version):
     root = Path(root)
     name = draft["name"]
     permission = draft.get("permission", {})
-    if routing(root, name, permission) != "direct":
+    if name == "sync_policy" or routing(root, name, permission) != "direct":
         raise DirectForgeDenied("operation requires approved forge")
     if permission.get("handles") or any(i != "shop" for i in (permission.get("identity") or [])):
         raise DirectForgeDenied("direct tools cannot declare handlers or non-shop identities")
@@ -113,6 +113,14 @@ def publish(root, draft, kit_version):
     meta = parse_permission(sources["permission.yml"].decode("utf-8"))
     if meta.get("name") != name or meta.get("permission") != clean_perm:
         raise DirectForgeDenied("permission does not round-trip through the upstream runner")
+    try:
+        from harness_tool_linter import publication_check
+        status, feedback = publication_check(name, sources["logic.py"].decode("utf-8"), clean_perm, root)
+    except Exception:
+        status, feedback = "unavailable", []
+    if status != "healthy" or feedback:
+        return {"test": "failed", "tool": name, "error": "lint_" + status,
+                "harness_feedback": feedback}
     scratch = root / "logs" / f".forge-test-{uuid4().hex[:10]}"
     scratch.mkdir(parents=True, exist_ok=False)
     try:
@@ -127,7 +135,9 @@ def publish(root, draft, kit_version):
                            timeout=clean_perm.get("timeout", 30))
         result = next((line[len(MARK):] for line in reversed(p.stdout.splitlines()) if line.startswith(MARK)), None)
         parsed = json.loads(result) if result else {}
-        if p.returncode or not result or not parsed.get("ok"):
+        if (p.returncode or not result or parsed.get("ok") is not True
+                or (parsed.get("harness_metrics") or {}).get("status") != "healthy"
+                or parsed.get("harness_feedback")):
             out = {"test": "failed", "tool": name, "error": parsed.get("error") or p.stderr[-400:]}
             if parsed.get("harness_feedback"):
                 out["harness_feedback"] = parsed["harness_feedback"]

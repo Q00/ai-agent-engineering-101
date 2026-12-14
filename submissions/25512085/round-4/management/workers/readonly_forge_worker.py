@@ -150,20 +150,16 @@ def process_request_file(req_path: Path, *, dry_run: bool = False) -> dict:
     if meta.get("name") != name or meta.get("permission") != clean_perm:
         return {"request_id": req_id, "tool": name, "status": "failed", "reason": "permission_roundtrip_failed"}
 
-    # Harness linter health check (must be healthy, no over-regex / bloat)
-    if harness_tool_linter is not None and hasattr(harness_tool_linter, "analyze_tool"):
-        try:
-            lint = harness_tool_linter.analyze_tool(name, sources["logic.py"].decode("utf-8"))
-            if isinstance(lint, dict) and lint.get("status") not in (None, "healthy"):
-                return {
-                    "request_id": req_id,
-                    "tool": name,
-                    "status": "failed",
-                    "reason": f"linter_status={lint.get('status')}",
-                    "warnings": lint.get("warnings", []),
-                }
-        except Exception:
-            pass
+    # Validate the actual normalized candidate before allowing test code to run.
+    try:
+        status, feedback = harness_tool_linter.publication_check(
+            name, sources["logic.py"].decode("utf-8"), clean_perm, PROJECT)
+    except Exception:
+        status, feedback = "unavailable", []
+    receipt = {"request_id": req_id, "tool": name, "lint": status, "test": "not_run"}
+    if status != "healthy" or feedback:
+        return {**receipt, "status": "failed", "reason": "lint_" + status,
+                "warnings": feedback}
 
     # Run isolated test.py via forge_runner.py
     with tempfile.TemporaryDirectory(prefix="ro-forge-") as scratch:
@@ -172,37 +168,35 @@ def process_request_file(req_path: Path, *, dry_run: bool = False) -> dict:
         for fname, raw in sources.items():
             (staged / fname).write_bytes(raw)
         env = {k: os.environ[k] for k in ("PATH", "SYSTEMROOT", "TEMP", "TMP", "TMPDIR") if k in os.environ}
-        p = subprocess.run(
-            [sys.executable, "-I", "-X", "utf8", str(KIT_DIR / "forge_runner.py"), str(staged), "test"],
-            input=json.dumps({"root": str(PROJECT), "args": {}}),
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            cwd=PROJECT,
-            env=env,
-            timeout=timeout,
-        )
-        result_line = next((ln[len(MARK):] for ln in reversed(p.stdout.splitlines()) if ln.startswith(MARK)), None)
-        parsed = json.loads(result_line) if result_line else {}
-        if p.returncode or not result_line or not parsed.get("ok"):
-            return {
-                "request_id": req_id,
-                "tool": name,
-                "status": "failed",
-                "reason": parsed.get("error") or p.stderr[-400:] or "test_failed",
-            }
+        try:
+            p = subprocess.run(
+                [sys.executable, "-I", "-X", "utf8", str(KIT_DIR / "forge_runner.py"), str(staged), "test"],
+                input=json.dumps({"root": str(PROJECT), "args": {}}),
+                capture_output=True, text=True, encoding="utf-8",
+                cwd=PROJECT, env=env, timeout=timeout,
+            )
+            result_line = next((ln[len(MARK):] for ln in reversed(p.stdout.splitlines()) if ln.startswith(MARK)), None)
+            parsed = json.loads(result_line) if result_line else {}
+            if p.returncode or not isinstance(parsed, dict) or parsed.get("ok") is not True:
+                raise ValueError("test failed")
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return {**receipt, "status": "failed", "test": "failed", "reason": "test_failed"}
+        receipt["test"] = "passed"
+        if ((parsed.get("harness_metrics") or {}).get("status") != "healthy"
+                or parsed.get("harness_feedback")):
+            return {**receipt, "status": "failed", "reason": "runner_lint_unconfirmed"}
         if any((staged / fname).read_bytes() != raw for fname, raw in sources.items()):
-            return {"request_id": req_id, "tool": name, "status": "failed", "reason": "tested_source_changed"}
+            return {**receipt, "status": "failed", "reason": "tested_source_changed"}
 
     if dry_run:
-        return {"request_id": req_id, "tool": name, "status": "dry_run_ok", "next_version": next_ver}
+        return {**receipt, "status": "dry_run_ok", "next_version": next_ver}
 
     checksums = {fname: sha256(raw).hexdigest() for fname, raw in sources.items()}
     record = {
         "tool": name,
         "version": next_ver,
         "forged_at": int(time.time()),
-        "kit": "readonly-forge-worker-v1",
+        "kit": "readonly-forge-worker-v2",
         "request_id": req_id,
         "sha256": checksums,
     }
@@ -223,13 +217,12 @@ def process_request_file(req_path: Path, *, dry_run: bool = False) -> dict:
     # Verify via official tool_versions reader
     verified = tool_versions.read_version(tools_dir, name)
     if verified.version != next_ver or verified.bundle_sha != bundle:
-        return {"request_id": req_id, "tool": name, "status": "failed", "reason": "post_publish_verify_mismatch"}
+        return {**receipt, "status": "failed", "reason": "post_publish_verify_mismatch"}
 
     PUBLISHED_DIR.mkdir(parents=True, exist_ok=True)
     shutil.move(str(req_path), str(PUBLISHED_DIR / req_path.name))
     return {
-        "request_id": req_id,
-        "tool": name,
+        **receipt,
         "status": "published",
         "version": next_ver,
         "bundle_sha": bundle,

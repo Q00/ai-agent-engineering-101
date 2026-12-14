@@ -55,6 +55,8 @@ def lint_tool_source(name: str, src: str, permission=None, *, scan=None, root=No
             scan.update(extra)
         else:
             for item in extra["findings"]:
+                if item["severity"] == "info":
+                    continue
                 warnings.append(f"{item['file']}:{item['line']} {item['path']} {item['reason']} {item['advice']}")
     status = "needs_refactor" if warnings else "healthy"
     return {
@@ -68,6 +70,20 @@ def lint_tool_source(name: str, src: str, permission=None, *, scan=None, root=No
         "max_func": {"name": max_func_name, "lines": max_func_lines},
         "feedback": warnings,
     }
+
+
+def publication_check(name, source, permission, root):
+    """A publication decision needs affirmative evidence, including permission checks."""
+    try:
+        report = lint_tool_source(name, source, permission=permission, root=root)
+        status, feedback = report["status"], report["feedback"]
+        if (report["tool"] != name or status not in ("healthy", "needs_refactor", "error")
+                or not isinstance(feedback, list) or not all(isinstance(s, str) for s in feedback)
+                or (status == "healthy" and feedback)):
+            raise ValueError("inconsistent lint report")
+        return status, [s[:240] for s in feedback[:4]]
+    except Exception:
+        return "unavailable", []
 
 
 def tool_sources(project):
