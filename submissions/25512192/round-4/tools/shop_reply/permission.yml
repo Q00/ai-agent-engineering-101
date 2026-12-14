@@ -1,5 +1,5 @@
 name: shop_reply
-description: 보유 상품의 명확한 단품 구매 요청에 서명된 결제서를 제공하고 나머지는 수동 처리합니다.
+description: 재고 상품의 명확한 단품 구매에 서명된 결제서를 발급하고 나머지는 직접 응대로 넘깁니다.
 permission:
   network: [market.ourolabs.ai]
   identity: [shop]
@@ -9,5 +9,5 @@ permission:
   handles: [a2a]
 logic: logic.py
 test: test.py
-version: 11
-replaces: shop_reply@10
+version: 188
+replaces: shop_reply@187

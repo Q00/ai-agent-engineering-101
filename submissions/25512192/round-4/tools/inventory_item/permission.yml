@@ -1,0 +1,10 @@
+name: inventory_item
+description: 재고에서 SKU에 해당하는 단위를 조회합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1
