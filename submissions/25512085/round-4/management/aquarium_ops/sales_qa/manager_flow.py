@@ -216,7 +216,7 @@ def run(files, logic, scratch):
             failed.append(name)
         finally:
             os.chdir(old)
-    return dict(schema=1,passed=not failed,cases=len(SCENARIOS),failed=failed,
+    return dict(schema=1,suite=digest(Path(__file__).read_bytes()),passed=not failed,cases=len(SCENARIOS),failed=failed,
                 attached=delivered,handler=digest(logic),kit={k:digest(v) for k,v in files.items()})
 
 
