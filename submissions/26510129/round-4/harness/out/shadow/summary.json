@@ -1,21 +1,21 @@
 {
- "generated": "12-14 15:15",
+ "generated": "12-14 16:00",
  "tool_outcomes_24h": {
-  "window_buyer_missed": 49,
+  "window_buyer_missed": 47,
   "missed_by_reason": {
-   "최대 원가 초과": 49
+   "최대 원가 초과": 47
   },
-  "missed_left": 35310,
+  "missed_left": 33962,
   "partial_failures_72h": 3,
-  "handler_quotes": 251,
-  "sales": 196,
-  "signature_complaints": 11
+  "handler_quotes": 245,
+  "sales": 198,
+  "signature_complaints": 10
  },
  "shadow_tickets": [
   {
    "tool": "window_buyer",
    "kind": "tune",
-   "reason": "24시간 동안 거절한 견적 49개는 사도 1개에 400원 넘게 남았어요 (최대 원가 초과 49, 합계 약 35,310원): 원가 상한과 예산을 품목별 plan 데이터로"
+   "reason": "24시간 동안 거절한 견적 47개는 사도 1개에 400원 넘게 남았어요 (최대 원가 초과 47, 합계 약 33,962원): 원가 상한과 예산을 품목별 plan 데이터로"
   },
   {
    "tool": "window_buyer",
@@ -25,7 +25,7 @@
   {
    "tool": "shop_handler",
    "kind": "investigate",
-   "reason": "24시간 동안 손님 11명이 결제서 서명이 확인되지 않는다고 함"
+   "reason": "24시간 동안 손님 10명이 결제서 서명이 확인되지 않는다고 함"
   }
  ],
  "maintenance_calls": [
@@ -66,7 +66,7 @@
   },
   {
    "day": "12-14",
-   "calls": 63,
+   "calls": 67,
    "needed": 0
   }
  ],
@@ -115,18 +115,18 @@
   },
   {
    "day": "12-14",
-   "steps": 911,
-   "routine": 902,
-   "judgment": 9
+   "steps": 963,
+   "routine": 953,
+   "judgment": 10
   }
  ],
  "windows": {
-  "known": 1356,
+  "known": 1359,
   "inferred_in_gaps": 59,
-  "covered": 1261,
+  "covered": 1264,
   "missed": 70,
-  "spacing_s": 1146.0,
-  "median_latency_s": 64
+  "spacing_s": 1146,
+  "median_latency_s": 64.0
  },
  "missed_windows_by_day": {
   "12-02": 2,
@@ -138,7 +138,7 @@
  },
  "missed_estimate": {
   "units": 210,
-  "left": 728584
+  "left": 728649
  },
  "rice_b_empty_hours_since_rule_start": 12.4,
  "rice_all_empty_hours": 5.4,
