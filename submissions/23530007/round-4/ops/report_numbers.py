@@ -8,7 +8,7 @@ rank_track.jsonl is the board-rank log that ops/rank_track.py writes every ~10 m
 Profit = settle amount x 0.99 - 210 (market fee) - the unit's purchase cost; expired units are charged at cost.
 Big goods = non-food catalog items with a list price of 30,000 or more (furniture and appliances).
 After the daily tables it prints the hourly board rank (first snapshot at :40 or later, after the :20-:39 update),
-the latest board, the forge and tool-use counts, the on-chain payment lines in logs/agent-kit.log, model spend and
+the latest board, the forge and tool-use counts, the on-chain payment lines in logs/agent-kit.log, model calls and
 parameter changes. Started as final-report/phase_numbers.py (12-03); copied here for the final report (12-14).
 """
 import collections
@@ -107,7 +107,7 @@ def main(db_path, rank_path):
 
 
 def extras(rank_path):
-    """Hourly board rank, latest board, tools, chain lines, spend, parameter changes (paths relative to round-4/)."""
+    """Hourly board rank, latest board, tools, chain lines, model calls, parameter changes (paths relative to round-4/)."""
     import os
     import re
     base = os.path.dirname(os.path.abspath(rank_path)) + "/.."
@@ -153,15 +153,15 @@ def extras(rank_path):
             kinds[m.group(1)] += 1
     print(f"on-chain payments from the shop wallet (agent-kit.log [maroo] ... sent): {sum(kinds.values())} {dict(kinds)}")
 
-    cost = collections.Counter()
+    calls = collections.Counter()
     for line in open(base + "/logs/llm_usage.jsonl", encoding="utf-8"):
         try:
             d = json.loads(line)
         except ValueError:
             continue
-        cost[(d.get("client") or "?", d.get("model") or "?")] += d.get("cost_usd") or 0
-    print(f"model spend: ${sum(cost.values()):.2f}",
-          ", ".join(f"{c}/{m.replace('claude-', '')} ${v:.2f}" for (c, m), v in cost.most_common(8)))
+        calls[(d.get("client") or "?", d.get("model") or "?")] += 1
+    print(f"model calls: {sum(calls.values())}",
+          ", ".join(f"{c}/{m.replace('claude-', '')} {v}" for (c, m), v in calls.most_common(8)))
 
     P = collections.Counter()
     for line in open(base + "/logs/params.jsonl", encoding="utf-8"):
