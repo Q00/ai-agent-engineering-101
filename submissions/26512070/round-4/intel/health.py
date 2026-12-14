@@ -103,6 +103,15 @@ def main():
                            "재고 목록 글(품목·등급·값·기한, B 먼저)을 schedule로 1시간마다 올린다. 기록 작업(archive_market 등) 주기를 늘려 자리를 만든다"))
     except Exception:
         pass
+    # 12-14: one improvement task from improve.py (stock, visibility, conversion, price), so the agent always has a next step
+    try:
+        import improve
+        rec = improve.compute(now)
+        improve.write(rec)
+        if rec.get("task"):
+            issues.append(("warn", "improve_" + rec["task"]["key"], "개선 과제(ops/IMPROVE.md): " + rec["task"]["text"]))
+    except Exception as ex:
+        issues.append(("info", "improve_error", f"improve.py 실패: {type(ex).__name__}"))
     if not card.get("skills"):
         issues.append(("warn", "card_skills", "카드에 skills가 없다(A2A 규격 필수 항목, 손님 키트가 거를 수 있다)"))
 
