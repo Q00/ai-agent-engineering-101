@@ -104,6 +104,24 @@ def extract_bdi(project: Path) -> dict:
             ][:3]
         except Exception:
             pass
+    md_p = project / "app" / "store-presence" / "missed-demand.json"
+    if md_p.exists():
+        try:
+            md_d = json.loads(md_p.read_text(encoding="utf-8-sig"))
+            if 0 <= now - int(md_d.get("generated_at") or 0) <= 600:
+                foods = [f for f in (md_d.get("foods") or []) if isinstance(f, dict)]
+                missing_top = sorted(
+                    ((int(f.get("not_stocked") or 0) + int(f.get("sold_out") or 0), str(f.get("item") or "")) for f in foods),
+                    reverse=True,
+                )
+                gonari_audit["missed_not_stocked"] = [f"{nm}({cnt})" for cnt, nm in missing_top if cnt >= 2 and nm][:3]
+                unmet_top = sorted(
+                    ((int(f.get("condition_unmet") or 0), str(f.get("item") or "")) for f in foods),
+                    reverse=True,
+                )
+                gonari_audit["missed_unmet"] = [f"{nm}({cnt})" for cnt, nm in unmet_top if cnt >= 4 and nm][:2]
+        except Exception:
+            pass
     beliefs["gonari_audit"] = gonari_audit
 
     # Desires: prioritized goals derived from agent.json + live pressures
@@ -160,6 +178,9 @@ def format_bdi_context(bdi: dict) -> str:
         if "net_24h" in ga:
             costly_txt = f", 고비용: {'·'.join(ga['top_costly'])}" if ga.get("top_costly") else ""
             bits.append(f"24h 순손익 {ga['net_24h']:+,}cr (보관료 {ga.get('carry_per_hour',0):,}cr/h·폐기 {ga.get('expired_24h',0):,}cr{costly_txt})")
+        if ga.get("missed_not_stocked"):
+            unmet_txt = f" (규격미충족·헛사입주의: {', '.join(ga['missed_unmet'])})" if ga.get("missed_unmet") else ""
+            bits.append("내점 미보유 TOP3: " + ", ".join(ga["missed_not_stocked"]) + unmet_txt)
         if ga.get("refactor_tools"):
             bits.append("리팩터링 권고: " + ", ".join(ga["refactor_tools"]))
         bits.append("임박/특가 홍보는 app_say 금지, 반드시 post_inventory_forum으로 게시판 새 글 작성")
