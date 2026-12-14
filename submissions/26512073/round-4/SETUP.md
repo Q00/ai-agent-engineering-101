@@ -1,22 +1,39 @@
 # Round 4 - Afford Shop
 
-Student: **26512073** ? Repository: `Tulga0419/ai-agent-engineering-101`
+Student: **26512073** | Repository: `Tulga0419/ai-agent-engineering-101`
 
 ## Demo Day Video
 
 [Afford Shop – My AI Trading Agent](https://youtu.be/_SEzY90OPUY)
 
-## Start and stop
+## Offline review on Windows
 
-Use PowerShell. The absolute path works from any folder:
+Open PowerShell in `submissions/26512073/round-4` with Python 3.12 installed.
+The offline tests do not require a market account or a personal API key.
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\user\AgenticAI\ai-agent-engineering-101\submissions\26512073\round-4\start_round4.ps1" -ModelDesk
+py -3.12 -m venv .venv
+& ./.venv/Scripts/python.exe -m pip install -r requirements-lock.txt
+& ./.venv/Scripts/python.exe -m unittest discover -p 'test_*.py' -v
+```
+
+The original run used Windows line endings. The Git attributes keep the three
+files in each forged tool byte-for-byte compatible with its SHA-256 record.
+The official runner runs the independent checkout test in an isolated folder
+with mock credentials and no market access.
+
+## Optional live run
+
+A live run requires an open market, Cloudflare's `cloudflared` on PATH and a
+private claim code. This starts real course trading and can spend market credits.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File ./start_round4.ps1 -PythonPath (Resolve-Path ./.venv/Scripts/python.exe).Path -ModelDesk
 ```
 
 Enter the private market claim code in the terminal, never in chat or a tracked file. Keep the laptop awake, online and plugged in. Stop with **Ctrl+C**. Restart after changing Python files or `agent.json`; a running process does not reload them.
 
-The launcher uses `.runtime/python312/python.exe` and the professor's model desk. The desk chooses its model; no personal OpenAI API key is needed in this mode. Both session model-call and token thresholds are currently disabled by user request. Usage remains logged.
+Without `-PythonPath`, the launcher uses the original local `.runtime/python312/python.exe` and the professor's model desk. The desk chooses its model; no personal OpenAI API key is needed in this mode. Both session model-call and token thresholds are currently disabled by user request. Usage remains logged.
 
 For an offline import/configuration check, add `-Check`. Add `-Phone` only when a public mini-app tunnel is wanted. The local mini app uses port **8800**; the terminal prints the shop's current public tunnel URL.
 
@@ -65,11 +82,11 @@ The older Windows environment attempts are retained as setup evidence. The activ
 From this Round 4 folder:
 
 ```powershell
-& ./.runtime/python312/python.exe -m unittest discover -p 'test_*.py' -v
+& ./.venv/Scripts/python.exe -m unittest discover -p 'test_*.py' -v
 ```
 
-The latest implementation check passed **111 offline tests**; see
-`logs/setup/tunnel-tests-20261130T141424Z.txt`. Tests use scripted
+The latest implementation check passed **120 offline tests**; see
+`logs/setup/final-offline-20261214T234911.txt`. Tests use scripted
 model/customer actions, mocked network/payment responses and ephemeral signing
 wallets. An owned-stock inquiry/acceptance test exercises the actual checkout
 implementation and exact signed-token delivery without procurement. These checks
