@@ -61,10 +61,11 @@ def window_opens_at(ds):
 
 
 def agent_ready():
-    ds = react_tail()
-    if not ds:
+    ds = react_tail(200)
+    mind = [d for d in ds if d.get("by") != "kernel"]     # 12-14 20:4x: the kit's kernel logs its own steps in between
+    if not mind:
         return False, "no react log"
-    last = ds[-1]
+    last = mind[-1]
     if last.get("action") != "sleep":
         return False, f"agent busy ({last.get('action')})"
     left = last["ts"] + float((last.get("args") or {}).get("seconds") or 0) - time.time()

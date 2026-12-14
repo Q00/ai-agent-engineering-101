@@ -559,7 +559,8 @@ class Mind:
                 if self.kernel is not None:             # [kernel] the routine no longer needs the Mind every 5 min
                     secs = max(secs, KERNEL_MIND_SLEEP)
                 self.wake_at = time.time() + secs
-                self.step_log({"thought": move.get("thought"), "action": "sleep", "args": args})
+                self.step_log({"thought": move.get("thought"), "action": "sleep",   # [kernel] log the sleep it gets
+                               "args": dict(args, seconds=secs) if self.kernel is not None else args})
                 log(f"[mind] sleeps {secs} s: {str(args.get('why') or move.get('thought'))[:200]}")
                 return
             if self.kernel is not None and name in KERNEL_TOOLS:    # [kernel] no double buy, no double record

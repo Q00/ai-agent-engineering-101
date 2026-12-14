@@ -552,7 +552,9 @@ def ops(now, plan, ledger=None):
     STATE = os.path.expanduser("~/Desktop/han/agent-market")
     # agent: last move, sleep, steps and errors in the last hour, and its own plan changes (write_plan without an
     # owner "확인" reply just before)
-    evs = list(jl(os.path.join(R4, "logs", "react.jsonl"), tail=2_500_000))
+    allevs = list(jl(os.path.join(R4, "logs", "react.jsonl"), tail=2_500_000))
+    kern_hour = [e for e in allevs if e.get("by") == "kernel" and e.get("ts", 0) >= now - 3600]   # 12-14: live kernel
+    evs = [e for e in allevs if e.get("by") != "kernel"]          # the Mind's (LLM's) own steps
     last = evs[-1] if evs else {}
     hour = [e for e in evs if e.get("ts", 0) >= now - 3600]
     err = lambda e: str(e.get("observation") or "").startswith('{"ok": false') or '"errors": [{' in str(e.get("observation") or "")
@@ -568,14 +570,16 @@ def ops(now, plan, ledger=None):
         selfmade.append({"ts": int(e["ts"]), "why": str(e.get("thought") or "")[:120],
                          "items": [f"{it.get('short')} 목표 {it.get('target')}" for it in items][:4]})
     nw = None
-    for e in reversed(evs):                   # the next supply window, so the approve button can warn near it
+    for e in reversed(allevs):                # the next supply window, so the approve button can warn near it
         if e.get("action") == "shop_ops_read":
             m = re.search(r'"opens_in_seconds": (-?\d+)', str(e.get("observation") or ""))
             if m:
                 nw = int(e["ts"] + int(m.group(1)))
                 break
     out["agent"] = {"last_ts": int(last.get("ts", 0)), "last_action": last.get("action"), "sleep_until": sleep_until, "next_window": nw,
-                    "steps_1h": len(hour), "errors_1h": sum(1 for e in hour if err(e)), "self_changes_24h": selfmade[-6:]}
+                    "steps_1h": len(hour), "kernel_steps_1h": len(kern_hour), "kernel_errors_1h": sum(1 for e in kern_hour if err(e)),
+                    "kernel_last": max((int(e.get("ts", 0)) for e in kern_hour), default=None),
+                    "errors_1h": sum(1 for e in hour if err(e)), "self_changes_24h": selfmade[-6:]}
     # model and relay: the relay log (model, status, credit errors), the spend file, and the port
     lines = []
     try:

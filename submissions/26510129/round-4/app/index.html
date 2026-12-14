@@ -1311,10 +1311,15 @@ function renderOps() {
   const asleep = ag.sleep_until && ag.sleep_until > now, age = ag.last_ts ? now - ag.last_ts : null;
   const agSt = age == null ? 'bad' : (asleep || age < 600) ? 'ok' : 'bad';
   const agL1 = age == null ? '기록 없음' : asleep ? `쉬는 중 · ${Math.max(0, Math.round(ag.sleep_until - now))}초 뒤` : age < 600 ? '일하는 중' : `${Math.round(age / 60)}분째 멈춤`;
+  // 12-14 20:4x: the kit copy's kernel runs the routine (forum, clock read, supply-window buying, records) in code
+  const kAge = ag.kernel_last ? now - ag.kernel_last : null;
+  const kSt = kAge == null ? 'warn' : kAge < 420 ? 'ok' : 'bad';
+  const kL1 = kAge == null ? '1시간 기록 없음' : kAge < 420 ? '공급창·게시·기록 실행 중' : `${Math.round(kAge / 60)}분째 멈춤`;
   const mdSt = md.credit_out ? 'bad' : md.fails_15m >= 10 ? 'bad' : md.fails_15m ? 'warn' : 'ok';
   const jobs = ['cfloor', 'relay_guard', 'keepalive', 'shadow'].filter(k => cr[k]).length;
   $('op-health').innerHTML =
-    pill('에이전트', agSt, agL1, `1시간 ${ag.steps_1h ?? '-'}걸음 · 오류 ${ag.errors_1h ?? '-'}`) +
+    pill('에이전트 (LLM 판단)', agSt, agL1, `1시간 ${ag.steps_1h ?? '-'}걸음 · 오류 ${ag.errors_1h ?? '-'}`) +
+    pill('커널 (코드 운영)', kSt, kL1, `1시간 ${ag.kernel_steps_1h ?? 0}걸음 · 오류 ${ag.kernel_errors_1h ?? 0}`) +
     pill('모델', mdSt, md.credit_out ? '크레딧 소진' : `${md.name || '-'} · 15분 ${md.calls_15m ?? 0}번`, `실패 ${md.fails_15m ?? 0} · 오늘 $${md.today_usd ?? '-'} · 누적 $${md.total_usd ?? '-'}`) +
     pill('OpenAI 중계', md.relay_up ? 'ok' : 'bad', md.relay_up ? '켜짐' : '꺼짐', '죽으면 5분 안에 서버가 다시 켬') +
     pill('감시 하네스', hs.alive ? 'ok' : 'warn', hs.alive ? '켜짐' : '꺼짐', hs.last_snapshot ? `스냅샷 ${ago(hs.last_snapshot)}` : '-') +

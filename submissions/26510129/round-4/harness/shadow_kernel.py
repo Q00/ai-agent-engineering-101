@@ -53,10 +53,17 @@ def rice_group(o):
 
 
 steps = collections.defaultdict(collections.Counter)
+kernel_steps = collections.defaultdict(collections.Counter)   # 12-14 20:4x: the live kernel's own steps ("by": "kernel")
+llm_hour, kernel_hour = collections.Counter(), collections.Counter()   # per hour, for before/after the switch
 opens, buys, rice_at = [], [], []          # window opening times, window_buyer calls, (ts, A, B, C)
 for d in events():
     ts, act, o = d.get("ts", 0), d.get("action"), d.get("observation") or ""
-    steps[day(ts)][act] += 1
+    if d.get("by") == "kernel":
+        kernel_steps[day(ts)][act] += 1
+        kernel_hour[time.strftime("%m-%d %H", time.localtime(ts))] += 1
+    else:
+        steps[day(ts)][act] += 1
+        llm_hour[time.strftime("%m-%d %H", time.localtime(ts))] += 1
     if act == "shop_ops_read":
         m = re.search(r'"opens_in_seconds": (-?\d+)', o)
         if m:
@@ -77,7 +84,9 @@ step_rows = []
 for k in sorted(steps):
     tot = sum(steps[k].values())
     rout = sum(v for a, v in steps[k].items() if a in ROUTINE)
-    step_rows.append({"day": k, "steps": tot, "routine": rout, "judgment": tot - rout})
+    step_rows.append({"day": k, "steps": tot, "routine": rout, "judgment": tot - rout,
+                      "kernel_steps": sum(kernel_steps[k].values())})
+hours_tbl = [{"hour": h, "llm": llm_hour[h], "kernel": kernel_hour[h]} for h in sorted(set(llm_hour) | set(kernel_hour))[-8:]]
 
 # 2. supply windows and coverage
 opens.sort()
@@ -222,6 +231,7 @@ summary = {
     "shadow_tickets": shadow_tickets,
     "maintenance_calls": maint,
     "llm_steps_by_day": step_rows[-8:],
+    "steps_by_hour": hours_tbl,
     "windows": {"known": len(known), "inferred_in_gaps": len(inferred), "covered": sum(w["covered"] for w in win_rows),
                 "missed": len(miss), "spacing_s": spacing,
                 "median_latency_s": statistics.median([w["latency_s"] for w in win_rows if w["latency_s"] is not None] or [0])},
@@ -242,6 +252,8 @@ with open(os.path.join(OUT, "windows.jsonl"), "w") as f:
 md = [f"# Shadow kernel ({summary['generated']})", "",
       "| day | LLM steps | routine (a timer could do it) | judgment |", "|---|---|---|---|"]
 md += [f"| {r['day']} | {r['steps']} | {r['routine']} ({r['routine'] / max(r['steps'], 1):.1%}) | {r['judgment']} |" for r in step_rows[-8:]]
+md += ["", "Live kernel (kit/ copy, since 12-14 20:4x): steps per hour, LLM (the Mind) vs kernel (code)", "",
+       "| hour | LLM steps | kernel steps |", "|---|---|---|"] + [f"| {r['hour']} | {r['llm']} | {r['kernel']} |" for r in hours_tbl]
 W = summary["windows"]
 md += ["", f"Supply windows: {W['known']} seen in stock reads + {W['inferred_in_gaps']} inferred in gaps (every {W['spacing_s'] / 60:.0f} min); "
        f"covered by a window_buyer call {W['covered']}, missed {W['missed']}, median start {W['median_latency_s']} s after opening.",
