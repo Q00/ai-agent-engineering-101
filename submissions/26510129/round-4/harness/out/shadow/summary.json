@@ -1,21 +1,21 @@
 {
- "generated": "12-14 18:00",
+ "generated": "12-14 19:00",
  "tool_outcomes_24h": {
-  "window_buyer_missed": 47,
+  "window_buyer_missed": 46,
   "missed_by_reason": {
-   "최대 원가 초과": 47
+   "최대 원가 초과": 46
   },
-  "missed_left": 35175,
+  "missed_left": 34448,
   "partial_failures_72h": 3,
-  "handler_quotes": 231,
-  "sales": 188,
+  "handler_quotes": 233,
+  "sales": 186,
   "signature_complaints": 9
  },
  "shadow_tickets": [
   {
    "tool": "window_buyer",
    "kind": "tune",
-   "reason": "24시간 동안 거절한 견적 47개는 사도 1개에 400원 넘게 남았어요 (최대 원가 초과 47, 합계 약 35,175원): 원가 상한과 예산을 품목별 plan 데이터로"
+   "reason": "24시간 동안 거절한 견적 46개는 사도 1개에 400원 넘게 남았어요 (최대 원가 초과 46, 합계 약 34,448원): 원가 상한과 예산을 품목별 plan 데이터로"
   },
   {
    "tool": "window_buyer",
@@ -66,7 +66,7 @@
   },
   {
    "day": "12-14",
-   "calls": 76,
+   "calls": 81,
    "needed": 0
   }
  ],
@@ -115,18 +115,18 @@
   },
   {
    "day": "12-14",
-   "steps": 1102,
-   "routine": 1087,
-   "judgment": 15
+   "steps": 1183,
+   "routine": 1164,
+   "judgment": 19
   }
  ],
  "windows": {
-  "known": 1366,
+  "known": 1372,
   "inferred_in_gaps": 59,
-  "covered": 1272,
-  "missed": 69,
+  "covered": 1275,
+  "missed": 72,
   "spacing_s": 1146.0,
-  "median_latency_s": 64.0
+  "median_latency_s": 64
  },
  "missed_windows_by_day": {
   "12-02": 2,
@@ -134,11 +134,11 @@
   "12-04": 2,
   "12-06": 1,
   "12-12": 62,
-  "12-14": 1
+  "12-14": 4
  },
  "missed_estimate": {
-  "units": 207,
-  "left": 719103
+  "units": 216,
+  "left": 746869
  },
  "rice_b_empty_hours_since_rule_start": 12.4,
  "rice_all_empty_hours": 5.4,
@@ -157,12 +157,6 @@
    "short": "콘삭 분쇄원두 250g",
    "target": 1,
    "sold_24h": 2
-  },
-  {
-   "sku": "Gda351623",
-   "short": "컵누들 잔치쌀국수",
-   "target": 1,
-   "sold_24h": 0
   }
  ]
 }
