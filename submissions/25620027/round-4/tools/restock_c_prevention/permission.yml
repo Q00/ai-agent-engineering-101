@@ -1,0 +1,9 @@
+name: restock_c_prevention
+description: Allow only the dedicated approved A/B trial candidates past the owner-excluded SKU list.
+permission:
+  write: [state/]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 24
+replaces: restock_c_prevention@23

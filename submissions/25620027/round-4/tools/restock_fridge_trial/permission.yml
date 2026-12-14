@@ -1,0 +1,9 @@
+name: restock_fridge_trial
+description: One refrigerator: validate quantity, grade, owner prices and cash before standard supply payment.
+permission:
+  pay_limit: 0
+  timeout: 5
+logic: logic.py
+test: test.py
+version: 3
+replaces: restock_fridge_trial@2

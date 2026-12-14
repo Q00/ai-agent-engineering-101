@@ -1,0 +1,8 @@
+name: shop_checkout_fulfill_kernel
+description: Respect final requested weight, product variant and scoped grade. Log qualified stock before signing.
+permission:
+  pay_limit: 0
+logic: logic.py
+test: test.py
+version: 19
+replaces: shop_checkout_fulfill_kernel@18

@@ -1,0 +1,8 @@
+name: review_listen
+description: 포럼 후기와 확인된 품절 답의 상품별 시간 집계. 매입하지 않는다.
+permission:
+  write: [state/]
+  timeout: 22
+logic: logic.py
+test: test.py
+version: 1

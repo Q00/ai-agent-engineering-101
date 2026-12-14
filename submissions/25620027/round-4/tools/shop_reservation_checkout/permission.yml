@@ -1,0 +1,12 @@
+name: shop_reservation_checkout
+description: R4 11/26 주인 승인 예약·주력 바닥 shop_reservation_checkout
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

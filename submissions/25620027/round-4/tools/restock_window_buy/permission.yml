@@ -1,0 +1,9 @@
+name: restock_window_buy
+description: Use at most five ten-second re-quotes for a primary A/B stockout without changing payment reconciliation.
+permission:
+  write: [state/]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 43
+replaces: restock_window_buy@42

@@ -1,0 +1,13 @@
+name: kleenex_owner_trial_1203
+description: 승인된 크리넥스 Ge7c7a1f6 A·B 한 개만 단건 도매.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/, notes.md]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 25000
+  timeout: 85
+logic: logic.py
+test: test.py
+version: 2
+replaces: kleenex_owner_trial_1203@1

@@ -1,0 +1,9 @@
+name: restock_quote_economics
+description: Observe unit economics and window quantity; optionally reject above-cap supply quotes without changing payment parameters.
+permission:
+  pay_limit: 0
+  timeout: 5
+logic: logic.py
+test: test.py
+version: 17
+replaces: restock_quote_economics@16

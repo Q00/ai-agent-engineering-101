@@ -1,0 +1,8 @@
+name: restock_final_policy
+description: Rank saleable A/B stock; 22:00 aggregate payday cap for two slots.
+permission:
+  pay_limit: 0
+  timeout: 8
+logic: logic.py
+test: test.py
+version: 1

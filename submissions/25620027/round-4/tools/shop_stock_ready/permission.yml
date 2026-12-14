@@ -1,0 +1,10 @@
+name: shop_stock_ready
+description: Count ready inventory units from args: units (array), now (numeric timestamp), and optional text (purchase conditions).
+permission:
+  write: [state/]
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 4
+replaces: shop_stock_ready@3

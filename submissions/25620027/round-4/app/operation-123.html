@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>가게 운영</title>
+<style>
+:root{color-scheme:light dark;--bg:#f3f5f8;--surface:#fff;--ink:#172533;--muted:#4c6070;--line:#d6dfe7;--good:#126149}
+@media(prefers-color-scheme:dark){:root{--bg:#111c26;--surface:#192733;--ink:#f0f5f8;--muted:#acbecd;--line:#3d5162;--good:#85dfb9}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header,main{max-width:720px;margin:auto;padding-inline:16px}header{padding-top:calc(12px + env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;gap:16px}
+a{color:inherit;text-underline-offset:3px;padding-block:10px}h1{font-size:1.5rem;margin:0}h2{font-size:1.1rem;margin:0 0 10px}
+main{display:grid;gap:12px;padding-top:12px;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+section{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:14px}
+dl{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin:0}dt{color:var(--muted)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+ul{padding:0;margin:0;list-style:none}li{padding-block:8px;border-top:1px solid var(--line);overflow-wrap:anywhere}
+li:first-child{border-top:0;padding-top:0}small,.empty{color:var(--muted)}strong.on{color:var(--good)}.empty{margin:0}
+</style>
+</head>
+<body>
+<header><h1>가게 운영</h1><a href="/">대화로 돌아가기</a></header>
+<main>
+<section><h2>오늘 숫자</h2><dl id="today"></dl><small id="ledger-time"></small></section>
+<section><h2>표식판</h2><ul id="flags"></ul></section>
+<section><h2>최근 결정</h2><ul id="decisions"></ul></section>
+<section><h2>사람 개입</h2><dl id="intervention"></dl></section>
+<p id="freshness" class="empty" role="status"></p>
+</main>
+<script src="/operation-123.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+name: forum_hour_rank
+description: 마지막 정각까지 단독 거래 1위인 최장 구간과 판매 재고를 공개 카드 첫머리에 반영합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/, card.json, card.tmp]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 50
+logic: logic.py
+test: test.py
+version: 12
+replaces: forum_hour_rank@11

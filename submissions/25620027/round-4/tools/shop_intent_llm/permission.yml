@@ -1,0 +1,9 @@
+name: shop_intent_llm
+description: 207 LLM reading of ambiguous customer sentences; rules decide, any failure keeps the rule result.
+permission:
+  pay_limit: 0
+  timeout: 5
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_intent_llm@1

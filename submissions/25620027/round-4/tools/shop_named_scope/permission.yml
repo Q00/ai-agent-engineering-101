@@ -1,0 +1,9 @@
+name: shop_named_scope
+description: Resolve explicit item names and request scope with current grade-price target precedence.
+permission:
+  pay_limit: 0
+  timeout: 6
+logic: logic.py
+test: test.py
+version: 12
+replaces: shop_named_scope@11

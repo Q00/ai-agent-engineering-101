@@ -1,0 +1,10 @@
+name: restock_supply_attempt
+description: Run existing supply attempts and validate a pending SKU amount within its approved cap.
+permission:
+  write: [state/]
+  pay_limit: 0
+  timeout: 5
+logic: logic.py
+test: test.py
+version: 6
+replaces: restock_supply_attempt@5

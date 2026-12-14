@@ -1,0 +1,9 @@
+name: shop_repair_r10
+description: Use op='nuisance' with args containing text and task_id to handle explicit non-shopping messages, or op='annotate' with args containing text and task_id plus a result and optional now timestamp to append checkout guidance and record qualifying alias visits.
+permission:
+  write: [state/]
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

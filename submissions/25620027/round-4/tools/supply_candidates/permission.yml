@@ -1,0 +1,10 @@
+name: supply_candidates
+description: Return active inventory counts and a check timestamp. Accepts an optional skus list of 1–20 catalog codes; otherwise uses the default restock and owner-buy lists.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 3
+replaces: supply_candidates@2

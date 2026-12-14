@@ -1,0 +1,9 @@
+name: shop_ordinary_price
+description: 기존 가격 계산을 그대로 제공한다.
+permission:
+  pay_limit: 0
+  timeout: 8
+logic: logic.py
+test: test.py
+version: 9
+replaces: shop_ordinary_price@8

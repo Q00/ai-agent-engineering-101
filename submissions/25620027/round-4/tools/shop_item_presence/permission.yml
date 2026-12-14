@@ -1,0 +1,8 @@
+name: shop_item_presence
+description: Detect genuinely missing products without conflating milk and milk bread.
+permission:
+  pay_limit: 0
+logic: logic.py
+test: test.py
+version: 3
+replaces: shop_item_presence@2

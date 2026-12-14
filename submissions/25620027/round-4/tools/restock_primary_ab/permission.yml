@@ -1,0 +1,10 @@
+name: restock_primary_ab
+description: Use fresh local 24 h A/B evidence at 50% share for the existing short-life wholesale gate.
+permission:
+  write: [state/]
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 11
+replaces: restock_primary_ab@10

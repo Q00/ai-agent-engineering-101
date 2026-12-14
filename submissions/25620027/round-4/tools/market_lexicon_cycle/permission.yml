@@ -1,0 +1,10 @@
+name: market_lexicon_cycle
+description: Count only delivered checkouts; keep authoritative sale rows.
+permission:
+  write: [state/]
+  pay_limit: 0
+  timeout: 12
+logic: logic.py
+test: test.py
+version: 2
+replaces: market_lexicon_cycle@1

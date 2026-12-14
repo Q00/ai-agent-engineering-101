@@ -1,0 +1,9 @@
+name: restock_prevention_plan
+description: 도매 계획의 보유 상한과 주인 제외 기준만 적용한다.
+permission:
+  write: [state/]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 6
+replaces: restock_prevention_plan@5

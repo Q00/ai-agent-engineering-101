@@ -1,0 +1,10 @@
+name: market_governance
+description: Runs governance with facts scoped to live policy candidates. Args: now (timestamp), facts (optional object).
+permission:
+  write: [state/]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 2
+replaces: market_governance@1

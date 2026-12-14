@@ -1,0 +1,9 @@
+name: refund_missing_fee
+description: Verifies an expired checkout with missing market fee for refund purposes.
+permission:
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 4
+replaces: refund_missing_fee@3

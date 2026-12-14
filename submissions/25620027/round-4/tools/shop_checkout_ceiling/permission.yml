@@ -1,0 +1,8 @@
+name: shop_checkout_ceiling
+description: Apply checkout price ceilings before signing. Args: text (optional request text), call (native shop_fulfill arguments). Exposes fulfill(text, call, kit, native_run) for integration.
+permission:
+  pay_limit: 0
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,12 @@
+name: forum_post
+description: Use the shared checkout pricing on the main forum preview and preserve the existing five-minute publish gate.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/, card.json, card.tmp]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 55
+logic: logic.py
+test: test.py
+version: 34
+replaces: forum_post@33
