@@ -1405,6 +1405,11 @@ def _publish_proposal_board(root: Path):
                                    ("sales_handler", "supply_batch", "shop_inventory")},
                        "flagged": [r for r in lint["reports"] if r["status"] != "healthy"][:6]},
         }
+        try:
+            import gonari_findings
+            hdoc["handoff"] = gonari_findings.publish(root, lint, now)
+        except Exception as exc:
+            hdoc["handoff"] = {"error": type(exc).__name__, "ts": now}
         htmp = hp_out.with_suffix(".json.tmp")
         htmp.write_text(json.dumps(hdoc, ensure_ascii=False, indent=2) + chr(10), encoding="utf-8")
         htmp.replace(hp_out)
