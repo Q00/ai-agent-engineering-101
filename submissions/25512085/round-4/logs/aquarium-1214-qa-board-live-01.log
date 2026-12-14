@@ -1,0 +1,18 @@
+2026-12-14T16:02:34.498799+09:00
+last QA status {'status': 'mismatch', 'reason': 'full_qa_failed', 'checked': 1797231543} 12-14 15:59:03 pending False
+Traceback (most recent call last):
+  File "<stdin>", line 63, in <module>
+AssertionError
+active 90 revision matches True
+worker {'mode': 'board_detect_verify', 'qa_error': None, 'at': 1797231723}
+independent results 12-14 15:58:04 {'exit': 1, 'appcontainer': True, 'capabilities': 0, 'job_active_process_limit': 1} {'exit': 0, 'appcontainer': True, 'capabilities': 0, 'job_active_process_limit': 1}
+manager {'cases': 10, 'attached': 3, 'failed': [], 'passed': True}
+legacy {'cases': 753, 'passed': False, 'matched_issuances': 0, 'missing_expected_issuances': 36, 'expected_issuances': 36} 46 {'issuance': 36, 'offer_invariant': 10}
+PASS no issue fan-out; original 753-case suite and active handler preserved
+pid 44800 url 623eca277e779bfd
+HTTP health 200
+health {'ok': True, 'pid': 4928}
+HTTP staff-chat/index.html?room=gonari&board=1 200
+HTTP market-control/proposals.json 200
+HTTP market-control/harness_status.json 200
+board refresh 12-14 16:01:56 shown {'status': 'mismatch', 'version': 90, 'checked': 1797231543, 'manager': {'attached': 3, 'cases': 10, 'expected': 3, 'failed': 0, 'status': 'passed'}, 'legacy': {'cases': 753, 'expected': 36, 'failed': 46, 'matched': 0, 'missing': 36, 'offer': 10, 'wrong': 0, 'status': 'mismatch'}}
