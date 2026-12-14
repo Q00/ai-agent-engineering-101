@@ -1,0 +1,10 @@
+name: payment_lookup
+description: Look up a Maroo testnet transaction and receipt by tx_hash. Returns the sender, recipient, value in wei, whether the recipient is the shop wallet, and receipt status.
+permission:
+  network: [rpc-testnet.maroo.io]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1
