@@ -164,6 +164,82 @@ def today_numbers(d):
             "missed": sorted(({"word": w, "asks": n} for w, n in missed.items()), key=lambda x: -x["asks"])[:8]}
 
 
+START = {"day": "11-24", "wallet": 5_000_000}     # the money every shop opened with (Round 4, 11/24)
+
+
+def jsonl(p):
+    try:
+        with open(p, encoding="utf-8") as f:
+            out = []
+            for line in f:
+                try:
+                    out.append(json.loads(line))
+                except ValueError:
+                    pass
+            return out
+    except OSError:
+        return []
+
+
+def home_numbers(d):
+    """The home page: our money day by day since the start, what we hold now at cost, the totals and the records.
+    Our own shop only; other shops' numbers are not copied."""
+    kst = lambda t: time.strftime("%m-%d", time.localtime(t))
+    pts = []
+    for x in jsonl(BOARD):
+        s = (x.get("shops") or {}).get(SHOP) or {}
+        if isinstance(s.get("wallet"), int) and x.get("ts"):
+            pts.append((x["ts"], s["wallet"], s.get("stock_units")))
+    sales, checkouts, supply = jsonl(d / "customers.jsonl"), jsonl(d / "checkouts.jsonl"), jsonl(d / "supply.jsonl")
+    days = {}
+    for ts, w, _ in pts:
+        days.setdefault(kst(ts), {})["wallet"] = w
+    for r in sales:
+        if r.get("at"):
+            v = days.setdefault(kst(r["at"]), {})
+            v["sales"] = v.get("sales", 0) + 1
+            v["amount"] = v.get("amount", 0) + int(r.get("price") or 0)
+    series = [{"day": k, **v} for k, v in sorted(days.items())]
+    # what we hold now: units stocked since the sales log began that have no recorded sale, at what we paid for them
+    log_from = min((r["at"] for r in sales if r.get("at")), default=None)
+    sold_digest = {r.get("checkout_digest") for r in sales}
+    sold = {c.get("unit") for c in checkouts if c.get("digest") in sold_digest}
+    held, paid, units_in = [], 0, 0
+    for r in supply:
+        if r.get("state") != "stocked":
+            continue
+        us = r.get("units") or []
+        paid += int(r.get("total") or 0)
+        units_in += len(us)
+        if us and log_from and (r.get("at") or 0) >= log_from:
+            per = int((r.get("goods") or r.get("total") or 0) / len(us))
+            held += [{"sku": r.get("sku"), "cost": per, "at": int(r["at"])} for u in us if u not in sold]
+    # milestones: the first time our money crossed each 5 million mark
+    marks, nxt = [], 10_000_000
+    for ts, w, _ in pts:
+        while w >= nxt:
+            marks.append({"at": int(ts), "wallet": nxt})
+            nxt += 5_000_000
+    top = {}
+    for r in sales:
+        t = top.setdefault(r.get("sku"), {"sku": r.get("sku"), "name": r.get("item"), "count": 0, "amount": 0})
+        t["count"] += 1
+        t["amount"] += int(r.get("price") or 0)
+    best = max((x for x in series if x.get("amount")), key=lambda x: x["amount"], default=None)
+    peak = max(pts, key=lambda p: p[1], default=None)
+    first_stock = min((r["at"] for r in supply if r.get("state") == "stocked" and r.get("at")), default=None)
+    last = pts[-1] if pts else None
+    return {"at": int(time.time()), "start": START, "series": series,
+            "now": {"at": int(last[0]), "wallet": last[1], "units_board": last[2]} if last else None,
+            "held": {"units": len(held), "cost": sum(h["cost"] for h in held), "since": int(log_from) if log_from else None,
+                     "items": sorted(held, key=lambda h: -h["at"])[:40]},
+            "totals": {"sales": len(sales), "amount": sum(int(r.get("price") or 0) for r in sales), "since": int(log_from) if log_from else None,
+                       "supply_paid": paid, "supply_units": units_in},
+            "marks": marks, "best_day": best, "peak": {"at": int(peak[0]), "wallet": peak[1]} if peak else None,
+            "first_stock": int(first_stock) if first_stock else None,
+            "top": sorted(top.values(), key=lambda t: -t["count"])[:5]}
+
+
 FIELDS = ("kind", "target", "expected_price", "status", "note", "expires_at")
 
 
@@ -220,6 +296,7 @@ def main():
         "view_supply": supply,
         "view_board": cash_board(board_lines),
         "view_today": today_numbers(d),
+        "view_home": home_numbers(d),
     }
     # whether the policy file's restock_targets (what the supply tool buys) match the stock table (spec 4.3)
     stock, policy = views["view_stock"], read_json(d / "policy.json")

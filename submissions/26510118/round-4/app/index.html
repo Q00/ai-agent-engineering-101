@@ -24,24 +24,53 @@
     </div>
   </div>
   <div class="kpis">
-    <div class="kpi"><span class="kpi-l">오늘 판매</span><span class="kpi-v" id="k-sales">–</span></div>
+    <div class="kpi" title="현금 + 재고 원가(추정)"><span class="kpi-l">총자산</span><span class="kpi-v" id="k-assets">–</span></div>
+    <div class="kpi"><span class="kpi-l">현금</span><span class="kpi-v" id="k-cash">–</span></div>
+    <div class="kpi" title="아직 팔리지 않은 물건을 산 값(추정)"><span class="kpi-l">재고</span><span class="kpi-v" id="k-stock">–</span></div>
     <div class="kpi"><span class="kpi-l">마감까지</span><span class="kpi-v" id="k-left">–</span></div>
-    <div class="kpi"><span class="kpi-l">오늘 Claude</span><span class="kpi-v" id="k-claude">–</span></div>
   </div>
 </header>
 
 <nav class="tabs" id="tabs" aria-label="화면">
-  <button type="button" data-tab="chat" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>대화</span></button>
+  <button type="button" data-tab="home" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-6h4v6"/></svg><span>홈</span></button>
+  <button type="button" data-tab="chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>대화</span></button>
   <button type="button" data-tab="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>현황</span></button>
   <button type="button" data-tab="stock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10"/></svg><span>재고표</span></button>
   <button type="button" data-tab="approve"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg><span>승인</span><b id="badge" class="badge" hidden>0</b></button>
 </nav>
 
 <main id="main">
-  <section class="tab tab-chat" id="tab-chat">
+  <section class="tab" id="tab-home">
+    <div class="hero">
+      <span class="hero-art" id="hero-art" aria-hidden="true"></span>
+      <div>
+        <h1>Kiro Select 가구·가전</h1>
+        <p class="muted" id="hero-sub">가구·침구·생활가전·TV와 모니터를 파는 가게예요.</p>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="nums" id="home-nums"></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><h2 id="grow-t">현금이 어떻게 늘었나</h2><p class="muted small" id="grow-s"></p></div>
+        <button type="button" class="btn btn-ghost small" id="grow-table">표로 보기</button></div>
+      <div class="chart" id="grow"></div>
+      <div class="ph sub"><h3>날마다 판 금액</h3><span class="muted small" id="bars-s"></span></div>
+      <div class="chart" id="bars"></div>
+      <div id="grow-tbl" hidden></div>
+    </div>
+    <div class="grid two">
+      <div class="panel"><div class="ph"><h2>중요 기록</h2></div><ol class="records" id="records"></ol></div>
+      <div class="panel"><div class="ph"><h2>가장 많이 판 물건</h2><span class="muted small" id="top-s"></span></div><div id="top"></div></div>
+    </div>
+    <p class="muted small fresh" id="home-fresh"></p>
+  </section>
+
+  <section class="tab tab-chat" id="tab-chat" hidden>
     <div class="chat-head">
       <div class="who3">
         <span class="chip chip-navy">주인</span><span class="chip chip-sky">가게</span><span class="chip chip-blue">Claude</span>
+        <span class="muted small" id="k-claude"></span>
       </div>
       <button type="button" class="btn btn-ghost small" id="newconv">Claude와 새 대화</button>
     </div>
@@ -64,8 +93,7 @@
       <div class="nums" id="nums"></div>
       <div class="flowbox">
         <p class="flow-t" id="flow-t"></p>
-        <div class="flow" id="flow"></div>
-        <div class="legend" id="flow-l"></div>
+        <div class="donut-wrap"><div class="donut" id="flow"></div><ul class="dlist" id="flow-l"></ul></div>
       </div>
     </div>
     <div class="panel missed" id="missed" hidden></div>

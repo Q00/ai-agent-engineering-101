@@ -16,7 +16,7 @@ const ME = 'owner';
 const CLOSE = Date.parse('2026-12-14T23:59:00+09:00');
 const ACTIONS = new Set(['forward_to_shop', 'open_stock_edit', 'approve', 'reject', 'ask_claude']);
 const BUSY = '(the agent is busy; ask again)';   // what the kit writes when the agent gives no answer in 120 s
-const VIEWS = ['report', 'stock', 'demand', 'proposals', 'changes', 'orders', 'sales', 'supply', 'meta', 'tick', 'today', 'policy'];
+const VIEWS = ['home', 'report', 'stock', 'demand', 'proposals', 'changes', 'orders', 'sales', 'supply', 'meta', 'tick', 'today', 'policy'];
 // What each stock-table field changes in the shop (checked in the tools' code, 12/14): target and status go into the
 // policy's restock_targets, which shop_supply buys to; expected_price is also read by shop_supply and by the pricing
 // tools (first ask at most 105% of it and the haggle floor, for items outside the four core ones, spec 3.1); kind
@@ -90,6 +90,7 @@ function switchTab(t) {
   S.tab = t; store.set('tab', t);
   for (const b of $('tabs').querySelectorAll('button')) b.classList.toggle('on', b.dataset.tab === t);
   for (const s of document.querySelectorAll('main > .tab')) s.hidden = s.id !== 'tab-' + t;
+  if (t === 'home') drawHome();
   if (t === 'status') drawStatus();
   if (t === 'stock') drawStock();
   if (t === 'approve') drawApprovals();
@@ -99,12 +100,14 @@ for (const b of $('tabs').querySelectorAll('button')) b.onclick = () => switchTa
 
 // ---------- header
 function drawHeader() {
-  const sales = (S.v.today || {}).sales;
-  $('k-sales').textContent = sales ? `${sales.count}건 · ${man(sales.total)}원` : '–';
+  const a = assets();
+  $('k-assets').textContent = a ? man(a.total) + '원' : '–';
+  $('k-cash').textContent = a ? man(a.cash) + '원' : '–';
+  $('k-stock').textContent = a ? `${a.units}대 · ${man(a.cost)}` : '–';
   const left = CLOSE - Date.now();
   $('k-left').textContent = left <= 0 ? '마감' : `${Math.floor(left / 3600e3)}시간 ${String(Math.floor(left / 60e3) % 60).padStart(2, '0')}분`;
   const c = S.claude || {};
-  $('k-claude').textContent = `${c.used || 0} / ${c.cap || 40}`;
+  $('k-claude').textContent = `오늘 Claude ${c.used || 0} / ${c.cap || 40}`;
   const on = Date.now() - S.seen < 6000, dot = $('live');
   const cb = S.claudeWait || (S.claude || {}).busy;
   dot.className = 'dot ' + (!on ? 'off' : S.waiting || cb ? 'busy' : 'on');
@@ -352,9 +355,154 @@ function act(name, ctx, key, button) {
   }
 }
 
+// ---------- home
+// total assets = cash (the market board, every ~10 min) + what we paid for the units not sold yet (an estimate from the
+// supply and sales records, view_home.held)
+function assets() {
+  const hm = S.v.home || {}, now = hm.now, held = hm.held;
+  if (!now) return null;
+  return {cash: now.wallet, cost: held ? held.cost : 0, units: held ? held.units : 0, total: now.wallet + (held ? held.cost : 0), at: now.at};
+}
+const md = s => { const [m, d] = String(s).split('-'); return `${+m}/${+d}`; };
+const dayTs = (s, hh = 23, mm = 59) => Date.parse(`2026-${s}T${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:00+09:00`) / 1000;
+const mdTs = ts => md(new Date(ts * 1000).toLocaleDateString('en-CA', {timeZone: 'Asia/Seoul'}).slice(5));
+const eok = n => n >= 1e8 ? `${Math.floor(n / 1e8)}억 ${man(n % 1e8)}` : man(n);
+
+function drawHome() {
+  const hm = S.v.home, a = assets();
+  if (!hm || !a) { $('home-nums').replaceChildren(h('div', {class: 'none', text: '가게 기록을 불러오고 있어요.'})); return; }
+  const t = hm.totals || {}, day = Math.floor((Date.now() / 1000 - dayTs(hm.start.day, 0, 0)) / 86400) + 1;
+  $('hero-sub').textContent = `가구·침구·생활가전·TV와 모니터를 파는 가게예요. ${md(hm.start.day)}에 문을 열어 오늘이 ${day}일째예요.`;
+  const nm = (l, v, sub, cls) => h('div', {class: 'num' + (cls ? ' ' + cls : '')}, h('span', {class: 'num-l', text: l}), h('span', {class: 'num-v', text: v}), sub ? h('span', {class: 'num-s', text: sub}) : null);
+  $('home-nums').className = 'nums nums5';
+  $('home-nums').replaceChildren(
+    nm('총자산', man(a.total) + '원', '현금 + 재고 원가(추정)'),
+    nm('현금', man(a.cash) + '원', `${hhmm(a.at)} 기준 · 시작 ${man(hm.start.wallet)}원`),
+    nm('재고', `${a.units}대`, `산 값 ${man(a.cost)}원(추정)`),
+    nm('판 물건', `${t.sales}건`, `${eok(t.amount)}원 · ${mdTs(t.since)}부터`),
+    nm('입고에 쓴 돈', eok(t.supply_paid) + '원', `${t.supply_units}대 · 보관비 포함`));
+  // the money line: the start, then each day's last board reading, then now
+  const pts = [{ts: dayTs(hm.start.day, 12, 0), v: hm.start.wallet, day: hm.start.day, start: true}];
+  const today = new Date(Date.now()).toLocaleDateString('en-CA', {timeZone: 'Asia/Seoul'}).slice(5);
+  for (const d of hm.series || []) if (d.wallet != null) pts.push({ts: d.day === today ? a.at : dayTs(d.day), v: d.wallet, day: d.day, sales: d.sales, amount: d.amount});
+  $('grow-t').textContent = `현금 ${man(hm.start.wallet)}원 → ${man(a.cash)}원`;
+  $('grow-s').textContent = `날마다 마지막 기록 · ${md(hm.start.day)}~${md((hm.series[0] || {}).day || hm.start.day)} 사이는 기록이 없어 점선이에요`;
+  $('grow').replaceChildren(lineChart(pts));
+  const bars = (hm.series || []).filter(d => d.amount != null);
+  const best = hm.best_day;
+  $('bars-s').textContent = best ? `가장 많이 판 날 ${md(best.day)} · ${best.sales}건` : '';
+  $('bars').replaceChildren(barChart(bars, today));
+  $('grow-table').onclick = () => { const tb = $('grow-tbl'); tb.hidden = !tb.hidden; $('grow-table').textContent = tb.hidden ? '표로 보기' : '표 닫기'; };
+  $('grow-tbl').replaceChildren(h('table', {class: 'tbl'}, h('thead', {}, h('tr', {}, ['날짜', '현금(그날 마지막)', '판매', '판 금액'].map(x => h('th', {text: x})))),
+    h('tbody', {}, pts.map(p => h('tr', {}, h('td', {text: md(p.day) + (p.start ? ' (시작)' : '')}), h('td', {text: won(p.v)}),
+      h('td', {text: p.sales != null ? p.sales + '건' : '–'}), h('td', {text: p.amount != null ? won(p.amount) : '–'}))))));
+  // records, oldest first
+  const R = [{ts: dayTs(hm.start.day, 0, 0), t: `${man(hm.start.wallet)}원으로 시작`, d: true}];
+  if (hm.first_stock) R.push({ts: hm.first_stock, t: '첫 입고'});
+  if (best) R.push({ts: dayTs(best.day), t: `하루에 가장 많이 판 날 · ${best.sales}건 ${man(best.amount)}원`, d: true});
+  for (const m of hm.marks || []) R.push({ts: m.at, t: `현금 ${man(m.wallet)}원을 처음 넘음`});
+  if (hm.peak) R.push({ts: hm.peak.at, t: `현금이 가장 많았던 때 · ${man(hm.peak.wallet)}원`});
+  R.sort((x, y) => x.ts - y.ts);
+  $('records').replaceChildren(...R.map(r => h('li', {}, h('span', {class: 'tm', text: r.d ? mdTs(r.ts) : `${mdTs(r.ts)} ${hhmm(r.ts)}`}), h('span', {text: r.t}))));
+  // best sellers since the sales log began
+  const top = hm.top || [], tmax = Math.max(1, ...top.map(x => x.count));
+  $('top-s').textContent = t.since ? `${mdTs(t.since)}부터` : '';
+  $('top').replaceChildren(...top.map(x => {
+    const name = stockItem(x.sku) ? stockName(x.sku) : short(x.name, 28), bar = h('i'); bar.style.width = (100 * x.count / tmax) + '%';
+    return h('div', {class: 'trow'}, icon('', name, 40), h('div', {class: 'tn'}, h('b', {text: name}), h('span', {class: 'tb'}, bar)),
+      h('span', {class: 'tv'}, h('b', {text: `${x.count}대`}), h('small', {text: man(x.amount) + '원'})));
+  }));
+  $('home-fresh').textContent = '현금은 시장 게시판 기록, 재고 원가는 입고 기록에서 아직 팔린 기록이 없는 물건을 산 값으로 더한 추정이에요.';
+}
+
+// one line, y from zero; crosshair and a tooltip on hover or touch
+function lineChart(pts) {
+  const box = h('div', {class: 'lc'}), W = Math.max(280, ($('grow').clientWidth || 640)), H = 220, L = 52, Rm = 64, T = 16, B = 26;
+  const NS = 'http://www.w3.org/2000/svg', mk = (tag, at, txt) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (txt != null) e.textContent = txt; return e; };
+  const x0 = pts[0].ts, x1 = pts[pts.length - 1].ts, vmax = Math.max(...pts.map(p => p.v)), top = Math.ceil(vmax / 5e6) * 5e6;
+  const X = t => L + (W - L - Rm) * (t - x0) / Math.max(1, x1 - x0), Y = v => T + (H - T - B) * (1 - v / top);
+  const svg = mk('svg', {viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': `현금 ${man(pts[0].v)}원에서 ${man(pts[pts.length - 1].v)}원으로`});
+  for (let v = 0; v <= top; v += 5e6) {
+    svg.append(mk('line', {x1: L, x2: W - Rm, y1: Y(v), y2: Y(v), class: 'gl' + (v ? '' : ' base')}));
+    svg.append(mk('text', {x: L - 8, y: Y(v) + 4, 'text-anchor': 'end', class: 'ax'}, v ? man(v) : '0'));
+  }
+  // the first and last day, and Sundays that do not crowd them
+  const days = pts.filter((p, i) => i === 0 || i === pts.length - 1 ||
+    (new Date(p.ts * 1000).getUTCDay() === 0 && X(p.ts) - X(x0) > 44 && X(x1) - X(p.ts) > 44));
+  for (const p of days) svg.append(mk('text', {x: X(p.ts), y: H - 8, 'text-anchor': 'middle', class: 'ax'}, md(p.day)));
+  const path = pts.slice(1).map((p, i) => `${i ? 'L' : 'M'}${X(p.ts).toFixed(1)},${Y(p.v).toFixed(1)}`).join(' ');
+  svg.append(mk('path', {d: `${path} L${X(x1)},${Y(0)} L${X(pts[1].ts)},${Y(0)} Z`, class: 'area'}));
+  svg.append(mk('path', {d: `M${X(pts[0].ts)},${Y(pts[0].v)} L${X(pts[1].ts)},${Y(pts[1].v)}`, class: 'ln dash'}));
+  svg.append(mk('path', {d: path, class: 'ln'}));
+  const end = pts[pts.length - 1];
+  svg.append(mk('circle', {cx: X(pts[0].ts), cy: Y(pts[0].v), r: 4, class: 'pt'}), mk('circle', {cx: X(end.ts), cy: Y(end.v), r: 4.5, class: 'pt'}));
+  svg.append(mk('text', {x: X(pts[0].ts) + 8, y: Y(pts[0].v) - 8, class: 'lab'}, `${man(pts[0].v)} 시작`));
+  svg.append(mk('text', {x: X(end.ts) + 8, y: Y(end.v) + 4, class: 'lab strong'}, man(end.v)));
+  const cross = mk('line', {y1: T, y2: H - B, class: 'cross', visibility: 'hidden'}), dot = mk('circle', {r: 5, class: 'pt hot', visibility: 'hidden'});
+  svg.append(cross, dot);
+  const tip = h('div', {class: 'tip', hidden: true});
+  const move = e => {
+    const r = svg.getBoundingClientRect(), px = ((e.touches ? e.touches[0].clientX : e.clientX) - r.left) * W / r.width;
+    let p = pts[0];
+    for (const q of pts) if (Math.abs(X(q.ts) - px) < Math.abs(X(p.ts) - px)) p = q;
+    cross.setAttribute('x1', X(p.ts)); cross.setAttribute('x2', X(p.ts)); cross.setAttribute('visibility', 'visible');
+    dot.setAttribute('cx', X(p.ts)); dot.setAttribute('cy', Y(p.v)); dot.setAttribute('visibility', 'visible');
+    tip.replaceChildren(h('b', {text: md(p.day) + (p.start ? ' 시작' : '')}), h('span', {text: `현금 ${won(p.v)}`}),
+      p.sales != null ? h('span', {class: 'muted', text: `판매 ${p.sales}건 · ${man(p.amount)}원`}) : null);
+    tip.hidden = false;
+    const left = X(p.ts) / W * r.width;
+    tip.style.left = Math.min(r.width - 170, Math.max(0, left - 85)) + 'px'; tip.style.top = Math.max(0, Y(p.v) / H * r.height - 74) + 'px';
+  };
+  const leave = () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); };
+  svg.onmousemove = move; svg.ontouchstart = move; svg.ontouchmove = move; svg.onmouseleave = leave; svg.ontouchend = () => setTimeout(leave, 1500);
+  box.append(svg, tip);
+  return box;
+}
+
+// daily sales amount: thin bars with rounded tops, 2px gaps, today lighter (the day is not over), the best day labelled
+function barChart(days, today) {
+  const box = h('div', {class: 'lc'}), W = Math.max(280, ($('bars').clientWidth || 640)), H = 150, L = 52, Rm = 64, T = 18, B = 24;
+  const NS = 'http://www.w3.org/2000/svg', mk = (tag, at, txt) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (txt != null) e.textContent = txt; return e; };
+  const vmax = Math.max(1, ...days.map(d => d.amount)), top = Math.ceil(vmax / 5e6) * 5e6, n = days.length || 1;
+  const bw = (W - L - Rm) / n, Y = v => T + (H - T - B) * (1 - v / top);
+  const svg = mk('svg', {viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': '날마다 판 금액'});
+  for (let v = 0; v <= top; v += 5e6) {
+    svg.append(mk('line', {x1: L, x2: W - Rm, y1: Y(v), y2: Y(v), class: 'gl' + (v ? '' : ' base')}));
+    svg.append(mk('text', {x: L - 8, y: Y(v) + 4, 'text-anchor': 'end', class: 'ax'}, v ? man(v) : '0'));
+  }
+  const best = days.reduce((b, d) => (!b || d.amount > b.amount ? d : b), null);
+  const tip = h('div', {class: 'tip', hidden: true});
+  days.forEach((d, i) => {
+    const x = L + i * bw + 1, w = Math.max(2, bw - 2), y = Y(d.amount), hgt = Math.max(0, Y(0) - y), r = Math.min(4, w / 2, hgt);
+    const shape = mk('path', {d: `M${x},${Y(0)} V${y + r} Q${x},${y} ${x + r},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${Y(0)} Z`,
+      class: 'bar' + (d.day === today ? ' today' : '')});
+    const hit = mk('rect', {x: L + i * bw, y: T, width: bw, height: H - T - B, class: 'hit'});
+    const show = () => {
+      tip.replaceChildren(h('b', {text: md(d.day) + (d.day === today ? ' (오늘, 진행 중)' : '')}), h('span', {text: `${d.sales}건 · ${won(d.amount)}`}));
+      tip.hidden = false; const rr = svg.getBoundingClientRect();
+      tip.style.left = Math.min(rr.width - 170, Math.max(0, (x + w / 2) / W * rr.width - 85)) + 'px'; tip.style.top = Math.max(0, y / H * rr.height - 60) + 'px';
+      shape.classList.add('on');
+    };
+    hit.onmouseenter = show; hit.ontouchstart = show; hit.onmouseleave = () => { tip.hidden = true; shape.classList.remove('on'); };
+    svg.append(shape, hit);
+  });
+  // date labels: the first and last day, the best day, then every 7th, each kept only if it has room
+  const keep = [];
+  for (const i of [0, n - 1, days.indexOf(best), ...days.map((_, k) => k).filter(k => k % 7 === 0)]) {
+    const cx = L + i * bw + bw / 2;
+    if (i >= 0 && !keep.some(k => Math.abs(L + k * bw + bw / 2 - cx) < 40)) keep.push(i);
+  }
+  for (const i of keep) svg.append(mk('text', {x: L + i * bw + bw / 2, y: H - 6, 'text-anchor': 'middle', class: 'ax'}, md(days[i].day)));
+  if (best) { const i = days.indexOf(best); svg.append(mk('text', {x: L + i * bw + bw / 2, y: Y(best.amount) - 6, 'text-anchor': 'middle', class: 'lab'}, man(best.amount))); }
+  box.append(svg, tip);
+  return box;
+}
+
 // ---------- status
-const FLOW = [['checkout', '결제서까지 갔어요', 'c-ck'], ['offered', '값만 듣고 갔어요', 'c-of'], ['no_stock', '재고가 없었어요', 'c-ns'],
-              ['not_in_market', '시장에 없는 물건', 'c-nm'], ['out_of_scope', '우리가 안 파는 것', 'c-os'], ['other', '그 밖', 'c-ot']];
+// where today's customers stopped: three colours checked for colour-blind separation (dataviz validator), the rest in grey
+const FLOW = [['checkout', '결제서까지 갔어요', '#257de0'], ['offered', '값만 듣고 갔어요', '#00b894'], ['no_stock', '재고가 없었어요', '#f47230'],
+              ['rest', '우리가 팔 수 없던 문의', '#d5dad3']];
+const REST = [['not_in_market', '시장에 없는 물건'], ['out_of_scope', '우리가 안 파는 것'], ['other', '그 밖']];
 function num(label, value, sub) {
   return h('div', {class: 'num'}, h('span', {class: 'num-l', text: label}), h('span', {class: 'num-v', text: value}), sub ? h('span', {class: 'num-s', text: sub}) : null);
 }
@@ -369,11 +517,14 @@ function drawStatus() {
     num('손님 문의', ord.count != null ? `${ord.count}건` : '–', '주문표 기준'));
   // where today's customers stopped
   const total = ord.count || 0;
-  const known = FLOW.slice(0, 5).reduce((n, [k]) => n + (res[k] || 0), 0);
-  const vals = FLOW.map(([k]) => k === 'other' ? Math.max(0, total - known) : (res[k] || 0));
-  $('flow-t').textContent = total ? `손님 ${total}명은 여기서 멈췄어요` : '오늘 들어온 문의가 아직 없어요';
-  $('flow').replaceChildren(...FLOW.map(([, l, c], i) => { const e = h('i', {class: c, title: `${l} ${vals[i]}`}); e.style.flexGrow = vals[i]; return e; }).filter((_, i) => vals[i] > 0));
-  $('flow-l').replaceChildren(...FLOW.map(([, l, c], i) => vals[i] ? h('span', {}, h('i', {class: c}), `${l} ${vals[i]}`) : null).filter(Boolean));
+  const known = ['checkout', 'offered', 'no_stock', 'not_in_market', 'out_of_scope'].reduce((n, k) => n + (res[k] || 0), 0);
+  const rest = {not_in_market: res.not_in_market || 0, out_of_scope: res.out_of_scope || 0, other: Math.max(0, total - known)};
+  const vals = [res.checkout || 0, res.offered || 0, res.no_stock || 0, rest.not_in_market + rest.out_of_scope + rest.other];
+  $('flow-t').textContent = total ? `오늘 손님 ${total}명은 어디까지 왔나` : '오늘 들어온 문의가 아직 없어요';
+  $('flow').replaceChildren(donut(vals, FLOW.map(f => f[2]), total, '오늘 문의'));
+  $('flow-l').replaceChildren(...FLOW.map(([, l, c], i) => h('li', {},
+    h('i', {style: `background:${c}`}), h('span', {class: 'dl'}, l, i === 3 ? h('small', {text: REST.map(([k, n]) => `${n} ${rest[k]}`).join(' · ')}) : null),
+    h('b', {text: vals[i]}), h('span', {class: 'muted', text: total ? Math.round(100 * vals[i] / total) + '%' : ''}))));
   drawMissed(td.missed || [], res.no_stock || 0);
   // the shelf
   const counts = new Map((r.stock || []).map(x => [x.sku, x]));
@@ -407,6 +558,28 @@ function drawStatus() {
   const lm = r.last_meta || {};
   $('meta').textContent = lm.summary ? `${dayhm(lm.at)} · ${lm.summary}` : '기록이 없어요';
   $('fresh').textContent = `숫자는 1분마다 새로 읽어요 · 재고 수는 ${hhmm(r.at)} 보고 기준이에요`;
+}
+
+// a donut: 2px white gaps between slices, the total in the middle, each slice's count on hover
+function donut(vals, colors, total, label) {
+  const NS = 'http://www.w3.org/2000/svg', R = 54, W = 18, C = 2 * Math.PI * R, sum = vals.reduce((a, b) => a + b, 0) || 1;
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 140 140'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', `${label} ${total}명`);
+  const mk = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return e; };
+  svg.append(mk('circle', {cx: 70, cy: 70, r: R, fill: 'none', stroke: '#eef0ea', 'stroke-width': W}));
+  let off = 0;
+  vals.forEach((v, i) => {
+    if (!v) return;
+    const len = C * v / sum, gap = vals.filter(Boolean).length > 1 ? Math.min(2, len / 2) : 0;
+    const arc = mk('circle', {cx: 70, cy: 70, r: R, fill: 'none', stroke: colors[i], 'stroke-width': W,
+      'stroke-dasharray': `${Math.max(0, len - gap)} ${C}`, 'stroke-dashoffset': -off, transform: 'rotate(-90 70 70)'});
+    const t = document.createElementNS(NS, 'title'); t.textContent = `${FLOW[i] ? FLOW[i][1] : ''} ${v}명 (${Math.round(100 * v / sum)}%)`;
+    arc.append(t); svg.append(arc); off += len;
+  });
+  const tx = mk('text', {x: 70, y: 70, 'text-anchor': 'middle', class: 'dn-v'}); tx.textContent = total;
+  const tl = mk('text', {x: 70, y: 88, 'text-anchor': 'middle', class: 'dn-l'}); tl.textContent = label;
+  svg.append(tx, tl);
+  return svg;
 }
 
 // people who asked for something we did not have today; a way to act on it where there is one
@@ -737,6 +910,7 @@ async function loadViews() {
   VIEWS.forEach((n, i) => { if (res[i] != null) S.v[n] = res[i]; });
   syncBase(); drawHeader();
   if (S.tab === 'stock' && S.base) drawStockInfo();
+  if (S.tab === 'home') drawHome();
   if (S.tab === 'status') drawStatus();
   if (S.tab === 'approve') drawApprovals();
 }
@@ -775,6 +949,8 @@ if (vv) {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { loadViews(); pollClaude(100); } });
 
 setTo('shop');
-switchTab(['chat', 'status', 'stock', 'approve'].includes(S.tab) ? S.tab : 'chat');
+switchTab('home');      // the link always opens on the home page
+$('hero-art').append(ART.draw('소파', '', 96));
+window.addEventListener('resize', () => { if (S.tab === 'home') drawHome(); });
 loadViews(); setInterval(loadViews, 30000);
 pollClaude(200);
