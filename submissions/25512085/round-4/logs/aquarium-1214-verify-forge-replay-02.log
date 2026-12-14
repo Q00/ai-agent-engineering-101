@@ -1,0 +1,14 @@
+2026-12-14T23:25:40.339244+09:00
+Installed kit, runner, worker b85bf113a2aa779f 80ad4f8c434a6122 b0d1a25874ef7404
+Isolated replay of previously deployed v17, not a new production request ae25ae2f79
+23:25:41 [forge] loaded 1 tools: shop_inventory
+23:25:41 [forge] tool registry rescan started (interval=2s)
+temporary worker a4de7492cf {'tool': 'shop_inventory', 'status': 'failed', 'lint': 'error', 'test': 'not_run', 'reason': 'lint_error'}
+PASS lint rejection blocked execution, v16 retained
+temporary worker 2d4ec2102e {'tool': 'shop_inventory', 'status': 'failed', 'lint': 'healthy', 'test': 'failed', 'reason': 'test_failed'}
+PASS failing test kept v16 unchanged
+temporary worker ae25ae2f79 {'tool': 'shop_inventory', 'status': 'published', 'lint': 'healthy', 'test': 'passed', 'version': 17}
+automatic reload without calling load manually 17
+PASS worker publication, official Toolbox rescan, v16 to v17, exact bundle de1d25c1552b11
+PASS no duplicate request after publication
+Production registry, Shop and miniapp URL unchanged, end 12-14 23:25:45
