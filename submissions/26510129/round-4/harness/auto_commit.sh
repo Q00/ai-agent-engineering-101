@@ -6,7 +6,7 @@
 # Remove with: crontab -l | grep -v round-4/harness/auto_commit.sh | crontab -
 R4="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$R4" || exit 1
-P=(harness/out/reports harness/out/latest.md harness/out/tool_audit.md harness/out/tool_audit.json harness/out/alerts.log
+P=(harness/out/strategist harness/out/reports harness/out/latest.md harness/out/tool_audit.md harness/out/tool_audit.json harness/out/alerts.log
    harness/out/snapshots.jsonl harness/out/harness.log harness/out/owner_cron.log harness/out/keepalive.log
    harness/out/shadow/summary.md harness/out/shadow/summary.json INTERVENTIONS.md)
 EXIST=()

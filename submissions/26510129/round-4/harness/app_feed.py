@@ -567,7 +567,14 @@ def ops(now, plan, ledger=None):
         items = (e.get("args") or {}).get("items") or []
         selfmade.append({"ts": int(e["ts"]), "why": str(e.get("thought") or "")[:120],
                          "items": [f"{it.get('short')} 목표 {it.get('target')}" for it in items][:4]})
-    out["agent"] = {"last_ts": int(last.get("ts", 0)), "last_action": last.get("action"), "sleep_until": sleep_until,
+    nw = None
+    for e in reversed(evs):                   # the next supply window, so the approve button can warn near it
+        if e.get("action") == "shop_ops_read":
+            m = re.search(r'"opens_in_seconds": (-?\d+)', str(e.get("observation") or ""))
+            if m:
+                nw = int(e["ts"] + int(m.group(1)))
+                break
+    out["agent"] = {"last_ts": int(last.get("ts", 0)), "last_action": last.get("action"), "sleep_until": sleep_until, "next_window": nw,
                     "steps_1h": len(hour), "errors_1h": sum(1 for e in hour if err(e)), "self_changes_24h": selfmade[-6:]}
     # model and relay: the relay log (model, status, credit errors), the spend file, and the port
     lines = []
@@ -704,6 +711,8 @@ def ops(now, plan, ledger=None):
     if not h_alive:
         al.append({"level": "warn", "text": "감시 하네스가 꺼져 있습니다 (10분 안에 keepalive가 다시 켭니다)"})
     out["alerts"] = al
+    stg = read(os.path.join(OUT, "strategist", "state.json"), {}) or {}     # 12-14: the strategist LLM's proposals
+    out["strategy"] = {k: stg.get(k) for k in ("generated", "mode", "llm", "proposals", "experiments", "rejected")}
     return out
 
 

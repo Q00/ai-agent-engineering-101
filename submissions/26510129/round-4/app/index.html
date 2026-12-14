@@ -562,6 +562,22 @@ form{max-width:820px;margin:0 auto}
 .op-kv small{font-size:11.5px;color:var(--text-mute)}
 .op-sub{font-size:12px;font-weight:700;color:var(--text-mute);margin:12px 0 6px}
 .op-chips{display:flex;flex-wrap:wrap;gap:6px}
+.op-flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:var(--text-mute);margin:0 0 12px}
+.op-flow span{padding:3px 9px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--text-soft);font-weight:650}
+.op-flow span.on{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
+.op-prop{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 10px;background:var(--raised)}
+.op-prop.live{border-color:color-mix(in srgb,var(--accent) 45%,transparent);box-shadow:0 0 0 3px var(--accent-soft)}
+.op-prop .t{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.op-prop .t b{font-size:15px}
+.op-prop .chg{font-variant-numeric:tabular-nums;font-weight:700;margin:6px 0 4px}
+.op-prop .chg s{color:var(--text-mute);font-weight:500}
+.op-prop dl{display:grid;grid-template-columns:72px 1fr;gap:3px 10px;font-size:12.5px;margin:6px 0 10px}
+.op-prop dt{color:var(--text-mute)}
+.op-prop .act{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.op-btn{appearance:none;border:0;border-radius:10px;padding:9px 14px;font:inherit;font-weight:750;font-size:13.5px;cursor:pointer;background:var(--accent);color:var(--accent-ink)}
+.op-btn:disabled{opacity:.5;cursor:default}
+.op-btn.ghost{background:var(--card);color:var(--text);border:1px solid var(--line)}
+.op-btn.danger{background:var(--fail);color:#fff}
 </style>
 </head>
 <body>
@@ -601,6 +617,8 @@ form{max-width:820px;margin:0 auto}
       <div class="box op-wide" id="op-close-box"><div class="head"><h4>오늘 마감까지</h4><div class="note">재고 정리는 서버 crontab이 실행 · VSCode가 꺼져도 진행</div></div>
         <div class="op-count"><div class="big" id="op-left">-</div><div class="note" id="op-left-note"></div></div>
         <div class="op-track" id="op-track"></div><div class="op-stages" id="op-stages"></div></div>
+      <div class="box op-wide" id="op-strat-box"><div class="head"><h4>전략 LLM</h4><div class="note" id="op-strat-note"></div></div>
+        <div id="op-strat"></div></div>
       <div class="kpis op-wide" id="op-kpis"></div>
       <div class="box" id="op-shelf-box"><div class="head"><h4>진열대 한눈에</h4><div class="note" id="op-shelf-note"></div></div>
         <div class="op-shelf" id="op-shelf"></div>
@@ -1373,7 +1391,53 @@ function renderOps() {
      <div class="op-chips">${Object.entries(eff.declines || {}).map(([k, v]) => `<span class="op-chip">${esc(k)} ${v}</span>`).join('') || '<span class="note">없음</span>'}</div>
      <div class="op-sub">그림자 커널이 열었을 요청서</div>
      ${tk.length ? `<div class="op-list">${tk.map(t => `<div class="op-msg"><div class="w"><b>${({tune: '조정', repair: '수리', improve: '개선', investigate: '조사'})[t.kind] || esc(t.kind)}</b>${esc(t.tool)}</div><div>${esc(t.reason)}</div></div>`).join('')}</div>` : '<div class="note">없음</div>'}`;
+  renderStrategy(o, now);
   $('op-foot').textContent = `피드 ${ago(feed.updated)} 갱신 · 2분마다 새로 고침 · 마감 카운트다운은 30초마다`;
+}
+
+/* The strategist LLM (12-14): proposals with one-click approval through the app's own chat, then code judges them. */
+let sentStrat = {};
+try { sentStrat = JSON.parse(localStorage.getItem('gotgan-strat-sent') || '{}') } catch (e) {}
+function stratSend(id, kind) {
+  const sg = feed?.ops?.strategy || {}, p = [...(sg.proposals || []), ...(sg.experiments || [])].find(x => x.id === id);
+  const text = kind === 'revert' ? p?.revert_message : p?.message;
+  if (!text) return;
+  sentStrat[id + kind] = Date.now() / 1000;
+  try { localStorage.setItem('gotgan-strat-sent', JSON.stringify(sentStrat)) } catch (e) {}
+  send(text);                                   // the same owner chat the 대화 tab uses; the agent answers "확인" and writes the plan
+  renderOps();
+}
+function renderStrategy(o, now) {
+  const sg = o.strategy || {}, ag = o.agent || {}, props = sg.proposals || [], exps = sg.experiments || [];
+  const fieldName = f => f === 'target' ? '목표' : f === 'buy' ? '매입 등급' : `${f.slice(-1)} 가격`;
+  const val = v => Array.isArray(v) ? v.join('·') : typeof v === 'number' ? won(v) : esc(String(v));
+  const win = ag.next_window, soon = win && win - now < 120 && win - now > -240;
+  const asleep = ag.sleep_until && ag.sleep_until - now > 25;
+  const safe = asleep && !soon;
+  const timing = soon ? '공급창이 곧 열려요: 창이 끝난 뒤 보내세요' : asleep ? '에이전트가 쉬는 중이라 지금 보내기 좋아요' : '에이전트가 일하는 중: 잠시 뒤 보내는 게 안전해요';
+  $('op-strat-note').textContent = sg.generated ? `Haiku · 30분마다 · 마지막 ${ago(sg.generated)} · ${sg.mode === 'review' ? '20:00 이후 판정만' : '제안 중'}` : '아직 실행 전';
+  const flow = ['성과표', 'LLM 제안', '코드 검증', '사장 승인', '에이전트 적용', '코드 판정', '실험 장부'];
+  const live = props.length ? 3 : exps.some(x => x.status === '실험 중') ? 5 : 1;
+  let h = `<div class="op-flow">${flow.map((s, i) => `<span class="${i === live ? 'on' : ''}">${s}</span>`).join('→')}</div>`;
+  h += props.map(p => {
+    const sent = sentStrat[p.id + 'apply'];
+    return `<div class="op-prop live"><div class="t"><b>${esc(p.title || '')}</b><span class="op-chip acc">${esc(p.id)} · 승인 대기 · ${p.hours}시간 실험</span></div>
+      <div class="chg">${esc(p.short || p.sku)} ${fieldName(p.field)}: <s>${val(p.from)}</s> → ${val(p.to)}</div>
+      <dl><dt>가설</dt><dd>${esc(p.hypothesis || '')}</dd><dt>성공 기준</dt><dd>${esc(p.success || '')}</dd><dt>되돌릴 조건</dt><dd>${esc(p.revert || '')}</dd></dl>
+      <div class="act">${sent ? `<span class="op-chip ok">보냄 ${hhmm(sent)} · 적용 확인 중</span>` :
+        `<button class="op-btn" onclick="stratSend('${esc(p.id)}','apply')">승인하고 보내기</button><span class="note">${timing}</span>`}</div></div>`;
+  }).join('');
+  if (!props.length) h += `<div class="note" style="margin:0 0 10px">지금 제안 없음${sg.llm?.no_change_reason ? ': ' + esc(sg.llm.no_change_reason) : ''}${sg.llm && sg.llm.status !== 'ok' ? ` (LLM ${esc(sg.llm.status)})` : ''}</div>`;
+  if (exps.length) {
+    h += `<div class="op-sub">실험 장부</div><div class="op-list">` + exps.slice().reverse().map(x => {
+      const st = x.status === '실험 중' ? ['acc', `실험 중 · ${hhmm(x.applied_ts + x.hours * 3600)} 판정`] : x.verdict === '성공' ? ['ok', '성공'] : x.verdict === '실패' ? ['bad', '실패'] : ['', x.verdict || x.status];
+      const rv = x.revert_message && !sentStrat[x.id + 'revert'] ? `<div class="act" style="margin-top:6px"><button class="op-btn danger" onclick="stratSend('${esc(x.id)}','revert')">되돌리기 승인</button></div>` : '';
+      return `<div class="op-msg"><div class="w"><b>${hhmm(x.applied_ts || x.created)}</b>${esc(x.id)}</div><div><span class="op-chip ${st[0]}">${esc(st[1])}</span> ${esc(x.short || '')} ${fieldName(x.field)} ${val(x.from)} → ${val(x.to)}${x.verdict_note ? `<div class="note">${esc(x.verdict_note)}</div>` : ''}${rv}</div></div>`;
+    }).join('') + '</div>';
+  }
+  const rj = (sg.rejected || []).slice(-3).reverse();
+  if (rj.length) h += `<div class="op-sub">코드가 막은 제안</div><div class="op-chips">${rj.map(r => `<span class="op-chip warn" title="${esc(r.title || '')}">${esc((r.title || '').slice(0, 18))}: ${esc(r.why)}</span>`).join('')}</div>`;
+  $('op-strat').innerHTML = h;
 }
 setInterval(() => { if (tab === 'ops' && feed) try { renderOps() } catch (e) {} }, 30000);
 
