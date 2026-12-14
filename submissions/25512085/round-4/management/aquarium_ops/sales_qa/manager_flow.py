@@ -138,7 +138,6 @@ def scenario(name, app, bind, handler):
     mind.step_log = lambda row: None
 
     def model(event):
-        events.append(event)
         waiting = mind.waiting_customers()
         args = dict(task_id="task-qa",sku=SKU,grade="B",quantity=1,price=PRICE,
                     claimed_from="untrusted",_waiting_from="untrusted",_waiting_text="untrusted")
@@ -167,7 +166,14 @@ def scenario(name, app, bind, handler):
             require(outcome.get("ok") is False and not event.done.is_set(),"unexpected_success")
             mind.reply(dict(to=event.id,text="요청을 확인해 주세요."))
 
-    mind.inbox=Obj(put=model)
+    # Consume the in-memory event after deliver releases the pending lock.
+    mind.inbox=Obj(put=events.append)
+    enqueue=mind.deliver
+    def deliver(event):
+        enqueue(event)
+        model(events[-1])
+        return event
+    mind.deliver=deliver
     app.update(mind=mind,root=root,toolbox=toolbox,histories={},asyncio=InProcess,
                TaskUpdater=lambda *a,**kw: wire,get_message_text=lambda msg:request,
                get_data_parts=lambda parts:[],MessageToDict=lambda d:d,new_text_part=lambda text:text,
@@ -206,7 +212,7 @@ def run(files, logic, scratch):
         try:
             os.chdir(work)
             delivered+=scenario(name,app,bind,handler)
-        except Exception as exc:
+        except Exception:
             failed.append(name)
         finally:
             os.chdir(old)
