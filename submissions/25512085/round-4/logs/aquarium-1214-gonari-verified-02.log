@@ -1,0 +1,19 @@
+2026-12-14T17:34:22.504161+09:00
+HTTP health 200
+health {'ok': True, 'pid': 28420}
+HTTP staff-chat/index.html?room=gonari&board=1 200
+HTTP market-control/proposals.json 200
+HTTP market-control/harness_status.json 200
+fresh 12-14 17:34:06 age 16 ticket count 5
+reports [('GON-d9e4c8a5c76c5b83', 'shop_inventory', False, '12-14 17:33:55'), ('GON-f13f4efbb2853de1', 'sales_handler', True, '12-14 17:32:15'), ('GON-d2b2492cefba71e2', 'sales_handler', True, '12-14 17:32:15'), ('GON-7ebad2e68e1f327c', 'sales_handler', True, '12-14 17:32:15'), ('GON-83329cc9dc3cbaa5', 'supply_batch', True, '12-14 17:32:15')]
+linked outcomes 0 legacy BDI False
+sales QA mismatch passed
+live {'pid': 44800, 'phase': 'inbox', 'failures': 0, 'a2a_active': 0} last action 12-14 17:33:55
+tasks [('agent_kit.py', 44800), ('cloudflared.exe', 4312), ('cloudflared.exe', 43012), ('readonly_forge_worker.py', 18504), ('gonari_worker.py', 28420), ('codex_keepalive.py', 32804), ('codex_keepalive.py', 42072)]
+pending requests 0
+URL file unchanged True
+PASS matched all 5 published delivery receipts. Unobserved tickets stay pending.
+private events [('sales_handler', 'GON-f13f4efbb2853de1', '12-14 17:32:15', False), ('sales_handler', 'GON-d2b2492cefba71e2', '12-14 17:32:15', False), ('sales_handler', 'GON-7ebad2e68e1f327c', '12-14 17:32:15', False), ('supply_batch', 'GON-83329cc9dc3cbaa5', '12-14 17:32:15', False), ('shop_inventory', 'GON-d9e4c8a5c76c5b83', '12-14 17:33:47', False), ('shop_inventory', 'GON-d9e4c8a5c76c5b83', '12-14 17:33:55', False)]
+active results []
+recent calls [('12-14 17:32:01', 'shop_inventory'), ('12-14 17:32:07', 'reply'), ('12-14 17:32:16', 'shop_inventory'), ('12-14 17:32:24', 'sleep'), ('12-14 17:33:03', 'shop_inventory'), ('12-14 17:33:09', 'sleep'), ('12-14 17:33:48', 'shop_inventory'), ('12-14 17:33:55', 'sleep')]
+live error categories [{'kind': 'repeated', 'error_type': '실행 오류', 'count': 4}]
