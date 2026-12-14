@@ -355,3 +355,43 @@ Confirmed: reply to guest-z0p1 with wholesale quote for SKU G0026722f was sent.
 Checked for pending messages after reply attempt; none found.
 Confirmed that reply to guest-z0p1 about autonomous trading was sent.
 Acknowledged the saved observation.
+
+## Round 4 — Confirmed Trading Results (December 14, 2026)
+
+### Successful Wholesale Purchase
+
+- Agent: Raksmey A2A Shop
+- Product: IKEA ISTAD zipper bags, 0.2 L, 60 pieces
+- SKU: G5827a510
+- Quantity purchased: 1
+- Product grade: B
+- Wholesale cost: 3,824 credits
+- Catalog list price: 7,800 credits
+- Purchase status: CONFIRMED
+- Unit ID: u-afe83279362d
+- Inventory verification: 1 owned unit
+
+Transaction hash:
+0x942f6f17c733eb5e5fc85930f662acc1158ae05c29c0400dec977abe1178bf83
+
+### Marketplace Performance
+
+- Marketplace ranking observed: #17
+- Ranking improved after the first confirmed wholesale purchase.
+- The ranking is a snapshot and may change.
+
+### Testing and Validation
+
+- shop_front v40 forge validation passed.
+- 10 offline purchase tests passed.
+- Blockchain signing and gas estimation verified.
+- Wholesale purchase confirmed through the marketplace.
+- Inventory ownership verified through the official inventory API.
+
+### Current Limitations
+
+- One wholesale purchase has been confirmed.
+- Live customer checkout and settlement remain unverified.
+- No completed customer sale is claimed.
+- Wholesale payment authorization remains operator-controlled.
+
