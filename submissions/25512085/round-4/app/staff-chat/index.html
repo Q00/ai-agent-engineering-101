@@ -39,6 +39,9 @@
   #gonariHandoff {font-size:12px;line-height:1.5;overflow-wrap:anywhere;color:#334155;margin:8px 0}
   #gonariHandoff .delivery {border-bottom:1px solid #e2e8f0;padding:6px 0}
   #gonariHandoff .delivery b {color:#1e3a5f}
+  #gonariHandoff .decision {display:block;color:#0f6258;font-weight:600}
+  #gonariHandoff .reviewHead {margin-top:12px;color:#1e3a5f;font-weight:700}
+  #gonariHandoff .decision.waiting {color:#64748b;font-weight:400}
   #gonariHandoff .delivery small {display:block;color:#526477;font-size:11px}
   #gonariHandoff [data-trace=active] b {color:#166534}
   #gonariHandoff [role=alert], #gonariHandoff [data-trace=failed] b {color:#9f1239}
@@ -1035,12 +1038,49 @@
       const count=items.filter(x=>x.delivered).length;
       const labels={proposed:"제작 제안 · 접수 미확인",queued:"제작 접수",skipped:"수동 검토 대기",
                     failed:"배포 보류",published:"배포 기록",active:"매장 로드 확인",unconfirmed:"검증 기록 불일치"};
-      let out='<strong>진단 전달 '+count+'/'+items.length+'건</strong> · 유휴 턴 응답 기준';
+      const choices={improve:"개선 선택",observe:"관찰",unnecessary:"개선 불필요",request_approval:"승인 요청 필요",
+                     hold:"보유",promote:"홍보 검토",price_review:"가격 검토 · 변경 전 승인 필요"};
+      const why={repeated:"오류 반복",recovered:"최근 정상",insufficient:"근거 부족",permission:"권한 제한",
+                 low_impact:"영향 작음",holding_cost:"보관료 부담",demand:"수요 확인",no_demand:"수요 부족",
+                 margin:"마진 고려",policy:"정책 준수",other:"기타"};
+      const showDecision=x=>{
+        const d=x.decision;
+        if (!d || !choices[d.choice] || !why[d.reason]) return '<span class="decision waiting">판단 기록 대기</span>';
+        return '<span class="decision">매니저 판단 · '+escH(choices[d.choice])+' · '+escH(why[d.reason])+
+               ' · '+fmtTs(d.ts)+'</span>';
+      };
+      const stock=(doc.stock||[]).filter(x=>x.expires>=Date.now()/1000);
+      const num=v=>Number(v).toLocaleString('ko-KR');
+      let out='<strong>진단 전달 '+count+'/'+items.length+'건</strong> · 판단 기록 '+items.filter(x=>x.decision).length+'건';
       if (!items.length) out='<strong>현재 전달할 진단 없음</strong>';
+      out+='<div>유휴 턴의 판단입니다. 실제 제작·배포와 가격 변경은 별도 확인합니다.</div>';
       for (const x of items) {
         const state=x.delivered ? "전달 확인 "+fmtTs(x.delivered) : "유휴 턴 대기";
+        const quiet=x.quiet ? '최근 정상 '+Number(x.clean)+'회 · 재안내 최소 6시간 간격' : x.epoch ? '오류 재발 · 재검토' : '';
         out+='<div class="delivery"><b>'+escH(x.tool)+' v'+Number(x.version)+'</b> · '+escH(x.reason)+
+          showDecision(x)+(quiet?'<small>'+quiet+'</small>':'')+
           '<small>'+escH(x.id)+' · '+(x.review?"승인 전용":"자율 검토")+' · '+state+'</small></div>';
+      }
+      if (stock.length) out+='<div class="reviewHead">고비용 재고 판단</div>';
+      for (const x of stock) {
+        out+='<div class="delivery"><b>'+escH(x.label)+'</b> · '+num(x.qty)+'개 · 개당 '+num(x.price)+'cr'+
+          '<br>총 보관료 '+num(x.hourly)+'cr/h · '+num(x.wait)+'시간 대기 시 '+num(x.cost)+'cr'+
+          '<small>판매 '+num(x.sold)+'건 · 견적 '+num(x.quotes)+'건 · 시장 거래 '+num(x.trades)+'건</small>'+
+          showDecision(x)+'<small>'+escH(x.sku)+' · '+(x.delivered?'전달 확인 '+fmtTs(x.delivered):'유휴 턴 대기')+'</small></div>';
+      }
+      if (doc.effects?.length) out+='<div class="reviewHead">도구 교체 전후 · 각 24시간 내 최대 30건</div>';
+      for (const x of doc.effects||[]) {
+        const rate=v=>v.n ? num(v.ok)+'/'+num(v.n)+'건 ('+num(v.pct)+'%)' : '표본 없음';
+        const failures=v=>v.n ? num(v.failed)+'/'+num(v.n)+'건' : '표본 없음';
+        const change=Number.isFinite(x.delta) ? (x.delta>0?'+':'')+num(x.delta)+'%p' : '비교 보류 · 전후 각 5건 필요';
+        const s=x.snapshot;
+        out+='<div class="delivery"><b>'+escH(x.tool)+' v'+Number(x.previous)+' → v'+Number(x.version)+'</b> · '+fmtTs(x.at)+
+          '<br>호출 성공 '+rate(x.before)+' → '+rate(x.after)+'<small>'+change+' · 정책 차단·쿨다운 제외</small>'+
+          (s?'발급 시 저장 권한 오류 동반 '+failures(s.before)+' → '+failures(s.after)+
+             '<small>'+(s.saved?'최근 저장 '+fmtTs(s.saved):'저장 확인 대기')+
+             (s.recurred?' · <span role="alert">권한 오류 재발</span>':'')+'</small>':'')+
+          (x.snapshot_unknown?'<small>저장 오류 기록 확인 대기</small>':'')+
+          (x.ids?.length?'<small>관련 진단 '+escH(x.ids.join(' · '))+'</small>':'')+'</div>';
       }
       if (results.length) out+='<div style="margin-top:10px"><strong>진단별 제작 결과</strong></div>';
       for (const x of results) {
