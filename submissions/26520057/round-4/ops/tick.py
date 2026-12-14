@@ -27,7 +27,7 @@ while True:
                 sc=(tb.run('forum_scout','call',{}) or {}).get('result') or {}; print('  scout',sc.get('checked'),json.dumps([a for a in sc.get('actions') or [] if not a.get('wait')],ensure_ascii=False)[:300],flush=True)
         except Exception as e: print('  forum error',repr(e)[:120],flush=True)
         print(time.strftime('%H:%M:%S'),'restock',json.dumps(r,ensure_ascii=False)[:300],flush=True)
-        if r.get('open'):
+        if r.get('open') or r.get('closing_sale'):   # 12-14: the card must follow the closing-sale prices too
             for t in ('update_card',):
                 x=(tb.run(t,'call',{}) or {}).get('result') or {}; print('  ',t,str({k:x.get(k) for k in ('written','posted','wait','lines')}),flush=True)
             nap=330
