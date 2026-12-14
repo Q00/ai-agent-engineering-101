@@ -1140,25 +1140,28 @@ def _sync_proposal_board(root: Path):
                 a_txt = str(row.get("reply") or "").strip()
                 if not who or not q_txt or not a_txt:
                     continue
+                has_checkout = bool(row.get("checkout"))
                 kind_lbl = None
                 if re.search(r"일치하지\s*않아\s*결제서를\s*발급하지|규격과\s*일치하는\s*실물을\s*확인하지|모두\s*일치하는\s*실물을\s*아직\s*확인하지|에\s*맞는\s*포장이\s*없습니다", a_txt):
                     kind_lbl = "가격·규격 불일치 결제 실패"
-                elif re.search(r"지갑\s*서명이\s*(?:맞지|확인되지)", q_txt):
-                    kind_lbl = "지갑 서명 불일치 재발급 요청"
+                elif re.search(r"지갑\s*서명이\s*(?:맞지|확인되지)", q_txt) and not has_checkout:
+                    kind_lbl = "지갑 서명 불일치 재발급 실패"
                 elif re.search(r"시간이\s*걸리고|잠시\s*바빠서", a_txt):
                     kind_lbl = "응대 지연/타임아웃"
-                elif seen_reply.get(who) == a_txt and len(a_txt) >= 20:
+                elif seen_reply.get(who) == a_txt and len(a_txt) >= 20 and not has_checkout:
                     kind_lbl = "동일 답변 반복"
                 seen_reply[who] = a_txt
                 if kind_lbl:
                     bad_hits.append((int(ts_r), kind_lbl, who, q_txt[:110], a_txt[:130]))
             for ts_r, kind_lbl, who, q_s, a_s in list(reversed(bad_hits))[:4]:
+                t_hm = time.strftime("%H:%M", time.localtime(ts_r))
                 auto_suggestions.append({
                     "kind": "live_talk_anomaly",
                     "severity": "high",
-                    "title": f"🚨 실시간 응대 이상 감지: {kind_lbl} ({who})",
+                    "ts": ts_r,
+                    "title": f"🚨 [{t_hm}] 실시간 응대 이상 감지: {kind_lbl} ({who})",
                     "detail": f"[문의] {q_s} | [답변] {a_s}",
-                    "action_prompt": f"방금 감지된 응대 이상({kind_lbl}, {who})의 원인을 분석하고, 운영담당(ops)의 판매 규칙·별칭 보완과 판매매니저의 응대 방식 개선으로 업무를 나눠서 각각 전달할 지시안 카드로 만들어 줘. [문의] {q_s} [답변] {a_s}",
+                    "action_prompt": f"방금 감지된 응대 이상({kind_lbl}, {who})의 원인을 분석하고, 개선 방향을 정리해 줘. [문의] {q_s} [답변] {a_s}",
                 })
     except Exception:
         pass
