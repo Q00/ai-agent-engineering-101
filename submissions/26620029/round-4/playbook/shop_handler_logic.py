@@ -428,6 +428,11 @@ def _run(args, kit):
     # 12-09 11:35: "이번 김수미 김치 결제서는 받지 않을게요. 다른 상품으로 말씀하신 한상궁김치 총각김치 … 살게요" got none:
     # 김치 from the declining sentence dropped the 한상궁 kimchi named in the next one. A word asked for again stays.
     dec = [w for w in dec if w in strong or not any(w in a for a in askw)]
+    # 12-14 13:04: "쌈채소 600g 안팎 소포장 … 1kg은 필요 없어요" got the 쌈채소 1kg checkout: a pack size the customer
+    # declines is not offered
+    for sz in re.findall(r"(\d+(?:\.\d+)?)\s*(kg|g|KG|㎏)\s*(?:은|는|짜리는?|이면|면)?\s*(?:필요 없|필요없|안 사|안 살|사지 않|부담|많아|너무 많|커서|크면)", text):
+        rx = re.compile(r"(?<![\d.])" + re.escape(sz[0]) + r"\s*" + ("kg" if sz[1].lower() in ("kg", "㎏") else "g") + r"(?![a-z])", re.I)
+        units = [u for u in units if not rx.search(u.get("name", ""))]
     if dec:
         units = [u for u in units if not any(w in re.sub(r"\[[^\]]*\]", " ", u.get("name", "")) for w in dec)]
         hist = ""      # the declined item is in the history too
