@@ -567,8 +567,8 @@
               .sort((a, b) => b.n - a.n)
               .slice(0, 3);
             const unmetTop = [...stocked]
-              .map(r => ({ item: r.item, n: r.condition_unmet || 0 }))
-              .filter(x => x.n >= 3)
+              .map(r => ({ item: r.item, n: r.condition_unmet || 0, miss: (r.sold_out || 0) + (r.not_stocked || 0) }))
+              .filter(x => x.n >= 3 && x.n > x.miss)
               .sort((a, b) => b.n - a.n)
               .slice(0, 3);
             if (missTop.length) {

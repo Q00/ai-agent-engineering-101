@@ -116,10 +116,11 @@ def extract_bdi(project: Path) -> dict:
                 )
                 gonari_audit["missed_not_stocked"] = [f"{nm}({cnt})" for cnt, nm in missing_top if cnt >= 2 and nm][:3]
                 unmet_top = sorted(
-                    ((int(f.get("condition_unmet") or 0), str(f.get("item") or "")) for f in foods),
+                    ((int(f.get("condition_unmet") or 0), str(f.get("item") or "")) for f in foods
+                     if int(f.get("condition_unmet") or 0) > int(f.get("not_stocked") or 0) + int(f.get("sold_out") or 0)),
                     reverse=True,
                 )
-                gonari_audit["missed_unmet"] = [f"{nm}({cnt})" for cnt, nm in unmet_top if cnt >= 4 and nm][:2]
+                gonari_audit["missed_unmet"] = [f"{nm}({cnt})" for cnt, nm in unmet_top if cnt >= 3 and nm][:2]
         except Exception:
             pass
     beliefs["gonari_audit"] = gonari_audit
