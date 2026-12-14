@@ -1,0 +1,11 @@
+name: buy_supply
+description: Buys stock from the wholesale market in two calls. args {sku, qty (1-20), max_total (credits, refuse to pay if quote total is higher)}. Gets the 402 quote, pays the exact transfer from the shop wallet, then confirms with quote and tx_hash. Returns the quote or the final units. If the window is closed returns the 429 wait.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 300000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1

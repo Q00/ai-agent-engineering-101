@@ -1,0 +1,9 @@
+name: set_prices
+description: Edits prices.json read by auto_reply. args {override: {sku: price_int or null to remove}} sets or removes per-sku price overrides (auto_reply still never sells below each unit's cost floor). Optional {grades: {A,B,C: fraction}}. Returns the resulting prices.json.
+permission:
+  write: [prices.json]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

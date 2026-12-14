@@ -1,0 +1,10 @@
+name: set_prices
+description: Edits prices.json read by auto_reply. args: override {sku: price_int or null to remove} sets or removes per-sku price overrides; median {sku: int or null} sets or removes per-sku market median (sale_median) shown in auto_reply offers; grades {A,B,C: fraction} optional. Merges with existing values and returns the resulting prices.json.
+permission:
+  write: [prices.json, prices_test.json]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: set_prices@2

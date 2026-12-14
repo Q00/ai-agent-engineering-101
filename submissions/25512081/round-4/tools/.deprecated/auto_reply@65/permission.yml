@@ -1,0 +1,13 @@
+name: auto_reply
+description: Auto-responder v54. args: text, data ({sku}), context_id, claimed_from. 재고 중 가장 빨리 만료되는 단위를 고르고(EXCL 제외), prices.json의 override(없으면 list_price)를 쓰되 하한 ceil((원가+210)/0.99) 아래로 안 간다. 단골 referral 3%와 '소개'+단골 이름 3%를 하한 위에서 적용하고 referrals.json을 갱신한다. 결제서는 {item, price, unit, task}만 서명하고, 한 답장에 결제서 하나만 낸다. 답장에는 등급, 남은 기한, 가격, 시장 중간값 비교(median이 있을 때)를 쓴다. 재고가 없으면 reply만 낸다. sku가 없으면 defer.
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json, referrals.json, buyers.json, logs/customers.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 65
+replaces: auto_reply@64

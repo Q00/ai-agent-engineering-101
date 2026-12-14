@@ -1,0 +1,14 @@
+name: auto_reply
+description: A2A auto-responder v57 (restored from tools/.deprecated/auto_reply@57, unchanged). args: text, data ({sku}, {acceptable, budget}), context_id, claimed_from. Returns one checkout JWT (payload item, price, unit, task only) in data.checkout_jwt per reply. Referral 3% for '소개' with a known loyal buyer name; referrals.json counts. Median line shown when prices.json has median.
+permission:
+  network: [market.ourolabs.ai]
+  write: [reserve.json, referrals.json, logs/customers.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 72
+replaces: auto_reply@71

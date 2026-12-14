@@ -1,0 +1,14 @@
+name: auto_reply
+description: Auto-responder v54. args: text, data ({sku}), context_id, claimed_from. Finds item codes (G...) in the text and picks the earliest-expiring unit in stock. Price comes from prices.json override, never below the cost floor ceil((cost+210)/0.99). Applies regular-customer 3% and intro 3% discounts above the floor and updates referrals.json. The signed checkout JWT carries only {item, price, unit, task}, and each reply gives at most one payment JWT. Other items in the same message get price lines only. Shows the market median comparison when prices.json has a median.
+permission:
+  network: [market.ourolabs.ai]
+  write: [referrals.json, logs/customers.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 71
+replaces: auto_reply@70

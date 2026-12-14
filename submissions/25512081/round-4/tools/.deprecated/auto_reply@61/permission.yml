@@ -1,0 +1,14 @@
+name: auto_reply
+description: Auto-responder v54: args text, data ({sku}), context_id, claimed_from. Finds sku, checks live stock, signs a minimal checkout JWT with payload {item, price, unit, task} only, applies 3% bargain or referral discount above cost floor, and replies with grade, remaining hours and a market median comparison when available. Returns {reply, data:{checkout_jwt,item,price}, state}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/customers.jsonl, referrals.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 61
+replaces: auto_reply@60

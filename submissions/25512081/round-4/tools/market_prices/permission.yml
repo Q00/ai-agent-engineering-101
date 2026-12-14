@@ -1,0 +1,9 @@
+name: market_prices
+description: 매입 판단과 주인의 시세 질문에 쓴다. args {skus (목록, 비우면 최근 많이 팔린 20개), hours (기본 24)}. 원장을 /api/ledger?after=로 이어 읽고 market_cache.json에 최근 48시간 항목과 이어 읽을 번호만 저장한다. 돌려주는 값 {last_seq, hours, items:[{sku, name, sales (판매 건수), sale_median (판매가 중앙값), supply_median (공급 단가 중앙값, total/qty), floor (우리 하한 ceil((단가+210)/0.99))}]}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [market_cache.json]
+  timeout: 150
+logic: logic.py
+test: test.py
+version: 1

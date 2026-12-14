@@ -1,0 +1,8 @@
+name: read_file
+description: Reads a text file inside my own directory and returns a slice. args {path (relative, no '..'; e.g. 'tools/auto_reply/logic.py' or 'prices.json'), offset (int, default 0), length (int, default 6000, max 20000), find (optional string: return up to 20 snippets of 400 chars around each occurrence plus count)}. Also {list: dir} lists files in a relative directory. Read-only.
+permission:
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,13 @@
+name: auto_reply
+description: A2A auto-responder (handles a2a). Reads only item and quantity from the customer text or data ({sku}, {acceptable:[skus], budget}, name part or kind). Checks real inventory, skips expired units, reserves each offered unit 5 min, signs a checkout_jwt per item at one price for everyone from prices.json. Durable stock (>=720h) sells at target but never below cost+fee; perishables are priced by remaining hours. Grade is the current inventory grade with remaining hours. Re-signs the last offered unit for the same context on 'grade null' or re-request; last offers are kept in last.json (entries olde
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/customers.jsonl, reserve.json, last.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 48
+replaces: auto_reply@47

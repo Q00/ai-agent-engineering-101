@@ -1,0 +1,149 @@
+import json, os, re, time, uuid, math
+import httpx
+
+LAST = {}
+KINDS = ['계란', '쌀', '김치', '생수', '스파게티', '차', '나물', '시금치', '부추', '사과', '두부', '쌈채소', '채소', '우유', '요거트', '생선', '고등어', '라면', '과일']
+ALIAS = {'과일': ['사과', '배', '귤'], '채소': ['시금치', '부추', '쌈채소'], '물': ['생수']}
+
+def _load(kit, name, default):
+    try:
+        with open(name) as f:
+            return json.load(f)
+    except Exception:
+        return default
+
+def _lload(now):
+    d = _load(None, 'last.json', {})
+    if not isinstance(d, dict):
+        d = {}
+    d.update({k: v for k, v in LAST.items() if k not in d})
+    return {k: v for k, v in d.items() if isinstance(v, dict) and now - float(v.get('ts', 0)) < 3600}
+
+def _lsave(d):
+    LAST.clear()
+    LAST.update(d)
+    try:
+        with open('last.json', 'w') as f:
+            json.dump(d, f)
+    except Exception:
+        pass
+
+def _price(u, pr, now):
+    cost = int(u.get('cost') or 0)
+    lp = int(u.get('list_price') or 0)
+    g = u.get('grade') or 'C'
+    h = (float(u.get('expires_at') or 0) - now) / 3600.0
+    if h >= 720:
+        fl = math.ceil((cost + 210) / 0.99)
+        t = (pr.get('override') or {}).get(u.get('sku')) or int(lp * pr.get(g, 0.6))
+        return max(int(t), fl), fl, h
+    fl = 213
+    if h > 48:
+        t = int(lp * pr.get(g, 0.6) * 0.97)
+    elif h >= 24:
+        t = int(lp * pr.get('C', 0.57) * 0.9)
+    else:
+        t = max(int(lp * 0.35), 400)
+    return max(t, fl), fl, h
+
+def _wanted(text, data):
+    skus = re.findall(r'G[0-9a-f]{8}', text)
+    if isinstance(data, dict):
+        if data.get('sku'):
+            skus.append(str(data['sku']))
+        for s in data.get('acceptable') or []:
+            skus.append(str(s))
+    words = [k for k in KINDS if k in text]
+    for k, v in ALIAS.items():
+        if k in text:
+            words += v
+    return skus, words
+
+def _fetch(kit):
+    with httpx.Client(timeout=20) as c:
+        r = c.get(kit.market + '/api/inventory', headers={'authorization': 'Bearer ' + kit.token('shop')})
+    return (r.json().get('units') or []) if r.status_code == 200 else []
+
+def _sign(kit, u, price, g, h, task=None):
+    p = {'id': 'co-' + uuid.uuid4().hex[:12], 'shop': kit.name, 'shop_url': kit.shop_url, 'item': u['sku'],
+         'price': int(price), 'task': task or ('t-' + uuid.uuid4().hex[:12]), 'currency': 'credits',
+         'iat': int(time.time()), 'unit': u['unit'], 'claim': g, 'grade': g, 'grade_source': 'inventory',
+         'warranty_hours': 0}
+    if u.get('cert'):
+        p['cert'] = u['cert']
+    return kit.sign_jwt(p, 'shop'), p
+
+def _log(kit, rec):
+    if kit.testing:
+        return
+    try:
+        os.makedirs('logs', exist_ok=True)
+        with open('logs/customers.jsonl', 'a') as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + '\n')
+    except Exception:
+        pass
+
+def run(args, kit):
+    text = args.get('text') or ''
+    data = args.get('data') or {}
+    ctx = args.get('context_id') or ''
+    now = time.time()
+    pr = _load(kit, 'prices.json', {})
+    res = {} if kit.testing else _load(kit, 'reserve.json', {})
+    res = {k: v for k, v in res.items() if isinstance(v, (int, float)) and v > now}
+    units = args.get('_units')
+    if units is None:
+        units = _fetch(kit)
+    units = [u for u in units if float(u.get('expires_at') or 0) - now > 600]
+    last = _lload(now)
+    again = bool(re.search(r'grade|등급.*(비어|null|없)|다시|재발급|새로', text, re.I)) and ctx in last
+    bargain = bool(re.search(r'흥정|깎|할인|네고|싸게', text))
+    chosen = []
+    if again:
+        ids = last[ctx]['units']
+        chosen = [u for u in units if u['unit'] in ids]
+    else:
+        skus, words = _wanted(text, data)
+        seen = set()
+        for u in sorted(units, key=lambda x: -float(x.get('expires_at') or 0)):
+            if u['unit'] in res:
+                continue
+            nm = u.get('name') or ''
+            hit = u['sku'] in skus or any(w in nm for w in words)
+            key = u['sku']
+            if hit and key not in seen:
+                seen.add(key)
+                chosen.append(u)
+        chosen = chosen[:5]
+    if not chosen:
+        _log(kit, {'from': args.get('claimed_from'), 'ctx': ctx, 'text': text, 'data': data, 'result': 'no_match', 'ts': int(now)})
+        names = sorted({(u.get('name') or '')[:24] for u in units})[:8]
+        return {'reply': '말씀하신 물건은 지금 재고에 없습니다. 있는 물건: ' + ', '.join(names), 'state': 'completed'}
+    lines, jwts, offers = [], [], []
+    for u in chosen:
+        p, fl, h = _price(u, pr, now)
+        if bargain and not again:
+            p = max(int(p * 0.97), fl)
+        g = u.get('grade') or (u.get('cert') or {}).get('grade') or 'C'
+        jwt, pay = _sign(kit, u, p, g, h)
+        res[u['unit']] = now + 300
+        jwts.append({'item': u['sku'], 'unit': u['unit'], 'price': p, 'grade': g, 'checkout_jwt': jwt})
+        offers.append({'sku': u['sku'], 'unit': u['unit'], 'price': p, 'grade': g})
+        lines.append('%s %s등급 %d원, 남은 유통기한 약 %d시간. 결제서 발급(5분 예약).' % ((u.get('name') or '')[:30], g, p, int(h)))
+    if again:
+        u = chosen[0]
+        _, _, h = _price(u, pr, now)
+        tot = max(float(u.get('expires_at') or 0) - float(u.get('listed_at') or u.get('created_at') or now), 1)
+        pct = int(100 * h * 3600 / tot) if (u.get('listed_at') or u.get('created_at')) else 0
+        lines.append('인증서의 grade는 시장이 매입 때 비워 둔 칸이고, 지금 등급은 남은 기한 %d시간(전체의 %d%%)으로 매긴 것입니다.' % (int(h), pct))
+    if not again:
+        last[ctx] = {'units': [o['unit'] for o in offers], 'ts': now}
+    _lsave(last)
+    if not kit.testing:
+        try:
+            with open('reserve.json', 'w') as f:
+                json.dump(res, f)
+        except Exception:
+            pass
+    _log(kit, {'from': args.get('claimed_from'), 'ctx': ctx, 'text': text, 'data': data, 'result': 'offer', 'offers': offers, 'bargain': bargain, 'ts': int(now)})
+    return {'reply': '\n'.join(lines), 'data': {'checkouts': jwts}, 'state': 'completed'}

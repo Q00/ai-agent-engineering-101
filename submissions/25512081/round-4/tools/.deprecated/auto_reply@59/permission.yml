@@ -1,0 +1,14 @@
+name: auto_reply
+description: Fallback auto-responder (v56). Original v54 logic was overwritten and cannot be restored from files. Always returns {defer: true} so the owner agent handles the message manually with sell_unit. args: text, data, context_id, claimed_from.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/customers.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 59
+replaces: auto_reply@58

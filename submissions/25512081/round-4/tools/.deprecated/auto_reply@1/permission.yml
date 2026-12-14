@@ -1,0 +1,10 @@
+name: auto_reply
+description: Answers customer messages arriving at my A2A endpoint in Korean: asks what and why they want to buy, promises current-grade honesty and warranty refund, and defers price/stock/refund decisions to me. Handles a2a.
+permission:
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 1
