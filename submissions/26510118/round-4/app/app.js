@@ -147,6 +147,12 @@ function chatItems() {
   return items;
 }
 
+// Claude writes a little markdown: show **bold** and `code` as such, everything else as plain text (no HTML).
+function rich(text) {
+  return String(text).split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/).map(p =>
+    /^\*\*.+\*\*$/.test(p) ? h('b', {text: p.slice(2, -2)}) : /^`.+`$/.test(p) ? h('code', {text: p.slice(1, -1)}) : document.createTextNode(p));
+}
+
 function forwardMessages(text, sid) {
   return [{version: '1.0', createSurface: {surfaceId: sid, catalogId: 'kiro'}},
           {version: '1.0', updateComponents: {surfaceId: sid, components: [
@@ -196,7 +202,7 @@ function drawChat(force) {
         h('div', {class: 'body'}, h('div', {class: 'meta'}, m.first ? '가게 · 먼저 알림' : '가게', '·', time), h('div', {class: 'bubble', text: m.text}))));
     } else if (m.k === 'claude') {
       const body = h('div', {class: 'body'}, h('div', {class: 'meta'}, 'Claude', '·', time, m.turns ? `· ${m.turns}턴` : ''));
-      if (m.text) body.append(h('div', {class: 'bubble', text: m.text}));
+      if (m.text) body.append(h('div', {class: 'bubble'}, rich(m.text)));
       if (m.a2ui) body.append(cardFrom(m.id, m.a2ui));
       (m.forward || []).forEach((f, i) => body.append(cardFrom(m.id, forwardMessages(f, 'fw' + i))));
       out.push(h('div', {class: 'msg claude'}, h('div', {class: 'av', text: 'C'}), body));

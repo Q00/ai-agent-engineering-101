@@ -83,6 +83,7 @@ main:has(.tab-chat:not([hidden])){overflow:hidden}
 .msg.me.to-claude .bubble{background:var(--blue-t);color:var(--navy-d);border:1px solid var(--blue)}
 .msg.me.relay .bubble{background:var(--card);color:var(--ink);border:1px dashed var(--navy)}
 .msg.pending{opacity:.6}
+.bubble b{font-weight:600}.bubble code{font-family:var(--mono);font-size:.88em;background:var(--paper);padding:1px 5px;border-radius:5px}
 .sys{align-self:center;font-size:12px;color:var(--muted);background:var(--paper);padding:3px 12px;border-radius:999px;text-align:center;max-width:90%}
 .typing .bubble{display:flex;gap:4px;padding:12px 14px}
 .typing i{width:6px;height:6px;border-radius:50%;background:var(--blue);animation:b 1.2s infinite}

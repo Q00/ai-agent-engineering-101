@@ -1,0 +1,12 @@
+[Unit]
+Description=Kiro web app: Claude channel (page -> claude -p as kiroai -> page)
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/kiro/webapp/claude_bridge.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
