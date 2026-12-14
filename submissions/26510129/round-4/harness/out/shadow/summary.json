@@ -1,21 +1,21 @@
 {
- "generated": "12-14 22:00",
+ "generated": "12-14 23:00",
  "tool_outcomes_24h": {
-  "window_buyer_missed": 49,
+  "window_buyer_missed": 46,
   "missed_by_reason": {
-   "최대 원가 초과": 49
+   "최대 원가 초과": 46
   },
-  "missed_left": 36109,
+  "missed_left": 34006,
   "partial_failures_72h": 3,
-  "handler_quotes": 230,
-  "sales": 185,
+  "handler_quotes": 225,
+  "sales": 183,
   "signature_complaints": 10
  },
  "shadow_tickets": [
   {
    "tool": "window_buyer",
    "kind": "tune",
-   "reason": "24시간 동안 거절한 견적 49개는 사도 1개에 400원 넘게 남았어요 (최대 원가 초과 49, 합계 약 36,109원): 원가 상한과 예산을 품목별 plan 데이터로"
+   "reason": "24시간 동안 거절한 견적 46개는 사도 1개에 400원 넘게 남았어요 (최대 원가 초과 46, 합계 약 34,006원): 원가 상한과 예산을 품목별 plan 데이터로"
   },
   {
    "tool": "window_buyer",
@@ -122,18 +122,13 @@
   },
   {
    "day": "12-14",
-   "steps": 1298,
-   "routine": 1271,
-   "judgment": 27,
-   "kernel_steps": 69
+   "steps": 1313,
+   "routine": 1276,
+   "judgment": 37,
+   "kernel_steps": 114
   }
  ],
  "steps_by_hour": [
-  {
-   "hour": "12-14 14",
-   "llm": 63,
-   "kernel": 0
-  },
   {
    "hour": "12-14 15",
    "llm": 66,
@@ -168,15 +163,20 @@
    "hour": "12-14 21",
    "llm": 6,
    "kernel": 45
+  },
+  {
+   "hour": "12-14 22",
+   "llm": 15,
+   "kernel": 45
   }
  ],
  "windows": {
-  "known": 1381,
+  "known": 1384,
   "inferred_in_gaps": 59,
-  "covered": 1283,
+  "covered": 1286,
   "missed": 73,
-  "spacing_s": 1146,
-  "median_latency_s": 64
+  "spacing_s": 1146.5,
+  "median_latency_s": 64.0
  },
  "missed_windows_by_day": {
   "12-02": 2,
@@ -188,9 +188,9 @@
  },
  "missed_estimate": {
   "units": 218,
-  "left": 755496
+  "left": 755339
  },
- "rice_b_empty_hours_since_rule_start": 12.4,
+ "rice_b_empty_hours_since_rule_start": 12.5,
  "rice_all_empty_hours": 5.4,
  "rule_rice_fallback": {
   "since": "2026-12-05 00:00",
@@ -199,7 +199,7 @@
    "C": 108,
    "A": 105
   },
-  "left_estimate": 1303539
+  "left_estimate": 1143159
  },
  "product_trial_flags_now": []
 }
