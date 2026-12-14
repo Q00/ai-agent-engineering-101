@@ -20,6 +20,7 @@ def price_fns(root):
 
 LATE_FROM, HALF_FROM = 1797249600, 1797256800   # 12-14 21:00 and 23:00 KST
 SHELF_GOAL, PER_SKU, WINDOW_CREDITS, NIGHT_CREDITS = 5, 2, 20000, 80000
+LAST_FROM, LAST = 1797257760, ('G02f9f99c', 'G159be1f8')   # 23:16 KST: 총각김치, 취나물
 SHORT_LIFE = ('G02f9f99c',)   # 총각김치 2kg; shortcut: named by diagnosis, not read from unit life, fine for one night
 CORE, CORE_WINDOW = ('G08f8a849', 'G3c4127d8', 'G159be1f8', 'Gab7c8b3d'), 35000   # rice 5kg, rice 2kg, 총각김치, eggs; ends with buy_stop 21:00
 
@@ -55,6 +56,9 @@ def caps(plan, our_sales, stock, now, cfg, fns, late_spent=0):
             if sold6[i['sku']] <= 0 or i['sku'] in seen or (now >= HALF_FROM and i['sku'] in SHORT_LIFE): continue
             seen.add(i['sku']); n = min(int(i['qty']), max(0, PER_SKU - ab(i['sku'])), lack)
             if n > 0: out.append(dict(i, qty=n, want=n, window_extra=0)); lack -= n
+        if now >= LAST_FROM:   # 23:16 owner '김치, 취나물 1개씩만' (via diagnosis): only these, one each, kimchi despite the short life
+            src = {i['sku']: i for i in plan.get('items') or []}
+            out = [dict(src[k], qty=1, want=1, window_extra=0) for k in LAST if k in src]
         plan['items'], plan['backup'] = out, []
         plan['closeout_max'] = dict(plan.get('closeout_max') or {}, **{i['sku']: i['qty'] for i in out})
         plan['max_total_credits'] = plan['max_window_credits'] = min(WINDOW_CREDITS, room)
