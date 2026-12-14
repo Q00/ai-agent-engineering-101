@@ -124,6 +124,7 @@ def understand(c):
                 d['advice'] = (f'말씀하신 조건({", ".join(f"{x:,}원" for x in sorted(said))})만으로는 어떤 상품인지 하나로 정할 수 없습니다. '
                                '보신 상품의 품목명(예: 계란 20구)을 알려 주시면 지금 재고·등급·기한·가격을 바로 확인해 드립니다.')
     no = ruled_out(t)
+    missing = [m for m in missing if not any(x == m or (len(x) >= 2 and x in m) for x in no)]   # 12-14: '설탕이나 꿀이 안 들어갔는지' is not a want
     if no: picks = [(ln, u) for ln, u in picks if not any(w in ln['name'].replace(' ', '') for w in no)]
     if pdict() and len(missing) < 4:
         # a 'missing' the dictionary cannot name ('10~15구 정도 제품') is the model refusing a size or a spec of a product on the
@@ -175,15 +176,24 @@ def understand(c):
 
 
 NOT_WANT = re.compile(r'말고|빼고|원하지\s*않|싫|제외')
+# 12-14 10:4x (diagnosis): 김옥선 asked three times whether the nuts have 설탕 or 꿀 in them ('설탕이나 꿀이 안 들어갔는지') and was
+# told '설탕, 꿀: 지금 재고에 없습니다'; the forum count then showed 설탕 and 꿀 as the top missing items. An ingredient the customer
+# asks to be absent is ruled out, not asked for (one-syllable words like 꿀 too, when the dictionary knows them).
+NOT_IN = re.compile(r'안\s*들어|안\s*든|안\s*넣|들어\s*갔는지|들어\s*있지\s*않|첨가되지|없는\s*(?:게|걸|거|것)')
 def ruled_out(t):
     """The product words a customer rules out: those before 말고 / 빼고 / 원하지 않 / 싫 / 제외 in the same clause, particle cut off."""
     out = set()
     for cl in re.split(r'[.?!\n]', str(t)):
         m = NOT_WANT.search(cl)
-        if not m: continue
-        for tok in re.findall(r'[가-힣A-Za-z]{2,}', cl[:m.start()])[-3:]:
-            w = re.sub(r'(이나|나|은|는|이|가|을|를|도|와|과|랑|이랑)$', '', tok)
-            if len(w) >= 2 and (not pdict() or ask(pdict(), w)['families']): out.add(w)
+        if m:
+            for tok in re.findall(r'[가-힣A-Za-z]{2,}', cl[:m.start()])[-3:]:
+                w = re.sub(r'(이나|나|은|는|이|가|을|를|도|와|과|랑|이랑)$', '', tok)
+                if len(w) >= 2 and (not pdict() or ask(pdict(), w)['families']): out.add(w)
+        m = NOT_IN.search(cl)
+        if m:
+            for tok in re.findall(r'[가-힣A-Za-z]+', cl[:m.start()])[-3:]:
+                w = re.sub(r'(이나|나|은|는|이|가|을|를|도|와|과|랑|이랑)$', '', tok)
+                if w and (not pdict() or ask(pdict(), w)['families']): out.add(w)
     return out
 
 
@@ -240,3 +250,4 @@ assert CONFIRM_FIRST.search('확인 전에는 결제서 발급하지 말아 주�
 def run(args, kit):
     return {'ok': True, 'tool': 'intake', 'has': ['understand']}
 # retest
+
