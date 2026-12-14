@@ -94,6 +94,9 @@ main:has(.tab-chat:not([hidden])){overflow:hidden}
 .suggest{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}
 
 .composer{border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;background:var(--card)}
+.hint{margin:0;font-size:12px;color:var(--muted);line-height:1.45}
+.stinfo{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.stinfo .muted{flex-basis:100%}
 .seg{display:inline-flex;align-self:flex-start;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:3px}
 .seg button{border:0;background:transparent;padding:5px 14px;border-radius:999px;font-size:13px;font-weight:500;color:var(--ink-2);cursor:pointer}
 .seg button.on{background:var(--navy);color:#fff}
@@ -123,7 +126,7 @@ main:has(.tab-chat:not([hidden])){overflow:hidden}
 .a2-stat{display:flex;justify-content:space-between;gap:12px;font-size:13.5px}
 .a2-stat-l{color:var(--muted)}.a2-stat-v{font-weight:600;font-variant-numeric:tabular-nums}
 .a2-diff{display:flex;flex-direction:column;gap:4px;background:var(--paper);border-radius:var(--r-s);padding:8px 10px}
-.a2-diff-row{display:grid;grid-template-columns:minmax(80px,1.2fr) 1fr auto 1fr;gap:8px;font-size:13px;align-items:baseline}
+.a2-diff-row{display:grid;grid-template-columns:minmax(80px,1.2fr) 1fr auto 1fr auto;gap:8px;font-size:13px;align-items:baseline}
 .a2-diff-l{color:var(--ink-2)}.a2-diff-b{color:var(--muted);text-decoration:line-through}.a2-diff-arrow{color:var(--blue)}.a2-diff-a{font-weight:600;color:var(--navy)}
 .a2-missing{font-size:12px;color:var(--bad)}
 
@@ -243,10 +246,12 @@ main:has(.tab-chat:not([hidden])){overflow:hidden}
   .hide-s{display:none}
   .msg{max-width:94%}
   .composer{padding-bottom:10px}
-  .srow{grid-template-columns:34px 1fr 1fr;grid-auto-rows:auto;gap:8px 10px;padding:12px}
+  .srow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:auto;gap:10px 12px;padding:12px}
   .srow.head{display:none}
-  .srow .nm{grid-column:2 / -1}
-  .srow .f{display:flex;flex-direction:column;gap:3px}
+  .srow > .icon{display:none}
+  .srow .nm{grid-column:1 / -1}
+  .srow .f{display:flex;flex-direction:column;gap:3px;align-items:flex-start}
+  .srow .f select,.srow .f input{width:100%}
   .srow .f.wide{grid-column:1 / -1}
   .srow .cell-l{display:block}
   .bar{grid-template-columns:90px 1fr auto}

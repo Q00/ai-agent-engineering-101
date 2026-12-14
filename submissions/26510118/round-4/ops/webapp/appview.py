@@ -131,11 +131,57 @@ def catalog():
     return data if isinstance(data, list) else []
 
 
+SCOPE = ("가구/침구", "생활가전", "음향/영상/카메라", "컴퓨터/비디오게임", "냉방/난방/욕실")   # spec 1.1
+
+
+def midnight():
+    lt = time.localtime()                                   # the VM runs in KST
+    return time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, 0, 0, 0, 0, 0, -1))
+
+
+def today_numbers(d):
+    """Today's numbers straight from the shop's records, so the page does not wait for the 3-hour report."""
+    t0 = midnight()
+    sales = [r for r in tail(d / "customers.jsonl", 3000, 3_000_000) if (r.get("at") or 0) >= t0]
+    checkouts = [r for r in tail(d / "checkouts.jsonl", 3000, 3_000_000) if (r.get("at") or 0) >= t0]
+    stocked = [r for r in tail(d / "supply.jsonl", 2000, 2_000_000) if (r.get("at") or 0) >= t0 and r.get("state") == "stocked"]
+    orders = [r for r in tail(d / "orders.jsonl", 3000, 3_000_000) if (r.get("at") or 0) >= t0]
+    res = {}
+    for o in orders:
+        res[o.get("result") or "other"] = res.get(o.get("result") or "other", 0) + 1
+    return {"at": int(time.time()), "since": int(t0),
+            "sales": {"count": len(sales), "total": sum(int(r.get("price") or 0) for r in sales)},
+            "checkouts": len(checkouts),
+            "supply": {"count": len(stocked), "units": sum(len(r.get("units") or []) for r in stocked),
+                       "paid": sum(int(r.get("total") or 0) for r in stocked),
+                       "storage": sum(int((r.get("total") or 0) - (r.get("goods") or 0)) for r in stocked)},
+            "orders": {"count": len(orders), "results": res}}
+
+
+def restock_from(stock, now):
+    """restock_targets from the stock table by spec 4.2 (the same rule stock_sync uses)."""
+    out = {}
+    for x in (stock or {}).get("items") or []:
+        if not isinstance(x, dict) or x.get("status") != "active":
+            continue
+        if x.get("kind") == "임시":
+            exp = x.get("expires_at")
+            try:
+                from datetime import datetime
+                exp = datetime.fromisoformat(str(exp)).timestamp() if isinstance(exp, str) else float(exp or 0)
+            except ValueError:
+                exp = 0
+            if not exp or exp <= now:
+                continue
+        out[x.get("sku")] = {"target": x.get("target"), "expected_price": x.get("expected_price")}
+    return out
+
+
 def main():
     ensure_dir(APPDATA, "agent")
     ensure_dir(CTX, "kiroai")
     d, t = A / "data", A / "data" / "tables"
-    files = {"report": d / "report.json", "stock": t / "stock.json", "demand": t / "demand.json",
+    files = {"report": d / "report.json", "stock": t / "stock.json", "demand": t / "demand.json", "policy": d / "policy.json",
              "proposals": d / "meta" / "proposals.jsonl", "changes": d / "meta" / "changes.jsonl",
              "orders": d / "orders.jsonl", "sales": d / "customers.jsonl", "supply": d / "supply.jsonl", "board": BOARD}
 
@@ -147,16 +193,28 @@ def main():
         "view_stock": read_json(files["stock"]),
         "view_demand": read_json(files["demand"]),
         "view_proposals": latest_proposals(tail(files["proposals"], 400)),
-        "view_changes": tail(files["changes"], 20),
+        "view_changes": [{k: r.get(k) for k in ("at", "kind", "id", "status", "proposal_id", "change", "new", "blocked")}
+                         | ({"skus": sorted((r.get("diff") or {}).keys())} if r.get("kind") == "stock_import" else {})
+                         for r in tail(files["changes"], 20) if isinstance(r, dict)],
         "view_orders": tail(files["orders"], 60),
         "view_sales": sales,
         "view_supply": supply,
         "view_board": cash_board(board_lines),
+        "view_today": today_numbers(d),
     }
+    # whether the policy file's restock_targets (what the supply tool buys) match the stock table (spec 4.3)
+    stock, policy = views["view_stock"], read_json(d / "policy.json")
+    targets = ((policy or {}).get("adjustable") or {}).get("restock_targets")
+    if isinstance(targets, dict):
+        want = restock_from(stock, time.time())
+        views["view_policy"] = {"restock_targets": targets, "same": want == targets,
+                                "diff": {k: {"policy": targets.get(k), "table": want.get(k)}
+                                         for k in sorted(set(targets) | set(want)) if targets.get(k) != want.get(k)}}
     cat = catalog()
     if cat:     # the page adds items only from here: priced at the display floor (spec 3.2) or above
         views["view_catalog"] = [{k: c.get(k) for k in ("sku", "name", "category", "list_price")}
-                                 for c in cat if (c.get("list_price") or 0) >= 100000]
+                                 for c in cat if (c.get("list_price") or 0) >= 100000
+                                 and str(c.get("category") or "").split(">")[0] in SCOPE]
     mt = {}
     for k, p in files.items():
         try:
@@ -172,6 +230,7 @@ def main():
     # Claude's copies: the same records, the rule tables and the spec
     copies = {"report.json": files["report"], "stock.json": files["stock"], "demand.json": files["demand"],
               "price.json": t / "price.json", "promo.json": t / "promo.json", "spec.md": A / "spec.md",
+              "policy.json": files["policy"],
               "catalog.json": FULL_CATALOG}
     for name, p in copies.items():
         try:

@@ -15,7 +15,13 @@ const SHOP = 'Kiro Select 가구·가전';
 const ME = 'owner';
 const CLOSE = Date.parse('2026-12-14T23:59:00+09:00');
 const ACTIONS = new Set(['forward_to_shop', 'open_stock_edit', 'approve', 'reject', 'ask_claude']);
-const VIEWS = ['report', 'stock', 'demand', 'proposals', 'changes', 'orders', 'sales', 'supply', 'board', 'meta', 'tick'];
+const VIEWS = ['report', 'stock', 'demand', 'proposals', 'orders', 'sales', 'supply', 'board', 'meta', 'tick', 'today', 'policy'];
+// What each stock-table field changes in the shop (checked in the tools' code, 12/14): target and status go into the
+// policy's restock_targets, which shop_supply buys to; expected_price is also read by shop_supply and by the pricing
+// tools (first ask at most 105% of it and the haggle floor, for items outside the four core ones, spec 3.1); kind
+// drives the meta review (spec 9.4); note is a record only.
+const EFFECT = {target: ['warn', '입고'], status: ['warn', '입고'], expected_price: ['warn', '판매 값·입고'], expires_at: ['warn', '입고'],
+                kind: ['blue', '메타 판정'], note: ['line', '기록만']};
 const FIELDS = [['kind', '유형'], ['target', '목표'], ['expected_price', '기대가'], ['status', '상태'], ['note', '메모'], ['expires_at', '만료']];
 const KINDS = ['정식', '시험', '임시'];
 
@@ -27,7 +33,8 @@ const store = {
 const S = {
   tab: store.get('tab', 'chat'), to: 'shop',
   kit: {chat: []}, seen: 0, v: {}, claude: {messages: [], used: 0, cap: 40, busy: null},
-  conv: store.get('conv', null) || newConvId(), claudeWait: null, attach: null,
+  conv: store.get('conv', null) || newConvId(), convAt: store.get('convAt', 0), claudeWait: null, attach: null,
+  savedEdit: store.get('savedEdit', null),
   pendingShop: [], waiting: 0, cards: store.get('cards', []), sent: new Set(store.get('sent', [])),
   base: null, baseSig: '', draft: [], dirty: false, catalog: null, drawn: '',
 };
@@ -117,8 +124,9 @@ function drawHeader() {
   const c = S.claude || {};
   $('k-claude').textContent = `${c.used || 0} / ${c.cap || 40}`;
   const on = Date.now() - S.seen < 6000, dot = $('live');
-  dot.className = 'dot ' + (!on ? 'off' : S.waiting || S.claudeWait ? 'busy' : 'on');
-  $('livet').textContent = !on ? '연결 끊김' : S.claudeWait ? 'Claude가 답을 쓰는 중' : S.waiting ? '가게가 답을 쓰는 중' : '시장에서 거래 중';
+  const cb = S.claudeWait || (S.claude || {}).busy;
+  dot.className = 'dot ' + (!on ? 'off' : S.waiting || cb ? 'busy' : 'on');
+  $('livet').textContent = !on ? '연결 끊김' : cb ? 'Claude가 답을 쓰는 중' : S.waiting ? '가게가 답을 쓰는 중' : '시장에서 거래 중';
   const pend = ((S.v.proposals || {}).pending || []).filter(p => !S.sent.has('decide:' + p.id)).length;
   $('badge').hidden = !pend; $('badge').textContent = pend;
 }
@@ -132,9 +140,12 @@ function chatItems() {
     else if (m.who === 'agent') items.push({k: 'shop', text: m.text, ts: m.ts, first: m.first});
     else items.push({k: 'me', to: 'shop', text: m.text, ts: m.ts, who: m.who, relay: /^Claude:/.test(m.text || '')});
   }
+  let conv = null;
   for (const m of (S.claude || {}).messages || []) {
+    if (m.role === 'owner' && conv && m.conv !== conv) items.push({k: 'sys', text: 'Claude와 새 대화', ts: m.ts - 0.1});
+    if (m.conv) conv = m.conv;
     if (m.role === 'owner') items.push({k: 'me', to: 'claude', text: m.text, ts: m.ts, id: m.id, attach: m.attach});
-    else if (m.role === 'claude') items.push({k: 'claude', text: m.text, ts: m.ts, id: m.id, a2ui: m.a2ui, forward: m.forward, turns: m.turns});
+    else if (m.role === 'claude') items.push({k: 'claude', text: m.text, ts: m.ts, id: m.id, a2ui: m.a2ui, forward: m.forward, turns: m.turns, secs: m.secs});
     else items.push({k: 'sys', text: m.text, ts: m.ts});
   }
   for (const c of S.cards) items.push({k: 'card', ...c});
@@ -176,7 +187,7 @@ function cardFrom(key, messages) {
 
 function drawChat(force) {
   const items = chatItems();
-  const key = JSON.stringify([items.length, items.at(-1), S.waiting, !!S.claudeWait, S.sent.size, (S.claude || {}).used]);
+  const key = JSON.stringify([items.length, items.at(-1), S.waiting, !!S.claudeWait, (S.claude || {}).busy, S.sent.size, (S.claude || {}).used]);
   if (!force && key === S.drawn) return;
   S.drawn = key;
   const log = $('log'), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 120;
@@ -201,7 +212,7 @@ function drawChat(force) {
       out.push(h('div', {class: 'msg shop'}, h('div', {class: 'av', text: '가게'}),
         h('div', {class: 'body'}, h('div', {class: 'meta'}, m.first ? '가게 · 먼저 알림' : '가게', '·', time), h('div', {class: 'bubble', text: m.text}))));
     } else if (m.k === 'claude') {
-      const body = h('div', {class: 'body'}, h('div', {class: 'meta'}, 'Claude', '·', time, m.turns ? `· ${m.turns}턴` : ''));
+      const body = h('div', {class: 'body'}, h('div', {class: 'meta'}, 'Claude', '·', time, m.turns ? `· ${m.turns}턴` : '', m.secs ? `· ${Math.round(m.secs)}초` : ''));
       if (m.text) body.append(h('div', {class: 'bubble'}, rich(m.text)));
       if (m.a2ui) body.append(cardFrom(m.id, m.a2ui));
       (m.forward || []).forEach((f, i) => body.append(cardFrom(m.id, forwardMessages(f, 'fw' + i))));
@@ -215,7 +226,7 @@ function drawChat(force) {
     }
   }
   if (S.waiting) out.push(h('div', {class: 'msg shop typing'}, h('div', {class: 'av', text: '가게'}), h('div', {class: 'body'}, h('div', {class: 'bubble'}, h('i'), h('i'), h('i')))));
-  if (S.claudeWait) out.push(h('div', {class: 'msg claude typing'}, h('div', {class: 'av', text: 'C'}), h('div', {class: 'body'}, h('div', {class: 'bubble'}, h('i'), h('i'), h('i')))));
+  if (S.claudeWait || (S.claude || {}).busy) out.push(h('div', {class: 'msg claude typing'}, h('div', {class: 'av', text: 'C'}), h('div', {class: 'body'}, h('div', {class: 'bubble'}, h('i'), h('i'), h('i')))));
   log.replaceChildren(...out);
   if (atEnd || force) log.scrollTop = log.scrollHeight;
 }
@@ -224,6 +235,11 @@ function setTo(to) {
   S.to = to;
   for (const b of document.querySelectorAll('.seg button')) b.classList.toggle('on', b.dataset.to === to);
   $('t').placeholder = to === 'claude' ? 'Claude에게 물을 말 (가게 기록 사본을 읽고 답합니다)' : '가게에게 보낼 말';
+  let hint = document.getElementById('hint');
+  if (!hint) { hint = h('p', {id: 'hint', class: 'hint'}); $('composer').append(hint); }
+  hint.textContent = to === 'claude'
+    ? 'Claude는 읽기만 합니다. 가게에 할 말과 표 변경은 카드로 제안하고, 누르셔야 실행됩니다. 오늘 남은 호출은 위쪽에 보입니다.'
+    : '운영 질문과 명세서에 있는 일은 가게가 바로 합니다. 돈이 들거나 가게를 바꾸는 새 지시는 가게가 확인을 먼저 묻습니다(spec 14). 재고표와 승인은 해당 탭에서 하세요.';
   drawAttach();
 }
 for (const b of document.querySelectorAll('.seg button')) b.onclick = () => setTo(b.dataset.to);
@@ -231,7 +247,7 @@ for (const b of document.querySelectorAll('.seg button')) b.onclick = () => setT
 function drawAttach() {
   let a = document.getElementById('attach');
   if (!S.attach || S.to !== 'claude') { if (a) a.remove(); return; }
-  if (!a) { a = h('div', {id: 'attach', class: 'a2-row'}); $('composer').insertBefore(a, $('composer').lastElementChild); }
+  if (!a) { a = h('div', {id: 'attach', class: 'a2-row'}); $('composer').insertBefore(a, $('composer').querySelector('.inrow')); }
   a.replaceChildren(h('span', {class: 'chip chip-blue', text: '첨부: ' + S.attach.label}),
     h('button', {class: 'btn btn-ghost small', type: 'button', text: '빼기', onclick: () => { S.attach = null; drawAttach(); }}));
 }
@@ -277,7 +293,7 @@ $('composer').onsubmit = async e => {
   if (!touch) t.focus();
 };
 $('newconv').onclick = () => {
-  S.conv = newConvId(); store.set('conv', S.conv); setTo('claude');
+  S.conv = newConvId(); S.convAt = Date.now(); store.set('conv', S.conv); store.set('convAt', S.convAt); setTo('claude');
   toast('Claude와 새 대화를 시작합니다. 앞 대화의 기억은 넘어가지 않습니다.');
 };
 
@@ -293,8 +309,10 @@ function act(name, ctx, key, button) {
     if (!/^m-[A-Za-z0-9_-]+$/.test(id)) return toast('요청 id가 올바르지 않습니다');
     const word = name === 'approve' ? '승인' : '거절';
     const p = ((S.v.proposals || {}).items || []).find(x => x.id === id);
+    const waiting = p && p.status === 'pending';
     modal(`요청 ${word}`, [h('p', {class: 'body-s', text: `가게에 "${word} ${id}"를 보냅니다. ${name === 'approve' ? '가게가 meta_review apply로 적용하고, 재고표가 바뀌면 입고 목표에 반영합니다.' : '가게가 거절로 적어 둡니다.'}`}),
-      p ? h('div', {class: 'quote', text: describeChange(p)}) : null], word, () => {
+      p ? h('div', {class: 'quote', text: describeChange(p)}) : null,
+      !waiting ? h('div', {class: 'warnbox', text: p ? `이 요청은 지금 대기 중이 아닙니다(상태 ${p.status}). 보내도 가게가 적용하지 않을 수 있습니다.` : '이 id는 가게의 요청 목록에 없습니다. 보내도 가게가 적용하지 않습니다.'}) : null], word, () => {
         markSent(key); markSent('decide:' + id); sendShop(`${word} ${id}`); drawApprovals(); drawHeader(); switchTab('chat');
       });
   } else if (name === 'open_stock_edit') {
@@ -313,12 +331,15 @@ const RESULT = {checkout: ['ok', '결제서'], offered: ['blue', '값 안내'], 
 
 function drawStatus() {
   const r = S.v.report || {}, b = S.v.board || {}, us = (b.cash || []).find(x => x.us), second = (b.cash || []).find(x => !x.us);
-  const sales = r.sales_today || {};
+  const td = S.v.today || {}, sales = td.sales || r.sales_today || {}, sup = td.supply || {};
+  const ord = (td.orders || {}).results || {};
   $('metrics').replaceChildren(
     metric('현금', us ? won(us.wallet) : '–', b.kst ? `${b.kst} 순위 보드 기준` : '', true),
     metric('현금 순위', b.cash_rank ? `${b.cash_rank}위 / ${b.shops_compared}곳` : '–', us && second && b.cash_rank === 1 ? `2위 ${second.name}보다 ${man(us.wallet - second.wallet)}원 많음` : `대시보드 ${b.dashboard_rank || '–'}위`),
-    metric('오늘 판매', sales.count != null ? `${sales.count}건` : '–', sales.total != null ? won(sales.total) : ''),
-    metric('결제서 · 보관비', r.checkouts_today != null ? `${r.checkouts_today}장` : '–', r.storage_today != null ? `보관비 ${won(r.storage_today)}` : ''));
+    metric('오늘 판매', sales.count != null ? `${sales.count}건` : '–', sales.total != null ? `${won(sales.total)} · 결제서 ${td.checkouts ?? r.checkouts_today ?? '–'}장` : ''),
+    metric('오늘 입고 · 보관비', sup.units != null ? `${sup.units}대` : '–', sup.paid != null ? `${won(sup.paid)} · 보관비 ${won(sup.storage)}` : ''),
+    metric('오늘 손님 주문표', (td.orders || {}).count != null ? `${td.orders.count}건` : '–',
+      `결제서 ${ord.checkout || 0} · 값 안내 ${ord.offered || 0} · 재고 없음 ${ord.no_stock || 0} · 시장에 없음 ${ord.not_in_market || 0}`));
   // cash board
   const list = b.cash || [], max = Math.max(1, ...list.map(x => x.wallet || 0));
   $('board-note').textContent = b.shops_compared ? `대시보드 상위 가게와 비교 · ${b.kst}` : '';
@@ -370,7 +391,7 @@ function drawStatus() {
   $('meta-note').textContent = lm.at ? dayhm(lm.at) : '';
   $('meta').textContent = lm.summary || '기록 없음';
   const tick = S.v.tick || {};
-  $('fresh').textContent = `현황 보고 ${hhmm(r.at)} · 순위 보드 ${b.kst || '–'} · 화면 사본 ${hhmm(tick.at)}`;
+  $('fresh').textContent = `오늘 숫자 ${hhmm(td.at)}(1분마다) · 재고 수 ${hhmm(r.at)}(현황 보고, 3시간마다) · 순위 보드 ${b.kst || '–'}(10분마다) · 화면 사본 ${hhmm(tick.at)}`;
 }
 
 function drawSpark(hist) {
@@ -421,11 +442,30 @@ function fieldChanged(it, f) {
 function drawStock() {
   if (!S.base) { $('stock').replaceChildren(h('div', {class: 'none', text: '재고표를 불러오는 중입니다.'})); return; }
   const st = S.base;
-  $('st-meta').textContent = `${st.items.length}개 품목 · 마지막 변경 ${st.updated_at || '–'} (${st.updated_by || '–'})`;
+  $('st-meta').textContent = `${st.items.length}개 품목 · 마지막 변경 ${dayhm(toTs(st.updated_at))} (${st.updated_by || '–'})`;
+  drawStockInfo();
   const head = h('div', {class: 'srow head'}, h('span'), h('span', {text: '품목'}), h('span', {text: '유형'}), h('span', {text: '목표 · 지금'}),
     h('span', {text: '기대가'}), h('span', {text: '상태'}), h('span', {text: '메모 · 만료'}));
   $('stock').replaceChildren(head, ...S.draft.map((it, i) => stockRow(it, i)));
   $('never').replaceChildren(...(st.never_buy || []).map(n => h('div', {class: 'nb'}, h('span', {text: `${n.name} (${n.sku})`}), h('span', {class: 'muted', text: `${n.since} · ${n.why}`}))));
+}
+
+// Where the table stands against what the shop actually buys, and how the last web edit went.
+function drawStockInfo() {
+  let box = document.getElementById('st-info');
+  if (!box) { box = h('div', {id: 'st-info', class: 'stinfo'}); $('st-banner').before(box); }
+  const pol = S.v.policy, st = S.base || {}, se = S.savedEdit;
+  const sync = !pol ? h('span', {class: 'chip chip-line', text: '입고 목표 비교 전'})
+    : pol.same ? h('span', {class: 'chip chip-ok', text: '입고 목표 = 재고표'})
+    : h('span', {class: 'chip chip-warn', text: `입고 목표와 재고표가 ${Object.keys(pol.diff || {}).length}개 다름 · 가게가 다음 실행에서 맞춥니다`});
+  let edit = null;
+  if (se) {
+    const done = st.updated_by === 'owner-webapp' && toTs(st.updated_at) * 1000 >= se.at - 5000;
+    if (done) edit = h('span', {class: 'chip chip-ok', text: `웹앱 편집 반영됨 ${hhmm(toTs(st.updated_at))}`});
+    else if (Date.now() - se.at < 90 * 60e3) edit = h('span', {class: 'chip chip-warn', text: `웹앱 편집 반영 대기 · 저장 ${hhmm(se.at / 1000)}`});
+  }
+  box.replaceChildren(sync, edit || '',
+    h('span', {class: 'muted small', text: '목표·상태는 입고에, 기대가는 판매 값(주력 4종 밖: 첫 제시 상한·흥정 하한)과 입고 판단에, 유형은 메타 판정에 쓰입니다. 메모는 기록만 합니다.'}));
 }
 
 function stockRow(it, i) {
@@ -505,13 +545,16 @@ function review() {
   if (!ds.length) return toast('바뀐 칸이 없습니다');
   const problems = validate(S.draft, S.base.never_buy);
   const money = ds.some(d => d.added || d.ch.some(c => (c.f === 'target' && c.after > c.before) || (c.f === 'status' && c.after === 'active')));
+  const price = ds.some(d => !d.added && d.ch.some(c => c.f === 'expected_price'));
+  const eff = f => { const [tone, label] = EFFECT[f] || ['line', '']; return label ? h('span', {class: 'chip chip-' + tone, text: label}) : ''; };
   const body = [h('div', {class: 'dl'}, ds.map(d => h('div', {class: 'item'},
     h('b', {text: d.it.name}), ' ', h('small', {text: d.it.sku}),
     d.added ? h('div', {class: 'a2-diff'}, h('div', {class: 'a2-diff-row'}, h('span', {class: 'a2-diff-l', text: '새 품목'}), h('span'), h('span', {class: 'a2-diff-arrow', text: '+'}),
-      h('span', {class: 'a2-diff-a', text: `${d.it.kind} · 목표 ${d.it.target} · ${won(d.it.expected_price)}`})))
+      h('span', {class: 'a2-diff-a', text: `${d.it.kind} · 목표 ${d.it.target} · ${won(d.it.expected_price)}`}), eff('target')))
       : h('div', {class: 'a2-diff'}, d.ch.map(c => h('div', {class: 'a2-diff-row'}, h('span', {class: 'a2-diff-l', text: c.l}),
-        h('span', {class: 'a2-diff-b', text: show(c.f, c.before)}), h('span', {class: 'a2-diff-arrow', text: '→'}), h('span', {class: 'a2-diff-a', text: show(c.f, c.after)}))))))),
+        h('span', {class: 'a2-diff-b', text: show(c.f, c.before)}), h('span', {class: 'a2-diff-arrow', text: '→'}), h('span', {class: 'a2-diff-a', text: show(c.f, c.after)}), eff(c.f))))))),
     money ? h('div', {class: 'warnbox', text: '입고 목표가 늘어납니다. 다음 입고 창(20분마다)에서 매입 대금과 보관비가 나갈 수 있습니다.'}) : null,
+    price ? h('div', {class: 'warnbox', text: '기대가가 바뀝니다. 주력 4종 밖 품목은 첫 제시 상한(기대가의 105%)과 흥정 하한이 함께 바뀌고, 입고 도구의 이익 판단에도 쓰입니다(spec 3.1).'}) : null,
     problems.length ? h('div', {class: 'badbox'}, h('b', {text: '저장할 수 없습니다'}), h('div', {}, problems.map(x => h('div', {text: '· ' + x})))) : null,
     h('p', {class: 'muted small', text: '확인을 누르면 고친 표를 app-data/stock_edit.json에 저장하고, 가게에 "stock_sync import 후 spec 4.3대로 반영"을 부탁합니다. 반영 결과는 대화 탭에 옵니다.'})];
   modal(`바뀌는 칸 ${ds.reduce((n, d) => n + (d.added ? 1 : d.ch.length), 0)}개`, body, '확인하고 반영 요청', () => saveStock(ds), {disabled: problems.length > 0});
@@ -526,6 +569,7 @@ async function saveStock(ds) {
   try { r = await miniapp.save('stock_edit', table); } catch (e) { r = null; }
   if (!r || !r.saved) return toast('저장하지 못했습니다' + (r && r.error ? ': ' + r.error : ''));
   S.dirty = false; banner(null);
+  S.savedEdit = {at: Date.now()}; store.set('savedEdit', S.savedEdit);
   const summary = ds.map(d => d.added ? `${d.it.sku} 새 ${d.it.kind}(목표 ${d.it.target}, ${d.it.expected_price}원)` :
     `${d.it.sku} ` + d.ch.map(c => c.f === 'note' ? `메모를 "${norm(c.after).slice(0, 60)}"(으)로` : `${c.l} ${norm(c.before) || '없음'}→${norm(c.after) || '없음'}`).join(', ')).join('; ');
   sendShop(`재고표를 웹앱에서 고쳤습니다. stock_sync import 후 spec 4.3대로 반영해 주세요. 바뀐 칸: ${summary}`.slice(0, 1800));
@@ -626,6 +670,7 @@ async function loadViews() {
   const res = await Promise.all(VIEWS.map(n => miniapp.load('view_' + n).catch(() => null)));
   VIEWS.forEach((n, i) => { if (res[i] != null) S.v[n] = res[i]; });
   syncBase(); drawHeader();
+  if (S.tab === 'stock' && S.base) drawStockInfo();
   if (S.tab === 'status') drawStatus();
   if (S.tab === 'approve') drawApprovals();
 }
@@ -637,11 +682,12 @@ async function pollClaude(delay) {
       const c = await miniapp.load('view_claude');
       if (c && typeof c === 'object') S.claude = c;
     } catch (e) {}
-    const w = S.claudeWait;
-    if (w) {
-      const msgs = (S.claude || {}).messages || [];
-      if (msgs.some(m => m.reply_to === w.id) || Date.now() - w.at > 8 * 60e3) S.claudeWait = null;
-    }
+    const w = S.claudeWait, msgs = (S.claude || {}).messages || [];
+    if (w && (msgs.some(m => m.reply_to === w.id) || Date.now() - w.at > 8 * 60e3)) S.claudeWait = null;
+    // one Claude thread for every device: follow the conversation last used anywhere, unless this device started a
+    // new one after it
+    const last = [...msgs].reverse().find(m => m.role === 'owner' && m.conv);
+    if (last && last.ts * 1000 > S.convAt && last.conv !== S.conv) { S.conv = last.conv; store.set('conv', S.conv); }
     drawChat(); drawHeader();
     pollClaude(S.claudeWait || (S.claude || {}).busy ? 2500 : 15000);
   }, delay);
