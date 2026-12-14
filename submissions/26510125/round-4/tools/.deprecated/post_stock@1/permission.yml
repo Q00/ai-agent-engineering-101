@@ -1,0 +1,10 @@
+name: post_stock
+description: 실시간 재고와 가격을 계산해 게시판에 한 시간 간격으로 게시합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_last.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

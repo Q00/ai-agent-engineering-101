@@ -1,0 +1,9 @@
+name: patch_v22_once
+description: shop_agent logic.py를 1~50행과 51~93행으로 읽어 정확히 93줄일 때 if med is None:return None 한 줄만 지정된 가격 계산식으로 교체합니다.
+permission:
+  write: [shop_agent/logic.py]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 7
+replaces: patch_v22_once@6

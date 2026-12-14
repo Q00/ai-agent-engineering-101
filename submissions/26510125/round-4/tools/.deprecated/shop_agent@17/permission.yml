@@ -1,0 +1,14 @@
+name: shop_agent
+description: 매 메시지 실시간 재고를 확인하고 품목별 예약 및 결제 JWT를 발급합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/talk.jsonl, holds.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 20
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 17
+replaces: shop_agent@16

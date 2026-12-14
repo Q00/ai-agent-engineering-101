@@ -1,0 +1,12 @@
+name: post_stock
+description: 실시간 재고에서 주력 네 SKU의 가격과 등급·기한을 160자 이내로 5분 간격 게시합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_last.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 7
+replaces: post_stock@6

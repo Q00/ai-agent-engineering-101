@@ -1,0 +1,9 @@
+name: buy_loop_v7_limits
+description: 기존 buy_loop logic.py에서 지출 한도를 최근 1시간 150,000 및 최근 24시간 2,000,000으로 조정하고 spend24 집계를 추가합니다. 정확한 세 구문이 모두 있을 때만 교체하며 그 외 줄은 변경하지 않습니다.
+permission:
+  write: [buy_loop/logic.py]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

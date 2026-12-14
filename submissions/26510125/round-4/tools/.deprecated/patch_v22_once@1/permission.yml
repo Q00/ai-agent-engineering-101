@@ -1,0 +1,9 @@
+name: patch_v22_once
+description: shop_agent의 기존 logic.py를 앞 50행과 뒤 43행으로 검증해 총 93행일 때만 if med is None:return None 한 줄을 지정된 cost*.5 식으로 교체한다. 이미 교체됐거나 93행이 아니면 변경하지 않는다. args 없음.
+permission:
+  write: [shop_agent/logic.py]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

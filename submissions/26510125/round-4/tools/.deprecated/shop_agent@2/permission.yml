@@ -1,0 +1,13 @@
+name: shop_agent
+description: 손님 문의에 재고·등급·가격을 안내하고, 구매 요청에는 정산용 상점 서명 영수증을 반환합니다.
+permission:
+  write: [card.json]
+  identity: [shop]
+  wallet: [sign]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_agent@1

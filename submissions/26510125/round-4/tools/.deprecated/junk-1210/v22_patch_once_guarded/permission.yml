@@ -1,0 +1,9 @@
+name: v22_patch_once_guarded
+description: shop_agent v22 logic.py가 정확히 93행이고 대상 한 줄이 원상태일 때만 지정된 가격 계산 한 줄로 교체합니다. 이미 교체됐거나 줄 수가 다르면 아무 작업도 하지 않습니다.
+permission:
+  write: [shop_agent/logic.py]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

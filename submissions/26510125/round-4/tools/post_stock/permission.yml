@@ -1,0 +1,12 @@
+name: post_stock
+description: 실시간 재고를 카드와 같은 등급별 시세와 SKU당 최저 단위 가격으로 계산하여 5분 간격 게시합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_last.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 35
+logic: logic.py
+test: test.py
+version: 9
+replaces: post_stock@8

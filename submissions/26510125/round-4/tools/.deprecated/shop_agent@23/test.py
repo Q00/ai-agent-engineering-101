@@ -1,0 +1,4 @@
+def test(run,kit):
+ r=run({'text':'없는상품'},kit);assert '없음' in r['reply']
+ r=run({'text':'두부'},kit);assert r.get('data',{}).get('checkout_jwt') or '없음' in r['reply']
+ r=run({'text':'쌀 1000 크레딧'},kit);assert r.get('data',{}).get('price',0)>=1

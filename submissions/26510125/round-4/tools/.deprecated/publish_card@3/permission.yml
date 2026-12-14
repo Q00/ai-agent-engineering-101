@@ -1,0 +1,12 @@
+name: publish_card
+description: 실시간 재고별 등급·가격·기한을 카드에 게시합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 3
+replaces: publish_card@2

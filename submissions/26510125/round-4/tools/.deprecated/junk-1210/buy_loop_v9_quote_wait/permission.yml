@@ -1,0 +1,10 @@
+name: buy_loop_v9_quote_wait
+description: buy_loop logic.py가 정확히 51줄이고 지정된 루프 구문이 일치할 때 재견적 전 10초 대기를 추가합니다. 그 외에는 수정하지 않습니다.
+permission:
+  write: [buy_loop/logic.py]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: buy_loop_v9_quote_wait@1

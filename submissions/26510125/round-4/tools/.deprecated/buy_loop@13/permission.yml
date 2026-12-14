@@ -1,0 +1,13 @@
+name: buy_loop
+description: 도매 창에서 SKU별 견적을 검사하고 조건을 통과한 단위만 송금·확정합니다. v6 로직을 유지하며 실제 도매 결제액까지 허용합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/quotes.jsonl, logs/spend.jsonl, notes.md]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 200000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 13
+replaces: buy_loop@12

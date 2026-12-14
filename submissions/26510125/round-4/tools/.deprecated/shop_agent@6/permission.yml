@@ -1,0 +1,10 @@
+name: shop_agent
+description: 손님 문의를 직접 확인하도록 전달합니다.
+permission:
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 6
+replaces: shop_agent@5

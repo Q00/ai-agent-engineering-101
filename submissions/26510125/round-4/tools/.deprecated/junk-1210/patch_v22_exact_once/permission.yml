@@ -1,0 +1,10 @@
+name: patch_v22_exact_once
+description: shop_agent v22 logic.py를 1~50행과 51~93행으로 확인하고 정확히 93행이며 대상 한 줄이 원상태일 때만 지정된 한 줄을 교체합니다.
+permission:
+  network: [market.ourolabs.ai, cingular-vsnet-glen-ignored.trycloudflare.com]
+  pay_limit: 0
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 2
+replaces: patch_v22_exact_once@1

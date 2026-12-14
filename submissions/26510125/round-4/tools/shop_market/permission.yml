@@ -1,0 +1,12 @@
+name: shop_market
+description: 시장 조회와 등급별 상한 검증 매입. op=catalog|search|demand|restock|prices|inventory|inventory_search|inventory_count|buy.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1000000
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 9
+replaces: shop_market@8

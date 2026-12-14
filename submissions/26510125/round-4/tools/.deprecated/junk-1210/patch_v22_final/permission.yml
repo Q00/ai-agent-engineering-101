@@ -1,0 +1,8 @@
+name: patch_v22_final
+description: shop_agent v22 logic.py의 1~50행과 51~93행을 읽어 총 93행인지 확인한 뒤 지정된 한 줄만 교체합니다.
+permission:
+  write: [shop_agent/logic.py]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,12 @@
+name: post_stock
+description: 실시간 재고를 공개 체결 시세에 맞춰 5분 간격으로 게시합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_last.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: post_stock@2

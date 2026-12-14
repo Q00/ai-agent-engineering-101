@@ -1,0 +1,14 @@
+name: shop_agent
+description: 실시간 재고를 대조해 품목별 예약과 가게 서명 결제서를 발급합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/talk.jsonl, holds.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 20
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 20
+replaces: shop_agent@19

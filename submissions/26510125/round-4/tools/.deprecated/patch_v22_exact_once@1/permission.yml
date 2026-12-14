@@ -1,0 +1,9 @@
+name: patch_v22_exact_once
+description: shop_agent logic.py를 1~50행과 51~93행으로 읽어 총 93줄이고 대상 한 줄이 정확히 존재할 때만 한 줄을 교체합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [shop_agent/logic.py]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

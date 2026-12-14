@@ -1,0 +1,13 @@
+name: buy_loop
+description: 도매 창에서 SKU별 견적을 반복 조회하고 전체 재고 80개 및 해당 SKU 한도를 각각 검사한 뒤 등급·원가·식품 등급 조건을 만족하는 단위만 결제합니다. args: sku, want, tries, max_cost, inventory_limit, sku_limit, reserve.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/quotes.jsonl, notes.md]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 4
+replaces: buy_loop@3

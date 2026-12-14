@@ -1,0 +1,14 @@
+name: shop_agent
+description: 실시간 재고를 대조하여 첫 품목의 단일 가게 서명 결제서를 발급합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/talk.jsonl, holds.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 20
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 21
+replaces: shop_agent@20

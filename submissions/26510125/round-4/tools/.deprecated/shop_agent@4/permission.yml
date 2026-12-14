@@ -1,0 +1,13 @@
+name: shop_agent
+description: 양털 토퍼 재고와 등급별 판매가를 안내하고 구매 요청에 상점 서명 영수증을 반환합니다.
+permission:
+  write: [card.json]
+  identity: [shop]
+  wallet: [sign]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 4
+replaces: shop_agent@3

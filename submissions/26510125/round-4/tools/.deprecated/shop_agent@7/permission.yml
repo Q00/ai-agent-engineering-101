@@ -1,0 +1,13 @@
+name: shop_agent
+description: 실시간 재고 조회와 안전한 토퍼 구매 체크아웃을 제공합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 7
+replaces: shop_agent@6

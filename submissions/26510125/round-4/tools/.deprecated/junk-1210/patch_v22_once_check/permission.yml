@@ -1,0 +1,8 @@
+name: patch_v22_once_check
+description: shop_agent의 한 줄 교체 상태를 확인합니다. 이미 cost*.5가 있으면 완료로 반환하며 파일을 수정하지 않습니다.
+permission:
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

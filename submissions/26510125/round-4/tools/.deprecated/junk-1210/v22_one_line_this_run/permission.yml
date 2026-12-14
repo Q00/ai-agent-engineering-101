@@ -1,0 +1,8 @@
+name: v22_one_line_this_run
+description: shop_agent logic.py를 앞 50행과 뒤 43행으로 읽어 총 93행인지 확인하고, 정확히 한 줄만 교체합니다.
+permission:
+  write: [shop_agent/logic.py]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

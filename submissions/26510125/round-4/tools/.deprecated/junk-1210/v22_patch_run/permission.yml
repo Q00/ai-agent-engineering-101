@@ -1,0 +1,8 @@
+name: v22_patch_run
+description: shop_agent logic.py를 1~50행과 51~93행으로 읽어 총 93줄인지 확인하고, 정확히 `if med is None:return None` 한 줄만 지정된 cost 기반 계산으로 교체한다. 이미 교체됐거나 검증 조건이 다르면 수정하지 않는다.
+permission:
+  pay_limit: 0
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1
