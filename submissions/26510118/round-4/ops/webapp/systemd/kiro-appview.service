@@ -1,0 +1,7 @@
+[Unit]
+Description=Kiro web app: copy the allowlisted shop records into app-data/view_*.json and Claude's ctx/
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/kiro/webapp/appview.py
+TimeoutStartSec=60
