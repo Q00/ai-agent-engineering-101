@@ -885,10 +885,23 @@ def cmd_run(a):
             if a.app_host not in ("127.0.0.1", "localhost"):
                 links += [f"http://{ip}:{a.app}/" for ip in ctx["deny_hosts"] if ip.count(".") == 3]
             if a.app_tunnel:
-                atp, aurl = mk.open_tunnel(a.app)
-                app_procs.append(atp)
-                ctx["deny_hosts"] = ctx["deny_hosts"] + [aurl.split("//", 1)[1]]
-                links.append(aurl + "/")
+                # [Kiro 2026-12-14] A slow trycloudflare used to raise here, after the shop had joined, and the
+                # crash took the shop down with the page (16:55, three restarts in a row). The page's tunnel now
+                # opens in the background and is retried; the access code stays on (exposed is still true).
+                def app_tunnel():
+                    for _ in range(60):
+                        try:
+                            atp, aurl = mk.open_tunnel(a.app)
+                        except RuntimeError as e:
+                            log(f"[app] the page's tunnel did not open ({e}); trying again in 60 s")
+                            time.sleep(60)
+                            continue
+                        app_procs.append(atp)
+                        ctx["deny_hosts"] = ctx["deny_hosts"] + [aurl.split("//", 1)[1]]
+                        print(f"[app] open {aurl}/" + (f"?k={key}" if key else ""), flush=True)
+                        log("[app] the page's tunnel is open")
+                        return
+                threading.Thread(target=app_tunnel, daemon=True).start()
             log(f"[app] the mini app is up on port {a.app}" + (", behind its access code" if key else ""))
             for u in links:                             # printed, never logged: the log is readable by the agent's tools
                 print(f"[app] open {u}" + (f"?k={key}" if key else ""), flush=True)
