@@ -94,9 +94,11 @@ function switchTab(t) {
   if (t === 'status') drawStatus();
   if (t === 'stock') drawStock();
   if (t === 'approve') drawApprovals();
+  if (t === 'spec') openSpec();
   if (t === 'chat') { S.drawn = ''; drawChat(true); }
 }
 for (const b of $('tabs').querySelectorAll('button')) b.onclick = () => switchTab(b.dataset.tab);
+$('notice-n').onclick = () => { switchTab('status'); setTimeout(() => $('log2').scrollIntoView({block: 'start', behavior: 'smooth'}), 50); };
 
 // ---------- header
 function drawHeader() {
@@ -108,10 +110,12 @@ function drawHeader() {
   $('k-left').textContent = left <= 0 ? '마감' : `${Math.floor(left / 3600e3)}시간 ${String(Math.floor(left / 60e3) % 60).padStart(2, '0')}분`;
   const c = S.claude || {};
   $('k-claude').textContent = `오늘 Claude ${c.used || 0} / ${c.cap || 40}`;
+  const t0 = (S.v.today || {}).since || 0, nn = sortChat().notices.filter(n => n.ts >= t0).length;
+  $('notice-n').hidden = !nn; $('notice-n').textContent = `자동 알림 ${nn}`;
   const on = Date.now() - S.seen < 6000, dot = $('live');
   const cb = S.claudeWait || (S.claude || {}).busy;
   dot.className = 'dot ' + (!on ? 'off' : S.waiting || cb ? 'busy' : 'on');
-  const lastShop = [...(S.kit.chat || [])].reverse().find(m => m.who === 'agent');
+  const lastShop = [...sortChat().lines].reverse().find(m => m.who === 'agent');
   const silent = lastShop && lastShop.text === BUSY && Date.now() / 1000 - (lastShop.ts || 0) < 3600;
   $('livet').textContent = !on ? '연결이 끊겼어요' : cb ? 'Claude가 답을 쓰고 있어요' : S.waiting ? '가게가 답을 쓰고 있어요'
     : silent ? '가게가 주인 창구에 답하지 못하고 있어요' : '영업 중';
@@ -123,9 +127,46 @@ setInterval(drawHeader, 1000);
 $('mark').append(ART.draw('소파', '', 34));
 
 // ---------- chat
+// automatic notices: kiro-supply (restock window) and kiro-inbox (hourly) post to the owner window as 'owner' and expect no
+// answer, so the kit writes BUSY 120 s later. They stay out of the chat bubbles and the status line; the status tab lists them.
+const isNotice = m => m.who === ME && /^\[자동 알림\]|주인 쪽 알림|주인 쪽 1시간 감시/.test(String(m.text || ''));
+function sortChat() {
+  const chat = S.kit.chat || [];
+  if (S.sorted && S.sorted.src === chat) return S.sorted;
+  const lines = [], notices = [], open = [];
+  for (const m of chat) {
+    if (isNotice(m)) { const n = {ts: m.ts, text: String(m.text || ''), notice: true}; notices.push(n); open.push(n); continue; }
+    if (m.who === ME) open.push({ts: m.ts});
+    if (m.who === 'agent' && m.text === BUSY) {
+      // pair the busy line with the unanswered message sent closest to 120 s before it
+      let best = null;
+      for (const o of open) {
+        const d = m.ts - o.ts;
+        if (!o.done && d >= 0 && d <= 150 && (!best || Math.abs(d - 120) < Math.abs(m.ts - best.ts - 120))) best = o;
+      }
+      if (best) best.done = true;
+      if (best && best.notice) { best.busy = true; continue; }
+    }
+    lines.push(m);
+  }
+  S.sorted = {src: chat, lines, notices};
+  return S.sorted;
+}
+function noticeLine(n) {
+  const sup = n.text.match(/목표보다 적은 품목:\s*(.*?)\.\s*(?:spec|다른|$)/);
+  if (sup || /도매 창/.test(n.text)) {
+    const items = sup ? sup[1].split(/,\s*/).filter(Boolean) : [];
+    const names = items.map(x => { const [sku, c] = x.trim().split(/\s+/); return `${short(stockItem(sku) ? stockName(sku) : sku, 12)}${c ? ' ' + c : ''}`; });
+    return {text: `도매 창 알림${items.length ? ` · 모자란 품목 ${items.length}개` : ''}`, sub: names.join(', ')};
+  }
+  const inb = n.text.match(/(\d+)건/);
+  if (/받은편지함/.test(n.text)) return {text: `받은편지함 알림${inb ? ` · 가게 메시지 ${inb[1]}건` : ''}`, sub: ''};
+  return {text: '자동 알림', sub: short(n.text.replace(/^\[자동 알림\]\s*/, ''), 40)};
+}
+
 function chatItems() {
   const items = [];
-  for (const m of S.kit.chat || []) {
+  for (const m of sortChat().lines) {
     if (m.who === 'kit') items.push({k: 'sys', text: m.text, ts: m.ts});
     else if (m.who === 'agent' && m.text === BUSY) items.push({k: 'sys', text: '가게가 2분 안에 답하지 못해 바로 위의 말은 전해지지 않았어요. 조금 뒤에 다시 보내 주세요.', ts: m.ts});
     else if (m.who === 'agent') items.push({k: 'shop', text: m.text, ts: m.ts, first: m.first});
@@ -141,7 +182,7 @@ function chatItems() {
   }
   for (const c of S.cards) items.push({k: 'card', ...c});
   items.sort((a, b) => (a.ts || 0) - (b.ts || 0));
-  const mine = (S.kit.chat || []).filter(m => m.who === ME).length;
+  const mine = (S.kit.chat || []).filter(m => m.who === ME && !isNotice(m)).length;
   S.pendingShop = S.pendingShop.filter(p => mine <= p.base);
   for (const p of S.pendingShop) items.push({k: 'me', to: 'shop', text: p.text, pending: true, relay: /^Claude:/.test(p.text)});
   const w = S.claudeWait;
@@ -255,7 +296,7 @@ setInterval(() => {
 
 function setTo(to) {
   S.to = to;
-  for (const b of document.querySelectorAll('.seg button')) b.classList.toggle('on', b.dataset.to === to);
+  for (const b of $('composer').querySelectorAll('.seg button')) b.classList.toggle('on', b.dataset.to === to);
   $('t').placeholder = to === 'claude' ? 'Claude에게 묻기' : '가게에게 말하기';
   let hint = document.getElementById('hint');
   if (!hint) { hint = h('p', {id: 'hint', class: 'hint'}); $('composer').append(hint); }
@@ -264,7 +305,7 @@ function setTo(to) {
     : '돈이 들거나 가게를 바꾸는 새 지시는 가게가 한 번 더 물어봐요.';
   drawAttach();
 }
-for (const b of document.querySelectorAll('.seg button')) b.onclick = () => setTo(b.dataset.to);
+for (const b of $('composer').querySelectorAll('.seg button')) b.onclick = () => setTo(b.dataset.to);
 
 function drawAttach() {
   let a = document.getElementById('attach');
@@ -277,7 +318,7 @@ function drawAttach() {
 async function sendShop(text) {
   text = String(text || '').trim();
   if (!text) return;
-  S.pendingShop.push({text, base: (S.kit.chat || []).filter(m => m.who === ME).length + S.pendingShop.length});
+  S.pendingShop.push({text, base: (S.kit.chat || []).filter(m => m.who === ME && !isNotice(m)).length + S.pendingShop.length});
   if (!S.waiting) S.waitAt = Date.now();
   S.waiting++; drawChat(); drawHeader();
   let r = null;
@@ -293,7 +334,7 @@ async function sendClaude(text) {
   if (S.claudeWait || c.busy) { toast('Claude가 앞 질문에 답하고 있어요. 답이 오면 보내 주세요.'); return false; }
   if ((c.used || 0) >= (c.cap || 40)) { toast('오늘 Claude에게 물을 수 있는 횟수를 다 썼어요.'); return false; }
   const id = 'q-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
-  const shop_chat = (S.kit.chat || []).filter(m => m.who !== 'kit').slice(-8)
+  const shop_chat = sortChat().lines.filter(m => m.who !== 'kit').slice(-8)
     .map(m => ({who: m.who === 'agent' ? '가게' : m.who === ME ? '주인' : m.who, text: String(m.text || '').slice(0, 500), ts: m.ts}));
   const attach = S.attach ? {kind: S.attach.kind, label: S.attach.label, data: S.attach.data} : null;
   let r;
@@ -637,14 +678,15 @@ function drawLog(since) {
               text: `재고표 ${names.length}곳 바뀜`, sub: names.join(', '), undo: undoable(undo)});
     }
   }
+  for (const n of sortChat().notices) { const x = noticeLine(n); L.push({ts: n.ts, who: '자동', tone: 'line', quiet: true, text: x.text, sub: x.sub}); }
   for (const m of S.kit.chat || []) {
     if (m.who !== ME) continue;
     const t = String(m.text || '');
     if (/^Claude:/.test(t)) L.push({ts: m.ts, who: 'Claude', tone: 'blue', text: '가게에 말을 전함', sub: short(t.slice(7).trim(), 40)});
     else if (/^(승인|거절) m-/.test(t)) L.push({ts: m.ts, who: '주인', tone: 'navy', text: `요청 ${t.slice(0, 2)}`, sub: t.slice(3)});
   }
-  const rows = L.filter(x => (x.ts || 0) >= since).sort((a, b) => b.ts - a.ts).slice(0, 16);
-  $('log2').replaceChildren(...(rows.length ? rows.map(x => h('div', {class: 'lrow'}, h('span', {class: 'tm', text: hhmm(x.ts)}),
+  const rows = L.filter(x => (x.ts || 0) >= since).sort((a, b) => b.ts - a.ts).slice(0, 24);
+  $('log2').replaceChildren(...(rows.length ? rows.map(x => h('div', {class: 'lrow' + (x.quiet ? ' quiet' : '')}, h('span', {class: 'tm', text: hhmm(x.ts)}),
     h('span', {class: 'chip chip-' + x.tone, text: x.who}), h('span', {class: 'lt'}, x.text, x.sub ? h('small', {text: x.sub}) : null),
     x.undo && x.undo.length ? h('button', {class: 'btn btn-ghost small', type: 'button', text: '되돌리기',
       onclick: () => openStockEdit({changes: x.undo.map(u => ({sku: u.sku, field: u.field, after: u.to}))}, '되돌릴 내용')})
@@ -902,6 +944,170 @@ function drawApprovals() {
       h('span', {class: 'muted small', text: `${dayhm(p.decided_at || p.at)} · ${p.tier === 'self' ? '가게가 스스로' : '주인 승인'}`}));
   })));
   if (!(pv.items || []).some(p => p.status !== 'pending')) $('history').replaceChildren(h('div', {class: 'none', text: '아직 없어요.'}));
+}
+
+// ---------- spec (read only: the spec is changed by the owner with the remodel session, not here)
+const SP = {view: 'now', q: '', doc: null, hits: [], at: -1, sel: null, mode: 'full', old: {}};
+async function openSpec(force) {
+  if (!S.v.spec || force) {
+    $('spec-doc').replaceChildren(h('div', {class: 'none', text: '명세서를 불러오고 있어요.'}));
+    const [sp, vs] = await Promise.all([miniapp.load('view_spec').catch(() => null), miniapp.load('view_spec_versions').catch(() => null)]);
+    if (sp) S.v.spec = sp;
+    if (vs) S.v.specVersions = vs;
+  }
+  drawSpec();
+}
+for (const b of $('spec-seg').querySelectorAll('button')) b.onclick = () => {
+  SP.view = b.dataset.v; SP.sel = null;
+  for (const x of $('spec-seg').querySelectorAll('button')) x.classList.toggle('on', x === b);
+  drawSpec();
+};
+let specT;
+$('spec-q').oninput = () => { clearTimeout(specT); specT = setTimeout(() => { SP.q = $('spec-q').value.trim(); drawSpec(true); }, 250); };
+$('spec-next').onclick = () => jumpHit(1);
+$('spec-prev').onclick = () => jumpHit(-1);
+function jumpHit(d) {
+  if (!SP.hits.length) return;
+  SP.at = (SP.at + d + SP.hits.length) % SP.hits.length;
+  SP.hits.forEach((m, i) => m.classList.toggle('cur', i === SP.at));
+  SP.hits[SP.at].scrollIntoView({block: 'center', behavior: 'smooth'});
+  $('spec-hits').textContent = `${SP.at + 1} / ${SP.hits.length}곳`;
+}
+
+async function drawSpec(keepScroll) {
+  const sp = S.v.spec, vs = S.v.specVersions || {};
+  if (!sp) { $('spec-doc').replaceChildren(h('div', {class: 'none', text: '명세서 사본이 아직 없어요.'})); return; }
+  const doc = $('spec-doc'), cur = (vs.versions || []).find(v => v.current) || {};
+  if (SP.view === 'now') {
+    $('spec-meta').textContent = `v${sp.ver} · ${mdTs(sp.mtime)} ${hhmm(sp.mtime)}에 바뀜 · 읽기만 할 수 있어요. 고칠 일은 대화 탭에서 말씀해 주세요.`;
+    renderSpec(sp.text, {ask: true, ver: sp.ver});
+  } else if (!SP.sel) {
+    $('spec-meta').textContent = '판을 누르면 그 판의 전체 글과 지금 판과의 차이를 볼 수 있어요.';
+    $('spec-toc-l').replaceChildren(); tocShow(false);
+    const rows = (vs.versions || []).map(v => h('button', {type: 'button', class: 'vrow' + (v.current ? ' cur' : ''), onclick: () => { SP.sel = v; SP.mode = v.current ? 'full' : 'diff'; drawSpec(); }},
+      h('span', {class: 'vv', text: 'v' + v.ver}),
+      h('span', {class: 'vn'}, h('b', {text: v.current ? '지금 판' : `${mdTs(v.saved_at)} ${hhmm(v.saved_at)}까지 쓰인 옛 판`}), h('span', {text: v.note || ''})),
+      h('span', {class: 'vd', text: v.current ? '' : `+${v.plus} −${v.minus}줄`})));
+    if (vs.history) rows.push(h('button', {type: 'button', class: 'vrow', onclick: () => { SP.sel = {ver: '7.9 이전', file: vs.history.file, history: true}; SP.mode = 'full'; drawSpec(); }},
+      h('span', {class: 'vv', text: '~v7.9'}), h('span', {class: 'vn'}, h('b', {text: '옛 판 기록'}), h('span', {text: 'v7.9까지 판마다 바뀐 이유와 옛 원문(spec-history.md)'})), h('span', {class: 'vd'})));
+    doc.replaceChildren(h('div', {class: 'vlist'}, rows));
+  } else {
+    const v = SP.sel;
+    if (v.current) { SP.view = 'now'; for (const x of $('spec-seg').querySelectorAll('button')) x.classList.toggle('on', x.dataset.v === 'now'); return drawSpec(); }
+    if (!SP.old[v.file]) { doc.replaceChildren(h('div', {class: 'none', text: '옛 판을 불러오고 있어요.'})); SP.old[v.file] = await miniapp.load(v.file).catch(() => null); }
+    const o = SP.old[v.file];
+    if (!o) { doc.replaceChildren(h('div', {class: 'none', text: '이 판을 불러오지 못했어요.'})); return; }
+    $('spec-meta').textContent = '';
+    const bar = h('div', {class: 'oldbar'}, h('b', {text: `${o.warning || '옛 판, 지금 규칙 아님'} · v${v.ver}`}),
+      h('span', {class: 'muted small', text: v.history ? '' : `지금 판 v${cur.ver || sp.ver}과 비교하면 +${v.plus} −${v.minus}줄`}),
+      h('span', {class: 'acts'},
+        h('button', {type: 'button', class: 'btn btn-ghost small', text: '판 목록', onclick: () => { SP.sel = null; drawSpec(); }}),
+        !v.history ? h('button', {type: 'button', class: 'btn small ' + (SP.mode === 'diff' ? 'btn-primary' : 'btn-ghost'), text: '지금 판과 비교', onclick: () => { SP.mode = 'diff'; drawSpec(); }}) : null,
+        h('button', {type: 'button', class: 'btn small ' + (SP.mode === 'full' ? 'btn-primary' : 'btn-ghost'), text: '전체 글', onclick: () => { SP.mode = 'full'; drawSpec(); }})));
+    if (SP.mode === 'diff' && o.diff) {
+      tocShow(false);
+      doc.replaceChildren(bar, h('p', {class: 'muted small', text: `빨강은 v${v.ver}에만 있던 줄, 초록은 지금 판에 새로 생긴 줄이에요. 장마다 접혀 있어요.`}),
+        ...o.diff.map(g => h('details', {class: 'dchap'}, h('summary', {}, h('span', {text: g.chapter}), h('span', {class: 'muted small', text: `+${g.plus} −${g.minus}`})),
+          h('div', {class: 'dlines'}, g.lines.map(([op, t]) => h('div', {class: op === '+' ? 'add' : 'del'}, h('i', {text: op === '+' ? '+' : '−'}), h('span', {}, ...inl(t || ' ', SP.q))))))));
+      markHits(); return;
+    }
+    renderSpec(o.text, {pre: bar});
+  }
+  if (!keepScroll) $('main').scrollTop = 0;
+}
+
+// a small markdown reader for the spec: headings, paragraphs, lists, tables, quotes, code blocks; text goes in as text
+function renderSpec(text, opt) {
+  const doc = $('spec-doc'), out = [], toc = [], lines = String(text || '').split('\n');
+  let i = 0, n = 0, chap = null;
+  const chapters = [];
+  while (i < lines.length) {
+    const ln = lines[i];
+    if (/^```/.test(ln)) { const buf = []; i++; while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]); i++; out.push(h('pre', {}, h('code', {}, ...inl(buf.join('\n'), SP.q, true)))); continue; }
+    const hm = ln.match(/^(#{1,4})\s+(.*)$/);
+    if (hm) {
+      const lv = hm[1].length, id = 'sp-' + (n++), tag = 'h' + Math.min(4, lv + 1);
+      const el = h(tag, {id, class: 'sh' + lv}, ...inl(hm[2], SP.q));
+      if (lv === 2) {
+        chap = {title: hm[2], start: i, id}; chapters.push(chap); toc.push({id, text: hm[2], lv});
+        if (opt.ask) {
+          const c = chap;
+          el.append(h('button', {type: 'button', class: 'btn btn-ghost small ask', text: 'Claude에게 묻기', onclick: () => askChapter(c, lines, opt.ver)}));
+        }
+      } else if (lv === 3) toc.push({id, text: hm[2], lv});
+      out.push(el); i++; continue;
+    }
+    if (/^\|/.test(ln) && /^\|?\s*:?-{2,}/.test(lines[i + 1] || '')) {
+      const row = l => l.replace(/^\||\|\s*$/g, '').split('|').map(x => x.trim());
+      const head = row(ln); i += 2; const body = [];
+      while (i < lines.length && /^\|/.test(lines[i])) body.push(row(lines[i++]));
+      out.push(h('div', {class: 'tblw'}, h('table', {class: 'tbl md'}, h('thead', {}, h('tr', {}, head.map(c => h('th', {}, ...inl(c, SP.q))))),
+        h('tbody', {}, body.map(r => h('tr', {}, r.map(c => h('td', {}, ...inl(c, SP.q)))))))));
+      continue;
+    }
+    if (/^\s*([-*]|\d+\.)\s+/.test(ln)) {
+      const ol = /^\s*\d+\./.test(ln), list = h(ol ? 'ol' : 'ul', {class: 'md'});
+      while (i < lines.length && (/^\s*([-*]|\d+\.)\s+/.test(lines[i]) || (/^\s{2,}\S/.test(lines[i]) && lines[i - 1].trim()))) {
+        const m = lines[i].match(/^(\s*)([-*]|\d+\.)\s+(.*)$/);
+        if (m) { const li = h('li', {}, m[2].endsWith('.') ? h('span', {class: 'num', text: m[2] + ' '}) : null, ...inl(m[3], SP.q)); li.style.marginLeft = (Math.floor(m[1].length / 2) * 16) + 'px'; list.append(li); }
+        else if (list.lastChild) list.lastChild.append(' ', ...inl(lines[i].trim(), SP.q));
+        i++;
+      }
+      out.push(list); continue;
+    }
+    if (/^>\s?/.test(ln)) { const buf = []; while (i < lines.length && /^>\s?/.test(lines[i])) buf.push(lines[i++].replace(/^>\s?/, '')); out.push(h('blockquote', {}, ...inl(buf.join(' '), SP.q))); continue; }
+    if (/^-{3,}\s*$/.test(ln)) { out.push(h('hr')); i++; continue; }
+    if (!ln.trim()) { i++; continue; }
+    const buf = [];
+    while (i < lines.length && lines[i].trim() && !/^(#{1,4}\s|```|\||>|\s*([-*]|\d+\.)\s+|-{3,}\s*$)/.test(lines[i])) buf.push(lines[i++]);
+    if (buf.length) out.push(h('p', {}, ...inl(buf.join(' '), SP.q))); else i++;
+  }
+  doc.replaceChildren(...(opt.pre ? [opt.pre] : []), ...out);
+  // contents: chapters, with their sections folded under them on phones
+  const tocEl = $('spec-toc'); tocShow(toc.length > 0);
+  if (window.matchMedia('(min-width: 761px)').matches) tocEl.open = true;
+  $('spec-toc-l').replaceChildren(...toc.map(t => h('a', {href: '#' + t.id, class: 'toc' + t.lv, text: t.text.replace(/\s*\[[^\]]+\]/g, ''),
+    onclick: e => { e.preventDefault(); const el = document.getElementById(t.id); if (el) el.scrollIntoView({block: 'start', behavior: 'smooth'});
+      if (!window.matchMedia('(min-width: 761px)').matches) tocEl.open = false; }})));
+  markHits();
+}
+// inline: **bold**, `code`, the [고정]/[메타]-style tags as chips, and the search word marked
+function inl(t, q, raw) {
+  const parts = raw ? [t] : String(t).split(/(\*\*[^*]+\*\*|`[^`]+`|\[(?:고정|메타|외부 제작|에이전트 제작|시험)\])/);
+  const mark = x => {
+    if (!q || q.length < 2) return [document.createTextNode(x)];
+    const o = [], low = x.toLowerCase(), ql = q.toLowerCase(); let k = 0, j;
+    while ((j = low.indexOf(ql, k)) >= 0) { if (j > k) o.push(document.createTextNode(x.slice(k, j))); o.push(h('mark', {text: x.slice(j, j + q.length)})); k = j + q.length; }
+    if (k < x.length) o.push(document.createTextNode(x.slice(k)));
+    return o;
+  };
+  const out = [];
+  for (const p of parts) {
+    if (!p) continue;
+    if (!raw && /^\*\*.+\*\*$/.test(p)) out.push(h('b', {}, ...inl(p.slice(2, -2), q)));
+    else if (!raw && /^`.+`$/.test(p)) out.push(h('code', {}, ...mark(p.slice(1, -1))));
+    else if (!raw && /^\[(고정|메타|외부 제작|에이전트 제작|시험)\]$/.test(p)) {
+      const k = p.slice(1, -1);
+      out.push(h('span', {class: 'tag tag-' + ({'고정': 'fix', '메타': 'meta'}[k] || 'etc'), title: {'고정': '주인만 바꾸는 곳', '메타': '메타하네스가 고치거나 요청하는 곳'}[k] || '', text: k}));
+    } else out.push(...mark(p));
+  }
+  return out;
+}
+function tocShow(on) { $('spec-toc').hidden = !on; document.querySelector('.spec-body').classList.toggle('notoc', !on); }
+function markHits() {
+  SP.hits = [...$('spec-doc').querySelectorAll('mark')]; SP.at = -1;
+  const on = SP.q.length >= 2;
+  $('spec-hits').textContent = on ? (SP.hits.length ? `${SP.hits.length}곳` : '없어요') : '';
+  $('spec-prev').hidden = $('spec-next').hidden = !(on && SP.hits.length);
+  if (on && SP.hits.length) jumpHit(1);
+}
+function askChapter(c, lines, ver) {
+  let end = lines.length;
+  for (let k = c.start + 1; k < lines.length; k++) if (/^##\s/.test(lines[k])) { end = k; break; }
+  const no = (c.title.match(/^(\d+)/) || [])[1];
+  S.attach = {kind: 'spec', label: `명세서 ${no ? no + '장' : c.title.slice(0, 16)}`, data: {ver: 'v' + ver, chapter: c.title, text: lines.slice(c.start, end).join('\n').slice(0, 2800)}};
+  switchTab('chat'); setTo('claude'); drawAttach();
+  $('t').value = `명세서 ${no ? no + '장' : '이 장'}에서 `; grow(); $('t').focus();
 }
 
 // ---------- data loops

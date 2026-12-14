@@ -37,6 +37,7 @@
   <button type="button" data-tab="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>현황</span></button>
   <button type="button" data-tab="stock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10"/></svg><span>재고표</span></button>
   <button type="button" data-tab="approve"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg><span>승인</span><b id="badge" class="badge" hidden>0</b></button>
+  <button type="button" data-tab="spec"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/></svg><span>명세서</span></button>
 </nav>
 
 <main id="main">
@@ -71,6 +72,7 @@
       <div class="who3">
         <span class="chip chip-navy">주인</span><span class="chip chip-sky">가게</span><span class="chip chip-blue">Claude</span>
         <span class="muted small" id="k-claude"></span>
+        <button type="button" class="chip chip-line notice-n" id="notice-n" hidden></button>
       </div>
       <button type="button" class="btn btn-ghost small" id="newconv">Claude와 새 대화</button>
     </div>
@@ -146,6 +148,27 @@
     <div class="panel">
       <div class="ph"><h2>지난 요청</h2></div>
       <div id="history"></div>
+    </div>
+  </section>
+
+
+  <section class="tab" id="tab-spec" hidden>
+    <div class="spec-top">
+      <div class="seg" id="spec-seg" role="tablist" aria-label="명세서 보기">
+        <button type="button" data-v="now" class="on">지금 판</button>
+        <button type="button" data-v="hist">판 기록</button>
+      </div>
+      <div class="spec-find">
+        <input id="spec-q" type="search" placeholder="명세서에서 찾기" autocomplete="off">
+        <span class="muted small" id="spec-hits"></span>
+        <button type="button" class="btn btn-ghost small" id="spec-prev" hidden aria-label="이전 찾은 곳">↑</button>
+        <button type="button" class="btn btn-ghost small" id="spec-next" hidden aria-label="다음 찾은 곳">↓</button>
+      </div>
+    </div>
+    <p class="muted small spec-note" id="spec-meta"></p>
+    <div class="spec-body">
+      <details class="spec-toc" id="spec-toc"><summary>목차</summary><nav id="spec-toc-l"></nav></details>
+      <article class="panel spec-doc" id="spec-doc"></article>
     </div>
   </section>
 </main>

@@ -6,8 +6,10 @@ Runs as root once a minute (kiro-appview.timer). It reads only the files named b
   - /home/kiroai/work/ctx/* (owner kiroai, 0640): what Claude (claude -p as kiroai) may read
 Nothing here touches keys, .kit/, the policy file or the tools. A file that is missing gives an empty view.
 """
+import difflib
 import json
 import os
+import re
 import pwd
 import time
 import urllib.request
@@ -20,6 +22,8 @@ BOARD = Path("/var/lib/kiro/board/board.jsonl")
 FULL_CATALOG = Path("/var/lib/kiro-webapp/catalog.json")
 CATALOG_URL = "https://market.ourolabs.ai/api/catalog"
 SHOP = "Kiro Select 가구·가전"
+OLD_SPECS = Path("/var/lib/kiro/pre-remodel-1214")        # spec.md.v<ver>: each superseded spec, kept by the remodel session
+OLD_MARK = "옛 판, 지금 규칙 아님"
 
 
 def read_json(p):
@@ -240,6 +244,80 @@ def home_numbers(d):
             "top": sorted(top.values(), key=lambda t: -t["count"])[:5]}
 
 
+def spec_head(text):
+    """The version line and the per-version notes at the top of a spec (before its first chapter)."""
+    head = text.split("\n## ", 1)[0]
+    m = re.search(r"판:\s*v(\d+\.\d+)\s*(?:\(([^)]*)\))?", head)
+    notes = {}
+    for line in head.splitlines()[2:]:
+        for v, note in re.findall(r"v(\d+\.\d+):\s*(.*?)(?=\s*v\d+\.\d+:|$)", line):
+            notes[v] = note.strip()
+    return (m.group(1) if m else None), (m.group(2) if m else None), notes
+
+
+def chapter_of(lines):
+    """For each line, the chapter heading (## ...) it sits under."""
+    out, cur = [], "머리말"
+    for ln in lines:
+        if ln.startswith("## "):
+            cur = ln[3:].strip()
+        out.append(cur)
+    return out
+
+
+def spec_diff(old, new):
+    """Changed lines only, grouped by chapter: [{chapter, plus, minus, lines: [[op, text], ...]}]."""
+    a, b = old.splitlines(), new.splitlines()
+    ca, cb = chapter_of(a), chapter_of(b)
+    groups = {}
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if tag == "equal":
+            continue
+        ch = cb[j1] if j1 < len(b) and j2 > j1 else (ca[i1] if i1 < len(a) else "끝")
+        g = groups.setdefault(ch, {"chapter": ch, "plus": 0, "minus": 0, "lines": []})
+        for x in a[i1:i2]:
+            g["lines"].append(["-", x]); g["minus"] += 1
+        for x in b[j1:j2]:
+            g["lines"].append(["+", x]); g["plus"] += 1
+    order = {c: k for k, c in enumerate(dict.fromkeys(cb))}
+    return sorted(groups.values(), key=lambda g: order.get(g["chapter"], 999))
+
+
+def spec_views():
+    """view_spec (the spec now), view_spec_versions (the list), and one file per old version whose name and first line
+    say it is not the rule now. Read-only copies; the shop's read_spec reads spec.md only."""
+    try:
+        cur = (A / "spec.md").read_text(encoding="utf-8")
+        mtime = int((A / "spec.md").stat().st_mtime)
+    except OSError:
+        return {}
+    ver, date, notes = spec_head(cur)
+    views = {"view_spec": {"at": int(time.time()), "ver": ver, "date": date, "mtime": mtime, "bytes": len(cur.encode()), "text": cur}}
+    versions = [{"ver": ver, "date": date, "note": notes.get(ver), "current": True, "mtime": mtime}]
+    for f in sorted(OLD_SPECS.glob("spec.md.v*"), key=lambda f: [int(x) for x in re.findall(r"\d+", f.name)], reverse=True):
+        try:
+            old = f.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        v, d, n = spec_head(old)
+        v = v or ".".join(re.findall(r"\d", f.name.split(".v")[-1])[:1] + [f.name.split(".v")[-1][1:]])
+        name = "view_spec_old_v" + re.sub(r"\D", "", v) + "_not_current"
+        diff = spec_diff(old, cur)
+        views[name] = {"warning": OLD_MARK, "ver": v, "date": d, "saved_at": int(f.stat().st_mtime),
+                       "text": f"> **{OLD_MARK}.** v{v} 원문이에요. 지금 규칙은 v{ver} 판이에요.\n\n" + old, "diff": diff}
+        versions.append({"ver": v, "date": d, "note": notes.get(v) or n.get(v), "file": name, "saved_at": int(f.stat().st_mtime),
+                         "plus": sum(g["plus"] for g in diff), "minus": sum(g["minus"] for g in diff)})
+    hist = OLD_SPECS / "spec-history.md"
+    try:
+        htext = hist.read_text(encoding="utf-8")
+        views["view_spec_history_not_current"] = {"warning": OLD_MARK, "text": f"> **{OLD_MARK}.** v7.9 이전의 판 설명과 옛 원문이에요.\n\n" + htext}
+        hinfo = {"file": "view_spec_history_not_current", "bytes": len(htext.encode()), "saved_at": int(hist.stat().st_mtime)}
+    except OSError:
+        hinfo = None
+    views["view_spec_versions"] = {"at": int(time.time()), "current": ver, "versions": versions, "history": hinfo}
+    return views
+
+
 FIELDS = ("kind", "target", "expected_price", "status", "note", "expires_at")
 
 
@@ -298,6 +376,7 @@ def main():
         "view_today": today_numbers(d),
         "view_home": home_numbers(d),
     }
+    views.update(spec_views())
     # whether the policy file's restock_targets (what the supply tool buys) match the stock table (spec 4.3)
     stock, policy = views["view_stock"], read_json(d / "policy.json")
     targets = ((policy or {}).get("adjustable") or {}).get("restock_targets")
