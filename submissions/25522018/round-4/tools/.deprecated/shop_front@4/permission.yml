@@ -1,0 +1,12 @@
+name: shop_front
+description: Publish the shop card or answer A2A product and owned-stock enquiries; no purchases or payments.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 4
+replaces: shop_front@3

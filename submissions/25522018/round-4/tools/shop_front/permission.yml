@@ -1,0 +1,13 @@
+name: shop_front
+description: Operator-assisted A2A sales handler; verifies stock and catalog, reserves each unit once, signs checkout JWT, submits bound settlement mandates. No wholesale purchases or wallet pay.
+permission:
+  network: [market.ourolabs.ai]
+  write: [sale_reservations.sqlite, sale_reservations.sqlite-journal, sale_reservations.sqlite-shm, sale_reservations.sqlite-wal]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 35
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 40
+replaces: shop_front@39

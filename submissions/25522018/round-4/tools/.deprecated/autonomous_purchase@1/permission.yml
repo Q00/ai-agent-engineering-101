@@ -1,0 +1,9 @@
+name: autonomous_purchase
+description: Test-only fail-closed autonomous purchase guard. Preserves existing purchase_guard.db SQLite state and schema, supports read-only status, and rejects all purchase attempts because live payment and market execution are disabled pending operator review. Args: action=status or purchase; purchase args are accepted only for validation and never spend or mutate purchase state.
+permission:
+  write: [purchase_guard.db, purchase_guard.db-wal, purchase_guard.db-shm]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

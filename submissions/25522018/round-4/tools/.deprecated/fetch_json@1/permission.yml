@@ -1,0 +1,9 @@
+name: fetch_json
+description: Fetches JSON from a given URL and returns it.
+permission:
+  network: [market.ourolabs.ai, data-range-exact-eva.trycloudflare.com]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

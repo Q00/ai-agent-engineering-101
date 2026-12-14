@@ -1,0 +1,9 @@
+name: purchase_guard
+description: Fail-closed SQLite reservation ledger for purchase development; no initialization, transfers, reconciliation or purchase authorization. Actions status and reserve; uninitialized state blocks all reservations.
+permission:
+  write: [purchase_guard.db, purchase_guard.db-journal]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: purchase_guard@1

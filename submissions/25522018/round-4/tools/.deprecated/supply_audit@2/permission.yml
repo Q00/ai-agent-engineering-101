@@ -1,0 +1,9 @@
+name: supply_audit
+description: 공식 공개 장부를 after 커서로 끝까지 순회하고 연속성 및 우리 상점 매입을 감사한다. 읽기 전용.
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: supply_audit@1

@@ -1,0 +1,9 @@
+name: purchase_process_test
+description: Test-only Windows subprocess SQLite concurrency and persistent unknown lock model; no wallet, identity or network. Not a test of production purchase_guard.
+permission:
+  write: [purchase_process_test.db, purchase_process_test.db-journal, purchase_process_test.db-wal, purchase_process_test.db-shm]
+  timeout: 60
+  exec: true
+logic: logic.py
+test: test.py
+version: 1

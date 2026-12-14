@@ -1,0 +1,9 @@
+name: inventory_candidates
+description: Summarize public settled sales matched to exact catalog SKUs and live restock; no transactions.
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 3
+replaces: inventory_candidates@2

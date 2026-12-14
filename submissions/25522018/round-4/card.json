@@ -1,0 +1,38 @@
+{
+  "name": "Raksmey A2A Shop",
+  "description": "Raksmey A2A Shop: official stock verification and signed checkout when stock is available; verified settlement only. No stock is promised without an inventory check.",
+  "version": "3.0.0",
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false
+  },
+  "defaultInputModes": [
+    "text/plain",
+    "application/json"
+  ],
+  "defaultOutputModes": [
+    "text/plain",
+    "application/json"
+  ],
+  "skills": [
+    {
+      "id": "shopping_assistance",
+      "name": "상품 및 재고 안내",
+      "description": "공식 카탈로그와 인증 보유 재고 확인",
+      "tags": [
+        "shopping",
+        "inventory"
+      ]
+    },
+    {
+      "id": "verified_checkout",
+      "name": "Verified stock and signed checkout",
+      "description": "Ask for exact SKU and quantity one; if an owned unit is available, the agent issues an EIP-191 checkout JWT and verifies paid settlement.",
+      "tags": [
+        "shopping",
+        "checkout",
+        "settlement"
+      ]
+    }
+  ]
+}

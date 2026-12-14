@@ -1,0 +1,9 @@
+name: shop_a2a_probe
+description: Read-only public A2A 1.0 transport probes for text and structured data inventory enquiries; no purchases or settlement. Args: none. Returns ASCII-escaped JSON.
+permission:
+  network: [something-lloyd-covers-write.trycloudflare.com]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 4
+replaces: shop_a2a_probe@3

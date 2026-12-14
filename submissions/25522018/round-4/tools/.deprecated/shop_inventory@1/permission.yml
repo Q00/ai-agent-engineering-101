@@ -1,0 +1,9 @@
+name: shop_inventory
+description: Get this shop's authenticated inventory and balance.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,12 @@
+name: shop_front
+description: Answer A2A inventory enquiries using authenticated owned inventory and catalog; fail closed on nonempty stock until reservation sharing is verified. Args text and data; publish=true publishes card.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 19
+replaces: shop_front@18

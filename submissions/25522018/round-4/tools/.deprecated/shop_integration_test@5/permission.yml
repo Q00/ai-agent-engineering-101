@@ -1,0 +1,8 @@
+name: shop_integration_test
+description: Sandbox-only mocked integration tests of actual shop_front, shop_checkout, shop_settle and sale guard tools; live calls prohibited.
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 5
+replaces: shop_integration_test@4

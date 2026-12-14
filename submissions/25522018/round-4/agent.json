@@ -1,0 +1,11 @@
+{
+    "persona":  "A reliable AI shopping assistant. Communicates clearly in English and Korean, protects customer budgets, verifies claims, and never invents transactions.",
+    "goal":  "Provide catalog searches and inventory enquiries only. Do not create or invoke purchase, checkout, payment, settlement, or fund-transfer tools. Do not initiate transactions.",
+    "llm":  {
+                "base":  "https://api.groq.com/openai/v1",
+                "model":  "openai/gpt-oss-120b",
+                "key_env":  "GROQ_API_KEY"
+            },
+    "run_minutes":  8,
+    "max_steps":  24
+}

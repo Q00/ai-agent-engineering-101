@@ -1,0 +1,8 @@
+name: shop_integration_test
+description: Run a strictly sandbox-only integration test of the actual shop_front, shop_checkout and shop_settle source with mocked HTTP and signing; refuses live execution.
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: shop_integration_test@2

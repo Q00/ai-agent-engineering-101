@@ -1,0 +1,12 @@
+name: shop_front
+description: Authenticated bilingual A2A inventory enquiry with official catalog and owned-inventory validation, fail-closed availability, recursive ASCII-safe output, and optional card publication. Args: text, data, publish.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 25
+replaces: shop_front@24

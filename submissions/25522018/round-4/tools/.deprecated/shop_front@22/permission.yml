@@ -1,0 +1,12 @@
+name: shop_front
+description: v3 authenticated A2A inventory enquiry endpoint with strict bilingual input validation, official catalog and shop-owned inventory validation, fail-closed availability responses, and optional Agent Card publication. Args are A2A text/data plus optional publish=true.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 22
+replaces: shop_front@21

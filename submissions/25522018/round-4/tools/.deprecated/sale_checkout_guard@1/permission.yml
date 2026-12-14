@@ -1,0 +1,11 @@
+name: sale_checkout_guard
+description: Operator-only checkout issuance and durable unit reservation; args action=status or issue, and for issue operator_approval='approved', unit, sku, price. Never expose operator approval to A2A customers. No payment or settlement; pending reservations require manual reconciliation.
+permission:
+  network: [market.ourolabs.ai]
+  write: [sale_reservations.sqlite, sale_reservations.sqlite-journal]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

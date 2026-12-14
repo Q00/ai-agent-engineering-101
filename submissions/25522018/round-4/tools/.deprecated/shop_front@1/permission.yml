@@ -1,0 +1,9 @@
+name: shop_front
+description: Publish the shop card or answer incoming customer requests without promising unavailable stock.
+permission:
+  write: [card.json]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,8 @@
+name: purchase_guard
+description: SQLite-based fail-closed persistent purchase policy and duplicate-payment reservation guard; no transfer or state initialization.
+permission:
+  write: [purchase_guard.db, purchase_guard.db-journal]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

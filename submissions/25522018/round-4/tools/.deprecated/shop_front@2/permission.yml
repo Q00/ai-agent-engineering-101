@@ -1,0 +1,12 @@
+name: shop_front
+description: Publish the card, save next steps, or handle A2A stock enquiries. Supply product/sku and quantity in data for accurate lookup.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, notes.md]
+  identity: [shop]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_front@1

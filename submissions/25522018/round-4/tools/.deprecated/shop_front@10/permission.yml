@@ -1,0 +1,12 @@
+name: shop_front
+description: Publish the Raksmey shop card or answer official A2A product enquiries from the public catalog and authenticated shop-owned inventory. Validates quantity, SKU/product matching, duplicate units, expiry, and never invents prices or stock.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 10
+replaces: shop_front@9
