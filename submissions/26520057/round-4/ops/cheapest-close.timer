@@ -1,0 +1,7 @@
+[Unit]
+Description=Close cheapest-in-town just after Round 4 closes (2026-12-14 23:59)
+[Timer]
+OnCalendar=2026-12-15 00:00:30
+Persistent=true
+[Install]
+WantedBy=timers.target

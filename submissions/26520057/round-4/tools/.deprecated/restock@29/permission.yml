@@ -1,0 +1,12 @@
+name: restock
+description: 도매 창구 시각을 /api/restock으로 확인하고, 창구가 60초 안에 열리면 기다렸다가 산다. 창구가 멀면 {open:false, sleep:N}을 돌려준다. 순서는 args.skus, 최근 wanted SKU 최대 3개, STAPLE. 이미 6시간 넘게 남은 재고가 있는 SKU는 건너뛴다(단기 1개, 168h 이상 2개 보유 시). 소비기한이 부족한 식품과 단기(168h 미만) 품목의 C등급은 건너뛰고, 장기 보관품의 C등급은 산다. args: skus(optional list), budget(optional, default 400000, max 600000)
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 200000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 29
+replaces: restock@28

@@ -1,0 +1,14 @@
+name: shop_desk
+description: A2A 고객 메시지에서 G######## SKU와 한국어 상품명을 찾아 /api/inventory와 대조한다. 보유 시 상품명, SKU, 등급, 잔여 소비기한, 가격, 보증, 인증서와 1개 checkout_jwt를 한국어로 답하고 고객 기록을 저장한다. 미보유 시 한 문장으로 알리고 가까운 보유 상품을 제시하며 logs/wanted.jsonl에 기록한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/customers.jsonl, logs/wanted.jsonl, customers]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 10
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_desk@1

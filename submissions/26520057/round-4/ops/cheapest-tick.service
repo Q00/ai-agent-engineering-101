@@ -1,0 +1,13 @@
+[Unit]
+Description=cheapest-in-town routine in code (restock every window, card, forum) - backs up the agent when it sleeps long
+After=cheapest-shop.service
+
+[Service]
+WorkingDirectory=%h/agent-market
+EnvironmentFile=%h/agent-market/shop.env
+ExecStart=%h/agent-market/.venv/bin/python -u tick.py
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=default.target

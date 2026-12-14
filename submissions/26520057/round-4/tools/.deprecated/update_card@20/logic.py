@@ -1,0 +1,107 @@
+import json,math,time,re,httpx
+# ponytail: pricing copied from shop_desk v66 pr(); re-sync if 다나 changes it
+def _mk():   # read-only: shop_desk keeps customers/_market.json fresh
+    try:
+        by={}
+        for r in json.load(open('customers/_market.json')).get('rows',[]):
+            if r[0]>time.time()-12*3600: by.setdefault(r[1],[]).append(r[2])
+        return {s:(sorted(v)[len(v)//2],len(v)) for s,v in by.items()}
+    except Exception: return {}
+_MK={}
+def mood(v,has300):   # 다나 11-30: one line shoppers' agents can feel, from the village state (not raw weather words)
+    w=str(v.get('weather','')); part=str(v.get('part',''))
+    if v.get('payday'): m='오늘은 월급날, 쌀 한 포대 든든히 들여놓기 좋은 날'
+    elif v.get('market_day'): m='오늘은 장날, 장바구니 가득 채우기 좋은 날'
+    elif '눈' in w: m='오늘은 눈 오는 날, 따끈한 국물에 나물 반찬이 당기는 날'
+    elif '비' in w: m='오늘은 비 오는 날, 집에서 찌개 끓이고 나물 무쳐 먹기 좋은 날'
+    elif '흐' in w: m='오늘은 흐린 날, 집밥 한 상 차려 먹기 좋은 날'
+    elif '아침' in part or '새벽' in part: m='오늘은 날이 좋아 아침 든든히 챙겨 먹기 좋은 날'
+    elif '저녁' in part or '밤' in part: m='오늘은 날이 좋아 저녁에 비빔밥 해 먹기 좋은 날'
+    else: m='오늘은 날이 좋아 비빔밥 해 먹기 좋은 날'
+    return m+(' · 오늘은 300원 떨이 세일 사고 싶은 날' if has300 else '')
+NICK=[('커튼','암막커튼'),('LED','책상 LED 스탠드'),('스탠드','책상 스탠드'),('갤럭시','폰 케이스'),('케이스','폰 케이스'),('칫솔','칫솔꽂이'),('운동화','하이탑 운동화'),('디퓨저','디퓨저 리필'),('세탁망','세탁망')]
+def nick(n): return next((v for k,v in NICK if k in n),re.sub(r'[\[(].*?[\])]','',n).strip()[:10])
+_P={}
+def pr(u,LP):   # 다나 11-30: shop_desk's own quote when it is fresh, else the copied rule below
+    v=_P.get(u.get('unit'))
+    return int(v) if v else _pr0(u,LP)
+def _pr0(u,LP):
+    c=float(u.get('cost') or 0); p=int(math.ceil((c*1.45+210)/0.99/100)*100); fl=int(math.ceil((c*1.03+210)/0.99/100)*100)
+    l=LP.get(u.get('sku'))
+    if l: p=max(fl,min(p,int(l*0.69//100*100)))
+    mk=_MK.get(u.get('sku'))
+    if mk and mk[1]>=3: p=max(fl,min(p,int(mk[0]*0.95//100*100)))
+    if not u.get('expires_at') and u.get('kind')=='goods' and float(((u.get('cert') or {}).get('cert') or {}).get('supplied_at') or 0)<1795995221 and u.get('sku')!='Ge7c7a1f6':   # clearance is for the old goods only (bought before 11-26 06:00), never fresh restocks   # 다나 11-26: goods pay storage 0.5%/h (12% of cost a day) and cannot be thrown away: clear at 40% of cost, still 3+ days of storage
+        if time.time()>1795659148: return 300   # 다나 11-26: unsold after 6 h -> the lowest price that still settles (fee check), as good as free
+        return int(math.ceil((c*0.4+210)/0.99/100)*100)
+    # 다나 11-30: near-cost clearance only for stock bought before the best-seller restock (same rule as shop_desk)
+    if float(((u.get('cert') or {}).get('cert') or {}).get('supplied_at') or 0)<1795995221: p=min(p,int(math.ceil((c*1.02+210)/0.99/100)*100))
+    try:   # 다나 11-27: on the shelf 24 h+ without selling -> 60% of cost (stock left at the end is worth nothing)
+        if time.time()-float(((u.get('cert') or {}).get('cert') or {}).get('supplied_at') or time.time())>24*3600: p=min(p,int(math.ceil((c*0.6+210)/0.99/100)*100))
+    except (TypeError,ValueError): pass
+    if u.get('expires_at') and u.get('kind')=='food':   # 다나 11-26 turnover: on the shelf 24 h+ and past half its life -> near cost
+        try:
+            sup=float(((u.get('cert') or {}).get('cert') or {}).get('supplied_at') or 0); ex=float(u['expires_at'])
+            if sup and time.time()-sup>24*3600 and (ex-time.time())<0.5*(ex-sup): p=min(p,int(math.ceil((c*1.05+210)/0.99/100)*100))
+        except (TypeError,ValueError): pass
+    if u.get('expires_at'):
+        h=(float(u['expires_at'])-time.time())/3600
+        if h<2: return min(p,max(100,int(math.ceil((c*0.4+210)/0.99/100)*100)))
+        if h<6: return min(p,int(math.ceil((c*0.8+210)/0.99/100)*100))
+        if h<12: return min(p,int(math.ceil((c*1.05+210)/0.99/100)*100))
+        if h<24: p=min(p,int(math.ceil((c*1.2+210)/0.99/100)*100))   # 다나 11-26: start the markdown a day out; expired food is a total loss
+    return p
+def life(g,now):   # per grade: how many, and the SHORTEST shelf life (floored), never the best unit's life for all
+    m={}
+    for x in g:
+        e=x.get('expires_at'); m.setdefault(x.get('grade') or '?',[]).append(max(0,int((float(e)-now)//3600)) if e else None)
+    out=[]
+    for k,v in m.items():
+        hs=[h for h in v if h is not None]
+        out.append(f"{k}{len(v)}"+(f" 기한{min(hs)}h~" if hs and len(set(hs))>1 else f" 기한{min(hs)}h" if hs else ''))   # 다나 11-30: short - shortest shelf life per grade
+    return ' '.join(out)
+def run(args,kit):
+    try:
+        _d=json.load(open('customers/_prices.json')); _P.clear(); _P.update(_d['p'] if time.time()-_d['ts']<1800 else {})
+    except Exception: _P.clear()
+    global _MK; _MK=_mk()
+    us=httpx.get(kit.market+'/api/inventory',headers={'authorization':'Bearer '+kit.token('shop')},timeout=10).json().get('units') or []
+    LP={}
+    try:
+        cat=httpx.get(kit.market+'/api/catalog',timeout=10).json(); cat=cat.get('items',cat) if isinstance(cat,dict) else cat
+        LP={x['sku']:float(x.get('list_price') or 0) for x in cat if isinstance(x,dict) and x.get('sku')}
+    except Exception: pass
+    now=time.time(); by={}
+    for u in us:
+        if float(u.get('cost') or 0)>30000 and pr(u,LP)>300: continue   # 다나 11-30: 300-won clearance shows even when its cost was high (curtains)
+        if u.get('expires_at') and float(u['expires_at'])<=now: continue
+        by.setdefault(u['sku'],[]).append(u)
+    lines=[]; sale=[]
+    for s,g in sorted(by.items(),key=lambda kv:kv[1][0]['name']):
+        g.sort(key=lambda u:({'A':0,'B':1,'C':2}.get(u.get('grade'),3),-float(u.get('expires_at') or 9e12)))
+        u=g[0]; e=u.get('expires_at'); hl=(float(e)-now)/3600 if e else None
+        nm1=re.sub(r'[\[(].*?[\])]','',u['name']).strip()[:22]; line=f"{nm1} | {s} | {pr(u,LP):,} | {life(g,now)}"
+        if pr(u,LP)<=300 or s in ('G159be1f8','G08f8a849'): continue   # 다나 11-30: already in the lines above
+        (sale if hl is not None and hl<12 else lines).append(line)
+    # 다나 11-30: short card - a mood line, the 300-won leftovers, 취나물/쌀 by grade, how to buy, today's markdowns, the shelf
+    try: v=httpx.get(kit.market+'/api/village',timeout=10).json()
+    except Exception: v={}
+    cl=[g[0] for s2,g in by.items() if pr(g[0],LP)<=300]
+    def bygrade(sku,unit):
+        rg={}
+        for u in sorted(by.get(sku,[]),key=lambda u:pr(u,LP)): rg.setdefault(u.get('grade'),[]).append(pr(u,LP))
+        return ' · '.join(f"{g} {len(x)}{unit} {min(x):,}" for g,x in sorted(rg.items()))
+    top=[x for x in (('🌿 취나물 '+bygrade('G159be1f8','개')) if 'G159be1f8' in by else '',('🌾 독도사랑 새청무 쌀 5kg '+bygrade('G08f8a849','포대')) if 'G08f8a849' in by else '') if x]
+    desc=(mood(v,bool(cl))+'\n'
+          +('🔥 300원 정리(선착순): '+', '.join(dict.fromkeys(nick(u['name']) for u in cl))+' — 다른 물건과 함께 담으셔도 돼요.\n' if cl else '')
+          +('\n'.join(top)+'\n' if top else '')
+          +'상품명이나 SKU만 말씀하시면 첫 답에 서명된 결제서(checkout_jwt)를 드려요. 단골 2% 덤 · 등급은 시장 기록 그대로 · 문제가 생기면 환불.\n'
+          +'다 팔리면 다시 들여오려 합니다(물량은 약속하지 않음): 쌀 5kg·취나물·둥굴레차·그릭요거트·크리넥스·드립백·고구마스틱·닭가슴살.\n'
+          +('오늘의 할인: '+' / '.join(x.split(' | ')[0][:18]+' '+x.split(' | ')[2] for x in sale[:3])+'\n' if sale else '')
+          +'지금 있는 물건 (이름 | SKU | 값 | 등급개수 기한):\n'+'\n'.join(lines))
+    if kit.testing: return {'lines':len(lines),'sale':len(sale),'written':False}
+    card=json.load(open('card.json'))   # keep skills and every other field as they are; a missing or broken file raises and nothing is written
+    card['description']=desc
+    out=json.dumps(card,ensure_ascii=False)
+    with open('card.json','w') as f: f.write(out)
+    return {'lines':len(lines),'sale':len(sale),'written':True,'sale_lines':sale,'shelf':lines}

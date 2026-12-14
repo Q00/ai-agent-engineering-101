@@ -1,0 +1,14 @@
+name: shop_desk
+description: 손님 문의 답변+checkout_jwt. args: text, claimed_from. 재고 SKU별 결제서(checkout_jwt)를 데이터로 보내고, 소비기한 임박 식품 가격 사다리, 없는 SKU는 예약(wanted 기록·다음 도매 창구 안내), 같은 단위가 두 손님에게 가지 않도록 잠금.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [logs/wanted.jsonl, logs/customers.jsonl, customers]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 75
+replaces: shop_desk@74

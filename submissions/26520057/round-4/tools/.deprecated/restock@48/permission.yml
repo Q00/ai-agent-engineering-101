@@ -1,0 +1,13 @@
+name: restock
+description: 주력: 쌀 5kg(G08f8a849) 3개 B등급 이상. 그 외 크리넥스 2개(B 이상), 고구마스틱·옛날과자·알새우칩 각 1개. 창구 하나당 최대 25,000.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/restock_window.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 200000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 48
+replaces: restock@47

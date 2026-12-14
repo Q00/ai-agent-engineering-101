@@ -1,0 +1,14 @@
+name: shop_desk
+description: 손님 문의 답변+checkout_jwt. 대체품은 말로만 권함. 함께 물은 품목 중 재고 있는 것은 말로 안내. 결제를 재촉하지 않음. 정리 상품·C등급 공산품은 보증 없음을 먼저 알림. args: text, claimed_from.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [logs/wanted.jsonl, logs/customers.jsonl, customers]
+  identity: [shop]
+  wallet: [sign_jwt, sign]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 171
+replaces: shop_desk@170

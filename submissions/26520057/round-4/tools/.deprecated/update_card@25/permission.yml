@@ -1,0 +1,12 @@
+name: update_card
+description: 짧은 카드: 오늘의 한 줄, 정리(원가 절반, 보증 없음), 취나물·쌀 등급별 값, 사는 법, 할인, 진열대. 값은 shop_desk의 _prices.json.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 25
+replaces: update_card@24

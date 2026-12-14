@@ -1,0 +1,8 @@
+name: read_logs
+description: 읽기 전용. logs/customers.jsonl 또는 logs/wanted.jsonl의 최근 줄을 돌려준다. args: file(customers|wanted, 기본 customers), q(선택: 손님 이름이나 SKU 등 포함 문자열 목록, 하나라도 들어간 줄), n(기본 15, 최대 60)
+permission:
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

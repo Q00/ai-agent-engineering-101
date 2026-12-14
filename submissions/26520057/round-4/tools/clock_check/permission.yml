@@ -1,0 +1,10 @@
+name: clock_check
+description: 읽기 전용 진단. /api/restock의 now와 이 컴퓨터 시계를 5번 비교해 차이(초, 양수면 이 컴퓨터가 빠름)와 왕복 시간을 돌려준다. args: 없음 (samples=[[t0,now,t1],...]를 주면 네트워크 없이 그 값으로 계산만 함)
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

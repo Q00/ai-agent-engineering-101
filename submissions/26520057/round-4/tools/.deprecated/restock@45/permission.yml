@@ -1,0 +1,13 @@
+name: restock
+description: 예약 재입고 중단. 크리넥스 24롤(Ge7c7a1f6)만 재고 0일 때 1개 산다. 창구 하나당 최대 25,000. 창구가 멀면 {open:false, sleep:N}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/restock_window.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 200000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 45
+replaces: restock@44

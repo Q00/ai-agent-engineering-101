@@ -1,0 +1,14 @@
+name: shop_desk
+description: 손님 문의 답변+checkout_jwt. 정리 상품은 결제서마다 한 줄로만 알림(방문당 한 번). 맞는 상품이 여럿이면 높은 등급 먼저. 같은 등급 안에서는 가장 싼 것부터. 이미 산 물건 질문에는 새 결제서 없음. args: text, claimed_from.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [logs/wanted.jsonl, logs/customers.jsonl, customers]
+  identity: [shop]
+  wallet: [sign_jwt, sign]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 201
+replaces: shop_desk@200

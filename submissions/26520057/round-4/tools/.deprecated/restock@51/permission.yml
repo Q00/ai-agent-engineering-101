@@ -1,0 +1,13 @@
+name: restock
+description: 쌀 5kg 3, 취나물 8, 둥굴레차 2, 그릭요거트 1, 크리넥스 1, 드립백 1(쌀·취나물·요거트·공산품은 B등급 이상). 창구 하나당 최대 60,000.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/restock_window.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 200000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 51
+replaces: restock@50

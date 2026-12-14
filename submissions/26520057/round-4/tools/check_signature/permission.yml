@@ -1,0 +1,11 @@
+name: check_signature
+description: 읽기 전용 진단. kit.sign_jwt로 시험용 내용(실제 단위 아님, 밖으로 보내지 않음)에 서명해 서명자 주소를 복원하고 가게 지갑 주소, 장부 join 기록의 pubkey·URL과 비교한다. args: 없음 (selftest=true면 암호 계산 자체 시험만)
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1

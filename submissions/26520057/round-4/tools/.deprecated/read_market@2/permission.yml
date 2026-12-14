@@ -1,0 +1,10 @@
+name: read_market
+description: Reads one market card or page. args {entity: orders|clearing|wholesale|forum|board|bank|model|directory|doc, or url: any URL}. Returns JSON or text, capped at 30000 chars.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: read_market@1

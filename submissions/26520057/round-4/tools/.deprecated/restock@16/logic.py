@@ -1,0 +1,48 @@
+import json,time,httpx
+STAPLE=['G17d416cc','G5e1cf31d','G53c53244','G6d1c997b','Ge27b5835','Gab7c8b3d','G1f5bc355','G159be1f8','G42d033fd','G045659e8','G35745411','G5c96ee78','G36ca7485','Gdd41552f','G0d8316fb','G02595b69','G0622f5a0','G00b8acf0','G02f9f99c','G0467ce40']
+def run(args,kit):
+    b=kit.market; h={'authorization':'Bearer '+kit.token('shop')}; t0=time.time()
+    w=httpx.get(b+'/api/restock',headers=h,timeout=10).json()
+    if not w.get('open'):
+        gap=w['opens_at']-w['now']
+        if gap>60: return {'open':False,'opens_in':gap,'sleep':max(5,gap-30)}
+        time.sleep(gap+1); w=httpx.get(b+'/api/restock',headers=h,timeout=10).json()
+        if not w.get('open'): return {'open':False,'window':w}
+    end=min(time.time()+w['closes_at']-w['now']-10,t0+168)
+    cat=httpx.get(b+'/api/catalog',timeout=20).json(); cat=cat.get('items',cat) if isinstance(cat,dict) else cat
+    by={x['sku']:x for x in cat if isinstance(x,dict) and x.get('sku')}
+    want=[]
+    try:
+        for l in open('logs/wanted.jsonl'):
+            d=json.loads(l)
+            if time.time()-d.get('ts',0)<6*3600: want+=d.get('skus',[])
+    except (OSError,ValueError): pass
+    order=[]; nw=0
+    for s in list(args.get('skus') or []):
+        if s in by and s not in order: order.append(s)
+    for s in want[::-1]:
+        if nw>=3: break
+        if s in by and s not in order: order.append(s); nw+=1
+    for s in STAPLE:
+        if s in by and s not in order: order.append(s)
+    bud=min(int(args.get('budget',400000)),600000); out=[]; spent=0; last=0
+    for s in order:
+        if time.time()+11>end or spent>=bud: break
+        c=by[s]; sh=c.get('shelf_hours') or 999; q=4 if sh>=168 else 3 if sh>=48 else 1
+        time.sleep(max(0,10.5-(time.time()-last))); last=time.time()
+        r=httpx.post(b+'/api/supply',headers=h,json={'sku':s,'qty':q},timeout=15)
+        if r.status_code!=402: out.append({'sku':s,'st':r.status_code}); continue
+        o=r.json(); t=int(o.get('total') or 0); gd=int(o.get('goods') or t)
+        if t<=0 or gd/q>30000 or gd/q>0.6*c['list_price'] or spent+t>bud: out.append({'sku':s,'skip':gd}); continue
+        need=min(72,0.5*sh)*3600; bad=[]
+        for u in o.get('units') or []:
+            if not isinstance(u,dict): continue
+            ex=u.get('expires_at')
+            short=c.get('kind')=='food' and bool(ex) and float(ex)-time.time()<need
+            if short or (u.get('grade')=='C' and sh<168): bad.append(u.get('grade'))
+        if bad: out.append({'sku':s,'skip':'old stock','grades':bad}); continue
+        p=o['pay']; tx=kit.pay(p['to'],int(p['wei']),p.get('data','0x'),'shop')
+        rr=httpx.post(b+'/api/supply',headers=h,json={'quote':o['quote'],'tx_hash':tx},timeout=20)
+        out.append({'sku':s,'qty':q,'total':t,'st':rr.status_code})
+        if rr.status_code<300: spent+=t
+    return {'open':True,'spent':spent,'log':out}

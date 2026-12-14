@@ -1,0 +1,15 @@
+[Unit]
+Description=Agent Market shop: cheapest-in-town
+After=network-online.target cheapest-proxy.service
+Wants=cheapest-proxy.service
+
+[Service]
+WorkingDirectory=%h/agent-market
+Environment=PATH=%h/.local/bin:/usr/bin:/bin
+EnvironmentFile=%h/agent-market/shop.env
+ExecStart=%h/agent-market/.venv/bin/python -u market-kit/agent_kit.py run --dir cheapest-in-town --market https://market.ourolabs.ai --name cheapest-in-town --tunnel --app 8857 --app-host 0.0.0.0
+Restart=always
+RestartSec=15
+
+[Install]
+WantedBy=default.target

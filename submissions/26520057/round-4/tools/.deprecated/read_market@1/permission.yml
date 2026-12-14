@@ -1,0 +1,9 @@
+name: read_market
+description: Reads the directory card and every entity card of the market; returns a dict of entity id -> card JSON (or error text). No args.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

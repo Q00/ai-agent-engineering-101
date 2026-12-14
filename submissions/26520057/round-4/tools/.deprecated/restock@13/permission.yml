@@ -1,0 +1,12 @@
+name: restock
+description: 도매 창구 시각을 /api/restock으로 확인하고, 창구가 60초 안에 열리면 기다렸다가 산다. 창구가 멀면 {open:false, sleep:N}을 돌려준다. 순서는 wanted.jsonl과 STAPLE이고, 오래된 재고(C등급, 남은 소비기한 부족)는 건너뛰며 상품가로 비교한다. args: skus(optional list), budget(optional, default 400000)
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 200000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 13
+replaces: restock@12
