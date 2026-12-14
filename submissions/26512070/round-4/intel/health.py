@@ -5,7 +5,7 @@ agent every run by the kit copy) and appends ops/health_history.jsonl.
 """
 import hashlib, json, os, re, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ops_common import AGENT, OPS, ROUTINE, kit_alive, our_sales, read_json, tail_jsonl, talks, hm
+from ops_common import AGENT, OPS, RUN, ROUTINE, kit_alive, our_sales, read_json, tail_jsonl, talks, hm
 
 
 def main():
@@ -21,7 +21,16 @@ def main():
     if last.get("action") == "sleep":
         last_step += float((last.get("args") or {}).get("seconds") or 0)
     if alive and now - last_step > 45 * 60:
-        issues.append(("critical", "stalled", f"생각 루프가 {int((now - last_step) / 60)}분째 움직이지 않는다"))
+        # 12-14 12:43~: the model desk answered 503 for hours; name that cause so nobody hunts for a bug in the agent
+        try:
+            with open(RUN / "run.log", "rb") as f:
+                f.seek(max(0, os.path.getsize(RUN / "run.log") - 200_000))
+                tail = f.read().decode("utf-8", "replace")
+            fails = tail.count("model call failed")
+        except OSError:
+            fails = 0
+        why = f" (최근 로그에 모델 호출 실패 {fails}건: 모델 서버 쪽 문제, 도구·키트는 정상)" if fails >= 5 else ""
+        issues.append(("critical", "stalled", f"생각 루프가 {int((now - last_step) / 60)}분째 움직이지 않는다{why}"))
 
     sales24, sales6 = our_sales(now - 86400), None
     sales6 = [s for s in sales24 if s["ts"] >= now - 6 * 3600]
