@@ -15,9 +15,15 @@ const issue={kind:"permission",severity:"high",tool:"sales_handler",file:"logic.
   path:"app/market-control/sales_inventory_snapshot.json.tmp",first_at:now-60,
   reason:"권한 목록 확인",advice:"경로를 확인하세요. <img src=x onerror=fail()>"};
 const diagnostics=harness.linter.diagnostics={checked:4,updated_at:now,threshold:3,
-  counts:{permission:1,suppressed:1,repeated:1,shared:1},unresolved:{demo:[2]},cleared:[],
-  findings:[issue,{...issue,kind:"repeated",file:"logs/x.log",reason:"PermissionError 동일 유형 3회",last_at:now},
-    {...issue,kind:"suppressed",severity:"warning",line:314},
+  counts:{permission:2,suppressed:4,repeated:1,shared:1},unresolved:{demo:[2]},cleared:[],
+  groups:[{id:"snapshot",title:"재고 스냅샷 저장 권한 불일치",members:["tmp","final","log","outer","inner"]},
+          {id:"checkout",title:"결제서 감사 기록 저장 누락 위험",members:["audit"]},
+          {id:"reservation",title:"예약 정보 저장 누락 위험",members:["hold"]}],
+  findings:[{...issue,id:"tmp"},{...issue,id:"final",path:issue.path.slice(0,-4),line:263},
+    {...issue,id:"log",line:270,kind:"repeated",file:"logs/x.log",reason:"PermissionError 동일 유형 3회",
+      last_at:now,error_type:"PermissionError",count:3,path:""},
+    ...[["outer",267],["inner",272],["audit",314],["hold",497]].map(([id,line])=>
+      ({...issue,id,line,path:"",kind:"suppressed",severity:"warning",reason:"예외 처리 확인"})),
     {...issue,kind:"shared",severity:"info",sites:[{tool:"a",line:1},{tool:"b",line:2}]}]};
 async function run() {
   const browser = await chromium.launch({headless:true, ...(process.env.CHROME_PATH ? {executablePath:process.env.CHROME_PATH} : {})});
@@ -43,7 +49,33 @@ async function run() {
     assert.ok(!/null%|NaN|undefined/.test(text));
     assert.ok((await page.locator('[data-metrics="linter"]').innerText()).includes("매입 발생 1회"));
     const audit=page.locator("#toolAudit");
-    await audit.locator("summary").first().click();
+    const groups=audit.locator(".audit-cause");
+    assert.equal(await groups.count(),3);
+    assert.equal(await audit.locator(".audit-high").count(),1);
+    assert.equal(await audit.locator(".audit-warning").count(),2);
+    assert.ok((await audit.innerText()).includes("관련 진단 7건"));
+    assert.ok((await audit.innerText()).includes("PermissionError 3회"));
+    assert.equal(await audit.locator(".audit-detail:visible").count(),0);
+    for (const [n,lines] of [[257,263,270,267,272],[314],[497]].entries()) {
+      const card=groups.nth(n);
+      const toggle=card.locator("summary");
+      assert.ok((await toggle.innerText()).includes("상세 진단 "+lines.length+"건 펼치기"));
+      await toggle.click();
+      assert.equal(await card.locator(".audit-detail:visible").count(),lines.length);
+      for (const line of lines) assert.ok((await card.innerText()).includes(line+"행"));
+      assert.ok((await toggle.innerText()).includes("접기"));
+      if (n) await toggle.click();
+    }
+    diagnostics.findings[2].count=4;
+    harness.updated_at+=60;
+    await page.clock.fastForward(61000);
+    await page.waitForFunction(()=>document.querySelector("#toolAudit").innerText.includes("PermissionError 4회"),null,{timeout:4000});
+    assert.equal(await groups.locator("details[open]").count(),1);
+    assert.equal(await groups.first().locator(".audit-detail:visible").count(),5);
+    await page.locator("#propBoardRefresh").click();
+    await page.waitForFunction(()=>document.querySelector('#toolAudit details[open]')?.dataset.audit==="cause-snapshot");
+    console.log("PASS seven findings in three independent cards, live counter, disclosure retained");
+    await audit.locator("details[data-audit=info] summary").click();
     for(const s of ["권한 불일치","PermissionError 동일 유형 3회","예외 처리","공동 쓰기",
                      "sales_handler/logic.py 257행","b/logic.py 2행","경로를 확인하세요"])
       assert.ok((await audit.innerText()).includes(s),s);
@@ -64,6 +96,7 @@ async function run() {
     diagnostics.updated_at+=60;
     diagnostics.cleared=[{...issue,cleared_at:now+60}];
     diagnostics.findings=diagnostics.findings.slice(-1);
+    diagnostics.groups=[];
     diagnostics.counts={shared:1};
     Object.assign(metric,{ok:2,measured:3,fail:1,policy_blocked:1,success_rate:66.7,uncertain:1,transport_error:1});
     await page.clock.fastForward(61000);
@@ -79,9 +112,13 @@ async function run() {
     console.log("PASS timed refresh, manual controls preserved, uncertain payment and error breakdown");
     await page.locator("#propBoardRefresh").click();
     await page.locator("#retain").waitFor({state:"detached",timeout:3000});
+    delete diagnostics.groups;
+    diagnostics.findings=[issue,{...issue,kind:"suppressed",severity:"warning",line:314}];
     await page.locator("#propBoardClose").click();
     await page.locator("#propBoardBtn").click();
     await grid.waitFor({timeout:3000});
+    assert.equal(await groups.count(),2);
+    console.log("PASS older reports without group metadata show every finding");
     assert.deepEqual(errors,[]);
     assert.deepEqual(mutations,[]);
     console.log("PASS manual refresh and reopen without side effects or page errors");

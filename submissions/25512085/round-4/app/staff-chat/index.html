@@ -26,6 +26,14 @@
   #toolAudit article code {display:block;white-space:normal;overflow-wrap:anywhere;font-size:11px;color:#475569}
   #toolAudit article p {margin:4px 0 0}
   #toolAudit summary {cursor:pointer;font-weight:650;padding:5px 0;color:#334155}
+  #toolAudit .audit-cause {margin:0 0 7px;padding:10px 12px 5px}
+  #toolAudit .audit-title {display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:13px;color:#172d42}
+  #toolAudit .audit-title b {font-size:11px;padding:1px 6px;border-radius:4px;color:#92400e;background:#ffedc5}
+  #toolAudit .audit-high .audit-title b {color:#9f1239;background:#ffe0e5}
+  #toolAudit .audit-cause summary {padding:7px 0;color:#334155;width:fit-content}
+  #toolAudit .audit-cause details[open] .audit-expand, #toolAudit .audit-cause details:not([open]) .audit-collapse {display:none}
+  #toolAudit .audit-detail {padding:8px 0;border-top:1px solid #33415522}
+  #toolAudit .audit-detail p {margin-top:2px}
   #toolAudit .audit-note {color:#526477;font-size:11.5px;margin-top:4px}
   #toolAudit [role=alert] {color:#9f1239}
   :root{--bg:#faf6ef;--card:#fff;--line:#eadfce;--ink:#2b231b;--muted:#7a6a58;--accent:#d96b27;--ops:#2563eb;--promo:#c026d3;--mgr:#0f766e}
@@ -933,32 +941,67 @@
       const info = current.filter(i => i.severity === "info");
       const cleared = d.cleared || [];
       const unresolved = Object.entries(d.unresolved || {});
-      const cards = (rows, old=false) => '<div class="audit-grid">' + rows.map(i => {
-        const level = old ? "cleared" : ["high","warning"].includes(i.severity) ? i.severity : "info";
+      const evidence = (i, old=false) => {
+        const level = old ? "cleared" : i.severity;
         const file = i.file === "logic.py" ? "" : " · "+i.file;
         const sites = i.sites || [i];
         const where = sites.map(s => s.tool + (s.line ? "/logic.py " + s.line + "행" : "")).join(" · ");
         const when = old ? "해제 "+fmtTs(i.cleared_at) : i.unverified ? "재확인 대기"
                     : i.last_at ? "최근 발생 "+fmtTs(i.last_at) : "최초 감지 "+fmtTs(i.first_at);
-        return `<article class="audit-${level}">
-          <strong>${levels[level]} · ${escH(labels[i.kind] || "점검")}</strong>
+        return `<strong>${levels[level]} · ${escH(labels[i.kind] || "점검")}</strong>
           <code>${escH(where + file)}</code>${i.path ? "<code>"+escH(i.path)+"</code>" : ""}
           <p>${escH(i.reason)}</p>${old ? "" : "<p><b>제안</b> "+escH(i.advice)+"</p>"}
-          <div class="audit-note">${escH(when)}</div></article>`;
-      }).join("") + "</div>";
+          <div class="audit-note">${escH(when)}</div>`;
+      };
+      const cards = (rows, old=false) => '<div class="audit-grid">' + rows.map(i =>
+        `<article class="audit-${old ? "cleared" : "info"}">${evidence(i,old)}</article>`).join("") + "</div>";
+      // Use the scanner's evidence links. Older or incomplete data must never hide an alert.
+      const index = new Map();
+      for (const g of d.groups || []) for (const id of g.members || []) index.set(id,g);
+      const causes = new Map();
+      main.forEach((i,n) => {
+        const g = index.get(i.id);
+        const id = g?.id || i.id || "row-"+n;
+        if (!causes.has(id)) causes.set(id,{id,title:g?.title,rows:[],level:"warning"});
+        const group = causes.get(id);
+        group.rows.push(i);
+        if (i.severity==="high") group.level="high";
+      });
+      const groups = [...causes.values()];
+      const high = groups.filter(g=>g.level==="high").length;
+      const causeCard = ({id,title,rows,level}) => {
+        const first = rows[0];
+        const repeated = rows.find(i=>i.kind==="repeated" && i.count);
+        const pending = rows.some(i=>i.unverified);
+        const location = first.tool + (rows.length===1 && first.line ? " · logic.py "+first.line+"행" : "");
+        const repeat = repeated ? ` · 최근 24시간 ${repeated.error_type || "같은 오류"} ${Number(repeated.count).toLocaleString("ko-KR")}회` : "";
+        const advice = rows.some(i=>i.kind==="permission") && rows.some(i=>i.kind==="suppressed")
+          ? "임시·최종 파일명과 쓰기 권한을 맞추고 저장 실패가 호출자에게 전달되는지 확인하세요."
+          : first.advice;
+        return `<article class="audit-cause audit-${level}">
+          <div class="audit-title"><b>${levels[level]}</b><strong>${escH(title || first.reason)}</strong></div>
+          <div class="audit-note">${escH(location + repeat)}${pending ? " · 재확인 대기" : ""}</div>
+          <p><b>제안</b> ${escH(advice)}</p>
+          <details data-audit="cause-${escH(id)}">
+            <summary>상세 진단 ${rows.length}건 <span class="audit-expand">펼치기</span><span class="audit-collapse">접기</span></summary>
+            ${rows.map(i=>'<div class="audit-detail">'+evidence(i)+'</div>').join("")}
+          </details></article>`;
+      };
       let html = `<div class="audit-head"><strong>고나리 · 도구 진단과 개선 제안</strong>
         <span>${Number(d.checked)}개 검사 · ${escH(fmtTs(d.updated_at))}</span></div>
-        <div class="audit-stats">${Object.entries(labels).map(([key,name])=>
-          "<span>"+name+" <b>"+Number(d.counts?.[key] || 0)+"</b></span>").join("")}</div>`;
+        <div class="audit-stats"><strong>점검 항목 ${groups.length}개</strong><span>심각 ${high}개 · 경고 ${groups.length-high}개</span>
+          <span>관련 진단 ${main.length}건</span></div>`;
       if (d.partial?.length) html += '<div role="alert">일부 검사 보류 · '+escH(d.partial.join(", "))+'</div>';
       if (Date.now()/1000-d.updated_at>180) html += '<div role="alert">도구 진단 갱신 지연</div>';
-      html += main.length ? cards(main) : '<div>현재 심각·경고 항목이 없습니다.</div>';
+      html += groups.length ? groups.map(causeCard).join("") : '<div>현재 심각·경고 항목이 없습니다.</div>';
       if (info.length || unresolved.length) {
         html += `<details data-audit="info"><summary>참고 ${info.length}건 · 경로 미확인 ${unresolved.length}개 도구</summary>
           ${cards(info)}${unresolved.map(([tool,lines])=>"<div>"+escH(tool)+" · 실행 중 정해지는 쓰기 경로 또는 모드 · "+escH(lines.join(", "))+"행</div>").join("")}</details>`;
       }
       if (cleared.length) html += `<details data-audit="cleared"><summary>최근 24시간 해제 ${cleared.length}건</summary>
         <div>재검사에서 조건이 사라진 항목입니다. 집계 기간 경과나 버전 교체도 포함됩니다.</div>${cards(cleared,true)}</details>`;
+      html += '<div class="audit-note">참고 포함 전체 진단 · '+Object.entries(labels).map(([key,name])=>
+        name+" "+Number(d.counts?.[key] || 0)+"건").join(" · ")+"</div>";
       return html + '<div class="audit-note">활성 버전의 최근 24시간 중 실행 기록 400줄과 도구별 로그 끝 512KB에서 같은 오류가 '
         + Number(d.threshold) + '회 이상이면 표시합니다. 예외 처리와 공동 쓰기는 점검 대상이며 실행 성공률에는 영향을 주지 않습니다.</div>';
     }
@@ -1025,14 +1068,17 @@
           badge.textContent = String(baseProps);
           badge.style.display = baseProps > 0 ? "inline-block" : "none";
         }
+        const opened = new Set([...body.querySelectorAll("#toolAudit details[open]")].map(e=>e.dataset.audit));
+        const restoreAudit = () => body.querySelectorAll("#toolAudit details").forEach(e=>{
+          e.open=opened.has(e.dataset.audit);
+        });
         if (!render) {
           const panel = body.querySelector("#harnessMonitor");
           if (!modal.hidden && panel && (d.harness?.updated_at || 0) >= Number(panel.dataset.updated)) {
             const audit = body.querySelector("#toolAudit");
             if (audit) {
-              const opened = [...audit.querySelectorAll("details[open]")].map(e=>e.dataset.audit);
               audit.innerHTML = auditReport(d.harness || {});
-              audit.querySelectorAll("details").forEach(e=>{e.open=opened.includes(e.dataset.audit);});
+              restoreAudit();
             }
             const sales = body.querySelector("#salesAudit");
             if (sales) sales.textContent = salesAudit(d.harness || {});
@@ -1235,6 +1281,7 @@
         }
 
         body.innerHTML = html;
+        restoreAudit();
 
         body.querySelectorAll(".copy-code-prop-btn").forEach((b) => {
           b.addEventListener("click", async () => {
