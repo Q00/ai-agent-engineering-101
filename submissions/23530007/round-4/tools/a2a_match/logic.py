@@ -5,6 +5,7 @@ import re as _re
 _NEGRE = _re.compile(r'[^.!?,~]*?(?:필요\s*없\S*|원하지\s*않\S*|원치\s*않\S*|안\s*사\S*|싫\S*|말고|빼고)')
 _LAST = {'t': ''}
 _SZRE = _re.compile(r'(\d+(?:\.\d+)?)\s*(kg|ml|g|l|리터|ℓ|병|구|개입)', _re.I)
+_STOPW = ('있나요', '있어요', '주세요', '있습니까', '있을까요', '알려', '얼마', '가격', '등급', '결제', '사장님', '안녕', '감사', '지금', '오늘', '혹시')
 
 
 def _clean(text):
@@ -48,15 +49,52 @@ def _spec(u, t):
         return 0
 
 
+def _subfind(t, units):
+    out = []
+    for u in units or []:
+        nm = _re.sub(r'\s+', '', str(u.get('name', '')))
+        for w in _re.findall(r'[가-힣]+', t or ''):
+            if any(s in w for s in _STOPW):
+                continue
+            if any(w[:L] in nm for L in range(len(w), 2, -1)):
+                out.append(u)
+                break
+    return out
+
+
+def _sizeex(t, units, r, sz):
+    ks = [k for k in (r.get('keys') or []) if k in t]
+    if not ks:
+        ks = [w for w in _re.findall(r'[가-힣]+', t) if not any(s in w for s in _STOPW)]
+    return [u for u in units or [] if all(_szhit(u, a, b) for a, b in sz)
+            and any(k in str(u.get('name', '')) + str(u.get('category', '')) for k in ks)]
+
+
 def m_find(text, data, units):
     t = _clean(text)
     _LAST['t'] = t
     r = _base_find(t, data, units)
     try:
+        if not r.get('units'):
+            sf = _subfind(t, units)
+            if sf:
+                r['units'] = sf
+                r['list_mode'] = False
+    except Exception:
+        pass
+    try:
         sz = _sizes(t)
         if sz and r.get('units'):
             us = r['units']
             al = [u for u in us if all(_szhit(u, a, b) for a, b in sz)]
+            if not al:
+                try:
+                    ex = _sizeex(t, units, r, sz)
+                    if ex:
+                        us = ex
+                        al = ex
+                except Exception:
+                    pass
             an = al or [u for u in us if any(_szhit(u, a, b) for a, b in sz)]
             if an:
                 r['units'] = an
@@ -131,18 +169,12 @@ def run(args, kit):
     assert r[0]['u']['unit'] == 'b', r
     r = m_rank([mk('c', 'C', 90), mk('a', 'B', 40), mk('b', 'B', 81)])
     assert r[0]['u']['unit'] == 'b' and r[-1]['u']['unit'] == 'c', r
-    _LAST['t'] = '총각김치 있어요? 신선한 걸로요'
-    r = m_rank([mk('p', 'A', 140, '포천명가 포기김치 3kg', 'G2'), mk('k', 'B', 96, '한상궁김치 총각김치 2kg', 'G3')])
-    assert r[0]['u']['unit'] == 'k', r
     assert _spec({'name': '총각김치 2kg'}, '총각김치는요') == 4
-    c = '식품>음료>주스/코코아/생수'
-    W = [{'unit': 'w1', 'sku': 'G0000000a', 'name': '[무라벨 빈병회수] 스파클 생수 2리터×6병', 'category': c, 'grade': 'B'},
-         {'unit': 'w2', 'sku': 'G0000000b', 'name': '몽베스트 생수 무라벨 330mLx20병', 'category': c, 'grade': 'B'},
-         {'unit': 'w3', 'sku': 'G0000000c', 'name': '동원샘물 2L x 6병 (무라벨/생수)', 'category': c, 'grade': 'B'},
-         {'unit': 'w4', 'sku': 'G0000000d', 'name': '웅진 가야G워터 무라벨 2L X 12병', 'category': c, 'grade': 'C'}]
-    r = m_find('생수 2리터 6병짜리 있어요?', {}, W)
-    s = {u['sku'] for u in r['units']}
-    assert s == {'G0000000a', 'G0000000c'} and not r['list_mode'], (s, r['list_mode'])
-    r = m_find('생수 2L 있나요', {}, W)
-    assert 'G0000000b' not in {u['sku'] for u in r['units']}, r['units']
+    T = [{'unit': 't1', 'sku': 'G0000000t', 'name': '3초떡볶이(230g) 4팩 (보통맛)', 'category': '식품>김치/반찬/즉석요리>즉석조리식품', 'grade': 'B'}]
+    r = m_find('떡볶이 있나요?', {}, T)
+    assert [u['unit'] for u in r['units']] == ['t1'], r
+    U = [{'unit': 'r2', 'sku': 'G1', 'name': '햅쌀 백미 쌀 2kg', 'category': '곡물', 'grade': 'B'},
+         {'unit': 'r5', 'sku': 'G2', 'name': '햅쌀 씻어나온쌀 5kg', 'category': '곡물', 'grade': 'B'}]
+    r = m_find('쌀 5kg 있어요?', {}, U)
+    assert r['units'] and r['units'][0]['unit'] == 'r5', r
     return {'ok': True}

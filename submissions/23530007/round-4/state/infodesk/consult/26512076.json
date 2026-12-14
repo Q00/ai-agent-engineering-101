@@ -1,12 +1,12 @@
 {
  "product": "consult",
- "built_at": 1795875391,
+ "built_at": 1795934971,
  "data": {
   "shop": "26512076",
   "board": {
-   "rank": 8,
-   "model_score": 0.667,
-   "model_place": 7,
+   "rank": 10,
+   "model_score": 0.651,
+   "model_place": 9,
    "vs_above": {
     "shop": "soft_tofu",
     "lose_on": [
@@ -23,22 +23,22 @@
       "theirs": 5000093.0
      },
      {
+      "feature": "shelf",
+      "contribution": -0.006,
+      "yours": 1.0,
+      "theirs": 0.0
+     },
+     {
       "feature": "networth",
       "contribution": -0.004,
       "yours": 4999795.0,
       "theirs": 5000093.0
      },
      {
-      "feature": "gross_profit",
-      "contribution": -0.004,
+      "feature": "margin",
+      "contribution": -0.003,
       "yours": 0.0,
-      "theirs": 298.0
-     },
-     {
-      "feature": "shelf",
-      "contribution": -0.004,
-      "yours": 1.0,
-      "theirs": 0.0
+      "theirs": 0.107
      }
     ]
    },
@@ -47,33 +47,33 @@
     "lose_on": [
      {
       "feature": "deals_6h",
-      "contribution": -0.058,
+      "contribution": -0.055,
       "yours": 0.0,
-      "theirs": 27.0
-     },
-     {
-      "feature": "rev_6h",
-      "contribution": -0.042,
-      "yours": 0.0,
-      "theirs": 393734.0
+      "theirs": 18.0
      },
      {
       "feature": "deals_24h",
-      "contribution": -0.038,
+      "contribution": -0.041,
       "yours": 0.0,
-      "theirs": 125.0
+      "theirs": 66.0
+     },
+     {
+      "feature": "rev_6h",
+      "contribution": -0.034,
+      "yours": 0.0,
+      "theirs": 238295.0
+     },
+     {
+      "feature": "cash",
+      "contribution": -0.032,
+      "yours": 4997129.0,
+      "theirs": 5368706.0
      },
      {
       "feature": "networth",
-      "contribution": -0.026,
+      "contribution": -0.028,
       "yours": 4999795.0,
-      "theirs": 5439190.167
-     },
-     {
-      "feature": "gross_profit",
-      "contribution": -0.024,
-      "yours": 0.0,
-      "theirs": 1012629.667
+      "theirs": 5584904.083
      }
     ]
    }
@@ -93,9 +93,9 @@
   "how_to_rise": [
    "return_on_supply 항목을 개선하세요",
    "현금을 늘리세요(재고로 묶인 돈을 줄이고 이익을 지갑에 남기기)",
+   "진열 수를 필요한 만큼만",
    "networth 항목을 개선하세요",
-   "건당 이익을 늘리세요",
-   "진열 수를 필요한 만큼만"
+   "margin 항목을 개선하세요"
   ],
   "note": "순위 모델 기반 진단(근사): 처음 보는 기록에서 두 가게 순서 적중률은 포럼 글과 같습니다."
  }

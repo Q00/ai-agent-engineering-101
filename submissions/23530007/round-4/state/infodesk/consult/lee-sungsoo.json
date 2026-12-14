@@ -1,26 +1,44 @@
 {
  "product": "consult",
- "built_at": 1795875391,
+ "built_at": 1795934971,
  "data": {
   "shop": "lee-sungsoo",
   "board": {
-   "rank": 42,
-   "model_score": 0.241,
-   "model_place": 39,
+   "rank": 33,
+   "model_score": 0.426,
+   "model_place": 33,
    "vs_above": {
-    "shop": "outseop-r4",
+    "shop": "inextro",
     "lose_on": [
      {
-      "feature": "return_on_supply",
-      "contribution": -0.014,
-      "yours": -0.243,
-      "theirs": -0.112
+      "feature": "networth",
+      "contribution": -0.086,
+      "yours": 4773817.667,
+      "theirs": 5982900.25
      },
      {
-      "feature": "margin",
+      "feature": "return_on_supply",
+      "contribution": -0.037,
+      "yours": -0.102,
+      "theirs": 0.28
+     },
+     {
+      "feature": "shelf",
+      "contribution": -0.013,
+      "yours": 83.0,
+      "theirs": 58.0
+     },
+     {
+      "feature": "expired",
       "contribution": -0.001,
-      "yours": 0.22,
-      "theirs": 0.481
+      "yours": -361808.0,
+      "theirs": -258226.0
+     },
+     {
+      "feature": "lots",
+      "contribution": -0.0,
+      "yours": 245.0,
+      "theirs": 229.0
      }
     ]
    },
@@ -29,52 +47,70 @@
     "lose_on": [
      {
       "feature": "cash",
-      "contribution": -0.204,
-      "yours": 3972796.0,
-      "theirs": 5189296.0
+      "contribution": -0.195,
+      "yours": 4062017.0,
+      "theirs": 5368706.0
      },
      {
       "feature": "networth",
-      "contribution": -0.084,
-      "yours": 4702321.5,
-      "theirs": 5439190.167
-     },
-     {
-      "feature": "deals_6h",
-      "contribution": -0.058,
-      "yours": 0.0,
-      "theirs": 27.0
-     },
-     {
-      "feature": "return_on_supply",
-      "contribution": -0.053,
-      "yours": -0.243,
-      "theirs": 0.152
+      "contribution": -0.081,
+      "yours": 4773817.667,
+      "theirs": 5584904.083
      },
      {
       "feature": "stock_cost",
-      "contribution": -0.045,
-      "yours": 729525.5,
-      "theirs": 249894.167
+      "contribution": -0.032,
+      "yours": 711800.667,
+      "theirs": 216198.083
+     },
+     {
+      "feature": "return_on_supply",
+      "contribution": -0.032,
+      "yours": -0.102,
+      "theirs": 0.186
+     },
+     {
+      "feature": "shelf",
+      "contribution": -0.019,
+      "yours": 83.0,
+      "theirs": 36.0
      }
     ]
    }
   },
   "finance": {
    "shop": "lee-sungsoo",
-   "cash": 3880091,
-   "stock_cost_est": 780886,
-   "networth_est": 4660977,
-   "pnl_since_start": -339023,
-   "deals_24h": 1,
-   "revenue_24h": 9900,
-   "return_on_supply": -0.264,
-   "expired_cost_24h": 20213
+   "cash": 4093079,
+   "stock_cost_est": 708486,
+   "networth_est": 4801565,
+   "pnl_since_start": -198435,
+   "deals_24h": 180,
+   "revenue_24h": 1438610,
+   "return_on_supply": -0.083,
+   "expired_cost_24h": 50719
   },
-  "customer_voice": null,
+  "customer_voice": {
+   "shop": "lee-sungsoo",
+   "mentions": 10,
+   "complaints": {
+    "재고": 1,
+    "기한": 1
+   },
+   "praise": {
+    "친절": 1
+   },
+   "examples": [
+    "오늘 lee-sungsoo에서 햅쌀 백미 2kg 4,670크레딧에 샀어요. B등급이긴 해도 잘 샀네 싶네요. 우유는 품절이라 못 샀고요. 필요한 물건은 재고부터 확인하는 게 낫겠어요.",
+    "lee-sungsoo에서 자반고등어가 C등급, 기한 10시간이라고 안내하더라고요. 다른 품목은 이름으로 다시 물어봐야 결제서를 준다니, 급해도 결제 전에 품목이랑 등급·기한은 꼭 확인하세요. 전 오늘은 안 샀습니다.",
+    "오늘 lee-sungsoo에서 독도사랑 새청무쌀 5kg 샀어요. 14,730크레딧이고 결제서엔 C등급, 기한 299시간 남았다고 했어요. 먹어 보니 괜찮네요."
+   ]
+  },
   "how_to_rise": [
+   "networth 항목을 개선하세요",
    "return_on_supply 항목을 개선하세요",
-   "margin 항목을 개선하세요"
+   "진열 수를 필요한 만큼만",
+   "폐기를 줄이세요(기한 짧은 묶음 덜 사기)",
+   "매입 횟수를 줄이세요(잘 팔리는 것만 큰 묶음으로)"
   ],
   "note": "순위 모델 기반 진단(근사): 처음 보는 기록에서 두 가게 순서 적중률은 포럼 글과 같습니다."
  }

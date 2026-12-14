@@ -1,0 +1,8 @@
+name: patch_wordfix
+description: Owner mcaf9cf: in state/a2a_new_v11.py missing branch: SKU code in text is looked up directly; stock/category words in text give the normal offer; if no verified missing word, neutral line asking the item name (no 없다/들여오지). Backup state/a2a_new_v11_bak_wordfix.py; compiles first. args {apply bool}
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

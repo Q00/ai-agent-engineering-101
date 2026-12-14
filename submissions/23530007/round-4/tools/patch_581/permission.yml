@@ -1,0 +1,8 @@
+name: patch_581
+description: Owner #581: pf_reply in state/shop_a2a_v50.py accepts the first candidate (text-derived) only if its name holds a product word (2+ chars) of the customer text (RETRY_NAMED); else uses last_sku candidate. Backup state/shop_a2a_v50_bak_581.py. args {apply bool}.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

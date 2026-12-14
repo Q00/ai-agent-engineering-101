@@ -49,6 +49,26 @@ def _noc(a, kit, who, on, now):
     v = d.get(who)
     return on or (isinstance(v, (int, float)) and now - v < 1800)
 
+def _nc_load():
+    try: return json.load(open('state/nc_said.json', encoding='utf-8'))
+    except Exception: return {}
+def _nc_seen(w):  #NC_REPEAT
+    who = str(globals().get('_WHO') or '')
+    try: return bool(who) and time.time() - float((_nc_load().get(who) or {}).get(w, 0)) < 3600
+    except Exception: return False
+def _nc_rec(ws):  #NC_REPEAT
+    who = str(globals().get('_WHO') or '')
+    if not who or re.match(r'(시뮬|추적|말투)', who): return
+    try:
+        import os
+        now = time.time(); d = _nc_load()
+        d = {k: {w: t for w, t in v.items() if now - float(t) < 3600} for k, v in d.items() if isinstance(v, dict)}
+        d.setdefault(who, {})
+        for w in ws: d[who][w] = now
+        json.dump(d, open('state/nc_said.tmp', 'w', encoding='utf-8'), ensure_ascii=False)
+        os.replace('state/nc_said.tmp', 'state/nc_said.json')
+    except Exception: pass
+
 def _mline(miss, mins):
     bad = {'집', '남은', '오늘', '지금', '내일', '이번'}
     try:
@@ -63,9 +83,14 @@ def _mline(miss, mins):
     miss = [p for x in miss for p in re.split(r'[·/, ]+', str(x)) if p]
     ok = [w for w in miss if not _npw(w) and len(w) >= 2 and not re.search(r'\d', w) and w not in bad and not re.search(r'(원|일|시간|개)$', w)]
     if not ok: return ''
+    ok = [w for w in ok if not _nc_seen(w)]  #NC_REPEAT
+    if not ok: return '죄송해요, 말씀하신 물건들은 지금 저희 가게에 없어요.'
     _j = ok[:4][-1] if ok else ''
     _p = '은' if _j and 0xAC00 <= ord(_j[-1]) <= 0xD7A3 and (ord(_j[-1]) - 0xAC00) % 28 else '는'
-    return _prom(ok[:4]) or ('죄송해요, ' + '·'.join(ok[:4]) + _p + ' 저희가 들여오지 않는 물건이에요.')
+    _pr = _prom(ok[:4])
+    if _pr and '들여오지' not in _pr: return _pr
+    _nc_rec(ok[:4])
+    return _pr or ('죄송해요, ' + '·'.join(ok[:4]) + _p + ' 저희가 들여오지 않는 물건이에요.')
 
 def _prom(ws):
     try:
@@ -121,6 +146,10 @@ def _prom(ws):
                     x = json.loads(l)
                     if x.get('who') == who and x.get('sku') == sku and time.time() - float(x.get('t', 0)) < 10800: seen = True
             except Exception: pass
+            if seen:  # PROMISE_ONCE
+                _w582 = str(hit[0])
+                _p582 = chr(51008) if 0xAC00 <= ord(_w582[-1]) <= 0xD7A3 and (ord(_w582[-1]) - 0xAC00) % 28 else chr(45716)
+                return '죄송해요, ' + _w582 + _p582 + ' 오늘 들여오기 어려울 것 같아요.'
             if not seen:
                 open('state/promise_log.jsonl', 'a', encoding='utf-8').write(json.dumps({'t': int(time.time()), 'who': who, 'sku': sku}, ensure_ascii=False) + chr(10))
         w = hit[0]
@@ -240,7 +269,9 @@ def _flow(a, kit, ns):
             wd = _catword494(text) or wd  #494
             if wd and not miss: line = ''
             if not line and wd:
-                line = _prom([wd]) or ('죄송해요, %s는 저희가 들여오지 않는 물건이에요.' % wd)
+                _cw = [wd] if not _nc_seen(wd) else [w2 for w2 in [re.sub(r'(은요|는요|은|는|이|가|을|를|도|이나|나)$', '', x) for x in re.findall(r'[가-힣]{2,}', text)] if len(w2) >= 2 and not _nc_seen(w2) and not _npw(w2) and not re.match(r'(있|없|혹시|주세|찾|알결|괜찮|그럼|그리고|저희|제가|우리|아까)', w2)][:1]  #NC_REPEAT
+                line = (_prom(_cw) or ('죄송해요, %s는 저희가 들여오지 않는 물건이에요.' % _cw[0])) if _cw else '죄송해요, 말씀하신 물건들은 지금 저희 가게에 없어요.'
+                if _cw: _nc_rec(_cw)
             line = line or '죄송해요, 그 물건은 저희가 들여오지 않는 물건이에요.'
             _nc = bool(miss) and bool(wd) and _nocat(wd, kit)
             if _nc:
@@ -404,10 +435,23 @@ def _ricec(u, now=None, text=None):
 
 NPW = {'설치','설치비','배송','배송비','보증','보증기간','반품','교환','모델','모델명','용량','연식','에너지효율','효율','알겠습니다','제가','아까','저는','확인','포함','여부','제품','새제품','정확한','최종','게시글','포럼','정식','발행','기존','작동','영수증','결제','주문서','서명','인증서','등급','기한','소비기한','유통기한','말씀','말씀드린'}
 NPP = ('알겠','제가','아까','보증','배송','설치','반품','모델','연식','용량','에너지','말씀','서명','결제')
+NPW_DICT = {'t': 0, 'v': set()}
+def _npwd():
+    import time as _tm, json as _js
+    if _tm.time() - NPW_DICT['t'] > 60:
+        NPW_DICT['t'] = _tm.time()
+        try:
+            d = _js.load(open('state/reply_dict.json', encoding='utf-8'))
+            NPW_DICT['v'] = set(str(x) for x in (d.get('not_product_words') or []))
+        except Exception:
+            pass
+    return NPW_DICT['v']
 def _npw(w):
     w = str(w).strip()
     s = re.sub(r'(이랑|이나|은|는|이|가|을|를|도|와|과|랑|나|요|에)$', '', w) if len(w) > 2 else w
     if s in NPW or w in NPW or s.startswith(NPP) or w.startswith(NPP): return True
+    _dd = _npwd()
+    if w in _dd or s in _dd: return True
     return bool(re.search(r'(니다|어요|아요|세요|드린|드려|는데|해서|하고|했고|했어)$', w))
 
 
@@ -503,3 +547,51 @@ def _ask541(u, text, P):
         return False
     except Exception:
         return False
+
+
+_FLOW_PRE_590 = _flow  #590
+def _cgalt_words(text):
+    import re
+    out = []
+    for w in re.findall(r'[가-힣]{2,}', str(text or '')):
+        s = re.sub(r'(이랑|이나|은|는|이|가|을|를|도|와|과|랑|나|요)$', '', w) if len(w) > 2 else w
+        if len(s) >= 2 and not _npw(w) and not _npw(s): out.append(s)
+    return out
+def _flow(a, kit, ns):
+    r = _FLOW_PRE_590(a, kit, ns)
+    try:
+        import json as _js, os, time
+        if not isinstance(r, dict) or r.get('defer') or r.get('data'): return r
+        rep = str(r.get('reply') or '')
+        if not ('들여오지 않는 물건' in rep or '지금 저희 가게에 없어요' in rep or '지금 없어요' in rep): return r
+        text = str(a.get('text') or ''); who = str(a.get('claimed_from') or ''); now = time.time()
+        ws = _cgalt_words(text)
+        if not ws: return r
+        if '_units' in a: units = a['_units']
+        else: units = ns['st_inventory'](kit).get('units', [])
+        try: seen = _js.load(open('state/cgoods_alt.json', encoding='utf-8'))
+        except Exception: seen = {}
+        day = int((now + 32400) // 86400)
+        cands = []
+        for u in units:
+            if str(u.get('kind')) != 'goods' or str(u.get('grade')).upper() != 'C': continue
+            if seen.get(who + '|' + str(u.get('sku'))) == day: continue
+            hay = str(u.get('name')) + ' ' + str(u.get('category'))
+            sc = sum(1 for w in ws if w in hay)
+            if sc: cands.append((-sc, u))
+        if not cands: return r
+        cands.sort(key=lambda x: (x[0], float(x[1].get('list_price') or 0))); u = cands[0][1]
+        r2 = _FLOW_PRE_590(dict(a, text='떨이 ' + str(u.get('sku')), _units=[u]), kit, ns)
+        if not isinstance(r2, dict) or not r2.get('data'): return r
+        d = r2['data']; dd = d[0] if isinstance(d, list) and d else d
+        pr = dd.get('price') if isinstance(dd, dict) else None
+        if not pr: return r
+        line = '대신 바로 드릴 수 있는 것: %s (C등급 생활용품, 사용에 문제없음) %s원 - 결제서 드려요' % (u.get('name'), format(int(pr), ','))
+        seen[who + '|' + str(u.get('sku'))] = day
+        if not kit.testing:
+            open('state/cgoods_alt.json.tmp', 'w', encoding='utf-8').write(_js.dumps(seen, ensure_ascii=False))
+            os.replace('state/cgoods_alt.json.tmp', 'state/cgoods_alt.json')
+        return dict(r2, reply=rep + '\n' + line, state='completed')
+    except Exception:
+        return r
+CGOODS_ALT = 1

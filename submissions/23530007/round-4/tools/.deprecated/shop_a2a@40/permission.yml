@@ -1,0 +1,13 @@
+name: shop_a2a
+description: A2A handler v40 = rollback to v38 (owner m31651b: v39 test 32->29/33): fresh_strip collapses all whitespace as before. Rest unchanged.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 40
+replaces: shop_a2a@39

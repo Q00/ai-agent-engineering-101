@@ -1,0 +1,8 @@
+name: patch_nocstrip
+description: Patches state/a2a_new_v11.py: when noc_on, strip the 'C 빼고/C 안/C등급 말고' phrase from text and a['text'] before matching so the product word stays. args {apply bool}. Backup state/a2a_new_v11_bak_nocstrip.py.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

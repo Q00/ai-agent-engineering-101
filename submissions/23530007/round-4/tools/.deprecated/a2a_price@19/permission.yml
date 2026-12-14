@@ -1,0 +1,8 @@
+name: a2a_price
+description: Library for shop_a2a (exec after a2a_state). v19 (#500): v18 plus clear.before_c: A/B food unit with hours-to-C (expires-now minus 0.45 x shelf hours) under first_h is priced min(normal, cost x step ratio), min 100.
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 19
+replaces: a2a_price@18

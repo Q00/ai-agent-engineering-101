@@ -1,0 +1,8 @@
+name: patch_refund_ans
+description: Owner #451: patches pay_reply in state/shop_a2a_v40.py: if the customer's text holds a tx hash found as ref_tx in state/refunds.jsonl, answer that the refund was already sent (credits = wei//1e15). Else unchanged. Backup state/shop_a2a_v40_bak_rf.py; compiles first; atomic. args {apply bool}
+permission:
+  write: [state/shop_a2a_v40.py, state/shop_a2a_v40_bak_rf.py]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

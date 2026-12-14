@@ -1,0 +1,13 @@
+name: restock_draw
+description: #473 v5: v4 plus draw_order need_grade A: quote with any non-A unit is skipped (why grade_A). args {plan optional}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1100000
+  timeout: 175
+logic: logic.py
+test: test.py
+version: 5
+replaces: restock_draw@4

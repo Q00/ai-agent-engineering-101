@@ -1,0 +1,8 @@
+name: patch_573b
+description: Owner #573 fixed (old patch_573 had doubled backslashes so its list-line regex never matched). Adds QUOTED_LINE_MEM wrapper to state/shop_a2a_v50.py; self-checks NEW in memory before writing; backup state/shop_a2a_v50_bak_573b.py. args {apply bool}.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

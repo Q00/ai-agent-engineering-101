@@ -1,0 +1,8 @@
+name: patch_nc3
+description: Owner #452: in state/a2a_new_base.py _nc_word a word counts as not in catalog when the whole word is in no catalog name/category (no 2-char prefix escape). Backup state/a2a_new_base_bak_nc3.py; compiles first; atomic. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

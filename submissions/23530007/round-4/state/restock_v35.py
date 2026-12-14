@@ -2,7 +2,7 @@ import json, os, time
 AUG = '''
 _GK = {}
 _RQ = {}
-_DONT = {'G045659e8', 'G0d8316fb', 'G11a4a7fe'}
+_DONT = {'G0d8316fb', 'G11a4a7fe'}
 _MAIN = ()
 _HS = []
 _C0 = {}

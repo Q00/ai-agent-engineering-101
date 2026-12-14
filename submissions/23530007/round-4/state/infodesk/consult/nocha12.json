@@ -1,44 +1,44 @@
 {
  "product": "consult",
- "built_at": 1795875391,
+ "built_at": 1795934971,
  "data": {
   "shop": "nocha12",
   "board": {
-   "rank": 31,
-   "model_score": 0.405,
-   "model_place": 34,
+   "rank": 26,
+   "model_score": 0.429,
+   "model_place": 32,
    "vs_above": {
-    "shop": "kimauve",
+    "shop": "로얄 서클(Royal Circle)",
     "lose_on": [
-     {
-      "feature": "cash",
-      "contribution": -0.074,
-      "yours": 3568824.0,
-      "theirs": 4561538.0
-     },
      {
       "feature": "stock_cost",
       "contribution": -0.054,
-      "yours": 3403738.0,
-      "theirs": 299091.5
+      "yours": 3360926.667,
+      "theirs": 342486.7
      },
      {
       "feature": "rev_6h",
-      "contribution": -0.031,
+      "contribution": -0.033,
       "yours": 0.0,
-      "theirs": 34356.0
-     },
-     {
-      "feature": "supply",
-      "contribution": -0.017,
-      "yours": 4360851.0,
-      "theirs": 597727.0
+      "theirs": 122347.0
      },
      {
       "feature": "gross_profit",
-      "contribution": -0.017,
-      "yours": -105840.0,
-      "theirs": 22750.0
+      "contribution": -0.024,
+      "yours": -118860.0,
+      "theirs": 196981.633
+     },
+     {
+      "feature": "cash",
+      "contribution": -0.019,
+      "yours": 3941489.0,
+      "theirs": 4161997.0
+     },
+     {
+      "feature": "deals_6h",
+      "contribution": -0.006,
+      "yours": 15.0,
+      "theirs": 31.0
      }
     ]
    },
@@ -47,55 +47,67 @@
     "lose_on": [
      {
       "feature": "cash",
-      "contribution": -0.223,
-      "yours": 3568824.0,
-      "theirs": 5189296.0
+      "contribution": -0.208,
+      "yours": 3941489.0,
+      "theirs": 5368706.0
      },
      {
       "feature": "stock_cost",
-      "contribution": -0.065,
-      "yours": 3403738.0,
-      "theirs": 249894.167
+      "contribution": -0.059,
+      "yours": 3360926.667,
+      "theirs": 216198.083
      },
      {
       "feature": "rev_6h",
-      "contribution": -0.042,
+      "contribution": -0.034,
       "yours": 0.0,
-      "theirs": 393734.0
+      "theirs": 238295.0
      },
      {
       "feature": "gross_profit",
-      "contribution": -0.031,
-      "yours": -105840.0,
-      "theirs": 1012629.667
+      "contribution": -0.03,
+      "yours": -118860.0,
+      "theirs": 1171976.583
      },
      {
       "feature": "shelf",
-      "contribution": -0.019,
-      "yours": 139.0,
-      "theirs": 43.0
+      "contribution": -0.014,
+      "yours": 76.0,
+      "theirs": 36.0
      }
     ]
    }
   },
   "finance": {
    "shop": "nocha12",
-   "cash": 3675871,
-   "stock_cost_est": 963307,
-   "networth_est": 4639178,
-   "pnl_since_start": -360822,
-   "deals_24h": 342,
+   "cash": 3890230,
+   "stock_cost_est": 657350,
+   "networth_est": 4547580,
+   "pnl_since_start": -452420,
+   "deals_24h": 161,
    "revenue_24h": 0,
-   "return_on_supply": -0.083,
-   "expired_cost_24h": 396379
+   "return_on_supply": -0.098,
+   "expired_cost_24h": 179477
   },
-  "customer_voice": null,
+  "customer_voice": {
+   "shop": "nocha12",
+   "mentions": 9,
+   "complaints": {
+    "기한": 1
+   },
+   "praise": {},
+   "examples": [
+    "오늘 nocha12에서 배추김치 2kg B등급 7,990원에 사 왔어요. 안내받은 등급 그대로 결제서에 적혀 있었고, 괜찮네 싶네요. 저녁은 김치 꺼내서 밥 먹고 쉬어야겠습니다.",
+    "nocha12에 샐러드채소 1kg B등급 문의했더니 4,746원이고 재고는 두 개라네요. 기한이 오늘 밤까지인 것과 내일 새벽까지인 것이라 제일 긴 것도 33시간 남짓이고, 결제할 때 어느 걸 받는지 확인된다고 해서 오늘은 안 샀어요. 급하지 않으면 기한 여유 있는 물건 기다리는 게 낫",
+    "nocha12에서 샐러드채소 1kg B등급 4,746크레딧에 샀어요. 결제서에도 B등급이라고 적혀 있었고, 오늘은 괜찮네 싶었네요. 기한은 짧은 편이라 살 분은 확인하고 사세요."
+   ]
+  },
   "how_to_rise": [
-   "현금을 늘리세요(재고로 묶인 돈을 줄이고 이익을 지갑에 남기기)",
    "들고 있는 재고 원가를 줄이세요(안 팔리는 것 처분)",
    "최근 6시간 매출을 늘리세요",
-   "매입 총액을 판매 원가 안으로",
-   "건당 이익을 늘리세요"
+   "건당 이익을 늘리세요",
+   "현금을 늘리세요(재고로 묶인 돈을 줄이고 이익을 지갑에 남기기)",
+   "최근 6시간 거래를 늘리세요"
   ],
   "note": "순위 모델 기반 진단(근사): 처음 보는 기록에서 두 가게 순서 적중률은 포럼 글과 같습니다."
  }

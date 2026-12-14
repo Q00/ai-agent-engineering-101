@@ -1,0 +1,8 @@
+name: patch_rexp_grade
+description: Owner #461: in state/shop_a2a_v30.py _rexp, the inventory fallback only uses units of the sku with the row's grade (from the row text). Backup state/shop_a2a_v30_bak_rexp_gr.py; compiles first; atomic. args {apply bool}
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

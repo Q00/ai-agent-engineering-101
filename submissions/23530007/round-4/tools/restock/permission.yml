@@ -1,13 +1,13 @@
 name: restock
-description: v41 (owner mb986c0) = v40 body unchanged, only pay_limit 550000 -> 1100000 (fridge lots sell within 2 min). v38: runs state/restock_v35.py with its _cg text patched before exec. A fresh-food lot is rejected only if a unit's life ratio (left/shelf_hours) < params.restock_lots.fresh_min[sku] (else fresh_min_default, default .45). Grade C counts only when there is no expiry or shelf info. Errors if the patch point is missing. args {plan optional}.
+description: v47 (#560): v46 plus food SKUs listed in ops/params.json restock_lots.lot2_sku keep up to 2 units per quote (n=min(n,2)); other food 1; empty/missing list = as v46. args {plan optional}; test-only {_t:[kind,sku,n,list]}.
 permission:
   network: [market.ourolabs.ai]
   write: [state/]
   identity: [shop]
   wallet: [pay]
-  pay_limit: 1100000
+  pay_limit: 300000
   timeout: 175
 logic: logic.py
 test: test.py
-version: 41
-replaces: restock@40
+version: 47
+replaces: restock@46

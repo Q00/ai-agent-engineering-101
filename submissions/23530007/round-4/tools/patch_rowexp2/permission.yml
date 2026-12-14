@@ -1,0 +1,8 @@
+name: patch_rowexp2
+description: #460: in state/shop_a2a_v30.py _rexp, when no checkout matches the sku, use the soonest-expiring unit of that sku in state/a2a_inv.json (date+hours left), else old _lexp. Backup state/shop_a2a_v30_bak_rowexp2.py; compiles first; atomic. args {apply bool}
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

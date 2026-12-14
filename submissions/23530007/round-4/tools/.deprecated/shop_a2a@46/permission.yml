@@ -1,0 +1,13 @@
+name: shop_a2a
+description: A2A handler v46 (#465): v45 plus sad customers (state/promises.json sad{name:..}) get the normal answer, first line apology and 3% off the 1st A/B checkout (prm:1 row). Flow via state/shop_a2a_v40.py.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 46
+replaces: shop_a2a@45

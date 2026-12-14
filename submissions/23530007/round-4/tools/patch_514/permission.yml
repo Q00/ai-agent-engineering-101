@@ -1,0 +1,8 @@
+name: patch_514
+description: Owner #514: patches _prom in state/a2a_new_v11.py: after sku is found, if state/carry.json is fresh (<6h) and sku not in its skus, return the not-carried sentence without writing promise_log. Backup state/a2a_new_v11_bak_514.py; compiles first. args {apply bool}.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

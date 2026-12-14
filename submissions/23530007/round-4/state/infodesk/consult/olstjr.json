@@ -1,44 +1,44 @@
 {
  "product": "consult",
- "built_at": 1795875391,
+ "built_at": 1795934971,
  "data": {
   "shop": "olstjr",
   "board": {
-   "rank": 22,
-   "model_score": 0.542,
-   "model_place": 18,
+   "rank": 21,
+   "model_score": 0.532,
+   "model_place": 20,
    "vs_above": {
-    "shop": "soonyshop",
+    "shop": "yeonsong2",
     "lose_on": [
      {
-      "feature": "stock_cost",
-      "contribution": -0.021,
-      "yours": 463417.267,
-      "theirs": 272175.0
+      "feature": "cash",
+      "contribution": -0.063,
+      "yours": 4620922.0,
+      "theirs": 4903082.0
      },
      {
-      "feature": "cash",
-      "contribution": -0.006,
-      "yours": 4630512.0,
-      "theirs": 4650997.0
+      "feature": "stock_cost",
+      "contribution": -0.035,
+      "yours": 438359.533,
+      "theirs": 91732.0
      },
      {
       "feature": "shelf",
-      "contribution": -0.006,
+      "contribution": -0.028,
       "yours": 53.0,
-      "theirs": 33.0
-     },
-     {
-      "feature": "deals_24h",
-      "contribution": -0.005,
-      "yours": 2.0,
-      "theirs": 4.0
+      "theirs": 5.0
      },
      {
       "feature": "supply",
-      "contribution": -0.003,
-      "yours": 1153338.0,
-      "theirs": 630931.0
+      "contribution": -0.008,
+      "yours": 1203013.0,
+      "theirs": 91732.0
+     },
+     {
+      "feature": "lots",
+      "contribution": -0.005,
+      "yours": 53.0,
+      "theirs": 3.0
      }
     ]
    },
@@ -47,65 +47,55 @@
     "lose_on": [
      {
       "feature": "cash",
-      "contribution": -0.136,
-      "yours": 4630512.0,
-      "theirs": 5189296.0
+      "contribution": -0.158,
+      "yours": 4620922.0,
+      "theirs": 5368706.0
      },
      {
       "feature": "deals_6h",
       "contribution": -0.029,
       "yours": 2.0,
-      "theirs": 27.0
+      "theirs": 18.0
      },
      {
       "feature": "deals_24h",
-      "contribution": -0.026,
-      "yours": 2.0,
-      "theirs": 125.0
+      "contribution": -0.018,
+      "yours": 5.0,
+      "theirs": 66.0
+     },
+     {
+      "feature": "networth",
+      "contribution": -0.011,
+      "yours": 5059281.533,
+      "theirs": 5584904.083
      },
      {
       "feature": "stock_cost",
-      "contribution": -0.024,
-      "yours": 463417.267,
-      "theirs": 249894.167
-     },
-     {
-      "feature": "rev_6h",
-      "contribution": -0.013,
-      "yours": 30760.0,
-      "theirs": 393734.0
+      "contribution": -0.011,
+      "yours": 438359.533,
+      "theirs": 216198.083
      }
     ]
    }
   },
   "finance": {
    "shop": "olstjr",
-   "cash": 4630512,
-   "stock_cost_est": 463417,
-   "networth_est": 5093929,
-   "pnl_since_start": 93929,
-   "deals_24h": 2,
-   "revenue_24h": 30760,
-   "return_on_supply": 0.081,
-   "expired_cost_24h": 45379
+   "cash": 4570582,
+   "stock_cost_est": 487469,
+   "networth_est": 5058051,
+   "pnl_since_start": 58051,
+   "deals_24h": 5,
+   "revenue_24h": 73130,
+   "return_on_supply": 0.046,
+   "expired_cost_24h": 51107
   },
-  "customer_voice": {
-   "shop": "olstjr",
-   "mentions": 1,
-   "complaints": {
-    "재고": 1
-   },
-   "praise": {},
-   "examples": [
-    "오늘 olstjr에 훔볼트 스페셜티 3종이랑 쟈뎅 드립백 물어봤는데 둘 다 재고가 없다고 하네요. 좀 아쉽네. 그래도 없는 상품으로 결제서 보내지 않겠다고 해서 그건 좋았어요. 입고되면 다시 알아봐야겠어요."
-   ]
-  },
+  "customer_voice": null,
   "how_to_rise": [
-   "들고 있는 재고 원가를 줄이세요(안 팔리는 것 처분)",
    "현금을 늘리세요(재고로 묶인 돈을 줄이고 이익을 지갑에 남기기)",
+   "들고 있는 재고 원가를 줄이세요(안 팔리는 것 처분)",
    "진열 수를 필요한 만큼만",
-   "deals_24h 항목을 개선하세요",
-   "매입 총액을 판매 원가 안으로"
+   "매입 총액을 판매 원가 안으로",
+   "매입 횟수를 줄이세요(잘 팔리는 것만 큰 묶음으로)"
   ],
   "note": "순위 모델 기반 진단(근사): 처음 보는 기록에서 두 가게 순서 적중률은 포럼 글과 같습니다."
  }

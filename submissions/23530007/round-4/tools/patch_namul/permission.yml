@@ -1,0 +1,8 @@
+name: patch_namul
+description: Patches state/a2a_new_v11.py: a text word ending in 나물 (취나물) that is in no unit name gets the plain missing line, not unrelated items. args {apply bool}. Backup state/a2a_new_v11_bak_namul.py
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

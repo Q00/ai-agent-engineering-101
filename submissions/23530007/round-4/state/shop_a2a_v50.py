@@ -6,6 +6,7 @@ HSH = re.compile(r'0x[0-9a-fA-F]{64}')
 LAST = '결제는 buy에 가게 이름 yms979만 적으시면 방금 드린 결제서로 바로 됩니다. 결제서 글자는 옮겨 적지 않으셔도 돼요.'
 SORRY = '불편을 드려 죄송합니다. 새 결제서를 드릴게요.'
 SADH = '지난번엔 원하시던 걸 못 드려 죄송했어요. 오늘은 3% 더 깎아 드릴게요.'
+UNMET_HEAD = ''
 
 def is_pf(t):
     t = str(t or '')
@@ -33,13 +34,17 @@ def pf_reply(ns, args, kit):
     sk = last_sku(who)
     if sk:
         cand.append(sk)
-    for c in cand:
+    import re as _re
+    RETRY_NAMED = set(_re.findall(r'[가-힣A-Za-z0-9]{2,}', t))
+    for i, c in enumerate(cand):
         try:
             r = ns['run'](dict(args, text=c), kit)
         except Exception:
             continue
         x = r.get('data') if isinstance(r, dict) else None
         if isinstance(x, dict) and x.get('checkout_jwt') and not x.get('checkouts'):
+            if i == 0 and sk and not any(w in str(x.get('name') or '') for w in RETRY_NAMED):
+                continue
             d = x
             break
     if not d:
@@ -168,10 +173,10 @@ def pm_apply(r, prom, kit, args, who, extra=None, sad=False):
     elif extra:
         head = '기다리게 해서 죄송합니다. 약속드린 %s 들어왔어요.' % word + (' 물으신 물건은 3% 더 깎아 드렸어요.' if cut else '')
     else:
-        head = '약속드린 %s를 아직 못 들여놨어요. 정말 죄송합니다.' % word + (' 오늘 사시는 물건은 3% 더 깎아 드렸어요.' if cut else ' 오늘 사시는 물건은 3% 더 깎아 드릴게요.')
+        head = UNMET_HEAD
     if extra:
         text = text + '\n' + extra
-    return dict(r, reply=head + '\n' + text)
+    return dict(r, reply=(head + '\n' + text) if head else text)
 
 def pm_run(ns, args, kit):
     who = str(args.get('claimed_from') or '')
@@ -217,7 +222,7 @@ def mem_save(m, now):
     except Exception:
         pass
 
-def mem_apply(r, kit, who, mem, now):
+def mem_apply0(r, kit, who, mem, now):
     d = r.get('data') if isinstance(r, dict) else None
     if not isinstance(d, dict) or not d.get('checkout_jwt') or not who:
         return r
@@ -254,6 +259,100 @@ def mem_apply(r, kit, who, mem, now):
         r = dict(r, data=nd, reply=text)
     return r
 
+
+def qm_lower(r, kit, who, mem, now):
+    # QUOTED_LINE_MEM
+    d = r.get('data') if isinstance(r, dict) else None
+    if not isinstance(d, dict) or not d.get('checkout_jwt') or not who:
+        return r
+    cs = d.get('checkouts') or None
+    lst = cs if cs else [d]
+    text = str(r.get('reply') or '')
+    newl = []
+    changed = False
+    pre = 'Q\t' + who + '\t'
+    for c in lst:
+        try:
+            pl = pm_dec(c['checkout_jwt'])
+            p = int(pl['price'])
+            nm = str(c.get('name') or d.get('name') or '')
+            gr = str(pl.get('claim') or '')
+            best = None
+            for k, m in mem.items():
+                if k.startswith(pre) and isinstance(m, list) and len(m) == 2 and now - m[0] < 86400:
+                    parts = k.split('\t')
+                    if len(parts) == 4 and parts[3] == gr and len(parts[2]) >= 2 and nm and (nm.startswith(parts[2]) or parts[2].startswith(nm)):
+                        if best is None or m[1] < best:
+                            best = m[1]
+            if best is not None and p > best:
+                cost = pm_cost(pl.get('unit'))
+                if cost is not None and best - best // 100 - 210 >= cost:
+                    pl['price'] = best
+                    c = dict(c)
+                    c['checkout_jwt'] = kit.sign_jwt(pl, 'shop')
+                    c['price'] = best
+                    text = text.replace(format(p, ',') + '원', format(best, ',') + '원').replace(str(p) + '원', str(best) + '원')
+                    changed = True
+        except Exception:
+            pass
+        newl.append(c)
+    if changed:
+        nd = dict(d)
+        if cs:
+            nd['checkouts'] = newl
+        nd['checkout_jwt'], nd['price'] = newl[0]['checkout_jwt'], newl[0]['price']
+        r = dict(r, data=nd, reply=text)
+    return r
+
+def qm_rec(r, who, mem, now):
+    import re as _re
+    if not isinstance(r, dict) or not who:
+        return
+    text = str(r.get('reply') or '')
+    for mt in _re.finditer(r'^\s*\d+\)\s*(.+?)[\s·,]*([ABC])등급.*?([\d,]+)원', text, _re.M):
+        try:
+            nm = mt.group(1).strip()
+            pr = int(mt.group(3).replace(',', ''))
+            k = 'Q\t' + who + '\t' + nm + '\t' + mt.group(2)
+            o = mem.get(k)
+            if o and now - o[0] < 86400 and o[1] < pr:
+                continue
+            mem[k] = [now, pr]
+        except Exception:
+            pass
+
+QMF = 'state/quoted_mem.json'
+
+def qmem_load():
+    try:
+        m = json.load(open(QMF, encoding='utf-8'))
+        return m if isinstance(m, dict) else {}
+    except Exception:
+        return {}
+
+def qmem_save(m, now):
+    try:
+        m = {k: v for k, v in m.items() if isinstance(v, list) and len(v) == 2 and now - v[0] < 86400}
+        json.dump(m, open(QMF + '.tmp', 'w', encoding='utf-8'), ensure_ascii=False)
+        os.replace(QMF + '.tmp', QMF)
+    except Exception:
+        pass
+
+def mem_apply(r, kit, who, mem, now):
+    qm = mem if kit.testing else qmem_load()
+    try:
+        r = qm_lower(r, kit, who, qm, now)
+    except Exception:
+        pass
+    r = mem_apply0(r, kit, who, mem, now)
+    try:
+        qm_rec(r, who, qm, now)
+    except Exception:
+        pass
+    if not kit.testing:
+        qmem_save(qm, now)
+    return r
+
 def run0(args, kit):
     if isinstance(args, dict) and '_pmt' in args:
         global pm_cost
@@ -285,6 +384,40 @@ def run0(args, kit):
         pass
     return ns['run'](args, kit)
 
+
+def _ff_apply(r, args, kit):
+    # FEELFIX38015
+    who = str(args.get('claimed_from') or '') if isinstance(args, dict) else ''
+    if not who or not isinstance(r, dict) or r.get('defer'):
+        return r
+    rep = str(r.get('reply') or '')
+    d = r.get('data')
+    if not rep or (isinstance(d, dict) and d.get('checkout_jwt')):
+        return r
+    now = time.time()
+    try:
+        m = json.load(open('state/ff_last.json', encoding='utf-8'))
+        if not isinstance(m, dict):
+            m = {}
+    except Exception:
+        m = {}
+    key = rep.strip()[:80]
+    p = m.get(who)
+    out = r
+    if isinstance(p, list) and len(p) == 2 and now - float(p[0]) < 1800 and p[1] == key:
+        out = {'reply': '말씀하신 물건은 지금 저희 가게에 없어요. 필요한 다른 물건을 말씀해 주세요.', 'state': 'input_required'}
+        key = out['reply'][:80]
+    m[who] = [now, key]
+    m = dict(sorted(m.items(), key=lambda kv: -float(kv[1][0]))[:300])
+    if not kit.testing:
+        try:
+            import os
+            open('state/ff_last.tmp', 'w', encoding='utf-8').write(json.dumps(m, ensure_ascii=False))
+            os.replace('state/ff_last.tmp', 'state/ff_last.json')
+        except Exception:
+            pass
+    return out
+
 def run(args, kit):
     if isinstance(args, dict) and '_memt' in args:
         global pm_cost
@@ -303,6 +436,10 @@ def run(args, kit):
         r = mem_apply({'reply': 'x', 'data': d}, kit, 'z', mem3, now)
         return {'held': a, 'below_cost': b, 'old': r['data']['price']}
     r = run0(args, kit)
+    try:
+        r = _ff_apply(r, args, kit)
+    except Exception:
+        pass
     try:
         who = str(args.get('claimed_from') or '') if isinstance(args, dict) else ''
         if isinstance(r, dict) and who and not r.get('defer'):

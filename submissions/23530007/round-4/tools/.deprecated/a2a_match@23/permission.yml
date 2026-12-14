@@ -1,0 +1,8 @@
+name: a2a_match
+description: Library for shop_a2a (exec). v23: as v22 plus fallback in m_find: when nothing matched, a text word (3+ chars, prefix) that is inside a unit name finds that unit (떡볶이 -> 3초떡볶이).
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 23
+replaces: a2a_match@22

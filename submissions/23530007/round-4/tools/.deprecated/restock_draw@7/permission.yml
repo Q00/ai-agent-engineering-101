@@ -1,0 +1,13 @@
+name: restock_draw
+description: #492 v7: v6 plus rounds: after a 1-unit food lot of a retry SKU is bought, if need minus held minus bought is still above 0 the SKU is quoted again (same window, quote cap 15). args {plan optional}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1100000
+  timeout: 175
+logic: logic.py
+test: test.py
+version: 7
+replaces: restock_draw@6

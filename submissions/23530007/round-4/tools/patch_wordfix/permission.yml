@@ -1,0 +1,9 @@
+name: patch_wordfix
+description: Owner mcaf9cf: in state/a2a_new_v11.py missing branch: SKU code looked up directly; stock/category words in text give the normal offer; with no verified missing word, neutral line asking item name and no not-in-catalog line. Backup state/a2a_new_v11_bak_wordfix.py; compiles first. args {apply bool}
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: patch_wordfix@1

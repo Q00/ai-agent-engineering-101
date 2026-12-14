@@ -1,0 +1,12 @@
+name: a2a_persona
+description: Library for a2a_new (#280, exec into its own dict). v3 (#360): as v2 (pe_arm md5 on/off, persona_ab.on, pack order, head, suggest, persona_log) plus per-customer freshness for arm 'on' only: personas customers[name].fresh any/loose -> among units of the same SKU give the oldest whose life ratio >= fresh_min (default .37), picky -> freshest, normal/missing -> unchanged. Prices unchanged. persona_log rows add fresh (type) and life (life ratio of the unit given, 2 decimals). pe_fresh(ops, fresh, fmin, now), pe_life(u, now).
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 3
+replaces: a2a_persona@2

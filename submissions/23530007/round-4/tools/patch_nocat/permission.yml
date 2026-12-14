@@ -1,0 +1,10 @@
+name: patch_nocat
+description: Owner #452: patches state/a2a_new_v11.py missing-item branch: if the asked word wd is in no catalog name/category (GET /api/catalog, cached state/a2a_catnames.txt 6h) the line says it is not in the wholesale list and no similar item is offered. Backup state/a2a_new_v11_bak_nocat.py; compiles first; atomic. args {apply bool}
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

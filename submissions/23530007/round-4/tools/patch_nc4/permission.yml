@@ -1,0 +1,8 @@
+name: patch_nc4
+description: Owner #452: in state/a2a_new_base.py _nc_word, a word is in catalog only if a catalog token equals it or ends with it (so 칫솔꽂이 does not count for 칫솔). Backup state/a2a_new_base_bak_nc4.py; compiles first; atomic. args {apply bool}
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

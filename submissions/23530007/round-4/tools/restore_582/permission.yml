@@ -1,0 +1,8 @@
+name: restore_582
+description: Rollback of patch_582: copies state/a2a_new_v11_bak_582.py back to state/a2a_new_v11.py after compiling it (atomic). args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

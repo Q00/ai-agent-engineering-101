@@ -1,0 +1,8 @@
+name: patch_472d
+description: #472: in state/a2a_new_v11.py before the 'if r.get(data):' branch, a missing-item reply that carries a '같은 종류로 이것이' similar offer is cut to the sorry/promise lines, data dropped. Backup state/a2a_new_v11_bak_472d.py; compiles first. args {apply bool}
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,8 @@
+name: restore_576
+description: Rollback of patch_576: copies state/shop_a2a_v50_bak_576.py back to state/shop_a2a_v50.py after compiling it. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

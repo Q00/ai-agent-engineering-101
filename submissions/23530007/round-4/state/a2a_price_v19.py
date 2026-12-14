@@ -158,7 +158,11 @@ def _bc_price(unit, q, P, now):
     if h <= 0 or h >= float(bc.get('first_h', 24) or 24):
         return q
     ratio = None
-    for hh, r in sorted((float(a), float(b)) for a, b in bc.get('steps', [])):
+    st = bc.get('steps', [])
+    ss = bc.get('sku_steps')
+    if isinstance(ss, dict) and isinstance(ss.get(unit.get('sku')), list):
+        st = ss[unit.get('sku')]
+    for hh, r in sorted((float(a), float(b)) for a, b in st):
         if h < hh:
             ratio = r
             break

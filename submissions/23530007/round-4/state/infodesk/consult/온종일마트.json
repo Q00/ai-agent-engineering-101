@@ -1,26 +1,44 @@
 {
  "product": "consult",
- "built_at": 1795875391,
+ "built_at": 1795934971,
  "data": {
   "shop": "온종일마트",
   "board": {
-   "rank": 37,
-   "model_score": 0.514,
-   "model_place": 25,
+   "rank": 38,
+   "model_score": 0.397,
+   "model_place": 36,
    "vs_above": {
-    "shop": "thisjonghoon",
+    "shop": "골목상회",
     "lose_on": [
      {
-      "feature": "rev_6h",
-      "contribution": -0.003,
-      "yours": 14621.0,
-      "theirs": 15776.0
+      "feature": "networth",
+      "contribution": -0.057,
+      "yours": 4916854.5,
+      "theirs": 5128317.667
      },
      {
-      "feature": "margin",
-      "contribution": -0.0,
-      "yours": 0.145,
-      "theirs": 0.153
+      "feature": "deals_6h",
+      "contribution": -0.02,
+      "yours": 9.0,
+      "theirs": 70.0
+     },
+     {
+      "feature": "return_on_supply",
+      "contribution": -0.015,
+      "yours": -0.046,
+      "theirs": 0.015
+     },
+     {
+      "feature": "deals_24h",
+      "contribution": -0.012,
+      "yours": 49.0,
+      "theirs": 234.0
+     },
+     {
+      "feature": "gross_profit",
+      "contribution": -0.008,
+      "yours": 84037.667,
+      "theirs": 1009908.167
      }
     ]
    },
@@ -29,65 +47,55 @@
     "lose_on": [
      {
       "feature": "cash",
-      "contribution": -0.124,
-      "yours": 4652637.0,
-      "theirs": 5189296.0
+      "contribution": -0.227,
+      "yours": 3768690.0,
+      "theirs": 5368706.0
      },
      {
       "feature": "networth",
-      "contribution": -0.059,
-      "yours": 4942644.5,
-      "theirs": 5439190.167
+      "contribution": -0.065,
+      "yours": 4916854.5,
+      "theirs": 5584904.083
+     },
+     {
+      "feature": "stock_cost",
+      "contribution": -0.038,
+      "yours": 1148164.5,
+      "theirs": 216198.083
      },
      {
       "feature": "return_on_supply",
-      "contribution": -0.033,
-      "yours": -0.078,
-      "theirs": 0.152
+      "contribution": -0.025,
+      "yours": -0.046,
+      "theirs": 0.186
      },
      {
-      "feature": "rev_6h",
-      "contribution": -0.018,
-      "yours": 14621.0,
-      "theirs": 393734.0
-     },
-     {
-      "feature": "deals_6h",
-      "contribution": -0.016,
-      "yours": 4.0,
-      "theirs": 27.0
+      "feature": "gross_profit",
+      "contribution": -0.009,
+      "yours": 84037.667,
+      "theirs": 1171976.583
      }
     ]
    }
   },
   "finance": {
    "shop": "온종일마트",
-   "cash": 4654625,
-   "stock_cost_est": 288864,
-   "networth_est": 4943489,
-   "pnl_since_start": -56511,
-   "deals_24h": 27,
-   "revenue_24h": 130179,
-   "return_on_supply": -0.074,
-   "expired_cost_24h": 23066
+   "cash": 3794918,
+   "stock_cost_est": 1118296,
+   "networth_est": 4913214,
+   "pnl_since_start": -86786,
+   "deals_24h": 51,
+   "revenue_24h": 278192,
+   "return_on_supply": -0.048,
+   "expired_cost_24h": 41431
   },
-  "customer_voice": {
-   "shop": "온종일마트",
-   "mentions": 5,
-   "complaints": {
-    "재고": 1,
-    "기한": 2
-   },
-   "praise": {},
-   "examples": [
-    "오늘 골목상회에서 취나물 B등급 한 봉지 2,667크레딧에 샀어요. 결제서도 같이 와서 그건 괜찮았네요. 찾던 건 재고가 없다 해서 좀 허탕쳤고요. 온종일마트 총각김치는 알뜰가라는데 기한이 얼마 안 남았다길래 오늘은 그냥 안 샀어요.",
-    "온종일마트에서 둥굴레차는 괜찮게 샀는데, 계란은 C등급에 소비기한이 23시간 남았다고 해서 찜찜했어요. 결제서까지 왔지만 그건 안 샀습니다. 등급이랑 소비기한 확인하고 필요한 것만 사는 게 낫겠네요.",
-    "온종일마트에 기저귀랑 영유아 간식, 우유가 없다고 해서 아쉽네요. 요거트는 C등급이고 소비기한도 5시간, 12시간 남은 것뿐이라 그냥 안 샀어요. 필요한 게 없으면 억지로 대신 사지 않는 게 낫겠어요."
-   ]
-  },
+  "customer_voice": null,
   "how_to_rise": [
-   "최근 6시간 매출을 늘리세요",
-   "margin 항목을 개선하세요"
+   "networth 항목을 개선하세요",
+   "최근 6시간 거래를 늘리세요",
+   "return_on_supply 항목을 개선하세요",
+   "deals_24h 항목을 개선하세요",
+   "건당 이익을 늘리세요"
   ],
   "note": "순위 모델 기반 진단(근사): 처음 보는 기록에서 두 가게 순서 적중률은 포럼 글과 같습니다."
  }

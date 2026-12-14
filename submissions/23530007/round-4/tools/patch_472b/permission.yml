@@ -1,0 +1,8 @@
+name: patch_472b
+description: Owner #472 follow-up: in state/a2a_new_v11.py line 167 the missing branch also fires for replies starting with '죄송해요, 찾으시는'. Backup state/a2a_new_v11_bak_472b.py; compiles first; atomic. args {apply bool}
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,13 @@
+name: shop_a2a
+description: A2A handler v50 (#478): v49 plus 24h price memory per customer and SKU (state/price_mem.json): a re-quoted checkout never costs more than the last quoted price unless that is below cost+fee. Flow via state/shop_a2a_v40.py.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 50
+replaces: shop_a2a@49

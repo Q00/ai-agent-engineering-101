@@ -1,0 +1,13 @@
+name: restock
+description: v44 (owner #442) = v43 with the SKU passed to _AO (s), so params.plan.buy_c_ok_sku works even if x has no sku. args {plan optional}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1100000
+  timeout: 175
+logic: logic.py
+test: test.py
+version: 44
+replaces: restock@43

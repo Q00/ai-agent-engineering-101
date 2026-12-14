@@ -1,0 +1,13 @@
+name: shop_a2a
+description: A2A handler v49 (#485): v48 plus sad customers get 3% off on every checkout in a multi-item reply (not only single), apology first line. Flow via state/shop_a2a_v40.py.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 49
+replaces: shop_a2a@48

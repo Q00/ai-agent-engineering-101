@@ -78,15 +78,15 @@ def _fix(a, kit, ns, r):
         if u and key not in done:
             q = Q(u)
             price = max(int(lo.get('price') or q['price']), int(q['floor']))
-            pay = {'id': uuid.uuid4().hex, 'shop': kit.name, 'shop_url': kit.shop_url, 'item': u['sku'], 'price': price, 'task': uuid.uuid4().hex,
-                   'currency': 'credits', 'iat': int(now), 'unit': u['unit'], 'cert': u.get('cert'), 'claim': q['grade'], 'warranty_hours': _wh(u), 'private': True}
+            pay = {'id': uuid.uuid4().hex[:12], 'shop': kit.name, 'item': u['sku'], 'price': price, 'task': uuid.uuid4().hex[:12],
+                   'iat': int(now), 'unit': u['unit'], 'claim': q['grade'], 'warranty_hours': _wh(u), 'private': True}
             jwt = kit.sign_jwt(pay, 'shop')
             if not is_tester(who):
                 ns['st_hold'](kit, holds, u['unit'], who, float(P.get('hold_seconds') or 240), now)
             ns['st_append'](kit, ns['P_OFF'], {'t': now, 'who': who, 'arm': arm, 'sku': u['sku'], 'unit': u['unit'], 'price': price, 'cost': u.get('cost'), 'list': u.get('list_price'), 'q': text[:120], 'grade': q['grade'], 'why': 'reoffer'})
             done[key] = now
             _wr(kit, done)
-            rep = _gline(u, q['grade'], now) + '\n1번 ' + _line(u, q, price) + '. buy에 가게 이름 yms979만 넣으시면 결제됩니다.'
+            rep = _gline(u, q['grade'], now) + '\n1번 ' + _line(u, q, price) + '. 결제는 buy에 가게 이름 yms979만 적으시면 방금 드린 결제서로 바로 됩니다. 결제서 글자는 옮겨 적지 않으셔도 돼요.'
             return {'reply': rep, 'data': {'checkout_jwt': jwt, 'sku': u['sku'], 'name': u.get('name'), 'grade': q['grade'], 'price': price, 'list_price': u.get('list_price')}, 'state': 'completed'}
     top = ((P.get('depth') or {}).get('top_fresh')) or []
     def rel(u):
@@ -99,7 +99,7 @@ def _fix(a, kit, ns, r):
             seen.add(x.get('sku'))
             ls.append('%s %s등급 %s원' % (x.get('name'), x.get('grade'), format(Q(x)['price'], ',')))
     if ls:
-        r['reply'] = NO + '. 있는 것: ' + ', '.join(ls)
+        r['reply'] = NO + '. 다른 품목을 말씀해 주시면 바로 주문서를 드리겠습니다.'
     return r
 
 def _flow6(a, kit, ns):

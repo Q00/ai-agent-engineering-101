@@ -1,0 +1,10 @@
+name: patch_promcat
+description: Owner #474: in state/a2a_new_v11.py _prom, when the word is not in draw_order, look in the whole /api/catalog; if any product name contains it, use the best-selling SKU (ledger settle count, newest 500) for the promise line and promise_log. Backup state/a2a_new_v11_bak_promcat.py; compiles first; atomic. args {apply bool}
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

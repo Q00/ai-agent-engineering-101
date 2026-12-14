@@ -1,0 +1,8 @@
+name: patch_570
+description: Owner #570: patches _bc_price in state/a2a_price_v19.py to use clear.before_c.sku_steps[sku] instead of steps when present. Self-checks the patched source in memory before writing; backup state/a2a_price_v19_bak_570.py. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

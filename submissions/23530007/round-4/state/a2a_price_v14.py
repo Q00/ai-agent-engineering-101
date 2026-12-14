@@ -140,6 +140,12 @@ def _cprice(unit, q, params):
         lp = int(unit.get('list_price') or 0)
         P = params if isinstance(params, dict) else {}
         r = float(_g(P, ['clear', 'c_any_ratio'], 0.6) or 0.6)
+        try:
+            _rs = (P.get('clear') or {}).get('c_any_ratio_sku') or {}
+            if isinstance(_rs, dict) and unit.get('sku') in _rs:
+                r = float(_rs[unit.get('sku')])
+        except Exception:
+            pass
         p = max(int(round(c * r / 10.0)) * 10, 100)
         if lp and p > lp:
             p = lp
@@ -214,11 +220,11 @@ def _quote(unit, shelf_map, arm, params, now):
         own = 1 if last else pr_floor(c, 1.0)
         if q['price'] < own:
             q['price'] = own
-        hold = float(_g(params if isinstance(params, dict) else {}, ['hold_seconds'], 240) or 240)
+        hold = float(_g(params if isinstance(params, dict) else {}, ['price_hold_seconds'], 0) or _g(params if isinstance(params, dict) else {}, ['hold_seconds'], 240) or 240)
         L = _locks(now)
         k = '%s:%s:%s' % (unit.get('sku'), _gr(unit), 1 if arm else 0)
         v = L.get(k)
-        if v and now - float(v[1]) < hold and int(v[0]) >= own and not last:
+        if v and now - float(v[1]) < hold and int(v[0]) >= own and int(v[0]) <= q['price'] and not last:
             q['price'] = int(v[0])
         elif not last:
             L[k] = [int(q['price']), now]

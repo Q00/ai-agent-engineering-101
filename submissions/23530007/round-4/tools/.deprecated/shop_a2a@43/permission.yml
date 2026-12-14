@@ -1,0 +1,13 @@
+name: shop_a2a
+description: A2A handler v43 = v42 plus owner #457 fix: pm_cost reads unit cost from state/a2a_inv.json first (offers.jsonl fallback with errors=replace); apology line only says the 3% discount when the price was really cut.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 43
+replaces: shop_a2a@42

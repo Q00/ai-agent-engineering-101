@@ -1,0 +1,8 @@
+name: patch_window
+description: Owner #459: patches state/restock_base.py: wait for opening at most 10 s (else return open false + opens_at at once), and the stop time counts from the call (dl = t0+192) so the window is used to closes_at-15. Backup state/restock_base_bak459.py; compiles first; atomic. args {apply bool}
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

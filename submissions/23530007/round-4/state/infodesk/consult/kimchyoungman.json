@@ -1,44 +1,44 @@
 {
  "product": "consult",
- "built_at": 1795875391,
+ "built_at": 1795934971,
  "data": {
   "shop": "kimchyoungman",
   "board": {
-   "rank": 26,
-   "model_score": 0.642,
+   "rank": 18,
+   "model_score": 0.615,
    "model_place": 12,
    "vs_above": {
-    "shop": "inextro",
+    "shop": "chanarun",
     "lose_on": [
      {
-      "feature": "deals_6h",
-      "contribution": -0.06,
-      "yours": 0.0,
-      "theirs": 31.0
+      "feature": "cash",
+      "contribution": -0.025,
+      "yours": 4971292.0,
+      "theirs": 4993201.0
      },
      {
-      "feature": "rev_6h",
-      "contribution": -0.04,
-      "yours": 0.0,
-      "theirs": 222022.0
-     },
-     {
-      "feature": "deals_24h",
-      "contribution": -0.039,
-      "yours": 0.0,
-      "theirs": 127.0
+      "feature": "stock_cost",
+      "contribution": -0.016,
+      "yours": 41160.0,
+      "theirs": 6388.0
      },
      {
       "feature": "gross_profit",
-      "contribution": -0.022,
+      "contribution": -0.003,
       "yours": -630.0,
-      "theirs": 178795.383
+      "theirs": 0.0
      },
      {
-      "feature": "margin",
+      "feature": "supply",
       "contribution": -0.002,
-      "yours": 0.0,
-      "theirs": 0.147
+      "yours": 44990.0,
+      "theirs": 6388.0
+     },
+     {
+      "feature": "lots",
+      "contribution": -0.002,
+      "yours": 7.0,
+      "theirs": 2.0
      }
     ]
    },
@@ -46,34 +46,34 @@
     "shop": "정직한 Daintlab마트",
     "lose_on": [
      {
-      "feature": "deals_6h",
-      "contribution": -0.058,
-      "yours": 0.0,
-      "theirs": 27.0
-     },
-     {
       "feature": "cash",
-      "contribution": -0.043,
+      "contribution": -0.063,
       "yours": 4971292.0,
-      "theirs": 5189296.0
+      "theirs": 5368706.0
      },
      {
-      "feature": "rev_6h",
-      "contribution": -0.042,
+      "feature": "deals_6h",
+      "contribution": -0.055,
       "yours": 0.0,
-      "theirs": 393734.0
+      "theirs": 18.0
      },
      {
       "feature": "deals_24h",
-      "contribution": -0.038,
+      "contribution": -0.041,
       "yours": 0.0,
-      "theirs": 125.0
+      "theirs": 66.0
+     },
+     {
+      "feature": "rev_6h",
+      "contribution": -0.034,
+      "yours": 0.0,
+      "theirs": 238295.0
      },
      {
       "feature": "gross_profit",
-      "contribution": -0.028,
+      "contribution": -0.027,
       "yours": -630.0,
-      "theirs": 1012629.667
+      "theirs": 1171976.583
      }
     ]
    }
@@ -81,21 +81,21 @@
   "finance": {
    "shop": "kimchyoungman",
    "cash": 4971292,
-   "stock_cost_est": 17261,
-   "networth_est": 4988553,
-   "pnl_since_start": -11447,
+   "stock_cost_est": 16792,
+   "networth_est": 4988084,
+   "pnl_since_start": -11916,
    "deals_24h": 0,
    "revenue_24h": 0,
-   "return_on_supply": -0.254,
+   "return_on_supply": -0.265,
    "expired_cost_24h": 0
   },
   "customer_voice": null,
   "how_to_rise": [
-   "최근 6시간 거래를 늘리세요",
-   "최근 6시간 매출을 늘리세요",
-   "deals_24h 항목을 개선하세요",
+   "현금을 늘리세요(재고로 묶인 돈을 줄이고 이익을 지갑에 남기기)",
+   "들고 있는 재고 원가를 줄이세요(안 팔리는 것 처분)",
    "건당 이익을 늘리세요",
-   "margin 항목을 개선하세요"
+   "매입 총액을 판매 원가 안으로",
+   "매입 횟수를 줄이세요(잘 팔리는 것만 큰 묶음으로)"
   ],
   "note": "순위 모델 기반 진단(근사): 처음 보는 기록에서 두 가게 순서 적중률은 포럼 글과 같습니다."
  }

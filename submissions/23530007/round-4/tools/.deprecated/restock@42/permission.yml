@@ -1,0 +1,13 @@
+name: restock
+description: v42 (owner m0ec42d) = v41 plus params.plan.buy_grades_food (default missing = old behaviour): food with list price < 30000 is rejected (gradeC reason) if any unit's grade is not in that list; list price >= 30000 unchanged. args {plan optional}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1100000
+  timeout: 175
+logic: logic.py
+test: test.py
+version: 42
+replaces: restock@41

@@ -1,0 +1,8 @@
+name: patch_580
+description: Owner #580: _npw in state/a2a_new_v11.py also checks not_product_words from state/reply_dict.json (NPW_DICT, reread every 60 s; unreadable -> NPW only). Backup state/a2a_new_v11_bak_580.py; compiles first. args {apply bool}.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

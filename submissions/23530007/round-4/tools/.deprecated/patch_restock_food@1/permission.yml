@@ -1,0 +1,8 @@
+name: patch_restock_food
+description: Owner m9b937f (430/431): in state/restock_base.py gate inputs scost and nunits count only grade A/B food (not C, not kind goods, not list_price>=30000). Backup state/restock_base_bak431.py; compiles first; atomic. args {apply bool}.
+permission:
+  write: [state/restock_base.py, state/restock_base_bak431.py]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

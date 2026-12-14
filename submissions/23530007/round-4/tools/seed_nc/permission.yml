@@ -1,0 +1,8 @@
+name: seed_nc
+description: Seeds state/nc_said.json for args.who with args.word (now). args {who, word}
+permission:
+  write: [state/]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

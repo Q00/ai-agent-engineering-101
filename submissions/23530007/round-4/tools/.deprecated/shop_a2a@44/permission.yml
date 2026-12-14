@@ -1,0 +1,13 @@
+name: shop_a2a
+description: A2A handler v42 (rollback of v43 by owner order): v43 minus pm_cost a2a_inv.json read. Same flow via state/shop_a2a_v40.py.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 44
+replaces: shop_a2a@43

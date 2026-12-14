@@ -1,0 +1,12 @@
+name: restock_draw
+description: #450 trial: v45 restock plus draw order from state/draw_order.json and food qty 1 per quote (goods untouched). args {plan optional}. Test-only _t as restock.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1100000
+  timeout: 175
+logic: logic.py
+test: test.py
+version: 1

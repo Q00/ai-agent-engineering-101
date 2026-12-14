@@ -1,0 +1,8 @@
+name: patch_v7list
+description: Owner #449 (3): in state/a2a_new_v7.py line 101 replaces the '있는 것: ...' list with '다른 품목을 말씀해 주시면 바로 주문서를 드리겠습니다.' Backup state/a2a_new_v7_bak_449.py; compiles first; atomic. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

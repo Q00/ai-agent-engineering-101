@@ -1,0 +1,8 @@
+name: patch_590b
+description: Owner #590 fix: in state/a2a_new_v11.py the CGOODS_ALT inner call uses text '떨이 '+sku so the C goods unit is kept. Backup state/a2a_new_v11_bak_590b.py. args {apply bool}.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

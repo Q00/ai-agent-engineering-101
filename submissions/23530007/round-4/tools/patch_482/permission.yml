@@ -1,0 +1,9 @@
+name: patch_482
+description: Owner #482: patches state/a2a_new_v11.py line with #wordfix2: no 'name please' line when a word wd or a SKU code is in text; SKU code looked up in catalog, name used for the promise line. args {apply bool}
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

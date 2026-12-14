@@ -1,0 +1,9 @@
+name: a2a_match
+description: Library for shop_a2a (exec). Rollback to v17 (owner me06eb3): base m_find/m_rank plus size normalisation, fresh-first, spec rank, appliance words.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 19
+replaces: a2a_match@18

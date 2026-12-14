@@ -113,7 +113,7 @@ def _nm(x):
         x = x.get('name') or x.get('item') or x.get('sku') or ''
     return re.sub(r'\[[^\]]*\]\s*', '', str(x))[:30].strip()
 
-def pe_head(p):
+def pe_head(p, rep=''):
     h = ''
     un = [n for n in (_nm(x) for x in (p.get('unmet_now_in_stock') or [])[:2]) if n]
     if un:
@@ -123,6 +123,8 @@ def pe_head(p):
         ours = int(p.get('ours') or 0)
     except Exception:
         ours = 0
+    if '없어요' in str(rep) or (isinstance(lb, dict) and lb.get('grade') == 'C'):
+        return h
     if ours >= 2 and isinstance(lb, dict) and _nm(lb):
         g = (' %s등급' % lb['grade']) if lb.get('grade') in ('A', 'B', 'C') else ''
         h += '지난번 %s%s 잘 드셨어요? ' % (_nm(lb), g)
@@ -200,7 +202,7 @@ def pe_apply(a, kit, ns, bflow):
             am, holds = ns['st_arm'](who), ns['st_holds'](now)
             avail = [u for u in units if not ns['st_held_by_other'](holds, u.get('unit'), who)]
             sug, row['sug'] = _sug(p, avail, lambda u: ns['pr_quote'](u, shelf, am, P, now))
-        head = '' if a.get('history') else pe_head(p)
+        head = '' if a.get('history') else pe_head(p, rep)
         row['head'] = bool(head)
         r['reply'] = head + sug + rep
     except Exception:

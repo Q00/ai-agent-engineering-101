@@ -1,0 +1,8 @@
+name: patch_dont
+description: Owner #488: in state/restock_v35.py replaces line 5 (_DONT = {...G045659e8...}) with exactly _DONT = {'G0d8316fb', 'G11a4a7fe'}. Backup state/restock_v35_bak_dont.py; compiles first; atomic. args {apply bool}.
+permission:
+  write: [state/]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

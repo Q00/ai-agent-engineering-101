@@ -1,0 +1,8 @@
+name: patch_board
+description: Patches state/a2a_new_v11.py: the wd picker skips words starting with 게시/올리/포럼 so '게시판에' is never named as the missing item. args {apply bool}. Backup state/a2a_new_v11_bak_board.py
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

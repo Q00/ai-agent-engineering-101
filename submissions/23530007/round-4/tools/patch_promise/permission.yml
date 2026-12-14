@@ -1,0 +1,8 @@
+name: patch_promise
+description: Owner #458: patches state/a2a_new_v11.py: missing item whose name word is in state/draw_order.json order gets '다음 입고(약 N분 뒤)에 A·B급으로 들여놓을게요' and a row in state/promise_log.jsonl {t,who,sku} (once per who+sku per 3h); else old line. Backup state/a2a_new_v11_bak_promise.py; compiles first. args {apply bool}
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

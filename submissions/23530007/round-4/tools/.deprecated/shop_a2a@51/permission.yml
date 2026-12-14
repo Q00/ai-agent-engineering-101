@@ -1,0 +1,13 @@
+name: shop_a2a
+description: v51 (#479): runs state/shop_a2a_v50.py (the v50 code, unchanged) and, when the reply is an offer and state/cust_hint.json arm[who]==1, inserts one '[추천] 이름 (A등급, 가격원)' line above the last line (A/B unit in a suggest category of the household type, other than the asked item); logs state/suggest_log.jsonl. args as shop_a2a.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 51
+replaces: shop_a2a@50

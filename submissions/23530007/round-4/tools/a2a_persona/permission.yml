@@ -1,5 +1,5 @@
 name: a2a_persona
-description: Library for a2a_new (#280, exec into its own dict). v3 (#360): as v2 (pe_arm md5 on/off, persona_ab.on, pack order, head, suggest, persona_log) plus per-customer freshness for arm 'on' only: personas customers[name].fresh any/loose -> among units of the same SKU give the oldest whose life ratio >= fresh_min (default .37), picky -> freshest, normal/missing -> unchanged. Prices unchanged. persona_log rows add fresh (type) and life (life ratio of the unit given, 2 decimals). pe_fresh(ops, fresh, fmin, now), pe_life(u, now).
+description: Library for a2a_new (#280, exec into its own dict). v4 (#462): as v3 but the '지난번 ○○ 잘 드셨어요?' greeting is skipped when the reply says 없어요 or the last bought unit was grade C. v3: persona arm, pack order, head, suggest, persona_log, per-customer freshness.
 permission:
   network: [market.ourolabs.ai]
   write: [state/]
@@ -8,5 +8,5 @@ permission:
   timeout: 15
 logic: logic.py
 test: test.py
-version: 3
-replaces: a2a_persona@2
+version: 4
+replaces: a2a_persona@3

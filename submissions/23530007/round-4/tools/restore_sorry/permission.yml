@@ -1,0 +1,8 @@
+name: restore_sorry
+description: Rollback of patch_sorry: copies state/a2a_new_v11_bak_sorry.py back to state/a2a_new_v11.py after compiling it. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

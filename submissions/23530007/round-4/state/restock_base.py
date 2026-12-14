@@ -112,13 +112,15 @@ def run(args, kit):
     spend(kit, pend)
     if not w.get('open'):
         d = (w.get('opens_at') or 0) - time.time()
-        if 0 <= d <= 65:
+        if d > 10: return {'open': False, 'opens_at': w.get('opens_at'), 'fixed': fixed}
+        if 0 <= d <= 10:
             time.sleep(d + 1)
             for _ in range(8):
                 w = c.get('/api/restock').json()
                 if w.get('open'): break
                 time.sleep(1.5)
         if not w.get('open'): return {'open': False, 'opens_at': w.get('opens_at'), 'fixed': fixed}
+    dl = t0 + 192
     stop = min((w.get('closes_at') or time.time() + 170) - 15, dl - 20)
     wk = str(int(float(w.get('closes_at') or 0))); wd = wload()
     wd = {k: v for k, v in wd.items() if isinstance(v, dict) and float(v.get('t', 0) or 0) > time.time() - 86400}
@@ -135,9 +137,9 @@ def run(args, kit):
     except Exception: cj = {}
     cap = max(200000, min(int(cj.get('target') or 200000), ceil)); starget = max(int(cj.get('shelf_target') or 0), int(P('shelf.min_units', 0)))
     inv = c.get('/api/inventory').json(); us = inv.get('units', [])
-    have = {}; scost = sum(int(u.get('cost') or 0) for u in us)
+    have = {}; scost = sum(int(u.get('cost') or 0) for u in us if u.get('grade') != 'C' and u.get('kind') != 'goods' and int(u.get('list_price') or 0) < 30000)
     for u in us: have[u['sku']] = have.get(u['sku'], 0) + 1
-    bal = inv.get('balance') or 0; nunits = len(us)
+    bal = inv.get('balance') or 0; nunits = len([u for u in us if u.get('grade') != 'C' and u.get('kind') != 'goods' and int(u.get('list_price') or 0) < 30000])
     fq = ownfast(args.get('plan') or [], have); fs = {x[0] for x in fq}
     fq += [x for x in fastl(pj, have) if x[0] not in fs]
     if fbud <= 0: fq = []

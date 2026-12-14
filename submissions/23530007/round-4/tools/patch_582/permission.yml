@@ -1,0 +1,8 @@
+name: patch_582
+description: Owner #582: in state/a2a_new_v11.py _prom adds PROMISE_ONCE: same customer+sku promised within 3h (state/promise_log.jsonl) gets the honest 'hard to stock today' line instead of repeating the promise. Backup state/a2a_new_v11_bak_582.py; compiles first. args {apply bool}.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

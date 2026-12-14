@@ -1,0 +1,8 @@
+name: patch_cfit6
+description: Owner #477: in state/a2a_new_v11.py the cfit (떨이) line needs more than 6 h left (was 3 h). Backup state/a2a_new_v11_bak_cfit6.py; compiles first; atomic. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,8 @@
+name: a2a_price
+description: Library for shop_a2a (exec after a2a_state). v18 (#481): v17 plus: a grade C unit whose sku is in params.clear.c_any_ratio_sku is priced max(round(cost x ratio, 10), 100), no list-min and no floor check, for offers and checkouts.
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 18
+replaces: a2a_price@17

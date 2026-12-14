@@ -1,0 +1,10 @@
+name: patch_samecat
+description: Owner #463: in state/a2a_new_v11.py missing-item branch (line ~174) the similar-item alt list becomes A/B units whose catalog category equals the category of the missing word (catalog rows whose name contains the word); no catalog match -> no alt. Appends _samecat(units,keys,kit). Backup state/a2a_new_v11_bak_samecat.py; compiles first; atomic. args {apply bool}
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

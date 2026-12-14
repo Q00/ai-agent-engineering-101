@@ -207,7 +207,13 @@ def pr_quote(unit, shelf_map, arm, params, now=None):
         m -= _g(P, ['price', 'arm_gap'], 0.08)
     m = min(m, 1.0)
     price = int(round(lp * m / 10.0)) * 10
-    floor = pr_floor(cost, _g(P, ['price', 'floor_margin'], 1.08), any_money=last)
+    try:
+        _fs = P['price']['floor_margin_sku']
+    except Exception:
+        _fs = {}
+    _ov = _fs.get(unit.get('sku')) if isinstance(_fs, dict) else None
+    _ov = _ov if isinstance(_ov, (int, float)) and not isinstance(_ov, bool) and _ov > 0 else None
+    floor = pr_floor(cost, _ov if _ov else _g(P, ['price', 'floor_margin'], 1.08), any_money=last)
     price = max(price, floor)
     if lp and price > lp:
         price = max(floor, lp)
@@ -216,7 +222,7 @@ def pr_quote(unit, shelf_map, arm, params, now=None):
     if tg is not None and lp:
         m2 = min(m, tg - _g(P, ['price', 'match_gap'], 0.01))
         p2 = int(round(lp * m2 / 10.0)) * 10
-        mf = pr_floor(cost, _g(P, ['price', 'match_min_margin'], 1.10))
+        mf = pr_floor(cost, _ov if _ov else _g(P, ['price', 'match_min_margin'], 1.10))
         p2 = max(p2, mf, floor)
         cp = int(lp * tg / 10) * 10
         if p2 > cp:

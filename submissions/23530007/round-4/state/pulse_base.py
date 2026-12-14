@@ -87,7 +87,7 @@ def run(args, kit):
     inv = httpx.get(M + '/api/inventory', headers=h, timeout=15).json()
     now = int(time.time()); us = inv.get('units', [])
     ex = lambda u: u.get('expires_at') if isinstance(u.get('expires_at'), (int, float)) else 9e18
-    scost = sum(int(u.get('cost') or 0) for u in us); stock = {}
+    scost = sum(int(u.get('cost') or 0) for u in us if u.get('grade') != 'C' and u.get('kind') != 'goods' and int(u.get('list_price') or 0) < 30000); stock = {}
     for u in us: stock[u['sku']] = stock.get(u['sku'], 0) + 1
     res = {'balance': inv.get('balance'), 'skus': len(stock), 'stock_cost': scost,
            'exp24h': sum(1 for u in us if ex(u) < now + 86400), 'restock': inv.get('restock')}
@@ -116,7 +116,8 @@ def run(args, kit):
     try: seen = json.load(open('state/seen.json'))
     except Exception: pass
     for u in us:
-        if u.get('kind') not in ('goods', 'good'): seen[u['unit']] = [int(u.get('cost') or 0), ex(u)]
+        if u.get('grade') == 'C': seen.pop(u['unit'], None)
+        elif u.get('kind') not in ('goods', 'good'): seen[u['unit']] = [int(u.get('cost') or 0), ex(u)]
     invu = {u['unit'] for u in us}; waste = 0
     for k, v in list(seen.items()):
         if v[1] < now - 86400: del seen[k]; continue
@@ -137,7 +138,7 @@ def run(args, kit):
             if s.get('name') != kit.name and n > top: top = n; tops = s.get('name')
     except Exception: pass
     if kit.testing and '_top' in args: top = int(args['_top'])
-    tcount = shelf_target(top); miss = max(0, tcount - len(us))
+    tcount = shelf_target(top); miss = max(0, tcount - len([u for u in us if u.get('grade') != 'C' and u.get('kind') != 'goods' and int(u.get('list_price') or 0) < 30000]))
     cnt = {}
     for q in rd('state/requests.jsonl'):
         if (q.get('t') or 0) < now - 10800: continue
@@ -150,7 +151,7 @@ def run(args, kit):
     dead_stock = sum(1 for s in stock if s not in sold24)
     if not kit.testing:
         wr('state/plan.json', pl); wr('state/seen.json', seen); wr('state/market.json', {}); wr('state/mkt24.json', m24)
-        wr('state/cap.json', {'target': target, 'brake': brake, 'stock_cost': scost, 'shelf_target': tcount, 'units': len(us), 't': now})
+        wr('state/cap.json', {'target': target, 'brake': brake, 'stock_cost': scost, 'shelf_target': tcount, 'units': len([u for u in us if u.get('grade') != 'C' and u.get('kind') != 'goods' and int(u.get('list_price') or 0) < 30000]), 't': now})
     res.update({'sold_1h': n1, 'rev_1h': rev1, 'cost_1h': cost1, 'sold_3h': sum(s3.values()), 'target': target, 'brake': brake, 'waste6h': waste,
                 'shelf': {'units': len(us), 'target': tcount, 'top': top, 'top_shop': tops, 'missing': miss, 'planned_new': fill},
                 'mkt24': {'skus_sold': len(sold24), 'cover_h': round((now - m24['first']) / 3600, 1), 'our_dead_skus': dead_stock},

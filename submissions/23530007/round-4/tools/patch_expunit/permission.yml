@@ -1,0 +1,9 @@
+name: patch_expunit
+description: #460: in state/shop_a2a_v30.py _exp, when the checkout payload has no cert (short payload), look up the unit's expires_at in state/a2a_inv.json so rows and checkout lines show date + hours left. args {apply bool}. Backup state/shop_a2a_v30_bak_expunit.py; compiles before writing.
+permission:
+  write: [state/]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

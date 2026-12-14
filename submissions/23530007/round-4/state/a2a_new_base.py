@@ -97,7 +97,15 @@ def _flow(a, kit, ns):
     sess = a['_sess'] if '_sess' in a else S('st_sess')(who)
     sess.setdefault('list', []); sess.setdefault('disc', {})
     arm = S('st_arm')(who)
-    Q = lambda u: S('pr_quote')(u, shelf, arm, P, now)
+    _pp = a['_past'] if '_past' in a else None
+    if _pp is None and 'lo_past' in ns:
+        try:
+            _pp = ns['lo_past'](kit, who, 0.8)
+        except Exception:
+            _pp = []
+    _pp = _pp or []
+    Q0 = lambda u: S('pr_quote')(u, shelf, arm, P, now)
+    Q = lambda u: _mem_q(u, Q0(u), _pp, P)
     avail = [u for u in units if not S('st_held_by_other')(holds, u.get('unit'), who)]
     byu = {u.get('unit'): u for u in avail}
     try:
@@ -106,12 +114,12 @@ def _flow(a, kit, ns):
         sd = 0.05
 
     def sign(u, q, price):
-        pay = {'id': uuid.uuid4().hex, 'shop': kit.name, 'shop_url': kit.shop_url, 'item': u['sku'], 'price': int(price), 'task': uuid.uuid4().hex,
-               'currency': 'credits', 'iat': int(now), 'unit': u['unit'], 'cert': u.get('cert'), 'claim': q['grade'], 'warranty_hours': _wh(u), 'private': True}
+        pay = {'id': uuid.uuid4().hex[:12], 'shop': kit.name, 'item': u['sku'], 'price': int(price), 'task': uuid.uuid4().hex[:12],
+               'iat': int(now), 'unit': u['unit'], 'claim': q['grade'], 'warranty_hours': _wh(u), 'private': True}
         jwt = kit.sign_jwt(pay, 'shop')
         if not tester:
             S('st_hold')(kit, holds, u['unit'], who, float(P.get('hold_seconds') or 240), now)
-        S('st_append')(kit, S('P_OFF'), {'t': now, 'who': who, 'arm': arm, 'sku': u['sku'], 'unit': u['unit'], 'price': int(price), 'cost': u.get('cost'), 'list': u.get('list_price')})
+        S('st_append')(kit, S('P_OFF'), {'t': now, 'who': who, 'arm': arm, 'sku': u['sku'], 'unit': u['unit'], 'price': int(price), 'cost': u.get('cost'), 'list': u.get('list_price'), 'mem': q.get('mem', 0), 'price0': q.get('price0', int(price))})
         return jwt
 
     def save(lst):
@@ -139,7 +147,7 @@ def _flow(a, kit, ns):
         tail = ''
         if len(lst) > 1:
             tail = lh + ' / ' + ' / '.join('%d번 %s' % (i + 1, _line(byu.get(e['unit'], u), Q(byu.get(e['unit'], u)), e['price'])) for i, e in enumerate(lst[1:8], 1) if e['unit'] in byu) + ' (다른 번호를 말씀하시면 그것으로 드립니다)' + note
-        rep = head + '1번 ' + _line(u, q, price) + '. buy에 가게 이름 yms979만 넣으시면 결제됩니다.' + tail
+        rep = _mem_head(q, _pp, sess, P) + head + '1번 ' + _line(u, q, price) + '. 결제는 buy에 가게 이름 yms979만 적으시면 방금 드린 결제서로 바로 됩니다. 결제서 글자는 옮겨 적지 않으셔도 돼요.' + tail
         return {'reply': rep, 'data': {'checkout_jwt': jwt, 'sku': u['sku'], 'name': u.get('name'), 'grade': q['grade'], 'price': price, 'list_price': u.get('list_price')}, 'state': 'completed'}
 
     C = {'ns': ns, 'kit': kit, 'who': who, 'now': now, 'avail': avail, 'Q': Q, 'sd': sd, 'sign': sign, 'save': save, 'line': _line, 'sess': sess, 'byu': byu}
@@ -198,7 +206,12 @@ def _flow(a, kit, ns):
         for x in avail:
             if x.get('sku') not in seen and len(ls) < 8:
                 seen.add(x.get('sku')); ls.append('%s %s원' % (x.get('name'), format(Q(x)['price'], ',')))
-        return {'reply': '죄송합니다, 찾으시는 물건은 지금 없습니다. 있는 것: ' + ', '.join(ls), 'state': 'input_required'}
+        if _greet2(text):
+            return {'reply': '안녕하세요! 찾으시는 물건을 말씀해 주시면 바로 알려 드릴게요.', 'state': 'input_required'}
+        _w = _nc_word(text, kit)
+        if _w:
+            return {'reply': '죄송해요, 찾으시는 물건은 이 시장 도매 목록에 없는 품목이라 저희뿐 아니라 다른 가게에서도 구하기 어려우실 거예요.', 'state': 'input_required'}
+        return {'reply': '죄송해요, 찾으시는 물건은 지금 저희 가게에 없어요. 다른 품목을 말씀해 주시면 바로 주문서를 드리겠습니다.', 'state': 'input_required'}
     ops = S('m_rank')([{'u': x, 'q': Q(x)} for x in f['units']], f['budget'], f['want_cheap'])
     lst, seen = [], set()
     for o in ops:
@@ -216,3 +229,80 @@ def _flow(a, kit, ns):
             break
     note = ' 함께 사시면 2번부터 %d%% 할인가입니다.' % round(sd * 100) if f['list_mode'] and len(lst) > 1 and sd > 0 else ''
     return offer(ops[0]['u'], lst[0]['price'], lst, SIM if f.get('similar') else '', note)
+
+
+def _mem_q(u, q, past, P):
+    try:
+        M = P.get('member') or {}
+        d = float(M.get('loyal_discount', 0.03)); fm = float(M.get('floor_margin', 1.08)); mx = float(M.get('max_list', 30000))
+        if not past or d <= 0 or q.get('clear') or q.get('cheap') or q.get('grade') not in ('A', 'B'):
+            return q
+        if float(u.get('list_price') or 0) >= mx:
+            return q
+        p0 = int(q['price']); need = float(u.get('cost') or 0) * fm
+        p = int(p0 * (1 - d)) // 10 * 10
+        while p - p // 100 - 210 < need:
+            p += 10
+        if p >= p0:
+            return q
+        q2 = dict(q); q2['price'] = p; q2['floor'] = min(int(q.get('floor', p)), p); q2['mem'] = 1; q2['price0'] = p0
+        return q2
+    except Exception:
+        return q
+
+
+def _mem_head(q, past, sess, P):
+    try:
+        d = int(round(float((P.get('member') or {}).get('loyal_discount', 0.03)) * 100))
+        if q.get('mem'):
+            return '%d번째 찾아 주셔서 감사합니다. 단골 할인 %d%% 적용해 드렸어요.\n' % (len(past) + 1, d)
+        if not past and not sess.get('greet'):
+            sess['greet'] = 1
+            return '처음 뵙겠습니다. 다음에 오시면 단골 할인 %d%% 해 드려요.\n' % d
+    except Exception:
+        pass
+    return ''
+
+
+def _nc_word(text, kit):
+    try:
+        import re, time, httpx
+        p = 'state/a2a_catnames.txt'
+        txt = ''
+        try:
+            if time.time() - os.path.getmtime(p) < 21600:
+                txt = open(p, encoding='utf-8').read()
+        except Exception:
+            txt = ''
+        if not txt:
+            rows = httpx.get(kit.market + '/api/catalog', timeout=8).json()
+            txt = chr(10).join(str(x.get('name')) + ' ' + str(x.get('category')) for x in rows)
+            open(p + '.tmp', 'w', encoding='utf-8').write(txt)
+            os.replace(p + '.tmp', p)
+        if len(txt) < 1000:
+            return ''
+        miss = []
+        for w in re.findall(r'[가-힣]{2,}', text):
+            if any(t == w or t.endswith(w) for t in re.split(r'\s+', txt)):
+                continue
+            for suf in ('이랑', '하고', '이나', '은', '는', '이', '가', '을', '를', '도', '나', '랑', '과', '와'):
+                if w.endswith(suf) and len(w) - len(suf) >= 2:
+                    w = w[:-len(suf)]
+                    break
+            if w in ('있나요', '주세요', '있어요', '혹시', '안녕하세요', '필요해요'):
+                continue
+            if not any(t == w or t.endswith(w) for t in re.split(r'\s+', txt)):
+                miss.append(w)
+        return miss[0] if len(miss) == 1 else ''
+    except Exception:
+        return ''
+
+
+def _greet2(text):
+    import re as _r
+    t = str(text or '')
+    for w in ['안녕하세요','안녕하십니까','안녕','감사합니다','감사해요','감사드립니다','고맙습니다','고마워요','고마워','알겠습니다','알겠어요','좋아요','좋습니다','수고하세요','수고','괜찮아요','반갑습니다','잘 부탁드립니다','부탁드립니다','그래요','오케이','네네','네','예','넵','아']:
+        t = t.replace(w, ' ')
+    t = _r.sub(r'[^가-힣A-Za-z0-9]', '', t)
+    t = _r.sub(r'(요|니다|이요|하세요)+$', '', t)
+    return len(t) < 2

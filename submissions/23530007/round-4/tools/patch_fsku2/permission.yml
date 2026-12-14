@@ -1,0 +1,8 @@
+name: patch_fsku2
+description: Fix of patch_fsku: _g casts to float so the dict was always empty; read P['price']['floor_margin_sku'] directly in state/a2a_price_base.py. Backup state/a2a_price_base_bak_fsku2.py. args {apply bool}
+permission:
+  write: [state/a2a_price_base.py, state/a2a_price_base_bak_fsku2.py]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

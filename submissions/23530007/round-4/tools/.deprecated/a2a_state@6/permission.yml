@@ -1,0 +1,8 @@
+name: a2a_state
+description: Library for shop_a2a (exec). v6 (#477): as v5 but food units with under 6 h left are hidden from every offer (threshold 6 h, was 3), and stale_c (떨이 list) is always empty. A2A_NO_C=1 drops grade C. run {} self-test.
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 6
+replaces: a2a_state@5
