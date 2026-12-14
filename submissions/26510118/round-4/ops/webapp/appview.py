@@ -146,16 +146,35 @@ def today_numbers(d):
     checkouts = [r for r in tail(d / "checkouts.jsonl", 3000, 3_000_000) if (r.get("at") or 0) >= t0]
     stocked = [r for r in tail(d / "supply.jsonl", 2000, 2_000_000) if (r.get("at") or 0) >= t0 and r.get("state") == "stocked"]
     orders = [r for r in tail(d / "orders.jsonl", 3000, 3_000_000) if (r.get("at") or 0) >= t0]
-    res = {}
+    res, missed = {}, {}
     for o in orders:
         res[o.get("result") or "other"] = res.get(o.get("result") or "other", 0) + 1
+        if o.get("result") == "no_stock":                     # what people asked for that we did not have
+            for i in o.get("items") or []:
+                w = str((i.get("word") if isinstance(i, dict) else i) or "").strip()[:20]
+                if w:
+                    missed[w] = missed.get(w, 0) + 1
     return {"at": int(time.time()), "since": int(t0),
             "sales": {"count": len(sales), "total": sum(int(r.get("price") or 0) for r in sales)},
             "checkouts": len(checkouts),
             "supply": {"count": len(stocked), "units": sum(len(r.get("units") or []) for r in stocked),
                        "paid": sum(int(r.get("total") or 0) for r in stocked),
                        "storage": sum(int((r.get("total") or 0) - (r.get("goods") or 0)) for r in stocked)},
-            "orders": {"count": len(orders), "results": res}}
+            "orders": {"count": len(orders), "results": res},
+            "missed": sorted(({"word": w, "asks": n} for w, n in missed.items()), key=lambda x: -x["asks"])[:8]}
+
+
+FIELDS = ("kind", "target", "expected_price", "status", "note", "expires_at")
+
+
+def import_diff(r):
+    """A stock import, cell by cell ({sku: {field: [before, after]}}), so the page can show it and offer to undo it."""
+    out = {}
+    for sku, d in list((r.get("diff") or {}).items())[:8]:
+        b, a = (d or {}).get("before") or {}, (d or {}).get("after") or {}
+        cells = {f: [b.get(f), a.get(f)] for f in FIELDS if b.get(f) != a.get(f)}
+        out[sku] = {"name": a.get("name") or b.get("name"), "added": not b, "removed": not a, "cells": cells}
+    return {"by": ((r.get("after") or {}).get("updated_by")), "diff": out}
 
 
 def restock_from(stock, now):
@@ -194,7 +213,7 @@ def main():
         "view_demand": read_json(files["demand"]),
         "view_proposals": latest_proposals(tail(files["proposals"], 400)),
         "view_changes": [{k: r.get(k) for k in ("at", "kind", "id", "status", "proposal_id", "change", "new", "blocked")}
-                         | ({"skus": sorted((r.get("diff") or {}).keys())} if r.get("kind") == "stock_import" else {})
+                         | (import_diff(r) if r.get("kind") == "stock_import" else {})
                          for r in tail(files["changes"], 20) if isinstance(r, dict)],
         "view_orders": tail(files["orders"], 60),
         "view_sales": sales,

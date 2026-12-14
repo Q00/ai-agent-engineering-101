@@ -16,13 +16,13 @@ const ME = 'owner';
 const CLOSE = Date.parse('2026-12-14T23:59:00+09:00');
 const ACTIONS = new Set(['forward_to_shop', 'open_stock_edit', 'approve', 'reject', 'ask_claude']);
 const BUSY = '(the agent is busy; ask again)';   // what the kit writes when the agent gives no answer in 120 s
-const VIEWS = ['report', 'stock', 'demand', 'proposals', 'orders', 'sales', 'supply', 'board', 'meta', 'tick', 'today', 'policy'];
+const VIEWS = ['report', 'stock', 'demand', 'proposals', 'changes', 'orders', 'sales', 'supply', 'meta', 'tick', 'today', 'policy'];
 // What each stock-table field changes in the shop (checked in the tools' code, 12/14): target and status go into the
 // policy's restock_targets, which shop_supply buys to; expected_price is also read by shop_supply and by the pricing
 // tools (first ask at most 105% of it and the haggle floor, for items outside the four core ones, spec 3.1); kind
 // drives the meta review (spec 9.4); note is a record only.
-const EFFECT = {target: ['warn', '입고'], status: ['warn', '입고'], expected_price: ['warn', '판매 값·입고'], expires_at: ['warn', '입고'],
-                kind: ['blue', '메타 판정'], note: ['line', '기록만']};
+const EFFECT = {target: ['warn', '입고량'], status: ['warn', '입고'], expected_price: ['warn', '판매 값'], expires_at: ['warn', '입고'],
+                kind: ['blue', '시험 판정'], note: ['line', '기록만']};
 const FIELDS = [['kind', '유형'], ['target', '목표'], ['expected_price', '기대가'], ['status', '상태'], ['note', '메모'], ['expires_at', '만료']];
 const KINDS = ['정식', '시험', '임시'];
 
@@ -69,34 +69,16 @@ function markSent(key) { S.sent.add(key); store.set('sent', [...S.sent].slice(-3
 function stockItem(sku) { return (S.draft || []).find(x => x.sku === sku) || ((S.v.stock || {}).items || []).find(x => x.sku === sku); }
 function stockName(sku) { const it = stockItem(sku); return it ? it.name : sku; }
 
-const ICONS = {
-  fridge: '<rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M6 10h12M9 6v2M9 13v3"/>',
-  bed: '<path d="M3 18v-7h18v7M3 14h18M6 11V8h5v3"/>',
-  vacuum: '<path d="M7 20h7M10.5 20V9a4 4 0 0 1 8 0v1"/><circle cx="6" cy="19" r="1.5"/>',
-  sofa: '<path d="M4 12V9a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3M3 12h18v5H3zM5 17v2M19 17v2"/>',
-  screen: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M9 20h6M12 16v4"/>',
-  microwave: '<rect x="3" y="5" width="18" height="14" rx="2"/><rect x="6" y="8" width="9" height="8" rx="1"/><path d="M18 9v1M18 13v1"/>',
-  blanket: '<path d="M4 6h16v12H4zM4 10c3 2 5-2 8 0s5-2 8 0"/>',
-  desk: '<path d="M3 8h18M5 8v12M19 8v12M5 13h14"/>',
-  box: '<path d="M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10"/>',
-};
-function iconKey(s) {
-  if (/냉장|냉동/.test(s)) return 'fridge'; if (/매트리스|침대/.test(s)) return 'bed'; if (/청소기/.test(s)) return 'vacuum';
-  if (/소파|스툴/.test(s)) return 'sofa'; if (/TV|모니터|텔레비전/.test(s)) return 'screen'; if (/레인지|오븐/.test(s)) return 'microwave';
-  if (/이불|침구/.test(s)) return 'blanket'; if (/책상|테이블|식탁/.test(s)) return 'desk'; return 'box';
-}
-function icon(cat, name) {
-  const d = h('div', {class: 'icon', 'aria-hidden': 'true'});
-  d.innerHTML = `<svg viewBox="0 0 24 24">${ICONS[iconKey((name || '') + ' ' + (cat || ''))]}</svg>`;   // static shapes only
-  return d;
-}
+// hand-drawn pictures (art.js); the name next to a picture says what it is
+function icon(cat, name, size) { return ART.draw(name, cat, size || 40); }
+const WHO = {'owner-webapp': '주인', owner: '주인', claude: 'Claude', meta: '가게', agent: '가게'};
 
 // ---------- modal
 function modal(title, body, yesLabel, onYes, opts = {}) {
   $('m-title').textContent = title;
   const b = $('m-body'); b.replaceChildren(...[].concat(body).filter(x => x != null && x !== false));
   const yes = $('m-yes'); yes.textContent = yesLabel || '확인'; yes.disabled = !!opts.disabled; yes.hidden = !onYes;
-  $('m-no').textContent = onYes ? '취소' : '닫기';
+  $('m-no').textContent = '닫기';
   $('modal').hidden = false;
   yes.onclick = () => { $('modal').hidden = true; onYes && onYes(); };
   $('m-no').onclick = () => { $('modal').hidden = true; };
@@ -117,9 +99,8 @@ for (const b of $('tabs').querySelectorAll('button')) b.onclick = () => switchTa
 
 // ---------- header
 function drawHeader() {
-  const b = S.v.board || {}, us = (b.cash || []).find(x => x.us);
-  $('k-cash').textContent = us ? won(us.wallet) : '–';
-  const r = $('k-rank'); r.textContent = b.cash_rank ? `${b.cash_rank}위` : '–'; r.classList.toggle('good', b.cash_rank === 1);
+  const sales = (S.v.today || {}).sales;
+  $('k-sales').textContent = sales ? `${sales.count}건 · ${man(sales.total)}원` : '–';
   const left = CLOSE - Date.now();
   $('k-left').textContent = left <= 0 ? '마감' : `${Math.floor(left / 3600e3)}시간 ${String(Math.floor(left / 60e3) % 60).padStart(2, '0')}분`;
   const c = S.claude || {};
@@ -129,20 +110,21 @@ function drawHeader() {
   dot.className = 'dot ' + (!on ? 'off' : S.waiting || cb ? 'busy' : 'on');
   const lastShop = [...(S.kit.chat || [])].reverse().find(m => m.who === 'agent');
   const silent = lastShop && lastShop.text === BUSY && Date.now() / 1000 - (lastShop.ts || 0) < 3600;
-  $('livet').textContent = !on ? '연결 끊김' : cb ? 'Claude가 답을 쓰는 중' : S.waiting ? '가게가 답을 쓰는 중'
-    : silent ? '가게가 주인 창구에 답하지 못하는 중' : '시장에서 거래 중';
+  $('livet').textContent = !on ? '연결이 끊겼어요' : cb ? 'Claude가 답을 쓰고 있어요' : S.waiting ? '가게가 답을 쓰고 있어요'
+    : silent ? '가게가 주인 창구에 답하지 못하고 있어요' : '영업 중';
   if (on && !cb && !S.waiting && silent) dot.className = 'dot busy';
   const pend = ((S.v.proposals || {}).pending || []).filter(p => !S.sent.has('decide:' + p.id)).length;
   $('badge').hidden = !pend; $('badge').textContent = pend;
 }
 setInterval(drawHeader, 1000);
+$('mark').append(ART.draw('소파', '', 34));
 
 // ---------- chat
 function chatItems() {
   const items = [];
   for (const m of S.kit.chat || []) {
     if (m.who === 'kit') items.push({k: 'sys', text: m.text, ts: m.ts});
-    else if (m.who === 'agent' && m.text === BUSY) items.push({k: 'sys', text: '가게가 2분 안에 답하지 못해 바로 위의 말은 처리되지 않았습니다. 가게가 깨어 있을 때 다시 보내 주세요.', ts: m.ts});
+    else if (m.who === 'agent' && m.text === BUSY) items.push({k: 'sys', text: '가게가 2분 안에 답하지 못해 바로 위의 말은 전해지지 않았어요. 조금 뒤에 다시 보내 주세요.', ts: m.ts});
     else if (m.who === 'agent') items.push({k: 'shop', text: m.text, ts: m.ts, first: m.first});
     else items.push({k: 'me', to: 'shop', text: m.text, ts: m.ts, who: m.who, relay: /^Claude:/.test(m.text || '')});
   }
@@ -170,23 +152,45 @@ function rich(text) {
     /^\*\*.+\*\*$/.test(p) ? h('b', {text: p.slice(2, -2)}) : /^`.+`$/.test(p) ? h('code', {text: p.slice(1, -1)}) : document.createTextNode(p));
 }
 
+function claudeParts(text) {
+  const rest = []; let facts = null, basis = null;
+  for (const l of String(text || '').split('\n')) {
+    const m = l.match(/^\s*(?:[-*]\s*)?\**(숫자|근거)\**\s*[:：]\s*(.+)$/);
+    if (m && m[1] === '숫자' && !facts) facts = m[2].split(/\s+[·|]\s+|\s*·\s*/).map(x => x.trim()).filter(Boolean).slice(0, 4);
+    else if (m && m[1] === '근거' && !basis) basis = m[2].trim();
+    else rest.push(l);
+  }
+  if (!facts && !basis) return null;
+  const body = rest.join('\n').trim(), i = body.indexOf('\n');
+  return {head: i < 0 ? body : body.slice(0, i).trim(), more: i < 0 ? '' : body.slice(i + 1).trim(), facts: facts || [], basis};
+}
+function answerCard(text) {
+  const p = claudeParts(text);
+  if (!p) return h('div', {class: 'bubble'}, rich(text));
+  const more = p.more ? (p.more.length > 260 ? h('details', {class: 'more'}, h('summary', {text: '자세히'}), h('div', {class: 'ans-m'}, rich(p.more)))
+                                          : h('div', {class: 'ans-m'}, rich(p.more))) : null;
+  return h('div', {class: 'bubble answer'}, h('div', {class: 'ans-h'}, rich(p.head)),
+    p.facts.length ? h('div', {class: 'facts'}, p.facts.map(f => h('span', {class: 'fact', text: f}))) : null, more,
+    p.basis ? h('details', {class: 'basis'}, h('summary', {text: '근거 보기'}), h('div', {text: p.basis})) : null);
+}
+
 function forwardMessages(text, sid) {
   return [{version: '1.0', createSurface: {surfaceId: sid, catalogId: 'kiro'}},
           {version: '1.0', updateComponents: {surfaceId: sid, components: [
             {id: 'root', component: 'Card', child: 'c'},
             {id: 'c', component: 'Column', children: ['h', 'q', 'r']},
-            {id: 'h', component: 'Text', variant: 'caption', text: '가게에 전할 말 · 누르면 "Claude: …"로 갑니다'},
+            {id: 'h', component: 'Text', variant: 'caption', text: '가게에 전할 말'},
             {id: 'q', component: 'Text', variant: 'body', text},
             {id: 'r', component: 'Row', children: ['b']},
             {id: 'b', component: 'Button', variant: 'primary', child: 'bl', action: {event: {name: 'forward_to_shop', context: {text}}}},
-            {id: 'bl', component: 'Text', text: '가게에 전달'}]}}];
+            {id: 'bl', component: 'Text', text: '가게에 전하기'}]}}];
 }
 
 function cardFrom(key, messages) {
   const box = A2UI.render(messages, ACTIONS, (name, ctx, meta) => act(name, ctx, key + ':' + meta.surfaceId + ':' + meta.sourceComponentId, meta.button));
   for (const b of box.querySelectorAll('button[data-cid]')) {
     const sid = b.closest('.a2ui') ? b.closest('.a2ui').dataset.surface : '';
-    if (S.sent.has(key + ':' + sid + ':' + b.dataset.cid)) { b.classList.add('done'); b.textContent = '보냄 · ' + b.textContent; }
+    if (S.sent.has(key + ':' + sid + ':' + b.dataset.cid)) { b.classList.add('done'); b.textContent = '보냈어요 · ' + b.textContent; }
   }
   return box;
 }
@@ -199,10 +203,10 @@ function drawChat(force) {
   const log = $('log'), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 120;
   const out = [];
   if (!items.length) {
-    const sug = [['shop', '지금 가게 상태를 짧게 알려 줘'], ['claude', '오늘 놓친 수요 중 시험해 볼 만한 품목이 있을까?'],
-                 ['claude', '현금 1위를 지키려면 마감까지 무엇을 조심해야 할까?']];
-    out.push(h('div', {class: 'empty'}, h('b', {text: '세 사람이 함께 운영하는 대화창'}),
-      '주인이 가게와 Claude에게 말을 겁니다. Claude가 가게에 할 말은 카드로 보이고, 주인이 눌러야 전달됩니다.',
+    const sug = [['shop', '지금 가게 상태를 짧게 알려 줘'], ['claude', '오늘 재고가 없어 놓친 손님을 정리해 줘'],
+                 ['claude', '오래 남은 재고 중 먼저 팔아야 할 게 있을까?']];
+    out.push(h('div', {class: 'empty'}, h('b', {text: '가게와 Claude에게 말을 걸어 보세요'}),
+      'Claude가 가게에 할 말은 카드로 보이고, 누르셔야 가게에 전해져요.',
       h('div', {class: 'suggest'}, sug.map(([to, t]) => h('button', {class: 'btn btn-secondary small', type: 'button', text: t,
         onclick: () => { setTo(to); $('t').value = t; grow(); $('t').focus(); }})))));
   }
@@ -210,42 +214,51 @@ function drawChat(force) {
     if (m.k === 'sys') { out.push(h('div', {class: 'sys', text: m.text})); continue; }
     const time = m.ts ? hhmm(m.ts) : '보내는 중';
     if (m.k === 'me') {
-      const label = m.to === 'claude' ? 'Claude에게' : m.relay ? 'Claude의 말 → 가게' : m.who && m.who !== ME ? m.who + ' → 가게' : '가게에게';
+      const label = m.to === 'claude' ? 'Claude에게' : m.relay ? 'Claude의 말을 가게에' : m.who && m.who !== ME ? m.who + ' → 가게' : '가게에게';
       out.push(h('div', {class: `msg me ${m.to === 'claude' ? 'to-claude' : ''} ${m.relay ? 'relay' : ''} ${m.pending ? 'pending' : ''}`},
         h('div', {class: 'body'}, h('div', {class: 'meta'}, label, '·', time), h('div', {class: 'bubble', text: m.text}),
           m.attach ? h('span', {class: 'chip chip-line', text: '첨부: ' + (m.attach.label || m.attach.kind)}) : null)));
     } else if (m.k === 'shop') {
-      out.push(h('div', {class: 'msg shop'}, h('div', {class: 'av', text: '가게'}),
+      out.push(h('div', {class: 'msg shop'},
         h('div', {class: 'body'}, h('div', {class: 'meta'}, m.first ? '가게 · 먼저 알림' : '가게', '·', time), h('div', {class: 'bubble', text: m.text}))));
     } else if (m.k === 'claude') {
-      const body = h('div', {class: 'body'}, h('div', {class: 'meta'}, 'Claude', '·', time, m.turns ? `· ${m.turns}턴` : '', m.secs ? `· ${Math.round(m.secs)}초` : ''));
-      if (m.text) body.append(h('div', {class: 'bubble'}, rich(m.text)));
+      const body = h('div', {class: 'body'}, h('div', {class: 'meta'}, 'Claude', '·', time, m.secs ? `· ${Math.round(m.secs)}초` : ''));
+      if (m.text) body.append(answerCard(m.text));
       if (m.a2ui) body.append(cardFrom(m.id, m.a2ui));
       (m.forward || []).forEach((f, i) => body.append(cardFrom(m.id, forwardMessages(f, 'fw' + i))));
-      out.push(h('div', {class: 'msg claude'}, h('div', {class: 'av', text: 'C'}), body));
+      out.push(h('div', {class: 'msg claude'}, body));
     } else if (m.k === 'card') {
       const msgs = [{version: '1.0', updateComponents: {surfaceId: 'card', components: [
         {id: 'root', component: 'Card', child: 'c'}, {id: 'c', component: 'Column', children: ['t', 'b']},
         {id: 't', component: 'Text', variant: 'title', text: m.title || ''}, {id: 'b', component: 'Text', variant: 'body', text: m.text || ''}]}}];
-      out.push(h('div', {class: 'msg shop'}, h('div', {class: 'av', text: '가게'}),
+      out.push(h('div', {class: 'msg shop'},
         h('div', {class: 'body'}, h('div', {class: 'meta'}, '가게 · 카드', '·', time), cardFrom('card' + m.ts, msgs))));
     }
   }
-  if (S.waiting) out.push(h('div', {class: 'msg shop typing'}, h('div', {class: 'av', text: '가게'}), h('div', {class: 'body'}, h('div', {class: 'bubble'}, h('i'), h('i'), h('i')))));
-  if (S.claudeWait || (S.claude || {}).busy) out.push(h('div', {class: 'msg claude typing'}, h('div', {class: 'av', text: 'C'}), h('div', {class: 'body'}, h('div', {class: 'bubble'}, h('i'), h('i'), h('i')))));
+  // plain words while someone is working, with the seconds so far (the ticker below keeps them current)
+  const secs = t => ` · ${Math.max(0, Math.round((Date.now() - t) / 1000))}초`;
+  const wait = (who, text, since) => h('div', {class: 'msg wait ' + who}, h('div', {class: 'body'},
+    h('div', {class: 'bubble'}, h('span', {class: 'pulse'}), text, h('span', {class: 'el', 'data-since': since || Date.now(), text: secs(since || Date.now())}))));
+  if (S.waiting) out.push(wait('shop', '가게가 답을 쓰고 있어요', S.waitAt));
+  const cw = S.claudeWait || ((S.claude || {}).busy ? {at: ((S.claude || {}).updated || 0) * 1000 || Date.now()} : null);
+  if (cw) out.push(wait('claude', 'Claude가 가게 기록을 읽고 있어요', cw.at));
   log.replaceChildren(...out);
   if (atEnd || force) log.scrollTop = log.scrollHeight;
 }
 
+setInterval(() => {
+  for (const e of document.querySelectorAll('.wait .el')) e.textContent = ` · ${Math.max(0, Math.round((Date.now() - Number(e.dataset.since)) / 1000))}초`;
+}, 1000);
+
 function setTo(to) {
   S.to = to;
   for (const b of document.querySelectorAll('.seg button')) b.classList.toggle('on', b.dataset.to === to);
-  $('t').placeholder = to === 'claude' ? 'Claude에게 물을 말 (가게 기록 사본을 읽고 답합니다)' : '가게에게 보낼 말';
+  $('t').placeholder = to === 'claude' ? 'Claude에게 묻기' : '가게에게 말하기';
   let hint = document.getElementById('hint');
   if (!hint) { hint = h('p', {id: 'hint', class: 'hint'}); $('composer').append(hint); }
   hint.textContent = to === 'claude'
-    ? 'Claude는 읽기만 합니다. 가게에 할 말과 표 변경은 카드로 제안하고, 누르셔야 실행됩니다. 오늘 남은 호출은 위쪽에 보입니다.'
-    : '운영 질문과 명세서에 있는 일은 가게가 바로 합니다. 돈이 들거나 가게를 바꾸는 새 지시는 가게가 확인을 먼저 묻습니다(spec 14). 재고표와 승인은 해당 탭에서 하세요.';
+    ? 'Claude는 가게 기록을 읽기만 해요. 바꿀 일은 카드로 보여 주고, 누르셔야 실행돼요.'
+    : '돈이 들거나 가게를 바꾸는 새 지시는 가게가 한 번 더 물어봐요.';
   drawAttach();
 }
 for (const b of document.querySelectorAll('.seg button')) b.onclick = () => setTo(b.dataset.to);
@@ -262,9 +275,10 @@ async function sendShop(text) {
   text = String(text || '').trim();
   if (!text) return;
   S.pendingShop.push({text, base: (S.kit.chat || []).filter(m => m.who === ME).length + S.pendingShop.length});
+  if (!S.waiting) S.waitAt = Date.now();
   S.waiting++; drawChat(); drawHeader();
   let r = null;
-  try { r = await miniapp.chat(text, ME); } catch (e) { toast('가게에 보내지 못했습니다'); }
+  try { r = await miniapp.chat(text, ME); } catch (e) { toast('가게에 보내지 못했어요'); }
   S.waiting--; drawChat(); drawHeader();
   return !!(r && r.reply);
 }
@@ -273,15 +287,15 @@ async function sendClaude(text) {
   text = String(text || '').trim();
   if (!text) return false;
   const c = S.claude || {};
-  if (S.claudeWait || c.busy) { toast('Claude가 앞 질문에 답하는 중입니다. 답이 오면 보내 주세요.'); return false; }
-  if ((c.used || 0) >= (c.cap || 40)) { toast('오늘 Claude 호출 한도를 다 썼습니다.'); return false; }
+  if (S.claudeWait || c.busy) { toast('Claude가 앞 질문에 답하고 있어요. 답이 오면 보내 주세요.'); return false; }
+  if ((c.used || 0) >= (c.cap || 40)) { toast('오늘 Claude에게 물을 수 있는 횟수를 다 썼어요.'); return false; }
   const id = 'q-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
   const shop_chat = (S.kit.chat || []).filter(m => m.who !== 'kit').slice(-8)
     .map(m => ({who: m.who === 'agent' ? '가게' : m.who === ME ? '주인' : m.who, text: String(m.text || '').slice(0, 500), ts: m.ts}));
   const attach = S.attach ? {kind: S.attach.kind, label: S.attach.label, data: S.attach.data} : null;
   let r;
   try { r = await miniapp.save('claude_in', {id, conv: S.conv, text, shop_chat, attach, ts: Math.floor(Date.now() / 1000)}); } catch (e) { r = null; }
-  if (!r || !r.saved) { toast('Claude에게 보내지 못했습니다' + (r && r.error ? ': ' + r.error : '')); return false; }
+  if (!r || !r.saved) { toast('Claude에게 보내지 못했어요' + (r && r.error ? ': ' + r.error : '')); return false; }
   S.claudeWait = {id, text, at: Date.now()}; S.attach = null; drawAttach();
   drawChat(); drawHeader(); pollClaude(1500);
   return true;
@@ -302,35 +316,35 @@ $('composer').onsubmit = async e => {
 };
 $('newconv').onclick = () => {
   S.conv = newConvId(); S.convAt = Date.now(); store.set('conv', S.conv); store.set('convAt', S.convAt); setTo('claude');
-  toast('Claude와 새 대화를 시작합니다. 앞 대화의 기억은 넘어가지 않습니다.');
+  toast('Claude와 새 대화를 시작해요. 앞 대화 내용은 이어지지 않아요.');
 };
 
 // ---------- actions from cards (A2UI events)
 function act(name, ctx, key, button) {
   if (name === 'forward_to_shop') {
     const text = String(ctx.text || '').trim().slice(0, 1500);
-    if (!text) return toast('전할 말이 비어 있습니다');
-    modal('가게에 전달', [h('p', {class: 'body-s', text: '이 말을 주인 창구로 가게에 보냅니다. 가게는 주인 창구로 온 Claude의 말을 주인의 말과 같게 다룹니다(spec 1.3).'}),
-      h('div', {class: 'quote', text: 'Claude: ' + text})], '보내기', () => { markSent(key); sendShop('Claude: ' + text); switchTab('chat'); });
+    if (!text) return toast('전할 말이 비어 있어요');
+    modal('가게에 전하기', [h('p', {class: 'body-s', text: '이 말을 가게에 보내요. 가게는 Claude의 말을 주인의 말처럼 따라요.'}),
+      h('div', {class: 'quote', text: 'Claude: ' + text})], '전하기', () => { markSent(key); sendShop('Claude: ' + text); switchTab('chat'); });
   } else if (name === 'approve' || name === 'reject') {
     const id = String(ctx.id || '');
-    if (!/^m-[A-Za-z0-9_-]+$/.test(id)) return toast('요청 id가 올바르지 않습니다');
+    if (!/^m-[A-Za-z0-9_-]+$/.test(id)) return toast('요청 번호가 올바르지 않아요');
     const word = name === 'approve' ? '승인' : '거절';
     const p = ((S.v.proposals || {}).items || []).find(x => x.id === id);
     const waiting = p && p.status === 'pending';
-    modal(`요청 ${word}`, [h('p', {class: 'body-s', text: `가게에 "${word} ${id}"를 보냅니다. ${name === 'approve' ? '가게가 meta_review apply로 적용하고, 재고표가 바뀌면 입고 목표에 반영합니다.' : '가게가 거절로 적어 둡니다.'}`}),
+    modal(`요청 ${word}하기`, [h('p', {class: 'body-s', text: name === 'approve' ? '승인하면 가게가 이 변경을 바로 적용해요.' : '거절하면 가게가 이 요청을 접어요.'}),
       p ? h('div', {class: 'quote', text: describeChange(p)}) : null,
-      !waiting ? h('div', {class: 'warnbox', text: p ? `이 요청은 지금 대기 중이 아닙니다(상태 ${p.status}). 보내도 가게가 적용하지 않을 수 있습니다.` : '이 id는 가게의 요청 목록에 없습니다. 보내도 가게가 적용하지 않습니다.'}) : null], word, () => {
+      !waiting ? h('div', {class: 'warnbox', text: p ? '이미 처리된 요청이에요. 보내도 바뀌지 않을 수 있어요.' : '가게의 요청 목록에 없는 번호예요.'}) : null], `${word}하기`, () => {
         markSent(key); markSent('decide:' + id); drawApprovals(); drawHeader(); switchTab('chat');
         sendShop(`${word} ${id}`).then(ok => {
           if (ok) return;
           S.sent.delete(key); S.sent.delete('decide:' + id); store.set('sent', [...S.sent].slice(-300));
           drawApprovals(); drawHeader(); drawChat(true);
-          toast(`가게가 답하지 않아 ${word}이 처리되지 않았습니다. 승인 탭에서 다시 눌러 주세요.`);
+          toast(`가게가 답하지 않아 ${word}되지 않았어요. 승인 탭에서 다시 눌러 주세요.`);
         });
       });
   } else if (name === 'open_stock_edit') {
-    openStockEdit(ctx).catch(e => toast('재고표에 넣지 못했습니다: ' + e.message));
+    openStockEdit(ctx, 'Claude 제안').catch(e => toast('재고표에 넣지 못했어요: ' + e.message));
   } else if (name === 'ask_claude') {
     setTo('claude'); switchTab('chat');
     t.value = String(ctx.text || ''); grow(); t.focus();
@@ -339,92 +353,131 @@ function act(name, ctx, key, button) {
 }
 
 // ---------- status
-function metric(l, v, s, hero) { return h('div', {class: 'metric' + (hero ? ' hero' : '')}, h('div', {class: 'l', text: l}), h('div', {class: 'v', text: v}), s ? h('div', {class: 's', text: s}) : null); }
-const RESULT = {checkout: ['ok', '결제서'], offered: ['blue', '값 안내'], no_stock: ['warn', '재고 없음'], not_in_market: ['line', '시장에 없음'],
-                out_of_scope: ['line', '취급 밖'], deferred: ['line', '보류'], other: ['line', '기타']};
+const FLOW = [['checkout', '결제서까지 갔어요', 'c-ck'], ['offered', '값만 듣고 갔어요', 'c-of'], ['no_stock', '재고가 없었어요', 'c-ns'],
+              ['not_in_market', '시장에 없는 물건', 'c-nm'], ['out_of_scope', '우리가 안 파는 것', 'c-os'], ['other', '그 밖', 'c-ot']];
+function num(label, value, sub) {
+  return h('div', {class: 'num'}, h('span', {class: 'num-l', text: label}), h('span', {class: 'num-v', text: value}), sub ? h('span', {class: 'num-s', text: sub}) : null);
+}
 
 function drawStatus() {
-  const r = S.v.report || {}, b = S.v.board || {}, us = (b.cash || []).find(x => x.us), second = (b.cash || []).find(x => !x.us);
-  const td = S.v.today || {}, sales = td.sales || r.sales_today || {}, sup = td.supply || {};
-  const ord = (td.orders || {}).results || {};
-  $('metrics').replaceChildren(
-    metric('현금', us ? won(us.wallet) : '–', b.kst ? `${b.kst} 순위 보드 기준` : '', true),
-    metric('현금 순위', b.cash_rank ? `${b.cash_rank}위 / ${b.shops_compared}곳` : '–', us && second && b.cash_rank === 1 ? `2위 ${second.name}보다 ${man(us.wallet - second.wallet)}원 많음` : `대시보드 ${b.dashboard_rank || '–'}위`),
-    metric('오늘 판매', sales.count != null ? `${sales.count}건` : '–', sales.total != null ? `${won(sales.total)} · 결제서 ${td.checkouts ?? r.checkouts_today ?? '–'}장` : ''),
-    metric('오늘 입고 · 보관비', sup.units != null ? `${sup.units}대` : '–', sup.paid != null ? `${won(sup.paid)} · 보관비 ${won(sup.storage)}` : ''),
-    metric('오늘 손님 주문표', (td.orders || {}).count != null ? `${td.orders.count}건` : '–',
-      `결제서 ${ord.checkout || 0} · 값 안내 ${ord.offered || 0} · 재고 없음 ${ord.no_stock || 0} · 시장에 없음 ${ord.not_in_market || 0}`));
-  // cash board
-  const list = b.cash || [], max = Math.max(1, ...list.map(x => x.wallet || 0));
-  $('board-note').textContent = b.shops_compared ? `대시보드 상위 가게와 비교 · ${b.kst}` : '';
-  $('board').replaceChildren(h('div', {class: 'bars'}, list.map(x => {
-    const bar = h('div', {class: 'bar' + (x.us ? ' us' : '')}, h('span', {class: 'n', text: x.name}), h('div', {class: 't'}, h('i')), h('span', {class: 'x', text: man(x.wallet) + '원'}));
-    bar.querySelector('i').style.width = Math.round(100 * (x.wallet || 0) / max) + '%';
-    return bar;
-  })));
-  drawSpark(b.history || []);
-  // stock vs target
+  const r = S.v.report || {}, td = S.v.today || {}, sales = td.sales || {}, sup = td.supply || {}, ord = td.orders || {}, res = ord.results || {};
+  $('today-note').textContent = td.at ? `${hhmm(td.at)} 기준` : '';
+  $('nums').replaceChildren(
+    num('판매', sales.count != null ? `${sales.count}건` : '–', sales.total != null ? won(sales.total) : ''),
+    num('결제서', td.checkouts != null ? `${td.checkouts}장` : '–', '손님에게 보낸 청구서'),
+    num('입고', sup.units != null ? `${sup.units}대` : '–', sup.paid != null ? `${won(sup.paid)} · 보관비 ${won(sup.storage)}` : ''),
+    num('손님 문의', ord.count != null ? `${ord.count}건` : '–', '주문표 기준'));
+  // where today's customers stopped
+  const total = ord.count || 0;
+  const known = FLOW.slice(0, 5).reduce((n, [k]) => n + (res[k] || 0), 0);
+  const vals = FLOW.map(([k]) => k === 'other' ? Math.max(0, total - known) : (res[k] || 0));
+  $('flow-t').textContent = total ? `손님 ${total}명은 여기서 멈췄어요` : '오늘 들어온 문의가 아직 없어요';
+  $('flow').replaceChildren(...FLOW.map(([, l, c], i) => { const e = h('i', {class: c, title: `${l} ${vals[i]}`}); e.style.flexGrow = vals[i]; return e; }).filter((_, i) => vals[i] > 0));
+  $('flow-l').replaceChildren(...FLOW.map(([, l, c], i) => vals[i] ? h('span', {}, h('i', {class: c}), `${l} ${vals[i]}`) : null).filter(Boolean));
+  drawMissed(td.missed || [], res.no_stock || 0);
+  // the shelf
   const counts = new Map((r.stock || []).map(x => [x.sku, x]));
   const items = ((S.v.stock || {}).items || []).filter(x => x.status === 'active');
-  $('stock-note').textContent = r.at ? `현황 보고 ${hhmm(r.at)}` : '';
-  $('stockfit').replaceChildren(h('div', {class: 'fit'}, items.map(it => {
+  $('stock-note').textContent = r.at ? `${hhmm(r.at)} 보고 기준` : '';
+  $('shelf').replaceChildren(...items.map(it => {
     const c = counts.get(it.sku) || {}, n = c.count || 0;
-    const pips = h('div', {class: 'pips'});
+    const pips = h('span', {class: 'pips', title: `지금 ${n}대, 목표 ${it.target}대`});
     for (let i = 0; i < Math.max(it.target, n); i++) pips.append(h('span', {class: 'pip' + (i < n ? ' on' : '')}));
-    for (const [g, k] of Object.entries(c.grades || {})) pips.append(h('span', {class: 'grade ' + g, text: `${g}${k > 1 ? '×' + k : ''}`}));
-    return h('div', {class: 'fitrow'}, icon(it.category, it.name), h('span', {class: 'nm', text: `${it.name} `}, h('small', {class: 'muted', text: it.kind})), pips);
-  })));
-  // demand
+    const grades = Object.entries(c.grades || {}).map(([g, k]) => h('span', {class: 'grade ' + g, text: `${g}${k > 1 ? '×' + k : ''}`}));
+    return h('div', {class: 'tile' + (n ? '' : ' out')}, icon(it.category, it.name, 64), h('b', {text: it.name}),
+      h('div', {class: 'tile-r'}, pips, h('span', {class: 'muted small', text: n ? `${n}/${it.target}대` : '없음'}), ...grades,
+        it.kind !== '정식' ? h('span', {class: 'chip chip-line', text: it.kind}) : null));
+  }));
+  drawLog(td.since || 0);
+  // what customers asked for (the shop's demand table, every 3 hours)
   const d = S.v.demand || {};
-  $('demand-note').textContent = d.at ? `최근 ${d.hours}시간 · 손님 말 ${d.messages}건 · ${hhmm(d.at)}` : '';
+  $('demand-note').textContent = d.at ? `최근 ${d.hours}시간 · ${hhmm(d.at)}` : '';
   const top = (d.items || []).slice().sort((a, b) => b.asks - a.asks).slice(0, 7), dmax = Math.max(1, ...top.map(x => x.asks));
   $('demand').replaceChildren(
     h('div', {class: 'legend'}, h('span', {}, h('i', {class: 'c-in'}), '우리 재고'), h('span', {}, h('i', {class: 'c-no'}), '시장엔 있고 우리 없음'),
-      h('span', {}, h('i', {class: 'c-nim'}), '시장에 없음'), h('span', {}, h('i', {class: 'c-oth'}), '기타')),
+      h('span', {}, h('i', {class: 'c-nim'}), '시장에 없음'), h('span', {}, h('i', {class: 'c-oth'}), '그 밖')),
     ...top.map(x => {
       const st = h('div', {class: 'stack'});
       const other = Math.max(0, x.asks - x.in_stock - x.no_stock - x.not_in_market);
       for (const [cls, v] of [['c-in', x.in_stock], ['c-no', x.no_stock], ['c-nim', x.not_in_market], ['c-oth', other]]) {
         const i = h('i', {class: cls}); i.style.width = (100 * v / dmax) + '%'; st.append(i);
       }
-      return h('div', {class: 'drow'}, h('span', {text: x.word}), st, h('span', {class: 'muted', text: x.asks}));
+      return h('div', {class: 'drow'}, icon('', x.word, 28), h('span', {text: x.word}), st, h('span', {class: 'muted', text: x.asks}));
     }));
-  // feed
-  const feed = [];
-  for (const o of (S.v.orders || []).slice(-25)) {
-    const [tone, label] = RESULT[o.result] || ['line', o.result || '기타'];
-    feed.push({ts: o.at, chip: [tone, label], text: `${o.from || '손님'} · ${(o.items || []).map(i => i.word).filter(Boolean).join(', ') || '(품목 없음)'}`});
-  }
-  for (const s of S.v.sales || []) feed.push({ts: s.at, chip: ['navy', '판매'], text: `${s.name} · ${stockName(s.sku)} · ${won(s.price)}`});
-  for (const s of S.v.supply || []) if (s.state === 'stocked') feed.push({ts: s.at, chip: ['sky', '입고'], text: `${stockName(s.sku)} ${(s.units || []).length}대 · ${won(s.total)}`});
-  feed.sort((a, b) => b.ts - a.ts);
-  $('feed').replaceChildren(h('div', {class: 'feed'}, feed.slice(0, 16).map(f => h('div', {class: 'fe'}, h('span', {class: 'tm', text: hhmm(f.ts)}),
-    h('span', {class: 'tx'}, h('span', {class: 'chip chip-' + f.chip[0], text: f.chip[1]}), f.text)))));
-  // meta
   const lm = r.last_meta || {};
-  $('meta-note').textContent = lm.at ? dayhm(lm.at) : '';
-  $('meta').textContent = lm.summary || '기록 없음';
-  const tick = S.v.tick || {};
-  $('fresh').textContent = `오늘 숫자 ${hhmm(td.at)}(1분마다) · 재고 수 ${hhmm(r.at)}(현황 보고, 3시간마다) · 순위 보드 ${b.kst || '–'}(10분마다) · 화면 사본 ${hhmm(tick.at)}`;
+  $('meta').textContent = lm.summary ? `${dayhm(lm.at)} · ${lm.summary}` : '기록이 없어요';
+  $('fresh').textContent = `숫자는 1분마다 새로 읽어요 · 재고 수는 ${hhmm(r.at)} 보고 기준이에요`;
 }
 
-function drawSpark(hist) {
-  const pts = hist.filter(x => x.wallet != null);
-  const box = $('spark');
-  if (pts.length < 2) { box.replaceChildren(); return; }
-  const vs = pts.map(p => p.wallet), lo = Math.min(...vs), hi = Math.max(...vs), W = 300, H = 50;
-  const xy = pts.map((p, i) => [Math.round(i * W / (pts.length - 1)), Math.round(H - 4 - (hi === lo ? 0.5 : (p.wallet - lo) / (hi - lo)) * (H - 10))]);
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('preserveAspectRatio', 'none');
-  const area = document.createElementNS(ns, 'path');
-  area.setAttribute('d', `M0 ${H} L${xy.map(p => p.join(' ')).join(' L')} L${W} ${H} Z`); area.setAttribute('fill', '#9CD5FF'); area.setAttribute('opacity', '.35');
-  const line = document.createElementNS(ns, 'polyline');
-  line.setAttribute('points', xy.map(p => p.join(',')).join(' ')); line.setAttribute('fill', 'none'); line.setAttribute('stroke', '#355872'); line.setAttribute('stroke-width', '2');
-  line.setAttribute('vector-effect', 'non-scaling-stroke');
-  svg.append(area, line);
-  box.className = 'spark';
-  box.replaceChildren(h('div', {class: 'muted small', text: `우리 현금 최근 ${Math.round((pts.at(-1).ts - pts[0].ts) / 3600)}시간 · ${man(lo)}~${man(hi)}원`}), svg);
+// people who asked for something we did not have today; a way to act on it where there is one
+function drawMissed(missed, n) {
+  const box = $('missed');
+  if (!n) { box.hidden = true; return; }
+  box.hidden = false;
+  if (!S.catalog && !S.catalogAsked) { S.catalogAsked = true; loadCatalog().then(() => { if (S.tab === 'status') drawMissed((S.v.today || {}).missed || [], n); }); }
+  const ours = ((S.v.stock || {}).items || []);
+  const has = (txt, w) => String(txt || '').toLowerCase().includes(w.toLowerCase());
+  const rows = missed.slice(0, 5).map(m => {
+    const mine = ours.find(it => has(it.name, m.word) || has(it.catalog_name, m.word));
+    const hits = (S.catalog || []).filter(c => has(c.name, m.word)).length;
+    const act = mine ? h('button', {class: 'btn btn-secondary small', type: 'button', text: '재고표에서 보기', onclick: () => showInStock(mine.sku)})
+      : hits ? h('button', {class: 'btn btn-secondary small', type: 'button', text: `카탈로그 ${hits}개 보기`, onclick: () => findInCatalog(m.word)})
+      : h('span', {class: 'muted small', text: S.catalog ? '들일 만한 품목이 카탈로그에 없어요' : ''});
+    return h('div', {class: 'mrow'}, icon('', m.word, 36), h('span', {class: 'mw', text: m.word}), h('span', {class: 'muted small', text: `${m.asks}번`}), act);
+  });
+  box.replaceChildren(h('div', {class: 'ph'}, h('h2', {text: `재고가 없어 돌아간 손님 ${n}명`}), h('span', {class: 'muted small', text: '오늘 많이 찾은 말'})),
+    h('div', {class: 'mlist'}, rows));
 }
+function showInStock(sku) {
+  switchTab('stock');
+  const i = S.draft.findIndex(x => x.sku === sku), row = $('stock').querySelector(`.srow[data-i="${i}"]`);
+  if (row) { row.scrollIntoView({block: 'center', behavior: 'smooth'}); row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 1800); }
+}
+async function findInCatalog(word) {
+  switchTab('stock');
+  $('st-addbox').hidden = false; await loadCatalog();
+  $('st-q').value = word; drawResults(); $('st-q').scrollIntoView({block: 'center', behavior: 'smooth'});
+}
+
+// what happened today, newest first: sales, supply, the shop's own changes, imports of the stock table, Claude's words
+// passed on, decisions. A change that is still in effect can be undone through the stock editor (shown before saving).
+function drawLog(since) {
+  const L = [], base = new Map(((S.base || {}).items || []).map(x => [x.sku, x]));
+  const undoable = list => list.filter(u => base.has(u.sku) && norm(base.get(u.sku)[u.field]) === norm(u.from));
+  for (const x of S.v.sales || []) L.push({ts: x.at, who: '손님', tone: 'ok', text: `${short(stockItem(x.sku) ? stockName(x.sku) : x.item)} 판매`, amt: won(x.price)});
+  for (const x of S.v.supply || []) if (x.state === 'stocked') {
+    const fee = (x.total || 0) - (x.goods || 0);
+    L.push({ts: x.at, who: '가게', tone: 'sky', text: `${short(stockName(x.sku))} ${(x.units || []).length}대 입고`, sub: fee > 0 ? `보관비 ${won(fee)} 포함` : '', amt: won(x.total)});
+  }
+  for (const c of S.v.changes || []) {
+    if ((c.kind === 'apply' || c.kind === 'revert') && c.change && c.change.sku && c.change.field) {
+      const ch = c.change;
+      L.push({ts: c.at, who: '가게', tone: 'meta', text: `${short(stockName(ch.sku))} ${FNAME[ch.field] || ch.field} ${fmt(ch.before)} → ${fmt(ch.after)}`,
+              sub: c.kind === 'revert' ? '스스로 되돌림' : '스스로 바꿈', undo: undoable([{sku: ch.sku, field: ch.field, from: ch.after, to: ch.before}])});
+    } else if (c.kind === 'stock_import' && c.diff) {
+      const undo = [], names = [];
+      for (const [sku, d] of Object.entries(c.diff)) {
+        names.push(short(d.name || sku, 14));
+        if (!d.added && !d.removed) for (const [f, [b, a]] of Object.entries(d.cells || {})) undo.push({sku, field: f, from: a, to: b});
+      }
+      L.push({ts: c.at, who: WHO[c.by] || '가게', tone: c.by === 'owner-webapp' ? 'navy' : c.by === 'claude' ? 'blue' : 'meta',
+              text: `재고표 ${names.length}곳 바뀜`, sub: names.join(', '), undo: undoable(undo)});
+    }
+  }
+  for (const m of S.kit.chat || []) {
+    if (m.who !== ME) continue;
+    const t = String(m.text || '');
+    if (/^Claude:/.test(t)) L.push({ts: m.ts, who: 'Claude', tone: 'blue', text: '가게에 말을 전함', sub: short(t.slice(7).trim(), 40)});
+    else if (/^(승인|거절) m-/.test(t)) L.push({ts: m.ts, who: '주인', tone: 'navy', text: `요청 ${t.slice(0, 2)}`, sub: t.slice(3)});
+  }
+  const rows = L.filter(x => (x.ts || 0) >= since).sort((a, b) => b.ts - a.ts).slice(0, 16);
+  $('log2').replaceChildren(...(rows.length ? rows.map(x => h('div', {class: 'lrow'}, h('span', {class: 'tm', text: hhmm(x.ts)}),
+    h('span', {class: 'chip chip-' + x.tone, text: x.who}), h('span', {class: 'lt'}, x.text, x.sub ? h('small', {text: x.sub}) : null),
+    x.undo && x.undo.length ? h('button', {class: 'btn btn-ghost small', type: 'button', text: '되돌리기',
+      onclick: () => openStockEdit({changes: x.undo.map(u => ({sku: u.sku, field: u.field, after: u.to}))}, '되돌릴 내용')})
+      : h('span', {class: 'amt', text: x.amt || ''}))) : [h('div', {class: 'none', text: '오늘은 아직 기록이 없어요.'})]));
+}
+function short(t, n = 24) { t = String(t || '').replace(/\[[^\]]*\]\s*/g, ''); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
 
 // ---------- stock table
 function syncBase() {
@@ -433,7 +486,7 @@ function syncBase() {
   const sig = (st.updated_at || '') + ':' + st.items.length + ':' + JSON.stringify(st.items).length;
   if (sig === S.baseSig) return;
   if (S.dirty) {
-    banner(`가게의 재고표가 새로 바뀌었습니다(${st.updated_at || ''}). 지금 고친 내용은 옛 표 기준입니다.`, '새 표로 다시 시작', () => { S.dirty = false; S.baseSig = ''; syncBase(); });
+    banner('가게의 재고표가 새로 바뀌었어요. 지금 고친 내용은 옛 표를 바탕으로 해요.', '새 표로 다시 하기', () => { S.dirty = false; S.baseSig = ''; syncBase(); });
     return;
   }
   S.base = clone(st); S.baseSig = sig; S.draft = clone(st.items); S.dirty = false;
@@ -454,11 +507,11 @@ function fieldChanged(it, f) {
 }
 
 function drawStock() {
-  if (!S.base) { $('stock').replaceChildren(h('div', {class: 'none', text: '재고표를 불러오는 중입니다.'})); return; }
+  if (!S.base) { $('stock').replaceChildren(h('div', {class: 'none', text: '재고표를 불러오고 있어요.'})); return; }
   const st = S.base;
-  $('st-meta').textContent = `${st.items.length}개 품목 · 마지막 변경 ${dayhm(toTs(st.updated_at))} (${st.updated_by || '–'})`;
+  $('st-meta').textContent = `${st.items.length}개 품목 · 마지막 수정 ${dayhm(toTs(st.updated_at))} · ${WHO[st.updated_by] || st.updated_by || '–'}`;
   drawStockInfo();
-  const head = h('div', {class: 'srow head'}, h('span'), h('span', {text: '품목'}), h('span', {text: '유형'}), h('span', {text: '목표 · 지금'}),
+  const head = h('div', {class: 'srow head'}, h('span', {text: '품목'}), h('span', {text: '유형'}), h('span', {text: '목표 · 지금'}),
     h('span', {text: '기대가'}), h('span', {text: '상태'}), h('span', {text: '메모 · 만료'}));
   $('stock').replaceChildren(head, ...S.draft.map((it, i) => stockRow(it, i)));
   $('never').replaceChildren(...(st.never_buy || []).map(n => h('div', {class: 'nb'}, h('span', {text: `${n.name} (${n.sku})`}), h('span', {class: 'muted', text: `${n.since} · ${n.why}`}))));
@@ -469,17 +522,15 @@ function drawStockInfo() {
   let box = document.getElementById('st-info');
   if (!box) { box = h('div', {id: 'st-info', class: 'stinfo'}); $('st-banner').before(box); }
   const pol = S.v.policy, st = S.base || {}, se = S.savedEdit;
-  const sync = !pol ? h('span', {class: 'chip chip-line', text: '입고 목표 비교 전'})
-    : pol.same ? h('span', {class: 'chip chip-ok', text: '입고 목표 = 재고표'})
-    : h('span', {class: 'chip chip-warn', text: `입고 목표와 재고표가 ${Object.keys(pol.diff || {}).length}개 다름 · 가게가 다음 실행에서 맞춥니다`});
+  const sync = !pol ? null : pol.same ? h('span', {class: 'chip chip-ok', text: '가게가 이 표대로 들이고 있어요'})
+    : h('span', {class: 'chip chip-warn', text: `입고 목표와 ${Object.keys(pol.diff || {}).length}곳이 달라요 · 가게가 다음에 맞춰요`});
   let edit = null;
   if (se) {
     const done = st.updated_by === 'owner-webapp' && toTs(st.updated_at) * 1000 >= se.at - 5000;
-    if (done) edit = h('span', {class: 'chip chip-ok', text: `웹앱 편집 반영됨 ${hhmm(toTs(st.updated_at))}`});
-    else if (Date.now() - se.at < 6 * 3600e3) edit = h('span', {class: 'chip chip-warn', text: `웹앱 편집 반영 대기 · 저장 ${hhmm(se.at / 1000)} · 가게가 다음 실행 첫머리에 들입니다(spec 4.3)`});
+    if (done) edit = h('span', {class: 'chip chip-ok', text: `웹앱에서 고친 표가 ${hhmm(toTs(st.updated_at))}에 들어갔어요`});
+    else if (Date.now() - se.at < 6 * 3600e3) edit = h('span', {class: 'chip chip-warn', text: `${hhmm(se.at / 1000)}에 고친 표가 들어가기를 기다리고 있어요`});
   }
-  box.replaceChildren(sync, edit || '',
-    h('span', {class: 'muted small', text: '목표·상태는 입고에, 기대가는 판매 값(주력 4종 밖: 첫 제시 상한·흥정 하한)과 입고 판단에, 유형은 메타 판정에 쓰입니다. 메모는 기록만 합니다.'}));
+  box.replaceChildren(...[sync, edit].filter(Boolean));
 }
 
 function stockRow(it, i) {
@@ -510,7 +561,7 @@ function stockRow(it, i) {
   const nm = h('div', {class: 'nm'}, h('b', {text: it.name}), h('small', {text: `${it.sku} · 정가 ${won(it.list_price)} · ${(it.category || '').split('>').pop()}`}));
   if (isNew) nm.append(h('button', {type: 'button', class: 'btn btn-ghost small', text: '빼기', onclick: () => { S.draft.splice(i, 1); drawStock(); }}));
   const row = h('div', {class: 'srow' + (isNew ? ' new' : changed ? ' changed' : '')},
-    icon(it.category, it.name), nm,
+    h('div', {class: 'who'}, icon(it.category, it.name, 44), nm),
     cell('유형', 'kind', kind),
     cell('목표 · 지금', 'target', step, h('span', {class: 'have', text: have ? ` 지금 ${have.count}대` : ' 지금 0대'})),
     cell('기대가', 'expected_price', price),
@@ -528,20 +579,20 @@ function validate(items, never) {
   const p = [], seen = new Set(), nb = new Set((never || []).map(n => n.sku));
   for (const it of items) {
     const who = it.name || it.sku;
-    if (!/^G[0-9a-f]{8}$/.test(it.sku || '')) p.push(`${who}: SKU 형식(G+8자리)이 아닙니다`);
-    if (!KINDS.includes(it.kind)) p.push(`${who}: 유형은 정식·시험·임시 중 하나`);
-    if (!Number.isInteger(it.target) || it.target < 1 || it.target > 3) p.push(`${who}: 목표는 1~3`);
-    if (!Number.isInteger(it.expected_price) || it.expected_price <= 0) p.push(`${who}: 기대가는 양의 정수`);
-    if (!['active', 'paused'].includes(it.status)) p.push(`${who}: 상태가 이상합니다`);
-    if (seen.has(it.sku)) p.push(`${who}: 같은 SKU가 두 번`);
-    if (nb.has(it.sku)) p.push(`${who}: 다시 사지 않는 품목과 겹칩니다`);
-    if (it.kind === '임시' && !it.expires_at) p.push(`${who}: 임시 품목은 만료 시각이 필요합니다`);
+    if (!/^G[0-9a-f]{8}$/.test(it.sku || '')) p.push(`${who}: 품목 번호(G+8자리)가 이상해요`);
+    if (!KINDS.includes(it.kind)) p.push(`${who}: 유형은 정식·시험·임시 중 하나여야 해요`);
+    if (!Number.isInteger(it.target) || it.target < 1 || it.target > 3) p.push(`${who}: 목표는 1~3대여야 해요`);
+    if (!Number.isInteger(it.expected_price) || it.expected_price <= 0) p.push(`${who}: 기대가를 원 단위 숫자로 넣어 주세요`);
+    if (!['active', 'paused'].includes(it.status)) p.push(`${who}: 상태가 이상해요`);
+    if (seen.has(it.sku)) p.push(`${who}: 같은 품목이 두 번 있어요`);
+    if (nb.has(it.sku)) p.push(`${who}: 다시 사지 않기로 한 품목이에요`);
+    if (it.kind === '임시' && !it.expires_at) p.push(`${who}: 임시 품목은 끝나는 시각이 필요해요`);
     seen.add(it.sku);
   }
   return p;
 }
 
-const show = (f, v) => v == null || v === '' ? '없음' : f === 'expected_price' ? won(v) : f === 'status' ? (v === 'active' ? '들임(active)' : '멈춤(paused)') : String(v);
+const show = (f, v) => v == null || v === '' ? '없음' : f === 'expected_price' ? won(v) : f === 'status' ? (v === 'active' ? '들임' : '멈춤') : String(v);
 function diffs() {
   const base = new Map(S.base.items.map(x => [x.sku, x])), out = [];
   for (const it of S.draft) {
@@ -556,7 +607,7 @@ function diffs() {
 function review() {
   if (!S.base) return;
   const ds = diffs();
-  if (!ds.length) return toast('바뀐 칸이 없습니다');
+  if (!ds.length) return toast('바뀐 곳이 없어요');
   const problems = validate(S.draft, S.base.never_buy);
   const money = ds.some(d => d.added || d.ch.some(c => (c.f === 'target' && c.after > c.before) || (c.f === 'status' && c.after === 'active')));
   const price = ds.some(d => !d.added && d.ch.some(c => c.f === 'expected_price'));
@@ -567,26 +618,26 @@ function review() {
       h('span', {class: 'a2-diff-a', text: `${d.it.kind} · 목표 ${d.it.target} · ${won(d.it.expected_price)}`}), eff('target')))
       : h('div', {class: 'a2-diff'}, d.ch.map(c => h('div', {class: 'a2-diff-row'}, h('span', {class: 'a2-diff-l', text: c.l}),
         h('span', {class: 'a2-diff-b', text: show(c.f, c.before)}), h('span', {class: 'a2-diff-arrow', text: '→'}), h('span', {class: 'a2-diff-a', text: show(c.f, c.after)}), eff(c.f))))))),
-    money ? h('div', {class: 'warnbox', text: '입고 목표가 늘어납니다. 다음 입고 창(20분마다)에서 매입 대금과 보관비가 나갈 수 있습니다.'}) : null,
-    price ? h('div', {class: 'warnbox', text: '기대가가 바뀝니다. 주력 4종 밖 품목은 첫 제시 상한(기대가의 105%)과 흥정 하한이 함께 바뀌고, 입고 도구의 이익 판단에도 쓰입니다(spec 3.1).'}) : null,
-    problems.length ? h('div', {class: 'badbox'}, h('b', {text: '저장할 수 없습니다'}), h('div', {}, problems.map(x => h('div', {text: '· ' + x})))) : null,
-    h('p', {class: 'muted small', text: '확인을 누르면 고친 표를 app-data/stock_edit.json에 저장하고, 가게에 "stock_sync import 후 spec 4.3대로 반영"을 부탁합니다. 반영 결과는 대화 탭에 옵니다.'})];
-  modal(`바뀌는 칸 ${ds.reduce((n, d) => n + (d.added ? 1 : d.ch.length), 0)}개`, body, '확인하고 반영 요청', () => saveStock(ds), {disabled: problems.length > 0});
+    money ? h('div', {class: 'warnbox', text: '입고 목표가 늘어요. 다음 입고 때(20분마다) 물건값과 보관비가 나갈 수 있어요.'}) : null,
+    price ? h('div', {class: 'warnbox', text: '기대가가 바뀌어요. 주력 4종이 아닌 품목은 처음 부르는 값과 흥정 바닥도 함께 바뀌어요.'}) : null,
+    problems.length ? h('div', {class: 'badbox'}, h('b', {text: '이대로는 저장할 수 없어요'}), h('div', {}, problems.map(x => h('div', {text: '· ' + x})))) : null,
+    h('p', {class: 'muted small', text: '저장하면 가게에 반영을 부탁해요. 결과는 대화 탭에서 볼 수 있어요.'})];
+  modal(`바뀐 곳 ${ds.reduce((n, d) => n + (d.added ? 1 : d.ch.length), 0)}개`, body, '저장하고 반영 부탁하기', () => saveStock(ds), {disabled: problems.length > 0});
 }
 
 async function saveStock(ds) {
   const table = clone(S.base);
   table.items = clone(S.draft);
   table.updated_at = isoKst(); table.updated_by = 'owner-webapp';
-  if (JSON.stringify(table).length > 60000) return toast('표가 너무 큽니다(64KB 한도)');
+  if (JSON.stringify(table).length > 60000) return toast('표가 너무 커요(64KB까지)');
   let r;
   try { r = await miniapp.save('stock_edit', table); } catch (e) { r = null; }
-  if (!r || !r.saved) return toast('저장하지 못했습니다' + (r && r.error ? ': ' + r.error : ''));
+  if (!r || !r.saved) return toast('저장하지 못했어요' + (r && r.error ? ': ' + r.error : ''));
   S.dirty = false; banner(null);
   S.savedEdit = {at: Date.now()}; store.set('savedEdit', S.savedEdit);
   const summary = ds.map(d => d.added ? `${d.it.sku} 새 ${d.it.kind}(목표 ${d.it.target}, ${d.it.expected_price}원)` :
     `${d.it.sku} ` + d.ch.map(c => c.f === 'note' ? `메모를 "${norm(c.after).slice(0, 60)}"(으)로` : `${c.l} ${norm(c.before) || '없음'}→${norm(c.after) || '없음'}`).join(', ')).join('; ');
-  sendShop(`재고표를 웹앱에서 고쳤습니다. stock_sync import 후 spec 4.3대로 반영해 주세요. 바뀐 칸: ${summary}`.slice(0, 1800));
+  sendShop(`재고표를 웹앱에서 고쳤어요. stock_sync import로 들여서 반영해 주세요(spec 4.3). 바뀐 곳: ${summary}`.slice(0, 1800));
   switchTab('chat');
 }
 
@@ -601,8 +652,9 @@ $('st-q').oninput = () => drawResults();
 function drawResults() {
   const q = $('st-q').value.trim().toLowerCase(), have = new Set(S.draft.map(x => x.sku)), nb = new Set(((S.base || {}).never_buy || []).map(n => n.sku));
   const res = q.length < 1 ? [] : (S.catalog || []).filter(c => !have.has(c.sku) && ((c.name || '').toLowerCase().includes(q) || c.sku.toLowerCase().includes(q))).slice(0, 20);
-  $('st-results').replaceChildren(...(q && !res.length ? [h('div', {class: 'none', text: '맞는 품목이 없습니다.'})] : res.map(c => h('div', {class: 'res'},
-    h('span', {}, c.name, h('br'), h('small', {text: `${c.sku} · ${(c.category || '').split('>').pop()}`})), h('span', {text: won(c.list_price)}),
+  const pic = c => icon(c.category, c.name, 36);
+  $('st-results').replaceChildren(...(q && !res.length ? [h('div', {class: 'none', text: '맞는 품목이 없어요.'})] : res.map(c => h('div', {class: 'res'},
+    pic(c), h('span', {}, c.name, h('br'), h('small', {text: `${c.sku} · ${(c.category || '').split('>').pop()}`})), h('span', {text: won(c.list_price)}),
     nb.has(c.sku) ? h('span', {class: 'chip chip-bad', text: '다시 사지 않음'}) :
       h('button', {type: 'button', class: 'btn btn-secondary small', text: '넣기', onclick: () => { addItem(c); $('st-q').value = ''; drawResults(); }})))));
 }
@@ -614,8 +666,8 @@ function addItem(c, over = {}) {
   S.draft.push(it); S.dirty = true; drawStock();
 }
 
-async function openStockEdit(ctx) {
-  if (!S.base) throw new Error('재고표를 아직 못 불러왔습니다');
+async function openStockEdit(ctx, label = 'Claude 제안') {
+  if (!S.base) throw new Error('재고표를 아직 못 불러왔어요');
   let n = 0;
   for (const c of Array.isArray(ctx.changes) ? ctx.changes : []) {
     const it = S.draft.find(x => x.sku === c.sku), f = String(c.field || '');
@@ -627,12 +679,12 @@ async function openStockEdit(ctx) {
   for (const a of adds) {
     if (S.draft.some(x => x.sku === a.sku)) continue;
     const c = (S.catalog || []).find(x => x.sku === a.sku);
-    if (!c) { toast(`${a.sku}는 카탈로그(정가 10만 원 이상)에 없습니다`); continue; }
+    if (!c) { toast(`${a.sku}는 카탈로그에 없어요(정가 10만 원 이상만)`); continue; }
     addItem(c, a); n++;
   }
-  if (!n) return toast('편집기에 넣을 변경이 없습니다');
+  if (!n) return toast('표에 넣을 변경이 없어요');
   S.dirty = true; switchTab('stock');
-  banner(`Claude 제안 ${n}건을 편집기에 넣었습니다. 아직 저장하지 않았습니다.`, '바뀌는 칸 보기', review);
+  banner(`${label} ${n}곳을 표에 넣었어요. 아직 저장 전이에요.`, '바뀐 곳 확인하기', review);
 }
 
 // ---------- approvals
@@ -651,11 +703,11 @@ function proposalCard(p) {
     {id: 'top', component: 'Row', children: ['id', 'mod', 'tier']},
     {id: 'id', component: 'Text', variant: 'mono', text: p.id},
     {id: 'mod', component: 'KiroChip', tone: 'blue', text: p.module || '모듈'},
-    {id: 'tier', component: 'KiroChip', tone: p.tier === 'request' ? 'warn' : 'sky', text: p.tier === 'request' ? '주인 승인 필요' : '스스로 적용'},
+    {id: 'tier', component: 'KiroChip', tone: p.tier === 'request' ? 'warn' : 'sky', text: p.tier === 'request' ? '승인 필요' : '가게가 스스로 적용'},
     {id: 'what', component: 'Text', variant: 'title', text: c.sku ? `${stockName(c.sku)} · ${c.sku}` : (p.table || '변경')},
     {id: 'diff', component: 'KiroDiff', rows: c.field ? [{label: FNAME[c.field] || c.field, before: fmt(c.before), after: fmt(c.after)}] : [{label: '변경', before: '', after: fmt(c)}]},
     {id: 'ev', component: 'Text', variant: 'body', text: '근거: ' + (p.evidence || '없음')},
-    {id: 'meta', component: 'Text', variant: 'caption', text: `비용 ${p.cost ? won(p.cost) : '0원'} · 올린 시각 ${dayhm(p.at)} · 판정 예정 ${dayhm(p.review_at)}`},
+    {id: 'meta', component: 'Text', variant: 'caption', text: `비용 ${p.cost ? won(p.cost) : '0원'} · ${dayhm(p.at)}에 올림${p.review_at ? ` · ${dayhm(p.review_at)}에 다시 판단` : ''}`},
     {id: 'row', component: 'Row', children: ['ok', 'no', 'ask']},
     {id: 'ok', component: 'Button', variant: 'primary', child: 'okl', action: {event: {name: 'approve', context: {id: p.id}}}}, {id: 'okl', component: 'Text', text: '승인'},
     {id: 'no', component: 'Button', child: 'nol', action: {event: {name: 'reject', context: {id: p.id}}}}, {id: 'nol', component: 'Text', text: '거절'},
@@ -667,16 +719,16 @@ function drawApprovals() {
   const pv = S.v.proposals || {}, pend = pv.pending || [];
   $('pending').replaceChildren(...(pend.length ? pend.map(p => {
     const card = cardFrom('prop', proposalCard(p));
-    if (S.sent.has('decide:' + p.id)) card.prepend(h('div', {class: 'banner', text: '결정을 가게에 보냈습니다. 가게가 적용하면 이 카드는 지난 요청으로 옮겨집니다.'}));
+    if (S.sent.has('decide:' + p.id)) card.prepend(h('div', {class: 'banner', text: '가게에 결정을 보냈어요. 적용되면 지난 요청으로 옮겨져요.'}));
     return card;
-  }) : [h('div', {class: 'none', text: '지금 대기 중인 요청이 없습니다. 메타하네스는 3시간마다 검토합니다.'})]));
+  }) : [h('div', {class: 'none', text: '기다리는 요청이 없어요. 가게는 3시간마다 스스로 점검해요.'})]));
   const ST = {applied: ['ok', '적용'], approved: ['ok', '승인'], rejected: ['bad', '거절'], pending: ['warn', '대기'], reverted: ['line', '되돌림']};
   $('history').replaceChildren(...((pv.items || []).filter(p => p.status !== 'pending').slice(0, 15).map(p => {
     const [tone, label] = ST[p.status] || ['line', p.status];
     return h('div', {class: 'hist'}, h('span', {}, h('span', {class: 'chip chip-' + tone, text: label}), ' ', describeChange(p)),
-      h('span', {class: 'muted small', text: `${p.id} · ${dayhm(p.decided_at || p.at)} · ${p.tier === 'self' ? '스스로' : '요청'}`}));
+      h('span', {class: 'muted small', text: `${dayhm(p.decided_at || p.at)} · ${p.tier === 'self' ? '가게가 스스로' : '주인 승인'}`}));
   })));
-  if (!(pv.items || []).some(p => p.status !== 'pending')) $('history').replaceChildren(h('div', {class: 'none', text: '아직 없습니다.'}));
+  if (!(pv.items || []).some(p => p.status !== 'pending')) $('history').replaceChildren(h('div', {class: 'none', text: '아직 없어요.'}));
 }
 
 // ---------- data loops
