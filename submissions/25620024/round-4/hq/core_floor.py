@@ -20,7 +20,7 @@ RICE_STOCK_MAX = 120000
 RICE_QTY = QTY[RICE]
 WINDOW_EXTRA = 30000
 RICE_IN_LINE = 30000                                      # 12-13: 5kg counted in the stock-target line up to two bags
-INV_ALL_MAX = 340000                                      # 12-13: all stock at cost; over it the freeze as before
+INV_ALL_MAX = 200000                                      # 12-13: all stock at cost (rice included); over it the freeze. 12-14 11:3x (diagnosis): 340k -> 200k
 SHORT = ("G02f9f99c", "G159be1f8")                        # 총각김치 2kg, 취나물: short dates, to the floor only
 FISH, FISH_B_CAP = "G82c2dc86", 5700                     # 12-13: 자반고등어 B cap (diagnosis), 3 units at most
 OFF_AT = 1797238800                                       # 2026-12-14 18:00 KST
@@ -39,8 +39,8 @@ def inv_for_line(inv, rice_ab, unit=14600):
     return inv - max(0, min(rice_ab * unit, RICE_STOCK_MAX) - RICE_IN_LINE), inv > INV_ALL_MAX
 
 
-assert inv_for_line(224339, 7) == (224339 - (7 * 14600 - 30000), False) and inv_for_line(100000, 1) == (100000, False)
-assert inv_for_line(350000, 12) == (350000 - 90000, True) and inv_for_line(None, 3) == (None, False)
+assert inv_for_line(224339, 7) == (224339 - (7 * 14600 - 30000), True) and inv_for_line(190000, 7)[1] is False and inv_for_line(100000, 1) == (100000, False)
+assert inv_for_line(350000, 12) == (350000 - 90000, True) and inv_for_line(210000, 2) == (210000, True) and inv_for_line(None, 3) == (None, False)
 
 
 def apply(plan, now):

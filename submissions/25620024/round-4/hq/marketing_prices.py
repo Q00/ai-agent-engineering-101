@@ -1815,7 +1815,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         # diagnosis 16:1x: more than 2 flips in 3 hours -> release only under 120,000
         fz = stock_freeze(inv_fz, was_fz, lo=120000 if len(flips) > 2 else 130000)
         tgt_on = load_flags(root / "hq" / "flags.json")["inventory_target"]
-        if tgt_on: fz, tgt_hi = target_line(inv_fz, was_fz, cash_round, **({"hi": 220000, "lo_gap": 20000} if push else {}))   # 12-09 push: 220k, release 200k   # per-item targets: 180k (140k under +300k cash), release 165k
+        if tgt_on: fz, tgt_hi = target_line(inv_fz, was_fz, cash_round, **({"hi": 160000, "lo_gap": 20000} if push else {}))   # 12-14 11:3x (diagnosis): 220k -> 160k on the last day (6h sales fell above 160k)   # 12-09 push: 220k, release 200k   # per-item targets: 180k (140k under +300k cash), release 165k
         if inv_over: fz = True
         if inv_fz is None: fz = True                       # 12-04 (diagnosis): stock unknown (no metrics row in 40 min) -> frozen
         if fz != was_fz: flips.append(int(now))
@@ -1826,7 +1826,12 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
             a_t = tiers.get("A") or {}
             floors = {k: int((a_t.get("floor_low") or {}).get(k, tier_floor(tiers, k))) for k in a_t.get("skus", [])}
             have_ab = {k: int((judgment.get(k) or {}).get("ab_on_shelf") or 0) for k in floors}
-            kept = freeze_lines(kept, have_ab, floors)
+            pre_fz, kept = kept, freeze_lines(kept, have_ab, floors)
+            # 12-14 11:3x (diagnosis): with the lower lines (160k / 200k) the core four keep their floor of 4 A/B through the freeze
+            for i in pre_fz:
+                if i["sku"] in core_floor.CORE4 and not any(k["sku"] == i["sku"] for k in kept):
+                    lack = core_floor.FLOOR - int((judgment.get(i["sku"]) or {}).get("ab_on_shelf") or 0)
+                    if lack > 0: kept.append(dict(i, qty=min(int(i["qty"]), lack), want=min(int(i.get("want") or i["qty"]), lack)))
             cash_why = cash_why or f"재고 원가 {inv_fz} > {tgt_hi if tgt_on else 140000:,}: A단 바닥만"
         # 19:5x (diagnosis) and 20:0x (owner '네, 지시해'): the official rank fell 2 -> 5 with cash at its best while eggs, 취나물 and
         # kimchi stood empty, cut by the freeze or by the ratio guard. Those three get one unit each, only at no A/B on the shelf,
