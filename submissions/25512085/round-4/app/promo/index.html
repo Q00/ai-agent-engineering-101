@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>홍보 담당 · 온종일마트</title>
+<style>
+:root{color-scheme:light;--ink:#27281f;--accent:#b83b4a;--paper:#fffaf0;--cream:#f5efe0;--line:#d5c2a3;--muted:#5c5040}
+*{box-sizing:border-box}
+body{margin:0;background:#eee4cf;color:var(--ink);font:15px/1.55 system-ui,"Malgun Gothic",sans-serif;word-break:keep-all;padding:16px}
+.card{background:var(--paper);border:2px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.head img{width:54px;height:54px;border-radius:12px;object-fit:cover;border:1px solid var(--line)}
+.head h1{margin:0;font-size:1.15rem;color:var(--accent)}
+.head p{margin:2px 0 0;font-size:.82rem;color:var(--muted)}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.74rem;font-weight:750;background:var(--cream);border:1px solid var(--line);color:var(--ink)}
+.badge.ok{background:#d7eedf;border-color:#2a9d63;color:#145c38}
+.badge.warn{background:#fff0d4;border-color:#d48c1c;color:#8a4f00}
+ pre,.posted-copy{white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;min-width:0;max-width:100%}
+ pre{font:inherit;background:var(--cream);border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0 0;line-height:1.6}
+ .hist{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:10px}
+ .hitem{min-width:0;background:var(--cream);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:.86rem}
+.hmeta{font-size:.74rem;color:var(--muted);margin-bottom:4px}
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="head">
+      <img src="/store-presence/promo.jpg" alt="홍보 담당">
+      <div>
+        <h1>홍보 담당 (Gemini 3.8 Flash)</h1>
+        <p>온종일 영업하는 온종일마트 24시간 홍보 전담</p>
+      </div>
+    </div>
+    <div id="statusRow"><span class="badge">불러오는 중...</span></div>
+    <p id="lastPosted" class="hmeta">마지막 게시: 확인 중…</p>
+    <pre id="latestCopy">홍보 문구를 불러오는 중입니다...</pre>
+  </div>
+  <div class="card">
+    <h2 style="margin:0 0 6px;font-size:.95rem">최근 게시된 홍보 문구</h2>
+    <div id="hist" class="hist"></div>
+  </div>
+<script>
+const fmt = new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
+const postedFmt = new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
+async function readJson(path){
+  const r = await fetch(path,{cache:"no-store"});
+  if(!r.ok) throw new Error("data unavailable");
+  return r.json();
+}
+async function load(){
+  try{
+    const [d, posted] = await Promise.all([
+      readJson("./latest.json").catch(()=>null),
+      readJson("./posted_history.json").catch(()=>null)
+    ]);
+    const st = document.getElementById("statusRow");
+    const badge = document.createElement("span");
+    badge.className = "badge " + (d?.latest_copy ? "ok" : "warn");
+    badge.textContent = `초안 갱신 ${d?.updated_at ? fmt.format(d.updated_at*1000) : "-"}`;
+    st.replaceChildren(badge);
+    document.getElementById("latestCopy").textContent = d?.latest_copy || (d?.error ? "오류: " + d.error : "초안을 확인할 수 없습니다.");
+    const rows = (Array.isArray(posted?.posts) ? posted.posts : []).filter(
+      x => Number.isSafeInteger(x?.post_id) && Number.isFinite(x.posted_at) && typeof x.body === "string"
+    ).sort((a,b)=> b.posted_at-a.posted_at || b.post_id-a.post_id).slice(0,10);
+    const last = rows[0];
+    document.getElementById("lastPosted").textContent = last
+      ? `마지막 게시: #${last.post_id} · ${postedFmt.format(last.posted_at*1000)} (${d?.latest_copy ? (d.latest_copy === last.body ? "초안과 동일" : "초안과 다름") : "초안 비교 불가"})`
+      : "마지막 게시: 확인된 게시 없음";
+    const h = document.getElementById("hist");
+    h.replaceChildren();
+    if (!rows.length) h.textContent = posted ? "게시 이력이 없습니다." : "게시 이력을 불러오지 못했습니다.";
+    for (const item of rows) {
+      const box = document.createElement("div");
+      box.className = "hitem";
+      const m = document.createElement("div");
+      m.className = "hmeta";
+      m.textContent = `#${item.post_id} · ${postedFmt.format(item.posted_at*1000)} · ${[...item.body].length}자`;
+      const t = document.createElement("div");
+      t.className = "posted-copy";
+      t.textContent = item.body;
+      box.append(m, t);
+      h.appendChild(box);
+    }
+  }catch(e){}
+}
+load();
+setInterval(load, 15000);
+</script>
+</body>
+</html>

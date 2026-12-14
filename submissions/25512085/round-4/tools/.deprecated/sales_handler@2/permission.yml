@@ -1,0 +1,13 @@
+name: sales_handler
+description: 실제 재고를 조회해 SKU, acceptable, 예산, 등급, 남은 유통시간과 정책 마진을 검증한 뒤 조건을 만족할 때만 checkout_jwt를 발급합니다. 만료·예산 초과·마진 실패는 발급하지 않고, 허용 목록 내 대체품은 동의 전 제안만 합니다. 추천·불량·환불 문의는 defer합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 2
+replaces: sales_handler@1

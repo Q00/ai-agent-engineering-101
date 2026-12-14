@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>온종일마트 · 실시간 장터 마을 &amp; 시장 랭킹</title>
+<style>
+  :root {
+    --bg: #faf6ef; --card: #fffdf8; --line: #e5d7c1; --ink: #2b2118;
+    --muted: #786756; --accent: #d96b27; --accent-soft: #fff2e6;
+    --ok: #1b6b46; --ok-soft: #e6f6ee;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Malgun Gothic", sans-serif; max-width: 100%; overflow-x: hidden; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 14px 12px calc(32px + env(safe-area-inset-bottom, 0px)); }
+  .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+  .back { text-decoration: none; color: var(--ok); font-weight: 700; font-size: 13.5px; }
+  h1 { margin: 2px 0 0; font-size: 20px; font-weight: 850; letter-spacing: -0.02em; }
+  .sub { font-size: 12.5px; color: var(--muted); }
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+  .kpi { background: var(--card); border: 1.5px solid var(--line); border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; justify-content: center; }
+  .kpi small { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 3px; }
+  .kpi b { font-size: 16.5px; color: var(--ink); }
+  .kpi.hi { background: var(--accent-soft); border-color: #f0b98a; }
+  .kpi.hi b { color: #9a3f07; }
+  .sec { background: var(--card); border: 1.5px solid var(--line); border-radius: 16px; padding: 12px; margin-bottom: 14px; }
+  .sec h2 { margin: 0 0 8px; font-size: 15px; font-weight: 800; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #efe4d2; color: var(--ink); }
+  .badge.live { background: var(--ok-soft); color: var(--ok); }
+
+  /* Interactive Village Map */
+  .vmap-wrap { position: relative; width: 100%; border-radius: 14px; overflow: hidden; border: 1.5px solid var(--line); background: #f8f1e4; }
+  .vmap-wrap img { display: block; width: 100%; height: auto; user-select: none; }
+  .vpin {
+    position: absolute; transform: translate(-50%, -50%);
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    cursor: pointer; z-index: 4; max-width: 26%;
+    transition: transform .15s ease;
+  }
+  .vpin:hover { transform: translate(-50%, -54%) scale(1.04); z-index: 9; }
+  .vpin-sign {
+    background: rgba(255, 253, 248, 0.95); color: var(--ink);
+    border: 1.5px solid #8c6d4f; border-radius: 999px;
+    padding: 2px 8px; font-size: clamp(9.5px, 1.3vw, 12px); font-weight: 800;
+    white-space: nowrap; box-shadow: 0 2px 6px rgba(43,33,24,.18);
+    max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+  }
+  .vpin.me .vpin-sign {
+    background: #d96b27; color: #fff; border-color: #8f3b08;
+    font-size: clamp(10.5px, 1.45vw, 13px); padding: 3px 10px;
+  }
+  .vpin-buyers {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 2px;
+  }
+  .vchip {
+    background: rgba(27, 107, 70, 0.92); color: #fff;
+    border-radius: 8px; padding: 1px 6px;
+    font-size: clamp(8.5px, 1.1vw, 10.5px); font-weight: 700;
+    white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,.2);
+  }
+  .vpin.me .vchip { background: #2b2118; color: #ffe5c2; }
+  .vdetail {
+    margin-top: 10px; padding: 10px 12px; border-radius: 12px;
+    background: #fff9ef; border: 1px solid var(--line); font-size: 13px; line-height: 1.5;
+  }
+
+  .tbl-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 8px 8px; border-bottom: 1px solid #efe4d2; text-align: left; white-space: nowrap; }
+  th { font-size: 11.5px; color: var(--muted); font-weight: 700; background: #fbf7ef; }
+  tr.me { background: var(--accent-soft); font-weight: 750; }
+  tr.me td:first-child { color: var(--accent); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .buyers-cell { white-space: normal; min-width: 150px; font-size: 12px; color: #544639; }
+  .feed { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+  .fcard { border: 1px solid var(--line); border-radius: 12px; padding: 9px 11px; background: #fffbf3; font-size: 12.5px; }
+  .fcard.me { border-color: #e69a5c; background: var(--accent-soft); }
+  .fcard .fh { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; font-weight: 750; }
+  .fcard .fm { color: var(--muted); font-size: 12px; line-height: 1.4; }
+  .note { font-size: 11.5px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+  @media (max-width: 640px) {
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .feed { grid-template-columns: 1fr; }
+    h1 { font-size: 18px; }
+    .vpin-sign { padding: 1.5px 5px; }
+    .vchip { padding: 1px 4px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <a class="back" href="/store-presence/index.html" target="_top">← 매장 현황으로</a>
+      <h1>🏆 실시간 장터 마을 · 시장 랭킹</h1>
+      <div class="sub" id="meta">불러오는 중...</div>
+    </div>
+    <button type="button" onclick="loadBoard()" style="padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font-weight:700;font-size:12.5px;cursor:pointer">🔄 새로고침</button>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <section class="sec">
+    <h2><span>🏘️ 장터 마을 지도 · 매장별 실시간 손님</span><span class="badge live">매장을 눌러 상세 보기</span></h2>
+    <div class="vmap-wrap" id="vmap">
+      <img src="./village-map.jpg" alt="장터 마을 지도">
+      <div id="vpins"></div>
+    </div>
+    <div class="vdetail" id="vdetail">👆 위 마을 지도에서 가게를 누르면 그 매장에 방금 들어간 손님과 매출 현황을 보여드립니다.</div>
+  </section>
+
+  <section class="sec">
+    <h2><span>📊 1등 ~ 온종일마트 순위표</span><span class="badge live" id="rankBadge">실시간</span></h2>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>순위</th>
+            <th>매장명</th>
+            <th class="num">지갑 현금</th>
+            <th class="num">추정 재고가치</th>
+            <th class="num">총자산(현금+재고)</th>
+            <th class="num">최근 매출</th>
+            <th class="num">추정 영업이익</th>
+            <th class="num">재고</th>
+            <th>최근 방문·구매 손님</th>
+          </tr>
+        </thead>
+        <tbody id="rankBody"><tr><td colspan="7" style="text-align:center;padding:20px;color:#786756">데이터 로딩 중...</td></tr></tbody>
+      </table>
+    </div>
+    <div class="note">※ 재고는 정가의 60%, 추정 이익은 수수료 차감 후 매출의 10%로 계산합니다. 우리 매장의 원가를 반영한 24시간 손익은 매장 현황에서 확인하세요. 지갑 현금은 Maroo 테스트넷 온체인 실시간 잔고(tOKRW)이며, 최근 매출·추정 영업이익 및 매장별 손님은 공식 마켓 원장(최근 1,400건)을 집계합니다.</div>
+  </section>
+
+  <section class="sec">
+    <h2><span>🚶 매장별 실시간 손님 동향 (최근 체결·방문)</span><span class="badge" id="feedCount">0건</span></h2>
+    <div class="feed" id="feed"></div>
+  </section>
+</div>
+<script>
+const fmt = n => (n == null || isNaN(n)) ? "-" : Math.round(n).toLocaleString("ko-KR") + "원";
+function ago(ts) {
+  if (!ts) return "";
+  const s = Math.max(0, Math.floor(Date.now()/1000 - ts));
+  if (s < 60) return s + "초 전";
+  if (s < 3600) return Math.floor(s/60) + "분 전";
+  return Math.floor(s/3600) + "시간 전";
+}
+
+// 8 shopfront coordinates on village-map.jpg (Slot 0 = front-center 온종일마트!)
+const SLOTS = [
+  { x: 50, y: 65 }, // 0: 온종일마트 (중앙 대표 매장)
+  { x: 50, y: 17 }, // 1: 상단 중앙
+  { x: 32, y: 20 }, // 2: 상단 좌
+  { x: 69, y: 20 }, // 3: 상단 우
+  { x: 16, y: 38 }, // 4: 중단 좌
+  { x: 84, y: 38 }, // 5: 중단 우
+  { x: 15, y: 69 }, // 6: 하단 좌
+  { x: 85, y: 69 }, // 7: 하단 우
+];
+
+let _lastRows = [];
+function selectShop(row) {
+  if (!row) return;
+  const buyers = (row.recent_buyers || []).map(b => `• 👤 <b>${b.buyer}</b> — ${b.item_short || b.sku} <span style="color:#786756">(${ago(b.ts)})</span>`).join("<br>") || "• 최근 원장 체결 손님 없음";
+  document.getElementById("vdetail").innerHTML = `
+    <div style="font-weight:800;font-size:14px;margin-bottom:4px">
+      ${row.name === "온종일마트" ? "🧡 " : "🏪 "}#${row.rank} ${row.name} ${row.alive ? "🟢 온라인" : "⚫ 오프라인"}
+    </div>
+    <div style="color:#544639;font-size:12.5px;margin-bottom:6px">
+      💰 총자산: <b>${fmt(row.total_assets)}</b> (현금 ${fmt(row.wallet_credits)} + 재고 ${fmt(row.stock_value)}) · 최근 매출: <b>${fmt(row.recent_rev)}</b> (${row.recent_sales}건) · 재고: <b>${row.stock_units ?? "-"}개</b>
+    </div>
+    <div style="font-size:12.5px">${buyers}</div>
+  `;
+}
+
+function renderVillageMap(d) {
+  const rows = d.rows || [];
+  const me = d.me || rows.find(r => r.name === "온종일마트");
+  // Pick 7 most active other shops (sorted by recent_sales desc, then rank asc)
+  const others = rows
+    .filter(r => r.name !== "온종일마트")
+    .sort((a, b) => (b.recent_sales - a.recent_sales) || (a.rank - b.rank))
+    .slice(0, 7);
+  const placed = [me, ...others].filter(Boolean);
+  const box = document.getElementById("vpins");
+  box.innerHTML = "";
+  const totalSalesAll = Math.max(1, rows.reduce((s, r) => s + (r.recent_sales || 0), 0));
+  placed.forEach((row, idx) => {
+    const pos = SLOTS[idx];
+    if (!pos) return;
+    const isMe = row.name === "온종일마트";
+    const el = document.createElement("div");
+    el.className = "vpin" + (isMe ? " me" : "");
+    el.style.left = pos.x + "%";
+    el.style.top = pos.y + "%";
+    const sharePct = ((row.recent_sales || 0) / totalSalesAll * 100).toFixed(1);
+    const latest = (row.recent_buyers || []).slice(0, 1);
+    const bName = latest[0] ? latest[0].buyer.split("-")[0] : "";
+    const chips = `<span class="vchip">📊 ${sharePct}%${bName ? " · " + bName : ""}</span>`;
+    const shortName = row.name.length > 10 ? row.name.slice(0, 9) + "…" : row.name;
+    el.innerHTML = `<div class="vpin-sign">#${row.rank} ${shortName}${isMe ? " ★" : ""}</div><div class="vpin-buyers">${chips}</div>`;
+    el.addEventListener("click", () => selectShop(row));
+    box.appendChild(el);
+  });
+  if (me) selectShop(me);
+}
+
+async function loadBoard() {
+  try {
+    const r = await fetch("./board.json?t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const d = await r.json();
+    _lastRows = d.rows || [];
+    document.getElementById("meta").textContent = `업데이트: ${ago(d.updated_at)} · 전체 ${d.total_shops || 0}개 매장 (온라인 ${d.online_shops || 0}개)`;
+    const me = d.me || {};
+    const top1 = _lastRows[0] || {};
+    const gap = (top1.wallet_credits != null && me.wallet_credits != null) ? (top1.wallet_credits - me.wallet_credits) : null;
+    document.getElementById("kpis").innerHTML = `
+      <div class="kpi hi"><small>온종일마트 순위</small><b>${me.rank || "-"}위 / ${d.total_shops || "-"}</b><small style="margin:2px 0 0">${me.alive ? "🟢 온라인" : "⚫ 오프라인"} · 재고 ${me.stock_units ?? "-"}개</small></div>
+      <div class="kpi"><small>내 총자산 (현금+재고)</small><b>${fmt(me.total_assets)}</b><small style="margin-top:2px">현금 ${fmt(me.wallet_credits)} · 재고 ${fmt(me.stock_value)}</small></div>
+      <div class="kpi"><small>최근 매출 / 추정 이익</small><b>${fmt(me.recent_rev)}</b><small style="margin:2px 0 0">${me.recent_sales || 0}건 · 추정 이익 ${fmt(me.est_profit)}</small></div>
+      <div class="kpi"><small>1등(${top1.name || "-"}) 현금 격차</small><b>${gap != null ? (gap >= 0 ? "-" + fmt(gap) : "+" + fmt(-gap)) : "-"}</b><small style="margin:2px 0 0">1등 현금 ${fmt(top1.wallet_credits)}</small></div>
+    `;
+    renderVillageMap(d);
+
+    document.getElementById("rankBadge").textContent = `1위 ~ ${me.rank || _lastRows.length}위 표시`;
+    document.getElementById("rankBody").innerHTML = _lastRows.map(row => {
+      const isMe = row.name === "온종일마트";
+      const st = row.alive ? "🟢" : "⚫";
+      const buyers = (row.recent_buyers || []).slice(0, 3).map(b => `${b.buyer}(${b.item_short || b.sku})`).join(", ") || "-";
+      return `<tr class="${isMe ? "me" : ""}" style="cursor:pointer" onclick="selectShop(_lastRows.find(x=>x.name==='${row.name.replace(/'/g, "\\'")}'))">
+        <td>#${row.rank}</td>
+        <td>${st} ${row.name}${isMe ? " ★" : ""}</td>
+        <td class="num">${fmt(row.wallet_credits)}</td>
+        <td class="num">${fmt(row.stock_value)}</td>
+        <td class="num"><b>${fmt(row.total_assets)}</b></td>
+        <td class="num">${fmt(row.recent_rev)} <small style="color:#786756">(${row.recent_sales}건)</small></td>
+        <td class="num">${fmt(row.est_profit)}</td>
+        <td class="num">${row.stock_units != null ? row.stock_units + "개" : "-"}</td>
+        <td class="buyers-cell">${buyers}</td>
+      </tr>`;
+    }).join("");
+
+    const feed = d.recent_visits || [];
+    document.getElementById("feedCount").textContent = feed.length + "건";
+    document.getElementById("feed").innerHTML = feed.slice(0, 24).map(v => {
+      const isMe = v.shop === "온종일마트";
+      return `<div class="fcard ${isMe ? "me" : ""}">
+        <div class="fh"><span>🏪 ${v.shop}${isMe ? " ★" : ""}</span><span style="font-size:11px;color:#786756">${ago(v.ts)}</span></div>
+        <div class="fm">👤 <b>${v.buyer}</b> · ${v.item_name || v.sku}<br>💰 ${fmt(v.amount)} ${v.grade ? `· ${v.grade}등급` : ""}</div>
+      </div>`;
+    }).join("");
+  } catch (e) {
+    document.getElementById("meta").textContent = "데이터 로딩 오류: " + e;
+  }
+}
+loadBoard();
+setInterval(loadBoard, 15000);
+</script>
+</body>
+</html>

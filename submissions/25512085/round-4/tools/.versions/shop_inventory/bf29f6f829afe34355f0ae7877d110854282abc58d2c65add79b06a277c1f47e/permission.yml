@@ -1,0 +1,13 @@
+name: shop_inventory
+description: 인증 재고 조회. 여러 품목 문의는 items로 한 번에 조회 후 바로 답하세요. 예 {items:[{query: 찌개용 일반 냉장 두부, size: 300g, quantity: 1, grade_in: [B], min_hours_left: 24}]}. 단일 query도 가능합니다. size는 단위가 있는 포장 규격·소포장, quantity는 원하는 개수입니다. 즉석조리식품·간편식도 조회하며 가열이 필요한 상품은 표시합니다. 숫자 기한은 손님이 지정했을 때만 넣으세요. 조건 불충족 대안은 재고가 있으나 요청 조건과 다름으로 안내하고 결제서를 발행하지 마세요. 구매 의사가 명확할 때만 결과의 SKU·등급·수량·기한으로 sales_handler를 호출하세요. args가 없으면 기존 요약을 반환합니다.
+  # mode: catalog supports groups or query; existing modes are unchanged.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  write: [app/market-control/shop_inventory_snapshot.json, app/market-control/shop_inventory_snapshot.json.tmp, app/market-control/shop_catalog.json, app/market-control/shop_catalog.json.tmp, logs/shop_catalog.log]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 12
+replaces: shop_inventory@11

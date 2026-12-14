@@ -1,0 +1,10 @@
+name: find_refund_candidate
+description: 공식 최근 원장에서 고객 식별자·상품 키워드·자점 주소를 재귀적으로 대조하여 환불 후보 정산을 찾습니다. args {query: 검색어, after?: 정수 기본 -1000}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

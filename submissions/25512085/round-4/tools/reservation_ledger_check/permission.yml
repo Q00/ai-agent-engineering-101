@@ -1,0 +1,11 @@
+name: reservation_ledger_check
+description: 특정 SKU의 공식 실재고 실물 ID, 예약 장부, 청산 원장을 읽기 전용으로 대조하여 활성 예약이 실재고와 일치하는지 및 정산 증빙을 확인합니다. args {sku: SKU}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: reservation_ledger_check@2

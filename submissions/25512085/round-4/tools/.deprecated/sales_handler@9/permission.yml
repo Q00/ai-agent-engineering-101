@@ -1,0 +1,14 @@
+name: sales_handler
+description: 실재고·등급·소비기한·마진·120초 예약을 검증해 명확한 SKU·상품명 또는 unit ID 주문에만 checkout JWT를 발급합니다. 소비기한 42분 이내 식품은 원가와 수수료를 넘기는 긴급가를 적용하며, 추천·불량 문의는 defer합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [reserved_units.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 9
+replaces: sales_handler@8

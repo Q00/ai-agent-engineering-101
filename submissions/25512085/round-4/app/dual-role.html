@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="same-origin">
+<meta name="color-scheme" content="light dark">
+<title>판매·운영 · 온종일마트</title>
+<style>
+:root{color-scheme:light dark;--bg:#f5f4ef;--surface:#fffefa;--ink:#1b2520;--muted:#59645e;--line:#d0d7ce;--accent:#185738;--accent-ink:#fff;--notice:#82501d}
+@media(prefers-color-scheme:dark){:root{--bg:#151916;--surface:#1d241f;--ink:#eff4ec;--muted:#b0c0b3;--line:#3c4c40;--accent:#a4d9af;--accent-ink:#142a1c;--notice:#efbd7b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Inter","Malgun Gothic",system-ui,sans-serif;word-break:keep-all}
+main{max-width:780px;margin:0 auto;padding:clamp(28px,6vw,68px) clamp(16px,4vw,40px) 48px}
+header{border-bottom:1px solid var(--ink);margin-bottom:20px;padding-bottom:18px}
+header p{margin:0;color:var(--muted);font-weight:600}h1{margin:4px 0 0;font-size:clamp(28px,5vw,42px);line-height:1.3;letter-spacing:-.055em}
+section{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:clamp(17px,4vw,28px);margin-bottom:14px}
+h2{margin:0;font-size:21px;letter-spacing:-.045em}p{margin:8px 0 0}
+.sales{display:flex;align-items:center;justify-content:space-between;gap:16px}.sales p,.meta{color:var(--muted);font-size:14px}
+a{display:inline-block;text-decoration:none;white-space:nowrap;background:var(--accent);color:var(--accent-ink);border-radius:7px;padding:9px 15px;font-weight:650}a:focus-visible{outline:3px solid var(--notice);outline-offset:3px}
+#status{color:var(--muted);font-size:14px}#status[data-state="fresh"]{color:var(--accent)}#status[data-state="stale"]{color:var(--notice)}
+#decision{font-weight:650;margin-top:14px}#item{margin:3px 0 14px;color:var(--muted)}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:5px 18px;border-top:1px solid var(--line);margin:0;padding-top:14px;font-size:13px}
+dt{color:var(--muted)}dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+@media(max-width:410px){.sales{align-items:flex-start;flex-direction:column}dl{gap:5px 10px}}
+</style>
+</head>
+<body>
+<main>
+  <header><p>온종일마트</p><h1>판매·운영</h1></header>
+  <section class="sales" aria-labelledby="sales-heading">
+    <div><h2 id="sales-heading">판매 에이전트</h2><p>상품 문의와 주문은 점포 채팅에서 이어집니다.</p></div>
+    <a href="/chat.html">판매 채팅 열기</a>
+  </section>
+  <section class="sales"><div><h2>&#47588;&#51109; &#54788;&#54889;</h2><p>&#45813;&#51109;&#44284; &#44208;&#51228;&#49436; &#51204;&#45804; &#44592;&#47197;</p></div><a href="/store-presence/index.html">&#50676;&#44592;</a></section>
+  <section aria-labelledby="operations-heading">
+    <h2 id="operations-heading">운영 에이전트</h2>
+    <div aria-live="polite" aria-atomic="true">
+      <p id="status">운영 자료를 불러오는 중입니다.</p>
+      <p id="decision"></p><p id="item"></p>
+    </div>
+    <dl><dt>시장 관측 시각</dt><dd id="observed">—</dd>
+        <dt>판단 보고 시각</dt><dd id="generated">—</dd>
+        <dt>원장 기준</dt><dd id="ledger">—</dd></dl>
+  </section>
+</main>
+<script>
+"use strict";
+const steps = new Map([
+  ["observe","수요와 재고 경과 확인"],["hold_one","보유 재고 한 개의 유지 조건 검토"],
+  ["buy_one","한 개 사입 후보 검토"],["request_wholesale_quote","도매 견적 확인"],
+  ["review_forum_draft","점포 공지 초안 검토"],["recheck_buyer_demand","구매 수요 재확인"],
+  ["compare_competitor_prices","경쟁 점포 가격 비교"],["verify_unit_cost","실물 한 개의 원가 확인"],
+  ["verify_remaining_life","남은 판매 기한 확인"],["reconcile_cash","가용 현금 대조"]
+]);
+const formatter = new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",
+  day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
+function opsView(data, now){
+  const view = {state:"unavailable",status:"운영 자료를 확인할 수 없습니다.",decision:"",item:"",observed:"—",generated:"—",ledger:"—"};
+  if(!data || data.schema!==1 || !Number.isSafeInteger(data.through_seq) || data.through_seq<0) return view;
+  const observed=Date.parse(data.observed_at), generated=Date.parse(data.generated_at);
+  if(!Number.isFinite(observed) || !Number.isFinite(generated) || !Number.isFinite(now)) return view;
+  view.observed=formatter.format(observed)+" KST";view.generated=formatter.format(generated)+" KST";view.ledger="#"+data.through_seq;
+  if(observed>now || generated>now || now-observed>300000 || now-generated>300000){
+    return {...view,state:"stale",status:"최신 관측·보고 시각을 확인해야 합니다."};
+  }
+  if(data.source==="policy_only") return {...view,state:"policy",status:"정책 계산 결과가 도착했습니다.",decision:"모델 판단 기록이 없습니다."};
+  if(data.source!=="model") return view;
+  if(data.status==="abstained") return {...view,state:"fresh",status:"최근 모델 판단",decision:"자료를 확인한 뒤 운영 제안을 보류했습니다."};
+  if(data.status==="step_limit") return {...view,status:"조회 단계가 끝났습니다.",decision:"최종 판단이 기록되지 않았습니다."};
+  if(data.status==="model_unavailable") return {...view,status:"모델 연결 또는 응답을 확인할 수 없습니다."};
+  const r=data.review;
+  if(data.status!=="selected" || !r || !steps.has(r.next_step) || (r.question!=null && !steps.has(r.question))) return view;
+  if(r.next_step==="review_forum_draft" && r.sku==null && r.grade==null){
+    return {...view,state:"fresh",status:"최근 모델 판단",decision:steps.get(r.next_step)};
+  }
+  if(typeof r.sku!=="string" || !/^G[0-9a-fA-F]{8}$/.test(r.sku) || ![null,"A","B","C"].includes(r.grade)) return view;
+  const grade=r.grade===null?"등급 미확인":r.grade+"등급";
+  return {...view,state:"fresh",status:"최근 모델 판단",decision:steps.get(r.question||r.next_step),item:r.sku+" · "+grade};
+}
+function render(view){
+  for(const field of ["status","decision","item","observed","generated","ledger"]){
+    const node=document.getElementById(field);
+    if(node.textContent!==view[field]) node.textContent=view[field];
+  }
+  document.getElementById("status").dataset.state=view.state;
+}
+let cached=null, clockOffset=0, reading=false;
+async function refresh(){
+  render(opsView(cached,Date.now()+clockOffset));
+  if(reading) return;
+  reading=true;
+  try{
+    const options={credentials:"same-origin",cache:"no-store",redirect:"error"};
+    if(typeof AbortSignal!=="undefined" && typeof AbortSignal.timeout==="function") options.signal=AbortSignal.timeout(9000);
+    const response=await fetch("./ops-summary.json", options);
+    if(!response.ok) throw Error();
+    const record=await response.json(), server=Date.parse(response.headers.get("Date"));
+    clockOffset=Number.isFinite(server)?server+999-Date.now():0;
+    cached=record;
+  }catch{cached=null;}
+  finally{reading=false;render(opsView(cached,Date.now()+clockOffset));}
+}
+refresh();
+setInterval(refresh,15000);
+</script>
+</body>
+</html>

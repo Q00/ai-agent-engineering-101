@@ -1,0 +1,13 @@
+name: sales_handler
+description: 실제 재고를 조회해 SKU, acceptable, 예산, 명시적 A/B/C 등급 순위, 유통조건과 정책 마진을 검증합니다. 조건 충족 시에만 checkout_jwt를 발급하고, 검증된 동일 카테고리 재고만 동의 전에 제안하며 서명하지 않습니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 4
+replaces: sales_handler@3

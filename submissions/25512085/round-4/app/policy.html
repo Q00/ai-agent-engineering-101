@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>온종일마트 · 실시간 운영 정책</title>
+<style>
+  :root {
+    --bg: #faf6ef; --card: #fffdf8; --line: #e5d7c1; --line-s: #d4bfa0;
+    --ink: #2b2118; --muted: #786756; --brand: #d96b27; --ok: #1b6b46;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Malgun Gothic", sans-serif; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 14px 14px calc(28px + env(safe-area-inset-bottom, 0px)); }
+  h1 { margin: 0 0 4px; font-size: 18px; font-weight: 850; }
+  .sub { margin: 0 0 14px; font-size: 12.5px; color: var(--muted); }
+  form { display: grid; gap: 12px; }
+  .card { background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 10px; }
+  .card-title { font-size: 12.5px; font-weight: 800; color: var(--muted); margin: 0 0 2px; }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .toggle-row label { font-size: 14.5px; font-weight: 800; cursor: pointer; }
+  .toggle-row input[type="checkbox"] { width: 42px; height: 24px; accent-color: var(--ok); cursor: pointer; }
+  .radio-row { display: flex; align-items: center; gap: 9px; min-height: 32px; }
+  .radio-row input { width: 18px; height: 18px; accent-color: var(--brand); margin: 0; flex: none; }
+  .radio-row label { font-size: 13.5px; font-weight: 600; cursor: pointer; line-height: 1.35; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+  .mono { font-variant-numeric: tabular-nums; color: #9a3f07; font-weight: 800; }
+  input[type="range"] { width: 100%; accent-color: var(--brand); height: 28px; cursor: pointer; }
+  input[type="text"], textarea {
+    width: 100%; font: inherit; font-size: 15px; padding: 9px 11px;
+    border: 1.5px solid var(--line-s); border-radius: 10px; background: #fff; color: var(--ink);
+  }
+  textarea { min-height: 78px; resize: vertical; line-height: 1.45; }
+  .hint { font-size: 11.5px; color: var(--muted); }
+  .save-btn {
+    width: 100%; padding: 12px; border: none; border-radius: 12px;
+    background: var(--brand); color: #fff; font-size: 15px; font-weight: 800;
+    cursor: pointer; box-shadow: 0 3px 0 #a34912;
+  }
+  .save-btn:active { transform: translateY(1px); }
+  .status { text-align: center; font-size: 13px; font-weight: 750; min-height: 20px; color: var(--ok); }
+</style>
+</head>
+<body>
+<div style="padding:10px 16px 0"><a href="/store-presence/index.html" style="display:inline-block;padding:6px 12px;border-radius:999px;border:1px solid #d7c7ad;background:#fffaf0;color:#4e3a20;font-size:13px;font-weight:700;text-decoration:none">← 매장 현황으로 돌아가기</a></div>
+<div class="wrap">
+  <h1>⚙️ 온종일마트 실시간 운영 정책</h1>
+  <p class="sub">저장 즉시 서버 <code>policy.json</code> · 판매 자동응답기 · 타이쿤 HUD에 무중단 반영됩니다.</p>
+
+  <form id="pf">
+    <div class="card">
+      <div class="toggle-row">
+        <label for="p-restock">🚪 도매 사입 허용 (ON / OFF)</label>
+        <input type="checkbox" id="p-restock" checked>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">운영 모드</div>
+      <div class="radio-row"><input type="radio" id="m-grw" name="mode" value="growth" checked><label for="m-grw">성장 사입 (인기 장기식품 25~35종 확대)</label></div>
+      <div class="radio-row"><input type="radio" id="m-bal" name="mode" value="balanced"><label for="m-bal">균형 운영 (장기식품 주력 + 소량 회전)</label></div>
+      <div class="radio-row"><input type="radio" id="m-food" name="mode" value="food_focus"><label for="m-food">장기보관 식품 집중 (보관료 0원 안전 운용)</label></div>
+      <div class="radio-row"><input type="radio" id="m-clr" name="mode" value="clearance"><label for="m-clr">재고 청산 모드 (신규 입고 중단·빠른 현금화)</label></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">등급별 마진 설정 (수수료 1%+210원 제외 순마진)</div>
+      <div class="field">
+        <label for="p-am"><span>🅰️ A등급 마진</span><span class="mono" id="v-am">10%</span></label>
+        <input type="range" id="p-am" min="0" max="35" step="1" value="10">
+      </div>
+      <div class="field">
+        <label for="p-bm"><span>🅱️ B등급 마진</span><span class="mono" id="v-bm">10%</span></label>
+        <input type="range" id="p-bm" min="0" max="35" step="1" value="10">
+      </div>
+      <div class="field">
+        <label for="p-cm"><span>🏷️ C등급 알뜰 마진 (임박 초과)</span><span class="mono" id="v-cm">1%</span></label>
+        <input type="range" id="p-cm" min="0" max="20" step="1" value="1">
+      </div>
+      <div class="field">
+        <label for="p-cu"><span>🔥 C등급 마감 특가 원가 회수율 (임박 이하)</span><span class="mono" id="v-cu">78%</span></label>
+        <input type="range" id="p-cu" min="50" max="100" step="2" value="78">
+      </div>
+      <div class="field">
+        <label for="p-uh"><span>⏰ 마감 임박 기준 시간</span><span class="mono" id="v-uh">12시간</span></label>
+        <input type="range" id="p-uh" min="3" max="48" step="3" value="12">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">재고 · 현금 안전장치 &amp; 지침</div>
+      <div class="field">
+        <label for="p-sku"><span>📦 SKU당 최대 보유 수량</span><span class="mono" id="v-sku">3개</span></label>
+        <input type="range" id="p-sku" min="1" max="10" step="1" value="3">
+      </div>
+      <div class="field">
+        <label for="p-goods"><span>🧴 비식품 총 보유 한도</span><span class="mono" id="v-goods">9개</span></label>
+        <input type="range" id="p-goods" min="0" max="20" step="1" value="9">
+        <span class="hint">비식품(생활용품·가전 등) 전체 보유 상한입니다.</span>
+      </div>
+      <div class="field">
+        <label for="p-cash"><span>🛡️ 현금 안전 하한 (크레딧)</span></label>
+        <input type="text" id="p-cash" inputmode="numeric" pattern="[0-9]+" value="1000000" required>
+        <span class="hint">이 금액 아래로는 도매 입고를 자동 중단합니다.</span>
+      </div>
+      <div class="field">
+        <label for="p-note"><span>📝 사장님 운영 지침</span></label>
+        <textarea id="p-note" maxlength="400"></textarea>
+      </div>
+    </div>
+
+    <div id="pstatus" class="status"></div>
+    <button type="submit" class="save-btn">💾 정책 즉시 저장</button>
+  </form>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+[['p-am','v-am','%'],['p-bm','v-bm','%'],['p-cm','v-cm','%'],['p-cu','v-cu','%'],['p-uh','v-uh','시간'],['p-sku','v-sku','개'],['p-goods','v-goods','개']].forEach(([i,v,s])=>{
+  $(i).addEventListener('input', e => $(v).textContent = e.target.value + s);
+});
+document.querySelectorAll('input[name="mode"]').forEach(el => {
+  el.addEventListener('change', () => { $('p-restock').checked = (el.value !== 'clearance'); });
+});
+
+async function loadPolicy() {
+  try {
+    const r = await fetch('/live_market.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const p = (await r.json()).policy || {};
+    const m = document.querySelector(`input[name="mode"][value="${p.mode || 'growth'}"]`);
+    if (m) m.checked = true;
+    $('p-restock').checked = p.allow_restock !== false && p.mode !== 'clearance';
+    const setR = (id, vid, val, suf) => { $(id).value = val; $(vid).textContent = val + suf; };
+    setR('p-am', 'v-am', p.a_margin_pct ?? p.target_margin_pct ?? 10, '%');
+    setR('p-bm', 'v-bm', p.b_margin_pct ?? p.target_margin_pct ?? 10, '%');
+    setR('p-cm', 'v-cm', p.c_margin_pct ?? 1, '%');
+    setR('p-cu', 'v-cu', p.c_urgent_cost_pct ?? 78, '%');
+    setR('p-uh', 'v-uh', p.urgent_hours ?? 12, '시간');
+    setR('p-sku', 'v-sku', p.max_units_per_sku ?? 3, '개');
+    setR('p-goods', 'v-goods', p.max_total_goods_units ?? 0, '개');
+    $('p-cash').value = String(p.cash_floor_credits ?? 1000000);
+    $('p-note').value = p.operator_note || '';
+  } catch {}
+}
+loadPolicy();
+
+$('pf').addEventListener('submit', async e => {
+  e.preventDefault();
+  const modeEl = document.querySelector('input[name="mode"]:checked');
+  const am = Number($('p-am').value), bm = Number($('p-bm').value), cm = Number($('p-cm').value);
+  const cu = Number($('p-cu').value), uh = Number($('p-uh').value);
+  const payload = {
+    mode: modeEl ? modeEl.value : 'growth',
+    allow_restock: $('p-restock').checked,
+    a_margin_pct: am, b_margin_pct: bm, c_margin_pct: cm,
+    c_urgent_cost_pct: cu, urgent_hours: uh,
+    target_margin_pct: am, min_margin_pct: cm,
+    margin_pct: am / 100, urgent_margin_pct: cm / 100,
+    max_units_per_sku: Number($('p-sku').value),
+    max_total_goods_units: Number($('p-goods').value),
+    cash_floor_credits: Number($('p-cash').value.trim()),
+    operator_note: $('p-note').value.trim(),
+  };
+  $('pstatus').textContent = '⏳ 저장 중...';
+  try {
+    const r = await fetch('/api/ops-rules', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rules: payload })
+    });
+    const d = await r.json();
+    $('pstatus').textContent = d.ok ? '✅ 저장 완료! 판매기·HUD에 즉시 반영됩니다.' : ('⚠️ ' + (d.error || '저장 실패'));
+  } catch (err) {
+    $('pstatus').textContent = '⚠️ 전송 오류: ' + err;
+  }
+});
+</script>
+</body>
+</html>

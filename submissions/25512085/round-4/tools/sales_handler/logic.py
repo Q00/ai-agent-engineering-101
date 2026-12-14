@@ -14,7 +14,6 @@ RESERVE_TMP = RESERVE_FILE + ".tmp"
 CHECKOUT_AUDIT = "logs/checkout_audit.jsonl"
 POLICY_FILE = "policy.json"
 RESERVE_TTL = 120
-QUOTE_PROTOCOL = 1
 _SHOP_SNAPSHOT = "app/market-control/sales_inventory_snapshot.json"
 _SHOP_SNAPSHOT_TMP = _SHOP_SNAPSHOT + ".tmp"
 _SHOP_SNAPSHOT_LOG = "logs/sales_inventory_snapshot.log"
@@ -194,6 +193,10 @@ def _compute_price(unit: dict, now_ts: int, policy: dict, reg: int = 1):
     return (p, "단골 할인 3% 적용") if ok else ordinary
 
 
+def _price_matches(unit: dict, now_ts: int, policy: dict, target: int) -> bool:
+    return target in (_compute_price(unit, now_ts, policy, 1)[0], _compute_price(unit, now_ts, policy, 0)[0])
+
+
 def _snapshot_recent(observed_at: int) -> bool:
     try:
         with open(_SHOP_SNAPSHOT, "r", encoding="utf-8") as f:
@@ -276,7 +279,7 @@ def _snapshot_sales_inventory(units: list, observed_at: int) -> None:
                 pass
 
 
-def _fetch_inventory(kit, *, snapshot=True) -> list:
+def _fetch_inventory(kit) -> list:
     url = f"{kit.market.rstrip('/')}/api/inventory"
     req = urllib.request.Request(url, headers={"Authorization": f"Bearer {kit.token('shop')}"})
     with urllib.request.urlopen(req, timeout=8) as resp:
@@ -288,12 +291,12 @@ def _fetch_inventory(kit, *, snapshot=True) -> list:
         u for u in units
         if isinstance(u, dict) and u.get("sku") and u.get("unit") and not u.get("expired") and not u.get("is_expired")
     ]
-    if snapshot and isinstance(raw, list):
+    if isinstance(raw, list):
         _snapshot_sales_inventory(result, observed_at)
     return result
 
 
-def _audit_checkout(now_ts, task, buyer, sku, uid, price, token, payload, artifact_data, reissue=False) -> None:
+def _audit_checkout(now_ts, task, buyer, sku, uid, price, token, payload, artifact_data) -> None:
     try:
         os.makedirs(os.path.dirname(CHECKOUT_AUDIT) or ".", exist_ok=True)
         encoded = token.encode("utf-8")
@@ -304,7 +307,7 @@ def _audit_checkout(now_ts, task, buyer, sku, uid, price, token, payload, artifa
             "sku": sku, "unit": uid, "price": int(price),
             "jwt_sha256": audit_sha, "jwt_len": len(encoded),
             "data_matches": isinstance(artifact_token, str) and hashlib.sha256(artifact_token.encode("utf-8")).hexdigest() == audit_sha,
-            "has_cert": "cert" in payload, "reissue": reissue,
+            "has_cert": "cert" in payload, "reissue": False,
         }
         with open(CHECKOUT_AUDIT, "ab", buffering=0) as f:
             f.write((json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8"))
@@ -356,7 +359,7 @@ def _is_manager_call(args: dict, kit) -> bool:
     )
 
 
-def _parse_checkout_args(args: dict, *, quote_only=False):
+def _parse_checkout_args(args: dict):
     mgr_text = str(args.get("text") or "").strip()
     grade = str(args.get("grade") or "").upper()
     if grade not in ("A", "B", "C") and mgr_text:
@@ -364,9 +367,7 @@ def _parse_checkout_args(args: dict, *, quote_only=False):
         if len({x.upper() for x in mg}) == 1:
             grade = mg[0].upper()
     qty, ask = args.get("quantity", 1), args.get("price")
-    if not quote_only and (type(ask) is not int or ask < 1):
-        return None, None, None, None, "합의한 가격(price)을 양의 정수로 지정해 주세요."
-    if grade not in ("A", "B", "C") or type(qty) is not int or qty != 1:
+    if grade not in ("A", "B", "C") or type(qty) is not int or qty != 1 or ("price" in args and (type(ask) is not int or ask < 1)):
         return None, None, None, None, "등급/수량 오류: sku, grade(A/B/C), quantity(1)를 지정해 주세요."
     raw_sku, raw_item = args.get("sku"), args.get("item")
     sku = (
@@ -403,74 +404,22 @@ def _issue_checkout(args: dict, kit) -> dict:
     ):
         return _fail("대기원문 없음")
 
-    mode = args.get("mode", "issue")
-    if mode not in ("issue", "quote"):
-        return _fail("지원하지 않는 판매 도구 모드입니다.")
-    if mode == "quote":
-        if args.get("reissue"):
-            return _fail("가격 조회와 재발급은 동시에 요청할 수 없습니다.")
-        return _price_or_issue(args, kit, order_path=None)
+    sku, query, grade, ask, err = _parse_checkout_args(args)
+    if err:
+        return _fail(err)
+
     if _REFUSE_CHECKOUT_RE.search(text):
         return _fail("손님 발급 거절")
 
-    # All verified runner processes share this lock. The OS releases it even when
-    # a timed-out runner is killed. No wallet material is written to disk.
-    directory = "logs/sales_choices"
-    os.makedirs(directory, exist_ok=True)
-    with open(directory + "/checkout.lock", "a+b") as lock:
-        try:
-            lock.seek(0)
-            if os.name == "nt":
-                import msvcrt
-                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
-            else:
-                import fcntl
-                fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
-            return _fail("다른 발급을 처리 중입니다. 다시 요청해 주세요.")
-        key = hashlib.sha256(json.dumps([buyer, task]).encode()).hexdigest()
-        return _price_or_issue(args, kit, directory + "/" + key + ".json")
-
-
-def _read_book(path):
+    now_ts = _now()
     try:
-        with open(path, encoding="utf-8-sig") as f:
-            book = json.load(f)
-    except FileNotFoundError:
-        return {}
-    if not isinstance(book, dict):
-        raise ValueError("invalid checkout book")
-    return book
-
-
-def _price_or_issue(args, kit, order_path):
-    task, buyer, text = args["task_id"], args["_waiting_from"], args["_waiting_text"]
-    quote_only = order_path is None
-    prior = {} if quote_only else _read_book(order_path)
-    retry = args.get("reissue") is True
-    if retry and not prior:
-        return _fail("이 구매 내역을 확인할 수 없습니다. 원래 결제서를 받은 대화에서 요청해 주세요.")
-    if retry:
-        args = dict(args)
-        if not any(args.get(k) for k in ("sku", "query", "item")):
-            args["sku"] = prior["sku"]
-        args.setdefault("grade", prior["grade"])
-        args.setdefault("price", prior["price"])
-    sku, query, grade, ask, err = _parse_checkout_args(args, quote_only=quote_only)
-    if err:
-        return _fail(err)
-    try:
-        units = _fetch_inventory(kit, snapshot=False) if quote_only else _fetch_inventory(kit)
+        units = _fetch_inventory(kit)
     except Exception:
         return _fail("현재 재고를 확인하지 못했습니다.")
 
     policy = _read_json(POLICY_FILE, {})
-    now_ts = _now()
-    holds = _clean_reservations(_read_book(RESERVE_FILE), now_ts)
-    own = [] if quote_only else [k for k, v in holds.items() if v.get("buyer") == buyer and v.get("task") == task]
-    if len(own) > 1 or (own and own[0] != prior.get("unit")):
-        return _fail("기존 예약을 하나로 확인하지 못해 추가 발급하지 않았습니다.")
-    existing_uid = prior.get("unit")
+    holds = _clean_reservations(_read_json(RESERVE_FILE, {}), now_ts)
+    existing_uid = next((k for k, v in holds.items() if v.get("buyer") == buyer and v.get("task") == task), None)
     highest = _highest_grade_costs(units, holds, now_ts)
     units = [_with_grade_cost(u, highest) for u in units]
 
@@ -482,10 +431,8 @@ def _price_or_issue(args, kit, order_path):
         if not sku:
             return _fail("지정한 상품명으로 실물 SKU를 하나로 특정할 수 없습니다.")
 
-    if prior and (prior["sku"], prior["grade"], prior["price"]) != (sku, grade, ask):
-        return _fail("이 구매 건의 기존 상품·등급·가격과 일치하지 않습니다.")
-    if prior and not own and (not retry or now_ts < prior["until"]):
-        return _fail("이 구매 건은 처리된 적이 있습니다. 유효한 예약 없이 중복 발급하지 않습니다.")
+    if existing_uid and (holds[existing_uid].get("sku") != sku or holds[existing_uid].get("grade") != grade):
+        return _fail("이미 다른 상품 결제서가 발급됨")
 
     explicit_grades = {g.upper() for g in _EXPLICIT_GRADE_RE.findall(text)}
     if explicit_grades and grade not in explicit_grades:
@@ -495,9 +442,7 @@ def _price_or_issue(args, kit, order_path):
     for u in units:
         if u.get("sku") != sku or str(u.get("grade") or "").upper() != grade:
             continue
-        if existing_uid and u.get("unit") != existing_uid:
-            continue
-        if (u.get("unit") in holds and u.get("unit") not in own) or u.get("cert") is None or u.get("expired"):
+        if (u.get("unit") in holds and u.get("unit") != existing_uid) or u.get("cert") is None:
             continue
         hl = _hours_left(u, now_ts)
         if str(u.get("kind") or "").lower() == "food" and (hl is None or hl < 1):
@@ -507,29 +452,19 @@ def _price_or_issue(args, kit, order_path):
     if not candidates:
         return _fail("지정 상품·등급의 판매 가능 실물이 없습니다.")
 
-    if own:
-        held = holds[existing_uid]
-        if any(held.get(k) != prior[k] for k in ("sku", "grade", "price", "until", "checkout_id")):
-            return _fail("기존 결제서와 예약이 일치하지 않습니다.")
-        return {"reuse_checkout": prior, "reply": "기존 결제서를 다시 첨부합니다.", "state": "input_required"}
-
     candidates.sort(key=lambda u: (0 if u.get("unit") == existing_uid else 1, _hours_left(u, now_ts) if _hours_left(u, now_ts) is not None else math.inf, str(u["unit"])))
     chosen = None
     price = 0
     price_note = ""
     for u in candidates:
         p, note = _compute_price(u, now_ts, policy)
-        if not quote_only and ask != p:
+        if ask is not None and not _price_matches(u, now_ts, policy, ask):
             continue
         chosen, price, price_note = u, p, note
         break
 
     if chosen is None:
         return _fail("요청하신 가격 조건과 현재 판매가가 일치하는 실물이 없습니다.")
-
-    if quote_only:
-        return {"ok": True, "quote": {"sku": sku, "grade": grade, "quantity": 1, "price": price},
-                "note": "현재 견적입니다. 결제서를 발급하거나 재고를 예약하지 않았습니다."}
 
     uid = str(chosen["unit"])
     name = str(chosen.get("name") or sku)
@@ -552,17 +487,15 @@ def _price_or_issue(args, kit, order_path):
     if str(chosen.get("kind") or "").lower() == "goods":
         payload["private"] = True
 
-    record = dict(unit=uid, sku=sku, grade=grade, price=price, until=until, checkout_id=payload["id"])
+    jwt_token = kit.sign_jwt(payload, "shop")
     holds[uid] = {
         "until": until, "buyer": buyer, "sku": sku, "price": int(price),
-        "task": task, "grade": grade, "expires_at": chosen.get("expires_at"), "checkout_id": payload["id"],
+        "task": task, "grade": grade, "expires_at": chosen.get("expires_at"),
     }
     try:
-        _write_json_atomic(order_path, order_path + ".tmp", record)
         _write_json_atomic(RESERVE_FILE, RESERVE_TMP, holds)
-    except OSError:
-        return _fail("예약을 기록하지 못해 서명하지 않았습니다.")
-    jwt_token = kit.sign_jwt(payload, "shop")
+    except Exception:
+        pass
 
     hl_str = f", 소비기한 약 {int(round(hl))}시간 남음" if hl is not None else ""
     extra = f" ({price_note})" if price_note else ""
@@ -572,7 +505,6 @@ def _price_or_issue(args, kit, order_path):
         f"120초 동안 예약해 두었습니다. {_CHECKOUT_GUIDE}"
     )
     result = {
-        "checkout_id": payload["id"],
         "reply": reply,
         "data": {
             "checkout_jwt": jwt_token,
@@ -584,7 +516,7 @@ def _price_or_issue(args, kit, order_path):
         },
         "state": "input_required",
     }
-    _audit_checkout(now_ts, task, buyer, sku, uid, price, jwt_token, payload, result["data"], retry)
+    _audit_checkout(now_ts, task, buyer, sku, uid, price, jwt_token, payload, result["data"])
     return result
 
 

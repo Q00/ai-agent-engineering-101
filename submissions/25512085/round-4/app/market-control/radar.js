@@ -1,225 +1,167 @@
 (() => {
-  "use strict";
+  const root = document.getElementById("market-control");
+  if (!root) return; // Loaded on store-presence as lightweight summary hook
 
-  const dashboard = document.getElementById("market-control");
-  const summary = document.getElementById("market-observer-summary");
-  if (!dashboard && !summary) return;
+  const filterInput = root.querySelector('[data-mc="filter"]');
+  const statusEl = root.querySelector('[data-mc="status"]');
+  const dataWrap = root.querySelector('[data-mc="data"]');
+  const salesBox = root.querySelector('[data-mc="sales"]');
+  const demandBox = root.querySelector('[data-mc="demand"]');
+  const villagePill = document.getElementById("mcVillagePill");
+  const gapsBox = document.getElementById("mcNicheGaps");
+  const gapsTime = document.getElementById("mcGapsTime");
+  const townBox = document.getElementById("mcTownThinking");
+  const townTime = document.getElementById("mcTownTime");
+  const buyersBox = document.getElementById("mcTrackedBuyers");
+  const buyersCount = document.getElementById("mcBuyersCount");
 
-  const refreshMs = 30_000;
-  const maxAgeMs = 300_000;
-  // Increment only when a new observer feature is enabled in production.
-  const observerLevel = 1;
-  const unknown = "미확인";
-  const ints = new Intl.NumberFormat("ko-KR");
-  const clock = new Intl.DateTimeFormat("ko-KR", {
-    timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit",
-    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
-  });
-  const statuses = {
-    selected: "다음 단계 제안", abstained: "판단 보류", step_limit: "검토 단계 한도 도달",
-    model_unavailable: "판단 모델 사용 불가", model_disabled: "판단 모델 비활성"
-  };
-  const steps = {
-    observe: "추가 관찰", hold_one: "1개 확보 검토", buy_one: "1개 매입 검토",
-    request_wholesale_quote: "도매 견적 요청 검토", review_forum_draft: "게시글 초안 검토",
-    recheck_buyer_demand: "구매 수요 재확인", compare_competitor_prices: "경쟁 가격 비교",
-    verify_unit_cost: "단위 원가 확인", verify_remaining_life: "잔여 판매 가능 기간 확인",
-    reconcile_cash: "현금 잔액 대조"
-  };
+  let oppData = null;
+  let sumData = null;
+  const fmt = new Intl.NumberFormat("ko-KR");
+  const fmtTime = new Intl.DateTimeFormat("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false });
+  const balanceTime = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
 
-  const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
-  const count = (value) => Number.isSafeInteger(value) && value >= 0;
-  const stamp = (value) => Number.isSafeInteger(value) && Math.abs(value) <= 8.64e12;
-  const string = (value) => typeof value === "string" && value.length > 0;
-  const nullable = (check, value) => value === null || check(value);
-  const stage = (value) => value === "matched" || value === "unconfirmed";
-  const product = (value) => object(value) && string(value.sku) && string(value.name);
-  function valid(data) {
-    if (!object(data) || data.schema !== 1 || !stamp(data.generated_at) ||
-        !count(data.through_seq) || data.inquiries !== null) return false;
-    const { market_sales, demand, pipeline } = data;
-    return nullable(stamp, data.market_observed_at) &&
-      Array.isArray(market_sales) && market_sales.every((row) => product(row) && count(row.settled) && count(row.households)) &&
-      Array.isArray(demand) && demand.every((row) => product(row) && count(row.households) && nullable(count, row.public_stock)) &&
-      object(pipeline) && stage(pipeline.inventory) && stage(pipeline.operations) &&
-      pipeline.execution === "unconfirmed" && nullable((value) =>
-        object(value) && string(value.status) && ["sku", "name", "next_step"].every((key) =>
-          nullable(string, value[key])), pipeline.decision);
+  function esc(s) {
+    return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
 
-  function element(tag, text, className) {
-    const node = document.createElement(tag);
-    if (text !== undefined) node.textContent = text;
-    if (className) node.className = className;
-    return node;
-  }
-  const at = (value) => value === null ? unknown : `${clock.format(value * 1000)} KST`;
-  const num = (value, unit) => value === null ? unknown : `${ints.format(value)}${unit}`;
-  const matched = (value) => value === "matched" ? "관측 기준 일치" : unknown;
-  const translate = (labels, value) => Object.hasOwn(labels, value) ? labels[value] : unknown;
-  const by = (key) => (a, b) => b[key] - a[key] || a.sku.localeCompare(b.sku);
-  const freshness = (data) => {
-    const age = Date.now() - data.generated_at * 1000;
-    if (age < -10_000) return "관측기 출력 시각이 현재보다 10초 넘게 앞서 집계를 숨겼습니다.";
-    if (age > maxAgeMs) return "관측기 출력이 5분을 넘어 집계를 숨겼습니다.";
-    return null;
-  };
-
-  let compact;
-  const level = dashboard?.querySelector('[data-mc="level"]');
-  if (level) level.textContent = `Lv${observerLevel}`;
-  if (summary) {
-    const head = element("div", undefined, "mc-summary-head");
-    const title = element("h2", "시장 레이더");
-    title.id = "mc-summary-heading";
-    const badge = element("span", `Lv${observerLevel}`, "mc-level");
-    badge.title = "관측기 기능 출시 단계";
-    title.append(badge);
-    const link = element("a", "시장 레이더 상세 보기 →");
-    link.href = "/market-control/index.html";
-    head.append(title, link);
-    summary.setAttribute("aria-labelledby", title.id);
-    const status = element("p", "관측 요약을 불러오는 중입니다.", "mc-status");
-    status.setAttribute("role", "status");
-    const data = element("div", undefined, "mc-summary-grid");
-    data.hidden = true;
-    summary.replaceChildren(head, status, data);
-    compact = { status, data };
+  function capacity(g) {
+    if (g.seekers_count === 0 && g.town_seekers_count > 0) return "직접 문의 없음 · 구매 여력 별도 집계 안 함";
+    const {can_afford_count: yes, cannot_afford_count: no, balance_unknown_count: unknown} = g;
+    if (![yes, no, unknown].every(n => Number.isInteger(n) && n >= 0)) return "잔고 세부 집계 미제공";
+    if (!yes && !no && unknown) return `잔고 미확인 <b>${fmt.format(unknown)}명</b> · 구매 여력 판단 보류`;
+    return `여력 있음 <b>${fmt.format(yes)}명</b> · 부족 <b>${fmt.format(no)}명</b> · 잔고 미확인 <b>${fmt.format(unknown)}명</b>`;
   }
 
-  const part = (name) => dashboard?.querySelector(`[data-mc="${name}"]`);
-  const filter = part("filter");
-  let snapshot = null;
-  let latestRequest = 0;
-  let expiry;
+  function renderAll() {
+    const q = (filterInput ? filterInput.value : "").trim().toLowerCase();
 
-  function facts(target, entries) {
-    target.replaceChildren(...entries.flatMap(([label, text]) => [
-      element("dt", label), element("dd", text)
-    ]));
-  }
+    // 1. Opportunity Radar + Customer Tracker
+    if (oppData) {
+      const v = oppData.village || {};
+      if (villagePill) {
+        const flags = [v.market_day ? "🛍️ 장날" : "", v.payday ? "💰 월급날" : ""].filter(Boolean).join(" · ");
+        villagePill.textContent = `${v.weekday || ""} ${v.part || ""} · ${v.weather || ""} · 장터 출현 ${v.in_town_count || 0}가구${flags ? " · " + flags : ""}`;
+      }
+      if (gapsTime && oppData.updated_at) {
+        gapsTime.textContent = `갱신 ${fmtTime.format(oppData.updated_at * 1000)}`;
+      }
+      const town = oppData.town_thinking;
+      if (townTime) townTime.textContent = Number.isFinite(town?.observed_at)
+        ? `타운 관측 ${balanceTime.format(town.observed_at * 1000)} KST` : "자료 미확인";
+      if (townBox) {
+        const list = Array.isArray(town?.top_items) ? town.top_items.filter(x =>
+          !q || `${x.item} ${x.category || ""} ${x.sku || ""}`.toLowerCase().includes(q)) : [];
+        townBox.innerHTML = list.length ?
+          `<table class="mc-table"><thead><tr><th>품목</th><th class="mc-num">언급 주민</th><th class="mc-num">미충족 신호</th><th>우리 재고</th></tr></thead><tbody>${list.slice(0, 10).map(x =>
+              `<tr><td>${esc(x.item)}${x.category ? `<br><small>${esc(x.category)}</small>` : ""}</td><td class="mc-num">${fmt.format(x.residents_count)}명</td><td class="mc-num">${fmt.format(x.unmet_count)}명</td><td>${x.our_stock === true ? "있음" : "없음"}</td></tr>`
+            ).join("")}</tbody></table>` :
+          `<p class="mc-note">${town?.input_status?.state === "ok" ? "조건에 맞는 타운 수요가 없습니다." : "타운 생각 자료 미확인"}</p>`;
+      }
 
-  function table(target, rows, columns, empty) {
-    const query = filter.value.trim().toLocaleLowerCase("ko-KR");
-    const matching = rows.filter(({ name, sku }) =>
-      name.toLocaleLowerCase("ko-KR").includes(query) || sku.toLowerCase().includes(query));
-    if (!matching.length) {
-      target.replaceChildren(element("p", rows.length ? "검색 조건에 맞는 상품이 없습니다." : empty, "mc-note"));
-      return;
+      const gaps = (oppData.niche_gaps || []).filter(g => !q || `${g.item} ${g.sku || ""} ${g.action_tag} ${(g.seekers_sample || []).join(" ")}`.toLowerCase().includes(q));
+      if (gapsBox) {
+        if (!gaps.length) {
+          gapsBox.innerHTML = '<p class="mc-note">일치하는 틈새 기회 상품이 없습니다.</p>';
+        } else {
+          gapsBox.innerHTML = gaps.map(g => {
+            const cls = g.monopoly ? "monopoly" : g.tier === "blue" ? "blue" : "";
+            const bcls = g.monopoly ? "monopoly" : g.tier === "blue" ? "blue" : g.in_town_count > 0 ? "hot" : "wait";
+            return `<article class="mc-gap-item ${cls}">
+              <div class="mc-gap-top">
+                <span class="mc-gap-name">${g.kind === "goods" ? "🔌 " : "🥬 "}${esc(g.item)}</span>
+                <span class="mc-badge ${bcls}">${esc(g.action_tag)}</span>
+              </div>
+              <div class="mc-gap-stats">
+                <span>포럼 수요 <b>${g.seekers_count}명</b></span>
+                ${g.town_seekers_count > 0 ? `<span>· 타운 생각 <b>${fmt.format(g.town_seekers_count)}명</b> (미충족 ${fmt.format(g.town_unmet_count)}명)</span>` : ""}
+                <span>· 장터 출현 <b>${g.in_town_count}명</b></span>
+                <span>· 공급 가게 <b>${g.market_holders}곳</b></span>
+                <span>· 예상가 <b>${g.est_price > 0 ? `${fmt.format(g.est_price)}원` : "미확인"}</b></span>
+              </div>
+              <div class="mc-gap-stats">${capacity(g)}</div>
+              ${g.seekers_sample && g.seekers_sample.length ? `<div class="mc-gap-stats">주요 손님: <b>${esc(g.seekers_sample.slice(0, 4).join(", "))}</b></div>` : ""}
+            </article>`;
+          }).join("");
+        }
+      }
+
+      const buyers = (oppData.tracked_buyers || []).filter(b => !q || `${b.buyer} ${b.item} ${b.sku || ""} ${b.lives_in || ""} ${b.excerpt || ""}`.toLowerCase().includes(q));
+      if (buyersCount) buyersCount.textContent = `${buyers.length}건 추적 중`;
+      if (buyersBox) {
+        if (!buyers.length) {
+          buyersBox.innerHTML = '<p class="mc-note">조건에 맞는 추적 고객이 없습니다.</p>';
+        } else {
+          buyersBox.innerHTML = buyers.slice(0, 18).map(b => {
+            const rCls = b.readiness === "hot" ? "hot" : b.readiness === "saving" ? "saving" : b.readiness === "ready_wait" ? "blue" : "wait";
+            const target = b.est_price > 0 ? `목표 약 ${fmt.format(b.est_price)}원` : "목표가 미확인";
+            const walletHtml = b.balance_credits !== null && b.balance_credits !== undefined
+              ? `<div class="mc-wallet-bar">
+                   <span>💰 관측 지갑 잔고 <b>${fmt.format(b.balance_credits)}원</b> (${target}${Number.isFinite(b.afford_pct) ? ` · <b>${b.afford_pct}%</b>` : ""})${Number.isFinite(b.balance_observed_at) ? ` · ${balanceTime.format(b.balance_observed_at * 1000)} KST 관측` : ""}</span>
+                   ${Number.isFinite(b.afford_pct) ? `<span class="mc-bar-track"><span class="mc-bar-fill ${b.afford_pct < 100 ? "low" : ""}" style="width:${Math.min(100, b.afford_pct)}%"></span></span>` : ""}
+                 </div>`
+              : `<div class="mc-wallet-bar"><span>💰 지갑 잔고 미확인 (${target}${b.recent_orders ? ` · 최근 구매 ${b.recent_orders}건` : ""})</span></div>`;
+            const sigs = (b.signals || []).map(s => `<span class="mc-badge">${esc(s)}</span>`).join("");
+            const stockTag = b.monopoly
+              ? `<span class="mc-badge monopoly">🏆 우리 독점 보유</span>`
+              : b.our_qty > 0
+                ? `<span class="mc-badge hot">✅ 우리 보유 ${b.our_qty}개</span>`
+                : `<span class="mc-badge wait">공급 ${b.market_holders}곳</span>`;
+            return `<article class="mc-buyer ${b.readiness === "hot" ? "is-hot" : ""}">
+              <div class="mc-buyer-head">
+                <div class="mc-buyer-id">
+                  <span>${b.in_town ? "🟢" : "⚪"} ${esc(b.buyer)}${b.lives_in ? ` (${esc(b.lives_in)})` : ""}</span>
+                  <span class="mc-badge ${rCls}">${esc(b.readiness_label)}</span>
+                </div>
+                 <span class="mc-badge">${esc(b.item)}${b.mentions > 0 ? ` · 포럼 ${fmt.format(b.mentions)}회` : ""}${b.town_mentions > 0 ? ` · 타운 생각 ${fmt.format(b.town_mentions)}회${b.town_unmet ? " · 미충족 신호" : ""}` : ""}</span>
+                 ${Number.isFinite(b.last_mention_age_h) ? `<span class="mc-badge wait">마지막 언급 ${b.last_mention_age_h.toFixed(2)}시간 전</span>` : ""}
+              </div>
+              <div class="mc-buyer-meta">${stockTag}${sigs}</div>
+              ${walletHtml}
+              ${b.excerpt ? `<p class="mc-excerpt">“${esc(b.excerpt)}”</p>` : ""}
+            </article>`;
+          }).join("");
+        }
+      }
     }
-    const result = element("table", undefined, "mc-table");
-    const head = result.createTHead().insertRow();
-    for (const label of ["상품", ...columns.map(([label]) => label)]) {
-      const th = element("th", label);
-      th.scope = "col";
-      head.append(th);
+
+    // 2. Existing summary.json Sales & Demand tables
+    if (sumData) {
+      if (dataWrap) dataWrap.hidden = false;
+      if (statusEl && sumData.generated_at) {
+        statusEl.textContent = `관측 원장 #${sumData.through_seq || "-"} · ${fmtTime.format(sumData.generated_at * 1000)} 기준`;
+      }
+      const sales = (sumData.market_sales || []).filter(s => !q || `${s.name} ${s.sku}`.toLowerCase().includes(q));
+      const spMap = (oppData && oppData.sku_prices) || {};
+      if (salesBox) {
+        salesBox.innerHTML = sales.length
+          ? `<table class="mc-table"><thead><tr><th>상품</th><th class="mc-num">시장가(중앙)</th><th class="mc-num">체결</th><th class="mc-num">가구</th></tr></thead><tbody>${sales.map(s => {
+              const sp = spMap[s.sku];
+              const ptxt = sp ? `${fmt.format(sp.median)}원<br><small style="color:var(--mc-muted);font-weight:500">${fmt.format(sp.min)}~${fmt.format(sp.max)}</small>` : "—";
+              return `<tr><td>${esc(s.name)}</td><td class="mc-num">${ptxt}</td><td class="mc-num">${s.settled}</td><td class="mc-num">${s.households}</td></tr>`;
+            }).join("")}</tbody></table>`
+          : '<p class="mc-note">일치하는 체결 기록이 없습니다.</p>';
+      }
+      const demand = (sumData.demand || []).filter(d => !q || `${d.name} ${d.sku}`.toLowerCase().includes(q));
+      if (demandBox) {
+        demandBox.innerHTML = demand.length
+          ? `<table class="mc-table"><thead><tr><th>상품</th><th class="mc-num">수요 가구</th><th class="mc-num">우리 재고</th></tr></thead><tbody>${demand.slice(0, 8).map(d => `<tr><td>${esc(d.name)}</td><td class="mc-num">${d.households}</td><td class="mc-num">${d.public_stock ?? 0}</td></tr>`).join("")}</tbody></table>`
+          : '<p class="mc-note">일치하는 수요 전망이 없습니다.</p>';
+      }
     }
-    const body = result.createTBody();
-    for (const row of matching) {
-      const line = body.insertRow();
-      line.insertCell().append(element("span", row.name), element("small", row.sku));
-      for (const [, key, unit] of columns) line.insertCell().textContent = num(row[key], unit);
-    }
-    target.replaceChildren(result);
-  }
-
-  function lists({ market_sales, demand, pipeline, market_observed_at }) {
-    table(part("sales"), market_sales, [["정산", "settled", "건"], ["가구", "households", "곳"]],
-      market_observed_at ? "표시 범위에 포함된 정산 기록이 없습니다." : "최근 공개 원장을 확인하지 못했습니다.");
-    table(part("demand"), demand, [["예상 가구", "households", ""], ["마트 재고", "public_stock", "개"]],
-      pipeline.operations === "matched"
-        ? "현재 조건을 충족하는 수요 전망이 없습니다."
-        : "관측 기준에 맞는 운영 전망을 확인하지 못했습니다.");
-  }
-
-  function renderDashboard(data) {
-    const { pipeline } = data;
-    const decision = pipeline.operations === "matched" ? pipeline.decision : null;
-    const decisionRows = [["판단", decision ? translate(statuses, decision.status) : unknown]];
-    if (decision?.sku || decision?.name) {
-      decisionRows.push(["검토 상품", [decision.name, decision.sku].filter(Boolean).join(" · ")]);
-    }
-    if (decision?.next_step) decisionRows.push(["제안된 다음 단계", translate(steps, decision.next_step)]);
-    facts(part("pipeline"), [
-      ["시장 관측", `원장 ${ints.format(data.through_seq)}번까지`],
-      ["공개 원장 관측 시각", at(data.market_observed_at)],
-      ["재고·결제", matched(pipeline.inventory)], ["운영", matched(pipeline.operations)],
-      ...decisionRows, ["실행", unknown]
-    ]);
-    lists(data);
-  }
-
-  function renderCompact(data) {
-    const [sale] = data.market_sales;
-    const [forecast] = data.demand;
-    const metrics = [
-      ["시장 정산 상위 · 2시간", sale ? `${sale.name} · ${num(sale.settled, "건")}` : (data.market_observed_at ? "표시할 기록 없음" : unknown)],
-      ["조건부 전망 · 주문 아님", forecast ? `${forecast.name} · ${num(forecast.households, "가구")}` : "표시할 전망 없음"],
-      ["상품 문의", unknown]
-    ];
-    compact.data.replaceChildren(...metrics.map(([label, text]) => {
-      const tile = element("div", undefined, "mc-summary-item");
-      tile.append(element("small", label), element("strong", text));
-      return tile;
-    }));
-  }
-
-  function present(message, visible) {
-    for (const [status, data] of [[part("status"), part("data")], [compact?.status, compact?.data]]) {
-      if (status && status.textContent !== message) status.textContent = message;
-      if (data) data.hidden = !visible;
-    }
-  }
-
-  function hide(message) {
-    clearTimeout(expiry);
-    snapshot = null;
-    present(message, false);
-  }
-
-  function checkExpiry() {
-    clearTimeout(expiry);
-    if (!snapshot) return;
-    const reason = freshness(snapshot);
-    if (reason) hide(reason);
-    else expiry = setTimeout(checkExpiry, snapshot.generated_at * 1000 + maxAgeMs - Date.now() + 1);
   }
 
   async function refresh() {
-    const request = ++latestRequest;
-    checkExpiry();
-    try {
-      const response = await fetch("/market-control/summary.json", { credentials: "same-origin", cache: "no-store" });
-      if (!response.ok) throw new Error("Fetch failed");
-      const data = await response.json();
-      if (request !== latestRequest) return;
-      if (!valid(data)) {
-        hide("관측 요약 형식을 확인하지 못했습니다.");
-        return;
-      }
-      const reason = freshness(data);
-      if (reason) {
-        hide(reason);
-        return;
-      }
-      snapshot = {
-        ...data, market_sales: data.market_sales.slice().sort(by("settled")),
-        demand: data.pipeline.operations === "matched" ? data.demand.slice().sort(by("households")) : []
-      };
-      if (dashboard) renderDashboard(snapshot);
-      if (compact) renderCompact(snapshot);
-      present(`관측기 출력 ${at(data.generated_at)}`, true);
-      checkExpiry();
-    } catch {
-      if (request === latestRequest) hide("관측 요약을 불러오지 못했습니다.");
-    }
+    const [r1, r2] = await Promise.allSettled([
+      fetch("/market-control/opportunities.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null),
+      fetch("/market-control/summary.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null),
+    ]);
+    if (r1.status === "fulfilled" && r1.value) oppData = r1.value;
+    if (r2.status === "fulfilled" && r2.value) sumData = r2.value;
+    renderAll();
   }
 
-  filter?.addEventListener("input", () => {
-    checkExpiry();
-    if (snapshot) lists(snapshot);
-  });
-  document.addEventListener("visibilitychange", checkExpiry);
+  if (filterInput) filterInput.addEventListener("input", renderAll);
   refresh();
-  setInterval(refresh, refreshMs);
+  setInterval(refresh, 30000);
 })();

@@ -1,0 +1,14 @@
+name: sales_handler
+description: 실재고·등급·소비기한·마진·120초 예약을 검증해 명확한 SKU·상품명 또는 unit ID 주문에만 checkout JWT를 발급합니다. unit ID가 지정되면 반드시 해당 실물만 선택합니다. 추천·불량 문의는 defer합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [reserved_units.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 8
+replaces: sales_handler@7

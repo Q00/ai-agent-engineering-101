@@ -1,0 +1,11 @@
+name: supply_stock
+description: 도매에서 SKU 재고를 입고합니다. args {sku, qty}. 로컬 policy.json의 allow_restock와 cash_floor_credits를 먼저 검사하고, 잔고·재고 한도·입고창을 확인한 뒤 402 견적에 정확히 송금해 입고를 확정합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 3000000
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

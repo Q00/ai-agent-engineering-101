@@ -1,0 +1,174 @@
+import json
+import os
+import logic
+
+
+class DummyKit:
+    market = "https://market.ourolabs.ai"
+    name = "온종일마트"
+    shop_url = "https://example.trycloudflare.com"
+
+    def token(self, role):
+        return "tok-test"
+
+    def sign_jwt(self, payload, role):
+        return "JWT:" + json.dumps(payload, sort_keys=True, ensure_ascii=False)
+
+
+MOCK_INV = [
+    {"sku": "Gab7c8b3d", "unit": "u-egg-c", "name": "한계란 난각1번 20구", "grade": "C", "cost": 5000, "list_price": 9000, "hours_left": 14, "cert": "c1", "expired": False},
+    {"sku": "Gab7c8b3d", "unit": "u-egg-a", "name": "한계란 난각1번 20구", "grade": "A", "cost": 5500, "list_price": 9000, "hours_left": 83, "cert": "c2", "expired": False},
+    {"sku": "G53c53244", "unit": "u-soy-1", "name": "맛있는 두유 GT 24팩", "grade": "C", "cost": 4000, "list_price": 12000, "hours_left": 27, "cert": "c3", "expired": False},
+    {"sku": "G59e3e5ff", "unit": "u-vac-1", "name": "[LG전자 직영] LG 싸이킹 POWER 청소기", "grade": "C", "cost": 61000, "list_price": 195010, "cert": "c4", "expired": False},
+]
+
+
+def test(run, kit=None):
+    test_customer_copy(run if callable(run) else logic.run)
+    test_inventory_snapshot_side_effect()
+    import tempfile
+    cwd = os.getcwd()
+    with tempfile.TemporaryDirectory() as fixture:
+        try:
+            os.chdir(fixture)
+            test_unregistered_live_name()
+        finally:
+            os.chdir(cwd)
+    orig_fetch = logic._fetch_inventory
+    logic._fetch_inventory = lambda k: list(MOCK_INV)
+    try:
+        if os.path.exists(logic.RESERVE_FILE):
+            os.remove(logic.RESERVE_FILE)
+        dk = DummyKit()
+
+        info = logic.run(
+            {"text": "계란 20구를 사고 싶어요. 상품명, 가격, 등급을 알려 주세요. 확인하고 결정할게요.",
+             "claimed_from": "손님0", "task_id": "t-info"}, dk)
+        assert "data" not in info and not os.path.exists(logic.RESERVE_FILE), info
+
+        # 1. A등급 requested -> MUST pick u-egg-a
+        r1 = logic.run({"text": "난각1번 계란 A등급 20구 살게요", "claimed_from": "손님1", "task_id": "t-1"}, dk)
+        assert not r1.get("defer") and r1["data"]["unit"] == "u-egg-a" and r1["data"]["grade"] == "A", r1
+
+        # 2. B등급 requested when only A/C exist -> honest OOS reply, NO checkout_jwt!
+        r2 = logic.run({"text": "계란 B등급 주세요", "claimed_from": "손님2", "task_id": "t-2"}, dk)
+        assert "data" not in r2 and "품절" in r2.get("reply", ""), r2
+
+        # 3. 냉장고 (unstocked appliance) -> instant honest OOS + LG 청소기 alternative, NO checkout_jwt!
+        r3 = logic.run({"text": "250~300L 새 일반 냉장고 예산 90만원 있나요?", "claimed_from": "손님3", "task_id": "t-3"}, dk)
+        assert "data" not in r3 and r3.get("reply"), r3  # 현재 운영도 대체품을 반드시 보장하지 않음
+
+        # 4. 흰우유 -> must NOT issue 두유 checkout_jwt!
+        r4 = logic.run({"text": "아이들 먹을 보통 흰우유 필요해요", "claimed_from": "손님4", "task_id": "t-4"}, dk)
+        assert "data" not in r4 and "미보유" in r4.get("reply", "") or "없습니다" in r4.get("reply", ""), r4
+
+        # 5. 두유 explicitly requested -> matches u-soy-1!
+        r5 = logic.run({"text": "두유 24팩 주세요", "claimed_from": "손님5", "task_id": "t-5"}, dk)
+        assert not r5.get("defer") and r5["data"]["unit"] == "u-soy-1", r5
+    finally:
+        logic._fetch_inventory = orig_fetch
+        if os.path.exists(logic.RESERVE_FILE):
+            os.remove(logic.RESERVE_FILE)
+
+
+def test_unregistered_live_name():
+    import pathlib, time
+    name = "듬뿍 든든한 한끼 식사대용 치아바타 6종 2개 골라담기"
+    sku = "Gfd644e44"
+    units = [dict(sku=sku, unit=u, name=name, grade="B", cost=c, kind="food", hours_left=h,
+                  cert="fixture", list_price=20000) for u,c,h in (("short",8100,29),("long",7300,35))]
+    orig=logic._fetch_inventory
+    logic._fetch_inventory=lambda _:units
+    pathlib.Path("logs").mkdir(exist_ok=True)
+    pathlib.Path("logs/talk.jsonl").write_text(json.dumps(
+        dict(ts=time.time()-8, **{"from":"테스트-b9e6","task_id":"older-task","by":"mind",
+                                  "reply":f"- {name}: 9,488크레딧, 소비기한 약 29시간\n- 같은 상품: 8,568크레딧, 소비기한 약 35시간"})
+    )+"\n",encoding="utf8")
+    try:
+        args={"claimed_from":"테스트-b9e6","task_id":"current-task"}
+        for text in ("8,568원짜리 치아바타로 할게요. 소비기한이 약 35시간 남은 그 상품 맞는지 확인해서 결제서 보내주세요.",
+                     f"아까 안내해주신 '{name}' 중 8,568크레딧, 소비기한 약 35시간 남은 상품 한 개요. 그 상품 결제서 부탁드립니다."):
+            assert logic._mind_quote_unit(text,"테스트-b9e6","current-task",units,{},int(time.time()))["unit"]=="long"
+            higher=logic.run(dict(args,text=text),DummyKit())
+            assert not higher.get("data") and f"제안 번호: {sku}/B/" in higher.get("reply",""),higher
+        info=logic.run(dict(args,text="치아바타 있나요"),DummyKit())
+        assert not info.get("data") and "치아바타" in info.get("reply",""),info
+        issued=logic.run(dict(args,text="동의합니다",history=[{"them":text},{"you":higher["reply"]}]),DummyKit())
+        assert issued["data"]["unit"]=="long",issued
+        assert issued["data"]["price"]>8568
+        assert not logic._match_skus("든든한 식사대용 6종 골라담기","",units,{})
+        assert not logic._mind_quote_unit("그 상품 8,568원 소비기한 약 35시간 결제서",
+                                          "테스트-b9e6","current-task",units,{},int(time.time()))
+    finally:
+        logic._fetch_inventory=orig
+
+
+def test_inventory_snapshot_side_effect():
+    import contextlib, tempfile, time
+    from pathlib import Path
+    from unittest.mock import patch
+    cwd=os.getcwd()
+    with contextlib.ExitStack() as stack:
+        case=stack.enter_context(tempfile.TemporaryDirectory(prefix="sales-snapshot-fixture-"))
+        os.chdir(case)
+        stack.callback(os.chdir,cwd)
+        target=Path(logic._SHOP_SNAPSHOT)
+        target.parent.mkdir(parents=True)
+        Path("logs").mkdir()
+        now=int(time.time())
+        inv=[dict(sku=f"G{i:08x}",unit=f"u{i}",name="테스트 실물",kind="food",grade="B",
+                  cost=3000,list_price=10000,hours_left=95) for i in range(73)]
+        inv[1]["grade"]=None
+        inv[2]["hours_left"]=.8
+        payload={"units":inv,"balance":999999,"token":"fixture"}
+        class Response:
+            def __enter__(self):return self
+            def __exit__(self,*args):pass
+            def read(self):return json.dumps(payload).encode()
+        stack.enter_context(patch.object(logic.urllib.request,"urlopen",return_value=Response()))
+        t=time.perf_counter()
+        result=logic._fetch_inventory(DummyKit())
+        duration=(time.perf_counter()-t)*1000
+        assert result==inv
+        doc=json.loads(target.read_bytes())
+        assert set(doc)=={"observed_at","total_skus","total_units","items"} and doc["total_units"]==72
+        assert all(set(x)=={"sku","name","count","ABC","min_h","min_price"} for x in doc["items"])
+        assert doc["items"][0]["ABC"]=="0/1/0" and doc["items"][1]["ABC"] is None
+        assert "u0" not in target.read_text(encoding="utf-8")
+        saved=target.read_bytes()
+        os.utime(target,(now-180,now-180))
+        logic._snapshot_sales_inventory(inv,doc["observed_at"]+59)
+        assert target.read_bytes()==saved
+        tmp=Path(logic._SHOP_SNAPSHOT_TMP)
+        tmp.write_text("other writer")
+        logic._snapshot_sales_inventory(inv,doc["observed_at"]+60)
+        assert tmp.read_text()=="other writer" and target.read_bytes()==saved
+        tmp.unlink()
+        logic._snapshot_sales_inventory(inv,doc["observed_at"]+60)
+        assert json.loads(target.read_bytes())["observed_at"]==doc["observed_at"]+60
+        # Caught replace errors leave the tool response and prior snapshot intact.
+        target.unlink()
+        with patch.object(logic.os,"replace",side_effect=PermissionError("fixture")):
+            assert logic._fetch_inventory(DummyKit())==inv
+        assert not tmp.exists() and "PermissionError" in Path(logic._SHOP_SNAPSHOT_LOG).read_text()
+        print(f"snapshot plus mock fetch (73 units): {duration:.2f} ms")
+
+
+def test_customer_copy(run):
+    from unittest.mock import patch
+    cases = (
+        ("계란: 장터 도감에는 있으나 현재 매장 재고가 없습니다.", "계란: 현재 매장에 재고가 없습니다."),
+        ("계란: 장터 도감에는 있으나 현재 매장 재고는 확인되지 않았습니다.", "계란: 현재 매장 재고는 확인되지 않았습니다."),
+        ("일반 치약: 장터에서 취급하지 않는 품목입니다. (도감에는 교정장치 세척 전용 제품만 있습니다.)",
+         "일반 치약: 현재 취급하지 않는 상품입니다."),
+        ("일반 샴푸: 장터에서 취급하지 않는 품목입니다. (도감에는 염색샴푸만 있습니다.)",
+         "일반 샴푸: 현재 취급하지 않는 상품입니다."),
+        ("일반 냉장 두부는 장터에서 취급하지 않습니다.", "일반 냉장 두부는 현재 취급하지 않는 상품입니다."),
+        ("결제서를 발급했습니다.", "결제서를 발급했습니다."),
+    )
+    for previous, expected in cases:
+        data = {"reply": previous, "data": {"unit": "fixture"}}
+        with patch.dict(run.__globals__, {"_run_sales_v87": lambda *_: data}):
+            result = run({}, DummyKit())
+        assert result["reply"] == expected and "도감" not in result["reply"]
+        assert result["data"] is data["data"] and data["reply"] == previous

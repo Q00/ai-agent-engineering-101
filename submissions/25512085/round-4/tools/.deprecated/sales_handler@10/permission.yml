@@ -1,0 +1,14 @@
+name: sales_handler
+description: 실재고·등급·소비기한·마진·120초 예약을 검증해 명확한 SKU·상품명 또는 unit ID 주문에 checkout JWT를 발급합니다. 실큰두부 SKU G013cad55 3개 동시 구매는 개당 18,900크레딧 묶음가를 적용합니다. 추천·불량 문의는 defer합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [reserved_units.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 10
+replaces: sales_handler@9

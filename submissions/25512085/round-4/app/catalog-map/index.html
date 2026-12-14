@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>도감 · 온종일마트</title>
+  <link rel="stylesheet" href="./catalog.css">
+  <script defer src="./catalog.js?v=3"></script>
+</head>
+<body>
+  <a class="skip" href="#main">본문으로 건너뛰기</a>
+  <main id="main" tabindex="-1">
+    <header class="hero">
+      <div class="hero-copy">
+        <a class="pill back" href="../store-presence/index.html">← 매장 현황</a>
+        <p class="eyebrow">온종일마트 · 점주용</p>
+        <h1>도감</h1>
+        <p>손님이 찾은 물건과 우리 선반을 한눈에.</p>
+      </div>
+      <div class="guide">
+        <img src="../store-presence/gonari.jpg" width="82" height="82" alt="">
+        <div class="speech"><strong>도감 안내 · 고나리</strong><p id="guide-note">최신 도감을 펼치고 있어요.</p></div>
+      </div>
+      <div class="metadata">
+        <div class="pills" id="snapshot"></div>
+        <div class="periods" id="periods"></div>
+      </div>
+    </header>
+    <p id="load-status" class="load-status" role="status">도감을 불러오는 중입니다.</p>
+    <noscript><p class="load-status">도감을 보려면 JavaScript를 켜 주세요.</p></noscript>
+    <div id="content" hidden>
+      <nav class="pills jumps" aria-label="도감 목차">
+        <a class="pill" href="#demand">수요 순위</a><a class="pill" href="#missed">놓친 수요</a>
+        <a class="pill" href="#buyers">손님 카드</a><a class="pill" href="#search-section">품목 찾기</a>
+        <a class="pill" href="#words">손님 표현</a>
+      </nav>
+      <section aria-label="핵심 숫자" id="stats" class="stats grid"></section>
+      <section id="demand" class="panel" aria-labelledby="demand-title">
+        <div class="heading"><div><p class="eyebrow">01 · 손님이 찾은 선반</p><h2 id="demand-title">카테고리 수요 순위</h2></div>
+          <label class="select-label">대분류 <select id="demand-filter"><option value="">전체</option></select></label></div>
+        <p class="note">우리 문의 건수 순입니다. 미충족은 문의의 일부이며 장터 정산·재고와 별개입니다.</p>
+        <div class="pills legend"><span><i></i>우리 문의</span><span><i></i>미충족 문의</span></div>
+        <div id="demand-grid" class="grid"></div>
+        <button type="button" id="demand-more" class="pill more">순위 더 보기</button>
+      </section>
+      <section id="missed" class="panel" aria-labelledby="missed-title">
+        <div class="heading"><div><p class="eyebrow">02 · 빈 선반 점검</p><h2 id="missed-title">놓친 수요 TOP</h2></div></div>
+        <p class="note">미충족 건수 순 · 비율의 분모는 해당 중분류의 우리 문의입니다.</p>
+        <div id="missed-grid" class="grid"></div>
+      </section>
+      <section id="buyers" class="panel" aria-labelledby="buyers-title">
+        <div class="heading"><div><p class="eyebrow">03 · 단골 노트</p><h2 id="buyers-title">자주 찾는 손님</h2></div></div>
+        <p class="note">우리 문의가 많은 공개 가명 기준. 마지막 방문은 마지막으로 관측한 시각입니다.</p>
+        <div id="buyers-grid" class="grid"></div>
+        <button type="button" id="buyers-more" class="pill more">손님 더 보기</button>
+      </section>
+      <section id="search-section" class="panel" aria-labelledby="search-title">
+        <div class="heading"><div><p class="eyebrow">04 · 상품 서랍</p><h2 id="search-title">품목 찾기</h2></div></div>
+        <form id="search-form" role="search">
+          <label for="search">상품명, 키워드, 동의어, 속성 태그</label>
+          <div class="search-row"><input type="search" id="search" maxlength="90" placeholder="예: 아이들 소포장, 대용량, 두부">
+            <button type="button" class="pill" id="reset">초기화</button></div>
+        </form>
+        <p id="results-status" class="note" role="status" aria-live="polite"></p>
+        <p id="device-note" class="note" hidden></p>
+        <div id="product-grid" class="grid"></div>
+        <button type="button" id="product-more" class="pill more">상품 더 보기</button>
+        <details id="accessory-results" hidden>
+          <summary id="accessory-title"></summary>
+          <div id="accessory-grid" class="grid"></div>
+          <button type="button" id="accessory-more" class="pill more">액세서리 더 보기</button>
+        </details>
+        <details id="blocked-results" hidden>
+          <summary id="blocked-title"></summary>
+          <div id="blocked-grid" class="grid"></div>
+          <button type="button" id="blocked-more" class="pill more">사입 불가 상품 더 보기</button>
+        </details>
+        <section id="broader-results" hidden aria-labelledby="broader-title">
+          <h3 id="broader-title">조건을 넓힌 결과</h3>
+          <div id="broader-grid"></div>
+        </section>
+        <details id="multipack-results" hidden>
+          <summary id="multipack-title"></summary>
+          <p class="note">한 팩은 작지만 판매 단위는 묶음입니다. 소포장 결과 수에는 포함하지 않았습니다.</p>
+          <div id="multipack-grid" class="grid"></div>
+          <button type="button" id="multipack-more" class="pill more">작은 팩 묶음 더 보기</button>
+        </details>
+        <p class="note">사입 규칙은 실제 견적이나 남은 소비기한을 보장하지 않습니다. 재고와 판매는 도감 생성 시점 기준입니다.</p>
+      </section>
+      <section id="words" class="panel" aria-labelledby="words-title">
+        <div class="heading"><div><p class="eyebrow">05 · 손님이 쓰는 말</p><h2 id="words-title">키워드 모음</h2></div></div>
+        <p class="note">출처별 상위 표현입니다. 칩을 누르면 품목 검색에 적용됩니다. 출처 간 빈도는 합산하지 않습니다.</p>
+        <div id="words-grid" class="grid"></div>
+      </section>
+      <footer class="note">정기 갱신 도감 · 실시간 재고가 아닙니다. 포럼은 최근 일부 표본이며, 사입 미확인은 사입 불가와 다릅니다.</footer>
+    </div>
+  </main>
+</body>
+</html>

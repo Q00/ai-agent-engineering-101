@@ -104,7 +104,7 @@ def _hours_left(unit, now_ts):
     return None
 
 
-def _baseline_highest_grade_costs(units, reservations, now_ts):
+def _highest_grade_costs(units, reservations, now_ts):
     """Only currently sellable, unreserved units contribute to the cost basis."""
     highest = {}
     for u in units:
@@ -134,14 +134,14 @@ def _baseline_highest_grade_costs(units, reservations, now_ts):
     return highest
 
 
-def _baseline_with_grade_cost(unit, highest):
+def _with_grade_cost(unit, highest):
     key = unit.get("sku"), str(unit.get("grade") or "").upper()
     if key not in highest:
         return unit
     return dict(unit, cost=highest[key])
 
 
-def _baseline_compute_price(unit, now_ts, policy):
+def _compute_price(unit, now_ts, policy):
     cost = int(unit.get("cost") or 0)
     list_price = int(unit.get("list_price") or 0)
     breakeven = math.ceil((cost + 210) / 0.99) if cost > 0 else 0
@@ -337,7 +337,7 @@ _QUERY_SPLIT = re.compile(r"(?:\s*(?:또는|이나|및|,|/|·|\+)\s*|\s+)")
 _QUERY_STOPS = frozenset({
     "일반", "매일", "아침", "아침에", "저녁", "저녁에", "마실", "먹을", "먹는",
     "찾는", "오늘", "실제", "현재", "재고", "상품", "제품", "보통", "가정용",
-    "혼자", "둘이", "가족", "부모님", "아이들", "추천", "소량", "소포장", "티백", "달분", "정도",
+    "혼자", "둘이", "가족", "부모님", "아이들", "추천", "소량", "소포장",
 })
 _QUERY_SYNONYMS = {
     "영양제": ("비타민", "미네랄", "멀티비타민", "오메가", "유산균"),
@@ -348,6 +348,7 @@ _QUERY_SYNONYMS = {
     "빵": ("식빵", "카스테라", "케익", "케이크", "치아바타", "베이글", "크루아상"),
     "커피": ("커피", "코나", "아메리카노", "라떼", "콜드브루"),
 }
+
 
 def _query_tokens(raw_query):
     parts = [p.strip() for p in _QUERY_SPLIT.split(str(raw_query or "")) if p.strip()]
@@ -361,6 +362,7 @@ def _query_tokens(raw_query):
         for syn in _QUERY_SYNONYMS.get(pf, ()):
             out.append(_fold(syn))
     return list(dict.fromkeys(out))
+
 
 def _category_match(query,unit,gloss,terms,raw_query=""):
     name=str(unit.get("name") or "")
@@ -410,6 +412,7 @@ def _category_match(query,unit,gloss,terms,raw_query=""):
     product_keys={_fold(x) for x in gloss.get("search_keywords",[]) if isinstance(x,str)}
     if query in product_keys and (cat in terms_here or not terms_here):
         return True,""
+    # Natural-language token & synonym fallback (e.g. "일반 종합비타민 또는 영양제", "아침에 마실 차")
     tokens=_query_tokens(raw_query or query)
     if tokens:
         catkey=_fold(cat)
@@ -444,8 +447,8 @@ def _batch(items,units,now,policy,products=None,terms=None,holds=None):
         if uid in holds or uid in seen: continue
         seen.add(uid)
         priced=_with_grade_cost(u,highest)
-        price,price_note=_compute_price(priced,now,policy)
-        rows.append((u,h,price,"마감" in price_note))
+        price,_=_compute_price(priced,now,policy)
+        rows.append((u,h,price))
     out=[]
     for item in items:
         validated=_item_input(item)
@@ -457,12 +460,12 @@ def _batch(items,units,now,policy,products=None,terms=None,holds=None):
         query,size,grades,minimum,ready,qty=validated
         q=_fold(query)
         groups={}
-        for u,h,price,clearance in rows:
+        for u,h,price in rows:
             sku=u["sku"]
             name=str(u.get("name") or sku)
             grade=str(u["grade"]).upper()
             g=products.get(sku,{})
-            same,why=_bread_choice(query,u,g,terms) or _category_match(q,u,g,terms,raw_query=query)
+            same,why=_category_match(q,u,g,terms,raw_query=query)
             if not same: continue
             reasons=[why] if why else []
             ok_sz,gap=_size_check(size,name,g)
@@ -485,7 +488,6 @@ def _batch(items,units,now,policy,products=None,terms=None,holds=None):
                                       "_rank":(len(reasons),gap+shortfall,grade,price,sku)})
             row["_rank"]=min(row["_rank"],(len(reasons),gap+shortfall,grade,price,sku))
             row["count"]+=1
-            if clearance:row["price_label"]="마감특가"
             if h is not None:
                 rounded=int(h)
                 old=row["hours_left"] or [rounded,rounded]
@@ -510,27 +512,19 @@ def _batch(items,units,now,policy,products=None,terms=None,holds=None):
                                       "selection":"요청 규격·기한을 유지하고 해당 SKU·등급으로 요청; 다른 실물 자동 대체 금지",
                                       "text":" ".join(constraints)+" 요청. 결제서 보내주세요."}
             hours=row["hours_left"]
-            if hours:
-                _d0 = time.strftime("%Y-%m-%d %H시", time.gmtime(now + hours[0]*3600 + 9*3600))
-                _d1 = time.strftime("%Y-%m-%d %H시", time.gmtime(now + hours[1]*3600 + 9*3600))
-                _dt = f" (~{_d0})" if _d0 == _d1 else f" (~{_d0}~{_d1})"
-                span = " · 약 " + (str(hours[0]) if hours[0]==hours[1] else f"{hours[0]}~{hours[1]}") + "시간" + _dt
-            else:
-                span = ""
+            span=(" · 약 "+(str(hours[0]) if hours[0]==hours[1] else f"{hours[0]}~{hours[1]}")+"시간") if hours else ""
             short.append(f"{row['name']}({row['sku']}) {row['grade']}등급 {row['count']}개{span} · {row['price']:,}원"
-                         + (" · "+row["price_label"] if row.get("price_label") else "")
                          + (" · "+row["prep"] if row["prep"] else "")
                          + (" · "+", ".join(row["reasons"]) if row["reasons"] else ""))
         summary="\n".join(short) if good else "조건 충족 재고 없음"+("\n대안(조건 불충족): "+short[0] if short else "")
         out.append({"query":query,"status":"found" if good else "none","summary":summary,
-                    "matches":selected if good else [],"alternative":selected[0] if not good and selected else None,
-                    "matching_stock_exists":bool(ranked)})
+                    "matches":selected if good else [],"alternative":selected[0] if not good and selected else None})
     # The complete short summary appears before structured detail in the model's bounded observation.
     summary_text = "\n".join(f"{x.get('query','확인 필요')}: {x['summary']}" for x in out)
+    # When any queried item had no direct match, append a compact full-stock overview so the ReAct agent never misses in-stock items.
     if any(x.get("status") == "none" for x in out) and rows:
         by_sku = {}
-        for row_item in rows:
-            u, price = row_item[0], row_item[2]
+        for u, h, price in rows:
             s = u["sku"]
             rec = by_sku.setdefault(s, {"name": _short(u.get("name") or s), "grades": set(), "min_p": price})
             rec["grades"].add(str(u["grade"]).upper())
@@ -734,10 +728,10 @@ def _build_shop_catalog(units, now, policy, holds, config, products):
             continue
         row["available_quantity"] += 1
         try:
-            price,price_note = _compute_price(_with_grade_cost(u,highest),now,policy)
+            price,_ = _compute_price(_with_grade_cost(u,highest),now,policy)
         except (TypeError, ValueError, OverflowError):
             continue
-        tier = "임박" if price_note==_CLEARANCE_LABEL or (kind != "goods" and h is not None and h <= urgent_hours) else "기본"
+        tier = "임박" if kind != "goods" and h is not None and h <= urgent_hours else "기본"
         by_price = buckets.setdefault(key,{})
         by_price[tier,price] = by_price.get((tier,price),0) + 1
     conflicts = []
@@ -921,95 +915,3 @@ def _catalog_meal_lanes(text,config):
 
 def _catalog_meal_match(row,lane):
     return row["group"] in lane["groups"] and set(lane.get("requires_tags",()))<=set(row.get("tags",()))
-
-
-def _bread_choice(query,unit,gloss,terms):
-    # A coordinated query is a disjunction, not a literal product title.
-    parts=[_fold(x) for x in re.split(r"\s*(?:또는|혹은|이나|·|/)\s*",query) if x.strip()]
-    if not 1<=len(parts)<=4 or not any(x in ("빵","빵류","다른빵") for x in parts):
-        return None
-    bread=r"빵|베이커리|치아바타|바게트|크루아상|크로와상|베이글|브리오슈|포카치아"
-    name=str(unit.get("name") or "")
-    standard=str(gloss.get("standard_item") or "")
-    category=str(gloss.get("market_category") or unit.get("category") or "")
-    if re.search(r"빵가루|빵믹스|제빵용|굽기틀|토스터|빵칼",name):
-        return False,""
-    return (any(re.search(bread,x) for x in (name,standard,category)) or
-            any(_category_match(x,unit,gloss,terms)[0] for x in parts if x not in ("빵","빵류","다른빵"))),""
-
-
-_CLEARANCE_SKUS=frozenset(("G53c53244","G665254bc","Gecd01ada","G700ccf38",
-                          "G0011e806","G17d416cc","Gfd644e44","G78043c87"))
-_CLEARANCE_LABEL="C등급 원가 수준 마감 특가"
-
-
-def _clearance_expiry(unit):
-    value=unit.get("expires_at")
-    if type(value) in (int,float) and math.isfinite(value):
-        return float(value)
-    if isinstance(value,str):
-        from datetime import datetime
-        try:
-            when=datetime.fromisoformat(value.replace("Z","+00:00"))
-            return when.timestamp() if when.tzinfo is not None else None
-        except (ValueError,OverflowError,OSError):
-            pass
-    return None
-
-
-class _ClearanceBasis(dict):
-    def __init__(self,baseline,groups):
-        super().__init__(baseline)
-        self.groups=groups
-
-
-def _highest_grade_costs(units,reservations,now_ts):
-    units=list(units)
-    baseline=_baseline_highest_grade_costs(units,reservations,now_ts)
-    groups={}
-    for u in units:
-        if (not isinstance(u,dict) or u.get("sku") not in _CLEARANCE_SKUS or u.get("grade")!="C"
-                or u.get("kind")!="food" or u.get("expired") or u.get("is_expired") or not u.get("unit")):
-            continue
-        h=_hours_left(u,now_ts)
-        if h is not None and math.isfinite(h) and h>=1:
-            groups.setdefault(u["sku"],{})[u["unit"]]=u
-    return _ClearanceBasis(baseline,groups)
-
-
-def _with_grade_cost(unit,highest):
-    priced=_baseline_with_grade_cost(unit,highest)
-    if (unit.get("grade")=="C" and unit.get("sku") in _CLEARANCE_SKUS and isinstance(highest,_ClearanceBasis)):
-        group=highest.groups.get(unit["sku"],{})
-        if unit.get("unit") in group:
-            return dict(priced,_clearance_cohort=tuple(group.values()),_clearance_base_cost=highest.get((unit["sku"],"C")))
-    return priced
-
-
-def _compute_price(unit,now_ts,policy):
-    ordinary=_baseline_compute_price(unit,now_ts,policy)
-    if unit.get("grade")!="C" or unit.get("sku") not in _CLEARANCE_SKUS or unit.get("kind")!="food":
-        return ordinary
-    entries=policy.get("clearance_prices")
-    entry=entries.get(unit["sku"]) if isinstance(entries,dict) else None
-    if not isinstance(entry,dict) or entry.get("grade")!="C":
-        return ordinary
-    price,until,allowed=entry.get("price"),entry.get("until"),entry.get("unit_expiries")
-    cohort=unit.get("_clearance_cohort",())
-    if (type(price) is not int or price<1 or type(until) not in (int,float) or not math.isfinite(until)
-            or not now_ts<until or not isinstance(allowed,dict) or not cohort):
-        return ordinary
-    old_prices=[ordinary[0]]
-    costs=[]
-    for u in cohort:
-        exp,expected=_clearance_expiry(u),allowed.get(u["unit"])
-        cost=u.get("cost")
-        # New stock, a changed expiry or an unverified cost disables the whole SKU.
-        if (exp is None or type(expected) not in (int,float) or not math.isfinite(expected)
-                or exp!=expected or not now_ts<exp<=until or type(cost) is not int or cost<=0):
-            return ordinary
-        costs.append(cost)
-        basis=unit.get("_clearance_base_cost")
-        old_prices.append(_baseline_compute_price(dict(u,cost=basis) if basis else u,now_ts,policy)[0])
-    breakeven=(100*(max(costs)+210)+98)//99
-    return min(price,breakeven,*old_prices),_CLEARANCE_LABEL

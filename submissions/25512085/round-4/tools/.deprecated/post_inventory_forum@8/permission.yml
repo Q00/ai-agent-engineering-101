@@ -1,0 +1,12 @@
+name: post_inventory_forum
+description: 실제 보유 재고를 한국어 포럼에 5분 간격으로 게시합니다. args {max_items?:1-10, urgent_sku?:SKU}. urgent_sku는 실제 재고·소비기한·등급·가격을 확인한 해당 SKU만 마감임박 할인으로 게시합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_post_state.json, forum_post_state.json.tmp]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 8
+replaces: post_inventory_forum@7

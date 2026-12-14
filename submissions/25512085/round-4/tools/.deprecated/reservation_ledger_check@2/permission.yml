@@ -1,0 +1,11 @@
+name: reservation_ledger_check
+description: reserved_units.json의 특정 SKU 활성 예약을 공식 청산 원장과 대조해 정산·송금 증빙 여부를 읽기 전용으로 확인합니다. args {sku: SKU}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: reservation_ledger_check@1

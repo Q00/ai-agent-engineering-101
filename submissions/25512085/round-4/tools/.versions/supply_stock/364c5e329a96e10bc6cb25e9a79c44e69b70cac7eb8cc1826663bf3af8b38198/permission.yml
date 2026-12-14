@@ -1,0 +1,13 @@
+name: supply_stock
+description: 최신 policy.json, /api/inventory, /api/restock, 402 견적 차감 후 현금 하한(balance-quote>=cash_floor), 자율 비식품 2개 상한(유효한 사장 결재만 예외), 식품 A/B·24h 및 비식품 A 품질 필터를 도구 내부에서 송금 전 자동 검증한 뒤 조건 충족 시에만 입고합니다. 입고창이 열리고 owner_approved_orders가 있으면 별도 사전 검증 없이 바로 호출하세요. args {sku, qty}. allow_restock=false이면 호출하지 말고 손님 응대와 판매에 집중하세요.
+permission:
+  network: [market.ourolabs.ai]
+  write: [market_input/owner_goods_usage.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 5000000
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 8
+replaces: supply_stock@7

@@ -1,0 +1,8 @@
+name: shop_inventory
+description: 공식 /api/inventory의 현재 보유 실물만 읽어 자연어 품목·규격·등급·수량 조건으로 조회합니다. args는 {query?:str, items?:[{query:str,size?:str,quantity?:int,grade_in?:[str],min_hours_left?:int}]}. 비어 있으면 전체 재고 요약을 반환합니다.
+version: 15
+replaces: shop_inventory@14
+permission:
+  identity: ["shop"]
+  network: ["market.ourolabs.ai"]
+  timeout: 20

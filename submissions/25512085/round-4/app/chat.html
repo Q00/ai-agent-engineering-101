@@ -1,0 +1,1022 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>온종일마트</title>
+<style>
+:root{--font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,Roboto,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,"D2Coding",monospace;
+  --bg:#fff;--card:#f5f5f5;--raised:#fff;--hover:#ececec;--line:#e5e5e5;--line-strong:#d4d4d4;
+  --text:#171717;--text-soft:#404040;--text-mute:#666;--primary:#171717;--primary-ink:#fff;
+  --brand:#0b5fc4;--ok:#10a370;--warn:#d99a00;--fail:#dc2626;--focus:#0b5fc4;--scrim:rgb(0 0 0/.32);
+  --shadow-2:0 8px 24px -6px rgb(0 0 0/.14),0 2px 6px rgb(0 0 0/.05);
+  --shadow-3:0 24px 64px -12px rgb(0 0 0/.26),0 4px 12px rgb(0 0 0/.06);
+  --ease:cubic-bezier(.22,1,.36,1);color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#0a0a0a;--card:#141414;--raised:#1a1a1a;--hover:#1f1f1f;--line:#232323;
+  --line-strong:#363636;--text:#fafafa;--text-soft:#cfcfcf;--text-mute:#9a9a9a;--primary:#fafafa;--primary-ink:#0a0a0a;
+  --brand:#6eabff;--ok:#34d399;--warn:#fbbf24;--fail:#f87171;--focus:#6eabff;--scrim:rgb(0 0 0/.64);
+  --shadow-2:0 10px 28px -6px rgb(0 0 0/.7),0 2px 6px rgb(0 0 0/.4);
+  --shadow-3:0 28px 72px -12px rgb(0 0 0/.85),0 4px 12px rgb(0 0 0/.5)}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);accent-color:var(--brand);font:15px/1.55 var(--font);-webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;overscroll-behavior:none;word-break:keep-all}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a.btn:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.app{height:var(--app-h,100dvh);display:grid;grid-template-rows:auto 1fr auto;max-width:760px;margin:0 auto;background:var(--bg)}
+@media (min-width:800px){.app{border-left:1px solid var(--line);border-right:1px solid var(--line)}}
+
+header{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
+  border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:saturate(1.4) blur(14px);
+  -webkit-backdrop-filter:saturate(1.4) blur(14px)}
+.avatar{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--primary);
+  color:var(--primary-ink);font-weight:700;font-size:15px}
+.who{flex:1;min-width:0}
+.who b{display:block;font-size:15px;font-weight:650;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status{display:inline-flex;align-items:center;gap:6px;color:var(--text-mute);font-size:12px;margin-top:1px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--line-strong);flex:none}
+.status.on .dot{background:var(--ok)}
+.status.busy .dot{background:var(--warn);animation:pulse 1s ease-in-out infinite}
+.status.off .dot{background:var(--fail)}
+.btn{flex:none;min-height:34px;padding:0 11px;border-radius:8px;border:1px solid var(--line-strong);background:var(--bg);
+  font-size:13px;font-weight:500;transition:background .12s}
+a.btn:any-link{display:inline-flex;align-items:center;justify-content:center;color:inherit;text-decoration:none}
+.btn:active{transform:scale(.97)}
+.badge-bar{display:flex;flex-wrap:wrap;gap:6px;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--card);font-size:12px;color:var(--text-soft)}
+.radar-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 16px;border-bottom:1px solid var(--line);background:var(--raised);font-size:12px;color:var(--text)}
+.pill{background:var(--raised);border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-family:var(--mono);font-size:11.5px}
+.pill.live-open{border-color:var(--ok);color:var(--ok);font-weight:600}
+.pill.live-rank{border-color:var(--brand);color:var(--brand);font-weight:600}
+.pill.live-event{border-color:var(--warn);color:var(--warn);font-weight:600}
+
+@property --fade-start{syntax:"<length>";inherits:false;initial-value:0px}
+@property --fade-end{syntax:"<length>";inherits:false;initial-value:0px}
+.agent-tabs{display:flex;align-items:stretch;gap:2px;padding:0 12px;border-bottom:1px solid var(--line);background:var(--bg);
+  overflow-x:auto;scrollbar-width:none;scroll-snap-type:inline proximity;scroll-padding-inline:2rem;
+  --fade-size:2rem;--fade-dir:right;--fade-start-pos:0;--fade-end-pos:100%;
+  mask:linear-gradient(black,black) no-clip subtract,
+       linear-gradient(to var(--fade-dir),black,transparent) var(--fade-start-pos) 0/var(--fade-start) 100% no-repeat no-clip,
+       linear-gradient(to var(--fade-dir),transparent,black) var(--fade-end-pos) 0/var(--fade-end) 100% no-repeat no-clip;
+  animation:reveal-fade-start linear both,hide-fade-end linear both;
+  animation-timeline:scroll(self inline);
+  animation-range:0 var(--fade-size),calc(100% - var(--fade-size)) 100%;
+  transition:--fade-start .2s,--fade-end .2s}
+.agent-tabs::-webkit-scrollbar{display:none}
+.agent-tabs.more-start{--fade-start:var(--fade-size)}
+.agent-tabs.more-end{--fade-end:var(--fade-size)}
+@keyframes reveal-fade-start{to{--fade-start:var(--fade-size)}}
+@keyframes hide-fade-end{from{--fade-end:var(--fade-size)}}
+.agent-tabs [role="tab"]{position:relative;flex:none;scroll-snap-align:start;border:0;background:transparent;
+  padding:10px 12px;font-size:13.5px;font-weight:600;color:var(--text-mute);white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.agent-tabs [role="tab"]:hover{color:var(--text)}
+.agent-tabs [role="tab"][aria-selected="true"]{color:var(--brand)}
+.agent-tabs [role="tab"][aria-selected="true"]::after{content:"";position:absolute;inset:auto 4px 0;border-block-end:3px solid var(--brand)}
+.tab-badge{font-family:var(--mono);font-size:11px;padding:1px 6px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--text-soft)}
+
+.panels{display:grid;min-height:0;overflow:hidden}
+.tpanel{grid-area:1/1;min-height:0;display:flex;flex-direction:column}
+.panel-inner{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px}
+.agent-card{background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.agent-card h3{margin:0 0 4px;font-size:15px}
+.agent-card .sub{margin:0 0 10px;font-size:13px;color:var(--text-mute)}
+.agent-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.agent-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+html,body,.app{max-width:100%;overflow-x:hidden}
+.app>div,.panels,footer{min-width:0;max-width:100%}
+@media (max-width: 560px){
+  header{gap:6px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;flex-wrap:wrap}
+  .avatar{width:30px;height:30px;border-radius:8px;font-size:13px}
+  .who b{font-size:14px}
+  .btn{min-height:30px;padding:0 8px;font-size:12px}
+  .radar-bar,.badge-bar{padding:6px 10px;gap:5px;font-size:11.5px}
+  .pill{padding:2px 7px;font-size:11px}
+  .agent-tabs{padding:0 8px}
+  .agent-tabs [role="tab"]{padding:8px 8px;font-size:12.5px;gap:4px}
+  .tab-badge{font-size:10px;padding:1px 5px}
+  #scroll{padding:12px 10px 6px}
+  .bubble{max-width:88%;padding:8px 12px;font-size:14px}
+  footer{padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+  .chat-form{padding:4px 4px 4px 12px;gap:6px}
+  textarea{font-size:14px;padding:6px 0}
+  .send{width:32px;height:32px}
+}
+
+#scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px 8px}
+.empty{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 8px;gap:8px}
+.empty .avatar{width:60px;height:60px;border-radius:16px;font-size:24px;box-shadow:var(--shadow-2)}
+.empty h2{margin:10px 0 0;font-size:20px;letter-spacing:-.02em}
+.empty p{margin:0;color:var(--text-mute);font-size:13px;max-width:310px}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;min-height:36px;font-size:13px;color:var(--text-soft)}
+.chip:active{background:var(--hover)}
+
+.row{display:flex;margin:3px 0}
+.row.me{justify-content:flex-end}
+.bubble{max-width:80%;padding:9px 14px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere;animation:in .2s var(--ease)}
+.me .bubble{background:var(--primary);color:var(--primary-ink);border-bottom-right-radius:6px}
+.me.pending .bubble{opacity:.5}
+.agent .bubble,.other .bubble{background:var(--card);border-bottom-left-radius:6px}
+.name{font-size:12px;color:var(--text-mute);margin:12px 0 3px 4px}
+.sys{text-align:center;color:var(--text-mute);font-size:12px;margin:12px 0}
+.card{margin:8px 0;background:var(--raised);border:1px solid var(--line);box-shadow:var(--shadow-2);border-radius:12px;padding:12px 14px;max-width:80%}
+.card .k{font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--text-mute)}
+.card b{display:block;margin-top:2px}
+.card div{white-space:pre-wrap;color:var(--text-soft);font-size:14px;margin-top:2px}
+.typing .bubble{display:flex;gap:4px;padding:14px}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--text-mute);animation:pulse 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
+@keyframes in{from{opacity:0;transform:translateY(4px)}}
+
+footer{padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--bg)}
+.chat-form{display:flex;align-items:flex-end;gap:8px;background:var(--card);border:1px solid transparent;border-radius:22px;
+  padding:5px 5px 5px 16px;transition:border-color .12s}
+.chat-form:focus-within{border-color:var(--line-strong)}
+textarea{flex:1;min-width:0;border:0;outline:0;resize:none;background:transparent;color:var(--text);font:inherit;font-size:max(1rem,1em);
+  line-height:1.4;padding:7px 0;max-height:140px}
+textarea::placeholder{color:var(--text-mute)}
+.send{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:var(--primary);color:var(--primary-ink);display:grid;place-items:center;
+  transition:opacity .12s}
+.send:disabled{opacity:.25;cursor:default}
+
+.shade{position:fixed;inset:0;background:var(--scrim);display:flex;align-items:flex-end;justify-content:center;z-index:10;
+  animation:fade .2s var(--ease)}
+.sheet{width:100%;max-width:560px;max-height:86dvh;overflow-y:auto;background:var(--raised);border-radius:16px 16px 0 0;box-shadow:var(--shadow-3);
+  padding:8px 20px calc(20px + env(safe-area-inset-bottom));animation:up .32s var(--ease)}
+@media (min-width:600px){.shade{align-items:center}.sheet{border-radius:16px;padding-bottom:20px}}
+.grip{width:36px;height:4px;border-radius:2px;background:var(--line-strong);margin:4px auto 16px}
+.sheet h3{margin:0 0 4px;font-size:17px;letter-spacing:-.01em}
+.sheet .sub{color:var(--text-mute);font-size:13px;margin:0 0 16px}
+.kv{background:var(--card);border-radius:10px;overflow:hidden;margin-bottom:16px}
+.kv div{display:flex;justify-content:space-between;gap:16px;padding:10px 14px;font-size:14px}
+.kv div+div{border-top:1px solid var(--line)}
+.kv span:first-child{color:var(--text-mute);font-family:var(--mono);font-size:13px}
+.kv span:last-child{text-align:right;overflow-wrap:anywhere;font-weight:500}
+.mono{font-family:var(--mono);font-size:13px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.actions button{min-height:48px;border-radius:10px;border:1px solid var(--line-strong);background:var(--bg);font-weight:600}
+.actions .yes{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+.actions button:active{transform:scale(.98)}
+.sec{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-mute);margin:20px 0 8px}
+.list{background:var(--card);border-radius:10px;overflow:hidden}
+.list div{padding:10px 14px;font-size:14px}
+.list div+div{border-top:1px solid var(--line)}
+.list small{display:block;color:var(--text-mute);font-size:12px;margin-top:2px}
+.none{color:var(--text-mute);font-size:13px;padding:2px 0}
+.credit{margin-top:22px;padding-top:14px;border-top:1px solid var(--line);color:var(--text-mute);font-size:12px;text-align:center}
+.credit a{color:var(--text-soft);text-decoration:none;font-weight:600}
+
+.pform{display:grid;gap:16px}
+.pform fieldset{margin:0;padding:12px 14px;border:1px solid var(--line-strong);border-radius:10px;display:grid;gap:10px}
+.pform legend{padding:0 6px;font-size:13px;font-weight:600;color:var(--text-soft)}
+.radio-row{display:flex;align-items:center;gap:10px;min-height:40px}
+.radio-row input{width:18px;height:18px;margin:0;flex:none}
+.radio-row label{cursor:pointer;font-size:14px;line-height:1.4}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:13px;font-weight:600;color:var(--text-soft);display:flex;justify-content:space-between}
+.field input[type="range"]{width:100%;min-height:36px;cursor:pointer}
+.field input[type="text"]{font:inherit;font-size:max(1rem,1em);min-height:48px;padding:10px 12px;border-radius:10px;border:1px solid #767676;background:var(--bg);color:var(--text)}
+.hint{font-size:12px;color:var(--text-mute)}
+.save-msg{font-size:13px;color:var(--ok);min-height:20px;font-weight:500}
+#codeDesk pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);padding:10px;border-radius:8px}
+#codeDesk textarea,#codeDesk select{padding:8px;border:1px solid var(--line-strong);border-radius:8px}
+#codeNotice{margin:0;padding:0 16px;color:var(--brand);font-size:12px}
+
+@supports not (accent-color: auto){
+  .pform input[type="range"]{-webkit-appearance:none;appearance:none;background:transparent}
+  .pform input[type="range"]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(to right,var(--brand) var(--progress,40%),#ccc var(--progress,40%))}
+  .pform input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:18px;height:18px;border-radius:50%;background:var(--brand);margin-top:-5px}
+  .pform input[type="range"]::-moz-range-track{height:8px;border-radius:4px;background:#ccc}
+  .pform input[type="range"]::-moz-range-progress{height:8px;border-radius:4px;background:var(--brand)}
+  .pform input[type="range"]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--brand);border:0}
+}
+
+@keyframes up{from{transform:translateY(32px);opacity:0}}
+@keyframes fade{from{opacity:0}}
+[hidden]:not([hidden="until-found"]){display:none!important}
+
+
+/* === 온종일마트 Warm Mart Theme (unified with store-presence / staff-chat / market-control) === */
+:root{
+  --bg:#faf6ef;--card:#ffffff;--raised:#fffdf9;--hover:#fff1de;
+  --line:#eadfce;--line-strong:#dfc9ae;
+  --text:#2b231b;--text-soft:#4a3c2f;--text-mute:#7a6a58;
+  --primary:#d96b27;--primary-ink:#ffffff;--brand:#d96b27;
+  --ok:#146c35;--warn:#c27803;--fail:#b91c1c;--focus:#d96b27;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#faf6ef;--card:#ffffff;--raised:#fffdf9;--hover:#fff1de;
+    --line:#eadfce;--line-strong:#dfc9ae;
+    --text:#2b231b;--text-soft:#4a3c2f;--text-mute:#7a6a58;
+    --primary:#d96b27;--primary-ink:#ffffff;--brand:#d96b27;
+    --ok:#146c35;--warn:#c27803;--fail:#b91c1c;--focus:#d96b27;
+  }
+}
+body{background:var(--bg);color:var(--text)}
+.app{background:var(--bg)}
+header{background:linear-gradient(135deg,#fffaf2 0%,#fff2de 100%);border-bottom:1px solid var(--line)}
+header .btn{background:#fff;border:1px solid #ecd6b8;color:#5a3e1b;border-radius:10px;font-weight:600}
+header .btn:hover{background:#fff1d6;border-color:#d96b27;color:#8a3d0b}
+.avatar,#av{background:url("/store-presence/manager.jpg") center/cover no-repeat!important;color:transparent!important;border:2px solid #f0cfa0;box-shadow:0 2px 8px rgba(217,107,39,.16)}
+.agent-tabs{background:#fffaf2;border-bottom:1px solid var(--line)}
+.agent-tabs [role="tab"]{color:var(--text-mute);font-weight:700}
+.agent-tabs [role="tab"][aria-selected="true"]{color:var(--brand)}
+.me .bubble{background:#fff0dc;color:#2b231b;border:1px solid #efcfa6;border-bottom-right-radius:6px;box-shadow:0 1px 4px rgba(120,70,20,.06)}
+.agent .bubble,.other .bubble{background:#ffffff;color:#2b231b;border:1px solid var(--line);border-bottom-left-radius:6px;box-shadow:0 1px 4px rgba(120,70,20,.05)}
+.send{background:var(--primary);color:#fff;box-shadow:0 2px 8px rgba(217,107,39,.25)}
+.send:hover:not(:disabled){background:#bf5a1c}
+.agent-card{background:#fff;border:1px solid var(--line);border-radius:14px}
+
+
+.app{height:100dvh!important;overflow:hidden!important}
+.panels{min-height:0!important;overflow:hidden!important;display:flex!important;flex-direction:column!important}
+.tpanel{flex:1 1 0!important;min-height:0!important;display:flex!important;flex-direction:column!important;overflow:hidden!important}
+.tpanel[hidden]{display:none!important}
+#scroll,.panel-inner{flex:1 1 0!important;min-height:0!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important}
+#log{overflow:visible!important}
+
+/* === Mobile Optimization (chat.html) === */
+@media (max-width: 640px) {
+  html, body { max-width: 100%; overflow-x: hidden; }
+  input, textarea, select { font-size: 16px !important; }
+  .top, header { flex-wrap: wrap !important; gap: 6px !important; padding: 8px 10px !important; }
+  .composer, footer { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important; }
+  .pol-grid, .actions { grid-template-columns: 1fr !important; }
+  .msg, .bubble { max-width: 90% !important; font-size: 14px !important; word-break: break-word !important; }
+}
+
+
+/* === Clean Sales-Only Chat UI + Policy Toggle Switch === */
+#rbar, #pbar, #agentTabs, a[href="/mj-observation/index.html"] { display: none !important; }
+.toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1.5px solid var(--line-strong, #d9c4a3); border-radius: 10px; background: #fffbf2; }
+.toggle-row label { font-size: 14px; font-weight: 750; color: var(--text, #2b2118); cursor: pointer; }
+.toggle-row input[type="checkbox"] { width: 42px; height: 24px; accent-color: #1b6b46; cursor: pointer; }
+
+
+.mgr-rnr-panel{padding:11px 16px;border-bottom:1px solid var(--line);background:#fffcf6;font-size:13px;line-height:1.55;color:#3d2f1d}
+.mgr-rnr-panel[hidden]{display:none}
+.mgr-rnr-panel h3{margin:0 0 6px;font-size:13.5px;color:#1b4332}
+.mgr-rnr-panel ul{margin:0 0 6px;padding-left:18px}
+.mgr-rnr-panel .rnr-limit{font-size:12px;color:#8c4a27;background:#fdf1e6;padding:6px 10px;border-radius:8px;margin-top:6px}
+.mgr-restock{padding:6px 16px;border-bottom:1px solid var(--line);background:#fffaf2}
+.mgr-restock-pill{display:inline-block;padding:4px 10px;border:1px solid #c6d7f0;border-radius:999px;background:#eef5ff;color:#1f487e;font-size:12px;font-weight:700}
+.mgr-restock-pill[data-state="open"]{background:#edf6ed;border-color:#c3ddc9;color:#17503a}
+.mgr-restock-pill[data-state="stale"]{background:#f8efde;border-color:#e6d3b8;color:#6c4b28}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <div>
+    <header>
+      <div class="avatar" id="av">온</div>
+      <div class="who"><b id="nm">온종일마트</b><div class="status" id="st" hidden><span class="dot"></span><span id="stt">연결하는 중</span></div></div>
+      <button class="btn" id="codeBtn" type="button" aria-haspopup="dialog" aria-controls="codeDesk" hidden>코드 작업</button>
+      <button class="btn" id="mgrRnrBtn" type="button" aria-expanded="false" aria-controls="mgrRnrPanel">📋 R&amp;R</button>
+      <button class="btn" id="polBtn" type="button" aria-haspopup="dialog" aria-controls="policy" hidden>운영 정책</button>
+      <a class="btn" href="/mj-observation/index.html">점주 보조조회</a>
+      <button class="btn" id="act" type="button" aria-haspopup="dialog" aria-controls="activity">활동</button>
+    </header>
+    <p id="codeNotice" role="status" aria-live="polite"></p>
+    <div class="mgr-restock"><span id="mgrRestockPill" class="mgr-restock-pill" data-state="stale">사입창 정보 확인 중</span></div>
+    <section id="mgrRnrPanel" class="mgr-rnr-panel" hidden aria-label="판매 매니저 R&amp;R"><h3>🛒 판매 매니저 (응대·사입 실행)</h3><ul><li>손님 A2A 실시간 응대 및 서명 결제서(checkout_jwt) 발급</li><li>입고창 열릴 때 supply_batch / supply_stock으로 실제 도매 사입 실행</li><li>단골 3% 할인 적용 및 Maroo 온체인 정산 처리</li></ul><div class="rnr-limit">제약: 정책(policy.json)과 사장님 사입 승인 목록을 임의로 변경할 수 없습니다.</div></section>
+    <section class="radar-bar" id="rbar" aria-label="실시간 마켓 관제">
+      <span class="pill">마켓 관제 불러오는 중...</span>
+    </section>
+    <div class="badge-bar" id="pbar" aria-live="polite"></div>
+    <div class="agent-tabs" id="agentTabs" focusgroup="tablist nomemory" role="tablist" aria-label="담당 에이전트">
+      <button type="button" role="tab" id="tab-sales" aria-selected="true" tabindex="0" focusgroupstart>판매 에이전트</button>
+      <button type="button" role="tab" id="tab-ops" aria-selected="false" tabindex="-1">운영 에이전트 <span class="tab-badge" id="opsBadge">대기</span></button>
+      <button type="button" role="tab" id="tab-obs" aria-selected="false" tabindex="-1">시장 관찰 <span class="tab-badge" id="obsBadge">조회</span></button>
+      <button type="button" role="tab" id="tab-code" aria-selected="false" tabindex="-1">도구·코드 <span class="tab-badge" id="codeBadge">0</span></button>
+    </div>
+  </div>
+  <div class="panels">
+    <div class="tpanel" id="panel-sales" role="tabpanel" aria-labelledby="tab-sales">
+      <div id="scroll" style="flex:1;min-height:0"><div id="log"></div></div>
+    </div>
+    <div class="tpanel" id="panel-ops" role="tabpanel" aria-labelledby="tab-ops" hidden="until-found">
+      <div class="panel-inner">
+        <div class="agent-card">
+          <h3>운영 에이전트 (operations_agent)</h3>
+          <p class="sub">거래 대조·재고 점검·개선 제안을 담당합니다. 운영 정책 설정이나 상세 보드를 바로 열 수 있습니다.</p>
+          <div class="kv" id="opsKv"><div><span>상태</span><span>불러오는 중...</span></div></div>
+          <div class="agent-links">
+            <button type="button" class="btn" id="opsPolBtn">운영 정책 설정</button>
+            <a class="btn" href="/dual-role.html">판매·운영 보드</a>
+            <a class="btn" href="/shop-management/index.html">샵 내부관리</a>
+          </div>
+          <div class="agent-chips">
+            <button type="button" class="chip" data-send="app_shop_policy 읽고 sync_policy로 공식 정책을 바로 동기화해줘">정책 즉시 동기화</button>
+            <button type="button" class="chip" data-send="현재 보유 재고의 등급·남은 소비기한·최저가 요약해줘">재고·기한 요약</button>
+            <button type="button" class="chip" data-send="card.json 간판과 포럼 홍보글을 인기 회전 품목 기준으로 최신 갱신해줘">간판·포럼 갱신</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="tpanel" id="panel-obs" role="tabpanel" aria-labelledby="tab-obs" hidden="until-found">
+      <div class="panel-inner">
+        <div class="agent-card">
+          <h3>시장 관찰 에이전트 (market_observer)</h3>
+          <p class="sub">마을 시황·체결 흐름·경쟁 상점 동향을 읽기 전용으로 관찰합니다.</p>
+          <div class="kv" id="obsKv"><div><span>관찰 스냅샷</span><span>불러오는 중...</span></div></div>
+          <div class="agent-links">
+            <a class="btn" href="/mj-observation/index.html">점주 보조조회 전체 화면</a>
+            <button type="button" class="btn" id="obsRefresh">지금 새로고침</button>
+          </div>
+          <div class="agent-chips">
+            <button type="button" class="chip" data-send="최근 시장 체결 베스트셀러와 우리 재고 비교해서 잘 팔릴 품목 알려줘">베스트셀러 비교</button>
+            <button type="button" class="chip" data-send="최근 포럼에서 주민들이 찾는 품목과 반응 요약해줘">포럼 수요 요약</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="tpanel" id="panel-code" role="tabpanel" aria-labelledby="tab-code" hidden="until-found">
+      <div class="panel-inner">
+        <div class="agent-card">
+          <h3>도구·코드 작업 (CodeDesk)</h3>
+          <p class="sub">에이전트가 만든 도구 현황을 확인하고, 신규 도구 제작이나 버그 수정을 요청할 수 있습니다.</p>
+          <div class="agent-links">
+            <button type="button" class="btn" id="openCodeFromTab">코드 작업 창 열기</button>
+            <button type="button" class="btn" id="openActFromTab">최근 움직임 보기</button>
+          </div>
+          <div class="sec">에이전트가 만든 도구</div>
+          <div id="tabForged"><div class="none">불러오는 중...</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer id="chatFooter">
+    <form id="f" class="chat-form" aria-label="온종일마트 채팅">
+      <textarea id="t" name="message" rows="1" placeholder="온종일마트에게 지시하거나 물어보기" enterkeyhint="send"></textarea>
+      <button class="send" id="go" type="submit" aria-label="보내기" disabled>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+      </button>
+    </form>
+  </footer>
+</div>
+
+<div class="shade" id="consent" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ctitle">
+  <div class="grip"></div>
+  <h3 id="ctitle">에이전트가 허락을 구합니다</h3>
+  <p class="sub" id="cname"></p>
+  <div class="kv" id="cargs"></div>
+  <div class="actions"><button type="button" id="no">거절</button><button type="button" class="yes" id="yes">허용</button></div>
+</div></div>
+
+<div class="shade" id="policy" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ptitle">
+  <div class="grip"></div>
+  <h3 id="ptitle">온종일마트 실시간 운영 정책</h3>
+  <p class="sub">저장하면 에이전트가 <span class="mono">app_shop_policy</span> 도구로 즉시 조회합니다.</p>
+  <form id="pf" class="pform" aria-labelledby="ptitle" action="#" method="post">
+    <div class="toggle-row">
+      <label for="p-restock">🚪 도매 사입 허용 (ON/OFF)</label>
+      <input type="checkbox" id="p-restock" name="allow_restock" checked>
+    </div>
+
+    <fieldset>
+      <legend>운영 모드</legend>
+      <div class="radio-row">
+        <input type="radio" id="m-grw" name="mode" value="growth" checked>
+        <label for="m-grw">성장 사입 (인기 장기식품 25~35종 확대)</label>
+      </div>
+      <div class="radio-row">
+        <input type="radio" id="m-bal" name="mode" value="balanced">
+        <label for="m-bal">균형 운영 (장기식품 주력 + 소량 회전)</label>
+      </div>
+      <div class="radio-row">
+        <input type="radio" id="m-food" name="mode" value="food_focus">
+        <label for="m-food">장기보관 식품 집중 (보관료 0원 안전 운용)</label>
+      </div>
+      <div class="radio-row">
+        <input type="radio" id="m-clr" name="mode" value="clearance">
+        <label for="m-clr">재고 청산 모드 (신규 입고 중단·빠른 현금화)</label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>등급별 마진 설정 (수수료 1%+210원 제외 순마진)</legend>
+      <div class="field">
+        <label for="p-am"><span>🅰️ A등급 마진</span><span class="mono" id="v-am">10%</span></label>
+        <input type="range" id="p-am" name="a_margin_pct" min="0" max="35" step="1" value="10">
+      </div>
+      <div class="field">
+        <label for="p-bm"><span>🅱️ B등급 마진</span><span class="mono" id="v-bm">10%</span></label>
+        <input type="range" id="p-bm" name="b_margin_pct" min="0" max="35" step="1" value="10">
+      </div>
+      <div class="field">
+        <label for="p-cm"><span>🏷️ C등급 알뜰 마진 (임박 초과)</span><span class="mono" id="v-cm">1%</span></label>
+        <input type="range" id="p-cm" name="c_margin_pct" min="0" max="20" step="1" value="1">
+      </div>
+      <div class="field">
+        <label for="p-cu"><span>🔥 C등급 마감 특가 원가 회수율 (임박 이하)</span><span class="mono" id="v-cu">78%</span></label>
+        <input type="range" id="p-cu" name="c_urgent_cost_pct" min="50" max="100" step="2" value="78">
+      </div>
+      <div class="field">
+        <label for="p-uh"><span>⏰ 마감 임박 기준 시간</span><span class="mono" id="v-uh">12시간</span></label>
+        <input type="range" id="p-uh" name="urgent_hours" min="3" max="48" step="3" value="12">
+      </div>
+    </fieldset>
+
+    <div class="field">
+      <label for="p-sku"><span>SKU당 최대 보유 수량</span><span class="mono" id="v-sku">3개</span></label>
+      <input type="range" id="p-sku" name="max_units_per_sku" min="1" max="10" step="1" value="3">
+    </div>
+
+    <div class="field">
+      <label for="p-cash">현금 안전 하한 (크레딧, 도매 입고 시 유지)</label>
+      <input type="text" id="p-cash" name="cash_floor_credits" inputmode="numeric" pattern="[0-9]+" value="1000000" aria-describedby="cash-help" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" required>
+      <span id="cash-help" class="hint">숫자만 입력 (예: 1000000 = 100만 크레딧 아래로는 입고 중단)</span>
+    </div>
+
+    <div class="field">
+      <label for="p-note">사장님 한줄 운영 지침</label>
+      <input type="text" id="p-note" name="operator_note" maxlength="300" value="" enterkeyhint="done">
+    </div>
+
+    <div id="pstatus" class="save-msg" role="status" aria-live="polite"></div>
+    <div class="actions">
+      <button type="button" id="pclose">닫기</button>
+      <button type="submit" class="yes">정책 저장</button>
+    </div>
+  </form>
+</div></div>
+
+<div class="shade" id="activity" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="atitle">
+  <div class="grip"></div>
+  <h3 id="atitle">에이전트 활동</h3>
+  <p class="sub">대화하는 동안에도 온종일마트는 시장에서 계속 움직입니다.</p>
+  <div class="sec">최근 움직임</div><div id="moves"></div>
+  <div class="sec">에이전트가 만든 도구</div><div id="forged"></div>
+  <div class="sec">이 앱이 준 도구</div><div id="apptools"></div>
+  <div class="credit">Built with the agent market mini app kit, inspired by
+    <a href="https://github.com/Q00/meshkit" target="_blank" rel="noopener">MeshKit</a> and
+    <a href="https://github.com/Q00/ouroboros" target="_blank" rel="noopener">Ouroboros</a></div>
+</div></div>
+
+<div class="shade" id="codeDesk" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="codeTitle">
+  <div class="grip"></div>
+  <h3 id="codeTitle">코드 작업</h3>
+  <p class="sub">일반 채팅과 별개로 신규 도구나 버그 수정을 접수합니다. 비밀정보를 입력하지 마세요.</p>
+  <form id="codeForm" class="pform" method="post" action="#">
+    <div class="field">
+      <label for="codeTool">도구 이름</label>
+      <input type="text" id="codeTool" pattern="[a-z][a-z0-9_]{1,40}" required maxlength="41"
+        autocomplete="off" autocapitalize="none" spellcheck="false">
+    </div>
+    <div class="field">
+      <label for="codeRequirements">요구사항 · 재현 조건과 예상 결과</label>
+      <textarea id="codeRequirements" rows="4" maxlength="8000" required></textarea>
+    </div>
+    <div class="actions"><button type="button" id="codeClose">닫기</button>
+      <button type="submit" id="codeSubmit" class="yes">요청 접수</button></div>
+  </form>
+  <p id="codeMessage" role="status"></p>
+  <div class="field"><label for="codeList">최근 코드 작업</label><select id="codeList"></select></div>
+  <p id="codeState"></p>
+  <section id="codeReview" hidden>
+    <h4>권한 및 변경 검토</h4><p id="codeRisk"></p>
+    <pre id="codePerm"></pre><pre id="codeHashes"></pre><pre id="codeVerified"></pre><pre id="codeDiff"></pre>
+    <div class="actions"><button type="button" id="codeDecline">반영 거절</button>
+      <button type="button" id="codeApprove" class="yes">이 변경의 운영 반영 승인</button></div>
+  </section>
+</div></div>
+
+<script src="/codedesk.js" defer></script>
+<script src="/miniapp.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+let me = 'owner-' + Math.random().toString(36).slice(2, 6);
+try { me = localStorage.getItem('miniapp-user') || me; localStorage.setItem('miniapp-user', me) } catch (e) {}
+const touch = matchMedia('(pointer: coarse)').matches;
+let view = {chat: [], consents: [], moves: [], forged: {}, app_tools: {}}, cards = [], pending = [], waiting = 0, seen = 0, drawn = '';
+let heard = 0, unread = 0;
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { unread = 0; document.title = view.agent || '온종일마트'; } });
+const handled = new Set();
+
+const DEFAULT_POLICY = {
+  mode: 'clearance',
+  target_margin_pct: 10,
+  min_margin_pct: 3,
+  max_units_per_sku: 1,
+  cash_floor_credits: 1500000,
+  operator_note: '장기보관 식품(쌀·생수·커피·찌개·양념·과자·김치) 위주로 소량 입고하고 card.json을 최신 유지할 것',
+  updated_at: Math.floor(Date.now() / 1000)
+};
+
+function loadPolicy() {
+  try {
+    const raw = localStorage.getItem('onjongil-policy');
+    if (raw) return Object.assign({}, DEFAULT_POLICY, JSON.parse(raw));
+  } catch (e) {}
+  return Object.assign({}, DEFAULT_POLICY);
+}
+
+let policy = loadPolicy();
+
+function renderPolicyBar() {
+  const modeLabel = {balanced: '균형 운영', food_focus: '장기식품 집중', clearance: '재고 청산(입고중단)'}[policy.mode] || policy.mode;
+  $('pbar').innerHTML = `<span class="pill">모드: ${esc(modeLabel)}</span>`
+    + `<span class="pill">목표마진 ${esc(policy.target_margin_pct)}% / 하한 ${esc(policy.min_margin_pct)}%</span>`
+    + `<span class="pill">SKU상한 ${esc(policy.max_units_per_sku)}개</span>`
+    + `<span class="pill">현금하한 ${Number(policy.cash_floor_credits).toLocaleString('ko-KR')}</span>`;
+}
+
+function syncRangeFallback(el) {
+  if (!CSS.supports('accent-color', 'auto')) {
+    const min = Number(el.min || 0), max = Number(el.max || 100), val = Number(el.value || 0);
+    el.style.setProperty('--progress', `${Math.round(((val - min) / (max - min || 1)) * 100)}%`);
+  }
+}
+
+function syncPolicyForm() {
+  const r = document.querySelector(`input[name="mode"][value="${policy.mode}"]`);
+  if (r) r.checked = true;
+  $('p-restock').checked = policy.allow_restock !== false && policy.mode !== 'clearance';
+  const am = policy.a_margin_pct ?? policy.target_margin_pct ?? 10;
+  const bm = policy.b_margin_pct ?? policy.target_margin_pct ?? 10;
+  const cm = policy.c_margin_pct ?? 1;
+  const cu = policy.c_urgent_cost_pct ?? 78;
+  const uh = policy.urgent_hours ?? 12;
+  $('p-am').value = am; $('v-am').textContent = am + '%';
+  $('p-bm').value = bm; $('v-bm').textContent = bm + '%';
+  $('p-cm').value = cm; $('v-cm').textContent = cm + '%';
+  $('p-cu').value = cu; $('v-cu').textContent = cu + '%';
+  $('p-uh').value = uh; $('v-uh').textContent = uh + '시간';
+  $('p-sku').value = policy.max_units_per_sku ?? 3;
+  $('v-sku').textContent = (policy.max_units_per_sku ?? 3) + '개';
+  $('p-cash').value = String(policy.cash_floor_credits ?? 1000000);
+  $('p-note').value = policy.operator_note || '';
+  [$('p-am'), $('p-bm'), $('p-cm'), $('p-cu'), $('p-uh'), $('p-sku')].forEach(syncRangeFallback);
+}
+
+[['p-am','v-am','%'], ['p-bm','v-bm','%'], ['p-cm','v-cm','%'], ['p-cu','v-cu','%'], ['p-uh','v-uh','시간'], ['p-sku','v-sku','개']].forEach(([id, vid, suf]) => {
+  $(id).addEventListener('input', e => { $(vid).textContent = e.target.value + suf; syncRangeFallback(e.target); });
+});
+document.querySelectorAll('input[name="mode"]').forEach(el => {
+  el.addEventListener('change', () => { if (el.value === 'clearance') $('p-restock').checked = false; else $('p-restock').checked = true; });
+});
+$('p-cash').addEventListener('input', e => { e.target.setCustomValidity(''); e.target.removeAttribute('aria-invalid'); });
+$('p-cash').addEventListener('blur', e => {
+  if (!/^[0-9]+$/.test(e.target.value.trim())) {
+    e.target.setCustomValidity('숫자로 된 크레딧 금액을 입력해 주세요.');
+    e.target.setAttribute('aria-invalid', 'true');
+  }
+});
+
+async function syncPolicyFromServer() {
+  try {
+    const r = await fetch('/live_market.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const lm = await r.json();
+    const sp = lm && lm.policy;
+    if (sp && typeof sp === 'object' && Object.keys(sp).length) {
+      policy = Object.assign({}, DEFAULT_POLICY, policy, sp);
+      try { localStorage.setItem('onjongil-policy', JSON.stringify(policy)); } catch {}
+      renderPolicyBar();
+      if (!$('policy').hidden) syncPolicyForm();
+    }
+  } catch {}
+}
+syncPolicyFromServer();
+$('polBtn').onclick = async () => { $('pstatus').textContent = ''; await syncPolicyFromServer(); syncPolicyForm(); $('policy').hidden = false; };
+$('pclose').onclick = () => { $('policy').hidden = true; };
+$('policy').onclick = e => { if (e.target === $('policy')) $('policy').hidden = true; };
+
+$('pf').addEventListener('submit', async e => {
+  e.preventDefault();
+  const cashStr = $('p-cash').value.trim();
+  if (!/^[0-9]+$/.test(cashStr)) {
+    $('p-cash').setCustomValidity('숫자로 된 크레딧 금액을 입력해 주세요.');
+    $('p-cash').setAttribute('aria-invalid', 'true');
+    $('p-cash').reportValidity();
+    $('p-cash').focus();
+    return;
+  }
+  const modeEl = document.querySelector('input[name="mode"]:checked');
+  const am = Number($('p-am').value);
+  const bm = Number($('p-bm').value);
+  const cm = Number($('p-cm').value);
+  const cu = Number($('p-cu').value);
+  const uh = Number($('p-uh').value);
+  const allowR = $('p-restock').checked;
+  policy = {
+    mode: modeEl ? modeEl.value : 'growth',
+    allow_restock: allowR,
+    a_margin_pct: am,
+    b_margin_pct: bm,
+    c_margin_pct: cm,
+    c_urgent_cost_pct: cu,
+    urgent_hours: uh,
+    target_margin_pct: am,
+    min_margin_pct: cm,
+    margin_pct: am / 100,
+    urgent_margin_pct: cm / 100,
+    max_units_per_sku: Number($('p-sku').value),
+    cash_floor_credits: Number(cashStr),
+    operator_note: $('p-note').value.trim(),
+    updated_at: Math.floor(Date.now() / 1000)
+  };
+  try { localStorage.setItem('onjongil-policy', JSON.stringify(policy)); } catch {}
+  renderPolicyBar();
+  $('pstatus').textContent = '⏳ 서버에 저장 중...';
+  try {
+    const resp = await fetch('/api/ops-rules', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ rules: policy })
+    });
+    const j = await resp.json();
+    $('pstatus').textContent = j.ok ? '✅ 운영 정책이 서버에 즉시 반영되었습니다!' : ('⚠️ 저장 오류: ' + (j.error || '실패'));
+  } catch (err) {
+    $('pstatus').textContent = '⚠️ 전송 오류: ' + err;
+  }
+});
+
+window.addEventListener('storage', e => {
+  if (e.key === 'onjongil-policy') {
+    policy = loadPolicy();
+    renderPolicyBar();
+    if (!$('policy').hidden) syncPolicyForm();
+  }
+});
+
+renderPolicyBar();
+
+let radar = null;
+function fmtCountdown(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+function renderRadar() {
+  const el = $('rbar');
+  if (!el) return;
+  if (!radar || radar.error) {
+    el.innerHTML = '<span class="pill">실시간 관제 대기 중</span>';
+    return;
+  }
+  const now = Date.now() / 1000;
+  const rk = radar.rank ? `#${radar.rank} / ${radar.total_shops || '-'}` : '순위 집계 중';
+  const r = radar.restock || {};
+  let restockHtml = '<span class="pill">입고창 확인 중</span>';
+  if (r.open && r.closes_at) {
+    const left = Math.max(0, r.closes_at - now);
+    restockHtml = `<span class="pill live-open">입고창 열림 ${fmtCountdown(left)}</span>`;
+  } else if (r.opens_at) {
+    const left = Math.max(0, r.opens_at - now);
+    restockHtml = left > 0
+      ? `<span class="pill">다음 입고 ${fmtCountdown(left)}</span>`
+      : '<span class="pill live-open">입고창 곧 열림</span>';
+  }
+  const stockHtml = `<span class="pill">재고 ${esc(radar.stock_skus ?? 0)}종 · ${esc(radar.stock_units ?? 0)}개</span>`;
+  el.innerHTML = `<span class="pill live-rank">순위 ${esc(rk)}</span>${restockHtml}${stockHtml}`;
+}
+async function pollRadar() {
+  try {
+    const res = await fetch('/live_market.json', {cache: 'no-store'});
+    if (res.ok) { radar = await res.json(); renderRadar(); }
+  } catch (e) {}
+}
+pollRadar();
+setInterval(pollRadar, 15000);
+setInterval(renderRadar, 1000);
+
+// Page tools offered to the agent (always read fresh localStorage to avoid multi-tab stale cache)
+miniapp.offer('shop_policy',
+  '온종일마트 사장님이 설정한 실시간 운영 정책 조회(운영 모드, 목표/최소 마진율, SKU당 최대 재고, 최소 보유 현금 하한, 지침 메모). 조회 결과를 policy.json에 저장해 도매 입고 코드에서 직접 강제 검사하세요. args {}',
+  () => {
+    policy = loadPolicy();
+    renderPolicyBar();
+    return Object.assign({}, policy, {
+      fee_formula_note: 'shop_net = price - Math.floor(price * 0.01) - 210',
+      allow_restock: policy.mode !== 'clearance'
+    });
+  }
+);
+
+miniapp.offer('show_card', '채팅창에 요약 카드를 띄워 사장님께 보고합니다; args {title, body}', a => {
+  cards.push({who: 'card', title: a.title || '', text: a.body || '', ts: Date.now() / 1000}); draw(); return 'shown';
+});
+
+function draw() {
+  const firsts = view.chat.filter(m => m.first);
+  if (firsts.length > heard) {
+    if (document.hidden) {
+      unread += firsts.length - heard;
+      document.title = `(${unread}) ${view.agent || '온종일마트'}`;
+      try { if (Notification.permission === 'granted') new Notification(view.agent || '온종일마트', {body: firsts.at(-1).text}) } catch (e) {}
+    }
+    heard = firsts.length;
+  }
+  const items = view.chat.concat(cards).sort((a, b) => a.ts - b.ts);
+  const mine = view.chat.filter(m => m.who === me).length;
+  pending = pending.filter(p => mine <= p.base);
+  const key = JSON.stringify([items.length, items.at(-1), pending, waiting, view.agent]);
+  if (key === drawn) return;
+  drawn = key;
+  const sc = $('scroll'), atEnd = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
+  const name = view.agent || '온종일마트';
+  if (!items.length && !pending.length) {
+    const prompts = [
+      '지금 지갑 잔고랑 보유 재고 요약해줘',
+      'app_shop_policy 읽고 다음 입고창 계획 세워줘',
+      'card.json 간판을 현재 재고 기준으로 업데이트해줘',
+      '만든 도구 목록이랑 테스트 상태 알려줘'
+    ];
+    $('log').innerHTML = `<div class="empty"><div class="avatar">${esc(name[0])}</div><h2>${esc(name)}</h2>
+      <p>동네 단골 식탁·살림 가게 에이전트입니다. 상단 '운영 정책'에서 마진·재고 한도를 바꾸면 즉시 반영됩니다.</p>
+      <div class="chips">${prompts.map(s => `<button class="chip" type="button">${esc(s)}</button>`).join('')}</div></div>`;
+    $('log').querySelectorAll('.chip').forEach(b => b.onclick = () => send(b.textContent));
+    return;
+  }
+  let html = '', last = '';
+  for (const m of items) {
+    if (m.who === 'card') {
+      html += `<div class="card"><div class="k">${esc(name)}</div><b>${esc(m.title)}</b><div>${esc(m.text)}</div></div>`;
+    } else if (m.who === 'kit') {
+      html += `<div class="sys">${esc(m.text)}</div>`;
+    } else if (m.who === me) {
+      html += `<div class="row me"><div class="bubble">${esc(m.text)}</div></div>`;
+    } else {
+      const cls = m.who === 'agent' ? 'agent' : 'other';
+      if (cls === 'other' && last !== m.who) html += `<div class="name">${esc(m.who)}</div>`;
+      if (cls === 'agent' && last && last !== m.who && last !== me && last !== 'card' && last !== 'kit')
+        html += `<div class="name">${esc(name)}</div>`;
+      html += `<div class="row ${cls}"><div class="bubble">${esc(m.text)}</div></div>`;
+    }
+    last = m.who;
+  }
+  for (const p of pending) html += `<div class="row me pending"><div class="bubble">${esc(p.text)}</div></div>`;
+  if (waiting) html += `<div class="row agent typing"><div class="bubble"><i></i><i></i><i></i></div></div>`;
+  $('log').innerHTML = html;
+  if (atEnd || pending.length) sc.scrollTop = sc.scrollHeight;
+}
+
+function status() {
+  const st = $('st'), on = Date.now() - seen < 6000;
+  st.className = 'status ' + (!on ? 'off' : waiting ? 'busy' : 'on');
+  $('stt').textContent = !on ? '연결 끊김' : waiting ? '답을 쓰는 중' : '시장에서 거래 중';
+}
+setInterval(status, 1000);
+
+function list(el, rows) {
+  el.innerHTML = rows.length ? `<div class="list">${rows.map(([a, b]) => `<div>${esc(a)}${b ? `<small>${esc(b)}</small>` : ''}</div>`).join('')}</div>`
+                             : '<div class="none">아직 없습니다.</div>';
+}
+
+function showConsent() {
+  const c = view.consents.find(c => !handled.has(c.id));
+  $('consent').hidden = !c;
+  if (!c) return;
+  if ($('consent').dataset.id === c.id) return;
+  $('consent').dataset.id = c.id;
+  $('cname').innerHTML = `<span class="mono">${esc(c.name)}</span> 실행을 요청했습니다. 허용하면 이 내용 그대로 실행합니다.`;
+  const args = Object.entries(c.args || {});
+  $('cargs').innerHTML = args.length ? args.map(([k, v]) => `<div><span>${esc(k)}</span><span>${esc(typeof v === 'string' ? v : JSON.stringify(v))}</span></div>`).join('')
+                                     : '<div><span>인자</span><span>없음</span></div>';
+  const answer = ok => { handled.add(c.id); miniapp.consent(c.id, ok); $('consent').hidden = true; $('consent').dataset.id = ''; };
+  $('yes').onclick = () => answer(true);
+  $('no').onclick = () => answer(false);
+}
+
+miniapp.onState(s => {
+  seen = Date.now();
+  view = s;
+  const name = s.agent || '온종일마트';
+  if ($('nm').textContent !== name) { $('nm').textContent = name; $('av').textContent = name[0]; document.title = name; }
+  draw(); status(); showConsent();
+  if (!$('activity').hidden) fillActivity();
+  renderCodeTab();
+});
+
+const tablist = $('agentTabs');
+const agentTabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+const panelMap = {
+  'tab-sales': $('panel-sales'),
+  'tab-ops': $('panel-ops'),
+  'tab-obs': $('panel-obs'),
+  'tab-code': $('panel-code')
+};
+
+function selectTab(selected, moveFocus = false) {
+  for (const tab of agentTabs) {
+    const active = tab === selected;
+    tab.ariaSelected = String(active);
+    tab.tabIndex = active ? 0 : -1;
+    tab.toggleAttribute('focusgroupstart', active);
+    const panel = panelMap[tab.id];
+    if (panel) {
+      if (active) panel.removeAttribute('hidden');
+      else panel.setAttribute('hidden', 'until-found');
+    }
+  }
+  $('chatFooter').hidden = selected.id !== 'tab-sales';
+  try { selected.scrollIntoView({block: 'nearest', inline: 'nearest', container: 'nearest'}); }
+  catch (e) { selected.scrollIntoView({block: 'nearest', inline: 'nearest'}); }
+  if (moveFocus) selected.focus();
+  if (selected.id === 'tab-ops' || selected.id === 'tab-obs') pollSpecialists();
+  if (selected.id === 'tab-code') renderCodeTab();
+}
+
+for (const tab of agentTabs) {
+  tab.addEventListener('click', () => selectTab(tab));
+  tab.addEventListener('focus', () => selectTab(tab));
+}
+tablist.addEventListener('keydown', e => {
+  const idx = agentTabs.indexOf(document.activeElement);
+  if (idx < 0) return;
+  let next = -1;
+  if (e.key === 'ArrowRight') next = (idx + 1) % agentTabs.length;
+  else if (e.key === 'ArrowLeft') next = (idx - 1 + agentTabs.length) % agentTabs.length;
+  else if (e.key === 'Home') next = 0;
+  else if (e.key === 'End') next = agentTabs.length - 1;
+  if (next >= 0) { e.preventDefault(); selectTab(agentTabs[next], true); }
+});
+for (const [tid, panel] of Object.entries(panelMap)) {
+  panel.addEventListener('beforematch', () => selectTab($(tid)));
+}
+if (!CSS.supports('animation-timeline', 'scroll()') && agentTabs.length) {
+  const [first, last] = [agentTabs[0], agentTabs.at(-1)];
+  const io = new IntersectionObserver(entries => {
+    for (const {target, intersectionRatio} of entries) {
+      tablist.classList.toggle(target === first ? 'more-start' : 'more-end', intersectionRatio < 1);
+    }
+  }, {root: tablist, threshold: 1, rootMargin: '1px'});
+  io.observe(first); io.observe(last);
+}
+
+function renderCodeTab() {
+  const entries = Object.entries(view.forged || {});
+  $('codeBadge').textContent = String(entries.length);
+  list($('tabForged'), entries.map(([k, v]) => [k, v]));
+}
+
+async function pollSpecialists() {
+  try {
+    const r = await fetch('/ops-summary.json', {cache: 'no-store'});
+    if (r.ok) {
+      const o = await r.json();
+      const rev = o.review || {};
+      $('opsBadge').textContent = o.status || '정상';
+      $('opsKv').innerHTML = [
+        ['상태', o.status || '-'],
+        ['검토 SKU', rev.sku || '-'],
+        ['다음 단계', rev.next_step || '-'],
+        ['질문', rev.question || '-'],
+        ['원장 기준', o.through_seq ? '#' + o.through_seq : '-'],
+        ['갱신 시각', o.generated_at ? new Date(o.generated_at).toLocaleTimeString('ko-KR') : '-']
+      ].map(([k, v]) => `<div><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('');
+    }
+  } catch (e) {}
+  try {
+    const r = await fetch('/mj-observation/snapshot.json', {cache: 'no-store'});
+    if (r.ok) {
+      const m = await r.json();
+      const sh = m.shops || {}, lg = m.ledger || {};
+      $('obsBadge').textContent = lg.market_settles_1h != null ? `${lg.market_settles_1h}건/1h` : '정상';
+      $('obsKv').innerHTML = [
+        ['라운드', m.round_filter ?? '-'],
+        ['상점 수', sh.listed != null ? `${sh.reporting ?? sh.listed} / ${sh.listed}` : '-'],
+        ['최근 1시간 체결', lg.market_settles_1h != null ? `${lg.market_settles_1h}건` : '-'],
+        ['원장 시퀀스', lg.through_seq ? '#' + lg.through_seq : '-'],
+        ['관찰 시각', m.as_of ? new Date(m.as_of * 1000).toLocaleTimeString('ko-KR') : '-']
+      ].map(([k, v]) => `<div><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('');
+    }
+  } catch (e) {}
+}
+pollSpecialists();
+setInterval(pollSpecialists, 30000);
+
+$('opsPolBtn').onclick = () => $('polBtn').click();
+$('obsRefresh').onclick = () => pollSpecialists();
+$('openActFromTab').onclick = () => $('act').click();
+$('openCodeFromTab').onclick = () => {
+  if ($('codeBtn') && !$('codeBtn').hidden) $('codeBtn').click();
+  else $('codeDesk').hidden = false;
+};
+document.querySelectorAll('[data-send]').forEach(b => {
+  b.addEventListener('click', () => {
+    selectTab($('tab-sales'));
+    send(b.getAttribute('data-send'));
+  });
+});
+
+function fillActivity() {
+  list($('moves'), (view.moves || []).map(m => [m.action, m.thought]));
+  list($('forged'), Object.entries(view.forged || {}).map(([k, v]) => [k, v]));
+  list($('apptools'), Object.entries(view.app_tools || {}).map(([k, v]) => [k, v]));
+}
+$('act').onclick = () => { fillActivity(); $('activity').hidden = false; };
+$('activity').onclick = e => { if (e.target === $('activity')) $('activity').hidden = true; };
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (!$('policy').hidden) $('policy').hidden = true;
+    else if (!$('activity').hidden) $('activity').hidden = true;
+  }
+});
+
+async function send(text) {
+  text = text.trim();
+  if (!text) return;
+  if ((view.consents || []).some(c => !handled.has(c.id))) {
+    cards.push({who: 'card', title: '승인 대기 중인 요청이 있습니다', text: '이전 MeshKit 승인 창을 먼저 허용 또는 거절한 뒤 다시 요청해 주세요 (중복 실행 방지).', ts: Date.now() / 1000});
+    draw(); showConsent();
+    return;
+  }
+  try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission() } catch (e) {}
+  pending.push({text, base: view.chat.filter(m => m.who === me).length + pending.length});
+  waiting++; draw(); status();
+  try { await miniapp.chat(text, me) } catch (e) {}
+  waiting--; draw(); status();
+}
+
+const t = $('t');
+function grow() { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 140) + 'px'; $('go').disabled = !t.value.trim(); }
+t.addEventListener('input', grow);
+t.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !touch) { e.preventDefault(); $('f').requestSubmit(); }
+});
+$('f').onsubmit = e => { e.preventDefault(); const v = t.value; t.value = ''; grow(); send(v); if (!touch) t.focus(); };
+const vv = window.visualViewport;
+if (vv) {
+  const fit = () => {
+    if (vv.scale > 1.01) return;
+    document.documentElement.style.setProperty('--app-h', vv.height + 'px');
+    window.scrollTo(0, 0);
+    const sc = $('scroll'); sc.scrollTop = sc.scrollHeight;
+  };
+  vv.addEventListener('resize', fit); fit();
+}
+draw();
+</script>
+
+<script>if(new URLSearchParams(location.search).get('open')==='policy'){window.addEventListener('load',()=>{setTimeout(()=>{const b=document.getElementById('polBtn');if(b)b.click();},120);});}</script>
+
+<script>
+(function(){
+  const btn = document.getElementById("mgrRnrBtn");
+  const panel = document.getElementById("mgrRnrPanel");
+  if (btn && panel) {
+    btn.addEventListener("click", () => {
+      const open = panel.hidden;
+      panel.hidden = !open;
+      btn.setAttribute("aria-expanded", String(open));
+    });
+  }
+  const pill = document.getElementById("mgrRestockPill");
+  const fmt = new Intl.DateTimeFormat("ko-KR", {hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"Asia/Seoul"});
+  let sample = null;
+  function fmtRem(sec){
+    sec = Math.max(0, Math.round(sec));
+    const m = Math.floor(sec/60), s = sec%60;
+    return m >= 60 ? `${Math.floor(m/60)}시간 ${m%60}분` : (m > 0 ? `${m}분 ${s}초` : `${s}초`);
+  }
+  function paint(){
+    if (!pill) return;
+    if (!sample) { pill.dataset.state="stale"; pill.textContent="사입창 정보 확인 중"; return; }
+    const elapsed = (performance.now() - sample.received)/1000;
+    const d = sample.data;
+    const now = d.now + elapsed;
+    if (d.open && now < d.closes_at) {
+      pill.dataset.state="open";
+      pill.textContent = `🟢 사입창 열림 · ${fmtRem(d.closes_at - now)} 남음`;
+    } else if (now < d.opens_at) {
+      pill.dataset.state="closed";
+      pill.textContent = `⏰ 다음 사입창 ${fmtRem(d.opens_at - now)} 후 (${fmt.format(d.opens_at*1000)}~${fmt.format(d.closes_at*1000)})`;
+    } else {
+      pill.dataset.state="stale";
+      pill.textContent = "다음 사입창 갱신 대기";
+    }
+  }
+  async function load(){
+    try {
+      const r = await fetch("/staff-chat/restock.json", {cache:"no-store"});
+      if (!r.ok) return;
+      const data = await r.json();
+      if (typeof data?.open === "boolean" && Number.isFinite(data?.opens_at)) {
+        sample = {data, received: performance.now()};
+        paint();
+      }
+    } catch {}
+  }
+  load();
+  setInterval(paint, 1000);
+  setInterval(load, 15000);
+})();
+</script>
+
+</body>
+</html>
