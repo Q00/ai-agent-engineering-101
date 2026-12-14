@@ -7,14 +7,21 @@ const assert = require("node:assert/strict");
 const css = JSON.parse(fs.readFileSync(0, "utf8").trim());
 const assets = path.resolve(__dirname, "../../app/store-presence");
 const now = Math.floor(Date.now()/1000);
+const recent = {margin:1839,sales:2,storage:0,expired:0,network:0,fees:0,waiting:0,net:1839};
+const excluded = {...recent,sales:5,margin:9905,storage:3477,network:411,net:6017};
 const kpi = {generated_at:now,shops:54,rank:41,balance:3456789,revenue:242819,net:-59810,
+  profit_asof:now,profit_windows:[
+    {hours:1,recent,excluded,impact:-6017,change:-4178},
+    {hours:3,recent,excluded:{...excluded,storage:12000,net:-2506},impact:2506,change:4346},
+    {hours:6,recent,excluded:null,impact:null,change:null}],
   period_net:-52000,margin:31922,storage_estimate:37997,storage_tail:421,private_confirmed:3,private_unknown:0,
   network_actual:10057,network_confirmed:49,network_total:10057,network_next:206,network_waiting:0,
   windows:[24,6,1].map(hours=>({hours,median:15.4,p90:23.2,waiting:2,eligible:32,converted:16,conversion_pct:50,timeouts:0})),
   plan:{active:true,limited:true,clearance:[{name:"긴 이름의 C등급 무선 이어폰 예시",price:149000,
     review_price:141413,wait_h:6,hourly:1252,break_even_h:6,forecast_cost:7512,market_sales:0}],
     targets:Array.from({length:34},(_,n)=>({name:"상품 예시 " + n,source:"owner",base:2,cap:n%2,
-      held:2,sold:1,expired:1,reason:"보관·폐기 반영 후 손실",profit:-450,wins:1,views:3}))},
+      held:2,sold:1,expired:1,reason:"보관·폐기 반영 후 손실",profit:-450,wins:1,views:3,
+      economics:{margin:600,replacement:88,expected_margin:256,carry:0,hours:0,spoilage:500,network:206}}))},
   expired:45925, storage:45807, sales:28,stock_in:29,stock_current:true,skus:38,units:55,
   last_supply:now-200,unknown:0,turns:731,busy:171,median_seconds:40.2,signed:140,delivered:103,
   carry:2695,costly:[{name:"긴 상품명이 들어가는 경우에도 정상 표시",hourly:1252}],
@@ -53,6 +60,18 @@ async function test() {
     assert.equal(await text(".chat-badge"),"응대 기록");
     assert.equal(await text("#owner-net"),"-59,810");
     assert.equal(await text("#owner-period"),"-52,000");
+    assert.deepEqual(await page.locator("#owner-profit-rows tr:first-child td").allTextContents(),
+                     ["+1,839","-6,017","-4,178"]);
+    assert.deepEqual(await page.locator("#owner-profit-rows tr:nth-child(2) td").allTextContents(),
+                     ["+1,839","+2,506","+4,346"]);
+    assert.deepEqual(await page.locator("#owner-profit-rows tr:last-child td").allTextContents(),
+                     ["+1,839","—","—"]);
+    assert.ok((await text("#owner-profit-detail")).includes("집계에서 빠진 손익 +6,017"));
+    assert.ok((await text("#owner-profit-detail")).includes("반올림"));
+    assert.ok((await text("#owner-targets")).includes("재매입 원가 상승 88"));
+    assert.ok((await text("#owner-targets")).includes("폐기 500 · 송금 206"));
+    assert.ok((await text("#owner-profit-note")).includes("확인 중"));
+    console.log("PASS outgoing gains, outgoing losses, missing history, fee rounding and marginal costs");
     assert.ok((await text("#owner-network")).includes("10,057 반영"));
     assert.ok((await text("#owner-conversion")).includes("50%"));
     assert.ok((await text("#owner-clearance")).includes("141,413 (미적용)"));
@@ -80,7 +99,8 @@ async function test() {
       await page.locator(".owner-detail summary").first().click();
       console.log("PASS",width,"px",Math.round(rect.width),"px card, readable detail");
     }
-    await show({...kpi,net:null,period_net:null,pending:1,private_unknown:1,stock_current:false,journal_pct:85,batch_errors:3,plan:{active:false},network_total:10263,network_waiting:1});
+    await show({...kpi,profit_windows:undefined,net:null,period_net:null,pending:1,private_unknown:1,stock_current:false,journal_pct:85,batch_errors:3,plan:{active:false},network_total:10263,network_waiting:1});
+    assert.equal(await page.locator("#owner-profit-panel").isVisible(),false);
     assert.ok((await text("#owner-network")).includes("미확인 1건은 건당 206 추정"));
     assert.equal(await text("#owner-period"),"—");
     assert.ok((await text("#owner-notice")).includes("비공개 정산 1건"));

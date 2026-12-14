@@ -23,7 +23,61 @@
     }));
     container.scrollTop = offset;
   }
+  const signed = value => (value > 0 ? "+" : "") + fmt(value);
+  function profitWindows(d) {
+    const panel = el("owner-profit-panel");
+    if (!panel) return;
+    const rows = d.profit_windows || [];
+    panel.hidden = !rows.length;
+    if (!rows.length) return;
+    const components = p => "판매 " + fmt(p.sales) + "건 · 마진 " + signed(p.margin)
+      + " · 보관료 " + fmt(p.storage) + " · 폐기 " + fmt(p.expired)
+      + " · 송금비 " + fmt(p.network) + (p.fees ? " · 사입 수수료 " + fmt(p.fees) : "")
+      + (p.waiting ? " (영수증 " + fmt(p.waiting) + "건 추정)" : "");
+    el("owner-profit-rows").replaceChildren(...rows.map(w => {
+      const tr = document.createElement("tr");
+      const th = document.createElement("th");
+      th.scope = "row";
+      th.textContent = w.hours + "시간";
+      tr.append(th);
+      for (const value of [w.recent.net,w.impact,w.change]) {
+        const td = document.createElement("td");
+        td.textContent = signed(value);
+        if (value > 0) td.dataset.positive = "";
+        if (value < 0) td.dataset.loss = "yes";
+        tr.append(td);
+      }
+      tr.lastElementChild.className = "profit-change";
+      return tr;
+    }));
+    const waiting = rows.some(w => w.impact == null || w.change == null);
+    display("profit-note","어제 같은 시간의 이익이 빠지면 제외 효과는 −, 손실이 빠지면 +입니다. "
+      + "24시간 증감은 각 구간 시작 시점과 비교합니다."
+      + (waiting ? " — 는 기록·원가·영수증 확인 중입니다." : "")
+      + (rows.some(w => w.recent.waiting) ? " 최근 손익에 송금비 추정치가 포함됩니다." : ""));
+    cards("profit-detail",rows.map(w => {
+      const label = stamp(d.profit_asof-w.hours*3600) + " ~ " + stamp(d.profit_asof);
+      return [w.hours + "시간 · " + label + " · 청구 손익 " + signed(w.recent.net),
+        components(w.recent),
+        w.excluded ? "24시간 집계에서 빠진 손익 " + signed(w.impact == null ? null : w.excluded.net)
+          + " · 제외 효과 " + signed(w.impact) : "어제 같은 구간의 기록을 수집 중입니다.",
+        ...(w.excluded ? ["어제 같은 구간 · " + components(w.excluded)] : []),
+        "24시간 손익 증감 " + signed(w.change)
+        + (w.change != null && w.change !== w.recent.net+w.impact ? " (영수증 합계 반올림 반영)" : "")];
+    }));
+  }
+  function estimateNotes(v) {
+    if (!v) return [];
+    return [
+      "판매 마진 " + signed(v.margin) + " · 재매입 원가 상승 " + fmt(v.replacement)
+      + " · 예상 마진 " + signed(v.expected_margin),
+      "보관 " + fmt(v.carry) + (v.hours ? " (" + fmt(v.hours) + "시간)" : "")
+      + " · 폐기 " + fmt(v.spoilage) + " · 송금 " + fmt(v.network)
+      + (v.review_discount ? " · 수요 검토 차감 " + fmt(v.review_discount) : "")
+    ];
+  }
   function evidence(d) {
+    profitWindows(d);
     const windows = d.windows || [];
     const day = windows.find(r => r.hours === 24);
     const recent = windows.find(r => r.hours === 6);
@@ -63,7 +117,8 @@
     cards("targets",targets.slice().sort((a,b) => a.cap-b.cap || b.expired-a.expired).map(r => [
       r.name + " · " + (r.source === "owner" ? "고정" : "추천") + " " + fmt(r.base) + " → " + fmt(r.cap) + "개",
       r.reason + " · 재고 " + fmt(r.held) + " · 판매 " + fmt(r.sold) + " · 폐기 " + fmt(r.expired),
-      "다음 1개 추정 이익 " + fmt(r.profit) + " · 전환 " + fmt(r.wins) + "/" + fmt(r.views)
+      "다음 1개 추정 이익 " + signed(r.profit) + " · 전환 " + fmt(r.wins) + "/" + fmt(r.views),
+      ...estimateNotes(r.economics)
     ]));
   }
   function render(d) {

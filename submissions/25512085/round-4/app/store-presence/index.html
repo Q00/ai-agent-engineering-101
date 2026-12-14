@@ -6,7 +6,7 @@
   <title>매장 현황 · 온종일마트</title>
   <link rel="stylesheet" href="./store.css?v=33">
   <script defer src="./store.js"></script>
-  <script defer src="./visitors.js?v=23"></script>
+  <script defer src="./visitors.js?v=24"></script>
 <link rel="stylesheet" href="/market-control/radar.css?v=8"><script defer src="/market-control/radar.js"></script>
 <style>
 .hero-title-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
@@ -45,6 +45,23 @@
 .owner-evidence>div{display:grid;gap:3px;padding:8px 11px;background:#f6f1e6;border-radius:7px;line-height:1.55}
 .owner-evidence strong{color:#213a2c;font-size:13px}
 .owner-evidence span{font-variant-numeric:tabular-nums}
+.profit-panel{margin:3px 14px 10px;padding:10px 12px;background:#fff;border:1px solid #e4decf;border-radius:10px}
+.profit-panel table{border-collapse:collapse;width:100%;font-size:13px;line-height:1.35;font-variant-numeric:tabular-nums}
+.profit-panel caption{text-align:left;font-weight:750;padding-bottom:6px;color:#244332}
+.profit-panel th,.profit-panel td{padding:6px 2px;text-align:right;border-bottom:1px solid #eee9df}
+.profit-panel th:first-child{text-align:left}
+.profit-panel thead th{font-size:12px;color:#655d50;font-weight:600}
+.profit-panel tbody td{font-weight:700}
+.profit-panel [data-positive]{color:#12653e}
+.profit-panel p{margin:7px 0 0;font-size:12px;line-height:1.5;color:#665d50}
+.profit-panel .profit-change{color:#244332;background:#eff6ef;padding-right:5px}
+@media(max-width:480px){
+ .profit-panel{margin:4px 7px 8px;padding:8px}
+ .profit-panel table{font-size:12px}
+ .profit-panel thead th{font-size:11px}
+ .profit-panel th,.profit-panel td{padding:6px 1px}
+ .profit-panel .profit-change{padding-right:2px}
+}
 #owner-targets{max-height:275px;overflow:auto;overscroll-behavior:contain}
 .owner-notice{margin:0 0 8px;background:#fff5d9;color:#794515;border:1px solid #d8b576;border-radius:10px;padding:8px 12px;font-weight:650;line-height:1.5;font-size:13px}
 .owner-notice[data-urgent="yes"]{background:#fff1e9;color:#903820;border-color:#df9681}
@@ -78,10 +95,19 @@
           <div><small>청구 기준 손익</small><b id="owner-net">—</b></div>
           <div><small>보유 기간 기준 추정</small><b id="owner-period">—</b></div>
         </div>
+        <div class="profit-panel" id="owner-profit-panel" hidden>
+          <table aria-describedby="owner-profit-note">
+            <caption>청구 기준 손익 변동 · 크레딧</caption>
+            <thead><tr><th scope="col">구간</th><th scope="col">최근 손익</th><th scope="col">제외 효과</th><th scope="col" class="profit-change">24시간 증감</th></tr></thead>
+            <tbody id="owner-profit-rows"></tbody>
+          </table>
+          <p id="owner-profit-note"></p>
+        </div>
         <div class="owner-tape"><span id="owner-conversion"></span><span id="owner-speed"></span></div>
         <div class="owner-bottom"><span id="owner-sales"></span><span id="owner-stock"></span><span id="owner-supply"></span></div>
         <details class="owner-detail">
-          <summary>손익과 보관료 · 결제 전환 상세</summary>
+          <summary>시간별 손익과 제외 내역 · 보관료 · 결제 전환</summary>
+          <div id="owner-profit-detail" class="owner-evidence"></div>
           <p>청구 보관료와 폐기 원가 합계 <strong id="owner-loss">—</strong></p>
           <p id="owner-calc"></p><p id="owner-turns"></p><p id="owner-carry"></p><p id="owner-journal"></p>
           <p id="owner-private"></p><p id="owner-accrual"></p>
@@ -96,7 +122,7 @@
           <div id="owner-clearance" class="owner-evidence"></div>
           <p>검토가는 추가 인하로 아낄 수 있는 보관료와 현 판매가의 10% 중 작은 금액을 기준으로 계산합니다. 같은 등급의 공개 거래가 있으면 그 가격도 반영합니다. 실제 판매에는 기존 점주 지정가를 씁니다.</p>
           <div id="owner-targets" class="owner-evidence" aria-label="품목별 목표 수량" tabindex="0"></div>
-          <p>수량은 주문할 개수가 아닌 목표 보유 상한입니다. 매입 판단에는 개당 송금 비용 195크레딧을 가정합니다. 재고·가격·현금은 주문 직전에 다시 확인합니다.</p>
+          <p>수량은 목표 보유 상한입니다. 예상 마진에는 재매입 원가 상승분과 시장 전망, 판매 가능성을 반영합니다. 보관료·폐기 원가와 추가 송금비를 차감하고 수요 검토 결과로 이익 상한을 정합니다. 송금비는 최근 영수증 중앙값을 올림해 최소 195크레딧으로 계산합니다. 주문 직전에 재고·가격·현금을 다시 확인합니다.</p>
         </details>
       </div>
     </section>
