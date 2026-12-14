@@ -36,6 +36,12 @@
   #toolAudit .audit-detail p {margin-top:2px}
   #toolAudit .audit-note {color:#526477;font-size:11.5px;margin-top:4px}
   #toolAudit [role=alert] {color:#9f1239}
+  #gonariHandoff {font-size:12px;line-height:1.5;overflow-wrap:anywhere;color:#334155;margin:8px 0}
+  #gonariHandoff .delivery {border-bottom:1px solid #e2e8f0;padding:6px 0}
+  #gonariHandoff .delivery b {color:#1e3a5f}
+  #gonariHandoff .delivery small {display:block;color:#526477;font-size:11px}
+  #gonariHandoff [data-trace=active] b {color:#166534}
+  #gonariHandoff [role=alert], #gonariHandoff [data-trace=failed] b {color:#9f1239}
   #salesQA {color:#334155;font-size:12px;line-height:1.55;overflow-wrap:anywhere;margin-bottom:16px}
   #salesQA .qa-head {display:flex;align-items:baseline;justify-content:space-between;gap:3px 10px;flex-wrap:wrap}
   #salesQA .qa-head strong {font-size:14px;color:#172d42}
@@ -984,6 +990,7 @@
       const high = groups.filter(g=>g.level==="high").length;
       const causeCard = ({id,title,rows,level}) => {
         const first = rows[0];
+        const ticket = h.handoff?.items?.find(x=>x.group===id);
         const repeated = rows.find(i=>i.kind==="repeated" && i.count);
         const pending = rows.some(i=>i.unverified);
         const location = first.tool + (rows.length===1 && first.line ? " · logic.py "+first.line+"행" : "");
@@ -994,6 +1001,7 @@
         return `<article class="audit-cause audit-${level}">
           <div class="audit-title"><b>${levels[level]}</b><strong>${escH(title || first.reason)}</strong></div>
           <div class="audit-note">${escH(location + repeat)}${pending ? " · 재확인 대기" : ""}</div>
+          ${ticket ? '<div class="audit-note">'+escH(ticket.id)+(ticket.review?" · 승인 전용":" · 자율 검토")+'</div>' : ""}
           <p><b>제안</b> ${escH(advice)}</p>
           <details data-audit="cause-${escH(id)}">
             <summary>상세 진단 ${rows.length}건 <span class="audit-expand">펼치기</span><span class="audit-collapse">접기</span></summary>
@@ -1017,6 +1025,33 @@
         name+" "+Number(d.counts?.[key] || 0)+"건").join(" · ")+"</div>";
       return html + '<div class="audit-note">활성 버전의 최근 24시간 중 실행 기록 400줄과 도구별 로그 끝 512KB에서 같은 오류가 '
         + Number(d.threshold) + '회 이상이면 표시합니다. 예외 처리와 공동 쓰기는 점검 대상이며 실행 성공률에는 영향을 주지 않습니다.</div>';
+    }
+
+    function handoffReport(h) {
+      const doc=h.handoff;
+      if (!doc || doc.error || !Number.isFinite(doc.ts) || Date.now()/1000-doc.ts>180)
+        return '<span role="alert">진단 전달 현황 확인 대기</span>';
+      const items=doc.items||[], results=doc.results||[];
+      const count=items.filter(x=>x.delivered).length;
+      const labels={proposed:"제작 제안 · 접수 미확인",queued:"제작 접수",skipped:"수동 검토 대기",
+                    failed:"배포 보류",published:"배포 기록",active:"매장 로드 확인",unconfirmed:"검증 기록 불일치"};
+      let out='<strong>진단 전달 '+count+'/'+items.length+'건</strong> · 유휴 턴 응답 기준';
+      if (!items.length) out='<strong>현재 전달할 진단 없음</strong>';
+      for (const x of items) {
+        const state=x.delivered ? "전달 확인 "+fmtTs(x.delivered) : "유휴 턴 대기";
+        out+='<div class="delivery"><b>'+escH(x.tool)+' v'+Number(x.version)+'</b> · '+escH(x.reason)+
+          '<small>'+escH(x.id)+' · '+(x.review?"승인 전용":"자율 검토")+' · '+state+'</small></div>';
+      }
+      if (results.length) out+='<div style="margin-top:10px"><strong>진단별 제작 결과</strong></div>';
+      for (const x of results) {
+        const test={passed:"테스트 통과",failed:"테스트 실패",not_run:"테스트 미실행"}[x.test]||"테스트 미확인";
+        const lint={healthy:"린터 통과",needs_refactor:"린터 경고",unavailable:"린터 확인 불가",error:"구문 오류"}[x.lint]||"린터 미확인";
+        out+='<div class="delivery" data-trace="'+escH(x.status)+'"><b>'+escH(x.tool)+
+          (x.published_version?' v'+Number(x.published_version):'')+' · '+escH(labels[x.status]||"상태 확인 중")+
+          '</b><br>'+escH(lint+' · '+test)+'<small>'+escH(x.id)+' · 요청 '+escH(String(x.request_id).slice(0,10))+
+          ' · '+fmtTs(x.checked||x.ts)+'</small></div>';
+      }
+      return out;
     }
 
     function salesQA(h) {
@@ -1126,6 +1161,8 @@
             }
             const qa = body.querySelector("#salesQA");
             if (qa) qa.innerHTML=salesQA(d.harness || {});
+            const handoff=body.querySelector("#gonariHandoff");
+            if (handoff) handoff.innerHTML=handoffReport(d.harness || {});
             const sales = body.querySelector("#salesAudit");
             if (sales) sales.textContent = salesAudit(d.harness || {});
             panel.innerHTML = harnessMonitor(d.harness || {});
@@ -1165,11 +1202,12 @@
         const syncBg = isSynced ? "rgba(22,163,74,.06)" : "rgba(245,158,11,.08)";
         const syncBd = isSynced ? "rgba(22,163,74,.35)" : "rgba(245,158,11,.4)";
         const syncLabel = isSynced
-          ? "상점 최신본 반영 확인 ✅ · 유휴 턴 전용 (손님 응대 턴 제외)"
-          : "고나리 요약 생성 완료 · 상점 재시작 후 최신 코드 반영 ⏳ (유휴 턴 전용 · 손님 응대 턴 제외)";
+          ? "상점 요약 코드 최신 · 유휴 턴 전용"
+          : "아래는 고나리의 운영 요약입니다. 상점의 최신 요약 코드 반영은 미확인입니다.";
         const props = d.active_proposals || [];
         const dirs = d.directives || [];
         html += '<div style="margin-bottom:16px"><div style="font-weight:700;margin-bottom:8px;font-size:14px">🔁 고나리 → 메인 에이전트 자동 전달 (Closed-Loop)</div>';
+        html += '<section id="gonariHandoff" aria-label="매니저 진단 전달과 도구 제작 결과">'+handoffReport(hAll)+'</section>';
         if (auditLine) {
           html += `<div style="padding:10px 12px;border-radius:10px;border:1px solid ${syncBd};background:${syncBg};font-size:12.5px;color:#1e293b;line-height:1.55">
             <div style="font-size:11.5px;color:${syncColor};font-weight:700;margin-bottom:3px">${syncLabel}</div>

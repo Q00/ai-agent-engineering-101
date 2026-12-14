@@ -97,11 +97,105 @@ def cases(project, lint, now):
     return sorted(rows, key=lambda row: row["review"])
 
 
-def publish(root, lint, now):
+def records(path, limit=512*1024):
+    try:
+        with path.open("rb") as f:
+            f.seek(max(0, f.seek(0, 2) - limit))
+            if f.tell():
+                f.readline()
+            for line in f:
+                try:
+                    event = json.loads(line)
+                    if isinstance(event, dict) and type(event.get("ts")) is int:
+                        yield event
+                except (ValueError, RecursionError):
+                    continue
+    except FileNotFoundError:
+        return
+
+
+def trace(root, history, now, path):
+    """A receipt confirms inference, a request confirms submission, only a live hash confirms loading."""
+    delivered, claims = {}, {}
+    for event in records(path):
+        key, req = event.get("id"), event.get("request_id")
+        row = history.get(key) if isinstance(key, str) else None
+        if (not row or row["tool"] != event.get("tool") or row["version"] != event.get("version")
+                or not row["first"] <= event["ts"] <= min(row["last"] + 360, now)):
+            continue
+        delivered[key] = event["ts"]
+        if (not row["review"] and event.get("review") is False and isinstance(req, str)
+                and re.fullmatch("[0-9a-f]{32}", req)):
+            claims[key, req, event["ts"]] = dict(id=key, tool=row["tool"], version=row["version"],
+                ts=event["ts"], request_id=req, status="proposed")
+    if not claims:
+        return delivered, []
+    attempts = list(claims.values())[-12:]
+    project = root / "project"
+    registry = json.loads((project/"logs/tool_registry.json").read_bytes())
+    results = list(records(root/"tool-forge/readonly_forge_log.jsonl"))
+    submissions = {}
+    for event in records(project/"logs/react.jsonl", 2*1024*1024):
+        if event.get("action") != "forge_tool":
+            continue
+        try:
+            reply = json.loads(event["observation"])
+            if reply.get("queued") is True:
+                submissions[reply["request_id"]] = event["ts"]
+        except (KeyError, TypeError, ValueError, AttributeError):
+            continue
+    for i, a in enumerate(attempts):
+        name, req, start = a["tool"], a["request_id"], a["ts"]
+        end = next((b["ts"] for b in attempts[i+1:] if b["request_id"] == req), now + 1)
+        if start <= submissions.get(req, 0) < end:
+            a["status"] = "queued"
+        # Only match the exact content address, tool and attempt window. Never use time alone.
+        candidates = [e for e in results if e.get("request_id") == req and e.get("tool") == name
+                      and start <= e["ts"] < end and e.get("status") in ("published", "failed", "skipped")]
+        if len(candidates) != 1:
+            if len(candidates) > 1:
+                a["status"] = "unconfirmed"
+            continue
+        event, = candidates
+        a["checked"] = event["ts"]
+        if event.get("lint") in ("healthy", "error", "unavailable", "needs_refactor"):
+            a["lint"] = event["lint"]
+        if event.get("test") in ("passed", "failed", "not_run"):
+            a["test"] = event["test"]
+        a["status"] = event["status"]
+        if event["status"] == "published":
+            if (a.get("lint") != "healthy" or a.get("test") != "passed"
+                    or not re.fullmatch("[a-f0-9]{64}", str(event.get("bundle_sha")))
+                    or event.get("version") != a["version"] + 1):
+                a["status"] = "unconfirmed"
+                continue
+            a["published_version"] = event["version"]
+            live = registry["active"].get(name, {})
+            if (0 <= now - registry["checked_at"] <= 180 and live.get("version") == event["version"]
+                    and live.get("bundle_sha") == event["bundle_sha"]):
+                a["status"] = "active"
+    return delivered, attempts[::-1]
+
+
+def publish(root, lint, now, receipts=None):
     from tool_versions import atomic
     project = root / "project"
     rows = cases(project, lint, now)
     feed = root / "tool-forge/gonari-signals/current.json"
-    payload = {"ts": now, "items": rows, "pid": json.loads((project/"logs/mind-liveness.json").read_bytes())["pid"]}
+    try:
+        history = json.loads(feed.read_bytes()).get("history", {})
+    except (OSError, ValueError):
+        history = {}
+    history = {k:v for k,v in history.items() if 0 <= now-v["last"] <= 7*86400}
+    for row in rows:
+        key = row["id"]
+        history[key] = dict(tool=row["tool"], version=row["version"], review=row["review"],
+                            first=history.get(key, {}).get("first", now), last=now)
+    payload = {"ts": now, "items": rows, "history": history,
+               "pid": json.loads((project/"logs/mind-liveness.json").read_bytes())["pid"]}
     atomic(feed, json.dumps(payload, ensure_ascii=False, allow_nan=False).encode())
-    return {"items": rows, "ts": now}
+    path = receipts or Path.home() / "AppData/Local/AquariumMarket/gonari-receipts.jsonl"
+    delivered, results = trace(root, history, now, path)
+    for row in rows:
+        row["delivered"] = delivered.get(row["id"])
+    return {"items": rows, "ts": now, "results": results}

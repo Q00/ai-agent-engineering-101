@@ -54,7 +54,7 @@ class Delivery(unittest.TestCase):
         self.id = self.rows[0]["id"]
 
     def publish(self):
-        return audit.publish(self.base, self.lint, int(time.time()))
+        return audit.publish(self.base, self.lint, int(time.time()), self.receipts)
 
     def test_confirmed_idle_only_and_stable_revision(self):
         self.finding["count"] += 1
@@ -100,3 +100,45 @@ class Delivery(unittest.TestCase):
             self.assertIn("승인 전용", relay.offer(None, idle(), "demo")[0])
         self.registry(self.name, 3, "1"*64)
         self.assertFalse(self.publish()["items"])
+
+    def test_receipt_submission_failure_new_version_and_old_result(self):
+        def submit(d):
+            relay.record(self.rows, json.dumps(dict(action="forge_tool", args=d)))
+            req = gate.tool_versions.submit_request(self.inbox, d)
+            self.assertEqual(self.publish()["results"][0]["status"], "proposed")
+            reply = json.dumps(dict(queued=True, request_id=req))
+            with (self.root/"logs/react.jsonl").open("a") as f:
+                print(json.dumps(dict(action="forge_tool", ts=int(time.time()), observation=reply)), file=f)
+            self.assertEqual(self.publish()["results"][0]["status"], "queued")
+            result, = gate.worker.scan_once()
+            self.assertEqual(result["request_id"], req)
+            return result
+        relay.record(self.rows, '{"action":"sleep"}')
+        self.assertTrue(self.publish()["items"][0]["delivered"])
+        self.assertFalse(self.publish()["results"])
+        submit(gate.draft(diagnosis_id=self.id,logic="open('bad','w')"))
+        first = self.publish()["results"][0]
+        self.assertEqual((first["id"], first["status"], first["test"]), (self.id, "failed", "not_run"))
+        result = submit(gate.draft(diagnosis_id=self.id))
+        state = self.publish()
+        self.assertEqual(state["results"][0]["status"], "published")
+        self.registry(self.name, 2, "0"*64)
+        self.assertEqual(self.publish()["results"][0]["status"], "published")
+        self.registry(self.name, 2, result["bundle_sha"])
+        state = self.publish()
+        self.assertEqual(state["results"][0]["status"], "active")
+        self.assertNotEqual(self.id, state["items"][0]["id"])
+        self.assertIsNone(state["items"][0]["delivered"])
+        self.lint["diagnostics"]["groups"].clear()
+        self.assertEqual(self.publish()["results"][0]["id"], self.id)
+        self.assertNotIn("logic.py source", json.dumps(state))
+
+    def test_unrelated_published_request_does_not_match(self):
+        d = gate.draft(diagnosis_id=self.id)
+        relay.record(self.rows,json.dumps(dict(action="forge_tool", args=d)))
+        gate.tool_versions.submit_request(self.inbox, {**d,"description":"different"})
+        gate.worker.scan_once()
+        self.assertEqual(self.publish()["results"][0]["status"], "proposed")
+        self.log.write_text(json.dumps(dict(request_id=relay.request_id(d), status="published",
+                                           tool=self.name, ts=NOW-60))+"\n")
+        self.assertEqual(self.publish()["results"][0]["status"], "proposed")

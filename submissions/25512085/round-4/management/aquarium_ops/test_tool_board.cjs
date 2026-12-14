@@ -17,6 +17,9 @@ harness.sales_qa={checked:now,version:90,status:"mismatch",
 const issue={kind:"permission",severity:"high",tool:"sales_handler",file:"logic.py",line:257,
   path:"app/market-control/sales_inventory_snapshot.json.tmp",first_at:now-60,
   reason:"권한 목록 확인",advice:"경로를 확인하세요. <img src=x onerror=fail()>"};
+harness.handoff={ts:now,items:[{id:"GON-1234567890abcdef",group:"snapshot",tool:"sales_handler",version:90,
+  reason:"재고 스냅샷 <img src=x>",review:true}],results:[{tool:"stock_probe",request_id:"ab".repeat(16),
+  status:"queued",id:"GON-1111111111111111",ts:now}]};
 const diagnostics=harness.linter.diagnostics={checked:4,updated_at:now,threshold:3,
   counts:{permission:2,suppressed:4,repeated:1,shared:1},unresolved:{demo:[2]},cleared:[],
   groups:[{id:"snapshot",title:"재고 스냅샷 저장 권한 불일치",members:["tmp","final","log","outer","inner"]},
@@ -52,6 +55,11 @@ async function run() {
     assert.ok(!/null%|NaN|undefined/.test(text));
     assert.ok((await page.locator('[data-metrics="linter"]').innerText()).includes("매입 발생 1회"));
     const audit=page.locator("#toolAudit");
+    const trace=page.locator("#gonariHandoff");
+    assert.ok((await trace.innerText()).includes("진단 전달 0/1건"));
+    assert.ok((await trace.innerText()).includes("제작 접수"));
+    assert.ok((await audit.innerText()).includes("GON-1234567890abcdef · 승인 전용"));
+    assert.equal(await trace.locator("img").count(),0);
     const qa=page.locator("#salesQA");
     for (const label of ["현재 판매 흐름 · 통과","10/10건","3/3건","검증 환경 불일치",
                          "707/753건 통과","46건 실패","발급 누락 36건","안내 조건 위반 10건"]) {
@@ -77,11 +85,16 @@ async function run() {
       if (n) await toggle.click();
     }
     diagnostics.findings[2].count=4;
+    harness.handoff.items[0].delivered=now+45;
+    Object.assign(harness.handoff.results[0],{status:"active",published_version:2,test:"passed",lint:"healthy"});
     harness.sales_qa.status="changed";
     harness.updated_at+=60;
     await page.clock.fastForward(61000);
     await page.waitForFunction(()=>document.querySelector("#toolAudit").innerText.includes("PermissionError 4회"),null,{timeout:4000});
     assert.equal(await groups.locator("details[open]").count(),1);
+    assert.ok((await trace.innerText()).includes("진단 전달 1/1건"));
+    assert.ok((await trace.innerText()).includes("매장 로드 확인"));
+    console.log("PASS diagnosis ID, protected scope, completion and publication refresh");
     assert.ok((await qa.innerText()).includes("재검증 대기"));
     assert.equal(await qa.locator("[data-status=passed]").count(),0);
     harness.sales_qa.status="mismatch";
@@ -98,6 +111,7 @@ async function run() {
     console.log("PASS four diagnostics, severity, sites, escaped text and sales summary");
     for (const width of [320,390,768,1440]) {
       await page.setViewportSize({width,height:900});
+      assert.equal(await trace.evaluate(el=>el.scrollWidth>el.clientWidth+1),false);
       assert.equal(await qa.evaluate(el=>[el,...el.querySelectorAll(".qa-row")].some(e=>
         e.scrollWidth>e.clientWidth+1||e.getBoundingClientRect().right>innerWidth+1)),false,String(width));
       const overflow=await page.locator("#harnessMonitor").evaluate(el=>
@@ -114,6 +128,7 @@ async function run() {
     diagnostics.findings=diagnostics.findings.slice(-1);
     diagnostics.groups=[];
     harness.sales_qa={status:"unverified"};
+    harness.handoff.ts=now-300;
     diagnostics.counts={shared:1};
     Object.assign(metric,{ok:2,measured:3,fail:1,policy_blocked:1,success_rate:66.7,uncertain:1,transport_error:1});
     await page.clock.fastForward(61000);
@@ -122,6 +137,7 @@ async function run() {
     assert.equal(await audit.locator("details[open]").count(),1);
     assert.equal(await audit.locator(".audit-high").count(),0);
     assert.ok((await qa.innerText()).includes("결과 확인 불가"));
+    assert.ok((await trace.innerText()).includes("확인 대기"));
     console.log("PASS invalidated and unverified QA reports never show previous success");
     assert.ok((await audit.innerText()).includes("해제 1건"));
     assert.ok((await page.locator("#salesAudit").innerText()).includes("경고 없음"));
