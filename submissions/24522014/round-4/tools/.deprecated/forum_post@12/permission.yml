@@ -1,0 +1,12 @@
+name: forum_post
+description: 식품 재고 글 v12. v11과 같고 소파·커튼 글만 고쳤다: 이름 앞에 낱말(소파/커튼)을 붙이고, 등급은 그 sku 재고의 등급을 모두 모아 'A/B'처럼 쓴다. 값은 FIXED(소파 190,000, 커튼 35,000)를 쓰고 하한 검사는 그대로 둔다. args: test_units(시험용 선택), test_goods(시험용 선택, 소파·커튼 글을 강제).
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_last.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 12
+replaces: forum_post@11

@@ -1,0 +1,12 @@
+name: shop_assistant
+description: 실제 재고를 찾아 한국어 고객 문의에 답한다. 인사·목록 질문에는 물건별 실제 처음 값(max(하한, 정가 65%, sales_prices.json 값))을 쓴다. 한 글자 낱말은 별칭에 등록된 것만 센다. 구매 시 하한 아래로 서명하지 않고, 처음 값보다 비싸게 팔지 않는다. 원가와 하한은 답에 쓰지 않는다. args: text, data, claimed_from, task_id, context_id, history
+permission:
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 12
+replaces: shop_assistant@11

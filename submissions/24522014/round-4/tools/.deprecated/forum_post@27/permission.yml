@@ -1,0 +1,12 @@
+name: forum_post
+description: forum_post v27(6시간 안 식품의 글 값은 본전으로 되돌림, 하한 원가 80%. 11-26 주인 결정, v26에서 바뀌었다) / v25(박리다매 11-27 주인 결정: 식품 글 값은 최근 판매가 중간값 x price_factor, 정가x0.65 웃돈 없음, 하한 원가+5%) / v24(커튼 글 값 9,900, 하한 1,000. 11-26 17시 주인 결정, 전에는 35,000/5,000) / v23(유통기한 6시간 안의 식품은 글 값이 본전, 하한 원가 80%. 2026-11-26 주인 결정) / v22: v21과 같고 두 줄만 바꿈. 식품이 없고 커튼(일반 상품)만 있으면 지난 글이 goods여도 goods 글을 올림(900초 간격은 그대로). test_goods는 시험에서만 씀. args: test_units, test_goods, test_plan, test_turn, test_prices, test_tuning, test_last, test_last_mode.
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_last.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 27
+replaces: forum_post@26

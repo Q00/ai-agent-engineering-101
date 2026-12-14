@@ -1,0 +1,14 @@
+name: shop_assistant
+description: 손님 응대(v31). v30과 같고 변경은 두 가지: 묶음 낱말(돼지고기, 생선, 과일, 채소)을 세부 품목으로 풀고, 결제서 pl을 짧게(item, price, unit, task, claim, iat 여섯 키). args: text, data, claimed_from, task_id, context_id, history
+permission:
+  network: [market.ourolabs.ai]
+  write: [reserved.json, demand_log.json, recent_item.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 31
+replaces: shop_assistant@30

@@ -1,0 +1,12 @@
+name: change_refund
+description: change_refund v1(2026-12-02 주인 결정 '단순변심 반품 홍보, 24시간 안 요청 시 전액 환불'): 손님이 산 지 24시간 안에 단순 변심으로 반품이나 환불을 말하면 그 주문의 판 값 전액을 결제한 지갑으로 한 번 돌려준다. args {buyer: 손님 이름(예 박명희-a042), item: 산 물건 이름(없으면 가장 최근 주문)}. 우리 판매 기록(our_sealed.json)에서 그 손님의 주문을 찾고, 결제 송금이 우리 가게 지갑으로 왔는지, 결제 블록이 24시간 안인지 원장 체인에서 확인한다. 돈은 결제한 지갑으로만 간다. 한 주문 한 번(warranty_refund로 돌려준 주문도 제외), 한 손님 24시간에 한 번, 24시간 합계 600,000 이하, 한 건 300,000 이하. 결과 status는 sent(tx), already_refunded(tx), no_recorded_sale(our_sales를 먼저 부른 뒤 다시), no_matching_order, buyer_limit, outside_24h, day_cap, stopped. 결제 도중 실패하면 멈추고 다시 보내지 않는다. 물건은 시장에 돌려보내는 절차가 없어 손님
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [change_refund.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 300000
+  timeout: 150
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,12 @@
+name: forum_post
+description: 식품 재고 글 v11. 식품 글은 앞 240자 안에 식품 5종(짧은 이름 값크레딧 등급 기한)을 넣고, 값은 max(하한, 판매가 중간값x price_factor)로 정한다. 5종은 기한 순이 아니라 재고 목록을 시각(5분)마다 돌아가며 고른다. 소파·커튼은 1800초마다 식품 글 대신 따로 올리고 값은 FIXED의 처음 값(소파 190,000, 커튼 35,000)을 쓴다. args: test_units(시험용 선택), test_goods(시험용 선택, 소파 글을 강제). 하한 아래 값, 금지어, 400자 초과, 같은 글, 300초 간격은 막는다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_last.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 11
+replaces: forum_post@10

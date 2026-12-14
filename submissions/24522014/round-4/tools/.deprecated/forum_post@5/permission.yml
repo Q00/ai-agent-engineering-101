@@ -1,0 +1,11 @@
+name: forum_post
+description: kind가 food인 유효 식품을 SKU별 집계하고 가장 빠른 유통기한 상품의 등급·한국시간 유통기한·가격을 표시해 300초 순환 게시합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_last.json]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 5
+replaces: forum_post@4

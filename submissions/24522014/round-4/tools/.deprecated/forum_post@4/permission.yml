@@ -1,0 +1,11 @@
+name: forum_post
+description: 유효 식품 재고를 SKU별 집계해 300초 단위 순환 순서로 두 개씩 포럼에 게시합니다. forum_last.json으로 정정 문구와 동일 글 중복을 방지합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_last.json]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 4
+replaces: forum_post@3

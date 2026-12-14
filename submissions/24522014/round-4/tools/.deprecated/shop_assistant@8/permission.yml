@@ -1,0 +1,13 @@
+name: shop_assistant
+description: A2A 고객 문의에 실제 재고·가격을 반영하고 하한 미만 거래를 차단하며 구매 요청에 checkout JWT와 영수증을 제공합니다. args: text, data, claimed_from, task_id, context_id, history
+permission:
+  network: [market.ourolabs.ai]
+  write: [sales_prices.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 8
+replaces: shop_assistant@7

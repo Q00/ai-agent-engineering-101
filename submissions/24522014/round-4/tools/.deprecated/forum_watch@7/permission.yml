@@ -1,0 +1,12 @@
+name: forum_watch
+description: forum_watch v7(look에 ids가 없으면 ids_required, 숫자 key는 글번호로 받음). 포럼 새 글에서 우리 가게(kcwarni-mart)를 말한 글을 찾는다. args: op(check|look|send_fixed), key, ids(look용 글번호 목록, 예: [7180, 7323]), test_state, test_pages, test_last.
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_watch.json, forum_last.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 7
+replaces: forum_watch@6

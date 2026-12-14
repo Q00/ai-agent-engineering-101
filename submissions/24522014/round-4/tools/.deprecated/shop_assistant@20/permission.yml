@@ -1,0 +1,14 @@
+name: shop_assistant
+description: v20. v19와 같은 손님 응대. 변경: 서명할 때 같은 sku의 unit을 고르고 reserved.json에 {unit: [시각, who]}로 300초 예약한다. 다른 who가 예약한 unit은 건너뛰며, 남은 unit이 없으면 '다른 손님이 결제 중입니다. 5분 뒤 다시 말씀해 주세요.'로 답하고 서명하지 않는다. args: text, data, claimed_from, task_id, context_id, history
+permission:
+  network: [market.ourolabs.ai]
+  write: [sales_prices.json, demand_log.json, reserved.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 20
+replaces: shop_assistant@19

@@ -1,0 +1,9 @@
+name: ledger_scan
+description: 읽기 전용. /api/ledger를 after=5400부터 500줄씩 끝까지 읽고, 주문 o-e210b2598745 또는 tx 0xd4d00d10이 들어 있는 줄을 찾아 돌려준다. args 없음.
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1

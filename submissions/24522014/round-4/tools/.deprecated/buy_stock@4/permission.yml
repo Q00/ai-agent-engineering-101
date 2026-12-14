@@ -1,0 +1,12 @@
+name: buy_stock
+description: 도매 견적의 수취 주소를 /api/chain의 market_address와 정확히 검증한 뒤 정확한 금액을 결제해 매입합니다. args: sku, qty
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 2000000
+  timeout: 150
+logic: logic.py
+test: test.py
+version: 4
+replaces: buy_stock@3

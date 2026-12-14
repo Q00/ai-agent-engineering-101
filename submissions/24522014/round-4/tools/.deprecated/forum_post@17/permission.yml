@@ -1,0 +1,12 @@
+name: forum_post
+description: 식품 재고 글 v17. v16과 같고 변경: 24시간 안 식품 가운데 기한이 가장 가까운 둘을 300초 차례마다 번갈아 식품 목록 맨 앞에 둔다. 소파·커튼 앞머리, 소파·커튼만 쓰는 글 900초마다, sku_factor/price_factor 0.90~1.05와 하한, 300초, BANNED, same_text, 240자는 그대로. args: test_units, test_goods, test_plan, test_turn, test_prices, test_tuning(모두 시험용 선택).
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_last.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 17
+replaces: forum_post@16
