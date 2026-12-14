@@ -2,6 +2,10 @@
 
 Student: **26512073** ? Repository: `Tulga0419/ai-agent-engineering-101`
 
+## Demo Day Video
+
+[Afford Shop – My AI Trading Agent](https://youtu.be/_SEzY90OPUY)
+
 ## Start and stop
 
 Use PowerShell. The absolute path works from any folder:
