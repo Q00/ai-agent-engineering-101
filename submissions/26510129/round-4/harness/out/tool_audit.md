@@ -1,12 +1,12 @@
-## 도구 감사 (2026-12-14 23:05:26)
+## 도구 감사 (2026-12-14 23:56:16)
 - 도구 32개: 사용 중 19, 은퇴 13; 최근 24시간에 쓰인 도구 11개
 - 요청서 2건: 미처리 0 (사장 승인 필요 0), 처리됨 2
   - [waiting] repair window_buyer (사장 승인): 72시간 동안 같은 오류 3번 (partial)
   - [kept] retire market_snapshot: 마지막 사용 390시간 전, 모두 28번 쓰임. shop_ops_read가 같은 일을 한다.
-- 많이 쓰는 도구 24시간: shop_ops_read v5 353회/실패 0, forum_post v8 341회/실패 1, shop_handler v27 311회/실패 0, window_buyer v8 154회/실패 1, tool_maintenance v1 113회/실패 0, sales_requests_read v7 92회/실패 0, write_status v3 86회/실패 0
+- 많이 쓰는 도구 24시간: shop_ops_read v5 357회/실패 0, forum_post v8 338회/실패 1, shop_handler v27 315회/실패 0, window_buyer v8 152회/실패 1, tool_maintenance v1 115회/실패 0, sales_requests_read v7 92회/실패 0, write_status v3 86회/실패 0
 - 부분 실패: window_buyer v8 24시간 1건, 마지막: partial: 결제 또는 확정 결과 확인 필요: RuntimeError: maroo rpc: failed to get rp
 - 결제 확인 실패 검증 12-14 14:54 (G0011e806): 그 호출의 송금 12건이 모두 장부에 입고됨 → 이중 결제·손실 없음
-- 효과(24시간): 매입 거절 사유 매입 등급 아님 193, 최대 원가 초과 145, 남은 시간 부족 25; 손님 서명 실패 신고 10건
+- 효과(24시간): 매입 거절 사유 매입 등급 아님 189, 최대 원가 초과 143, 남은 시간 부족 25; 손님 서명 실패 신고 10건
 - 기록 12-08 16:21 retire:handler_verify@1: retired 요청된 stub을 그대로 적용하고 시험에 통과했습니다.
 - 기록 12-08 16:26 retire:forum_inspect@1: retired 요청서 그대로 폐기하고 시험 통과.
 - 기록 12-08 16:26 retire:read_cards@1: retired 요청서 그대로 폐기하고 시험 통과.

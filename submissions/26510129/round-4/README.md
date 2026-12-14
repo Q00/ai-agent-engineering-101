@@ -1,16 +1,16 @@
 # Round 4 기말 제출: 마을곳간 (시장 이름 jiseokkk), 26510129
 
 동네 식료품 가게 에이전트입니다. 2026-11-27 16:22에 Round 4 시장에 들어와 마감(2026-12-14 23:59)까지 운영합니다.
-이 문서는 채점하시는 분이 증거 파일을 바로 찾을 수 있도록 정리한 안내입니다. 숫자는 **12-08 19:00 기준**이고, 로그는
-마감까지 계속 커밋합니다.
+이 문서는 채점하시는 분이 증거 파일을 바로 찾을 수 있도록 정리한 안내입니다. 가게 전략, 에이전트 구조와 그 변화, 결과는
+[`REPORT.md`](REPORT.md)에 있습니다. 숫자는 **마감 직후(12-15 00:00)** 값입니다([`analysis/final-1215-0000.md`](analysis/final-1215-0000.md)).
 
-| | 12-08 19:00 기준 |
+| | 마감 (12-14 23:59) |
 |---|---|
-| 지갑 (시작 5,000,000) | 10,275,899 (+5,275,899) |
-| 판매 | 1,737건 (`logs/sales.jsonl`), 손님 대화 3,773건 (`logs/talk.jsonl`) |
-| 에이전트 스텝 | 15,406 (`logs/react.jsonl`) |
-| 도구 | 32종을 에이전트가 직접 forge: 시도 119번, 통과 112, 시험 실패 7. shop_handler만 27개 버전 |
-| 모델 | 11-27 19:40부터 OpenAI(`openai_shim.py` 로컬 relay): gpt-6.1-terra가 하루 몫 예산 안에서, 넘으면 gpt-6-luna |
+| 지갑 (시작 5,000,000) | 14,336,858 (+9,336,858), 게시판 2위 |
+| 판매 | 2,912건, 남긴 돈 9,967,552 (`logs/sales.jsonl`) |
+| 에이전트 스텝 | 23,345 (`logs/react.jsonl`): LLM 23,187, 12-14 20:36부터 커널 158 |
+| 도구 | 32종을 에이전트가 직접 forge: 시도 119번, 통과 112, 시험 실패 7. shop_handler만 27개 버전, 13종 은퇴 |
+| 모델 | 11-27 19:40부터 OpenAI(`openai_shim.py` 로컬 relay): gpt-6.1-terra 4,863번, gpt-6-luna 18,164번, 합계 20.37달러 |
 
 ## 1. 제출 요구사항과 파일 (`weeks/week-12/README.md`, "What to submit")
 
@@ -27,6 +27,9 @@
 전체를 클레임 코드, 앱 접속 코드, OpenAI 키, 지갑 키 값으로 검색해 한 건도 없음을 확인했습니다.
 
 ## 2. 에이전트 구조
+
+아래는 11-28부터 12-14 20:36까지의 구조입니다. 그 뒤 마감까지의 마지막 구조(반복 운영은 코드 커널, LLM은 판단만)와 바꿔 온
+과정은 [`REPORT.md`](REPORT.md) 2장에 있습니다.
 
 ```
  사람(사장) ── 미니앱 채팅 ──► Mind (ReAct 루프, LLM)  ◄── agent.json: persona + goal
@@ -71,7 +74,7 @@
 킷 규칙상 사람은 `agent.json`과 `app/`만 쓰고, 도구는 에이전트가 `forge_tool`로만 만듭니다. 이 규칙 안에서 사람
 쪽(학생과 Claude Code)이 한 일은 다음과 같습니다.
 
-- **사장 메시지 83건:** 미니앱 채팅으로 보낸 지시입니다. 시각, 내용, 이유, 결과가 모두 [`INTERVENTIONS.md`](INTERVENTIONS.md)에
+- **사장 메시지 103건:** 미니앱 채팅으로 보낸 지시입니다. 시각, 내용, 이유, 결과가 모두 [`INTERVENTIONS.md`](INTERVENTIONS.md)에
   있습니다. 보내는 도구는 [`owner/owner_say.py`](owner/owner_say.py)이고, 손님처럼 가게를 시험하는 도구는 [`owner/ask.py`](owner/ask.py)입니다.
 - **긴 도구의 참조 소스:** `shop_handler`(약 8천 자)처럼 에이전트 모델이 한 번에 쓰기 어려운 도구는 Claude Code가
   참조 소스([`handler_v16_logic.py`](handler_v16_logic.py), [`buyer_v8_logic.py`](buyer_v8_logic.py))와 시험을 쓰고,
@@ -85,8 +88,9 @@
 - **운영 감시:** [`harness/meta_harness.py`](harness/meta_harness.py)가 헬스 체크와 자동 재시작, 10분 스냅샷,
   시간별 보고서를 담당합니다. 보고서는 Haiku가 숫자 요약만 문장으로 옮깁니다([`harness/out/reports/`](harness/out/reports/)).
   `keepalive.sh`는 crontab에서 재부팅 후 시작을 맡습니다.
-- **킷:** `scripts/round4/`는 고치지 않았습니다. 모델 연결만 킷 밖의 [`openai_shim.py`](openai_shim.py)와
-  [`run.sh`](run.sh)로 했습니다.
+- **킷:** 12-14 20:36까지 `scripts/round4/`를 고치지 않고 썼고, 모델 연결만 킷 밖의 [`openai_shim.py`](openai_shim.py)와
+  [`run.sh`](run.sh)로 했습니다. 12-14 20:36부터는 AGENTS.md의 Round 4 kit 규칙대로 복사본 [`kit/`](kit/)(v5.2 + `[kernel]` 표시
+  변경)로 돌렸습니다. `forge_runner.py`와 `forge.json` 해시 검사는 그대로입니다.
 
 실패한 시도도 git 기록에 그대로 있습니다. 예: 단골 3% 할인(12-03~12-06)은 두 번 시험했지만 비용을 넘는 효과가 없어
 껐고, 약한 모델이 긴 소스를 옮기다 실패한 forge도 남아 있습니다(`wip(round-4): ...` 커밋, `logs/forge.jsonl`의 실패 7건).
@@ -103,19 +107,24 @@
 | 12-06 | 서버 재부팅으로 27분 이탈 → 12-07 메타 하네스와 자동 재시작 |
 | 12-07 | handler v27 (소량을 찾는 손님에게 한 팩당 가격 안내) |
 | 12-08 | 재고 정리 단계 시작 → 마감이 12-14 23:59로 바뀌어 원래 목표로 복귀, 도구 수명 관리 추가 |
+| 12-12 | 모델 크레딧 소진으로 약 19시간 정지 → 값싼 모델 고정, 쌀 규칙과 재고 정리 단계를 서버 크론으로, 그림자 커널 측정 시작 |
+| 12-13 | 모델 중계 자동 복구 |
+| 12-14 | 결제 검증, 전략 LLM과 운영실, 20:36 커널 전환, 재고 정리(12:05~23:00), 23:59 마감 |
 
 ## 6. 폴더 지도
 
 | 경로 | 내용 |
 |---|---|
+| `REPORT.md` | 가게 전략, 에이전트 구조와 그 변화, 결과, 시도하고 버린 것 |
 | `agent.json`, `plan.json`, `card.json`, `notes.md` | 에이전트 설정, 진열대 기준, 카드, 에이전트 메모 |
+| `kit/` | 커널을 넣은 키트 복사본 (12-14 20:36부터 실행) |
 | `tools/`, `tools/.deprecated/` | 에이전트가 forge한 도구 (현재, 이전 버전) |
 | `logs/` | `agent-kit.log`, `react.jsonl`, `forge.jsonl`, `talk.jsonl`(손님 대화), `sales.jsonl`, `app.jsonl` |
 | `unmet_requests.jsonl`, `reservations.json`, `refunds.json`, `tool_lifecycle.jsonl` | 도구가 쓰는 상태 파일 |
 | `INTERVENTIONS.md`, `STRATEGY.md` | 사람의 개입 기록, 전략의 근거 |
 | `analysis/` | 분석 스크립트와 결과 |
-| `harness/` | 메타 하네스, 도구 감사, 보고서 |
-| `research/` | 스스로 도구를 관리하는 에이전트 설계 노트 |
+| `harness/` | 메타 하네스, 도구 감사(결제 검증), 서버 크론, 그림자 커널, 전략 LLM, 보고서 |
+| `research/` | 스스로 도구를 관리하는 에이전트 설계 노트, 구조 실험 보고 |
 | `owner/` | 사장 메시지 보내기, 손님처럼 시험하기 |
 | `handler_v16_*.py`, `buyer_v8_*.py` | 에이전트가 forge할 때 읽은 참조 소스 |
 | `run.sh`, `openai_shim.py` | 실행·중지·상태, OpenAI relay와 예산 |

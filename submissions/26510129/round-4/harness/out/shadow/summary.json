@@ -1,5 +1,5 @@
 {
- "generated": "12-14 23:00",
+ "generated": "12-15 00:00",
  "tool_outcomes_24h": {
   "window_buyer_missed": 46,
   "missed_by_reason": {
@@ -8,7 +8,7 @@
   "missed_left": 34006,
   "partial_failures_72h": 3,
   "handler_quotes": 225,
-  "sales": 183,
+  "sales": 176,
   "signature_complaints": 10
  },
  "shadow_tickets": [
@@ -122,18 +122,13 @@
   },
   {
    "day": "12-14",
-   "steps": 1313,
-   "routine": 1276,
-   "judgment": 37,
-   "kernel_steps": 114
+   "steps": 1321,
+   "routine": 1280,
+   "judgment": 41,
+   "kernel_steps": 158
   }
  ],
  "steps_by_hour": [
-  {
-   "hour": "12-14 15",
-   "llm": 66,
-   "kernel": 0
-  },
   {
    "hour": "12-14 16",
    "llm": 67,
@@ -168,15 +163,20 @@
    "hour": "12-14 22",
    "llm": 15,
    "kernel": 45
+  },
+  {
+   "hour": "12-14 23",
+   "llm": 8,
+   "kernel": 44
   }
  ],
  "windows": {
-  "known": 1384,
+  "known": 1387,
   "inferred_in_gaps": 59,
-  "covered": 1286,
+  "covered": 1289,
   "missed": 73,
-  "spacing_s": 1146.5,
-  "median_latency_s": 64.0
+  "spacing_s": 1147,
+  "median_latency_s": 64
  },
  "missed_windows_by_day": {
   "12-02": 2,
@@ -184,22 +184,23 @@
   "12-04": 2,
   "12-06": 1,
   "12-12": 62,
-  "12-14": 5
+  "12-14": 4,
+  "12-15": 1
  },
  "missed_estimate": {
   "units": 218,
-  "left": 755339
+  "left": 755231
  },
- "rice_b_empty_hours_since_rule_start": 12.5,
+ "rice_b_empty_hours_since_rule_start": 13.5,
  "rice_all_empty_hours": 5.4,
  "rule_rice_fallback": {
   "since": "2026-12-05 00:00",
-  "extra_units": 213,
+  "extra_units": 207,
   "by_grade": {
-   "C": 108,
+   "C": 102,
    "A": 105
   },
-  "left_estimate": 1143159
+  "left_estimate": 774654
  },
  "product_trial_flags_now": []
 }
