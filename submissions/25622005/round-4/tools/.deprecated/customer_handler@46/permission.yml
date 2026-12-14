@@ -1,0 +1,14 @@
+name: customer_handler
+description: LLM(http://127.0.0.1:8790/handler/chat/completions, json_object, 12s)에 손님 문장과 /api/shops 기준 미예약 실재고표(sku|상품명|등급|가격|남은시간)를 보내 pick({sku,grade}|null)과 reply를 받고, 실재고 검증 후 가격표 가격으로 첫 품목 1장의 clearing 규격 checkout_jwt를 발급합니다. LLM 실패·타임아웃·testing 시 키워드 매칭으로 폴백합니다.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [reservations.json, unmet.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 46
+replaces: customer_handler@45

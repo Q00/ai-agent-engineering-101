@@ -1,0 +1,11 @@
+name: update_card
+description: prices.json의 실제 재고 상품을 카드에 동기화합니다. 카드 이름은 '기가커피 soonyshop'으로 설정하고 범주 내 상품을 먼저 나열합니다. args: {description?:str}.
+permission:
+  write: [card.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 9
+replaces: update_card@8

@@ -1,0 +1,13 @@
+name: safe_supply
+description: 허용 카테고리만 매입하고 agent_policy.json buy_targets를 우선 반영합니다. args: {skus?:[SKU,...], dry_run?:bool}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [supply_audit.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 23
+replaces: safe_supply@22

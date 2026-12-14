@@ -1,0 +1,10 @@
+name: init_agent_policy
+description: rules와 purchase_limits를 agent_policy.json에 저장
+permission:
+  write: [agent_policy.json]
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 2
+replaces: init_agent_policy@1

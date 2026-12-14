@@ -1,0 +1,11 @@
+name: market_status
+description: 원장 after 증분을 빈 응답까지 읽어 최근 1시간 SKU·등급별 판매 통계와 내 판매/broken, 경쟁 재고·순위·마을·관련 포럼을 1500자 이내 요약합니다. args는 {} 또는 reset.
+permission:
+  network: [market.ourolabs.ai]
+  write: [market_status_state.json]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 4
+replaces: market_status@3

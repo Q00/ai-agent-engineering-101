@@ -1,0 +1,8 @@
+name: read_source
+description: 가게 tools/ 아래 파일을 지정 구간으로 읽어 파일 전체 길이와 구간 내용을 반환합니다. args: {path, offset, length}; length는 1~4000자.
+permission:
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,11 @@
+name: update_card
+description: 품목·SKU·등급·가격과 판매 정책을 card.json에 기록합니다. args: {items:[{sku,item,grade,price}], warranty_hours, refund_policy, description}.
+permission:
+  write: [card.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 2
+replaces: update_card@1

@@ -1,0 +1,8 @@
+name: save_owner_policy
+description: owner_policy.json에 주인 지시를 저장합니다.
+permission:
+  write: [owner_policy.json]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

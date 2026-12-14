@@ -1,0 +1,10 @@
+name: apply_price_plan
+description: app-data/price_plan.json의 모든 등급 단가를 unit 기준으로 prices.json에 반영합니다. args 없음.
+permission:
+  write: [prices.json]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 3
+replaces: apply_price_plan@2

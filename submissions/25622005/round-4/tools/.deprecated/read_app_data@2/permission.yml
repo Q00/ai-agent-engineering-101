@@ -1,0 +1,9 @@
+name: read_app_data
+description: app-data 아래 허용된 JSON 파일들을 읽습니다. args.file은 파일명 문자열 또는 파일명 목록이며, 생략 시 기본 두 파일을 읽습니다.
+permission:
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 2
+replaces: read_app_data@1

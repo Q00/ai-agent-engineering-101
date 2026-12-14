@@ -1,0 +1,13 @@
+name: safe_supply
+description: 허용 범주에서 매입하고 24시간·SKU 한도를 적용합니다. 유효 SKU buy_targets와 15,000원 이하 소포장을 우선하며, 건너뛴 사유를 supply_audit.json에 기록합니다. args {skus?:[], dry_run?:bool}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [supply_audit.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 24
+replaces: safe_supply@23

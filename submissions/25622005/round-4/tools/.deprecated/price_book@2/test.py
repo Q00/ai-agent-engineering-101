@@ -1,0 +1,2 @@
+def test(run,kit):
+    r=run({},kit); assert r['ok']; assert isinstance(r['prices'],list)

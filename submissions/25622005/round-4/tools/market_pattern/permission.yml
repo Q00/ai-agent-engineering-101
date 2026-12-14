@@ -1,0 +1,10 @@
+name: market_pattern
+description: 타운의 시간대·날씨·장날·월급날·방문객 수와 최근 정산 원장을 결합해 판매 패턴을 요약합니다. args는 {} 또는 hours입니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [pattern.json]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

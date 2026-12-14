@@ -1,0 +1,13 @@
+name: restock_forecast
+description: demand_forecast 상위 3개 SKU를 A/B 조건, 24시간 수량·예산 한도로 견적·매입합니다. 중첩 grade를 재귀 탐색하고 공급 호출 사이 11초 대기합니다. args {dry_run?:bool}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [restock_forecast_audit.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 2
+replaces: restock_forecast@1

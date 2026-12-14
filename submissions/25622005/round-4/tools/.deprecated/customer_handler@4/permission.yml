@@ -1,0 +1,14 @@
+name: customer_handler
+description: 한국어 고객 메시지에서 조사 붙은 품목명을 찾고, 단순 문의에는 등급별 가격만 답하며 구매 의사가 명확할 때만 재고 예약과 checkout JWT를 발급합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 4
+replaces: customer_handler@3

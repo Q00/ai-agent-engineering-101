@@ -1,0 +1,14 @@
+name: customer_handler
+description: 고객 문의에 실재고와 가격을 대조해 응대하고, 기존 안내가격과 다른 구체적 금액이 제시된 경우에만 가격 이의 확인을 합니다. A2A args.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [reservations.json, unmet.json, customer_tasks.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 59
+replaces: customer_handler@58

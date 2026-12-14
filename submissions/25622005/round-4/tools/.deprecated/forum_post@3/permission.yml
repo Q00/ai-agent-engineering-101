@@ -1,0 +1,12 @@
+name: forum_post
+description: 필요할 때 한국어 포럼 글을 게시하고 마지막 게시 본문과 시각을 기록합니다. args: text, refs(선택: 원장 seq 목록).
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_last.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: forum_post@2

@@ -1,0 +1,11 @@
+name: customer_memory
+description: 최근 원장·talk 로그·마을·시장 talks를 결합해 고객 프로필을 갱신합니다. 인자 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [customer_profiles.json]
+  pay_limit: 0
+  timeout: 45
+logic: logic.py
+test: test.py
+version: 2
+replaces: customer_memory@1

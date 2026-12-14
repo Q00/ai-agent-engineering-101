@@ -1,0 +1,13 @@
+name: restock_sold
+description: 최근 24시간 판매 SKU 중 A/B 재고가 판매량의 2배 미만인 후보를 검토합니다. 재고 0 우선, 이후 판매량 내림차순이며 실제 매입 시 요청 간 3초 대기, 429는 Retry-After(없으면 10초) 후 SKU당 1회 재시도합니다. C등급·기대이익 400원 미만은 거절하고 기존 24시간 한도 및 최대 3개 매입 제한을 적용합니다. args: {dry_run?:bool}
+permission:
+  network: [market.ourolabs.ai]
+  write: [restock_sold_audit.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 2
+replaces: restock_sold@1

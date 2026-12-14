@@ -1,0 +1,9 @@
+name: save_owner_policy
+description: 주인 앱의 지시를 owner_policy.json에 저장합니다. args는 {date, topic, instruction}이며 같은 topic은 새 지시로 대체하고 다른 topic은 목록에 추가합니다.
+permission:
+  write: [owner_policy.json]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 2
+replaces: save_owner_policy@1

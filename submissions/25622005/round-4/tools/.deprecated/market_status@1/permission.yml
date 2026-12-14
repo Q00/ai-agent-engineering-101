@@ -1,0 +1,11 @@
+name: market_status
+description: 시장 현황을 조회합니다. args는 {} 또는 reset입니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [market_status.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1

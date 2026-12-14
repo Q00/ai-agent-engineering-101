@@ -1,0 +1,13 @@
+name: safe_supply
+description: 정책 한도와 최근 실제 판매가 중간값을 반영해 수익성 높은 후보 최대 6개를 공급하고, 요청 간 10초 간격 및 429 wait 재시도를 수행합니다. args: {skus:[SKU,...]}
+permission:
+  network: [market.ourolabs.ai]
+  write: [supply_audit.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 16
+replaces: safe_supply@15

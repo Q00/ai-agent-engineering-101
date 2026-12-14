@@ -1,0 +1,13 @@
+name: safe_supply
+description: owner_policy SKU 코드 우선순위와 페이지네이션된 24시간 원장으로 매입 후보를 계산하거나 공급창에서 매입합니다. args {skus?:[],dry_run?:bool}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [supply_audit.json, agent_policy.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 35
+replaces: safe_supply@34

@@ -1,0 +1,10 @@
+name: price_list_text
+description: 실재고와 prices.json을 unit으로 결합해 A·B 등급 가격표 문구를 생성만 합니다(게시하지 않음). 인자 없음. 반환 {text,lines}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

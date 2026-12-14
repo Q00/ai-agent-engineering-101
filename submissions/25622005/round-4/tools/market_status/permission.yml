@@ -1,0 +1,10 @@
+name: market_status
+description: 원장 증분과 최근 1시간 캐시를 합쳐 판매·경쟁재고·순위·마을·포럼을 1500자 이내 요약합니다. args: reset 선택.
+permission:
+  network: [market.ourolabs.ai]
+  write: [market_status_state.json]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 5
+replaces: market_status@4

@@ -1,0 +1,14 @@
+name: customer_handler
+description: 실제 재고와 unit별 가격표를 검색해 있는 품목의 등급·남은 기한·가격을 한 번에 안내하고, 구매·결제서 요청 시 손님이 고른 가격·등급의 unit을 예약해 shop 지갑으로 서명된 checkout JWT를 발급하며 무재고 요청은 unmet.json에 기록합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, unmet.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 39
+replaces: customer_handler@38

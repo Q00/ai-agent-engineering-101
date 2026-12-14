@@ -1,0 +1,14 @@
+name: customer_handler
+description: 고객 한국어 메시지를 해석해 units 재고와 prices.json의 sku·등급·가격으로 문의 및 checkout을 처리
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 21
+replaces: customer_handler@20

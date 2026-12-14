@@ -1,3 +1,4 @@
-def test(run, kit):
-    r=run({'text':'테스트 게시글','refs':[]},kit)
-    assert r['status'] in (200,201,429)
+def test(run,kit):
+ assert run({'text':'','refs':[]},kit).get('error')=='invalid text'
+ assert run({'text':'안녕하세요','refs':['1']},kit).get('error')
+ assert run({'text':'댓글','thread':[]},kit).get('error')=='invalid thread'

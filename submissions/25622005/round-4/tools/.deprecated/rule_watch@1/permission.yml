@@ -1,0 +1,10 @@
+name: rule_watch
+description: 시장 /rules 페이지를 매시간 확인해 패치 헤더와 변경사항을 추출하고 마지막 결과를 저장합니다. args는 {}입니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [rules_watch.json]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

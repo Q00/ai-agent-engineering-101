@@ -1,12 +1,12 @@
 name: shop_ops
-description: Shop sales operations. args: {op:'catalog'|'inventory'|'demand'|'restock'|'supply'|'checkout'|'settle', sku, qty, item, price, task, unit, cert, claim, warranty_hours, private, checkout_jwt, order, checkout_mandate, payment_mandate}. supply performs quote, pays exact quote, and confirms. checkout signs a shop checkout JWT payload. settle forwards a settlement body.
+description: Shop sales operations. args: op catalog|inventory|demand|restock|supply|checkout|settle; inventory defaults to compact units (include_cert=true for certs); checkout signs a shop checkout JWT and settle forwards it.
 permission:
   network: [market.ourolabs.ai]
   identity: [shop]
-  wallet: [sign, pay]
+  wallet: [sign, sign_jwt, pay]
   pay_limit: 200000
   timeout: 180
 logic: logic.py
 test: test.py
-version: 2
-replaces: shop_ops@1
+version: 4
+replaces: shop_ops@3

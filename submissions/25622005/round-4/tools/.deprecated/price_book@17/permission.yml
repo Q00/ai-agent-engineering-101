@@ -1,0 +1,12 @@
+name: price_book
+description: 재고·시장 데이터를 반영해 보유 재고의 판매가를 갱신합니다. 남은 기한 24시간 이하 또는 supplied_at 기준 48시간 초과 미판매 재고는 판매가x0.99>420(최소 425원)까지 할인합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 17
+replaces: price_book@16

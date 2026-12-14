@@ -1,0 +1,13 @@
+name: safe_supply
+description: owner_policy.json의 매입 한도(24시간 40개/300,000원, SKU당 3개)와 범주·우선순위, 견적 단가 및 기대이익 400원 기준을 적용해 매입하고 스킵 사유를 supply_audit.json에 기록. args {skus?:[],dry_run?:bool}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [supply_audit.json, agent_policy.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 28
+replaces: safe_supply@27

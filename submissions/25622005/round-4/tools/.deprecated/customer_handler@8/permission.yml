@@ -1,0 +1,14 @@
+name: customer_handler
+description: 한국어 고객 메시지에서 조사 붙은 품목과 A/B/C 등급(등급·급)을 인식하고, 가격 문의에는 가격만 답하며 명확한 구매 의사에만 재고 단위 checkout을 발급하는 a2a 판매 핸들러입니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 8
+replaces: customer_handler@7

@@ -1,0 +1,13 @@
+name: safe_supply
+description: 정책 우선 SKU를 단위 견적·매입하고 150초 이내에 audit를 누적 저장한다. {skus?:[],dry_run?:bool}. more=true면 실행을 이어갈 SKU가 남아 있음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [supply_audit.json, agent_policy.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 37
+replaces: safe_supply@36

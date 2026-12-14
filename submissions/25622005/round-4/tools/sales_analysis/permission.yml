@@ -1,0 +1,10 @@
+name: sales_analysis
+description: 원장 증분을 보관하여 최근 1·3·6시간 SKU·등급별 정산 건수와 최저·중앙·최고가 및 재고를 분석합니다. args: hours(1, 3, 6), limit(기본 20).
+permission:
+  network: [market.ourolabs.ai]
+  write: [sales_analysis_state.json]
+  identity: [shop]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1
