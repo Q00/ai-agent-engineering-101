@@ -1,0 +1,13 @@
+name: sales_settlement
+description: 실제 shop 주문 mandate 검증, 손실 방지 판매 견적, checkout JWT 서명 및 /api/settle 제출·결과 기록을 처리합니다. op=quote|sell|settle|status|refund. settle에는 order, checkout_mandate, payment_mandate(tx_hash와 fee_tx_hash), buyer_signature가 필요합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [sales_state.json, sales_transactions.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: sales_settlement@1

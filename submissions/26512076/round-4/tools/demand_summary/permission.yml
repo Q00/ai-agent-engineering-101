@@ -1,0 +1,9 @@
+name: demand_summary
+description: 실제 수요·도매 가격·카탈로그와 입고창을 요약합니다. op=candidates는 생활용품 저가 후보와 해당 카테고리 수요 정보를 반환하며 수익을 보장하지 않습니다.
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: demand_summary@1

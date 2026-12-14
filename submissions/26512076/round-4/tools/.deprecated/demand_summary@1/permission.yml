@@ -1,0 +1,9 @@
+name: demand_summary
+description: 실제 수요·도매 가격·카탈로그 응답의 구조와 상위 데이터를 제한해 조회합니다. args limit 선택.
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

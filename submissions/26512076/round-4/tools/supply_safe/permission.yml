@@ -1,0 +1,13 @@
+name: supply_safe
+description: 안전한 입고 견적·송금·확정·상태 조회. expires_in을 생성시각 기준으로 엄격히 검증하며 미확인 송금은 재전송하지 않습니다.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [supply_state.json, supply_state.json.tmp]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 3
+replaces: supply_safe@2

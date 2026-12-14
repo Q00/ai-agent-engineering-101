@@ -1,0 +1,9 @@
+name: money
+description: 실제 체인 정책을 조회·시각과 저장하거나 금액 환산 및 예상손익을 계산합니다. args: op=refresh|calculate; calculate에는 credit_wei, tok_rw 또는 credits 또는 wei, price, cost, extra_cost, market_fee_bps, network_fee_credits를 전달합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [money_policy.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

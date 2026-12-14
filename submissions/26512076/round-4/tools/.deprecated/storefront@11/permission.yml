@@ -1,0 +1,13 @@
+name: storefront
+description: 공식 clearing 카드의 checkout 규격을 읽고 인증된 shop 재고에서 G0026722f 판매 가능 유닛 1개를 확인해 3200 credits checkout_jwt를 즉시 발급합니다. 주문·mandate·결제·송금은 요구하거나 실행하지 않습니다. A2A args의 text/data를 받습니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 11
+replaces: storefront@10

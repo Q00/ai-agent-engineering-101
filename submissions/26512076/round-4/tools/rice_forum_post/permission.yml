@@ -1,0 +1,10 @@
+name: rice_forum_post
+description: G08f8a849 인증 재고를 확인하고 새청무 쌀 공지를 중복 없이 게시합니다. args: op=post
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 55
+logic: logic.py
+test: test.py
+version: 1

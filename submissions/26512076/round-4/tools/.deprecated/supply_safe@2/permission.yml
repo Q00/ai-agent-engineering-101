@@ -1,0 +1,13 @@
+name: supply_safe
+description: 안전한 입고: op=quote(sku,qty), pay(quote_id,approve_total_credits,reserve_credits), confirm(quote_id), status(quote_id). ASCII JSON 문자열 반환. 미확인 송금 재전송 금지.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [supply_state.json, supply_state.json.tmp]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: supply_safe@1

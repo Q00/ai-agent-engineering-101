@@ -1,0 +1,10 @@
+name: forum_research
+description: Read-only search of up to 100 buyer posts for tea and beverage demand, and current tea inventory.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 40
+logic: logic.py
+test: test.py
+version: 1
