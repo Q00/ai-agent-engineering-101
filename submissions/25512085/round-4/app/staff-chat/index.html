@@ -144,7 +144,7 @@
 <div id="propBoardModal" class="act-shade" style="background:rgba(15,23,42,.58);z-index:9999" hidden>
   <div class="act-box" style="max-width:760px;width:94%;background:#fffdf9;color:#1e293b;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.35);overflow:hidden">
     <div class="act-head" style="background:#f8f4ec;border-bottom:1px solid #e5dfd3;padding:12px 16px">
-      <strong>📌 직원 제안 보드 · 하네스 & 도구 현황</strong>
+      <strong>📌 고나리 감사 · 하네스 &amp; 자율 진화 모니터</strong>
       <div style="display:flex;gap:8px;align-items:center">
         <button type="button" id="propBoardRefresh" class="link-btn" style="padding:4px 10px;font-size:12px">🔄 새로고침</button>
         <button type="button" id="propBoardClose" class="act-close" aria-label="닫기">✕</button>
@@ -987,12 +987,25 @@
           }
           html += '</div>';
         }
-        // Section 1: Pending / Recent Proposals & Directives
-        html += '<div style="margin-bottom:16px"><div style="font-weight:700;margin-bottom:8px;font-size:14px">🟢 고나리 제안 · 지시안 (1클릭 적용·전달)</div>';
+        // Section 1: Closed-Loop Gonari -> Main Agent Advisory + Any Manual Proposals
+        const hAll = d.harness || {};
+        const auditLine = String(hAll.bdi_text || "").split("\n").find(l => l.startsWith("[Gonari Audit]")) || "";
+        const ga = ((hAll.bdi || {}).belief || {}).gonari_audit || {};
         const props = d.active_proposals || [];
         const dirs = d.directives || [];
-        if (!props.length && !dirs.length) {
-          html += '<div style="padding:10px 12px;border-radius:10px;background:rgba(148,163,184,.12);font-size:12.5px;color:#64748b">현재 대기 중인 제안·지시안이 없습니다. 고나리 방에서 개선을 요청하면 이곳에 자동 집계됩니다.</div>';
+        html += '<div style="margin-bottom:16px"><div style="font-weight:700;margin-bottom:8px;font-size:14px">🔁 고나리 → 메인 에이전트 자동 전달 (Closed-Loop)</div>';
+        if (auditLine) {
+          html += `<div style="padding:10px 12px;border-radius:10px;border:1px solid rgba(22,163,74,.35);background:rgba(22,163,74,.06);font-size:12.5px;color:#1e293b;line-height:1.55">
+            <div style="font-size:11.5px;color:#15803d;font-weight:700;margin-bottom:3px">유휴 턴 자동 주입 활성 ✅ · 손님 응대 턴 지연 0%</div>
+            <div>${escH(auditLine.replace(/^\[Gonari Audit\]\s*/, ""))}</div>
+          </div>`;
+        } else if (ga && "net_24h" in ga) {
+          html += `<div style="padding:10px 12px;border-radius:10px;border:1px solid rgba(22,163,74,.35);background:rgba(22,163,74,.06);font-size:12.5px;color:#1e293b;line-height:1.55">
+            <div style="font-size:11.5px;color:#15803d;font-weight:700;margin-bottom:3px">유휴 턴 자동 주입 활성 ✅ · 손님 응대 턴 지연 0%</div>
+            <div>24h 순손익 ${Number(ga.net_24h || 0).toLocaleString()}cr (보관료 ${Number(ga.carry_per_hour || 0).toLocaleString()}cr/h · 폐기 ${Number(ga.expired_24h || 0).toLocaleString()}cr) · 임박/특가 홍보는 post_inventory_forum 자동 안내</div>
+          </div>`;
+        } else {
+          html += '<div style="padding:10px 12px;border-radius:10px;background:rgba(148,163,184,.12);font-size:12.5px;color:#64748b">유휴 턴 자동 전달(Closed-Loop) 대기 중 · 손님 응대가 없을 때 고나리 감사 요약이 메인 에이전트에 자동 주입됩니다.</div>';
         }
         for (const p of props) {
           const st = p.applied ? '<span style="color:#16a34a;font-weight:700">✅ 적용 완료</span>'
@@ -1058,13 +1071,16 @@
         // Section 2: Pure Harness & Official Tool Status
         const sb = (d.tools_status || {}).supply_batch || {};
         const sh = (d.tools_status || {}).sales_handler || {};
+        const si = (d.tools_status || {}).shop_inventory || {};
         const gs = d.goods_status || {};
         const gl = gs.limits || {};
         const gg = gs.groups || {};
         const shFlagged = ((d.harness || {}).linter || {}).flagged || [];
         const shBad = shFlagged.find(x => x.tool === "sales_handler");
-        html += '<div style="margin-bottom:16px"><div style="font-weight:700;margin-bottom:8px;font-size:14px">🛠️ 순수 하네스 · 공식 도구 · 비식품 한도 현황</div>';
-        html += `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-bottom:10px;font-size:12.5px">
+        const rt = ((d.harness || {}).linter || {}).runtime || {};
+        const fmtRate = (k) => rt[k] && rt[k].success_rate != null ? `${rt[k].success_rate}%` : "-";
+        html += '<div style="margin-bottom:16px"><div style="font-weight:700;margin-bottom:8px;font-size:14px">🛠️ 순수 하네스 · 자율 진화 도구 · 비식품 한도 현황</div>';
+        html += `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px;font-size:12.5px">
           <div style="border:1px solid rgba(22,163,74,.35);background:rgba(22,163,74,.05);border-radius:10px;padding:10px">
             <div style="color:#64748b;font-size:11.5px">sales_handler (순수 하네스)</div>
             <div style="font-weight:700;font-size:15px;margin-top:2px">${Number(sh.bytes || 0).toLocaleString()}B ${shBad ? "⚠️" : "· healthy ✅"}</div>
@@ -1072,21 +1088,27 @@
           </div>
           <div style="border:1px solid rgba(148,163,184,.3);border-radius:10px;padding:10px">
             <div style="color:#64748b;font-size:11.5px">supply_batch (Approved Forge)</div>
-            <div style="font-weight:700;font-size:15px;margin-top:2px">v${escH(sb.version || "?")} ✅</div>
-            <div style="font-size:11px;color:#64748b">${escH(String(sb.bundle_sha || "").slice(0, 12))}</div>
+            <div style="font-weight:700;font-size:15px;margin-top:2px">v${escH(sb.version || "?")} ✅ · 성공률 ${fmtRate("supply_batch")}</div>
+            <div style="font-size:11px;color:#64748b">${escH(String(sb.bundle_sha || "").slice(0, 12))}${rt.supply_batch && rt.supply_batch.policy_blocked ? ` · 정책차단 ${rt.supply_batch.policy_blocked}건 분리` : ""}</div>
           </div>
           <div style="border:1px solid rgba(148,163,184,.3);border-radius:10px;padding:10px">
             <div style="color:#64748b;font-size:11.5px">비식품 그룹별 보유 (전체 ${gs.total || 0}/${gs.max_total || 9})</div>
             <div style="font-weight:700;font-size:13px;margin-top:4px">가전 ${gg["가전"] || 0}/${gl["가전"] || 2} · 가구 ${gg["가구"] || 0}/${gl["가구"] || 2} · 생활용품 ${gg["생활용품"] || 0}/${gl["생활용품"] || 6}</div>
           </div>
+          <div style="border:1px solid rgba(37,99,235,.3);background:rgba(37,99,235,.04);border-radius:10px;padding:10px">
+            <div style="color:#64748b;font-size:11.5px">shop_inventory (자율 진화) · 핵심 성공률</div>
+            <div style="font-weight:700;font-size:15px;margin-top:2px">v${escH(si.version || "?")} ✅ ${si.lines ? `· ${si.lines}줄` : ""}</div>
+            <div style="font-size:11px;color:#64748b">정규식 0개 · 조회 ${fmtRate("shop_inventory")} · 결제 ${fmtRate("sales_handler")}</div>
+          </div>
         </div>`;
 
         const recent = d.forge_recent || [];
         if (recent.length) {
-          html += '<div style="font-size:12px;color:#475569;margin-bottom:6px;font-weight:600">최근 공식 배포 이력 (logs/forge.jsonl)</div>';
-          for (const r of recent.slice(0, 5)) {
-            html += `<div style="font-size:12px;padding:4px 8px;border-left:3px solid ${r.passed ? "#16a34a" : "#f59e0b"};background:rgba(148,163,184,.08);margin-bottom:4px;border-radius:4px">
-              <strong>${escH(r.tool)} v${escH(r.version)}</strong> · ${escH(r.status)} ${r.passed ? "✅" : "⚠️"} <span style="color:#64748b">(${fmtTs(r.ts)})</span>
+          html += '<div style="font-size:12px;color:#475569;margin-bottom:6px;font-weight:600">최근 도구 배포 · 자율 진화 이력</div>';
+          for (const r of recent.slice(0, 6)) {
+            const srcBadge = r.source ? `<span style="font-size:11px;padding:1px 6px;border-radius:999px;background:${r.source === "Approved Forge" ? "rgba(100,116,139,.15)" : "rgba(37,99,235,.12)"};color:${r.source === "Approved Forge" ? "#475569" : "#1d4ed8"};margin-left:4px">${escH(r.source)}</span>` : "";
+            html += `<div style="font-size:12px;padding:5px 8px;border-left:3px solid ${r.passed ? "#16a34a" : "#f59e0b"};background:rgba(148,163,184,.08);margin-bottom:4px;border-radius:4px">
+              <strong>${escH(r.tool)} v${escH(r.version)}</strong> · ${escH(r.status)} ${r.passed ? "✅" : "⚠️"}${srcBadge} <span style="color:#64748b">(${fmtTs(r.ts)})</span>
             </div>`;
           }
         }

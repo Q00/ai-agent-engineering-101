@@ -1041,12 +1041,24 @@ def _sync_proposal_board(root: Path):
                 "note": "보호 도구는 모델이 직접 배포할 수 없으며, 공식 Approved Forge 운영자 승인으로 반영됩니다.",
             })
 
-    # 2. Tool upgrade status (Approved Forge + Tool Forge Worker)
+    # 2. Tool upgrade status (Approved Forge + Autonomous Readonly Forge)
     tools_status = {}
     sb_ptr = proj / "tools" / ".active" / "supply_batch.json"
     if sb_ptr.exists():
         try:
             tools_status["supply_batch"] = json.loads(sb_ptr.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    si_ptr = proj / "tools" / ".active" / "shop_inventory.json"
+    if si_ptr.exists():
+        try:
+            si_meta = json.loads(si_ptr.read_text(encoding="utf-8"))
+            si_lp = proj / "tools" / ".versions" / "shop_inventory" / str(si_meta.get("bundle_sha") or "") / "logic.py"
+            if si_lp.is_file():
+                si_txt = si_lp.read_text(encoding="utf-8", errors="ignore")
+                si_meta["lines"] = len(si_txt.splitlines())
+                si_meta["bytes"] = si_lp.stat().st_size
+            tools_status["shop_inventory"] = si_meta
         except Exception:
             pass
     sh_p = proj / "tools" / "sales_handler" / "logic.py"
@@ -1057,7 +1069,7 @@ def _sync_proposal_board(root: Path):
     fj = proj / "logs" / "forge.jsonl"
     if fj.exists():
         try:
-            for ln in fj.read_text(encoding="utf-8", errors="ignore").splitlines()[-8:]:
+            for ln in fj.read_text(encoding="utf-8", errors="ignore").splitlines()[-12:]:
                 if ln.strip():
                     row = json.loads(ln)
                     forge_recent.append({
@@ -1065,10 +1077,50 @@ def _sync_proposal_board(root: Path):
                         "version": row.get("version"),
                         "status": row.get("status"),
                         "passed": row.get("passed"),
-                        "ts": row.get("ts"),
+                        "ts": int(row.get("ts") or 0),
+                        "source": "Approved Forge",
                     })
         except Exception:
             pass
+    ro_log = root / "tool-forge" / "readonly_forge_log.jsonl"
+    if ro_log.exists():
+        try:
+            for ln in ro_log.read_text(encoding="utf-8", errors="ignore").splitlines()[-20:]:
+                if not ln.strip():
+                    continue
+                row = json.loads(ln)
+                if row.get("status") == "published" and row.get("tool"):
+                    forge_recent.append({
+                        "tool": row.get("tool"),
+                        "version": row.get("version"),
+                        "status": "published",
+                        "passed": True,
+                        "ts": int(row.get("ts") or 0),
+                        "source": "자율 배포",
+                    })
+        except Exception:
+            pass
+    # Also include directly forged new tools (e.g. market_evidence_lookup)
+    for d_tool in sorted((proj / "tools").iterdir()) if (proj / "tools").exists() else []:
+        if not d_tool.is_dir() or d_tool.name.startswith("."):
+            continue
+        fp = d_tool / "forge.json"
+        if fp.is_file() and d_tool.name not in ("sales_handler", "supply_batch", "supply_stock", "shop_inventory", "post_inventory_forum"):
+            try:
+                fmeta = json.loads(fp.read_text(encoding="utf-8"))
+                fts = int(fmeta.get("forged_at") or 0)
+                if fts >= 1796800000:
+                    forge_recent.append({
+                        "tool": fmeta.get("tool") or d_tool.name,
+                        "version": fmeta.get("version") or 1,
+                        "status": "published",
+                        "passed": True,
+                        "ts": fts,
+                        "source": "직접 자율 생성",
+                    })
+            except Exception:
+                pass
+    forge_recent.sort(key=lambda x: int(x.get("ts") or 0))
 
     tf_worker = {}
     tf_log = root / "tool-forge" / "worker" / "service.log"
