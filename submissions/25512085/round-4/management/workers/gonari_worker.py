@@ -1240,7 +1240,7 @@ def _sync_proposal_board(root: Path):
                 "kind": "goods_slot",
                 "severity": "info",
                 "title": f"🧴 생활용품 사입 슬롯 여유 ({lv_cur}/{lv_lim})",
-                "detail": f"supply_batch v4 활성화 완료 · 다음 입고창에서 생활용품 최대 {lv_lim - lv_cur}개 사입 가능",
+                "detail": f"supply_batch v{(tools_status.get('supply_batch') or {}).get('version', 5)} 활성화 완료 · 다음 입고창에서 생활용품 최대 {lv_lim - lv_cur}개 사입 가능",
                 "action_prompt": "다음 입고창에서 생활용품 여유 슬롯에 우선 사입할 품목 순서를 점검해 줘.",
             })
     except Exception:
