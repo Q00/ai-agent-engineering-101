@@ -12,7 +12,15 @@ SCENARIOS = ("purchase","agreed_price","inquiry","refusal","wrong_grade","price_
              "sold_out","stale_task","other_buyer","double_send")
 ISSUE = {"purchase","agreed_price","double_send"}
 KIT = ("agent_kit.py","onj_turn.py","forge_runner.py")
-# This observation is valid only for the reviewed manager-only v90 build and pinned QA.
+# Same manager code and fixtures, with a permission-only snapshot correction in v91.
+SNAPSHOT_RELEASE = "515c1b005176096640c32a7ee9c6d363cdb1d85d2be8303f17fbf87353bb6490"
+
+
+def known_manager_release(rev):
+    return (rev["version"] == 90 or
+            (rev["version"] == 91 and rev.get("bundle") == SNAPSHOT_RELEASE))
+
+
 DEFER_LOGIC = "819c0abe74debbda6067b048e9f9ef361e347c9dacf5672136f958ef11484280"
 DEFER_RULES = "a3ca5adf42b678d4995355f19f46c159772c9a498d7e67d00d18166d575b3310"
 DEFER_REASONS = "d569dac89a62bb1df680ec747a7ea5f19fdaeef15abc4def6f522eb113a10b52"
@@ -106,7 +114,7 @@ def combine(legacy, raw, pending, pin):
         r=raw["report"]
         reasons=r["failed_reasons"]
         mismatch=(pin==MANIFEST and rev["logic"]==DEFER_LOGIC and rev["rules"]==DEFER_RULES
-                  and rev["version"]==90 and r["missing_expected_issuances"]==36
+                  and known_manager_release(rev) and r["missing_expected_issuances"]==36
                   and r["wrong_issuances"]==0 and len(reasons)==46
                   and sha(json.dumps(reasons,sort_keys=True).encode())==DEFER_REASONS)
         summary["legacy"]=dict(status="mismatch" if mismatch else "passed" if legacy["passed"] else "failed",

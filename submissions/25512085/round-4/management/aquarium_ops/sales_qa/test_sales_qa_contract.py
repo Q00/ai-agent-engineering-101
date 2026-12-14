@@ -12,6 +12,13 @@ def good():
 
 
 class Contract(unittest.TestCase):
+    def test_only_the_reviewed_permission_release_is_recognized(self):
+        self.assertTrue(qa.known_manager_release(dict(version=90)))
+        self.assertTrue(qa.known_manager_release(dict(version=91,bundle=qa.SNAPSHOT_RELEASE)))
+        self.assertFalse(qa.known_manager_release(dict(version=91,bundle="changed")))
+        self.assertFalse(qa.known_manager_release(dict(version=91)))
+        self.assertFalse(qa.known_manager_release(dict(version=92,bundle=qa.SNAPSHOT_RELEASE)))
+
     def test_authoritative_ids(self):
         self.assertEqual(len(qa.IDS),753)
         self.assertEqual(qa.sha("\n".join(sorted(qa.IDS)).encode()),

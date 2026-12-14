@@ -1,0 +1,13 @@
+2026-12-14T21:09:38.611119+09:00
+source 90 e4e5612cc81ec1a883b6a50e9cc22eafe45020c6a6419cff9238878387e04947
+candidate 91 515c1b005176096640c32a7ee9c6d363cdb1d85d2be8303f17fbf87353bb6490
+permission 1a4fc50c0a9e0d98 unchanged logic and tests 819c0abe74debbda caaebb3c9cb330bf
+guarded 90 PermissionError reproduced
+guarded 91 sales snapshot saved; shop untouched and temp cleared
+lint 90 permission mismatches 2
+lint 91 permission mismatches 0
+isolated candidate 4b5a307bb10543709f3827f632afb63d
+sandbox {'exit': 1, 'appcontainer': True, 'job_active_process_limit': 1, 'capabilities': 0} {'exit': 0, 'appcontainer': True, 'job_active_process_limit': 1, 'capabilities': 0}
+manager {'passed': True, 'cases': 10, 'attached': 3, 'failed': []}
+historical {'cases': 753, 'expected_issuances': 36, 'missing_expected_issuances': 36, 'wrong_issuances': 0} 46
+production still 90
