@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 entity-card 계약을 read-only 조회해 전체 원문을 evidence_raw.json에 저장하고, 공식 inventory/chain/로컬 기록에서 검증된 Round4 evidence만 evidence.json에 정규화한다. Args: {refresh?:bool, raw_chars?:int}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/evidence_raw.json, state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 71
+replaces: shop_evidence@70

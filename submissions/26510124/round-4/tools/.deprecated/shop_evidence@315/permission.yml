@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 기존 관측과 예약을 보존하면서 상점 지갑 latest/pending nonce 원문과 알려진 결제 해시를 대조한다. 인수 없음.
+permission:
+  network: [rpc-testnet.maroo.io]
+  write: [state/shop/evidence.json, state/shop/evidence_raw.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 315
+replaces: shop_evidence@314

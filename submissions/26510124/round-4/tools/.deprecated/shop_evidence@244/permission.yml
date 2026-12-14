@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 wholesale inventory와 restock window 계약을 포함한 읽기 전용 API를 조회해 원문과 보수적 Round 4 evidence를 저장한다. balance/start/restock 및 공급창을 명시적으로 정규화하고 미확인은 unresolved로 남긴다.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/shop/evidence_raw.json, state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 244
+replaces: shop_evidence@243

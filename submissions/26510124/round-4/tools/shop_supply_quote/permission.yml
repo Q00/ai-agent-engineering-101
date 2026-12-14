@@ -1,0 +1,10 @@
+name: shop_supply_quote
+description: 수요 후보 단일 SKU의 도매 견적만 받아 저장한다. 결제 및 확인 기능 없음. Args: {sku:str}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/supply_quote.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

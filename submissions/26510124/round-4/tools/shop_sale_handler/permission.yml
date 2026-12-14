@@ -1,0 +1,9 @@
+name: shop_sale_handler
+description: Reply-only sale handler. Returns the exact trusted offer.reply for one unambiguous product match (SKU, or a keyword from the supplied name such as rice, eggs or 고구마스틱). Returns _sale_all only for unqualified whole-inventory requests. Both carry state input_required. Defers on anything else: purchase, payment, refund or negotiation requests; compound or alternative requests; grade, brand or size mismatches; incompatible or unmatched products; history; data; or requests that are not ready.
+permission:
+  timeout: 3
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 3
+replaces: shop_sale_handler@2

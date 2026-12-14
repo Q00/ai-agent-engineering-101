@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 카드 계약의 읽기 전용 chain/catalog/demand/restock/forum 및 인증 inventory를 조회한다. 전체 응답은 state/shop/evidence_raw.json과 observed.json에 저장하고, evidence.json에는 제한된 정규화 자료만 저장한다. Args: {refresh?:bool}
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/shop/evidence_raw.json, state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 285
+replaces: shop_evidence@284

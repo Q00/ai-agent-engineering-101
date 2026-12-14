@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 카드 계약의 read-only API와 별도 bank balance 관측을 결합해 엄격한 Round4 evidence를 저장한다. 검증되지 않은 값은 추정하지 않는다. Args: {refresh?:bool, raw_chars?:int}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/evidence_raw.json, state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 98
+replaces: shop_evidence@97

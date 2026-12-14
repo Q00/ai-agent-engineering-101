@@ -1,0 +1,8 @@
+name: shop_customer_record
+description: 검증되지 않은 고객 요청을 메시지 ID로 중복 없이 고객 이력에 기록한다. Args: event_id, sku, text.
+permission:
+  write: [state/shop/customers/requests.json]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

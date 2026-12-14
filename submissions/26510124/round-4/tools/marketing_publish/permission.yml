@@ -1,0 +1,9 @@
+name: marketing_publish
+description: Publish args['body'] unchanged to the forum as the shop and return the response JSON. Makes exactly one POST and does not retry.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

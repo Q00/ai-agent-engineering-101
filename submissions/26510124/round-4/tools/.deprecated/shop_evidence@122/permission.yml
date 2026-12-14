@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 카드 계약의 read-only 응답을 원문과 분리 저장하고, demand에 나타난 관련 SKU 중심으로 작은 Round4 evidence를 생성한다. 미확인 값은 null과 오류로 유지한다. Args: {refresh?:bool, raw_chars?:int}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/evidence_raw.json, state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 122
+replaces: shop_evidence@121

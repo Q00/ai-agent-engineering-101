@@ -1,0 +1,10 @@
+name: shop_read_cards
+description: 현재 시장 디렉터리와 엔티티 카드를 읽어 skill의 method/url/path/auth/body/returns 및 supportedInterfaces를 보존하고 state/shop/cards.json에 원문 저장. Args: {doc_chars?:int, entity?:str}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/cards.json]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_read_cards@1

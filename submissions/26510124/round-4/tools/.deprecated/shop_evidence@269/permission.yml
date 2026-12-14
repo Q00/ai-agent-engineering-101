@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 저장된 카드 계약의 읽기 전용 API를 호출해 원문과 유효한 Round 4 evidence를 저장한다. inventory의 balance/start/units와 restock window를 카드 반환 구조로 정규화하고 미확인 금융값은 추정하지 않는다. Args: {refresh?:bool}
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/shop/evidence_raw.json, state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 269
+replaces: shop_evidence@268

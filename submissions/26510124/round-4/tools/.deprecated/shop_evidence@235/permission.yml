@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 카드 계약의 읽기 전용 관측을 수행하고 전체 원문과 제한된 Round 4 evidence를 저장한다. catalog는 관련 정규화 항목만 최대 96개 보존하며 누락 금융값은 발명하지 않는다.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/shop/evidence_raw.json, state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 235
+replaces: shop_evidence@234

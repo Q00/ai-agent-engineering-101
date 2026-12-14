@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 카드 계약의 읽기 전용 API를 조회하고 원문 및 보수적 Round 4 evidence를 저장한다. inventory balance/start/restock와 공식 restock window를 명시적으로 정규화하며 확인되지 않은 금융·미납 비용은 null과 unresolved로 남긴다.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/shop/evidence_raw.json, state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 243
+replaces: shop_evidence@242

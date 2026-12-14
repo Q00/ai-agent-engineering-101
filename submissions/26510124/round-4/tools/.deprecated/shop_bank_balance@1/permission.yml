@@ -1,0 +1,10 @@
+name: shop_bank_balance
+description: Query Maroo bank for shop wallet balance in wei. Fetch bank card, discover balance endpoint, return balance_wei and credit_wei. Args: none
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/shop/balance.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

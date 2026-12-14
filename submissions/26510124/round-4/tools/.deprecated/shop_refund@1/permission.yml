@@ -1,0 +1,12 @@
+name: shop_refund
+description: 검증된 원 주문의 환불을 멱등 처리한다. request_id, order_id, recipient, amount_credits를 받아 환불 의도를 저장하고 shop 지갑에서 한 번만 송금한다. 불확실 결제는 재지급하지 않고 uncertain_payment로 반환한다. Args: {request_id:str,order_id:str,recipient:str,amount_credits:int}
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/refunds.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 500000
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 1

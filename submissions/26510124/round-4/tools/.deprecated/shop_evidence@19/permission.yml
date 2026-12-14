@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 카드 계약의 읽기 전용 API를 조회하고 전체 원문을 observed.json에 보존한다. 카드가 실제로 제공한 값만 Round4 evidence.json에 정규화하며 누락된 금융·정산·공급창 필드는 오류로 명시한다. Args: {raw_chars?:int}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 19
+replaces: shop_evidence@18

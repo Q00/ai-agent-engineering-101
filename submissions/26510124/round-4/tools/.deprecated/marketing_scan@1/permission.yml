@@ -1,0 +1,9 @@
+name: marketing_scan
+description: Read the shop inventory, restock information, and the latest 100 buyer forum posts. Takes no arguments and returns each endpoint's actual JSON under inventory, restock, and forum.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

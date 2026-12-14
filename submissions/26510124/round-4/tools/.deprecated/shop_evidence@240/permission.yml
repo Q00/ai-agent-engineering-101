@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 카드 계약의 읽기 전용 관측을 수행하고 전체 원문과 제한된 Round 4 evidence를 저장한다. 배열 catalog과 중첩 응답을 보수적으로 정규화하며 미확인 금융·미납 비용은 null과 unresolved로 남긴다.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/shop/evidence_raw.json, state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 240
+replaces: shop_evidence@239

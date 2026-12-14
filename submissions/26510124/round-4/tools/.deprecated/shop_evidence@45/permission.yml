@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 카드 계약으로 chain/catalog/demand/restock/forum/inventory를 읽고, inventory balance와 로컬 정산 기록을 결합해 Round4 evidence.json을 생성한다. 원문은 observed.json에 보존하며 미확인 필드는 오류로 남긴다. Args: {raw_chars?:int,refresh?:bool}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 45
+replaces: shop_evidence@44

@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 카드 계약의 chain/catalog/demand/restock/forum/inventory를 읽고 원문과 정규화 Round4 evidence를 저장한다. 검증된 값만 정규화하고 미확인 금융·정산·보관·공급 필드는 오류로 남긴다. Args: {raw_chars?:int,refresh?:bool}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 56
+replaces: shop_evidence@55

@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 저장된 entity-card 계약의 GET 응답을 read-only로 수집한다. 전체 원문은 evidence_raw.json에 저장하고, 카드 반환 스키마에 있는 chain/catalog/demand/restock/forum/inventory만 Round4 evidence로 정규화한다. 카드에 없는 금융·미납·launch 값은 절대 추정하지 않고 null과 오류로 기록한다. Args: {refresh?:bool, raw_chars?:int}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/evidence_raw.json, state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 138
+replaces: shop_evidence@137

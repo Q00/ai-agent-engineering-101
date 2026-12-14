@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 카드 계약의 chain, catalog, demand, restock, forum, 인증 inventory와 RPC 잔액을 읽어 전체 원문 및 관련 SKU만 Round 4 evidence로 저장한다. Args: {refresh?:bool, raw_chars?:int}.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io, *.fixture.invalid]
+  write: [state/shop/evidence_raw.json, state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 207
+replaces: shop_evidence@206

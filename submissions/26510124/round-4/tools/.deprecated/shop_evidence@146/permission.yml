@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 카드 계약의 GET API를 읽고 전체 원문을 보존하며, 표준 및 중첩 응답에 직접 포함된 값만 Round 4 evidence로 정규화한다. 미확인 금융·미납·launch는 null과 명시 오류로 유지한다. Args: {refresh?:bool, raw_chars?:int}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/evidence_raw.json, state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 146
+replaces: shop_evidence@145

@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 entity-card의 GET 계약을 조회하고 전체 원문을 evidence_raw.json에 저장한다. 공식 chain/inventory/restock 및 로컬 기록에서 검증된 Round4 evidence만 evidence.json에 기록하며 미확인 값은 null과 오류로 남긴다. Args: {refresh?:bool, raw_chars?:int}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/observed.json, state/shop/evidence.json, state/shop/evidence_raw.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 64
+replaces: shop_evidence@63

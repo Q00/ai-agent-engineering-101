@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현행 시장·체인 관측을 저장하며 시장 공급창 시각과 수신시각을 별도 보존한다.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/shop/evidence_raw.json, state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 309
+replaces: shop_evidence@308

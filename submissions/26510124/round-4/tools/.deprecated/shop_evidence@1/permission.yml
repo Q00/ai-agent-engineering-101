@@ -1,0 +1,10 @@
+name: shop_evidence
+description: 읽기 전용. 확인된 시장 API(/api/chain, /api/catalog, /api/demand, /api/restock, /api/supply-prices, /api/inventory[shop token])를 조회해 원문(raw)과 정규화 요약을 state/shop/evidence.json에 저장하고 요약을 반환한다. 누락 값은 null로 둔다. Args: {raw_chars: optional int (기본 1500, 각 원문 반환 길이)}
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/evidence.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 1

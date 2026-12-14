@@ -1,0 +1,9 @@
+name: shop_quote_evaluate
+description: Evaluate a fresh single-unit supply quote against same-grade public sales or repeated direct demand. Legacy behavior is unchanged: the turnover-v1 profile without sale_reference still uses the minimum over all history. With execution_pricing.sale_reference='recent-v1' (turnover-v1 only), the tool uses a verified market clock: market_now = raw.restock.now (round 4) + (server now - restock_received_at). It then takes the latest five deduplicated same-grade settle sales within 6h of market_now. With at least 3 rows from at least 2 shops it uses the lower median; otherwise it uses the minimum. The
+permission:
+  write: [state/shop/evidence.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 8
+replaces: shop_quote_evaluate@7

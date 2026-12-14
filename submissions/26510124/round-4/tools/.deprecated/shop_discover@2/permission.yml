@@ -1,0 +1,11 @@
+name: shop_discover
+description: Discover current Round 4 market state: entity cards, wallet balance, catalog, fees. Write observations to state/shop/observed.json. Args: {refresh: optional bool}
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/observed.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_discover@1

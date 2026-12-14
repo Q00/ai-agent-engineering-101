@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 entity-card의 read-only API를 조회하고 원문과 Round4 정규화 evidence를 저장한다. 중첩 inventory/restock 필드를 보존하며 미확인 금융·정산값은 null과 오류로 남긴다. Args: {refresh?:bool, raw_chars?:int}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/evidence_raw.json, state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 88
+replaces: shop_evidence@87

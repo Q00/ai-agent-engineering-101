@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 저장된 entity-card 계약으로 읽기 전용 Round4 evidence를 생성한다. inventory balance는 credits로 정규화하고 unit 배열 및 restock 창을 보존한다. 확인되지 않은 금융·정산·보관·수수료 필드는 None과 service 오류로 기록하며 0으로 대체하지 않는다. Args: {raw_chars?:int,refresh?:bool}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 47
+replaces: shop_evidence@46

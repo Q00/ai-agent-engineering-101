@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 저장된 카드 계약을 읽기 전용 조회하고 원문과 검증된 Round4 evidence를 저장한다. Args: {refresh?:bool, raw_chars?:int}. 실제로 확인되지 않은 잔액·예약·수수료·미납액·규칙·공급일정은 null과 오류로 남긴다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/observed.json, state/shop/evidence.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 59
+replaces: shop_evidence@58

@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 카드의 읽기 API, 지갑 잔액과 최신·대기 nonce를 조회하여 원문 및 정규화 관측을 저장한다. Args: {refresh?:bool}
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/shop/evidence_raw.json, state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 308
+replaces: shop_evidence@307

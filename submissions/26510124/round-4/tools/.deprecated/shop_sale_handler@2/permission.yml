@@ -1,0 +1,9 @@
+name: shop_sale_handler
+description: 검증된 판매 offer에 대해 안전한 한국어 재고·가격 문의만 답합니다. args는 A2A 입력과 _sale_ready, _sale_offers, _sale_all을 포함합니다.
+permission:
+  timeout: 3
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_sale_handler@1

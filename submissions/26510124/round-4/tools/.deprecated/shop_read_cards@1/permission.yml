@@ -1,0 +1,9 @@
+name: shop_read_cards
+description: 읽기 전용. 시장 디렉터리 카드, 각 엔티티 카드, ROUND4.md를 가져와 state/shop/cards.json에 저장하고 요약(스킬/엔드포인트)을 반환한다. Args: {doc_chars: optional int (기본 6000), entity: optional str (특정 엔티티 카드 전문 반환)}
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/cards.json]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 저장된 entity-card 계약의 GET 응답을 조회하고, 중첩 응답에서 검증 가능한 Round4 evidence 필드만 정규화한다. 전체 원문은 state/shop/observed.json에 별도로 보존하며 누락값을 0으로 대체하지 않는다. Args: {raw_chars?:int, refresh?:bool}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 36
+replaces: shop_evidence@35

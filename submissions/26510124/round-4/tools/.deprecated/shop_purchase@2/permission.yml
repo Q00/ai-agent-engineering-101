@@ -1,0 +1,13 @@
+name: shop_purchase
+description: 카드 계약의 POST /api/supply에 shop 토큰으로 견적을 요청하고, 검증된 quote/pay와 durable intent를 저장한 뒤 예산 범위에서 한 번만 shop 결제하고 동일 quote를 tx_hash로 확인한다. 반복·불확실 결제는 재송금하지 않는다. Args: {request_id:str,sku:str,qty:int}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/purchases.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 500000
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_purchase@1

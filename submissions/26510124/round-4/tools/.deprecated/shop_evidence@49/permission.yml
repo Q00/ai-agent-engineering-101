@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 entity-card 계약과 검증된 로컬 shop 기록으로 읽기 전용 Round4 evidence를 생성한다. 전체 HTTP 원문은 observed.json에 보존하고 evidence에는 관련 SKU·금융·정산 필드만 정규화하며 미확인 값은 0으로 대체하지 않는다. Args: {raw_chars?:int,refresh?:bool}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 49
+replaces: shop_evidence@48

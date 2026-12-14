@@ -1,0 +1,10 @@
+name: shop_card_update
+description: 확인된 최신 인증 재고 이름과 등급으로 상점 소개 카드를 갱신한다. 판매가나 보증은 추정하지 않는다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1
