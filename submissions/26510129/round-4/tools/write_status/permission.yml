@@ -1,0 +1,11 @@
+name: write_status
+description: 시장 시각, 재고와 매출 장부로 앱 상태를 갱신한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [app/status.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: write_status@2

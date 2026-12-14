@@ -1,0 +1,9 @@
+name: write_card
+description: plan.json에서 목표 재고가 있는 품목 이름과 구매 방법·보증을 card.json에 쓴다(재고 수량·가격은 쓰지 않는다).
+permission:
+  write: [card.json]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 3
+replaces: write_card@2

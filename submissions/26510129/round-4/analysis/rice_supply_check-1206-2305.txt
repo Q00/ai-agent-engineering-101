@@ -1,0 +1,18 @@
+Can we corner B-grade 새청무 rice at the supply window? 12-06 23:05 KST, read-only (asked "공급창 B등급 쌀 독점", then "일단 분석해").
+Sources: public ledger supply/settle rows, last 72 h (scratchpad cache); logs/react.jsonl window_buyer results; tools/window_buyer/logic.py.
+
+1. Supply is not a shared pool. 214 windows with rice buys; rice units per window median 7, p90 11, max 23 (no ceiling).
+   corr(biggest buyer's units, everyone else's units) = +0.42: when one shop took 5+, the others took 6.3 on average,
+   against 3.7 when the biggest took <= 2. A shared pool would give a negative number. Our logs never show "sold out".
+   Each POST /api/supply returns a new unit with its own grade and cost; our rice quotes so far: B 358, A 255, C 270
+   (B 40.5%, A 28.9%, C 30.6%). So nobody can take B away from other shops: cornering is impossible.
+2. Even if it were possible it would not pay: the market buys ~470 rice a day (~60% B, ~280), we sell ~60-75; the rest
+   would sit as stock, which is not credits at the close, while others sell A/C to the same customers.
+3. What does limit us: our own buyer. window_buyer waits 125 s between quotes of the same SKU (line 69, constant 125),
+   so one call quotes rice about twice per 180 s window -> ~0.8 B per window ~ 2.4 B/h, the same as our rice sales
+   plateau (2.6/h over 66 h). Other shops quote the same SKU every ~10 s inside a window (median gap yms979 10.5 s,
+   lee-sungsoo 11.0, kcwarni 10.9, 아마-ZONE 12.5); the market's limit is the ~10 s between any two requests, which
+   our tool also keeps. With 12 s per SKU a call could quote rice ~10 times per window.
+4. Expected effect of 125 -> 12: shelf at 2+ most of the time (now 74%); rice at the 2+ rate 3.08/h vs 2.6/h now,
+   ~+12 sacks a day x ~7,665 left = ~+90K a day; eggs get more chances under max cost (33 lots declined for cost in
+   24 h). Needs a window_buyer re-forge (one number), by the agent, on the main model (00:00-04:50).

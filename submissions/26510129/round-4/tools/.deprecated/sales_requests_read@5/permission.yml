@@ -1,0 +1,11 @@
+name: sales_requests_read
+description: 공개 원장을 기록하고 최근 3시간 미충족 요청을 낱말별 손님 수로 집계한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/sales.jsonl]
+  identity: [shop]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 5
+replaces: sales_requests_read@4

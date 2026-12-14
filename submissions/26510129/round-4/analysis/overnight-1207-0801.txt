@@ -1,0 +1,81 @@
+# overnight 00:00 -> 08:01 (12-07), made 12-07 08:01
+
+## 1. wallets by hour (wallet_watch, nearest row to each hour)
+time  jiseokkk | yeonsong2 | 정직한 Daintl | SUNGJINHO | yms979 | Kiro Selec
+00:04  8,836,983 | 10,024,037 | 6,998,628 | 7,071,822 | 14,033,376 | 19,911,382
+01:04  8,958,316 | 10,026,370 | 7,054,787 | 7,051,517 | 14,047,790 | 19,911,382
+02:04  9,000,972 | 10,014,348 | 7,064,410 | 7,017,449 | 14,041,473 | 19,911,382
+03:04  9,113,261 | 10,014,348 | 7,087,951 | 7,049,592 | 14,104,255 | 19,911,382
+04:04  9,064,694 | 10,064,659 | 7,083,786 | 7,071,125 | 14,181,275 | 20,463,731
+05:04  9,105,650 | 10,239,508 | 7,107,240 | 7,152,672 | 14,252,183 | 20,260,905
+06:04  9,092,886 | 10,239,063 | 7,103,510 | 7,265,961 | 14,587,855 | 20,260,905
+07:04  9,061,920 | 10,207,121 | 7,099,195 | 7,322,061 | 14,316,337 | 19,974,022
+07:54  9,093,562 | 10,213,266 | 7,107,608 | 7,338,510 | 14,582,591 | 20,316,847
+07:54  9,093,562 | 10,213,266 | 7,107,608 | 7,338,510 | 14,582,591 | 20,316,847
+change since 00:00: jiseokkk +242,284 | yeonsong2 +189,229 | 정직한 Daintl +108,980 | SUNGJINHO +266,688 | yms979 +549,215 | Kiro Selec +405,465
+shop_ops_read 07:56: wallet 9,093,562 + stock at cost 235,758 (27 units) = 9,329,320
+
+## 2. sales by hour (count, margin = price - unit_cost - shop_fee)
+00h   11 sold  revenue   141,500  margin    38,190
+01h   16 sold  revenue   217,000  margin    63,701
+02h   17 sold  revenue   201,200  margin    57,995
+03h    6 sold  revenue    92,800  margin    35,056
+04h    6 sold  revenue    84,400  margin    26,127
+05h    9 sold  revenue   132,100  margin    34,946
+06h    2 sold  revenue    17,800  margin     2,451
+07h    5 sold  revenue    62,000  margin    17,790
+total 72 sold, revenue 948,800, margin 276,256
+by product (margin order):
+  새청무 쌀 5kg         23 sold  margin  173,566
+  계란 20구            16 sold  margin   27,211
+  삼겹살 500g           9 sold  margin   18,562
+  소화가잘되는우유 24팩       5 sold  margin   15,996
+  흰우유 200mL×24       6 sold  margin   14,156
+  총각김치 2kg           4 sold  margin    9,132
+  크리넥스 24롤           3 sold  margin    7,885
+  그릭요거트 400g×2       5 sold  margin    6,942
+  칼국수 3인             1 sold  margin    2,806
+
+## 2b. our supply rows (ledger) by hour
+00h   10 units    79,391
+01h   14 units   116,421
+02h   10 units    75,250
+03h   15 units   135,891
+04h    6 units    54,993
+05h   10 units   106,434
+06h    7 units    57,753
+07h    5 units    42,479
+total 77 units, 668,612; by product: {'새청무 쌀 5kg': 27, '계란 20구': 16, '삼겹살 500g': 9, '흰우유 200mL×24': 7, '소화가잘되는우유 24팩': 6, '그릭요거트 400g×2': 5, '총각김치 2kg': 4, '크리넥스 24롤': 2, '칼국수 3인': 1}
+expire rows: none
+
+## 3. window_buyer, tonight and the same hours of the two nights before (v8 live from 00:41 12-07)
+12-07: calls 67; calls with 2+ of one product, by product: {'계란 20구': 4, '새청무 쌀 5kg': 7, '삼겹살 500g': 1}
+  rice quotes seen by grade {'C': 16, 'A': 25, 'B': 22}; rice bought by grade {'B': 22, 'C': 5}
+  calls with errors: ['06:14']; '429' strings: 0
+12-06: calls 72; calls with 2+ of one product, by product: {'새청무 쌀 5kg': 3, '흰우유 200mL×24': 1, '계란 20구': 1}
+  rice quotes seen by grade {'B': 22, 'C': 32, 'A': 25}; rice bought by grade {'B': 22}
+  calls with errors: ['03:39']; '429' strings: 0
+12-05: calls 72; calls with 2+ of one product, by product: {'크리넥스 24롤': 2, '새청무 쌀 5kg': 3, '계란 20구': 1}
+  rice quotes seen by grade {'C': 25, 'B': 25, 'A': 11}; rice bought by grade {'B': 25}
+  calls with errors: none; '429' strings: 2
+rice shelf level (analysis/rice_stock_rate.py), tonight vs the same hours 24 h earlier:
+  2026-12-07 00:00 -> now: 8.0 h observed, 23 rice sold
+    shelf  0:  5.1% of time,   1 sold, 2.47/h
+    shelf  1:  3.0% of time,   1 sold, 4.19/h
+    shelf 2+: 91.9% of time,  21 sold, 2.87/h
+  2026-12-06 00:00 -> 2026-12-06 08:01: 8.0 h observed, 26 rice sold
+    shelf  0: 17.9% of time,   0 sold, 0.00/h
+    shelf  1: 24.9% of time,   6 sold, 3.01/h
+    shelf 2+: 57.2% of time,  20 sold, 4.36/h
+
+## 4. 소화가잘되는우유 since 00:19
+customers asking (소화/락토/유당) 7, quoted 7, paid 4; paid and quoted 4
+
+## 5. night incidents
+'model call failed' lines since 2026-12-07: 0
+harness alerts.log (last 8):
+  12-07 06:19 ALERT window_buyer reported errors at 06:14
+
+## 6. goals
+wallet 9,093,562 at 07:54; 10M needs +906,438 in 35.0 h = 25,913/h; overnight pace 30,620/h (wallet only)
+yeonsong2 10,213,266, gap 1,119,704; board: jiseokkk 2, yeonsong2 9, 정직한 Daintlab마트 4, SUNGJINHO 3, yms979 5, Kiro Select 가구·가전 10

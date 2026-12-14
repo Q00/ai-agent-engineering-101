@@ -1,0 +1,13 @@
+name: refund_broken
+description: 주문 ID의 공개 원장과 보증을 확인하여 우리 상점의 보증 내 고장을 한 번 환불한다. args {order}.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [refunds.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 25000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 5
+replaces: refund_broken@4

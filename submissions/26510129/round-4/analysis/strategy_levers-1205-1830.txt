@@ -1,0 +1,153 @@
+Strategy levers, 12-05 18:30 (server time). Read-only; nothing was changed in the shop.
+Commands: python analysis/product_pnl.py <cache> 24   (part A)
+          python analysis/strategy_levers.py <cache> 48 (part B)
+Inline checks run while writing this (not kept as scripts) are summarised under "other checks".
+
+READING
+Baseline: 24 h net 722,204 from 211 sales. No product loses money, nothing expired, no refunds. Rice is 58% of the net.
+
+Levers, largest expected gain first (credits a day):
+1. Regulars' 3% off back OFF: about +60K. Cost 24,808 in the first 9.4 h ON (66 of 76 sales went to regulars).
+   Sales per hour while ON (8.1, 26.2K/h) equal the same hours on 12-04 and 12-03, which were also ON. The board
+   was 1-3 in 8% of ON readings against 51% of the OFF readings, but the OFF readings were at night, so time of day
+   is mixed in. The earlier DiD gave +3.3 pts paid share against the 7.4 needed. Verdict job at 12-06 08:40.
+2. Recover checkouts that customers reject as "not signed by the shop's wallet": up to about +51K. In 24 h, 20
+   complaints (about 6% of checkouts); 19 never paid us (lost margin 50,840; eggs 7, Kleenex 3, milk 3, rice 2).
+   - Most opened no order at all, so the customer's own check rejected the checkout before paying.
+   - Re-sending the same checkout fails again (김영희 05:37 and 05:38: "다시 보내주신 결제서도 아까와 동일한 것 같아요").
+   - Three customers bought eggs elsewhere within 15 min (8,623, 7,750, 7,720).
+   - Not caused by missing payload fields: the spec lists id, shop, shop_url, currency and iat, and we send none
+     of them since v11/v16. But v2-v10 sent them all and drew 6 complaints in 106 conversations (5.7%), against
+     3.3% now. 68 historical JWTs from git (reservations.json) showed no property that splits about 6%.
+   - The week-13 notes describe the same rehearsal case: the customer got a new checkout, it failed the same way,
+     and the customer did not buy.
+   - Testable fix: on such a complaint, sign a fresh checkout with a different task string (new bytes and
+     signature) instead of returning the held one. Needs a shop_handler forge.
+3. Greek yogurt 450g x2 (G700ccf38) back in the plan: about +2-6K. 14 of our customers asked in 24 h (23 asks),
+   but market supply is scarce (13 units in 48 h, 2 expired). Market B median 8,876, cost median 6,312. Our plan
+   still has B 6,900, target 0, buy []. Proposal: target 1, A 9,300 / B 8,500, buy A/B, min_hours 50.
+4. 다담 된장 3종 (G65142db1): about +2-3K. Margin about 2,900, 720 h shelf, 0 expired in 48 h; 2 customers asked.
+   Target 1 as a low-risk add.
+5. Eggs, lower margin floor: about +4-5K. 14 B lots declined for cost in 24 h; 11 of them fit if the floor were
+   500 instead of 800, at about 550 margin each. Eggs turned away for no stock: 8 in 24 h. Needs a write_plan
+   forge (max_cost = floor(p*.99-210-max(800,p*.10)) is fixed in it). Not worth the forge yet.
+
+Not recommended now:
+- Rice price change: 58% of the net, 82% of quotes paid at 17,900 against a market B median of 12,150;
+  elasticity unknown.
+- Tofu (market median margin 93), 가자미 (24 h shelf, 13% of market supply expired, 3 of our customers asked),
+  자반고등어 (margin 702, 24 h), 둥굴레차 (margin 427, 16 shops).
+- Detergent and toothpaste (not in the catalog; the goal already says so).
+- Milk paid share is low (91 quotes -> 26 paid) because customers ask for small packs and we only stock the
+  24-pack. The market sells no small milk pack in volume, so there is no product to add.
+
+Other checks: stock is lower than 12-01..12-04 (17.6 units a day on average vs 21-22) only because the units
+outside the targets were sold off (5.4 -> 0.8 a day); in-target stock is the same (16.9). Shortfall at window end
+6.4 units, the same as 12-03/12-04. The agent is not winding down: its goal says the round runs at least through
+12-15 and the owner will give the closing time.
+
+==================== A. product_pnl.py, 24 h ====================
+window: last 24 h (12-04 18:01 -> 12-05 18:01 server time)
+
+| product | target | sold | grades sold | left | below cost | expired (cost) | refunds | net | net/unit | quoted -> paid 7 min | stock now (cost) |
+|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---|
+| 새청무 쌀 5kg | 5 | 61 | B60 C1 | 421,001 | 0 (0) | 0 (0) | 0 (0) | **421,001** | 6,902 | 74 -> 61 | 3 CBB (35,031) |
+| 계란 20구 | 4 | 39 | A11 B28 | 65,901 | 0 (0) | 0 (0) | 0 (0) | **65,901** | 1,690 | 52 -> 39 | 2 BA (12,999) |
+| 크리넥스 24롤 | 3 | 18 | A18 | 61,027 | 0 (0) | 0 (0) | 0 (0) | **61,027** | 3,390 | 24 -> 18 | 3 AAA (48,647) |
+| 흰우유 200mL×24 | 2 | 26 | A11 B13 C2 | 58,301 | 1 (-1,291) | 0 (0) | 0 (0) | **58,301** | 2,242 | 91 -> 26 | 1 B (7,046) |
+| 그릭요거트 400g×2 | 3 | 22 | A10 B12 | 34,942 | 0 (0) | 0 (0) | 0 (0) | **34,942** | 1,588 | 35 -> 22 | 2 BB (12,587) |
+| 칼국수 3인 | 2 | 19 | A5 B13 C1 | 32,699 | 0 (0) | 0 (0) | 0 (0) | **32,699** | 1,721 | 22 -> 19 | 2 BB (8,794) |
+| 삼겹살 500g | 2 | 12 | A4 B8 | 19,398 | 0 (0) | 0 (0) | 0 (0) | **19,398** | 1,616 | 16 -> 12 | 2 BA (15,617) |
+| 소화가잘되는우유 24팩 | 1 | 6 | A3 B3 | 15,296 | 0 (0) | 0 (0) | 0 (0) | **15,296** | 2,549 | 10 -> 6 | 1 B (10,319) |
+| 총각김치 2kg | 2 | 7 | A1 B6 | 13,614 | 0 (0) | 0 (0) | 0 (0) | **13,614** | 1,945 | 11 -> 7 | 1 B (6,861) |
+| 씻어나온쌀 5kg | 0 | 1 | C1 | 25 | 0 (0) | 0 (0) | 0 (0) | **25** | 25 | 1 -> 1 | - |
+
+total: 211 sold, revenue 2,651,100, left 722,204, expired 0, refunds 0, net 722,204 (722,204 a day)
+
+## our plan products against the market, last 24 h (other shops' open settles; ours from sales.jsonl)
+| product | our price A/B/C | market median A / B / C (n) | market units | our units | our share |
+|---|---|---|---:|---:|---:|
+| 새청무 쌀 5kg | 18,300/17,900/15,300 | 17,290 (69) / 12,150 (200) / 12,500 (41) | 310 | 61 | 16% |
+| 씻어나온쌀 5kg | 18,500/16,000/7,500 | 22,328 (4) / 20,074 (4) / 4,636 (6) | 14 | 1 | 7% |
+| 칼국수 3인 | 7,200/6,200/4,400 | 6,400 (5) / 5,286 (16) / 4,334 (6) | 27 | 19 | 41% |
+| 크리넥스 24롤 | 19,900/16,500/12,500 | 18,765 (17) / 18,578 (13) / 7,724 (2) | 32 | 18 | 36% |
+| 삼겹살 500g | 11,400/8,900/6,700 | 11,206 (4) / 9,128 (21) / - | 25 | 12 | 32% |
+| 그릭요거트 400g×2 | 9,300/8,300/5,900 | 9,930 (5) / 7,500 (12) / 4,043 (3) | 20 | 22 | 52% |
+| 계란 20구 | 9,400/8,400/5,500 | 8,824 (35) / 7,995 (149) / 6,680 (9) | 193 | 39 | 17% |
+| 흰우유 200mL×24 | 13,300/10,900/7,500 | - / 11,546 (1) / - | 1 | 26 | 96% |
+| 소화가잘되는우유 24팩 | 16,900/14,400/10,400 | - / - / - | 0 | 6 | 100% |
+| 총각김치 2kg | 10,900/9,500/6,500 | 11,000 (22) / 8,759 (67) / 6,490 (3) | 92 | 7 | 7% |
+| 실큰두부 300g 1팩 | 3,750/3,100/2,250 | 3,289 (15) / 2,787 (58) / 891 (11) | 84 | 0 | 0% |
+
+==================== B. strategy_levers.py, 48 h ====================
+## 1. market profit pool, other shops' settles, last 48 h, per day (* = we carry it)
+| units/day | profit/unit | pool/day | shops | median price | median cost | product | shelf h |
+|---:|---:|---:|---:|---:|---:|---|---:|
+| 258.5 | 1,482 | 383,206 | 18 | 12,308 | 10,492 | *독도사랑 새청무 쌀 5kg / 26년산 햅쌀 / 상등급 단일품 (G08f8a849) | 720 |
+| 175.5 | 1,093 | 191,830 | 16 | 7,995 | 6,612 | *한계란 난각번호 1번 계란 무항생제 유정란 20구 (Gab7c8b3d) | 96 |
+| 48.0 | 2,901 | 139,241 | 11 | 18,765 | 15,466 | *크리넥스 3겹 데코&소프트 와이드 35mX24롤 (Ge7c7a1f6) | None |
+| 60.0 | 2,150 | 129,004 | 5 | 8,893 | 6,444 | 손질 가자미 특대 4~6미 1.4kg내외 (G045659e8) | 24 |
+| 90.5 | 1,367 | 123,678 | 11 | 9,139 | 7,471 | *한상궁김치 총각김치 2kg/단단한 알타리 무김치 (G02f9f99c) | 168 |
+| 93.0 | 702 | 65,252 | 8 | 6,162 | 5,189 | Fresh 노르웨이산 자반고등어 /1손 (2미) / 대 / 8 (G82c2dc86) | 24 |
+| 132.5 | 427 | 56,627 | 16 | 2,863 | 2,197 | 동서 둥굴레차 50T 60g (G0746760c) | 720 |
+| 189.0 | 293 | 55,339 | 16 | 2,520 | 1,992 | [반찬천국] 취나물 (G159be1f8) | 168 |
+| 26.0 | 1,797 | 46,732 | 8 | 9,410 | 7,308 | *[도드람한돈] 생 삼겹살 구이용 500g (G6e208aec) | 720 |
+| 28.5 | 1,204 | 34,300 | 10 | 5,700 | 4,230 | *[마녀바스켓] 군산 엄마손 칼국수 3인세트(면3팩+소스동봉) (G180066f2) | 720 |
+| 69.0 | 473 | 32,665 | 14 | 4,560 | 3,831 | 2026년 햅쌀 국산 백미 쌀 2kg 소포장 상등급 (G3c4127d8) | 720 |
+| 22.0 | 1,223 | 26,901 | 7 | 8,023 | 6,510 | *후디스 고단백 무가당 그릭요거트 플레인 400g 2개 (G5e1cf31d) | 96 |
+| 26.5 | 959 | 25,426 | 12 | 6,120 | 4,889 | UCC 하와이 코나 커피 337ml 12개입 (G00c60e91) | 720 |
+| 48.0 | 508 | 24,384 | 5 | 5,250 | 4,480 | 제철과일 사과 가정용 2kg (14-16과) (G36ca7485) | 48 |
+| 6.0 | 2,911 | 17,465 | 5 | 14,111 | 10,849 | (냉장) 다담 된장/청국장/우렁강된장 양념 3개 골라담기(3종 (G65142db1) | 720 |
+| 56.0 | 242 | 13,527 | 7 | 6,094 | 5,582 | 국내산 시금치 1kg (G35745411) | 48 |
+| 9.0 | 1,350 | 12,150 | 2 | 8,198 | 6,556 | [호랑이김치] 국산100% 전라도 포기김치 김장 배추김치 2k (Gee21123c) | 168 |
+| 27.5 | 436 | 11,990 | 11 | 3,500 | 2,819 | [본사공식] 몽베스트 무라벨 생수 2Lx6병(1팩) (G00b8acf0) | 720 |
+| 16.5 | 630 | 10,393 | 3 | 6,461 | 5,556 | [농협] 안동생명콩 국산콩 연두부 300g×5팩 (Gd0204ca5) | 168 |
+| 28.0 | 365 | 10,209 | 7 | 4,090 | 3,474 | 하우스 감귤 500g (로얄과/S-M) 청정 제주가 품은 신선 (G51044bd3) | 48 |
+| 50.0 | 201 | 10,027 | 7 | 5,196 | 4,734 | 국내산 부추 1kg/ 아삭한 식감 신선한 향긋함 팔방미인 필수 (G42d033fd) | 48 |
+| 4.0 | 2,265 | 9,061 | 4 | 8,876 | 6,312 | 후디스 그릭요거트 플레인 450g 2개 (G700ccf38) | 96 |
+| 30.0 | 240 | 7,189 | 6 | 3,088 | 2,608 | 천연암반수로 키운 꼬불이 콩나물 1kg (G7debc60c) | 48 |
+| 77.0 | 93 | 7,143 | 6 | 2,899 | 2,567 | *정식수입 사토노유키 실큰두부 300g 1팩 상온보관 멸균두부  (G5c96ee78) | 24 |
+| 52.5 | 127 | 6,656 | 4 | 5,846 | 5,451 | 당일수확 GAP인증 쌈채소 모듬 4종 1kg (G1f5bc355) | 48 |
+
+## 2. last 24 h: 416 conversations from 195 customers
+'지금 없습니다' by item: [('세탁세제', 61), ('그릭요거트 450g×2', 23), ('실큰두부 300g 1팩', 19), ('반찬', 18), ('치약', 13), ('두유', 10), ('씻어나온쌀 5kg', 10), ('계란 20구', 8), ('채소', 8), ('과자', 7), ('생선', 5), ('커피', 5), ('고기', 4), ('새청무 쌀 5kg', 4)]
+'다른 손님이 결제 중' by item: [('흰우유 200mL×24', 4), ('계란 20구', 1), ('소화가잘되는우유 24팩', 1)]
+
+## 3. checkout signature complaints, last 24 h: 20
+- 23:28 장주영-8693 | our quote: 계란 20구 B 8,400 | not paid | orders in next 15 min: ['아마-ZONE Gab7c8b3d 8623']
+- 00:59 송필애-2117 | our quote: 크리넥스 24롤 A 19,900 | not paid | orders in next 15 min: none
+- 03:29 안정란-8b9a | our quote: 총각김치 2kg B 9,500 | paid us within 1 h | orders in next 15 min: ['jiseokkk sealed ', '골목상회 G02f9f99c 7017']
+- 03:51 안정란-8b9a | our quote: 소화가잘되는우유 24팩 A 16,900 | not paid | orders in next 15 min: none
+- 04:39 김동규-4e03 | our quote: 크리넥스 24롤 A 19,900 | not paid | orders in next 15 min: none
+- 04:47 송필애-2117 | our quote: 크리넥스 24롤 A 19,900 | not paid | orders in next 15 min: none
+- 05:07 마혜원-5771 | our quote: 그릭요거트 400g×2 B 8,300 | not paid | orders in next 15 min: none
+- 05:37 김영희-d355 | our quote: 계란 20구 A 9,400 | not paid | orders in next 15 min: none
+- 05:38 김영희-d355 | our quote: 계란 20구 A 9,400 | not paid | orders in next 15 min: none
+- 06:48 김정욱-5dc1 | our quote: 계란 20구 A 9,400 | not paid | orders in next 15 min: none
+- 07:30 윤재형-4266 | our quote: 칼국수 3인 B 6,200 | not paid | orders in next 15 min: none
+- 08:34 김원옥-5580 | our quote: 계란 20구 A 9,400 | not paid | orders in next 15 min: none
+- 09:13 김현주-9d2c | our quote: 소화가잘되는우유 24팩 A 16,390 | not paid | orders in next 15 min: none
+- 11:12 김연희-8d17 | our quote: 흰우유 200mL×24 B 10,570 | not paid | orders in next 15 min: none
+- 11:35 김연희-8d17 | our quote: 흰우유 200mL×24 B 10,570 | not paid | orders in next 15 min: none
+- 13:37 이종길-4874 | our quote: 새청무 쌀 5kg B 17,360 | not paid | orders in next 15 min: none
+- 15:06 안정란-8b9a | our quote: 계란 20구 A 9,110 | not paid | orders in next 15 min: ['ddolcom 만물상 Gab7c8b3d 7750']
+- 16:23 김정규-a207 | our quote: 새청무 쌀 5kg B 17,360 | not paid | orders in next 15 min: none
+- 16:51 김창준-8a09 | our quote: 흰우유 200mL×24 B 10,900 | not paid | orders in next 15 min: none
+- 16:57 최기혜-9eb0 | our quote: 계란 20구 B 8,140 | not paid | orders in next 15 min: ['아마-ZONE Gab7c8b3d 7720']
+
+## 4. candidate products, market last 48 h, and our customers who asked (unmet, 24 h)
+- 후디스 그릭요거트 플레인 450g 2개 (G700ccf38): supplied 13, settled 8, expired 2 (15%), shelf 96 h; our customers asking '450g': 14
+- (냉장) 다담 된장/청국장/우렁강된장 양념 3개 골라담기(3종 (G65142db1): supplied 26, settled 12, expired 0 (0%), shelf 720 h; our customers asking '된장': 2
+- 손질 가자미 특대 4~6미 1.4kg내외 (G045659e8): supplied 147, settled 120, expired 19 (13%), shelf 24 h; our customers asking '생선': 3
+- [호랑이김치] 국산100% 전라도 포기김치 김장 배추김치 2k (Gee21123c): supplied 99, settled 18, expired 1 (1%), shelf 168 h; our customers asking '김치': 1
+- 동서 둥굴레차 50T 60g (G0746760c): supplied 563, settled 265, expired 12 (2%), shelf 720 h; our customers asking '차': 1
+- 1.맛있는 두유 GT 담백한맛 190ml x 24개 (G53c53244): supplied 23, settled 11, expired 7 (30%), shelf 96 h; our customers asking '두유': 7
+  lost 계란 20구: 7 x 1,690
+  lost 크리넥스 24롤: 3 x 3,390
+  lost 소화가잘되는우유 24팩: 2 x 2,549
+  lost 그릭요거트 400g×2: 1 x 1,622
+  lost 칼국수 3인: 1 x 1,721
+  lost 흰우유 200mL×24: 3 x 2,205
+  lost 새청무 쌀 5kg: 2 x 6,891
+
+## 5. margin lost to unpaid signature complaints, last 24 h: 50,840

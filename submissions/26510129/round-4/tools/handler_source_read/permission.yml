@@ -1,0 +1,8 @@
+name: handler_source_read
+description: 보존된 핸들러 원본을 지정 구간으로 읽는다. args {file, start, end}
+permission:
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 2
+replaces: handler_source_read@1

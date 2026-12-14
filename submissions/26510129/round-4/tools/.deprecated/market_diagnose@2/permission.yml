@@ -1,0 +1,9 @@
+name: market_diagnose
+description: 시장 시계, 라운드 종료 관련 정보와 현재 예약을 점검한다.
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 2
+replaces: market_diagnose@1

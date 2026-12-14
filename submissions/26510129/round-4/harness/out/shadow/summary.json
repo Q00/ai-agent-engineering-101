@@ -1,0 +1,206 @@
+{
+ "generated": "12-15 00:00",
+ "tool_outcomes_24h": {
+  "window_buyer_missed": 46,
+  "missed_by_reason": {
+   "최대 원가 초과": 46
+  },
+  "missed_left": 34006,
+  "partial_failures_72h": 3,
+  "handler_quotes": 225,
+  "sales": 176,
+  "signature_complaints": 10
+ },
+ "shadow_tickets": [
+  {
+   "tool": "window_buyer",
+   "kind": "tune",
+   "reason": "24시간 동안 거절한 견적 46개는 사도 1개에 400원 넘게 남았어요 (최대 원가 초과 46, 합계 약 34,006원): 원가 상한과 예산을 품목별 plan 데이터로"
+  },
+  {
+   "tool": "window_buyer",
+   "kind": "repair",
+   "reason": "72시간 동안 결제 후 확인이 안 된 매입 3건 (마지막 12-14 14:54): 다시 사기 전에 거래 해시부터 조회"
+  },
+  {
+   "tool": "shop_handler",
+   "kind": "investigate",
+   "reason": "24시간 동안 손님 10명이 결제서 서명이 확인되지 않는다고 함"
+  }
+ ],
+ "maintenance_calls": [
+  {
+   "day": "12-07",
+   "calls": 0,
+   "needed": 0
+  },
+  {
+   "day": "12-08",
+   "calls": 93,
+   "needed": 30
+  },
+  {
+   "day": "12-09",
+   "calls": 166,
+   "needed": 0
+  },
+  {
+   "day": "12-10",
+   "calls": 129,
+   "needed": 0
+  },
+  {
+   "day": "12-11",
+   "calls": 127,
+   "needed": 0
+  },
+  {
+   "day": "12-12",
+   "calls": 25,
+   "needed": 0
+  },
+  {
+   "day": "12-13",
+   "calls": 120,
+   "needed": 2
+  },
+  {
+   "day": "12-14",
+   "calls": 94,
+   "needed": 0
+  }
+ ],
+ "llm_steps_by_day": [
+  {
+   "day": "12-07",
+   "steps": 1326,
+   "routine": 1279,
+   "judgment": 47,
+   "kernel_steps": 0
+  },
+  {
+   "day": "12-08",
+   "steps": 1439,
+   "routine": 1371,
+   "judgment": 68,
+   "kernel_steps": 0
+  },
+  {
+   "day": "12-09",
+   "steps": 1491,
+   "routine": 1457,
+   "judgment": 34,
+   "kernel_steps": 0
+  },
+  {
+   "day": "12-10",
+   "steps": 1447,
+   "routine": 1436,
+   "judgment": 11,
+   "kernel_steps": 0
+  },
+  {
+   "day": "12-11",
+   "steps": 1435,
+   "routine": 1431,
+   "judgment": 4,
+   "kernel_steps": 0
+  },
+  {
+   "day": "12-12",
+   "steps": 289,
+   "routine": 285,
+   "judgment": 4,
+   "kernel_steps": 0
+  },
+  {
+   "day": "12-13",
+   "steps": 1480,
+   "routine": 1470,
+   "judgment": 10,
+   "kernel_steps": 0
+  },
+  {
+   "day": "12-14",
+   "steps": 1321,
+   "routine": 1280,
+   "judgment": 41,
+   "kernel_steps": 158
+  }
+ ],
+ "steps_by_hour": [
+  {
+   "hour": "12-14 16",
+   "llm": 67,
+   "kernel": 0
+  },
+  {
+   "hour": "12-14 17",
+   "llm": 72,
+   "kernel": 0
+  },
+  {
+   "hour": "12-14 18",
+   "llm": 81,
+   "kernel": 0
+  },
+  {
+   "hour": "12-14 19",
+   "llm": 69,
+   "kernel": 0
+  },
+  {
+   "hour": "12-14 20",
+   "llm": 40,
+   "kernel": 24
+  },
+  {
+   "hour": "12-14 21",
+   "llm": 6,
+   "kernel": 45
+  },
+  {
+   "hour": "12-14 22",
+   "llm": 15,
+   "kernel": 45
+  },
+  {
+   "hour": "12-14 23",
+   "llm": 8,
+   "kernel": 44
+  }
+ ],
+ "windows": {
+  "known": 1387,
+  "inferred_in_gaps": 59,
+  "covered": 1289,
+  "missed": 73,
+  "spacing_s": 1147,
+  "median_latency_s": 64
+ },
+ "missed_windows_by_day": {
+  "12-02": 2,
+  "12-03": 1,
+  "12-04": 2,
+  "12-06": 1,
+  "12-12": 62,
+  "12-14": 4,
+  "12-15": 1
+ },
+ "missed_estimate": {
+  "units": 218,
+  "left": 755231
+ },
+ "rice_b_empty_hours_since_rule_start": 13.5,
+ "rice_all_empty_hours": 5.4,
+ "rule_rice_fallback": {
+  "since": "2026-12-05 00:00",
+  "extra_units": 207,
+  "by_grade": {
+   "C": 102,
+   "A": 105
+  },
+  "left_estimate": 774654
+ },
+ "product_trial_flags_now": []
+}

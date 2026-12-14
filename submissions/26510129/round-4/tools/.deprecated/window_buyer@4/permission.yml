@@ -1,0 +1,12 @@
+name: window_buyer
+description: 인자 없이 plan.json과 재고를 읽어 공급창에서 단품 견적을 선별 구매한다. 계획 품목의 비용·신선도·재고 한도와 시장 시각을 지킨다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 150000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 4
+replaces: window_buyer@3

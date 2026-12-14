@@ -1,0 +1,9 @@
+name: catalog_food
+description: 도매 카탈로그를 조회해 요청한 식품 이름 또는 수요 품목의 SKU, 종류, 가격, 유통시간을 반환한다. args {names:[string]}
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

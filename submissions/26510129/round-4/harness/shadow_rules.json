@@ -1,0 +1,78 @@
+{
+ "note": "Rules as data for the shadow kernel (harness/shadow_kernel.py). In the proposed structure the kernel executes these on the market clock; today they live in Claude's watchers, the system crontab (harness/owner_cron.py) and owner messages.",
+ "routine_actions": [
+  "forum_post",
+  "shop_ops_read",
+  "sleep",
+  "window_buyer",
+  "tool_maintenance",
+  "sales_requests_read",
+  "write_status",
+  "stock_lookup",
+  "plan_read"
+ ],
+ "rice_fallback": {
+  "why": "rice C floor rule (owner, 12-07) and rice A buying while B is thin (owner message 94, 12-12): when A+B rice on the shelf is under the floor, accept the fallback grades too",
+  "from": "2026-12-05 00:00",
+  "floor_ab": 4,
+  "extra_grades": [
+   "A",
+   "C"
+  ],
+  "min_hours": 120
+ },
+ "product_trial": {
+  "why": "agent-added products held budget while selling little (두유, 사과, 통밀빵: 0.8만 a day, removed by owner message 94)",
+  "min_sold_24h": 3
+ },
+ "wind_down": {
+  "why": "12-14 close at 23:59 (owner, 12-08); today run by the system crontab, here as data; 12-14 20:3x the person moved D and the price stage one hour later (\"22시부터 매입 중단\")",
+  "stages": [
+   {
+    "at": "2026-12-14 12:00",
+    "targets": {
+     "rice": 8,
+     "eggs": 3,
+     "others": 1
+    }
+   },
+   {
+    "at": "2026-12-14 17:02",
+    "targets": {
+     "rice": 6,
+     "eggs": 2
+    }
+   },
+   {
+    "at": "2026-12-14 19:02",
+    "targets": {
+     "rice": 4,
+     "eggs": 1,
+     "slow": 0
+    }
+   },
+   {
+    "at": "2026-12-14 22:02",
+    "targets": {
+     "all": 0
+    }
+   },
+   {
+    "at": "2026-12-14 22:20",
+    "price": "-10 %, floor cost + 600"
+   }
+  ]
+ },
+ "tool_outcomes": {
+  "why": "12-12 review: the live audit (harness/tool_audit.py) asks only whether a tool crashed; the proposed kernel would also judge what the tool achieved and raise tickets from that",
+  "window_buyer_missed_left_min": 400,
+  "window_buyer_missed_per_day_ticket": 10,
+  "partial_failures_72h_ticket": 2,
+  "handler_conversion_min": 0.5,
+  "signature_complaints_24h_ticket": 5
+ },
+ "maintenance": {
+  "why": "the agent lists maintenance tickets every few minutes; the kernel would call maintenance only when the audit opens a ticket",
+  "calls_per_ticket": 2
+ }
+}

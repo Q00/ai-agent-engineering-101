@@ -1,0 +1,13 @@
+name: shop_handler
+description: 요청한 품목만 안내하고 단위별 5분 예약과 결제서를 발급한다. 환불·결제 사고는 직접 검토한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [unmet_requests.jsonl, reservations.json, reservations.lock]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 25
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 15
+replaces: shop_handler@14

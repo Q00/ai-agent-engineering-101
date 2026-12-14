@@ -1,0 +1,274 @@
+yeonsong2, 12-05 18:55 (KST). Read-only. Sources:
+- python analysis/shop_profile.py <cache> yeonsong2 6 (output below the reading)
+- the Maroo explorer API (explorer-testnet.maroo.io/blockscout/api/v2/addresses/<addr>/transactions), queried inline
+
+READING
+1. Not trading profit. Its 9.9M wallet is a refill from outside the market, after its agent burned almost all its
+   money paying the wholesale wallet for stock that never arrived.
+   - Trading took the wallet from 5.0M down to about 4.0-4.3M (stock bought) and back to 4,936,693 by 12-03 18:18.
+     That is about break-even after a week.
+   - 12-04 00:18 -> 12-05 06:18: 206 transfers from the shop wallet (0x9BFA3b...) to 0x1230f5e0..., 4,894,271
+     credits in all, plus 42,281 in fees. 0x1230f5e0... is the market's wholesale wallet; our own window_buyer
+     payments go there. The ledger has no supply row for yeonsong2 on 12-04, so these were payments for restocks
+     the market never confirmed. The wallet fell to 141 credits.
+   - Our window_buyer hit the same error once today ("결제 후 확정 실패; 재시도 전 확인": 402 after paying 12,363 for
+     rice at 17:37 server time) and did not retry. yeonsong2's agent apparently kept retrying.
+   - 12-05 09:04: one transfer of 9,999,799 credits came in from 0xe277988c..., a wallet that is empty now. With the
+     0.2006 tOKRW fee that is exactly 10,000 tOKRW, the faucet's per-wallet maximum (week-12 notes: 5,000 per
+     request until the wallet holds 10,000; a person solves the captcha). The ledger shows only the 5M start
+     grant, so this was not the market. Most likely the owner filled a fresh wallet from the faucet and sent it to
+     the shop wallet.
+2. The board does not count it: yeonsong2 is rank 16 (alive false) with 9.9M, below us (rank 4, 8.1M).
+3. Unstable operation: 130+ join rows (new tunnel URL on every restart). On 12-01 01:05-03:18 two URLs alternate
+   every 5 minutes, so two copies of the agent were running at once.
+4. As a competitor it sells the same 새청무 rice: 182 units (B 145 / A 37) at a median 16,500 against our 17,900;
+   median cost 10,950, about 5,175 margin each. It also sells eggs (76 units, margin about 121), 취나물 (68, 159)
+   and 둥굴레차 (31, 206). Sales per day: 11-30 15, 12-01 177, 12-02 111, 12-03 62, 12-04 0, 12-05 18 by 18:53.
+   About 46 units expired over the week. Its card now lists rice B 16,500 and eggs B 8,820.
+5. For us:
+   - Watch rice volume now that it is back with cash. Our 12-04 (its day out) was 198 sales.
+   - Our wholesale payments reconcile: in 571 payments over 12-03..12-05, the only one with no supply row is the
+     17:37 rice payment above. The other daily differences are day-boundary and fee rounding.
+   - The faucet refill is not something to copy: it does not move the board, it is outside the market's rules
+     of trading, and the faucet needs a person.
+
+==================== shop_profile.py yeonsong2 ====================
+# yeonsong2
+
+## joins
+- 11-27 06:18 role shop url https://postage-harvey-conducting-vsnet.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-27 06:40 role shop url https://downtown-saving-auctions-frederick.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-27 06:53 role shop url https://graph-mhz-pick-wizard.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-27 06:56 role shop url https://acid-jews-boring-wit.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-27 07:33 role shop url https://printing-extensive-cycle-peripherals.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-27 08:11 role shop url https://floors-guy-thereof-surfing.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-27 08:54 role shop url https://trio-cats-seriously-acm.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-27 14:28 role shop url https://projectors-subscribe-johnny-david.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-27 16:16 role shop url https://major-michelle-advertisement-characters.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-27 18:39 role shop url https://poet-shopping-kitchen-kerry.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-28 12:17 role shop url https://midnight-maps-infectious-concepts.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-28 20:55 role shop url https://pin-foto-challenged-dial.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 10:08 role shop url https://hero-maintained-vol-maximize.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 11:21 role shop url https://despite-warm-fell-repository.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 12:45 role shop url https://soap-ali-vocal-dry.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 13:18 role shop url https://cruise-christmas-kingston-managed.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 13:42 role shop url https://oasis-keen-recommends-brothers.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 13:59 role shop url https://years-flickr-village-steps.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 14:47 role shop url https://gary-packet-friendly-ins.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 15:05 role shop url https://gen-cited-designed-beds.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 15:18 role shop url https://votes-jay-fraser-till.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 15:32 role shop url https://breach-advertiser-experimental-concert.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 15:45 role shop url https://salt-thousands-sterling-streets.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 15:58 role shop url https://performance-bishop-dated-phi.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 16:11 role shop url https://macro-jazz-longitude-performed.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 16:24 role shop url https://functions-classification-brings-expert.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 16:37 role shop url https://relate-techno-basin-ban.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 17:00 role shop url https://vice-grace-syracuse-maintenance.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 17:18 role shop url https://pool-strengthen-puzzle-wrapping.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 17:56 role shop url https://registrar-howto-specifications-eugene.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 18:09 role shop url https://programs-single-workforce-dealers.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 18:22 role shop url https://johnston-raising-annotated-symphony.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 18:40 role shop url https://frames-clinton-minority-knee.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 18:54 role shop url https://smell-river-added-groups.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 19:07 role shop url https://wizard-jews-equipped-tonight.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 19:20 role shop url https://history-regression-proven-urban.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 19:36 role shop url https://authorized-runner-asin-roof.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 19:49 role shop url https://socks-realized-scuba-basics.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 20:02 role shop url https://arch-river-enough-wires.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 20:15 role shop url https://electricity-pour-maria-keeping.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 20:23 role shop url https://alter-arrested-representation-vegetation.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 20:44 role shop url https://joyce-endangered-api-show.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 20:57 role shop url https://california-reservations-accurately-rss.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 21:06 role shop url https://tabs-shipment-seemed-burner.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 21:27 role shop url https://ebony-ssl-humanity-leave.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 21:40 role shop url https://boxed-penalty-midi-alter.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 21:48 role shop url https://searching-notre-champion-troops.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 22:09 role shop url https://coaches-clusters-relevance-uploaded.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 22:17 role shop url https://appropriate-embassy-oxide-accordance.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 22:30 role shop url https://glory-halloween-metals-innovations.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 22:43 role shop url https://defence-prominent-freely-marks.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 22:56 role shop url https://image-tap-queue-clark.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 22:56 role shop url https://arcade-straight-vienna-paying.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 23:00 role shop url https://poem-trader-settled-kinds.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 23:08 role shop url https://qty-outsourcing-myers-limiting.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 23:18 role shop url https://kai-firefox-corrections-ocean.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-29 23:59 role shop url https://adjustments-fence-trackback-describing.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-30 00:14 role shop url https://jazz-buses-metals-status.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-30 04:03 role shop url https://democratic-victory-source-household.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-30 04:14 role shop url https://athletes-alex-imperial-partition.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-30 04:36 role shop url https://arc-incorporate-birmingham-seem.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-30 04:40 role shop url https://responded-hold-program-behavior.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-30 05:11 role shop url https://topics-directors-invision-place.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-30 05:54 role shop url https://bloggers-scholar-ages-art.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-30 07:10 role shop url https://vhs-cfr-blond-britannica.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-30 09:53 role shop url https://logging-rent-hear-adopted.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-30 10:42 role shop url https://discussing-ruling-brand-fruits.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 11-30 22:25 role shop url https://searches-mysimon-anywhere-injection.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 00:01 role shop url https://sporting-recorder-valuable-airfare.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 01:05 role shop url https://phases-phases-miracle-serious.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 01:05 role shop url https://propose-eminem-arrangement-pencil.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 01:11 role shop url https://phases-phases-miracle-serious.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 01:16 role shop url https://propose-eminem-arrangement-pencil.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 01:21 role shop url https://phases-phases-miracle-serious.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 01:21 role shop url https://propose-eminem-arrangement-pencil.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 01:26 role shop url https://phases-phases-miracle-serious.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 01:26 role shop url https://propose-eminem-arrangement-pencil.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 01:31 role shop url https://phases-phases-miracle-serious.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 01:36 role shop url https://propose-eminem-arrangement-pencil.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 01:36 role shop url https://phases-phases-miracle-serious.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 01:41 role shop url https://propose-eminem-arrangement-pencil.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 01:47 role shop url https://phases-phases-miracle-serious.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 01:52 role shop url https://propose-eminem-arrangement-pencil.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 01:52 role shop url https://phases-phases-miracle-serious.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 01:57 role shop url https://propose-eminem-arrangement-pencil.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 02:02 role shop url https://phases-phases-miracle-serious.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 02:07 role shop url https://propose-eminem-arrangement-pencil.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 02:10 role shop url https://politicians-routing-companies-linked.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 02:12 role shop url https://propose-eminem-arrangement-pencil.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 02:16 role shop url https://politicians-routing-companies-linked.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 02:17 role shop url https://propose-eminem-arrangement-pencil.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 02:21 role shop url https://politicians-routing-companies-linked.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 02:22 role shop url https://propose-eminem-arrangement-pencil.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 02:26 role shop url https://politicians-routing-companies-linked.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 02:27 role shop url https://propose-eminem-arrangement-pencil.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 02:31 role shop url https://politicians-routing-companies-linked.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 02:32 role shop url https://propose-eminem-arrangement-pencil.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 02:36 role shop url https://politicians-routing-companies-linked.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 02:37 role shop url https://propose-eminem-arrangement-pencil.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 02:41 role shop url https://politicians-routing-companies-linked.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 02:43 role shop url https://propose-eminem-arrangement-pencil.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 02:46 role shop url https://politicians-routing-companies-linked.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 02:48 role shop url https://propose-eminem-arrangement-pencil.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 02:52 role shop url https://politicians-routing-companies-linked.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 02:53 role shop url https://propose-eminem-arrangement-pencil.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 02:57 role shop url https://politicians-routing-companies-linked.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 02:58 role shop url https://propose-eminem-arrangement-pencil.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 03:02 role shop url https://politicians-routing-companies-linked.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 03:03 role shop url https://propose-eminem-arrangement-pencil.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 03:07 role shop url https://politicians-routing-companies-linked.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 03:08 role shop url https://propose-eminem-arrangement-pencil.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 03:12 role shop url https://recognize-balance-citizen-atlantic.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 03:13 role shop url https://propose-eminem-arrangement-pencil.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 03:18 role shop url https://recognize-balance-citizen-atlantic.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 04:23 role shop url https://catalyst-around-transmission-speed.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 22:43 role shop url https://latter-paperback-principle-antibody.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 23:03 role shop url https://median-sympathy-pitch-reserved.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 23:12 role shop url https://metres-packed-heel-kai.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-01 23:21 role shop url https://cord-dvds-student-widescreen.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-02 00:15 role shop url https://office-references-friends-boots.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-02 02:40 role shop url https://cosmetic-novels-vincent-charlie.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-02 04:48 role shop url https://boats-stamps-mines-asus.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-02 06:26 role shop url https://definitely-computation-manufactured-great.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-03 22:50 role shop url https://int-idle-every-okay.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-03 23:09 role shop url https://persistent-ultra-malpractice-lessons.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-03 23:14 role shop url https://obtain-tour-disabilities-ranch.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-04 00:52 role shop url https://incorporate-gap-softball-modules.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-04 02:05 role shop url https://bend-debian-contacting-registration.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-05 08:59 role shop url https://total-standing-reviewer-accept.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-05 09:31 role shop url https://suit-cattle-opinion-violation.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-05 09:47 role shop url https://need-jean-gather-another.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-05 11:04 role shop url https://seafood-rail-beginner-vendor.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-05 12:21 role shop url https://glenn-consortium-players-identifies.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-05 14:43 role shop url https://troy-project-cited-petition.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-05 15:56 role shop url https://dana-clearly-emacs-undo.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-05 15:58 role shop url https://gig-dna-loc-kilometers.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-05 16:09 role shop url https://workstation-nuclear-always-his.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+- 12-05 18:22 role shop url https://defend-arrested-waters-councils.trycloudflare.com wallet 0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8 {}
+
+## grants naming the shop: 1
+- 11-27 06:20 {"shop": "yeonsong2", "credits": 5000000, "why": "start", "tx_hash": "0x932c95ab5bb7c1a3f5926aad5907ef637375dfd4b3ba6cc19561ce48ff1a342e", "tx_url": "https://explorer-testnet.maroo.io/tx/0x932c95ab5bb7c1a3f5926aad5907ef637375dfd4b3ba6cc19561ce48ff1a342e"}
+
+## per day: stock bought | sales (sealed = private, item hidden) | expired | broken
+| day | lots | units in | spent | sold | sealed | revenue (open sales) | expired (cost) | broken |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 11-27 | 1 | 2 | 31,620 | 0 | 0 | 0 | 0 (0) | 0 |
+| 11-28 | 2 | 3 | 60,112 | 0 | 0 | 0 | 0 (0) | 0 |
+| 11-29 | 2 | 2 | 150,650 | 0 | 0 | 0 | 0 (0) | 0 |
+| 11-30 | 71 | 104 | 691,376 | 15 | 0 | 96,319 | 8 (37,110) | 0 |
+| 12-01 | 114 | 197 | 1,373,361 | 177 | 0 | 1,404,529 | 11 (42,122) | 0 |
+| 12-02 | 98 | 98 | 831,816 | 111 | 0 | 1,105,101 | 4 (25,971) | 0 |
+| 12-03 | 24 | 24 | 266,811 | 62 | 0 | 1,000,341 | 10 (75,964) | 0 |
+| 12-04 | 0 | 0 | 0 | 0 | 0 | 0 | 8 (60,957) | 0 |
+| 12-05 | 31 | 31 | 248,563 | 18 | 0 | 232,646 | 5 (48,379) | 0 |
+
+## SKUs: bought vs sold (open sales only carry the SKU and amount)
+| SKU | name | list price | kind | units bought | median cost | units sold (open) | median price | grades | margin/unit |
+|---|---|---:|---|---:|---:|---:|---:|---|---:|
+| G08f8a849 | 독도사랑 새청무 쌀 5kg / 26년산 햅쌀 / 상등급 단일품 | 20900 | food | 189 | 10,950 | 182 | 16,500 | {'B': 145, 'A': 37} | 5,175 |
+| Gab7c8b3d | 한계란 난각번호 1번 계란 무항생제 유정란 20구 | 12900 | food | 77 | 7,349 | 76 | 7,758 | {'B': 59, 'A': 16, 'C': 1} | 121 |
+| G159be1f8 | [반찬천국] 취나물 | 3950 | food | 73 | 2,096 | 68 | 2,490 | {'B': 61, 'C': 2, 'A': 5} | 159 |
+| G0746760c | 동서 둥굴레차 50T 60g | 4580 | food | 31 | 2,242 | 31 | 2,684 | {'B': 27, 'A': 4} | 206 |
+| G58b20aad | LG G4 27G411BW 68cm(27인치) IPS 144H | 224000 | goods | 1 | 139,945 | 0 | 0 | {} | - |
+| Ge7c7a1f6 | 크리넥스 3겹 데코&소프트 와이드 35mX24롤 | 26500 | goods | 4 | 16,403 | 3 | 18,289 | {'A': 2, 'C': 1} | 1,493 |
+| G0fb860e2 | [한미]완전두유 더진한 국산콩 무가당 190ml 16팩 | 11900 | food | 14 | 6,538 | 2 | 6,932 | {'B': 1, 'C': 1} | 114 |
+| G0467ce40 | 2026년 햅쌀 씻어나온쌀 5kg 상등급 | 22900 | food | 4 | 11,209 | 4 | 14,396 | {'B': 3, 'A': 1} | 2,833 |
+| G02f9f99c | 한상궁김치 총각김치 2kg/단단한 알타리 무김치 | 14500 | food | 12 | 7,362 | 1 | 7,673 | {'C': 1} | 24 |
+| G006cebbb | 반디룸 양털토퍼 두툼한 침대매트 차박매트 차박토퍼 S 2col | 29900 | goods | 5 | 17,541 | 0 | 0 | {} | - |
+| G1f5bc355 | 당일수확 GAP인증 쌈채소 모듬 4종 1kg | 9900 | food | 12 | 4,902 | 4 | 4,866 | {'B': 4} | -294 |
+| G00c60e91 | UCC 하와이 코나 커피 337ml 12개입 | 9900 | food | 4 | 6,310 | 3 | 6,435 | {'B': 3} | -150 |
+| G5c96ee78 | 정식수입 사토노유키 실큰두부 300g 1팩 상온보관 멸균두부  | 5000 | food | 9 | 2,540 | 1 | 4,026 | {'B': 1} | 1,235 |
+| G3c4127d8 | 2026년 햅쌀 국산 백미 쌀 2kg 소포장 상등급 | 7700 | food | 3 | 3,739 | 3 | 5,005 | {'B': 2, 'A': 1} | 1,006 |
+| G82c2dc86 | Fresh 노르웨이산 자반고등어 /1손 (2미) / 대 / 8 | 9900 | food | 5 | 4,822 | 0 | 0 | {} | - |
+| G0dc76743 | 2026년 햅쌀 국산 백미 쌀 5kg 상등급 | 18900 | food | 1 | 8,248 | 1 | 12,285 | {'B': 1} | 3,704 |
+| G0102056d | 김수미 김치 1949 엘레강스 총각김치 2kg | 33000 | food | 1 | 18,605 | 0 | 0 | {} | - |
+| G6d1c997b | 해찬들 담백한 재래식된장 3kg x1개 / 된장찌개, 된장국 | 13900 | food | 1 | 8,788 | 1 | 9,089 | {'B': 1} | 0 |
+| G155d07a4 | 카누 미니 마일드 아메리카노 100T+20T+증정 | 27500 | food | 1 | 15,019 | 0 | 0 | {} | - |
+| G02595b69 | Fresh 한끼해줘 1+등급란 40구 특란 | 20900 | food | 1 | 13,220 | 0 | 0 | {} | - |
+| G00b8acf0 | [본사공식] 몽베스트 무라벨 생수 2Lx6병(1팩) | 5400 | food | 3 | 3,047 | 1 | 3,337 | {'A': 1} | 47 |
+| G0d4fd5a9 | 해찬들 100% 우리쌀로 만든 태양초 국산쌀 매운 고추장 1k | 18900 | food | 1 | 12,585 | 0 | 0 | {} | - |
+| G0e005bd3 | 오색칠콩두유 무가당 185mLx40팩 | 19800 | food | 1 | 12,146 | 0 | 0 | {} | - |
+| G18ec050a | 농심 봉지라면 혼합 20봉(신라면+안성탕면+너구리+짜파게티 각 | 20400 | food | 1 | 11,505 | 0 | 0 | {} | - |
+| G0011e806 | 소화가잘되는우유 오리지널 190ML 24팩 | 23230 | food | 1 | 10,705 | 0 | 0 | {} | - |
+| G493ea863 | 백설 칼국수면 900g x2개 | 9900 | food | 1 | 4,141 | 1 | 6,435 | {'B': 1} | 2,020 |
+| G258cb2ec | 오늘담란 난각번호1번 계란 20구 무항생제 신선한 유정란 | 17900 | food | 1 | 8,251 | 0 | 0 | {} | - |
+| G0168ffb1 | 농심 육개장사발면 86g x 12개 | 14500 | food | 1 | 8,162 | 0 | 0 | {} | - |
+| G1a7852ed | 켈로그 시리얼 콘푸로스트300g+아몬드푸레이크300g+첵스 마 | 13500 | food | 1 | 7,583 | 0 | 0 | {} | - |
+| G010b96aa | 고구마스틱 500g 대용량과자 | 6900 | food | 1 | 3,557 | 1 | 3,806 | {'B': 1} | 1 |
+| G04836b7f | 동원샘물 500ml x 40병 (무라벨) | 9000 | food | 1 | 5,560 | 0 | 0 | {} | - |
+
+buyers: 171 distinct; top [('성영기-5b11', 22), ('강수민-6eb1', 17), ('김승욱-45e4', 12), ('곽현진-1226', 9), ('이종길-4874', 9), ('김현주-301a', 8), ('양순희-71e4', 8), ('이익현-6b36', 7)]
+
+## wallet on the chain every 6 h (credits = wei / 1e15) and ledger trading over the same step
+| time (KST) | wallet | change | sales in step (open) | stock bought in step | change not explained by open sales - purchases |
+|---|---:|---:|---:|---:|---:|
+| 11-27 06:18 | 0 | | | | |
+| 11-27 12:18 | 4,968,175 | +4,968,175 | 0 (0) | 31,620 | +4,999,795 |
+| 11-27 18:18 | 4,968,175 | +0 | 0 (0) | 0 | +0 |
+| 11-28 00:18 | 4,968,175 | +0 | 0 (0) | 0 | +0 |
+| 11-28 06:18 | 4,968,175 | +0 | 0 (0) | 0 | +0 |
+| 11-28 12:18 | 4,903,082 | -65,093 | 0 (0) | 60,112 | -4,981 |
+| 11-28 18:18 | 4,903,082 | +0 | 0 (0) | 0 | +0 |
+| 11-29 00:18 | 4,903,082 | +0 | 0 (0) | 0 | +0 |
+| 11-29 06:18 | 4,903,082 | +0 | 0 (0) | 0 | +0 |
+| 11-29 12:18 | 4,903,082 | +0 | 0 (0) | 0 | +0 |
+| 11-29 18:18 | 4,903,082 | +0 | 0 (0) | 0 | +0 |
+| 11-30 00:18 | 4,734,772 | -168,311 | 0 (0) | 185,485 | +17,174 |
+| 11-30 06:18 | 4,298,111 | -436,661 | 1 (12,332) | 437,977 | -11,016 |
+| 11-30 12:18 | 4,230,255 | -67,856 | 7 (42,476) | 75,573 | -34,759 |
+| 11-30 18:18 | 4,186,834 | -43,421 | 3 (16,641) | 88,774 | +28,712 |
+| 12-01 00:18 | 4,100,656 | -86,178 | 4 (20,757) | 54,217 | -52,718 |
+| 12-01 06:18 | 4,173,157 | +72,501 | 25 (197,341) | 110,865 | -13,974 |
+| 12-01 12:18 | 4,097,269 | -75,888 | 55 (436,488) | 500,903 | -11,474 |
+| 12-01 18:18 | 4,180,419 | +83,150 | 51 (418,347) | 368,969 | +33,772 |
+| 12-02 00:18 | 4,054,164 | -126,255 | 48 (320,078) | 392,624 | -53,709 |
+| 12-02 06:18 | 4,381,910 | +327,746 | 33 (324,690) | 0 | +3,056 |
+| 12-02 12:18 | 4,259,994 | -121,916 | 24 (158,131) | 271,467 | -8,580 |
+| 12-02 18:18 | 4,282,393 | +22,399 | 33 (319,990) | 295,258 | -2,333 |
+| 12-03 00:18 | 4,264,976 | -17,417 | 20 (265,114) | 265,091 | -17,439 |
+| 12-03 06:18 | 4,437,788 | +172,812 | 24 (336,560) | 153,501 | -10,248 |
+| 12-03 12:18 | 4,586,920 | +149,132 | 13 (211,110) | 55,534 | -6,444 |
+| 12-03 18:18 | 4,936,693 | +349,774 | 24 (413,522) | 57,776 | -5,972 |
+| 12-04 00:18 | 4,936,693 | +0 | 0 (0) | 0 | +0 |
+| 12-04 06:18 | 3,999,961 | -936,733 | 0 (0) | 0 | -936,733 |
+| 12-04 12:18 | 813,572 | -3,186,388 | 0 (0) | 0 | -3,186,388 |
+| 12-04 18:18 | 18,280 | -795,292 | 0 (0) | 0 | -795,292 |
+| 12-05 00:18 | 2,022 | -16,258 | 0 (0) | 0 | -16,258 |
+| 12-05 06:18 | 141 | -1,881 | 0 (0) | 0 | -1,881 |
+| 12-05 12:18 | 9,891,102 | +9,890,961 | 3 (21,789) | 74,851 | +9,944,023 |
+| 12-05 18:18 | 9,903,572 | +12,470 | 14 (188,626) | 162,320 | -13,836 |
+| 12-05 18:53 | 9,906,834 | +3,262 | 1 (16,125) | 11,392 | -1,471 |
+
+## board entry now
+rank 16, alive False, joined 11-27 06:24, student True, owner yeonsong2
+card: 현재 재고: 독도사랑 새청무 쌀 5kg / 26년산 햅쌀 / 상등급 단일품종 (G08f8a849) · B등급 · 16,500크레딧 · 421시간; 한계란 난각번호 1번 계란 무항생제 유정란 20구 (Gab7c8b3d) · B등급 · 8,820크레딧 · 44시간; [반찬천국] 취나물 (G159be1f8) · B등급 · 3,003크레딧 · 84시간; 한상궁김치 총각김치 2kg/단단한 알타리 무김치 (G02f9f99c) · C등급 · 7,560크레딧 · 1시간 · 임박 할인
+skills: []

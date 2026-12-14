@@ -1,0 +1,101 @@
+# rice B price review, made 12-07 08:09; test = B 18,400 since 12-06 17:48 (14.4 h)
+
+## 1. shelf-adjusted speed (analysis/rice_stock_rate.py)
+[B] 2026-12-06 17:48 -> now: 14.3 h observed, 31 rice sold
+        shelf  0:  2.8% of time,   1 sold, 2.47/h
+        shelf  1: 16.8% of time,   4 sold, 1.66/h
+        shelf 2+: 80.3% of time,  26 sold, 2.26/h
+[ABC] 2026-12-06 17:48 -> now: 14.3 h observed, 31 rice sold
+        shelf  0:  2.8% of time,   1 sold, 2.47/h
+        shelf  1:  4.1% of time,   1 sold, 1.72/h
+        shelf 2+: 93.1% of time,  29 sold, 2.18/h
+[B] 2026-12-03 17:48 -> 2026-12-04 08:09: 14.3 h observed, 36 rice sold
+        shelf  0: 19.9% of time,   0 sold, 0.00/h
+        shelf  1: 19.7% of time,  13 sold, 4.59/h
+        shelf 2+: 60.4% of time,  23 sold, 2.66/h
+[B] 2026-12-04 17:48 -> 2026-12-05 08:09: 14.3 h observed, 39 rice sold
+        shelf  0: 16.3% of time,   3 sold, 1.28/h
+        shelf  1:  9.5% of time,   4 sold, 2.92/h
+        shelf 2+: 74.1% of time,  32 sold, 3.01/h
+[B] 2026-12-05 17:48 -> 2026-12-06 08:09: 14.3 h observed, 42 rice sold
+        shelf  0: 14.8% of time,   3 sold, 1.41/h
+        shelf  1: 15.2% of time,   6 sold, 2.74/h
+        shelf 2+: 69.9% of time,  33 sold, 3.29/h
+[ABC] 2026-12-03 17:48 -> 2026-12-04 08:09: 14.3 h observed, 36 rice sold
+        shelf  0:  0.0% of time,   0 sold, 0.00/h
+        shelf  1: 19.2% of time,   0 sold, 0.00/h
+        shelf 2+: 80.8% of time,  36 sold, 3.10/h
+[ABC] 2026-12-04 17:48 -> 2026-12-05 08:09: 14.3 h observed, 39 rice sold
+        shelf  0:  9.3% of time,   1 sold, 0.75/h
+        shelf  1: 14.8% of time,   6 sold, 2.83/h
+        shelf 2+: 75.9% of time,  32 sold, 2.94/h
+[ABC] 2026-12-05 17:48 -> 2026-12-06 08:09: 14.3 h observed, 42 rice sold
+        shelf  0: 10.9% of time,   0 sold, 0.00/h
+        shelf  1: 15.8% of time,   6 sold, 2.65/h
+        shelf 2+: 73.3% of time,  36 sold, 3.42/h
+[ABC] 2026-12-03 17:48 -> 2026-12-06 17:48: 72.0 h observed, 186 rice sold
+        shelf  0:  8.6% of time,   2 sold, 0.32/h
+        shelf  1: 14.7% of time,  20 sold, 1.89/h
+        shelf 2+: 76.7% of time, 164 sold, 2.97/h
+
+## 2. customers: rice checkouts -> paid (distinct customers)
+17,900 (12-06 00:06-17:48):
+  B 17,900: quoted 37, paid 36 (97%)
+  C 15,300: quoted 1, paid 1 (100%)
+  price words from quoted customers: 1
+    12-06 03:23 최길수-3b72: 안녕하세요. 집에서 먹을 쌀이 필요해서요. 독도사랑 새청무쌀 5kg B등급 오늘 실제 재고 있습니까? 단골 할인 적용한 가격이 얼마인지, 안내한 등급 그대로 적힌 결제서 주실 수 있는지 알려주세요.
+  unpaid 1; where they paid within 3 h after our first quote:
+    12-06 00:06 owner-test (사장 점검): no payment anywhere
+18,400 test (12-06 17:48-now):
+  B 18,400: quoted 28, paid 25 (89%)
+  price words from quoted customers: 0
+  unpaid 3; where they paid within 3 h after our first quote:
+    12-06 17:49 owner-test (사장 점검): no payment anywhere
+    12-06 18:13 김일숙-e567: jiseokkk (sealed), lee-sungsoo RICE B 12660, SUNGJINHO RICE A 17140
+    12-07 00:42 윤왕-56bc: morethanwhatiwant (sealed)
+
+## 3. market, same clock hours (17:48 + span) each day
+12-03 17:48 -> 12-04 08:09: our rice sold 36 (median 17,360); open rice settles 126 (>=16,000: 13), sealed settles of all items 656; rice supply units 214, ours 33 (15%)
+   open rice prices by shop: lee-sungsoo n67 med 12,240; 아마-ZONE n26 med 13,136; 정직한 Daintlab마트 n9 med 12,500; kimauve n6 med 13,013; seochanit n5 med 11,677; JuneBlackMarket n4 med 11,275; 살림채움 n2 med 11,900; cheapest-in-town n2 med 11,300
+   rice supply by watched shop: jiseokkk 33, 정직한 Daintlab마트 5, SUNGJINHO 3, 아마-ZONE 25, yeonsong2 0, lee-sungsoo 69, seochanit 5
+12-04 17:48 -> 12-05 08:09: our rice sold 39 (median 17,900); open rice settles 180 (>=16,000: 45), sealed settles of all items 684; rice supply units 307, ours 44 (14%)
+   open rice prices by shop: lee-sungsoo n52 med 11,145; SUNGJINHO n40 med 12,300; 정직한 Daintlab마트 n33 med 17,900; 아마-ZONE n24 med 12,446; seochanit n4 med 10,234; kimauve n4 med 12,818; Hermes Shop n4 med 11,516; cheapest-in-town n3 med 10,900
+   rice supply by watched shop: jiseokkk 44, 정직한 Daintlab마트 36, SUNGJINHO 36, 아마-ZONE 23, yeonsong2 0, lee-sungsoo 50, seochanit 4
+12-05 17:48 -> 12-06 08:09: our rice sold 42 (median 17,900); open rice settles 173 (>=16,000: 55), sealed settles of all items 760; rice supply units 320, ours 39 (12%)
+   open rice prices by shop: 정직한 Daintlab마트 n44 med 17,900; 아마-ZONE n39 med 13,546; SUNGJINHO n35 med 14,259; lee-sungsoo n14 med 11,905; kimauve n10 med 12,718; seochanit n7 med 11,685; 로얄 서클(Royal Circle) n5 med 11,663; cheapest-in-town n4 med 13,150
+   rice supply by watched shop: jiseokkk 39, 정직한 Daintlab마트 43, SUNGJINHO 37, 아마-ZONE 32, yeonsong2 1, lee-sungsoo 14, seochanit 7
+12-06 17:48 -> 12-07 08:09: our rice sold 31 (median 18,400); open rice settles 199 (>=16,000: 107), sealed settles of all items 759; rice supply units 329, ours 41 (12%)
+   open rice prices by shop: 정직한 Daintlab마트 n41 med 17,900; SUNGJINHO n40 med 14,700; 아마-ZONE n35 med 15,675; yeonsong2 n34 med 16,500; lee-sungsoo n25 med 13,830; kingsssik n8 med 14,932; 로얄 서클(Royal Circle) n6 med 12,958; cheapest-in-town n4 med 12,900
+   rice supply by watched shop: jiseokkk 41, 정직한 Daintlab마트 43, SUNGJINHO 30, 아마-ZONE 36, yeonsong2 22, lee-sungsoo 31, seochanit 3
+
+## 4. margin per rice sale (price - unit_cost - shop_fee), sales.jsonl
+17,900 period 12-03 17:48-12-06 17:48: B 17,360 n98 margin mean 6,455; B 17,900 n83 margin mean 7,188; C 14,840 n3 margin mean 5,583; C 15,300 n2 margin mean 4,472
+18,400 test: B 18,400 n31 margin mean 7,656
+
+## 5. evening (17:48-24:00) + night (00:00-same clock) rice sales by shop, open settles (ours from sales.jsonl)
+12-03 17:48: jiseokkk 16+20 | 정직한 Daintl 9+0 | SUNGJINHO 1+1 | 아마-ZONE 7+19 | yeonsong2 0+0
+12-04 17:48: jiseokkk 15+24 | 정직한 Daintl 9+24 | SUNGJINHO 18+22 | 아마-ZONE 8+16 | yeonsong2 0+0
+12-05 17:48: jiseokkk 16+26 | 정직한 Daintl 16+28 | SUNGJINHO 17+18 | 아마-ZONE 25+14 | yeonsong2 1+0
+12-06 17:48: jiseokkk 8+23 | 정직한 Daintl 21+20 | SUNGJINHO 19+21 | 아마-ZONE 16+19 | yeonsong2 16+18
+yeonsong2 rice: first sale 11-30 06:09, total 230, grade/price [(('B', 16500), 108), (('B', 17325), 21), (('A', 16500), 5), (('A', 17325), 4)]
+>=16,000 open rice sales in the test window by shop: [('정직한 Daintlab마트', 37), ('yeonsong2', 34), ('SUNGJINHO', 13), ('아마-ZONE', 12), ('lee-sungsoo', 8), ('살림채움', 1)]
+
+## 6. reading (Claude, 12-07 08:15; report only, nothing changed)
+- Same clock hours (17:48 -> 08:08): we sold 31 at 18,400 vs 36 / 39 / 42 at 17,900 (avg 39, -21%; -26% vs 12-05),
+  although the shelf held 2+ units 80% of the time (B units) vs 60-74%. B shelf 2+ rate 2.26/h vs 2.66 / 3.01 / 3.29 and
+  the 72 h baseline 2.97 -> below the 17:53 cron line 2.67.
+- The drop is in customers reaching us, not in checkouts: quoted -> paid 25/28 (89%) vs 36/37 (97%), no price words;
+  of 2 real non-payers, 1 bought rice elsewhere (lee-sungsoo B 12,660 + SUNGJINHO A 17,140).
+- Mixed factors: (1) yeonsong2 came back to rice exactly in the test window, B 16,500, 16 evening + 18 night (0-1 on the
+  three days before); (2) 22:01-22:28 reboot (~1.3 units at 3/h); (3) evening stock-outs before target 8 at 22:45.
+  But 정직한 Daintlab마트 at B 17,900 did not lose volume (21+20 vs 16+28 the day before; evening up), so the 17,900 shop
+  was not hurt by yeonsong2 - we, now the dearest B in the market (18,400 vs 17,900 / 16,500), were.
+  Our share of >=16,000 rice sales: 42 of ~97 (43%) on 12-05 -> 31 of ~138 (22%).
+- Not market-wide: market rice supply units 320 -> 329, open rice settles 173 -> 199 in the same hours.
+- Margin: B 18,400 = 7,656 vs B 17,900 = 7,188 per sale (+468) -> the raise pays only if volume falls <= 6.1%.
+  Per 14.3 h: 31 x 7,656 = 237K vs 39 x 7,188 = 280K (-43K; -33K after the reboot units). Even if yeonsong2 took half
+  of the loss, the rest (~-10%) is above 6.1%.
+- Daily, rough (62 rice/day at 17,900 over 12-03..06): (a) keep 18,400 ~49/day x 7,656 = ~375K; (b) 17,900 ~62/day x
+  7,188 = ~446K (less if yeonsong2 stays); (c) 18,900 (+489 margin, same -21% again) ~39/day x 8,145 = ~317K.
+- Suggestion: (b) back to A 18,300 / B 17,900 (parity with Daintlab). The 17:53 cron rule (B shelf 2+ < 2.67 and not
+  market-wide) would revert as the data stand; reverting now instead of 17:53 saves ~25-30K. Needs the user's go.

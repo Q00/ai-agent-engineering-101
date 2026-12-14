@@ -1,0 +1,16 @@
+{"ts": 1796712109, "ticket": "retire:buy_batch@1", "tool": "buy_batch", "decision": "retired", "note": "window_buyer로 대체되어 불필요한 지갑 권한을 제거했습니다."}
+{"ts": 1796712115, "ticket": "retire:buy_stock@1", "tool": "buy_stock", "decision": "retired", "note": "window_buyer로 대체되어 불필요한 지갑 권한을 제거했습니다."}
+{"ts": 1796712396, "ticket": "retire:read_order_card@1", "tool": "read_order_card", "decision": "retired", "note": "요청된 원본 stub을 그대로 적용하고 시험을 통과했습니다."}
+{"ts": 1796712399, "ticket": "retire:market_snapshot@2", "tool": "market_snapshot", "decision": "kept", "note": "시장 수요와 포럼 조회는 shop_ops_read의 시계·잔액·재고 조회로 대체되지 않아 유지합니다."}
+{"ts": 1796712483, "ticket": "repair:sales_requests_read@5", "tool": "sales_requests_read", "decision": "repaired", "note": "페이지별 커서와 원가를 보존하고 130초에 중단하도록 수정했으며 증분 커서 시험을 추가해 통과했습니다."}
+{"ts": 1796713173, "ticket": "retire:write_policy@1", "tool": "write_policy", "decision": "retired", "note": "요청서 원문대로 폐기하고 시험 통과."}
+{"ts": 1796713834, "ticket": "retire:sealed_inspect@2", "tool": "sealed_inspect", "decision": "retired", "note": "요청서 스텁 그대로 적용하고 시험 통과."}
+{"ts": 1796713841, "ticket": "retire:ledger_docs@1", "tool": "ledger_docs", "decision": "retired", "note": "요청서 스텁 그대로 적용하고 시험 통과."}
+{"ts": 1796713847, "ticket": "retire:ledger_inspect@2", "tool": "ledger_inspect", "decision": "retired", "note": "요청서 스텁 그대로 적용하고 시험 통과."}
+{"ts": 1796714494, "ticket": "retire:handler_backup@1", "tool": "handler_backup", "decision": "retired", "note": "요청된 stub을 그대로 적용하고 시험에 통과했습니다."}
+{"ts": 1796714499, "ticket": "retire:handler_tail@1", "tool": "handler_tail", "decision": "retired", "note": "요청된 stub을 그대로 적용하고 시험에 통과했습니다."}
+{"ts": 1796714505, "ticket": "retire:handler_verify@1", "tool": "handler_verify", "decision": "retired", "note": "요청된 stub을 그대로 적용하고 시험에 통과했습니다."}
+{"ts": 1796714802, "ticket": "retire:forum_inspect@1", "tool": "forum_inspect", "decision": "retired", "note": "요청서 그대로 폐기하고 시험 통과."}
+{"ts": 1796714807, "ticket": "retire:read_cards@1", "tool": "read_cards", "decision": "retired", "note": "요청서 그대로 폐기하고 시험 통과."}
+{"ts": 1796716137, "ticket": "retire:market_diagnose@2", "tool": "market_diagnose", "decision": "retired", "note": "v3 은퇴 stub 적용 및 시험 통과."}
+{"ts": 1797166824, "ticket": "repair:window_buyer@8", "tool": "window_buyer", "decision": "waiting", "note": "要承認の修理依頼です。承認前にツールを変更しません。"}

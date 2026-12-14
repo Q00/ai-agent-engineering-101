@@ -1,0 +1,50 @@
+# rice after the price revert (08:37 -> 17:53, 9.3 h), made 12-07 17:53
+
+## 1. shelf-adjusted speed, B units (reference: test at 18,400 = 2.26/h with 2+ on the shelf, baseline 2.97/h)
+2026-12-07 08:37 -> now: 9.3 h observed, 27 rice sold
+  shelf  0: 28.1% of time,   0 sold, 0.00/h
+  shelf  1: 21.8% of time,  12 sold, 5.95/h
+  shelf 2+: 50.2% of time,  15 sold, 3.23/h
+2026-12-04 08:37 -> 2026-12-04 17:53: 9.3 h observed, 25 rice sold
+  shelf  0: 21.2% of time,   2 sold, 1.02/h
+  shelf  1: 17.4% of time,   5 sold, 3.10/h
+  shelf 2+: 61.4% of time,  18 sold, 3.16/h
+2026-12-05 08:37 -> 2026-12-05 17:53: 9.3 h observed, 22 rice sold
+  shelf  0: 12.9% of time,   1 sold, 0.84/h
+  shelf  1: 15.6% of time,   2 sold, 1.39/h
+  shelf 2+: 71.6% of time,  19 sold, 2.87/h
+2026-12-06 08:37 -> 2026-12-06 17:53: 9.3 h observed, 20 rice sold
+  shelf  0: 13.5% of time,   0 sold, 0.00/h
+  shelf  1: 14.8% of time,   3 sold, 2.19/h
+  shelf 2+: 71.7% of time,  17 sold, 2.56/h
+
+## 2. rice checkouts since 08:37 -> paid within 20 min (distinct customer-hours; the last 5 min left out)
+  B 17,900: quoted 26, paid 25 (96%)
+  C 15,300: quoted 5, paid 2 (40%)
+  all: quoted 31, paid 27 (87%); 2.91 paid an hour
+
+## 3. rivals, open rice settles in the same window
+  정직한 Daintlab마트: 27 sold (2.91/h; last 3 h 12); A n5 median 18,300; B n10 median 17,900; C n12 median 12,958; last A 18,300 at 12-07 17:51; stock now 3
+  yeonsong2: 20 sold (2.16/h; last 3 h 6); A n7 median 18,855; B n12 median 16,500; C n1 median 16,500; last B 16,500 at 12-07 17:11; stock now 1
+  SUNGJINHO: 4 sold (0.43/h; last 3 h 0); B n4 median 13,442; last B 13,139 at 12-07 11:48; stock now 2
+  아마-ZONE: 44 sold (4.74/h; last 3 h 16); A n8 median 17,556; B n36 median 13,338; last B 15,675 at 12-07 17:45; stock now 1
+  jiseokkk (sales.jsonl, lags): 27 sold (2.91/h); [(('B', 17900), 25), (('C', 15300), 2)]; stock now 5
+
+## 4. our rice shelf now and the C units
+  stock read 12-07 17:52: C 111 h left (cost 6,107), C 280 h left (cost 8,216), C 286 h left (cost 9,079), B 336 h left (cost 12,173), B 569 h left (cost 10,413)
+    C unit expires about 12-12 08:31
+    C unit expires about 12-19 09:57
+    C unit expires about 12-19 16:20
+  C sold since the night backup began (02:41): 2 [('12-07 13:03', 15300, 7950.0), ('12-07 13:43', 15300, 9175.0)]
+  plan: target 12, buy ['B'], price {'A': 18300, 'B': 17900, 'C': 15300}, min_hours 0
+
+## 5. reading (hand-written, 12-07 17:55)
+- The revert worked: with 2+ B on the shelf rice sells 3.23/h (test at 18,400: 2.26/h, baseline 2.97/h, same hours on
+  12-04/05/06: 3.16 / 2.87 / 2.56). 27 sold in 9.3 h against 25 / 22 / 20 in the same hours of the three days before.
+- B 17,900 checkouts: 25 of 26 paid (96%). C 15,300: 2 of 5 (40%).
+- The limit is B supply, not customers: B was off the shelf 28% of the window (13-21% on the earlier days); nothing sold
+  in that time except the 2 C (counted under "shelf 1" by sale time lag or not at all). All rice was never at 0.
+- Rivals: Daintlab sold 27 at the same prices (A 18,300 / B 17,900, C 12,958); yeonsong2 still sells B at 16,500
+  (12 B + 7 A at ~18,855 = 20, last B 17:11, stock 1); 아마-ZONE 44 (B 13,338).
+- C units: 5 bought in the night, 2 sold (13:03, 13:43; left 7,950 and 9,175), 3 on the shelf; one expires 12-12 08:31
+  (cost 6,107), two on 12-19. No change proposed.

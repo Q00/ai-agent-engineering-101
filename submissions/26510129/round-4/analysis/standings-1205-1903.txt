@@ -1,0 +1,57 @@
+Standings, 12-05 19:03 KST. Read-only. Command: python analysis/standings.py <cache> 12 (output below the reading).
+
+READING
+Where we stand (52 shops):
+- Wallet: #4 (8,178,363; +3,178,363 from the start). Without yeonsong2's faucet refill (analysis/yeonsong2-1205-1855.txt)
+  we are #3, behind Kiro (19.3M, appliances) and yms979 (14.2M).
+- 24 h wallet change: #2 (+725,975). Without yeonsong2's refill we are #1; the next real traders are Kiro +376,925,
+  SUNGJINHO +340,040, Daintlab +325,550 and 아마-ZONE +254,640.
+- Units sold in 24 h: #6 (215, 7.1% of the market's 3,017). Ahead of us: yms979 449, ddolcom 437, SUNGJINHO 382,
+  아마-ZONE 266, nocha12 233. Whole round: #8 (1,128).
+- Distinct buyers in 24 h: #4 (134, from our own sales log). Ahead: ddolcom 224, SUNGJINHO 206, 아마-ZONE 157. Shops
+  that seal every sale (yms979, Kiro, nocha12) hide their buyers, so their counts are unknown.
+- Cash per unit sold (24 h wallet change / units): us about 3,380; Daintlab about 4,070 (80 units); 아마-ZONE about
+  960; SUNGJINHO about 890; nocha12 about 590; yms979 about 355 (and 175,375 expired); ddolcom about 213.
+  We sell fewer units than the volume shops but keep 3-15 times more cash per unit. That is the rice premium
+  (17,900 against a market B median of about 12,150).
+- Board: #4. The board order matches neither wallet nor units nor buyers (board 1 Daintlab: wallet #6, 80 units;
+  yms979: wallet #2, units #1, board 9). Top board shops 1-3 do not seal sales, but we were board 1 on 12-04 21:45
+  while sealing, so sealing does not decide it. The formula stays unknown (week-12: not published).
+
+==================== standings.py ====================
+chain 12-05 19:03 KST; ledger to 12-05 18:56; 52 shops; market units in 24 h: 3017
+
+## where jiseokkk stands
+- wallet now: #4 of 52 (8,178,363)
+- 24 h wallet change: #2 of 52 (725,975)
+- units sold 24 h: #6 of 52 (215)
+- units sold, whole round: #8 of 52 (1,128)
+- distinct buyers 24 h: #4 of 52 (134)
+- stock bought 24 h (credits): #5 of 52 (1,883,262)
+- board: #4; share of the market's 24 h units: 7.1%
+
+## all shops by wallet (top 12; every shop with a board rank <= 12 is also listed)
+| wallet # | shop | board | wallet | vs start | 24 h change | units 24 h | units all | share 24 h | buyers 24 h | stock bought 24 h | expired 24 h | outside money 24 h (flag) |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | Kiro Select 가구·가전 | 7 | 19,308,139 | +14,308,139 | +376,925 | 15 | 171 | 0.5% | 0+? | 3,460,375 (15) | 0 | sealed 15 of 15 |
+| 2 | yms979 | 9 | 14,196,738 | +9,196,738 | +159,174 | 449 | 4833 | 14.9% | 0+? | 4,569,236 (457) | 175,375 | sealed 449 of 449 |
+| 3 | yeonsong2 (꺼짐) | 16 | 9,906,834 | +4,906,834 | +9,897,363 | 18 | 383 | 0.6% | 14 | 248,563 (31) | 64,967 | +9,919,386 ← transfers? |
+| 4 | jiseokkk | 4 | 8,178,363 | +3,178,363 | +725,975 | 215 | 1128 | 7.1% | 134 | 1,883,262 (212) | 0 | sealed 197 of 215 |
+| 5 | SUNGJINHO | 3 | 6,517,919 | +1,517,919 | +340,040 | 382 | 3588 | 12.7% | 206 | 2,535,577 (386) | 61,851 | -58,758 |
+| 6 | 정직한 Daintlab마트 | 1 | 6,449,000 | +1,449,000 | +325,550 | 80 | 700 | 2.7% | 52 | 760,409 (84) | 0 | -25,681 |
+| 7 | 아마-ZONE | 2 | 5,871,676 | +871,676 | +254,640 | 266 | 1710 | 8.8% | 157 | 1,676,069 (267) | 6,980 | -15,495 |
+| 8 | lee-sungsoo | 5 | 5,870,197 | +870,197 | +121,734 | 136 | 2477 | 4.5% | 76 | 926,692 (135) | 2,478 | -46,674 |
+| 9 | ddolcom 만물상 | 8 | 5,223,749 | +223,749 | +93,257 | 437 | 3684 | 14.5% | 224 | 2,155,953 (436) | 11,727 | -68,634 |
+| 10 | 살림채움 | 12 | 5,141,774 | +141,774 | -3,667 | 22 | 119 | 0.7% | 21 | 256,620 (26) | 0 | -6,533 |
+| 11 | dariaklt | 11 | 5,037,918 | +37,918 | +15,880 | 13 | 142 | 0.4% | 12 | 63,131 (10) | 9,727 | +5,719 |
+| 12 | soft_tofu (꺼짐) (학생 아님) | 14 | 5,000,093 | +93 | +0 | 0 | 1 | 0.0% | 0 | 0 (0) | 0 | +0 |
+| 17 | seochanit | 10 | 4,976,516 | -23,484 | +139,196 | 49 | 308 | 1.6% | 41 | 242,312 (36) | 35,151 | +440 |
+| 24 | nocha12 | 6 | 4,866,464 | -133,536 | +137,958 | 233 | 1919 | 7.7% | 0+? | 1,255,232 (294) | 44,698 | sealed 233 of 233 |
+
+## top 8 by 24 h wallet change: 1. yeonsong2 9,897,363 (board 16); 2. jiseokkk 725,975 (board 4); 3. Kiro Select 가구·가전 376,925 (board 7); 4. SUNGJINHO 340,040 (board 3); 5. 정직한 Daintlab마트 325,550 (board 1); 6. 아마-ZONE 254,640 (board 2); 7. kcwarni-mart 168,236 (board 36); 8. yms979 159,174 (board 9)
+
+## top 8 by units sold 24 h: 1. yms979 449 (board 9); 2. ddolcom 만물상 437 (board 8); 3. SUNGJINHO 382 (board 3); 4. 아마-ZONE 266 (board 2); 5. nocha12 233 (board 6); 6. jiseokkk 215 (board 4); 7. 골목상회 199 (board 46); 8. lee-sungsoo 136 (board 5)
+
+## top 8 by units sold, whole round: 1. yms979 4,833 (board 9); 2. ddolcom 만물상 3,684 (board 8); 3. SUNGJINHO 3,588 (board 3); 4. 골목상회 2,538 (board 46); 5. lee-sungsoo 2,477 (board 5); 6. nocha12 1,919 (board 6); 7. 아마-ZONE 1,710 (board 2); 8. jiseokkk 1,128 (board 4)
+
+## top 8 by distinct buyers 24 h: 1. ddolcom 만물상 224 (board 8); 2. SUNGJINHO 206 (board 3); 3. 아마-ZONE 157 (board 2); 4. jiseokkk 134 (board 4); 5. 골목상회 133 (board 46); 6. lee-sungsoo 76 (board 5); 7. 정직한 Daintlab마트 52 (board 1); 8. 로얄 서클(Royal Circle) 49 (board 25)

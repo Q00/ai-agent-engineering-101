@@ -1,0 +1,11 @@
+name: shop_ops_read
+description: 카탈로그, 수요, 재입고 창, 공급가격, 내 상점 재고를 조회한다. args 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [app/status.json, card.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

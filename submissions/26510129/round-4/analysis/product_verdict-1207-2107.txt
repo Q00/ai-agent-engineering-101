@@ -1,0 +1,36 @@
+# message 67 verdict, after = 12-06 21:00 -> 12-07 21:00 (24.0 h), before = the 24 h up to 12-06 21:00; made 12-07 21:07
+sales.jsonl reaches 12-07 20:49
+
+## 계란 (계란 20구): plan now target 5 price {'A': 9400, 'B': 8400, 'C': 5500} buy ['A', 'B'] min_hours 47
+  before 24 h: sold  52 ( 52.0/day) {('B', 8400): 37, ('A', 9400): 7, ('B', 8140): 6, ('A', 9110): 2}, left   98,582; below cost 0 (0); expired 0; shelf at 0 in 13% of 267 reads; told 'none' 6; bought {'B': 43, 'A': 8}; declined {('C', '매입 등급 아님'): 31, ('A', '최대 원가 초과'): 24, ('B', '최대 원가 초과'): 18, ('B', '재고 원가 한도'): 15, ('B', '남은 시간 부족'): 7}
+  after      : sold  44 ( 44.0/day) {('B', 8400): 34, ('A', 9400): 9, ('C', 5500): 1}, left   76,196; below cost 1 (-1,366); expired 0; shelf at 0 in 14% of 194 reads; told 'none' 5; bought {'B': 35, 'A': 8}; declined {('C', '매입 등급 아님'): 49, ('B', '최대 원가 초과'): 29, ('A', '최대 원가 초과'): 24, ('B', '재고 원가 한도'): 11, ('B', '남은 시간 부족'): 8}
+    below cost: 12-07 09:14 grade C price 5,500 cost 6,601.0 left -1,366
+
+## 크리넥스 (크리넥스 24롤): plan now target 2 price {'A': 18900, 'B': 16500, 'C': 12500} buy ['A'] min_hours 0
+  before 24 h: sold   2 (  2.0/day) {('A', 19900): 2}, left    5,189; below cost 0 (0); expired 0; shelf at 0 in 0% of 267 reads; told 'none' 0; bought {'A': 2}; declined {('B', '매입 등급 아님'): 2, ('A', '최대 원가 초과'): 2}
+  after      : sold   9 (  9.0/day) {('A', 18900): 9}, left   27,642; below cost 0 (0); expired 0; shelf at 0 in 8% of 194 reads; told 'none' 2; bought {'A': 8}; declined {('A', '최대 원가 초과'): 14, ('C', '매입 등급 아님'): 7, ('B', '매입 등급 아님'): 5}
+
+## 총각김치 (총각김치 2kg): plan now target 1 price {'A': 10900, 'B': 9500, 'C': 6500} buy ['A', 'B'] min_hours 90
+  before 24 h: sold   3 (  3.0/day) {('B', 9500): 3}, left    4,798; below cost 0 (0); expired 0; shelf at 0 in 0% of 267 reads; told 'none' 0; bought {'B': 3}; declined {('C', '매입 등급 아님'): 7, ('A', '최대 원가 초과'): 5, ('B', '최대 원가 초과'): 2, ('B', '재고 원가 한도'): 2, ('B', '남은 시간 부족'): 1}
+  after      : sold  12 ( 12.0/day) {('B', 9500): 8, ('A', 10900): 4}, left   26,488; below cost 0 (0); expired 0; shelf at 0 in 0% of 194 reads; told 'none' 0; bought {'B': 8, 'A': 4}; declined {('B', '남은 시간 부족'): 6, ('C', '매입 등급 아님'): 5, ('A', '최대 원가 초과'): 5, ('B', '재고 원가 한도'): 1, ('B', '최대 원가 초과'): 1}
+
+## 된장 (다담 된장 양념 3개): plan now target 0 price {'A': 15900, 'B': 14500, 'C': 11900} buy [] min_hours 400
+  before 24 h: sold   0 (  0.0/day) {}, left        0; below cost 0 (0); expired 0; shelf at 0 in 0% of 267 reads; told 'none' 0; bought {}; declined {}
+  after      : sold   1 (  1.0/day) {('B', 14500): 1}, left    3,260; below cost 0 (0); expired 0; shelf at 0 in 9% of 194 reads; told 'none' 1; bought {}; declined {}
+
+## 두부 (실큰두부 300g 1팩): plan now target 0 price {'A': 3750, 'B': 3100, 'C': 2250} buy [] min_hours 16
+  before 24 h: sold   0 (  0.0/day) {}, left        0; below cost 0 (0); expired 0; shelf at 0 in 100% of 267 reads; told 'none' 17; bought {}; declined {('B', '최대 원가 초과'): 58, ('A', '최대 원가 초과'): 36, ('C', '매입 등급 아님'): 25, ('B', '남은 시간 부족'): 2}
+  after      : sold   0 (  0.0/day) {}, left        0; below cost 0 (0); expired 0; shelf at 0 in 100% of 194 reads; told 'none' 15; bought {}; declined {}
+
+## our expire rows since the message: none
+
+## verdict (hand-written, 12-07 21:10)
+- Eggs: target 5 put 4-5 units on the shelf in 29% of the complete stock reads (3% before) but sales did not rise
+  (44 vs 52 the day before, 43 a day baseline) and one unit aged to C and sold 1,366 under cost (09:14). Rule met
+  (a sale below cost) -> target back to 4 by owner message 77 (21:08, plan diff = target only).
+- Tissue: 9 sold at 18,900, left 27.6K (2 at 19,900 the day before; 72 h baseline 8.7 a day at 19,900, ~28K a day).
+  Rule: 4 or more -> keep 18,900. Per quoted customer 18,900 pays 89% (8/9) vs 71% at 19,900.
+- Kimchi: 12 sold with target 1 (3 the day before), shelf never at 0, no "not in stock" answer -> keep target 1.
+- Tofu: nothing bought (buy []), 15 customers told "지금 없습니다" (17 the day before): asked for but no lot under
+  the max cost. 된장: nothing bought, the last unit sold at 14,500 (left 3,260).
+- No expire row for our shop in the 24 h.

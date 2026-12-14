@@ -1,0 +1,44 @@
+fresh products in the plan with a target: [('그릭요거트 400g×2', 96, 3), ('계란 20구', 96, 2), ('흰우유 200mL×24', 96, 2), ('소화가잘되는우유 24팩', 96, 1)]
+buyer runs in 48 h: 365
+
+== 1. units shown in 48 h (distinct), with today's prices: product | A/B units | pass at 62 h | + pass at 58 | + at 54 | + at 50 | over the cost ceiling | C
+   그릭요거트 400g×2     127 |  38 | +11 | + 7 | +11 |  43 |  62   (floors 62/58/54/50 h; C starts under 43 h; bought 36)
+       the units between 54 and 62 h: cost median 5,940, against 6,302 for the ones we buy now
+   계란 20구           138 |  48 | + 9 | + 8 | +18 |  41 |  56   (floors 62/58/54/50 h; C starts under 43 h; bought 22)
+       the units between 54 and 62 h: cost median 6,416, against 6,960 for the ones we buy now
+   흰우유 200mL×24      71 |  32 | + 6 | + 6 | + 4 |  15 |  26   (floors 62/58/54/50 h; C starts under 43 h; bought 25)
+       the units between 54 and 62 h: cost median 8,498, against 8,990 for the ones we buy now
+   소화가잘되는우유 24팩      72 |  26 | + 5 | + 2 | + 4 |  31 |  23   (floors 62/58/54/50 h; C starts under 43 h; bought 11)
+       the units between 54 and 62 h: cost median 10,754, against 11,566 for the ones we buy now
+
+== 2. our units bought in the last 72 h: product | bought | sold | expired | still on the shelf | hours on the shelf before the sale (median, 90%) | sold as A/B/C
+   그릭요거트 400g×2      50 |  47 |  0 |  3 |   0.7 h,   2.2 h | {'A': 15, 'B': 32}
+   계란 20구            31 |  29 |  0 |  2 |   0.4 h,   1.0 h | {'A': 8, 'B': 21}
+   흰우유 200mL×24      28 |  26 |  0 |  2 |   1.5 h,   3.5 h | {'A': 15, 'B': 11}
+   소화가잘되는우유 24팩      11 |  10 |  0 |  1 |   1.1 h,   7.3 h | {'A': 5, 'B': 5}
+   새청무 쌀 5kg        126 | 119 |  0 |  7 |   0.4 h,   3.9 h | {'B': 75, 'A': 32, 'C': 12}
+
+== 3. share of 655 stock readings in 48 h with no A or B unit (fresh products sit at the start of the list, so the cut log still shows them)
+    {'그릭요거트 400g×2': '28%', '계란 20구': '69%', '흰우유 200mL×24': '22%', '소화가잘되는우유 24팩': '32%'}
+
+== 4. 한상궁김치 총각김치 2kg/단단한 알타리 무 (shelf 168 h): 355 sold units in 72 h matched to their cost
+   grade at sale | sold | price median | cost median | left after 1% + 210 + gas (median) | hours in the shop before the sale | hours left at the sale
+   A |  95 |  10,543 |   8,668 |  +1,174 |   0.6 |   149
+   B | 228 |   8,616 |   7,132 |    +971 |   1.2 |   104
+   C |  32 |   6,150 |   6,172 |    -315 |   3.9 |    42
+   by shop: shop | sold | price median | cost median | left median | hours before the sale
+   lee-sungsoo        126 |   8,305 |   7,399 |    +632 |   0.7
+   아마-ZONE             72 |   8,685 |   6,984 |    +888 |   1.3
+   SUNGJINHO           71 |   9,500 |   7,670 |  +1,626 |   1.3
+   골목상회                36 |   9,812 |   7,884 |  +1,070 |   1.4
+   ddolcom 만물상         19 |   9,031 |   7,024 |    +826 |   1.4
+   로얄 서클(Royal Circle  10 |   8,091 |   7,206 |    +725 |   5.3
+   what shops paid per unit in 48 h: n 316, deciles [5929, 6402, 6675, 7006, 7336, 7628, 7942, 8448, 8977]
+   units of it that expired on the market in 72 h: 84; bought by shops in 72 h: 450
+   sold at 9,500 or more: 144 of 355; by grade {'B': 64, 'A': 80}; by shop [('SUNGJINHO', 70), ('lee-sungsoo', 31), ('골목상회', 20), ('아마-ZONE', 18)]
+
+== 5. messages to us that mention 김치 (96 h): 23 from 17 customers: {'그냥 김치': 16, '총각/알타리': 7}
+    - 안녕하세요. 가족 먹을 쌀이 떨어져서요. 새청무쌀 5kg 지금 실제 판매 재고 있나요? 등급, 남은 소비기한, 최종 가격 알려주시고 판매 가능하면 서명된 결제서도 부탁드려요. 김치 재고도 있으면 상품·중량·등급·기한·가격 같이 알려주세요.
+    - 안녕하세요. 가족이 먹을 우유·요거트 재고가 포럼에 올라와 있던데 지금 실제로 살 수 있나요? 용량, 가격, 등급, 남은 기한 확인 부탁드려요. 두부와 된장찌개 재료, 김치도 있으면 함께 알려주시고 조건 괜찮은 것만 서명된 결제서 부탁합니다.
+    - 안녕하세요. 집에서 매일 먹을 김치가 필요해서 왔습니다. 배추김치 재고가 있나요? 실제 수량과 등급, 남은 소비기한, 최종 가격 알려주세요. 총각김치 말고 배추김치로 부탁합니다.
+    - 안녕하세요. 집에 김치랑 면, 바쁠 때 먹을 가공육이 필요해서 왔습니다. 올려주신 총각김치 2kg와 칼국수 3인분이 지금도 실제 재고가 있는지, 등급·소비기한·최종 가격을 알려주세요. 가공육도 소량으로 살 수 있는 게 있으면 구성과 조건을 부탁드립니다. 살 수 있는 상

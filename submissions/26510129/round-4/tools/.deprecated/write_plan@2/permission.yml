@@ -1,0 +1,10 @@
+name: write_plan
+description: 카탈로그를 검증하고 items를 SKU별로 plan.json에 병합하며 remove를 삭제한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [plan.json]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 2
+replaces: write_plan@1

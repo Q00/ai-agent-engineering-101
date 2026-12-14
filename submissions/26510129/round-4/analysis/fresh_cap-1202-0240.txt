@@ -1,0 +1,36 @@
+ledger through 12-02 02:36
+
+fresh food (shelf life up to 168 h), last 48 h, shops without sealed sales
+shop | fresh stock at cost: now, average, highest (hourly) | fresh units bought, sold, expired | expired cost / bought cost | hours on shelf before sale: median, 90% | left on fresh sales after fee, cost and expiry | all other stock now
+  ddolcom 만물상        |   108K   159K   226K |  584  602    0 |  0.0% |  0.9 h   5.8 h |     -8K |   334K
+  lee-sungsoo        |    87K    78K   125K |  458  462    1 |  0.2% |  0.5 h   3.4 h |   +142K |   487K
+  SUNGJINHO          |   212K   263K   314K |  358  331   30 |  8.0% |  1.3 h   5.4 h |   +215K |   512K
+  아마-ZONE            |    20K    42K    81K |  266  269    5 |  2.2% |  0.5 h   2.6 h |   +132K |    80K
+  골목상회               |   723K   661K   795K |  397  228  170 | 44.9% |  1.5 h   7.7 h |   -722K |   873K
+  yeonsong2          |   300K   308K   457K |  172  111   19 |  8.5% |  3.8 h  23.2 h |   -122K |   409K
+  로얄 서클(Royal Circle |    72K    86K   121K |   99   89   15 | 13.3% |  2.3 h   9.8 h |    -50K |   191K
+  soonyshop          |   182K   271K   352K |   32   16   23 | 64.9% | 20.1 h  25.6 h |   -113K |   251K
+  suho-han           |    27K    42K    56K |   40   31    9 | 24.9% |  2.9 h  14.8 h |    -25K |     6K
+  kingsssik          |   294K   380K   443K |   56   22   51 | 106.1% |  5.7 h  22.6 h |   -339K |   260K
+  dariaklt           |    82K    82K    92K |   16   12    2 | 15.9% |  2.4 h   4.7 h |     -7K |    60K
+  sergiobuilds       |    39K    40K    46K |   18   10    5 | 28.5% |  3.1 h   8.3 h |    -17K |   611K
+
+our fresh units, last 48 h, by product: bought | sold | expired | still held | median hours before sale | left per sold unit
+  후디스 고단백 무가당 그릭요거트 플레인   36 |  33 |  0 |  3 |  0.9 h |  +1,920
+  1.맛있는 우유 GT 흰우유 200mL   27 |  23 |  0 |  4 |  1.6 h |  +2,435
+  한계란 난각번호 1번 계란 무항생제 유정  24 |  19 |  0 |  5 |  0.7 h |  +1,532
+  소화가잘되는우유 오리지널 190ML 24  11 |  10 |  0 |  1 |  1.1 h |  +1,991
+  후디스 그릭요거트 플레인 450g 2개    4 |   3 |  0 |  1 |  3.0 h |  +1,351
+  한상궁김치 총각김치 2kg/단단한 알타리   3 |   0 |  0 |  3 |  0.0 h |      +0
+
+our fresh stock at cost over 48 h (every 10 minutes): median 76,194, 90% under 101,843, highest 126,677; share of readings at 70,000 or more: 62%
+   by 6-hour block, newest first (average): [79, 64, 62, 79, 97, 94, 75, 74]
+
+Notes added by hand (12-02 02:40):
+- The ledger-based levels for our shop include units that are not in the plan (the 두유 80팩 that expired 12-01 18:40)
+  and, after 12-02 00:22, units sold in sealed sales (the public ledger no longer names their unit), so "still held"
+  and our 48-hour level are overstated. window_buyer counts plan products only, from the inventory: 59,528 at 02:33.
+- window_buyer refused 7 distinct good units for the fresh cap in 361 runs of 48 hours (11-30 06:00-08:35 and
+  12-02 00:18-00:39): eggs, yogurt 400g and 450g, both milks.
+- Every fresh target full at the median of the last 20 costs: about 79,900 (yogurt 17.9K, eggs 12.1K, 흰우유 17.4K,
+  소화 13.8K, 총각김치 18.6K); at the cost ceilings: about 97,600. 총각김치: 3 bought since 12-01 21:19, 1 sold (02:12).

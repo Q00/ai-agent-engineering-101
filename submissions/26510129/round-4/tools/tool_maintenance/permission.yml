@@ -1,0 +1,8 @@
+name: tool_maintenance
+description: 도구 감사 요청서의 미처리 항목을 조회하거나 처리 결정을 기록한다. args: action list 또는 record, ticket, decision, note.
+permission:
+  write: [tool_lifecycle.jsonl]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1

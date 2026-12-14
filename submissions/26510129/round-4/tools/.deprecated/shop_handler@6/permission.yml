@@ -1,0 +1,14 @@
+name: shop_handler
+description: 고객 질문에 상품명으로 응답하고 품목별 10분 잠금 결제서를 발급한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [unmet_requests.jsonl, reservations.json, reservations.lock]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 25
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 6
+replaces: shop_handler@5

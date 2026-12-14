@@ -1,0 +1,17 @@
+Rice (새청무 5kg) price check, 12-06 17:37 KST (file name says 17:50). Read-only; no market change. Asked by the user: "쌀 쪽에서 가격 올려볼만한지".
+Sources: logs/sales.jsonl, analysis/price_headroom.py <cache> 17.5, open ledger settles (scratchpad cache).
+
+1. Our rice per hour did not move with a ~3% price change (regulars' 3% on/off periods):
+   period   hours  our rice/h  avg price  left/h   others open rice/h  others >=16,000/h  our share of rice >=16,000
+   ON1 3%    45.4     2.47      17,360    16,165        10.65              2.98                 45%
+   OFF1      10.7     2.80      17,813    20,045        13.18              3.74                 43%
+   ON2 3%    15.6     2.50      17,309    16,030        13.14              4.04                 38%
+   OFF2      17.4     2.47      17,840    17,256        12.65              5.58                 31%
+   ON together 2.48/h, OFF together 2.60/h (+5%, about +-12% noise): no sign of loss at the higher price.
+2. Since 00:06 (everyone at 17,900): 52 B quotes -> 45 paid (87%), 2 unpaid bought at 아마-ZONE (13,539), 0 price complaints.
+3. Competitors: Daintlab has matched our A 18,300 / B 17,900 exactly since 12-02 (before: 18,500 -> 15,250 -> 12,668)
+   and is growing (59 sacks >= 16,000 in 24 h). Others rose today: SUNGJINHO B 12,300 (12-05) -> 14,700, A 18,200;
+   아마-ZONE B 11,969 -> 13,546, A 17,314; yeonsong2 B 16,500.
+4. Risk: our share of premium rice (>= 16,000) fell 45% -> 31% while our own volume stayed flat (the premium market grew).
+   If Daintlab does not follow a raise, we are the dearest seller.
+5. +500 on B (18,400): about +30K a day at 60 sacks; break-even is losing 4.2 sacks a day (7%), inside the noise of 1.

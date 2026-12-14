@@ -1,0 +1,7 @@
+name: buy_batch
+description: RETIRED 2026-12-08: 마지막 사용 262시간 전, 모두 5번 쓰임. window_buyer가 같은 일을 한다. 지갑 권한([pay], 한도 300000)이 있어 쓰지 않는 채로 두면 위험하다. 이전 코드는 tools/.deprecated/buy_batch@1에 있다. 쓰지 말 것.
+permission:
+logic: logic.py
+test: test.py
+version: 2
+replaces: buy_batch@1
