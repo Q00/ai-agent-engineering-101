@@ -1,0 +1,16 @@
+{
+  "failed_run_report": "User supplied traceback: 23:11:19 KST startup failed because no trycloudflare URL was captured within 60 seconds. Empty skills warning was non-fatal.",
+  "cause_limit": "Original Cloudflare output was discarded by the old launcher, so the precise cause of that attempt cannot be established.",
+  "diagnosis": "A direct diagnostic created a URL and connected. A subsequent public HTTP probe passed after initial DNS propagation errors.",
+  "fixes": [
+    "Retry tunnel startup once; preserve complete diagnostic output and show the last lines on failure",
+    "Declare the existing conversation skill in SDK/served fallback Agent Cards"
+  ],
+  "offline_tests_passed": 111,
+  "live_public_probe_passed": true,
+  "diagnostic_tunnel_stopped": true,
+  "market_registered": false,
+  "model_calls": 0,
+  "payments": 0,
+  "next_action": "User relaunches existing command and privately enters claim code."
+}

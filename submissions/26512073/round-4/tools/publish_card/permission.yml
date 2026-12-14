@@ -1,0 +1,9 @@
+name: publish_card
+description: Publish Korean Afford Shop card; optional notice string for current availability.
+permission:
+  write: [card.json]
+  timeout: 5
+logic: logic.py
+test: test.py
+version: 2
+replaces: publish_card@1

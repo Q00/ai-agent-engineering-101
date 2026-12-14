@@ -1,0 +1,10 @@
+name: market_snapshot
+description: Codex-assisted search repair. Read inventory/demand/catalog/restock/supply-prices by kind. Catalog match searches exact SKU/model number first, then normalized product words; at most 20 candidates with match_count. source_request_id associates read evidence. Verify actual product type; no automatic category substitutes. No payments.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 3
+replaces: market_snapshot@2

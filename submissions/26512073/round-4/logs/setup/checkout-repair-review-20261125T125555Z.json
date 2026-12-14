@@ -1,0 +1,150 @@
+{
+  "checked_at": "2026-11-25T12:55:55.899492+00:00",
+  "actor": "Codex-assisted targeted maintenance, not market-model authorship",
+  "checkout_version": 5,
+  "own_checkout_tests": "passed through Toolbox.forge",
+  "independent_cases_passed": 9,
+  "harness_regressions_passed": 32,
+  "live_model_calls_during_repair": 0,
+  "live_payments_during_repair": 0,
+  "legacy_holds": {
+    "unresolved": 3,
+    "settled_in_saved_evidence": 1
+  },
+  "tool_hashes": [
+    {
+      "tool": "tools\\chain_facts",
+      "hashes_match": true
+    },
+    {
+      "tool": "tools\\customer_triage",
+      "hashes_match": true
+    },
+    {
+      "tool": "tools\\issue_checkout",
+      "hashes_match": true
+    },
+    {
+      "tool": "tools\\ledger_scan",
+      "hashes_match": true
+    },
+    {
+      "tool": "tools\\market_cards",
+      "hashes_match": true
+    },
+    {
+      "tool": "tools\\market_snapshot",
+      "hashes_match": true
+    },
+    {
+      "tool": "tools\\publish_card",
+      "hashes_match": true
+    },
+    {
+      "tool": "tools\\reconcile_holds",
+      "hashes_match": true
+    },
+    {
+      "tool": "tools\\repair_inspect",
+      "hashes_match": true
+    },
+    {
+      "tool": "tools\\repair_report",
+      "hashes_match": true
+    },
+    {
+      "tool": "tools\\shop_forum",
+      "hashes_match": true
+    },
+    {
+      "tool": "tools\\shop_identity_check",
+      "hashes_match": true
+    },
+    {
+      "tool": "tools\\stock_shortlist",
+      "hashes_match": true
+    },
+    {
+      "tool": "tools\\submit_settlement",
+      "hashes_match": true
+    },
+    {
+      "tool": "tools\\verify_sale_payment",
+      "hashes_match": true
+    },
+    {
+      "tool": "tools\\wholesale_buy",
+      "hashes_match": true
+    },
+    {
+      "tool": "tools\\wholesale_quote",
+      "hashes_match": true
+    },
+    {
+      "tool": "tools\\.deprecated\\customer_triage@1",
+      "hashes_match": true
+    },
+    {
+      "tool": "tools\\.deprecated\\customer_triage@2",
+      "hashes_match": true
+    },
+    {
+      "tool": "tools\\.deprecated\\customer_triage@3",
+      "hashes_match": true
+    },
+    {
+      "tool": "tools\\.deprecated\\customer_triage@4",
+      "hashes_match": true
+    },
+    {
+      "tool": "tools\\.deprecated\\customer_triage@5",
+      "hashes_match": true
+    },
+    {
+      "tool": "tools\\.deprecated\\customer_triage@6",
+      "hashes_match": true
+    },
+    {
+      "tool": "tools\\.deprecated\\customer_triage@7",
+      "hashes_match": true
+    },
+    {
+      "tool": "tools\\.deprecated\\issue_checkout@1",
+      "hashes_match": true
+    },
+    {
+      "tool": "tools\\.deprecated\\issue_checkout@2",
+      "hashes_match": true
+    },
+    {
+      "tool": "tools\\.deprecated\\issue_checkout@3",
+      "hashes_match": true
+    },
+    {
+      "tool": "tools\\.deprecated\\issue_checkout@4",
+      "hashes_match": true
+    },
+    {
+      "tool": "tools\\.deprecated\\market_snapshot@1",
+      "hashes_match": true
+    },
+    {
+      "tool": "tools\\.deprecated\\publish_card@1",
+      "hashes_match": true
+    },
+    {
+      "tool": "tools\\.deprecated\\reconcile_holds@1",
+      "hashes_match": true
+    }
+  ],
+  "remaining": [
+    "Supervised live inventory/fee validation and settlement",
+    "Complete live reconciliation of legacy holds; current helper coverage assertions are not proof",
+    "Agent risk judgments and idle behavior still need supervision"
+  ],
+  "session_limits": {
+    "max_model_attempts": 20,
+    "observed_token_threshold": 100000,
+    "dollar_cap": false
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "scope": "Independent mocked checkout checks; no live market or payment, original tools unchanged.",
+  "result": {
+    "ok": false,
+    "error": "AssertionError: Independent checkout acceptance failed: [\"preserve_two_unit_holds: AssertionError: issuing another unit erased or omitted the first unit's hold\", \"fresh_food_flag_is_not_loss_evidence: AssertionError: must reject issuance explicitly\"]",
+    "trace": "Traceback (most recent call last):\n  File \"C:\\Users\\user\\AgenticAI\\ai-agent-engineering-101\\submissions\\26512073\\round-4\\course_support\\forge_runner.py\", line 185, in main\n    out = {\"ok\": True, \"result\": contract(ns[\"run\"])}\n                                 ^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\user\\AgenticAI\\ai-agent-engineering-101\\submissions\\26512073\\round-4\\course_support\\checkout_contract.py\", line 107, in check\n    raise AssertionError(\"Independent checkout acceptance failed: \" + json.dumps(failures))\nAssertionError: Independent checkout acceptance failed: [\"preserve_two_unit_holds: AssertionError: issuing another unit erased or omitted the first unit's hold\", \"fresh_food_flag_is_not_loss_evidence: AssertionError: must reject issuance explicitly\"]"
+  }
+}

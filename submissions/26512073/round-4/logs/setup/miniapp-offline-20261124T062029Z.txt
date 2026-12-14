@@ -1,0 +1,8 @@
+Offline HTTP checks with a stub agent. No model, market, wallet or payment call.
+PASS / returns 200
+PASS /miniapp.js returns 200
+PASS /manifest.webmanifest returns 200
+PASS /api/state returns 200
+PASS page-tool registration requires the page token
+PASS show_card page tool registers
+PASS protected app refuses unauthenticated state access

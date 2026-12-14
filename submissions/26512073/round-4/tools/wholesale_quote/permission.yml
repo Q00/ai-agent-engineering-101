@@ -1,0 +1,9 @@
+name: wholesale_quote
+description: Request a wholesale quote without paying; args sku and optional qty (default 1).
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 12
+logic: logic.py
+test: test.py
+version: 1

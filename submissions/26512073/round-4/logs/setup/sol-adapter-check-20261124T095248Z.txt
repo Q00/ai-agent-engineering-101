@@ -1,0 +1,19 @@
+Offline mocked API tests. No real model call, registration or payment.
+PASS Sol request uses current token limit and low reasoning effort; JSON action preserved
+PASS token usage is logged without API key
+PASS other-provider request format retained
+PASS configured launcher offline check
+
+PENDING: Set the model API key in this terminal environment.
+usage: agent_kit.py [-h] {starter,tools,run} ...
+
+Round 4 agent kit (kit v5): one agent, two entities (a shop and a buyer), and
+no market tools.
+
+positional arguments:
+  {starter,tools,run}
+    tools              list the forged tools (and --retest them)
+
+options:
+  -h, --help           show this help message and exit
+Offline check finished. No market registration, model call or payment was made.

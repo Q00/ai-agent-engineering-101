@@ -1,0 +1,9 @@
+name: verify_sale_payment
+description: Check buyer-supplied tx_hash against exact checkout_jwt and agreed integer price; verifies shop transfer only, not settlement.
+permission:
+  network: [rpc-testnet.maroo.io]
+  identity: [shop]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1

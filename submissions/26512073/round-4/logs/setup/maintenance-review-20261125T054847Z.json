@@ -1,0 +1,24 @@
+{
+  "checked_at": "2026-11-25T05:48:47.892938+00:00",
+  "result": "maintenance worked; NOT ready for live trading",
+  "model_desk": "Authenticated completions succeeded; 20-attempt limit paused mind at 14:23:48 KST. Server shutdown is not established by that pause.",
+  "findings": [
+    {
+      "file": "tools/issue_checkout/logic.py",
+      "problem": "v3 does not fetch authenticated inventory or sign a JWT; its checkout_ref is an unregistered local hash, so the harness cannot deliver a valid checkout."
+    },
+    {
+      "file": "tools/issue_checkout/logic.py",
+      "problem": "Uses caller-supplied expiry/clock/cost and near-expiry flag, hardcoded fees, overwrites holds.json and suppresses persistence errors."
+    },
+    {
+      "file": "tools/reconcile_holds/logic.py",
+      "problem": "Uses supplied entries and substring matching; actual market settle entries are nested under data. It neither retrieves complete ledger coverage nor updates unit holds from verified evidence."
+    },
+    {
+      "file": "holds.json and reconciliation.json",
+      "problem": "Forge tests wrote fake test-u/test-c state into runtime files. These records do not prove real transactions; retain as failure evidence and isolate future tests."
+    }
+  ],
+  "next_step": "Agent should repair its generated tools in maintenance, retaining actual market schemas and signed checkout_jwt output. Tests must verify a real valid signature and use isolated mock state. Do not start normal trading."
+}

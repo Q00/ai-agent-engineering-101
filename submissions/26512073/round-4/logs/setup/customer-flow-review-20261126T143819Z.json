@@ -1,0 +1,34 @@
+{
+  "reviewed_at": "2026-11-26T14:38:19.778589+00:00",
+  "stop_kst": "2026-11-26 23:34:18 KST",
+  "stop_evidence": "agent-kit.log [kit] stopping is emitted only in cmd_run except KeyboardInterrupt",
+  "stop_conclusion": "Interrupt-style shutdown, not quota exhaustion; sender or user action cannot be determined from existing logs.",
+  "last_session": {
+    "joined_kst": "2026-11-26 22:29:25 KST",
+    "model_attempts": 7,
+    "observed_tokens": 43797,
+    "max_calls": 20,
+    "max_observed_tokens": 100000,
+    "confirmed_forum_post": 11456,
+    "new_settlements_recorded": 0
+  },
+  "offline_test": {
+    "regressions_passed": 70,
+    "log": "customer-flow-regression-20261126T143754Z.txt",
+    "scope": "Scripted customer and model actions; real wholesale_quote, wholesale_buy, market_snapshot, issue_checkout source under mocked HTTP, simulated payment and ephemeral signing wallet.",
+    "validated": [
+      "Closed window retains inquiry without payment",
+      "Customer confirms requirements and price",
+      "One wholesale payment simulation and inventory acquisition",
+      "Signed checkout payload and exact-byte delivery",
+      "Reserved inquiry does not request replacement stock"
+    ],
+    "not_validated": [
+      "Live model strategy",
+      "Real customer acceptance",
+      "Real payment and market settlement"
+    ]
+  },
+  "failed_test_attempts": "Two assertions incorrectly selected another fixture request; failed outputs preserved, assertions now use the exact source request id.",
+  "live_messages_or_purchases_during_review": 0
+}

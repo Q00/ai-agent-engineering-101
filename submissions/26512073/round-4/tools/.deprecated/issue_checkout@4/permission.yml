@@ -1,0 +1,13 @@
+name: issue_checkout
+description: 인증된 shop inventory의 실제 단일 단위를 검증하고 clearing v4 호환 checkout_jwt를 발급합니다. Args: unit(단위 ID 또는 inventory unit 객체 식별자), sku, price, extra_cost, min_hours, near_expiry_verified, warranty_hours. caller가 제공한 비용·expiry는 증거로 사용하지 않습니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [holds.json, notes.md]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 4
+replaces: issue_checkout@3

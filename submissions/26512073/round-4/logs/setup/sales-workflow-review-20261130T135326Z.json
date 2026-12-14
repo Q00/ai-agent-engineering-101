@@ -1,0 +1,24 @@
+{
+  "at": "2026-11-30T13:53:26.500113+00:00",
+  "changes": [
+    "Saved quote references preserve exact execution invoices",
+    "Global forum cooldown applies to customer-thread replies",
+    "Compact model inventory with exact SKU/unit lookup; raw observations preserved",
+    "Customer-first offer, acceptance and checkout guidance"
+  ],
+  "tests_passed": 106,
+  "replayed_model_observations": 178,
+  "previous_capped_observation_characters": 394293,
+  "new_capped_observation_characters": 222401,
+  "character_reduction_percent": 43.6,
+  "measurement_limit": "Offline observation text only, not total prompt tokens or a live savings guarantee.",
+  "original_log_and_budget_bytes_unchanged": {
+    "logs\\agent-kit.log": true,
+    "logs\\react.jsonl": true,
+    ".kit\\initial-stock.json": true
+  },
+  "live_model_calls": 0,
+  "live_payments": 0,
+  "agent_restarted": false,
+  "remaining_live_validation": "Supervised run: actual customer acceptance -> checkout -> verified payment -> settlement; measure usage."
+}

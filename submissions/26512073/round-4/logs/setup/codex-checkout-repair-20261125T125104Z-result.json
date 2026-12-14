@@ -1,0 +1,23 @@
+{
+  "actor": "Codex coding assistant, not the market model",
+  "result": {
+    "test": "passed",
+    "tool": "issue_checkout",
+    "version": 5,
+    "result": {
+      "passed_cases": [
+        "valid_signed_checkout",
+        "preserve_two_unit_holds",
+        "fresh_food_flag_is_not_loss_evidence",
+        "reject_expired_food",
+        "respect_customer_shelf_life",
+        "reject_unknown_unit",
+        "reject_mismatched_sku",
+        "reject_negative_extra_cost",
+        "reject_nonfinite_cost"
+      ],
+      "scope": "mocked contract only; expiry-loss boundary and real settlement still require review"
+    },
+    "printed": null
+  }
+}

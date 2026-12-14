@@ -1,0 +1,13 @@
+name: issue_checkout
+description: Codex-assisted repair of agent v4: authenticated inventory and signed JWT; per-unit locked atomic business_holds_v2; reject outstanding duplicate unit. Args unit, sku, price, extra_cost (all verified non-sale costs), min_hours, warranty_hours. A loss requires near_expiry_evidence with unit, sku, expires_at, grade, observed_at, likely_unsold and reason; record agent judgment and enforce 50% of all costs.
+permission:
+  network: [market.ourolabs.ai]
+  write: [business_holds_v2.json, business_holds_v2.json.tmp, business_holds_v2.json.lock]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 5
+replaces: issue_checkout@4

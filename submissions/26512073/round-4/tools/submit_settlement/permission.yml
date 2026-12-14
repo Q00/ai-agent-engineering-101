@@ -1,0 +1,9 @@
+name: submit_settlement
+description: Forward buyer-supplied signed settlement body to clearing without signing or paying; args body containing order, checkout_jwt, checkout_mandate, payment_mandate. Call only for an existing agreed checkout.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

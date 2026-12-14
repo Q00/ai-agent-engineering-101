@@ -1,0 +1,14 @@
+test_real_checkout_contract_with_official_runner (test_runtime.RunnerEncodingTests.test_real_checkout_contract_with_official_runner) ... FAIL
+
+======================================================================
+FAIL: test_real_checkout_contract_with_official_runner (test_runtime.RunnerEncodingTests.test_real_checkout_contract_with_official_runner)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\user\AgenticAI\ai-agent-engineering-101\submissions\26512073\round-4\.runtime\pr-ready\submissions\26512073\round-4\test_runtime.py", line 137, in test_real_checkout_contract_with_official_runner
+    self.assertTrue(result.get('ok'), result)
+AssertionError: False is not true : {'ok': False, 'error': 'SyntaxError: unexpected character after line continuation character (test.py, line 1)', 'trace': 'Traceback (most recent call last):\n  File "C:\\Users\\user\\AgenticAI\\ai-agent-engineering-101\\submissions\\26512073\\round-4\\.runtime\\pr-ready\\submissions\\26512073\\round-4\\course_support\\forge_runner.py", line 179, in main\n    exec(compile((tool / "test.py").read_text(encoding="utf-8"), "test.py", "exec"), tns)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File "test.py", line 1\n    from checkout_contract import check\\ndef test(run, kit): return check(run)\\n\n                                        ^\nSyntaxError: unexpected character after line continuation character'}
+
+----------------------------------------------------------------------
+Ran 1 test in 2.327s
+
+FAILED (failures=1)
