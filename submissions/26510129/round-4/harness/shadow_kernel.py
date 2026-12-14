@@ -191,18 +191,18 @@ shadow_tickets = []
 by_why = collections.Counter(m["why"] for m in missed.values())
 if len(missed) >= to["window_buyer_missed_per_day_ticket"]:
     shadow_tickets.append({"tool": "window_buyer", "kind": "tune",
-                           "reason": f"{len(missed)} declined quotes in 24 h would have left >= {to['window_buyer_missed_left_min']} each "
-                                     f"({dict(by_why)}), about {sum(m['left'] for m in missed.values()):,} in all: caps and budgets as per-product plan data"})
+                           "reason": f"24시간 동안 거절한 견적 {len(missed)}개는 사도 1개에 {to['window_buyer_missed_left_min']}원 넘게 남았어요 "
+                                     f"({', '.join(f'{k} {v}' for k, v in by_why.items())}, 합계 약 {sum(m['left'] for m in missed.values()):,}원): 원가 상한과 예산을 품목별 plan 데이터로"})
 if len(partial) >= to["partial_failures_72h_ticket"]:
     shadow_tickets.append({"tool": "window_buyer", "kind": "repair",
-                           "reason": f"{len(partial)} paid-but-unconfirmed buys in 72 h (last {hm(partial[-1]['ts'])}): look the tx up before re-buying"})
+                           "reason": f"72시간 동안 결제 후 확인이 안 된 매입 {len(partial)}건 (마지막 {hm(partial[-1]['ts'])}): 다시 사기 전에 거래 해시부터 조회"})
 conv = paid / quotes if quotes else None
 if conv is not None and conv < to["handler_conversion_min"]:
     shadow_tickets.append({"tool": "shop_handler", "kind": "improve",
-                           "reason": f"checkouts quoted {quotes}, sales {paid} in 24 h ({conv:.0%}): offer ladder (B + 알뜰 C), quote what is asked"})
+                           "reason": f"24시간 결제서 {quotes}장 중 판매 {paid}건 ({conv:.0%}): 등급 사다리(B와 알뜰 C) 제시"})
 if complaints >= to["signature_complaints_24h_ticket"]:
     shadow_tickets.append({"tool": "shop_handler", "kind": "investigate",
-                           "reason": f"{complaints} customers said the checkout signature did not verify in 24 h"})
+                           "reason": f"24시간 동안 손님 {complaints}명이 결제서 서명이 확인되지 않는다고 함"})
 
 # 7. event-driven maintenance: the agent lists tickets every few minutes; the kernel would call maintenance only when
 # the audit opens a ticket (one list + one record each)

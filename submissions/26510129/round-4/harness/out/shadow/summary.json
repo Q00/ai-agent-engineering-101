@@ -1,39 +1,34 @@
 {
- "generated": "12-12 23:37",
+ "generated": "12-14 12:50",
  "tool_outcomes_24h": {
-  "window_buyer_missed": 17,
+  "window_buyer_missed": 54,
   "missed_by_reason": {
-   "최대 원가 초과": 17
+   "최대 원가 초과": 54
   },
-  "missed_left": 14446,
+  "missed_left": 38708,
   "partial_failures_72h": 2,
-  "handler_quotes": 86,
-  "sales": 66,
-  "signature_complaints": 1
+  "handler_quotes": 249,
+  "sales": 199,
+  "signature_complaints": 12
  },
  "shadow_tickets": [
   {
    "tool": "window_buyer",
    "kind": "tune",
-   "reason": "17 declined quotes in 24 h would have left >= 400 each ({'최대 원가 초과': 17}), about 14,446 in all: caps and budgets as per-product plan data"
+   "reason": "24시간 동안 거절한 견적 54개는 사도 1개에 400원 넘게 남았어요 (최대 원가 초과 54, 합계 약 38,708원): 원가 상한과 예산을 품목별 plan 데이터로"
   },
   {
    "tool": "window_buyer",
    "kind": "repair",
-   "reason": "2 paid-but-unconfirmed buys in 72 h (last 12-12 22:36): look the tx up before re-buying"
+   "reason": "72시간 동안 결제 후 확인이 안 된 매입 2건 (마지막 12-13 21:35): 다시 사기 전에 거래 해시부터 조회"
+  },
+  {
+   "tool": "shop_handler",
+   "kind": "investigate",
+   "reason": "24시간 동안 손님 12명이 결제서 서명이 확인되지 않는다고 함"
   }
  ],
  "maintenance_calls": [
-  {
-   "day": "12-05",
-   "calls": 0,
-   "needed": 0
-  },
-  {
-   "day": "12-06",
-   "calls": 0,
-   "needed": 0
-  },
   {
    "day": "12-07",
    "calls": 0,
@@ -61,23 +56,21 @@
   },
   {
    "day": "12-12",
-   "calls": 24,
+   "calls": 25,
+   "needed": 0
+  },
+  {
+   "day": "12-13",
+   "calls": 120,
+   "needed": 2
+  },
+  {
+   "day": "12-14",
+   "calls": 53,
    "needed": 0
   }
  ],
  "llm_steps_by_day": [
-  {
-   "day": "12-05",
-   "steps": 1341,
-   "routine": 1273,
-   "judgment": 68
-  },
-  {
-   "day": "12-06",
-   "steps": 1318,
-   "routine": 1237,
-   "judgment": 81
-  },
   {
    "day": "12-07",
    "steps": 1326,
@@ -110,47 +103,53 @@
   },
   {
    "day": "12-12",
-   "steps": 267,
-   "routine": 263,
+   "steps": 289,
+   "routine": 285,
    "judgment": 4
+  },
+  {
+   "day": "12-13",
+   "steps": 1480,
+   "routine": 1470,
+   "judgment": 10
+  },
+  {
+   "day": "12-14",
+   "steps": 764,
+   "routine": 755,
+   "judgment": 9
   }
  ],
  "windows": {
-  "known": 1222,
+  "known": 1348,
   "inferred_in_gaps": 59,
-  "covered": 1129,
-  "missed": 68,
-  "spacing_s": 1143.0,
-  "median_latency_s": 64
+  "covered": 1254,
+  "missed": 69,
+  "spacing_s": 1146.0,
+  "median_latency_s": 64.0
  },
  "missed_windows_by_day": {
   "12-02": 2,
   "12-03": 1,
   "12-04": 2,
   "12-06": 1,
-  "12-12": 62
+  "12-12": 62,
+  "12-14": 1
  },
  "missed_estimate": {
-  "units": 204,
-  "left": 709700
+  "units": 207,
+  "left": 719230
  },
  "rice_b_empty_hours_since_rule_start": 12.4,
  "rice_all_empty_hours": 5.4,
  "rule_rice_fallback": {
   "since": "2026-12-05 00:00",
-  "extra_units": 211,
+  "extra_units": 212,
   "by_grade": {
-   "C": 106,
+   "C": 107,
    "A": 105
   },
-  "left_estimate": 1287308
+  "left_estimate": 1295859
  },
- "product_trial_flags_now": [
-  {
-   "sku": "G02f9f99c",
-   "short": "총각김치 2kg",
-   "target": 1,
-   "sold_24h": 2
-  }
- ]
+ "product_trial_flags_now": []
 }

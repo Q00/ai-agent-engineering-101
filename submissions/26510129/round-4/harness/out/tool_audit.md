@@ -1,12 +1,12 @@
-## 도구 감사 (2026-12-12 23:34:58)
-- 도구 32개: 사용 중 19, 은퇴 13; 최근 24시간에 쓰인 도구 9개
+## 도구 감사 (2026-12-14 12:47:24)
+- 도구 32개: 사용 중 19, 은퇴 13; 최근 24시간에 쓰인 도구 10개
 - 요청서 1건: 미처리 0 (사장 승인 필요 0), 처리됨 1
-  - [kept] retire market_snapshot: 마지막 사용 342시간 전, 모두 28번 쓰임. shop_ops_read가 같은 일을 한다.
-- 많이 쓰는 도구 24시간: shop_handler v27 179회/실패 0, forum_post v8 68회/실패 0, shop_ops_read v5 68회/실패 0, window_buyer v8 39회/실패 1, tool_maintenance v1 25회/실패 0
+  - [kept] retire market_snapshot: 마지막 사용 379시간 전, 모두 28번 쓰임. shop_ops_read가 같은 일을 한다.
+- 많이 쓰는 도구 24시간: shop_ops_read v5 337회/실패 0, forum_post v8 335회/실패 1, shop_handler v27 316회/실패 0, window_buyer v8 164회/실패 1, tool_maintenance v1 109회/실패 0, sales_requests_read v7 91회/실패 0, write_status v3 84회/실패 0
 - 부분 실패: window_buyer v8 24시간 1건, 마지막: partial: 결제 또는 확정 결과 확인 필요: RuntimeError: maroo rpc: failed to get rp
-- 효과(24시간): 매입 거절 사유 매입 등급 아님 68, 최대 원가 초과 59, 남은 시간 부족 21; 손님 서명 실패 신고 1건
-- 기록 12-08 16:21 retire:handler_tail@1: retired 요청된 stub을 그대로 적용하고 시험에 통과했습니다.
+- 효과(24시간): 매입 거절 사유 매입 등급 아님 214, 최대 원가 초과 142, 남은 시간 부족 21; 손님 서명 실패 신고 12건
 - 기록 12-08 16:21 retire:handler_verify@1: retired 요청된 stub을 그대로 적용하고 시험에 통과했습니다.
 - 기록 12-08 16:26 retire:forum_inspect@1: retired 요청서 그대로 폐기하고 시험 통과.
 - 기록 12-08 16:26 retire:read_cards@1: retired 요청서 그대로 폐기하고 시험 통과.
 - 기록 12-08 16:48 retire:market_diagnose@2: retired v3 은퇴 stub 적용 및 시험 통과.
+- 기록 12-13 22:00 repair:window_buyer@8: waiting 要承認の修理依頼です。承認前にツールを変更しません。

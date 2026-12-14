@@ -542,6 +542,180 @@ def grocery(now, ledger=None, top=5):
             "no_history": [n for n in names if len(series[n]) <= 1]}
 
 
+def ops(now, plan, ledger=None):
+    """The owner's control room (added 12-14 12:3x, the person: "미니앱을 사장 입장에서 가게 운영 및 전체적인 시장 판매와
+    에이전트 관리 측면에서 무엇이 필요할지 고민을 많이 하고 ... 시각적으로 좋게 수정해줘"). One block for the 운영실 tab:
+    is everything alive, what runs next before the close, what the shelf holds, what the market pays for rice,
+    and how the agent is being managed (owner messages, its own plan changes, tools, the shadow kernel)."""
+    import socket
+    out = {"close_ts": int(time.mktime(time.strptime("2026-12-15 00:00", "%Y-%m-%d %H:%M")))}
+    STATE = os.path.expanduser("~/Desktop/han/agent-market")
+    # agent: last move, sleep, steps and errors in the last hour, and its own plan changes (write_plan without an
+    # owner "확인" reply just before)
+    evs = list(jl(os.path.join(R4, "logs", "react.jsonl"), tail=2_500_000))
+    last = evs[-1] if evs else {}
+    hour = [e for e in evs if e.get("ts", 0) >= now - 3600]
+    err = lambda e: str(e.get("observation") or "").startswith('{"ok": false') or '"errors": [{' in str(e.get("observation") or "")
+    sleep_until = last.get("ts", 0) + float((last.get("args") or {}).get("seconds") or 0) if last.get("action") == "sleep" else None
+    selfmade = []
+    for i, e in enumerate(evs):
+        if e.get("action") != "write_plan" or e.get("ts", 0) < now - 86400:
+            continue
+        prev = evs[max(0, i - 4):i]
+        if any(p.get("action") == "reply" and "확인" in str((p.get("args") or {}).get("text", "")) for p in prev):
+            continue
+        items = (e.get("args") or {}).get("items") or []
+        selfmade.append({"ts": int(e["ts"]), "why": str(e.get("thought") or "")[:120],
+                         "items": [f"{it.get('short')} 목표 {it.get('target')}" for it in items][:4]})
+    out["agent"] = {"last_ts": int(last.get("ts", 0)), "last_action": last.get("action"), "sleep_until": sleep_until,
+                    "steps_1h": len(hour), "errors_1h": sum(1 for e in hour if err(e)), "self_changes_24h": selfmade[-6:]}
+    # model and relay: the relay log (model, status, credit errors), the spend file, and the port
+    lines = []
+    try:
+        with open(os.path.join(STATE, "round4-openai.log"), "rb") as f:
+            f.seek(0, 2)
+            f.seek(max(0, f.tell() - 120_000))
+            lines = f.read().decode("utf-8", "replace").splitlines()[1:]
+    except OSError:
+        pass
+    calls = []
+    for l in lines:
+        m = re.match(r"(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) \[openai\] (\S+) (\d+)", l)
+        if m:
+            calls.append((time.mktime(time.strptime(m.group(1), "%Y-%m-%d %H:%M:%S")), m.group(2), int(m.group(3)), l))
+    rec = [c for c in calls if c[0] >= now - 900]
+    spend = read(os.path.join(STATE, "round4-openai-spend.json"), {}) or {}
+    try:
+        socket.create_connection(("127.0.0.1", 9010), 2).close()
+        relay_up = True
+    except OSError:
+        relay_up = False
+    out["model"] = {"name": calls[-1][1] if calls else None, "last_ts": int(calls[-1][0]) if calls else None,
+                    "calls_15m": len(rec), "fails_15m": sum(1 for c in rec if c[2] != 200),
+                    "credit_out": any("no credits" in c[3] or "credit_balance" in c[3] for c in rec),
+                    "today_usd": round((spend.get("days") or {}).get(time.strftime("%Y-%m-%d"), 0), 3),
+                    "total_usd": round(spend.get("total", 0), 2), "relay_up": relay_up}
+    # harness and server jobs
+    hp = read(os.path.join(OUT, "harness.pid"), "") or ""
+    try:
+        os.kill(int(str(hp).strip()), 0)
+        h_alive = True
+    except (ValueError, OSError):
+        h_alive = False
+    snaps = list(jl(os.path.join(OUT, "snapshots.jsonl"), tail=20_000))
+    out["harness"] = {"alive": h_alive, "last_snapshot": snaps[-1]["ts"] if snaps else None}
+    # the close: wind-down stages from the system crontab and what owner_cron.log says was sent
+    try:
+        cron = subprocess_out(["crontab", "-l"])
+    except Exception:
+        cron = ""
+    olog = read(os.path.join(OUT, "owner_cron.log"), "") or ""
+    names = {"A": "쌀 8 · 계란 3 · 나머지 1", "B": "쌀 6 · 계란 2", "C": "쌀 4 · 계란 1 · 느린 품목 0",
+             "D": "모든 매입 중단", "price": "남은 재고 약 10% 인하"}
+    sched = []
+    for l in cron.splitlines():
+        m = re.match(r"(\d+) (\d+) 14 12 \* .*owner_cron\.py stage (\S+)", l)
+        if m:
+            s = m.group(3)
+            sent = re.findall(r"^12-14 (\d\d:\d\d):\d\d winddown-%s-\d+-1214: sent .*?write_plan (True|False)" % re.escape(s), olog, re.M)
+            nothing = re.search(r"^12-14 (\d\d:\d\d):\d\d stage %s: nothing to change" % re.escape(s), olog, re.M)
+            sched.append({"stage": s, "at": f"{int(m.group(2)):02d}:{int(m.group(1)):02d}", "what": names.get(s, s),
+                          "done": (sent[-1][0] if sent else nothing.group(1) if nothing else None),
+                          "ok": (all(x[1] == "True" for x in sent) if sent else (True if nothing else None))})
+    out["schedule"] = sorted(sched, key=lambda x: x["at"])
+    out["cron"] = {"cfloor": "owner_cron.py cfloor" in cron, "relay_guard": "relay_keepalive.py" in cron,
+                   "keepalive": "keepalive.sh" in cron, "shadow": "shadow_kernel.py" in cron,
+                   "last_owner_cron": (olog.strip().splitlines() or [""])[-1][:160]}
+    # owner messages: the last rows of INTERVENTIONS.md
+    rows = []
+    for l in (read(os.path.join(R4, "INTERVENTIONS.md"), "") or "").splitlines():
+        m = re.match(r"\| (\d\d:\d\d(?:-\d\d:\d\d)?) \((\d\d-\d\d)\) \| (.+?) \| (.+?) \|\s*$", l)
+        if not m:
+            continue
+        what = m.group(3)
+        no = re.search(r"Owner messages? (\d+(?:-\d+)?|\d+ and \d+)", what)
+        rows.append({"when": f"{m.group(2)} {m.group(1)}", "no": no.group(1) if no else None,
+                     "by": "서버 crontab" if "owner_cron.py" in what and "sent by" in what else ("운영 조치" if not no else "Claude"),
+                     "text": _msg_text(what)})
+    out["owner_msgs"] = rows[-7:][::-1]
+    # shelf: target vs stock by grade, today's sales and margin per product
+    shelf_now = {p["sku"]: p for p in shelf(now).get("products", [])}
+    day0 = time.mktime(time.strptime(time.strftime("%Y-%m-%d"), "%Y-%m-%d"))
+    sold = collections.defaultdict(lambda: [0, 0.0])
+    for s in jl(os.path.join(R4, "logs", "sales.jsonl")):
+        if (s.get("ts") or 0) + 395 >= day0:
+            sold[s.get("sku")][0] += 1
+            sold[s.get("sku")][1] += s.get("cash_left") or 0
+    sh = []
+    for k, p in plan.items():
+        if not isinstance(p, dict):
+            continue
+        units = (shelf_now.get(k) or {}).get("units") or []
+        g = collections.Counter(u.get("grade") for u in units)
+        if not (p.get("target") or units or sold[k][0]):
+            continue
+        sh.append({"short": p.get("short"), "target": p.get("target") or 0, "A": g.get("A", 0), "B": g.get("B", 0),
+                   "C": g.get("C", 0), "sold": sold[k][0], "margin": round(sold[k][1]), "price_b": (p.get("price") or {}).get("B")})
+    out["shelf"] = sorted(sh, key=lambda x: -x["margin"])
+    # rice ladder: what each shop sold rice for in the last 6 h (open settles; ours are sealed, so our own sales)
+    rows6, u2n = _ledger_rows(ledger, now - 6 * 3600)
+    lad = collections.defaultdict(list)
+    for r in rows6:
+        d = r.get("data") or {}
+        if r.get("kind") == "settle" and d.get("item") == "G08f8a849" and d.get("amount"):
+            lad[u2n.get((d.get("shop") or "").rstrip("/"), d.get("shop"))].append((d.get("grade"), d["amount"]))
+    ours = [(s.get("ledger_data") or {}).get("grade") for s in jl(os.path.join(R4, "logs", "sales.jsonl"))
+            if s.get("sku") == "G08f8a849" and (s.get("ts") or 0) + 395 >= now - 6 * 3600]
+    ladder = [{"shop": n, "n": len(v), "prices": sorted({a for _, a in v}), "us": False} for n, v in lad.items() if n != US]
+    rp = (plan.get("G08f8a849") or {}).get("price") or {}
+    ladder.append({"shop": US, "n": len(ours), "prices": sorted({rp.get(g) for g in set(ours) if rp.get(g)}) or [rp.get("B")], "us": True})
+    out["rice_ladder"] = sorted(ladder, key=lambda x: -x["n"])[:8]
+    # tools and the shadow kernel
+    ta = read(os.path.join(OUT, "tool_audit.json"), {}) or {}
+    out["tools"] = {"open_tickets": [t for t in ta.get("tickets", []) if not t.get("decision")],
+                    "partial": [{"tool": t["tool"], "fails_24h": t.get("fails_24h"), "last": t.get("last_error")}
+                                for t in ta.get("tools", []) if str(t.get("last_error") or "").startswith("partial:")],
+                    "effect": ta.get("effect") or {}, "generated_at": ta.get("generated_at")}
+    sk = read(os.path.join(OUT, "shadow", "summary.json"), {}) or {}
+    out["shadow"] = {k: sk.get(k) for k in ("generated", "llm_steps_by_day", "windows", "missed_windows_by_day",
+                                             "missed_estimate", "shadow_tickets", "tool_outcomes_24h", "maintenance_calls")}
+    # alerts the owner must see first
+    al = []
+    if out["model"]["credit_out"]:
+        al.append({"level": "bad", "text": "OpenAI 크레딧 소진: 에이전트가 생각을 못 해 매입이 멈춥니다. platform.openai.com에서 충전하세요."})
+    elif out["model"]["fails_15m"] >= 10:
+        al.append({"level": "bad", "text": f"모델 호출 실패 {out['model']['fails_15m']}번 (15분)"})
+    if not relay_up:
+        al.append({"level": "bad", "text": "OpenAI 중계가 꺼져 있습니다 (5분 안에 서버 지킴이가 다시 켭니다)"})
+    if last.get("ts") and now - last["ts"] > 900 and not (sleep_until and sleep_until > now):
+        al.append({"level": "bad", "text": f"에이전트가 {int((now - last['ts']) / 60)}분째 움직이지 않습니다"})
+    rice = next((x for x in sh if x["short"] and "쌀" in x["short"]), None)
+    if rice and rice["A"] + rice["B"] + rice["C"] == 0 and rice["target"]:
+        al.append({"level": "bad", "text": "쌀이 0개입니다"})
+    for t in out["tools"]["partial"]:
+        if (t.get("fails_24h") or 0) >= 2:
+            al.append({"level": "warn", "text": f"{t['tool']} 결제 확인 실패 {t['fails_24h']}건 (24시간): 이중 결제 여부 확인 필요"})
+    if not h_alive:
+        al.append({"level": "warn", "text": "감시 하네스가 꺼져 있습니다 (10분 안에 keepalive가 다시 켭니다)"})
+    out["alerts"] = al
+    return out
+
+
+def _msg_text(what):
+    """The part of an INTERVENTIONS row the owner wants: what changed."""
+    m = re.search(r"diff against [^:]*: (.+?)(?: \| |$)", what)
+    if m and "sent by harness/owner_cron.py" in what:
+        return "바뀐 것: " + m.group(1)[:150]
+    t = re.sub(r"\(agent-market/owner-msgs/[^)]*\)", "", what)
+    t = re.sub(r"^Owner messages? [\d\- and]+\s*,?\s*", "", t)
+    return re.sub(r"\s+", " ", t).strip(" :,")[:170]
+
+
+def subprocess_out(cmd):
+    import subprocess
+    return subprocess.run(cmd, capture_output=True, text=True, timeout=10).stdout
+
+
 def main(ledger=None):
     now = time.time()
     plan = read(os.path.join(R4, "plan.json"), {}) or {}
@@ -559,6 +733,10 @@ def main(ledger=None):
         feed["insights"] = insights(now, plan, ledger)
     except Exception as e:                              # same: a bad insight never takes the other tabs down
         feed["insights"] = {"error": f"{type(e).__name__}: {e}"}
+    try:
+        feed["ops"] = ops(now, plan, ledger)            # 12-14: the owner's control room tab
+    except Exception as e:
+        feed["ops"] = {"error": f"{type(e).__name__}: {e}"}
     tmp = FEED + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(feed, f, ensure_ascii=False, separators=(",", ":"))

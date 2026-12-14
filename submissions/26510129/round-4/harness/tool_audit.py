@@ -96,7 +96,7 @@ def audit(now=None):
         if not ok:
             m = re.search(r'"error": "((?:[^"\\]|\\.)*)"', obs)
             err = m.group(1) if m else obs[:120]
-        elif '"errors": [{' in obs:
+        elif '"errors": [{' in obs and _top_errors(obs):
             # 12-12 23:4x: a call that returns ok with an errors list inside (window_buyer: payment sent but its
             # confirmation failed) is a partial failure. These were counted as successes, so window_buyer showed
             # 1 failure in 2,505 calls while 8 such calls happened 11-30..12-12 (one cost a double payment on 12-08).
@@ -221,6 +221,16 @@ def audit(now=None):
             "policy": {k: pol[k] for k in pol if k.endswith(("hours", "errors", "list"))},
             "tools": list(tools.values()), "tickets": tickets,
             "lifecycle": list(decisions.values())[-20:]}
+
+
+def _top_errors(obs):
+    """True when the tool's own result carries a non-empty errors list (not text quoted inside it, like the
+    maintenance list that repeats another tool's error)."""
+    try:
+        r = json.loads(obs).get("result")
+        return isinstance(r, dict) and isinstance(r.get("errors"), list) and bool(r["errors"])
+    except (ValueError, AttributeError):
+        return False
 
 
 def markdown(a):
