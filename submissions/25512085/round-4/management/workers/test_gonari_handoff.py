@@ -172,3 +172,17 @@ class Delivery(unittest.TestCase):
         for data in [b'{}',b'not JSON', b'{"items": [{}]}']:
             self.feed.write_bytes(data)
             self.assertEqual(relay.offer(None,idle(),"demo"), ("", []))
+
+    def test_return_to_ordinary_context_after_customer(self):
+        with patch.object(audit, "PROTECTED", {self.name}):
+            self.publish()
+        current = idle()
+        current[0]["content"] += " A2A customers are waiting."
+        self.assertEqual(relay.offer(None, current, "demo"), ("", []))
+        ordinary = idle() + [idle()[1]]
+        note, rows = relay.offer(None, ordinary, "demo")
+        self.assertIn(self.id, note)
+        self.assertTrue(rows[0]["review"])
+        ordinary += [dict(role="assistant", content='{"action":"read_tool"}'),
+                     dict(role="user",content="Observation: fixture")]
+        self.assertEqual(relay.offer(None, ordinary, "demo"), ("", []))

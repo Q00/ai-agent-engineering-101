@@ -90,17 +90,24 @@ def offer(handler, messages, wallet):
         feed = json.loads(FEED.read_bytes())
         if not 0 <= now - feed["ts"] <= 180 or not feed["items"] or not shop_peer(handler, feed["pid"]):
             return "", []
+        # On return from a customer the kit discards the customer thread and
+        # appends a fresh ordinary context to the initial one. It can have
+        # three messages before the first idle action, even without an offer.
+        first_idle = len(messages) == 2 or (
+            messages[-1].get("role") == "user"
+            and messages[-1]["content"].startswith(PREFIX)
+            and eligible([messages[0], messages[-1]], wallet))
         key = hashlib.sha256(messages[1]["content"].encode()).digest()
         with LOCK:
             for stale in [k for k,v in RUNS.items() if now - v[0] > 600]:
                 del RUNS[stale]
-            if len(messages) == 2 and key not in RUNS:
+            if first_idle and key not in RUNS:
                 candidates = sorted((x for x in feed["items"] if now - SEEN.get(x["id"], 0)
                                      >= (21600 if x["review"] else 1800)), key=lambda x: SEEN.get(x["id"], 0))
                 RUNS[key] = (now, {x["id"] for x in candidates[:4]})
             allowed = RUNS.get(key, (0, set()))[1]
             rows = [x for x in feed["items"] if x["id"] in allowed
-                    and (len(messages) == 2 or not x["review"])]
+                    and (first_idle or not x["review"])]
         if not rows:
             return "", []
         lines = ["[고나리 진단 · 유휴 턴 참고] 고객과 기존 정책이 우선입니다. 직접 수정 여부는 매니저가 판단합니다.",
