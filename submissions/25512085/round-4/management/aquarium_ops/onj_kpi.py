@@ -52,17 +52,75 @@ def rows(path, cutoff, cap):
                 yield row
 
 
+def shop_event(e, aliases):
+    d=e.get("data") or {}
+    if e["kind"]=="join" and d.get("name")==SHOP:
+        aliases.add(d["url"].rstrip("/"))
+    if str(d.get("shop","")).rstrip("/") not in aliases or e["kind"] not in ("expire","supply","settle"):
+        return None
+    row=dict(seq=e["seq"],ts=e["ts"],kind=e["kind"],
+             **{k:d[k] for k in ("sku","unit","quantity","qty","amount","shop_fee",
+                "sealed","checkout_hash","cost","storage","total","fees","skus") if k in d})
+    if e["kind"]=="supply":
+        row["tx_hash"]=d.get("tx_hash")
+    return row
+
+
+def backfill_exits(cache, aliases, start, get):
+    """One-time migration of a 24h-only cache. Require coverage at both ends."""
+    since=start-6*3600
+    first=min((r["seq"] for r in cache["settles"] if r["ts"]>=since),default=None)
+    if not first:
+        raise ValueError("no historical cursor")
+    cursor=max(0,first-500)
+    covered=False
+    history=[]
+    aliases=set(aliases)
+    for _ in range(12):
+        page=get("/api/ledger?after="+str(cursor))
+        page=page if isinstance(page,list) else page["events"]
+        if not page:
+            break
+        for e in page:
+            if e["seq"]!=cursor+1:
+                raise ValueError("historical sequence gap")
+            cursor=e["seq"]
+            covered=covered or e["ts"]<=since
+            if e["ts"]>=start:
+                if not covered:
+                    raise ValueError("insufficient historical coverage")
+                return history
+            row=shop_event(e,aliases)
+            if row and e["ts"]>=since:
+                history.append(row)
+        time.sleep(.15)
+    raise ValueError("incomplete historical window")
+
+
 def ledger(root, now, get, book=None):
     cache = read(root/"app/customer-flow/ledger_settle_cache.json")
     aliases = {k.rstrip("/") for k,s in cache["url_to_name"].items() if s==SHOP} | {SHOP}
     book = book or root.parent/"client-app/onj-release-1213/ledger_costed.json"
     start = now-86400
     state = read(book) if book.exists() else {}
-    if state.get("version")!=3 or state["through"] < start:
+    fresh=state.get("version")!=3 or state["through"] < start
+    if fresh:
         first = min((r["seq"] for r in cache["settles"] if r["ts"] >= start-39600),default=None)
         if not first:
             raise ValueError("missing market cursor")
         state = dict(version=3,seq=max(0,first-500),first=None,through=0,ours=[])
+    # The active list remains exactly 24 hours. Keep a separate bounded slice for
+    # yesterday's matching intervals, never feed it to the planner or conversion.
+    since=start-6*3600
+    history_from=max(since,state.get("history_from",start))
+    history=[r for r in state.get("exited",[])+state["ours"] if since<=r["ts"]<start]
+    if not fresh and "history_from" not in state:
+        try:
+            history=backfill_exits(cache,aliases,start,get)
+            history_from=since
+        except (OSError, ValueError, KeyError, TypeError, TimeoutError):
+            # A missing comparison must not interrupt the active feed.
+            history,history_from=[],start
     curs = state["seq"]
     prior = max([state.get("prior_charge",0)]+[r["ts"] for r in state["ours"] if r["ts"]<start
                 and r["kind"]=="supply" and (r.get("storage") or 0)>0])
@@ -78,23 +136,16 @@ def ledger(root, now, get, book=None):
             curs=e["seq"]
             state["first"]=state["first"] or e["ts"]
             state["through"]=e["ts"]
-            d=e.get("data") or {}
-            if e["kind"]=="join" and d.get("name")==SHOP:
-                aliases.add(d["url"].rstrip("/"))
-            if str(d.get("shop","")).rstrip("/") not in aliases:
+            row=shop_event(e,aliases)
+            if not row:
                 continue
-            kind=e["kind"]
             if e["ts"]<start:
-                if kind=="supply" and (d.get("storage") or 0)>0:
+                if row["kind"]=="supply" and (row.get("storage") or 0)>0:
                     prior=max(prior,e["ts"])
+                if e["ts"]>=since:
+                    history.append(row)
                 continue
-            if kind not in ("expire","supply","settle"):
-                continue
-            events.append(dict(seq=curs,ts=e["ts"],kind=kind,
-                               **{k:d[k] for k in ("sku","unit","quantity","qty","amount","shop_fee",
-                                     "sealed","checkout_hash","cost","storage","total","fees","skus") if k in d}))
-            if kind=="supply":
-                events[-1]["tx_hash"]=d.get("tx_hash")
+            events.append(row)
         if len(page)<500:
             break
         time.sleep(.15)
@@ -103,7 +154,11 @@ def ledger(root, now, get, book=None):
     if not state["first"] or state["first"]>start or curs<cache["last_seq"]:
         raise ValueError("insufficient coverage")
     network.reconcile(events)
-    state.update(seq=curs,ours=events,prior_charge=prior)
+    if fresh:
+        history_from=max(since,state["first"])
+    network.reconcile(history)
+    state.update(seq=curs,ours=events,prior_charge=prior,exited=history,
+                 history_from=history_from,window_start=start)
     write(book,state)
     audit=rows(root/"logs/checkout_audit.jsonl",start-125,4<<20) if any(e.get("sealed") for e in events) else ()
     return accounts.resolve(root, events, audit)
@@ -127,6 +182,33 @@ def summarize(events, costs):
                 private_confirmed=sum(bool(r.get("verified_private")) for r in settled),
                 private_unknown=sum(bool(r.get("sealed")) and not r.get("verified_private") for r in settled),
                 margin=None if missing else revenue-sum(r["shop_fee"] for r in sales)-sum(cost))
+
+
+def profit_windows(events, history, start, history_from, costs):
+    """Separate new billed activity from the signed impact of leaving the 24h window."""
+    def part(rows):
+        s=summarize(rows,costs)
+        return dict(sales=s["sales"],margin=s["margin"],storage=s["storage"],expired=s["expired"],
+                    fees=sum(r.get("fees") or 0 for r in rows if r["kind"]=="supply"),
+                    network=s["network_total"],waiting=s["network_waiting"],net=s["net"])
+    current=part(events)
+    result=[]
+    for hours in (1,3,6):
+        cutoff=start-hours*3600
+        split=cutoff+86400
+        new=part([e for e in events if e["ts"]>=split])
+        left=impact=delta=None
+        if history_from<=cutoff:
+            removed=[e for e in history if cutoff<=e["ts"]<start]
+            left=part(removed)
+            if left["net"] is not None and not left["waiting"]:
+                impact=-left["net"]
+                # Each 24h total rounds the sum of receipt fees just once.
+                previous=part(removed+[e for e in events if e["ts"]<split])
+                if current["net"] is not None and previous["net"] is not None and not current["waiting"]:
+                    delta=current["net"]-previous["net"]
+        result.append(dict(hours=hours,recent=new,excluded=left,impact=impact,change=delta))
+    return result
 
 
 def metrics(root, events, now, book=None):
@@ -154,7 +236,8 @@ def metrics(root, events, now, book=None):
           and {(r["sku"],r["grade"]):r["quantity"] for r in stock["rows"]}==
           {(r["sku"],g):r["grade_"+g.lower()] for r in live["items"] for g in "ABC" if r["grade_"+g.lower()]})
     day=now-86400
-    info=summarize(events,read(root/"market_input/telemetry_unit_costs.json"))
+    costs=read(root/"market_input/telemetry_unit_costs.json")
+    info=summarize(events,costs)
     talk=[r for r in rows(root/"logs/talk.jsonl",day,16<<20) if r.get("from") and r.get("from")!="손님-체험"]
     hour=[r for r in talk if r["ts"]>=now-3600]
     def timeout(r):
@@ -180,6 +263,13 @@ def metrics(root, events, now, book=None):
                 pending=(len(pending) if log is not None else None),journal_pct=round(journal.stat().st_size/1048576*100,1),
                 batch_errors=failed, last_batch=trials[-1]["ts"] if trials else 0)
     cursor = read(book or root.parent/"client-app/onj-release-1213/ledger_costed.json")
+    start=cursor.get("window_start",day)
+    exited=cursor.get("exited",[])
+    if any(e.get("sealed") for e in exited):
+        audit=rows(root/"logs/checkout_audit.jsonl",start-6*3600-125,8<<20)
+        exited=accounts.resolve(root,exited,audit)
+    info["profit_windows"]=profit_windows(events,exited,start,cursor.get("history_from",start),costs)
+    info["profit_asof"]=start+86400
     storage,tail=accounts.accrued(events,cursor.get("prior_charge"),now,info["carry"])
     info.update(storage_estimate=storage,storage_tail=tail,ledger_at=cursor["through"],
                 period_net=None if storage is None or info["net"] is None else info["net"]+info["storage"]-storage,
