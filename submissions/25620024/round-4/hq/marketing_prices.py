@@ -1208,7 +1208,8 @@ def own_a_cap(items, own_priced, sold_rows, now, min_n=3):
         c = dict(i.get("caps") or {})
         if i["sku"] in own_priced and c.get("A"):
             a = [int(x[3]) for x in sold_rows if x[1] == i["sku"] and x[2] == "A" and x[0] > now - 6 * 3600]
-            lim = int((statistics.median(a) * REF * 0.99 - 210 - GAS_SHARE) / 1.10) if len(a) >= min_n else 0
+            # 12-14 18:5x (owner '시험 끝내기', diagnosis): rice 2kg stands in for the empty 5kg; one A sale of ours is enough on the last day
+            lim = int((statistics.median(a) * REF * 0.99 - 210 - GAS_SHARE) / 1.10) if len(a) >= (1 if i["sku"] == "G3c4127d8" else min_n) else 0
             if lim < int(c["A"]):
                 c["A"] = max(lim, 0); i = dict(i, caps=c, max_unit_cost=max(c.values()), own_a_cap=True)
         out.append(i)
