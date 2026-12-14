@@ -112,6 +112,8 @@ def swallowed(handler):
 def scan_source(tool,tree,allowed,root=None):
     found=[]
     files={}
+    # Track the actual call site as well as writes inside a one-level helper.
+    destinations=defaultdict(set)
     unknown=set()
     permits={normalize(p) for p in allowed if isinstance(p,str) and p}
     functions={n.name:n for n in tree.body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef))}
@@ -125,12 +127,12 @@ def scan_source(tool,tree,allowed,root=None):
             assign(stmt,globals_)
 
     class Visitor(ast.NodeVisitor):
-        def __init__(self,env,follow=True):
+        def __init__(self,env,caller=None):
             self.env=dict(env)
-            self.follow=follow
+            self.caller=caller
 
         def visit_FunctionDef(self,node):
-            scope=Visitor(self.env,self.follow)
+            scope=Visitor(self.env,self.caller)
             for arg in node.args.posonlyargs+node.args.args+node.args.kwonlyargs:
                 scope.env[arg.arg]=None
             for stmt in node.body:
@@ -147,14 +149,14 @@ def scan_source(tool,tree,allowed,root=None):
         def visit_Call(self,node):
             self.generic_visit(node)
             fn=functions.get(label(node.func))
-            if fn and self.follow:
+            if fn and self.caller is None:
                 # Follow one layer of local helpers such as save(path,tmp,data).
                 params=fn.args.posonlyargs+fn.args.args
                 bindings={a.arg:None for a in params+fn.args.kwonlyargs}
                 bindings.update({a.arg:value(v,self.env) for a,v in zip(params,node.args)})
                 bindings.update({k.arg:value(k.value,self.env) for k in node.keywords if k.arg})
                 if any(v is not None for v in bindings.values()):
-                    child=Visitor({**globals_,**bindings},False)
+                    child=Visitor({**globals_,**bindings},node)
                     for stmt in fn.body:
                         child.visit(stmt)
             for raw,mode in writes(node,self.env):
@@ -164,6 +166,7 @@ def scan_source(tool,tree,allowed,root=None):
                 path=normalize(raw)
                 if root and path.startswith(normalize(str(root))+"/"):
                     path=path[len(normalize(str(root)))+1:]
+                destinations[self.caller or node].add(path)
                 if path not in files or files[path][1]=="append":
                     files[path]=(node.lineno,mode)
 
@@ -177,6 +180,8 @@ def scan_source(tool,tree,allowed,root=None):
                 path="프로젝트 외부" if outside else path,key=mode))
     writers={name for name,fn in functions.items()
              if any(any(writes(c,{})) for c in ast.walk(fn) if isinstance(c,ast.Call))}
+    handlers={}
+    log_sites=defaultdict(set)
     for node in ast.walk(tree):
         if not isinstance(node,(ast.Try,getattr(ast,"TryStar",ast.Try))):
             continue
@@ -187,6 +192,15 @@ def scan_source(tool,tree,allowed,root=None):
             if not swallowed(h) and not (nested_log and not any(isinstance(n,(ast.Raise,ast.Return)) for n in ast.walk(h))):
                 continue
             calls=[n for s in node.body for n in ast.walk(s) if isinstance(n,ast.Call)]
+            targets={destination(path,files) for c in calls for path in destinations.get(c,())}
+            if len(targets)==1:
+                target=next(iter(targets))
+                handlers[h.lineno]=target
+                if nested_log:
+                    for n in ast.walk(h):
+                        for path in destinations.get(n,()):
+                            if path.startswith("logs/") and files[path][1]=="append":
+                                log_sites[n,path].add(target)
             cleanup=calls and all(label(n.func).endswith((".unlink",".remove",".close")) for n in calls)
             unlocking=any(label(a)=="msvcrt.LK_UNLCK" for n in calls for a in n.args)
             if (cleanup or unlocking) and label(h.type) in ("OSError","IOError"):
@@ -208,7 +222,60 @@ def scan_source(tool,tree,allowed,root=None):
                        and isinstance(c.args[0],ast.Call) and label(c.args[0].func)==var+".fileno"
                        and any(label(a) in ("msvcrt.LK_NBLCK","msvcrt.LK_LOCK") for a in c.args) for c in ast.walk(n)):
                     locks.add(ctx.context_expr.lineno)
-    return dict(findings=found,writes=files,locks=locks,unresolved=sorted(unknown-{line for line,_ in files.values()}))
+    # An error journal must be exclusive to one operation before it can link
+    # the fallback handler and its PermissionErrors back to that operation.
+    links=defaultdict(set)
+    for call,paths in destinations.items():
+        for path in paths:
+            if path.startswith("logs/"):
+                links[path].update(log_sites.get((call,path)) or {None})
+    journals={p:next(iter(v)) for p,v in links.items() if len(v)==1 and None not in v}
+    return dict(findings=found,writes=files,locks=locks,handlers=handlers,journals=journals,
+                unresolved=sorted(unknown-{line for line,_ in files.values()}))
+
+
+def destination(path, files):
+    if path.endswith(".tmp") and files.get(path[:-4], (None, None))[1]=="move":
+        return path[:-4]
+    return path
+
+
+def cause_groups(items,scans):
+    """Return an index over the original diagnostics. Never merge by tool alone."""
+    blocked=set()
+    for i in items:
+        if i["kind"]=="permission" and not i.get("unverified") and i["path"]!="프로젝트 외부":
+            blocked.add((i["tool"],destination(i["path"],scans[i["tool"]]["writes"])))
+    groups={}
+    for i in items:
+        if i["severity"]=="info":
+            continue
+        tool=i["tool"]
+        scan=scans.get(tool,{}) if not i.get("unverified") else {}
+        journals=scan.get("journals",{})
+        target=None
+        if i["kind"]=="permission" and i["path"] in scan.get("writes",{}):
+            target=destination(i["path"],scan["writes"])
+        elif i["kind"]=="suppressed":
+            path=scan.get("handlers",{}).get(i["line"])
+            target=journals.get(path,path)
+        elif i["kind"]=="repeated" and i.get("error_type")=="PermissionError":
+            path=journals.get(i["file"])
+            if (tool,path) in blocked:
+                target=path
+        if not target:
+            groups[i["id"]]=dict(id=i["id"],members=[i["id"]])
+            continue
+        key=hashlib.sha256(json.dumps([tool,target]).encode()).hexdigest()[:20]
+        if key not in groups:
+            label={"app/market-control/sales_inventory_snapshot.json":"재고 스냅샷",
+                   "logs/checkout_audit.jsonl":"결제서 감사 기록",
+                   "reserved_units.json":"예약 정보"}.get(target,"")
+            denied=(tool,target) in blocked
+            title=(label+" 저장 권한 불일치").strip() if denied else (label+" 저장 누락 위험").strip()
+            groups[key]=dict(id=key,title=title,members=[])
+        groups[key]["members"].append(i["id"])
+    return list(groups.values())
 
 
 def shared_writes(scans):
@@ -358,4 +425,5 @@ def report(scans,project,rows,previous,now,partial):
     return dict(updated_at=now,threshold=LIMIT,partial=sorted(set(partial)),checked=len(scans),
                 counts={k:sum(i["kind"]==k for i in items) for k in KINDS},
                 unresolved={t:s["unresolved"] for t,s in scans.items() if s["unresolved"]},
-                findings=items,cleared=sorted(cleared,key=lambda i:-i["cleared_at"])[:20])
+                findings=items,groups=cause_groups(items,scans),
+                cleared=sorted(cleared,key=lambda i:-i["cleared_at"])[:20])

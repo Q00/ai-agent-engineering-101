@@ -16,6 +16,50 @@ def check(src,allowed=(),name="sample"):
 
 
 class Static(unittest.TestCase):
+    def test_group_atomic_write_log_and_nested_errors_without_losing_evidence(self):
+        code="""import os
+def save(path,tmp):
+    with open(tmp,'w') as f: f.write('data')
+    os.replace(tmp,path)
+def run():
+    path='app/market-control/sales_inventory_snapshot.json'
+    try:
+        open(path+'.tmp','x')
+        os.replace(path+'.tmp',path)
+    except Exception:
+        try:
+            with open('logs/error.log','a') as f: f.write('failure')
+        except Exception: pass
+    try: open('logs/checkout_audit.jsonl','a')
+    except Exception: pass
+    try: save('reserved_units.json','reserved_units.json.tmp')
+    except Exception: pass
+"""
+        def scan(src):
+            s=check(src,["logs","reserved_units.json","reserved_units.json.tmp"])
+            repeated=diag.finding("repeated","high","sample",12,"error","inspect",
+                                  source="logs/error.log",error_type="PermissionError",count=117)
+            items=s["findings"]+[repeated]
+            groups=diag.cause_groups(items,{"sample":s})
+            self.assertCountEqual([k for g in groups for k in g["members"]],[i["id"] for i in items])
+            return groups
+        groups=scan(code)
+        self.assertEqual([len(g["members"]) for g in groups],[5,1,1])
+        self.assertEqual([g["title"] for g in groups],["재고 스냅샷 저장 권한 불일치",
+            "결제서 감사 기록 저장 누락 위험","예약 정보 저장 누락 위험"])
+        self.assertEqual([g["id"] for g in groups],[g["id"] for g in scan("\n\n"+code)])
+        # A generic journal with other writers is not proof of the same cause.
+        ambiguous=scan(code+"\nopen('logs/error.log','a')")
+        self.assertEqual(len(ambiguous[0]["members"]),3)
+        self.assertEqual(len(ambiguous[-1]["members"]),1)
+
+    def test_keep_unrelated_writes_and_ambiguous_handlers_separate(self):
+        s=check("try:\n open('left','w')\n open('right','w')\nexcept Exception: pass")
+        other=check("open('left','w')",name="other")
+        items=s["findings"]+other["findings"]
+        groups=diag.cause_groups(items,{"sample":s,"other":other})
+        self.assertEqual([len(g["members"]) for g in groups],[1,1,1,1])
+
     def test_atomic_names_and_subdirectory_boundary(self):
         code="""import os
 SNAP='app/control/sales.json'
@@ -124,6 +168,7 @@ class Periodic(unittest.TestCase):
                                for n in [1,20,40,7500,90000]))
         first=self.run_scan()
         self.assertEqual(first["counts"],dict(permission=1,suppressed=0,repeated=1,shared=0))
+        self.assertEqual(len(first["groups"]),2)
         issue=next(i for i in first["findings"] if i["kind"]=="repeated")
         self.assertEqual(issue["count"],3)
         self.assertEqual(issue["line"],1)
@@ -135,6 +180,7 @@ class Periodic(unittest.TestCase):
         self.assertNotEqual(stamp,lint.source_stamp(self.root))
         second=self.run_scan(first)
         self.assertFalse(second["findings"])
+        self.assertEqual(second["groups"],[])
         self.assertEqual(len(second["cleared"]),2)
         self.assertEqual(self.run_scan(second)["cleared"],second["cleared"])
         self.now+=86401
@@ -161,6 +207,7 @@ class Periodic(unittest.TestCase):
         pending=self.run_scan(first)
         self.assertEqual(pending["partial"],["demo"])
         self.assertFalse(pending["cleared"])
+        self.assertEqual(pending["groups"][0]["members"],[first["findings"][0]["id"]])
         folder=self.root/"tools/.versions/demo"/("a"*64)
         folder.mkdir(parents=True)
         (folder/"logic.py").write_text("open('good','w')")
