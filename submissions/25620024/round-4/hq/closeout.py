@@ -20,6 +20,7 @@ def price_fns(root):
 
 LATE_FROM, HALF_FROM = 1797249600, 1797256800   # 12-14 21:00 and 23:00 KST
 SHELF_GOAL, PER_SKU, WINDOW_CREDITS, NIGHT_CREDITS = 5, 2, 20000, 80000
+SHORT_LIFE = ('G02f9f99c',)   # 총각김치 2kg; shortcut: named by diagnosis, not read from unit life, fine for one night
 CORE, CORE_WINDOW = ('G08f8a849', 'G3c4127d8', 'G159be1f8', 'Gab7c8b3d'), 35000   # rice 5kg, rice 2kg, 총각김치, eggs; ends with buy_stop 21:00
 
 
@@ -46,11 +47,12 @@ def caps(plan, our_sales, stock, now, cfg, fns, late_spent=0):
         lack = max(0, SHELF_GOAL - sum(ab(k) for k in judg))
         if now >= HALF_FROM: lack //= 2
         sold1 = collections.Counter(s.get('sku') for s in our_sales if float(s.get('ts') or 0) > now - 3600)
+        sold6 = collections.Counter(s.get('sku') for s in our_sales if float(s.get('ts') or 0) > now - 6 * 3600)   # 22:3x: then the 6 h sellers
         room = max(0, NIGHT_CREDITS - int(late_spent))
         seen, out = set(), []
-        for i in sorted(plan.get('items') or [], key=lambda i: -sold1[i['sku']]):
+        for i in sorted(plan.get('items') or [], key=lambda i: (-sold1[i['sku']], -sold6[i['sku']])):
             if lack <= 0 or room <= 0: break
-            if sold1[i['sku']] <= 0 or i['sku'] in seen: continue
+            if sold6[i['sku']] <= 0 or i['sku'] in seen or (now >= HALF_FROM and i['sku'] in SHORT_LIFE): continue
             seen.add(i['sku']); n = min(int(i['qty']), max(0, PER_SKU - ab(i['sku'])), lack)
             if n > 0: out.append(dict(i, qty=n, want=n, window_extra=0)); lack -= n
         plan['items'], plan['backup'] = out, []
@@ -87,6 +89,9 @@ def _test():
     sales = [{'sku': 'b', 'ts': LATE_FROM}] * 3 + [{'sku': 'a', 'ts': LATE_FROM}] * 2
     r = caps({'items': [{'sku': 'a', 'qty': 3}, {'sku': 'b', 'qty': 3}, {'sku': 'b', 'qty': 1}, {'sku': 'c', 'qty': 2}], 'judgment': j, 'max_window_credits': 30000}, sales, {}, LATE_FROM + 60, {}, fns, 70000)
     assert [(i['sku'], i['qty']) for i in r['items']] == [('b', 2), ('a', 1)] and r['max_total_credits'] == 10000, r['items']   # lack 4: b to 2, a to 2; c unsold
+    w = caps({'items': [{'sku': 'c', 'qty': 2}, {'sku': 'G02f9f99c', 'qty': 2}, {'sku': 'b', 'qty': 1}], 'judgment': j, 'max_window_credits': 30000},
+             [{'sku': 'b', 'ts': HALF_FROM}, {'sku': 'c', 'ts': HALF_FROM - 3 * 3600}, {'sku': 'G02f9f99c', 'ts': HALF_FROM - 3 * 3600}], {}, HALF_FROM + 60, {}, fns)
+    assert [(i['sku'], i['qty']) for i in w['items']] == [('b', 1), ('c', 1)], w['items']   # lack 4 -> 2: b (1 h), then c (6 h); kimchi out after 23:00
     h = caps({'items': [{'sku': 'b', 'qty': 3}], 'judgment': j, 'max_window_credits': 30000}, [{'sku': 'b', 'ts': HALF_FROM}], {}, HALF_FROM + 60, {}, fns)
     assert [(i['sku'], i['qty']) for i in h['items']] == [('b', 2)] and h['max_total_credits'] == 20000   # after 23:00 lack 4 -> 2
     assert q['closeout_max']['Gab7c8b3d'] == 10 and q['items'][0]['window_extra'] == 15000 and 'window_extra' not in q['items'][1]   # ratio 1.0: 12 - 2
