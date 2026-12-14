@@ -195,6 +195,15 @@ def main():
     guard(p, root, req.get("signer"), tuple(req.get("deny_ports") or ()), tuple(req.get("deny_hosts") or ()))
     kit = Kit(req, p, mode == "test")
     args = req.get("args") or {}
+    diagnostics = {}
+    if _lint_tool_source is not None:
+        try:
+            lint = _lint_tool_source(tool.name, text("logic.py"), permission=p, root=root)
+            diagnostics["harness_metrics"] = {k: lint[k] for k in ("regex_calls", "lines", "bytes", "status")}
+            if lint.get("feedback"):
+                diagnostics["harness_feedback"] = lint["feedback"]
+        except Exception as exc:
+            diagnostics["harness_feedback"] = ["도구 검사 보류 · " + type(exc).__name__]
     try:
         if verified and tool.name == "sales_handler":
             args = dict(args)
@@ -219,24 +228,12 @@ def main():
             if not callable(tns.get("test")):
                 raise TypeError("test.py must define test(run, kit)")
             out = {"ok": True, "result": tns["test"](ns["run"], kit)}
-            if _lint_tool_source is not None:
-                try:
-                    _lint = _lint_tool_source(tool.name, text("logic.py"), permission=p)
-                    out["harness_metrics"] = {
-                        "regex_calls": _lint.get("regex_calls", 0),
-                        "lines": _lint.get("lines", 0),
-                        "bytes": _lint.get("bytes", 0),
-                        "status": _lint.get("status", "healthy"),
-                    }
-                    if _lint.get("feedback"):
-                        out["harness_feedback"] = _lint["feedback"]
-                except Exception:
-                    pass
         else:
             out = {"ok": True, "result": ns["run"](args, kit)}
     except BaseException as e:                       # the agent reads this and fixes its tool
         tb = traceback.format_exc().splitlines()
         out = {"ok": False, "error": f"{type(e).__name__}: {e}", "trace": "\n".join(tb[-8:])}
+    out.update(diagnostics)
     try:
         line = json.dumps(out, ensure_ascii=False, default=str)
     except (TypeError, ValueError) as e:

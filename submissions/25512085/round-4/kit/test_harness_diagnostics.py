@@ -85,6 +85,14 @@ def run(args):
             self.assertTrue(report["ok"])
             self.assertIn("other.json",report["harness_feedback"][0])
             self.assertFalse((root/"other.json").exists())
+            (tool/"test.py").write_text("def test(run,kit): return run({},kit)\n")
+            proc=subprocess.run(cmd,input=json.dumps({"root":str(root)}),text=True,
+                                encoding="utf8",capture_output=True,check=True)
+            report=json.loads(proc.stdout.split("@@forge-result@@ ")[-1])
+            self.assertFalse(report["ok"])
+            self.assertIn("PermissionError",report["error"])
+            self.assertIn("other.json",report["harness_feedback"][0])
+            self.assertFalse((root/"other.json").exists())
 
 
 class Periodic(unittest.TestCase):
