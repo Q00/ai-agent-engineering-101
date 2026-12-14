@@ -1,21 +1,21 @@
 {
- "generated": "12-14 17:00",
+ "generated": "12-14 18:00",
  "tool_outcomes_24h": {
-  "window_buyer_missed": 48,
+  "window_buyer_missed": 47,
   "missed_by_reason": {
-   "최대 원가 초과": 48
+   "최대 원가 초과": 47
   },
-  "missed_left": 35066,
+  "missed_left": 35175,
   "partial_failures_72h": 3,
-  "handler_quotes": 235,
-  "sales": 189,
-  "signature_complaints": 10
+  "handler_quotes": 231,
+  "sales": 188,
+  "signature_complaints": 9
  },
  "shadow_tickets": [
   {
    "tool": "window_buyer",
    "kind": "tune",
-   "reason": "24시간 동안 거절한 견적 48개는 사도 1개에 400원 넘게 남았어요 (최대 원가 초과 48, 합계 약 35,066원): 원가 상한과 예산을 품목별 plan 데이터로"
+   "reason": "24시간 동안 거절한 견적 47개는 사도 1개에 400원 넘게 남았어요 (최대 원가 초과 47, 합계 약 35,175원): 원가 상한과 예산을 품목별 plan 데이터로"
   },
   {
    "tool": "window_buyer",
@@ -25,7 +25,7 @@
   {
    "tool": "shop_handler",
    "kind": "investigate",
-   "reason": "24시간 동안 손님 10명이 결제서 서명이 확인되지 않는다고 함"
+   "reason": "24시간 동안 손님 9명이 결제서 서명이 확인되지 않는다고 함"
   }
  ],
  "maintenance_calls": [
@@ -66,7 +66,7 @@
   },
   {
    "day": "12-14",
-   "calls": 71,
+   "calls": 76,
    "needed": 0
   }
  ],
@@ -115,15 +115,15 @@
   },
   {
    "day": "12-14",
-   "steps": 1030,
-   "routine": 1018,
-   "judgment": 12
+   "steps": 1102,
+   "routine": 1087,
+   "judgment": 15
   }
  ],
  "windows": {
-  "known": 1362,
+  "known": 1366,
   "inferred_in_gaps": 59,
-  "covered": 1268,
+  "covered": 1272,
   "missed": 69,
   "spacing_s": 1146.0,
   "median_latency_s": 64.0
@@ -152,6 +152,12 @@
   "left_estimate": 1295859
  },
  "product_trial_flags_now": [
+  {
+   "sku": "G12f6a85e",
+   "short": "콘삭 분쇄원두 250g",
+   "target": 1,
+   "sold_24h": 2
+  },
   {
    "sku": "Gda351623",
    "short": "컵누들 잔치쌀국수",
