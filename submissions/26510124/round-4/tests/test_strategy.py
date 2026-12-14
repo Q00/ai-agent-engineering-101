@@ -16,7 +16,11 @@ class StrategyTests(unittest.TestCase):
         port = ast.parse((ROOT / "strategy/round3_math.py").read_text())
         copied = {n.name: ast.dump(n) for n in port.body if isinstance(n, ast.FunctionDef)}
         for file, names in manifest["functions"].items():
-            raw = (ROOT.parent / "week-08" / file).read_bytes()
+            reference = ROOT.parent / "week-08" / file
+            if not reference.is_file():
+                # A standalone Round 4 checkout has no sibling Week 08 submission.
+                reference = ROOT / "tests/fixtures/round3" / file
+            raw = reference.read_bytes()
             self.assertEqual(hashlib.sha256(raw).hexdigest(), manifest["files"][file])
             for n in ast.parse(raw).body:
                 if isinstance(n, ast.FunctionDef) and n.name in names:
