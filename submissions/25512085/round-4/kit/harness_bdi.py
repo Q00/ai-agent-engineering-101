@@ -67,6 +67,45 @@ def extract_bdi(project: Path) -> dict:
             pass
     beliefs["last_talk"] = last_talk
 
+    # Gonari independent audit summary (read-only advisory, injected only on idle turns)
+    PROTECTED_TOOLS = {"sales_handler", "supply_batch", "supply_stock", "refund_verified", "sync_policy"}
+    gonari_audit = {"is_customer_active": False}
+    lv_p = project / "logs" / "mind-liveness.json"
+    if lv_p.exists():
+        try:
+            lv = json.loads(lv_p.read_text(encoding="utf-8-sig"))
+            gonari_audit["is_customer_active"] = bool(int(lv.get("a2a_active") or 0) > 0)
+        except Exception:
+            pass
+    os_p = project / "app" / "store-presence" / "owner-summary.json"
+    if os_p.exists():
+        try:
+            os_d = json.loads(os_p.read_text(encoding="utf-8-sig"))
+            if 0 <= now - int(os_d.get("generated_at") or 0) <= 600:
+                gonari_audit["carry_per_hour"] = int(os_d.get("carry") or 0)
+                gonari_audit["expired_24h"] = int(os_d.get("expired") or 0)
+                gonari_audit["net_24h"] = int(os_d.get("net") or 0)
+                costly = os_d.get("costly") or []
+                gonari_audit["top_costly"] = [
+                    str(c.get("name") or "").replace("[정품] ", "")[:18]
+                    for c in costly[:2] if isinstance(c, dict) and c.get("name")
+                ]
+        except Exception:
+            pass
+    pr_p = project / "app" / "market-control" / "proposals.json"
+    if pr_p.exists():
+        try:
+            pr_d = json.loads(pr_p.read_text(encoding="utf-8-sig"))
+            flagged = ((pr_d.get("harness") or {}).get("linter") or {}).get("flagged") or []
+            gonari_audit["refactor_tools"] = [
+                str(f.get("tool") or "").split("@", 1)[0]
+                for f in flagged
+                if isinstance(f, dict) and str(f.get("tool") or "").split("@", 1)[0] not in PROTECTED_TOOLS
+            ][:3]
+        except Exception:
+            pass
+    beliefs["gonari_audit"] = gonari_audit
+
     # Desires: prioritized goals derived from agent.json + live pressures
     desires = [
         {"priority": 1, "goal": "손님 문의에 정확한 실물·등급·기한·가격 안내 및 유효 결제서 발급"},
@@ -115,4 +154,14 @@ def format_bdi_context(bdi: dict) -> str:
     ]
     if not b.get("stock_current"):
         lines[0] = "[BDI Belief] 재고 동기화 지연. 보유량과 등급을 추정하지 말고 실재고 조회 후 답변하세요."
+    ga = b.get("gonari_audit") or {}
+    if ga and not ga.get("is_customer_active"):
+        bits = []
+        if "net_24h" in ga:
+            costly_txt = f", 고비용: {'·'.join(ga['top_costly'])}" if ga.get("top_costly") else ""
+            bits.append(f"24h 순손익 {ga['net_24h']:+,}cr (보관료 {ga.get('carry_per_hour',0):,}cr/h·폐기 {ga.get('expired_24h',0):,}cr{costly_txt})")
+        if ga.get("refactor_tools"):
+            bits.append("리팩터링 권고: " + ", ".join(ga["refactor_tools"]))
+        bits.append("임박/특가 홍보는 app_say 금지, 반드시 post_inventory_forum으로 게시판 새 글 작성")
+        lines.append("[Gonari Audit] " + " · ".join(bits))
     return "\n".join(lines)
