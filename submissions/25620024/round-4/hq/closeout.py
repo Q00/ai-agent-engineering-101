@@ -18,7 +18,7 @@ def price_fns(root):
     return g
 
 
-LATE_FROM, LATE, LATE_CREDITS = 1797249600, {'G08f8a849': 2, 'G159be1f8': 1}, 20000   # 21:00 KST
+LATE_FROM, LATE, LATE_CREDITS = 1797249600, {'G08f8a849': 1, 'Gab7c8b3d': 1, 'G159be1f8': 1}, 20000   # 21:00 KST; 21:3x diagnosis: one each, replaces 2/1
 CORE, CORE_WINDOW = ('G08f8a849', 'G3c4127d8', 'G159be1f8', 'Gab7c8b3d'), 35000   # rice 5kg, rice 2kg, 총각김치, eggs; ends with buy_stop 21:00
 
 
@@ -38,8 +38,9 @@ def caps(plan, our_sales, stock, now, cfg, fns):
             i['window_extra'] = max(int(i.get('window_extra') or 0), CORE_WINDOW - int(plan.get('max_window_credits') or 0))
     # 12-14 21:3x (owner '몇개만', '진짜 조금만', via diagnosis): past the old 21:00 stop only rice 5kg (<=2) and 취나물 (<=1), 20,000 in all
     if now >= LATE_FROM:
+        seen = set()                                                     # one line per SKU (eggs can come twice)
         plan['items'] = [dict(i, qty=min(int(i['qty']), LATE[i['sku']]), want=min(int(i.get('want') or i['qty']), LATE[i['sku']]), window_extra=0)
-                         for i in plan.get('items') or [] if i['sku'] in LATE]
+                         for i in plan.get('items') or [] if i['sku'] in LATE and not (i['sku'] in seen or seen.add(i['sku']))]
         plan['backup'] = []
         plan['closeout_max'] = dict(plan['closeout_max'], **LATE)
         plan['max_total_credits'] = plan['max_window_credits'] = LATE_CREDITS
@@ -63,8 +64,8 @@ def _test():
              {'egg': 2}, 1000, {}, fns)
     assert p['closeout_max'] == {'egg': 6, 'tea': 0, 'rice': 0}, p['closeout_max']   # 12/6 x 6 h x 0.7 = 8.4 -> 8 - 2 on shelf
     q = caps({'items': [{'sku': 'Gab7c8b3d'}, {'sku': 'tea'}], 'max_window_credits': 20000}, [{'sku': 'Gab7c8b3d', 'ts': 900}] * 12, {'Gab7c8b3d': 2}, 1000, {}, fns)
-    r = caps({'items': [{'sku': 'G08f8a849', 'qty': 3}, {'sku': 'Gab7c8b3d', 'qty': 2}], 'max_window_credits': 30000}, [], {}, LATE_FROM + 60, {}, fns)
-    assert [(i['sku'], i['qty']) for i in r['items']] == [('G08f8a849', 2)] and r['max_total_credits'] == 20000 and r['closeout_max']['G08f8a849'] == 2
+    r = caps({'items': [{'sku': 'G08f8a849', 'qty': 3}, {'sku': 'Gab7c8b3d', 'qty': 2}, {'sku': 'Gab7c8b3d', 'qty': 2}], 'max_window_credits': 30000}, [], {}, LATE_FROM + 60, {}, fns)
+    assert [(i['sku'], i['qty']) for i in r['items']] == [('G08f8a849', 1), ('Gab7c8b3d', 1)] and r['max_total_credits'] == 20000 and r['closeout_max']['G08f8a849'] == 1
     assert q['closeout_max']['Gab7c8b3d'] == 10 and q['items'][0]['window_extra'] == 15000 and 'window_extra' not in q['items'][1]   # ratio 1.0: 12 - 2
 
 
