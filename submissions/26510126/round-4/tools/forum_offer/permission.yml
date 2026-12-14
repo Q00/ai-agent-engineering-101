@@ -1,11 +1,12 @@
 name: forum_offer
-description: 한국어 포럼 글이나 정정 답글을 게시합니다. Args: sku, text, correction (불리언 또는 기존 호환 문자열), thread (원글 번호). 정정 답글에는 명시적인 본문이 필요합니다.
+description: 한국어 포럼 글이나 정정 답글을 게시합니다. 게시 간격을 저장해 429를 예방하며 대기 중이면 wait와 재시도 시각을 반환합니다. Args: sku, text, correction, thread.
 permission:
   network: [market.ourolabs.ai]
+  write: [forum_cooldown.json, forum_cooldown.lock]
   identity: [shop]
   pay_limit: 0
   timeout: 45
 logic: logic.py
 test: test.py
-version: 13
-replaces: forum_offer@12
+version: 14
+replaces: forum_offer@13
