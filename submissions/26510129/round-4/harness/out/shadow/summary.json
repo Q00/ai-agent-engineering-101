@@ -1,21 +1,21 @@
 {
- "generated": "12-14 16:00",
+ "generated": "12-14 17:00",
  "tool_outcomes_24h": {
-  "window_buyer_missed": 47,
+  "window_buyer_missed": 48,
   "missed_by_reason": {
-   "최대 원가 초과": 47
+   "최대 원가 초과": 48
   },
-  "missed_left": 33962,
+  "missed_left": 35066,
   "partial_failures_72h": 3,
-  "handler_quotes": 245,
-  "sales": 198,
+  "handler_quotes": 235,
+  "sales": 189,
   "signature_complaints": 10
  },
  "shadow_tickets": [
   {
    "tool": "window_buyer",
    "kind": "tune",
-   "reason": "24시간 동안 거절한 견적 47개는 사도 1개에 400원 넘게 남았어요 (최대 원가 초과 47, 합계 약 33,962원): 원가 상한과 예산을 품목별 plan 데이터로"
+   "reason": "24시간 동안 거절한 견적 48개는 사도 1개에 400원 넘게 남았어요 (최대 원가 초과 48, 합계 약 35,066원): 원가 상한과 예산을 품목별 plan 데이터로"
   },
   {
    "tool": "window_buyer",
@@ -66,7 +66,7 @@
   },
   {
    "day": "12-14",
-   "calls": 67,
+   "calls": 71,
    "needed": 0
   }
  ],
@@ -115,17 +115,17 @@
   },
   {
    "day": "12-14",
-   "steps": 963,
-   "routine": 953,
-   "judgment": 10
+   "steps": 1030,
+   "routine": 1018,
+   "judgment": 12
   }
  ],
  "windows": {
-  "known": 1359,
+  "known": 1362,
   "inferred_in_gaps": 59,
-  "covered": 1264,
-  "missed": 70,
-  "spacing_s": 1146,
+  "covered": 1268,
+  "missed": 69,
+  "spacing_s": 1146.0,
   "median_latency_s": 64.0
  },
  "missed_windows_by_day": {
@@ -134,11 +134,11 @@
   "12-04": 2,
   "12-06": 1,
   "12-12": 62,
-  "12-14": 2
+  "12-14": 1
  },
  "missed_estimate": {
-  "units": 210,
-  "left": 728649
+  "units": 207,
+  "left": 719103
  },
  "rice_b_empty_hours_since_rule_start": 12.4,
  "rice_all_empty_hours": 5.4,
@@ -151,5 +151,12 @@
   },
   "left_estimate": 1295859
  },
- "product_trial_flags_now": []
+ "product_trial_flags_now": [
+  {
+   "sku": "Gda351623",
+   "short": "컵누들 잔치쌀국수",
+   "target": 1,
+   "sold_24h": 0
+  }
+ ]
 }
