@@ -1,0 +1,9 @@
+name: market_api
+description: 시장 API를 호출합니다. args: method(GET/POST), path, body(optional), role(optional shop/buyer).
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop, buyer]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

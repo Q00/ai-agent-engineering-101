@@ -1,0 +1,10 @@
+name: stock_research
+description: 카탈로그 및 보유 재고를 검색어로 필터링하고 재고별 수량을 요약합니다. args: query(optional).
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

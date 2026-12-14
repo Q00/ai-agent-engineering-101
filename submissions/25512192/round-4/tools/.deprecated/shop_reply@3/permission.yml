@@ -1,0 +1,12 @@
+name: shop_reply
+description: 실시간 상점 재고의 모든 상품을 상품명·SKU 단어로 검색하고 한국어로 안내합니다. 고객이 구매·주문·결제를 명확히 요청하면 해당 품목의 checkout_jwt를 즉시 발급합니다. args: text,data,claimed_from,task_id,context_id,history
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 3
+replaces: shop_reply@2

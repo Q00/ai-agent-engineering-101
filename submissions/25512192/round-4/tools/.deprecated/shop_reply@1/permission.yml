@@ -1,0 +1,9 @@
+name: shop_reply
+description: 고객의 상품 문의에 재고와 판매가를 한국어로 안내하는 A2A 응답 도구입니다.
+permission:
+  identity: [shop]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 1
