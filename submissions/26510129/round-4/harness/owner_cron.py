@@ -196,7 +196,7 @@ def stage(s):
     if not DRY and not (WIND_DOWN - 600 <= time.time() < CLOSE):
         log(f"stage {s}: refused outside 12-14 11:50-24:00")
         return
-    for attempt in range(7 if s == "price" else 1):    # the price stage needs a complete stock read; retry 30 min
+    for attempt in range(7 if s in ("price", "final") else 1):    # the price stage needs a complete stock read; retry 30 min
         r = subprocess.run([sys.executable, "analysis/winddown.py", s], capture_output=True, text=True)
         if r.returncode == 0:
             break

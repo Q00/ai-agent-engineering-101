@@ -52,6 +52,7 @@ WHY = {
     "C": "재고 정리 3단계입니다. 쌀 4, 계란 1로 줄이고 총각김치·크리넥스·칼국수는 더 사지 않습니다.",
     "D": "재고 정리 4단계입니다. 이제 아무것도 사지 않습니다. 남은 재고만 팝니다.",
     "R": "마감이 12-14(월) 23:59로 확인되었습니다. 오늘 낮부터 하던 재고 정리를 멈추고 낮 12시 이전 목표로 되돌립니다. 가격과 매입 등급은 그대로입니다.",
+    "final": "마지막 가격 단계입니다. 마감 전에 남은 재고를 모두 팔기 위해 가격을 원가보다 조금 높게(가장 비싼 원가 + 600원) 내립니다. 원가 아래로는 팔지 않습니다.",
     "price": "재고 정리 가격 단계입니다. 남은 재고를 마감 전에 팔기 위해 가격을 약 10% 내립니다. 원가 아래로는 내리지 않습니다.",
 }
 
@@ -72,7 +73,7 @@ if STAGE in TARGETS:
         if any(p.get(f) != v for f, v in over.items()):
             items.append(item(k, p, **over))
             notes.append(f"{p['short']} " + ", ".join(f"{f} {p.get(f)}->{v}" for f, v in over.items() if p.get(f) != v))
-elif STAGE == "price":
+elif STAGE in ("price", "final"):   # final (12-14 23:00, the person: "23시 부터는 원가에서 조금 더 높게 해서 팔아버리자"): price = floor
     units = None
     for l in reversed(open("logs/react.jsonl", encoding="utf-8").read().splitlines()[-3000:]):
         if '"shop_ops_read"' not in l:
@@ -95,7 +96,7 @@ elif STAGE == "price":
         new = dict(p["price"])
         for g, pr in p["price"].items():
             floor = int(math.ceil((cost.get((k, g), 0) + 600) / 100) * 100)
-            cut = int(round(pr * 0.9, -2))
+            cut = floor if STAGE == "final" else int(round(pr * 0.9, -2))
             new[g] = min(pr, max(cut, floor)) if (k, g) in cost else pr      # never raise a price
         if new != p["price"]:
             items.append(item(k, p, price=new))

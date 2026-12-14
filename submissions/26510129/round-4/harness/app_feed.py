@@ -622,7 +622,7 @@ def ops(now, plan, ledger=None):
         cron = ""
     olog = read(os.path.join(OUT, "owner_cron.log"), "") or ""
     names = {"A": "쌀 8 · 계란 3 · 나머지 1", "B": "쌀 6 · 계란 2", "C": "쌀 4 · 계란 1 · 느린 품목 0",
-             "D": "모든 매입 중단", "price": "남은 재고 약 10% 인하"}
+             "D": "모든 매입 중단", "price": "남은 재고 약 10% 인하", "final": "원가 + 600원으로 인하"}
     sched = []
     for l in cron.splitlines():
         m = re.match(r"(\d+) (\d+) 14 12 \* .*owner_cron\.py stage (\S+)", l)
