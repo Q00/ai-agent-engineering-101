@@ -3,3 +3,6 @@ Description=Close cheapest-in-town shop
 [Service]
 Type=oneshot
 ExecStart=/usr/bin/systemctl --user disable --now cheapest-tick cheapest-shop cheapest-proxy
+# 12-14: once stopped, push the record as of the close to the [round-4] PR branch
+ExecStartPost=/home/danayou/agent-market/submit_r4.sh "round-4: 26520057 final record at the Round 4 close (2026-12-14 23:59), agent stopped"
+TimeoutStartSec=600

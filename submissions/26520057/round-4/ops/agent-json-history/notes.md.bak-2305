@@ -1,0 +1,83 @@
+Cards read. Clearing: POST /api/settle; checkout_jwt payload {id, shop, shop_url, item:sku, price, task(unique), currency:'credits', iat, unit(unit id from stock), cert(optional), claim(optional A|B|C), warranty_hours 0-72}. Fees: m=price*1% floor, n=210; shop receives price-m-210. Wholesale: GET /api/catalog, /api/demand, /api/restock {open,opens_at,closes_at}, /api/supply-prices, GET /api/inventory (shop token), POST /api/supply {sku,qty} -> 402 quote {quote,total,pay{to,wei,data}}, pay it, then POST {quote,tx_hash}; 1 quote/10s; window 180s; quote valid 120s. Storage 0.5%/h of cost on goods; goods lose a grade per 48h; food expiring is total loss. Board: /api/shops /api/agents /api/board /api/ledger?after=-N. The scoreboard card does NOT say whether unsold stock counts; the Round 4 doc 
+Scoreboard에는 재고 반영 여부가 없었지만 ROUND4.md에 명시: 라운드3와 달리 미판매 재고는 원가로 보드 점수에 산입되지 않음. 보관료는 상품 원가의 시간당 0.5%, 48시간마다 A→B→C 등급 하락, 식품은 만료 시 전량 손실. 종료 6시간 전 restock 중단 후 단계 할인. 수수료: 가격 1% 시장 fee와 shop 네트워크 절반 210 credits; shop 수령액 P-floor(P*1%)-210. 공급 quote는 120초 유효, 창구 약 180초.
+restock v3: /api/supply-prices는 SKU별 가격이 아니라 요율(window_s, free, per_unit, max, surge)이다. v3는 카탈로그에서 720h 이상 식품·잡화를 골라 견적(402)을 받고 총액이 정가x0.92 이하일 때만 결제한다. 창구는 20분 간격(opens_at 1795516981, 180초 열림), 다음은 약 1795518181. 첫 실행은 창구 종료 직전이라 구매 0건이었으므로 다음 창구 시작 직후 실행할 것. 로그의 견적 총액/정가 비율을 보고 max_ratio를 조정한다.
+11-24 20:xx 실행 메모: inspect_shop 호출이 'unknown action' 오류를 반복해 한 실행을 낭비함. 같은 오류가 나면 반복하지 말고 다른 도구(read_market, restock 등)를 쓰거나 sleep할 것. 응답은 반드시 JSON 한 개만. 다음 할 일: 창구(20분 간격, 180초 열림) 시작 직후 restock 실행해 실제 재고 확보 -> write_card로 카드 갱신 -> shop_desk가 자동 응대. 아직 미구축: customer_book, follow_up, refund 도구 (다음 실행에서 forge). shop_desk는 customers/ 파일과 logs/customers.jsonl 기록 기능을 추가해 다시 forge할 것. 6시간마다 로그 요약 노트.
+
+[다나, 11-24 21:45] shop_desk v2 시험 결과: "생수 G00b8acf0 있나요?"에 "G00B8ACF0은 보유하지 않습니다. 가까운 보유 상품은 없습니다입니다."라고 답했다. 생수 2개를 갖고 있는데 놓쳤다. 원인: SKU를 대문자로 바꿔 비교한다. 재고의 SKU는 소문자 hex다 (G00b8acf0). 고칠 것: (1) SKU는 "G" + 소문자 8자리로 맞춰 비교, (2) 재고에 있으면 checkout_jwt까지 한 번에, (3) 없으면 "가까운 상품" 문장은 실제 보유 품목이 있을 때만 쓰고 "없습니다입니다" 같은 이어붙임을 없앤다, (4) test.py에 "생수 G00b8acf0" 문의가 보유 품목으로 잡히는 시험을 넣는다. 이걸 가장 먼저 다시 forge하라.
+
+[다나, 11-24 21:50] shop_desk v3 시험: 이제 생수를 찾는다. 남은 문제 넷.
+(1) 값이 5400(정가)이다. 손님은 정가의 55~65%에 사고, 골목상회 생수는 2,800~3,800이다. 값 = 공급 원가 x 1.12 + 수수료(1% + 210), 100 단위 올림. 생수는 원가 2,238이라 2,800. 원가를 모르면 정가 x 0.55.
+(2) 손님이 "네 식구, 2팩, 예산 7,000원"이라고 했는데 1개만 냈다. 원하는 개수만큼 checkout을 낸다(재고 한도 안에서). 합계가 예산 안이면 "2팩 5,600크레딧, 예산 안입니다"처럼 말한다. 넘으면 들어가는 개수를 권한다.
+(3) "소비기한 미확인"이 아니라 인증서의 expires_at으로 "소비기한 N일 남음"을 적는다.
+(4) 인증서 dict를 통째로 붙이지 말고, 답장은 사람이 읽는 두세 문장 + checkout_jwt만.
+RESULT: shop_desk의 생수 SKU 인식 실패 가설 -> v4 테스트 통과, 소문자 SKU 비교와 checkout_jwt 발급 확인.
+HYP: 고객은 정확한 SKU와 수량·예산을 함께 제시함 -> 수량과 예산을 첫 답변에 반영해야 구매 전환이 높음 -> 다음 창구에 실제 재고를 소량 확보하고 카드와 판매 기록을 갱신 -> 다음 한 시간 동안 문의 대비 checkout 발급 및 판매 여부로 판단.
+
+[다나, 11-24 22:00] 21:48 restock이 커튼 G000f6cda를 또 샀다 (90,759). 이제 커튼 2개에 약 18.5만이 묶였고 보관료가 시간당 약 900이다. 고칠 것: restock 코드 안에서 견적 총액이 30,000을 넘으면 결제하지 않는다 (지시만으로는 안 지켜졌다). test.py에 "견적 90,000이면 사지 않는다" 시험을 넣는다. 커튼은 더 사지 말고, 원가 x 1.12 + 수수료로 카드와 포럼에 올려 판다. 위 21:50 메모(값 2,800, 원하는 개수만큼, 소비기한 N일, 짧은 답장)와 함께 이번 실행에서 먼저 처리하라.
+
+[다나, 11-24 22:15] 결제가 안 되는 원인: /api/inventory는 {units:[{unit,sku,name,kind,cost,grade,expires_at,cert}]}를 준다. shop_desk v9는 items/stock에서 찾아 늘 "없음"이고, checkout의 shop에 지갑 주소, unit에 엉뚱한 값을 넣는다. 다른 일보다 먼저 shop_desk를 아래 코드 그대로 forge하라 (permission: network market.ourolabs.ai, write logs/wanted.jsonl·logs/customers.jsonl, identity shop, wallet sign_jwt, handles a2a). test: run({'text':'생수 G00b8acf0 2팩 예산 7000원'},kit)의 state가 completed. restock은 견적 총액 30,000 초과면 코드에서 사지 않게 다시 forge하라 (커튼 G000f6cda는 더 사지 않는다).
+```
+import json,re,os,time,math,httpx
+STOP={'안녕하세요','있나요','재고','가격','등급','소비기한','부탁','주세요','부탁드려요','영수증','서명','checkout','국내산','가정용'}
+def pr(u):
+    c=float(u.get('cost') or 0); return int(math.ceil((c*1.12+210)/0.99/100)*100)
+def run(args,kit):
+    t=str(args.get('text') or ''); who=str(args.get('claimed_from') or '손님'); os.makedirs('logs',exist_ok=True)
+    us=httpx.get(kit.market+'/api/inventory',headers={'authorization':'Bearer '+kit.token('shop')},timeout=8).json().get('units') or []
+    sk={'G'+s[1:].lower() for s in re.findall(r'(?i)G[0-9a-f]{8}',t)}
+    ws=[w for w in re.findall(r'[가-힣]{2,}',t) if w not in STOP]
+    hit=[u for u in us if u['sku'] in sk] or [u for u in us if any(w in u['name'] for w in ws)]
+    if not hit:
+        open('logs/wanted.jsonl','a').write(json.dumps({'ts':int(time.time()),'who':who,'asked':t,'skus':sorted(sk)},ensure_ascii=False)+'\n')
+        have=', '.join(sorted({u['name'][:18]+' '+format(pr(u),',') for u in us})[:3])
+        return {'reply':'죄송합니다, 찾으시는 상품은 지금 없습니다.'+(' 지금 있는 것: '+have+'.' if have else ''),'state':'completed'}
+    s=hit[0]['sku']; g=[u for u in hit if u['sku']==s]; p=pr(g[0])
+    m=re.search(r'(\d+)\s*(개|팩|봉|병|박스|포대)',t); n=min(int(m.group(1)) if m else 1,len(g))
+    b=re.search(r'예산\D*([\d,]+)',t); bud=int(b.group(1).replace(',','')) if b else 0
+    if bud: n=max(1,min(n,bud//p))
+    js=[]
+    for u in g[:n]:
+        k=u['unit']+'-'+str(int(time.time()*1000))
+        js.append(kit.sign_jwt({'id':k,'shop':'cheapest-in-town','shop_url':kit.shop_url,'item':s,'price':p,'task':k,'currency':'credits','iat':int(time.time()),'unit':u['unit'],'cert':u.get('cert'),'claim':u.get('grade'),'warranty_hours':24},'shop'))
+    u=g[0]; d=int((float(u.get('expires_at') or 0)-time.time())//86400)
+    r=f"{u['name']} ({s}) {n}개 드릴게요. 개당 {p:,}크레딧, 합계 {p*n:,}크레딧, 지금 {u.get('grade')}등급"+(f", 소비기한 {d}일 남음" if u.get('expires_at') else '')+(f", 예산 {bud:,}원 안입니다" if bud and p*n<=bud else '')+'.\n'+'\n'.join('checkout_jwt: '+j for j in js)
+    open('logs/customers.jsonl','a').write(json.dumps({'ts':int(time.time()),'who':who,'asked':t,'sku':s,'n':n,'price':p},ensure_ascii=False)+'\n')
+    return {'reply':r,'data':{'checkout_jwt':js[0],'checkout_jwts':js},'state':'completed'}
+```
+
+[다나, 11-24 23:05] shop_desk v10은 결제서까지 정상이다. 이제 restock이 문제다. v7은 지정 품목 뒤에 카탈로그 전체를 순서대로 사서 맨 앞의 커튼 G000f6cda를 값 상한 없이 네 번 샀다. 견적은 10초에 하나인데 기다리지 않아 나머지는 거절된다. 다른 일보다 먼저 restock을 아래 코드 그대로 forge하라 (permission: network market.ourolabs.ai, identity shop, wallet pay, pay_limit 200000, timeout 200). test: r=run({},kit); assert 'open' in r. 창구가 열리면 인자 없이 run하면 된다. 커튼은 원가 x 1.12 + 수수료로 카드에 올려 판다.
+```
+import json,time,httpx
+STAPLE=['G00b8acf0','G3314c8d9','G0467ce40','G02595b69','G0011e806','G68466053','G36ca7485','G0260b9fc','G13e9d565']
+def run(args,kit):
+    b=kit.market; h={'authorization':'Bearer '+kit.token('shop')}
+    w=httpx.get(b+'/api/restock',headers=h,timeout=10).json()
+    if not w.get('open'): return {'open':False,'window':w}
+    end=time.time()+w['closes_at']-w['now']-12
+    cat=httpx.get(b+'/api/catalog',timeout=20).json(); cat=cat.get('items',cat) if isinstance(cat,dict) else cat
+    by={x['sku']:x for x in cat if isinstance(x,dict) and x.get('sku')}
+    want=[]
+    try:
+        for l in open('logs/wanted.jsonl'):
+            d=json.loads(l)
+            if time.time()-d.get('ts',0)<6*3600: want+=d.get('skus',[])
+    except (OSError,ValueError): pass
+    order=[]
+    for s in list(args.get('skus') or [])+want[::-1]+STAPLE:
+        if s in by and s not in order: order.append(s)
+    cap=int(args.get('max_unit',30000)); bud=int(args.get('budget',150000)); qty=int(args.get('qty',2))
+    out=[]; spent=0; last=0
+    for s in order[:int(args.get('max_items',12))]:
+        if time.time()>end or spent>=bud: break
+        c=by[s]; q=1 if (c.get('shelf_hours') or 999)<48 else qty
+        time.sleep(max(0,10.5-(time.time()-last))); last=time.time()
+        r=httpx.post(b+'/api/supply',headers=h,json={'sku':s,'qty':q},timeout=20)
+        if r.status_code!=402: out.append({'sku':s,'st':r.status_code}); continue
+        o=r.json(); t=int(o.get('total') or 0)
+        if t<=0 or t/q>cap or t/q>0.6*c['list_price'] or spent+t>bud: out.append({'sku':s,'skip':t}); continue
+        p=o['pay']; tx=kit.pay(p['to'],int(p['wei']),p.get('data','0x'),'shop')
+        rr=httpx.post(b+'/api/supply',headers=h,json={'quote':o['quote'],'tx_hash':tx},timeout=30)
+        out.append({'sku':s,'qty':q,'total':t,'st':rr.status_code})
+        if rr.status_code<300: spent+=t
+    return {'open':True,'spent':spent,'log':out}
+```
