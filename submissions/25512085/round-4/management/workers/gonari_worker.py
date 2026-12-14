@@ -1265,8 +1265,12 @@ def _sync_proposal_board(root: Path):
             "schema": 1, "updated_at": now,
             "bdi": bdi, "bdi_text": harness_bdi.format_bdi_context(bdi),
             "transitions": trans["transitions"][:8],
+            "transition_window": trans.get("window", {}),
             "top5_sample": {"query": last_q[:80], "tools": top5},
             "linter": {"total": lint["total_tools"], "needs_refactor": lint["needs_refactor_count"],
+                       "runtime": {r["tool"].split("@")[0]: r["metrics"] for r in lint["reports"]
+                                   if "metrics" in r and r["tool"].split("@")[0] in
+                                   ("sales_handler", "supply_batch", "shop_inventory")},
                        "flagged": [r for r in lint["reports"] if r["status"] != "healthy"][:6]},
         }
         hp_out = proj / "app" / "market-control" / "harness_status.json"
