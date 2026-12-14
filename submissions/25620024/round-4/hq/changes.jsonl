@@ -2276,3 +2276,9 @@
 {"ts": 1797260384, "at": "12-14 23:59", "id": "1796174437-0", "event": "executed", "why": "12-08 19:3x 운영: replyform _pack_detail(12-02)이 결제서 줄에 묶음 구성(예: 2L×6병 · 결제 단위 1묶음)을 이미 표시함. 같은 제안이 열린 채 남아 있었음."}
 {"ts": 1797260384, "at": "12-14 23:59", "id": "1796174437-0", "event": "unclear", "now_value": null}
 {"ts": 1797260384, "at": "12-14 23:59", "id": "1797238780-0", "event": "unclear", "now_value": null}
+{"ts": 1797261001, "at": "12-15 00:10", "id": "cand-1797261001-intake", "event": "candidate", "kind": "tool", "tool": "intake", "result": "rejected", "what": "cand_intake: golden fails: 판정 항목 없음(judge.json: metric, baseline, success, stop, verdict_at)"}
+{"ts": 1797261599, "at": "12-15 00:19", "id": "1797260839-0", "event": "open_tool", "kind": "candidate", "made": 1797260839, "what": "지점장이 forge_tool로 intake에서 고객 원문을 품목별 재고 조회 목록으로 변환하는 함수에 규칙 하나를 추가합니다. ‘밤에 먹을’처럼 ‘밤’이 섭취 시점을 나타내면 밤을 조회 목록에서 빼고 기한 조건을 원래 요청 식품에 붙입니다. 적용 전 23:29 문장을 재현해 즉석조리식품", "check": {"metric": "missing_food", "op": "<=", "pass_value": 40, "stop_value": 41}, "tool": "cand_intake"}
+{"ts": 1797261599, "at": "12-15 00:19", "id": "1796174437-0", "event": "executed", "why": "12-08 19:3x 운영: replyform _pack_detail(12-02)이 결제서 줄에 묶음 구성(예: 2L×6병 · 결제 단위 1묶음)을 이미 표시함. 같은 제안이 열린 채 남아 있었음."}
+{"ts": 1797261599, "at": "12-15 00:19", "id": "1796174437-0", "event": "unclear", "now_value": null}
+{"ts": 1797261599, "at": "12-15 00:19", "id": "1797250038-0", "event": "failed", "now_value": 0.85}
+{"ts": 1797261599, "at": "12-15 00:19", "id": "1797260839-0", "event": "executed", "by": "cand_intake@v1"}

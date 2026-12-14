@@ -4047,3 +4047,11 @@ bash: line 1: */20: No such file or directory
 [marketing] ledger at 173022; 265 sales of other shops in 6 h, 36 SKUs priced, our sales 55; buy plan 12 items
 [marketing] sellers: 24 shops posted in 3 h, ours 21; most advertised ['쌀', '계란', '김치', '생수', '취나물']
 [marketing] ledger at 173116; 265 sales of other shops in 6 h, 36 SKUs priced, our sales 52; buy plan 12 items
+[본사 진단] 가장 약한 고리는 상품입니다. 판매 가능 재고가 0개이고 최근 1시간에 견적 2건이 모두 결제됐지만 판매는 앞선 5시간 중앙값 10건에서 2건으로 줄었으며, 최근 6시간 식품 미충족은 41건, 현금 순유입 중앙값은 139,409크레딧입니다.
+지난 제안 판정: keep · 지점장이 forge_tool로 clerkprompt의 점장용 프롬프트 조… 6시간 f_stockout_loss: 당시 4 → 지금 1 (통과 <
+제안 1 [지점장: cand_intake 이름으로 forge_tool (원래 intake은 건드리지 않는다. handles는 넣지 않는다. 본사가 시험하고 반영은 사장님이 정한다)] 지점장이 forge_tool로 intake에서 고객 원문을 품목별 재고 조회 목록으로 변환하는 함수에 규칙 하나를 추가합니다. ‘밤에 먹을’처럼 ‘밤’이 섭취 시점을 나타내면 밤을 조회 목록에서 빼고 기한 조건을 원래 요청 식품에 붙입니다. 적용 전 23:29 문장을 재현해 즉석조리식품만 조회하며 ‘깐밤 재고 있나요’는 밤을 조회하는지 확인합니다. / 통과선: 3시간 뒤 최근 6시간 식품 미충족이 40건 이하면 유지합니다.
+'지점장'이라고 적힌 제안만 실행해 주세요. 실행 여부는 forge 기록으로 본사가 확인하고, 3시간 뒤 숫자로 판정합니다.
+[consult] branch manager: 지점장 제안 확인했습니다. cand_intake에서 ‘밤에 먹을’의 ‘밤’은 섭취 시점으로 처리하고, 기한 조건은 요청하신 식품에 적용하겠습니다. 23:29 문의는 즉석조리식품만 조회하고 ‘깐밤 재고 있나요’는 깐밤을 조회하는지 시험하겠습니다. 적용 3시간 뒤 최근 6시간 식품 미충족 40건 이하를 통과 기준으로 잡겠습니다.
+[marketing] sellers: 24 shops posted in 3 h, ours 18; most advertised ['쌀', '계란', '김치', '생수', '취나물']
+[marketing] referral settle 12-15 00:00: {'SUNGJINHO': {'receive': 0, 'pay': 0, 'net': 0, 'carried': 0, 'report': False}, 'Kiro Select': {'receive': 0, 'pay': 0, 'net': 0, 'carried': 0, 'report': False}}
+[marketing] ledger at 173179; 264 sales of other shops in 6 h, 35 SKUs priced, our sales 47; buy plan 12 items
