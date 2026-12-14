@@ -1,0 +1,37 @@
+2026-12-14T14:45:37.130615+09:00
+diagnostics 21 {'permission': 2, 'suppressed': 21, 'repeated': 1, 'shared': 1} [] {'read_sealed_settlements': [154, 362, 366]} 0.188
+flags [('supply_batch@v5', 'needs_refactor')]
+permission high sales_handler logic.py 257 app/market-control/sales_inventory_snapshot.json.tmp None None
+permission high sales_handler logic.py 263 app/market-control/sales_inventory_snapshot.json None None
+repeated high sales_handler logs/sales_inventory_snapshot.log 270  116 PermissionError
+suppressed warning sales_handler logic.py 267  None None
+suppressed warning sales_handler logic.py 272  None None
+suppressed warning sales_handler logic.py 314  None None
+suppressed warning sales_handler logic.py 497  None None
+suppressed info find_refund_candidate logic.py 92  None None
+suppressed info inventory_units logic.py 7  None None
+suppressed info inventory_units logic.py 27  None None
+suppressed info inventory_units logic.py 131  None None
+suppressed info read_sealed_settlements logic.py 92  None None
+suppressed info recent_shop_settlements logic.py 92  None None
+suppressed info refund_verified logic.py 92  None None
+suppressed info restock_candidates logic.py 40  None None
+suppressed info sales_handler logic.py 57  None None
+suppressed info sales_handler logic.py 206  None None
+suppressed info shop_inventory@v17 logic.py 29  None None
+suppressed info shop_inventory@v17 logic.py 46  None None
+suppressed info supply_batch@v5 logic.py 237  None None
+suppressed info supply_batch@v5 logic.py 252  None None
+suppressed info supply_batch@v5 logic.py 300  None None
+shared info supply_batch@v5 logic.py 753 market_input/owner_goods_usage.jsonl None None
+suppressed info supply_stock@v8 logic.py 289  None None
+suppressed info supply_stock@v8 logic.py 429  None None
+last [('12-14 14:45:25', 116)]
+current harness_tool_linter.py db7f2545e7576d39
+current harness_diagnostics.py absent
+current forge_runner.py 47b1ef002da564b6
+current harness_bdi.py 609adac52e1de825
+current gonari_worker.py c7d24f1a824ab708
+current index.html 6a731f263d77e3b1
+identity 623eca277e779bfd 1797222457626059100 {'pid': 44800, 'failures': 0}
+verified permission guard unchanged, active inventory count and four checks 25

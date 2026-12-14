@@ -927,7 +927,16 @@ def _build_hourly_audit(root: Path) -> str:
 
 
 
+_BOARD_LOCK = threading.Lock()
+
+
 def _sync_proposal_board(root: Path):
+    # Chat requests and the periodic audit publish to the same files.
+    with _BOARD_LOCK:
+        _publish_proposal_board(root)
+
+
+def _publish_proposal_board(root: Path):
     """Build project/app/market-control/proposals.json for the Staff Chat Proposal Board."""
     now = int(time.time())
     proj = root / "project"
@@ -1312,7 +1321,13 @@ def _sync_proposal_board(root: Path):
         bdi = harness_bdi.extract_bdi(proj)
         trans = harness_tool_router.analyze_transitions(proj / "logs" / "react.jsonl")
         live_anoms = [a for a in auto_suggestions if a.get("kind") == "live_talk_anomaly"]
-        lint = harness_tool_linter.lint_all_tools(proj, tool_stats=trans.get("tool_stats"), live_anomalies=live_anoms)
+        hp_out = proj / "app" / "market-control" / "harness_status.json"
+        try:
+            previous = json.loads(hp_out.read_bytes()).get("linter", {}).get("diagnostics", {})
+        except (OSError, ValueError, AttributeError):
+            previous = {}
+        lint = harness_tool_linter.lint_all_tools(proj, tool_stats=trans.get("tool_stats"),
+                                                 live_anomalies=live_anoms, previous=previous)
         avail_t = [d.name for d in sorted((proj / "tools").iterdir()) if d.is_dir() and not d.name.startswith(".")] + ["supply_batch"]
         last_q = ((bdi.get("belief") or {}).get("last_talk") or {}).get("query") or "오늘 재고 알려주세요"
         top5 = harness_tool_router.select_top_k(last_q, avail_t, trans, k=5)
@@ -1323,18 +1338,19 @@ def _sync_proposal_board(root: Path):
             "transition_window": trans.get("window", {}),
             "top5_sample": {"query": last_q[:80], "tools": top5},
             "linter": {"total": lint["total_tools"], "needs_refactor": lint["needs_refactor_count"],
+                       "diagnostics": lint["diagnostics"],
                        "runtime": {r["tool"].split("@")[0]: r["metrics"] for r in lint["reports"]
                                    if "metrics" in r and r["tool"].split("@")[0] in
                                    ("sales_handler", "supply_batch", "shop_inventory")},
                        "flagged": [r for r in lint["reports"] if r["status"] != "healthy"][:6]},
         }
-        hp_out = proj / "app" / "market-control" / "harness_status.json"
         htmp = hp_out.with_suffix(".json.tmp")
         htmp.write_text(json.dumps(hdoc, ensure_ascii=False, indent=2) + chr(10), encoding="utf-8")
         htmp.replace(hp_out)
         harness_summary = hdoc
-    except Exception:
-        pass
+    except Exception as exc:
+        # Never present a broken scan as a clean report or share raw exception text.
+        harness_summary = {"updated_at": now, "audit_error": type(exc).__name__}
 
     pending_cnt = sum(1 for x in active_proposals if not x["applied"] and not x["expired"]) + sum(1 for x in directives if not x["dispatched"]) + sum(1 for x in auto_suggestions if x.get("kind") == "live_talk_anomaly")
     doc = {
@@ -1472,11 +1488,20 @@ def _semantic_talk_audit_loop(root: Path, codex_exe: str, state_dir: Path):
         time.sleep(180)
 
 
+def _tool_stamp(root: Path):
+    try:
+        from harness_tool_linter import source_stamp
+        return source_stamp(root / "project")
+    except (ImportError, OSError, ValueError, RuntimeError):
+        return None
+
+
 def _hourly_audit_loop(root: Path):
     import datetime as _dt
     globals()["datetime"] = _dt
     hist_p = root / "project/app/staff-chat/history.json"
     while True:
+        stamp = _tool_stamp(root)
         try:
             now = int(time.time())
             try:
@@ -1505,7 +1530,12 @@ def _hourly_audit_loop(root: Path):
                 tmp.replace(hist_p)
         except Exception:
             pass
-        time.sleep(60)
+        # The regular audit also refreshes log-only issues. Wake earlier for
+        # additions, permission edits and activation of a new version.
+        for _ in range(12):
+            time.sleep(5)
+            if _tool_stamp(root) != stamp:
+                break
 
 
 def main():

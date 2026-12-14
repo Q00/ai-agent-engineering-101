@@ -11,6 +11,14 @@ const harness = {updated_at:now,bdi_text:"Fixture BDI",transition_window:{lines:
   transitions:[metric,{...metric,flow:"supply_batch -> shop_inventory",measured:0,ok:0,success_rate:null,
   bought:0,policy_blocked:3,rate_limited:1,unknown:1}],
   linter:{total:4,needs_refactor:0,flagged:[],runtime:{supply_batch:metric}}};
+const issue={kind:"permission",severity:"high",tool:"sales_handler",file:"logic.py",line:257,
+  path:"app/market-control/sales_inventory_snapshot.json.tmp",first_at:now-60,
+  reason:"권한 목록 확인",advice:"경로를 확인하세요. <img src=x onerror=fail()>"};
+const diagnostics=harness.linter.diagnostics={checked:4,updated_at:now,threshold:3,
+  counts:{permission:1,suppressed:1,repeated:1,shared:1},unresolved:{demo:[2]},cleared:[],
+  findings:[issue,{...issue,kind:"repeated",file:"logs/x.log",reason:"PermissionError 동일 유형 3회",last_at:now},
+    {...issue,kind:"suppressed",severity:"warning",line:314},
+    {...issue,kind:"shared",severity:"info",sites:[{tool:"a",line:1},{tool:"b",line:2}]}]};
 async function run() {
   const browser = await chromium.launch({headless:true, ...(process.env.CHROME_PATH ? {executablePath:process.env.CHROME_PATH} : {})});
   try {
@@ -34,19 +42,38 @@ async function run() {
       assert.ok(text.includes(s),s);
     assert.ok(!/null%|NaN|undefined/.test(text));
     assert.ok((await page.locator('[data-metrics="linter"]').innerText()).includes("매입 발생 1회"));
+    const audit=page.locator("#toolAudit");
+    await audit.locator("summary").first().click();
+    for(const s of ["권한 불일치","PermissionError 동일 유형 3회","예외 처리","공동 쓰기",
+                     "sales_handler/logic.py 257행","b/logic.py 2행","경로를 확인하세요"])
+      assert.ok((await audit.innerText()).includes(s),s);
+    assert.equal(await audit.locator("img").count(),0);
+    assert.ok((await page.locator("#salesAudit").innerText()).includes("점검 필요"));
+    console.log("PASS four diagnostics, severity, sites, escaped text and sales summary");
     for (const width of [320,390,768,1440]) {
       await page.setViewportSize({width,height:900});
       const overflow=await page.locator("#harnessMonitor").evaluate(el=>
         [el,...el.querySelectorAll(".metric")].some(e=>e.scrollWidth>e.clientWidth+1||e.getBoundingClientRect().right>innerWidth+1));
       assert.equal(overflow,false,String(width));
+      assert.equal(await audit.evaluate(el=>[el,...el.querySelectorAll("article,code")].some(e=>
+        e.scrollWidth>e.clientWidth+1||e.getBoundingClientRect().right>innerWidth+1)),false,String(width));
       console.log("PASS visible metrics without clipping at",width);
     }
     await page.locator("#propBoardBody").evaluate(el=>el.appendChild(document.createElement("i")).id="retain");
     harness.updated_at+=60;
+    diagnostics.updated_at+=60;
+    diagnostics.cleared=[{...issue,cleared_at:now+60}];
+    diagnostics.findings=diagnostics.findings.slice(-1);
+    diagnostics.counts={shared:1};
     Object.assign(metric,{ok:2,measured:3,fail:1,policy_blocked:1,success_rate:66.7,uncertain:1,transport_error:1});
     await page.clock.fastForward(61000);
     await page.waitForFunction(()=>document.querySelector("#harnessMonitor").textContent.includes("66.7%"),null,{timeout:4000});
     assert.equal(await page.locator("#retain").count(),1);
+    assert.equal(await audit.locator("details[open]").count(),1);
+    assert.equal(await audit.locator(".audit-high").count(),0);
+    assert.ok((await audit.innerText()).includes("해제 1건"));
+    assert.ok((await page.locator("#salesAudit").innerText()).includes("경고 없음"));
+    console.log("PASS resolved issue, accordion retained and health reset");
     assert.ok((await grid.innerText()).includes("미확정 송금 1건"));
     assert.ok((await grid.innerText()).includes("통신 오류 1"));
     console.log("PASS timed refresh, manual controls preserved, uncertain payment and error breakdown");
