@@ -72,6 +72,8 @@ def writes(call,env):
     kw={p.arg:p.value for p in call.keywords}
     if name=="open" or attr=="open":
         builtin=name in ("open","io.open","builtins.open")
+        if not builtin and ("timeout" in kw or label(f.value).endswith(".opener")):
+            return
         index=int(builtin)
         mode=kw.get("mode",args[index] if len(args)>index else None)
         mode=value(mode,env) if mode else "r"
@@ -173,22 +175,40 @@ def scan_source(tool,tree,allowed,root=None):
                 "최종 이동 경로가 permission.write에 없습니다." if mode=="move" else "쓰기 경로가 permission.write에 없습니다.",
                 "permission.yml과 실제 파일명·임시 경로를 대조하고 필요한 경로만 일치시키세요.",
                 path="프로젝트 외부" if outside else path,key=mode))
+    writers={name for name,fn in functions.items()
+             if any(any(writes(c,{})) for c in ast.walk(fn) if isinstance(c,ast.Call))}
     for node in ast.walk(tree):
         if not isinstance(node,(ast.Try,getattr(ast,"TryStar",ast.Try))):
             continue
         for h in node.handlers:
-            if not swallowed(h):
+            nested_log=any(isinstance(n,ast.ExceptHandler) and n is not h and swallowed(n)
+                           for n in ast.walk(h)) and any(isinstance(n,ast.Call) and
+                           label(n.func).endswith(".write") for n in ast.walk(h))
+            if not swallowed(h) and not (nested_log and not any(isinstance(n,(ast.Raise,ast.Return)) for n in ast.walk(h))):
                 continue
             calls=[n for s in node.body for n in ast.walk(s) if isinstance(n,ast.Call)]
             cleanup=calls and all(label(n.func).endswith((".unlink",".remove",".close")) for n in calls)
-            if cleanup and label(h.type) in ("OSError","IOError"):
+            unlocking=any(label(a)=="msvcrt.LK_UNLCK" for n in calls for a in n.args)
+            if (cleanup or unlocking) and label(h.type) in ("OSError","IOError"):
                 continue
-            risk=any(any(writes(n,{})) or label(n.func).split(".")[-1] in
+            risk=any(any(writes(n,{})) or label(n.func) in writers or label(n.func).split(".")[-1] in
                      ("write","send","post","pay","commit","flush","fsync") for n in calls)
             found.append(finding("suppressed","warning" if risk else "info",tool,h.lineno,
+                "저장 실패를 로그로만 남기며 로그 기록의 예외도 무시합니다." if nested_log else
                 "저장·전송 실패가 호출자에게 전달되지 않을 수 있습니다." if risk else "넓은 예외 처리 뒤 기본값 또는 다음 단계로 넘어갑니다.",
                 "정상적인 대체 처리인지 확인하고 예상 예외만 잡으세요. 실패 시 원문 대신 오류 유형을 기록하세요."))
-    return dict(findings=found,writes=files,unresolved=sorted(unknown-{line for line,_ in files.values()}))
+    locks=set()
+    for n in ast.walk(tree):
+        if isinstance(n,ast.With):
+            for ctx in n.items:
+                if not isinstance(ctx.context_expr,ast.Call) or not isinstance(ctx.optional_vars,ast.Name):
+                    continue
+                var=ctx.optional_vars.id
+                if any(isinstance(c,ast.Call) and label(c.func)=="msvcrt.locking" and c.args
+                       and isinstance(c.args[0],ast.Call) and label(c.args[0].func)==var+".fileno"
+                       and any(label(a) in ("msvcrt.LK_NBLCK","msvcrt.LK_LOCK") for a in c.args) for c in ast.walk(n)):
+                    locks.add(ctx.context_expr.lineno)
+    return dict(findings=found,writes=files,locks=locks,unresolved=sorted(unknown-{line for line,_ in files.values()}))
 
 
 def shared_writes(scans):
@@ -201,11 +221,141 @@ def shared_writes(scans):
             continue
         names={item[0].split("@")[0] for item in group}
         append=all(item[2]=="append" for item in group)
-        known=append and names=={"supply_batch","supply_stock"} and path=="market_input/owner_goods_usage.jsonl"
+        known=(append and names=={"supply_batch","supply_stock"} and path=="market_input/owner_goods_usage.jsonl"
+               and all(line in scans[tool]["locks"] for tool,line,_ in group))
         sites=[dict(tool=tool,line=line) for tool,line,_ in sorted(group)]
-        yield finding("shared","info" if append else "warning",sites[0]["tool"],sites[0]["line"],
+        yield finding("shared","info" if known else "warning",sites[0]["tool"],sites[0]["line"],
             "두 사입 도구의 공동 추가 기록입니다." if known else
             "여러 도구가 같은 파일에 추가 기록합니다." if append else "여러 도구가 같은 경로에 쓰며 덮어쓸 수 있습니다.",
             "공동 기록의 잠금과 중복 방지를 유지하세요." if append else
             "저장 담당을 하나로 정하거나 도구별 경로를 분리하고 동시 쓰기를 검증하세요.",
             path=path,sites=sites,key="|".join(sorted(names)),intentional=known)
+
+
+def timestamp(value):
+    try:
+        ts=float(value)
+        return ts/1000 if ts>=10**12 else ts
+    except (TypeError,ValueError,OverflowError):
+        try:
+            d=datetime.fromisoformat(str(value).replace("Z","+00:00"))
+            return (d if d.tzinfo else d.replace(tzinfo=KST)).timestamp()
+        except (ValueError,OSError,OverflowError):
+            return 0
+
+
+def log_error(line):
+    """Recognize structured errors and timestamped exception logs only."""
+    if line.startswith("{"):
+        try:
+            row=json.loads(line)
+        except (ValueError,RecursionError):
+            return None
+        if not isinstance(row,dict) or row.get("blocked") or row.get("rate_limited"):
+            return None
+        msg=row.get("exception") or row.get("error")
+        if not msg and str(row.get("level","")).upper() in ("ERROR","CRITICAL"):
+            msg=row.get("message")
+        return (timestamp(row.get("ts",row.get("timestamp"))),str(msg)) if msg else None
+    m=re.match(r"^\[?(\d{10,13}(?:\.\d+)?|\d{4}-\d\d-\d\d[ T][\d:.+Z-]+)\]?\s+(.+)",line)
+    if m and re.search(r"\b(?:ERROR|CRITICAL|failed|[A-Za-z]+(?:Error|Exception))\b",m[2],re.I):
+        return timestamp(m[1]),m[2]
+    return None
+
+
+def react_error(row):
+    result=classify(row,row["action"])
+    if result.kind not in ("runtime_error","business_error","transport_error"):
+        return None
+    for payload in (row,row.get("outcome"),row.get("observation")):
+        if isinstance(payload,str):
+            try:
+                payload=json.loads(payload)
+            except (ValueError,RecursionError):
+                return result.kind,payload
+        if not isinstance(payload,dict):
+            continue
+        for item in (payload,payload.get("result")):
+            if isinstance(item,dict):
+                msg=item.get("error") or item.get("exception") or item.get("blocked")
+                if msg:
+                    return result.kind,str(msg)
+    return result.kind,result.kind
+
+
+def repeat_findings(scans,project,rows,now,partial):
+    groups=defaultdict(list)
+    by_name={name.split("@")[0]:name for name in scans}
+    def record(tool,source,line,ts,msg,category):
+        if not max(now-DAY,scans[tool]["since"])<=ts<=now+1:
+            return
+        if re.search(r"\b(?:429|rate_limited|too_many_requests|policy_blocked)\b",msg,re.I):
+            return
+        # Group stable failures without putting raw messages, requests or identifiers on the board.
+        text=re.sub(r"\b(?:0x[0-9a-f]+|[0-9a-f]{16,}|\d+)\b","#",msg[:512].lower())
+        signature=hashlib.sha256((category+" "+text).encode()).hexdigest()[:16]
+        exc=re.search(r"\b(?:PermissionError|FileNotFoundError|ValueError|OSError|KeyError|TimeoutError|TypeError|ConnectionError)\b",msg)
+        title=exc[0] if exc else {"runtime_error":"실행 오류","business_error":"업무 오류",
+                                  "transport_error":"통신 오류"}.get(category,"기록된 오류")
+        groups[tool,source,line,signature,title].append(int(ts))
+    for row in rows:
+        tool=by_name.get(row.get("action")) if isinstance(row.get("action"),str) else None
+        if tool:
+            error=react_error(row)
+            if error:
+                record(tool,"logs/react.jsonl",0,timestamp(row.get("ts")),error[1],error[0])
+    for tool,scan in scans.items():
+        for name,(line,_) in scan["writes"].items():
+            if not re.fullmatch(r"logs/[\w.-]+\.(?:log|jsonl)",name) or name in (
+                    "logs/react.jsonl","logs/talk.jsonl","logs/checkout_audit.jsonl"):
+                continue
+            path=project/name
+            try:
+                if not path.is_file():
+                    continue
+                if path.resolve().parent!=(project.resolve()/"logs"):
+                    partial.append(tool)
+                    continue
+                with path.open("rb") as stream:
+                    stream.seek(max(0,stream.seek(0,2)-512*1024))
+                    if stream.tell():
+                        stream.readline()
+                    data=stream.read(512*1024)
+                for raw in data.decode("utf8","replace").splitlines():
+                    entry=log_error(raw.strip())
+                    if entry:
+                        record(tool,name,line,*entry,"log")
+            except OSError:
+                partial.append(tool)
+    for (tool,source,line,signature,title),times in groups.items():
+        if len(times)>=LIMIT:
+            yield finding("repeated","high" if title=="PermissionError" else "warning",tool,line,
+                f"{title} 동일 유형 {len(times)}회",
+                "쓰기 권한과 임시 파일 경로를 먼저 대조하세요." if title=="PermissionError" else
+                "동일 입력에서 재현하고 원인을 수정한 뒤 새 기록을 확인하세요.",
+                source=source,key=signature,count=len(times),last_at=max(times),error_type=title)
+
+
+def report(scans,project,rows,previous,now,partial):
+    issues=[i for s in scans.values() for i in s["findings"]]
+    issues.extend(shared_writes(scans))
+    issues.extend(repeat_findings(scans,project,rows,now,partial))
+    old={i["id"]:i for i in previous.get("findings",[]) if isinstance(i,dict) and "id" in i}
+    current={i["id"]:i for i in issues}
+    for key,item in current.items():
+        item["first_at"]=old.get(key,{}).get("first_at",now)
+    cleared=[v for v in previous.get("cleared",[]) if isinstance(v,dict)
+             and v.get("id") not in current and v.get("cleared_at",0)>=now-DAY]
+    # A partial read does not establish that an issue went away.
+    for key,item in old.items():
+        if key in current:
+            continue
+        if partial:
+            current[key]=dict(item,unverified=True)
+        elif item.get("severity")!="info":
+            cleared.append(dict(item,cleared_at=now))
+    items=sorted(current.values(),key=lambda i:(LEVELS.index(i["severity"]),i["tool"],i["line"]))
+    return dict(updated_at=now,threshold=LIMIT,partial=sorted(set(partial)),checked=len(scans),
+                counts={k:sum(i["kind"]==k for i in items) for k in KINDS},
+                unresolved={t:s["unresolved"] for t,s in scans.items() if s["unresolved"]},
+                findings=items,cleared=sorted(cleared,key=lambda i:-i["cleared_at"])[:20])

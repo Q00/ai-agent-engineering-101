@@ -70,33 +70,79 @@ def lint_tool_source(name: str, src: str, permission=None, *, scan=None, root=No
     }
 
 
-def lint_all_tools(project: Path, tool_stats: dict = None, live_anomalies: list = None) -> dict:
-    tools_dir = project / "tools"
-    reports = []
-    if tools_dir.exists():
-        for d in sorted(tools_dir.iterdir()):
-            if not d.is_dir() or d.name.startswith("."):
-                continue
-            lp = d / "logic.py"
-            if lp.is_file():
-                rep = lint_tool_source(d.name, lp.read_text(encoding="utf-8", errors="ignore"))
-                rep["_mtime"] = lp.stat().st_mtime
-                reports.append(rep)
-    # Also lint active versioned tools (e.g. supply_batch)
-    act_dir = tools_dir / ".active"
-    if act_dir.exists():
-        for ptr in sorted(act_dir.glob("*.json")):
-            try:
-                meta = json.loads(ptr.read_text(encoding="utf-8"))
-                tname, sha = meta.get("name"), meta.get("bundle_sha")
-                vp = tools_dir / ".versions" / str(tname) / str(sha) / "logic.py"
-                if vp.is_file():
-                    rep = lint_tool_source(f"{tname}@v{meta.get('version')}", vp.read_text(encoding="utf-8", errors="ignore"))
-                    rep["_mtime"] = vp.stat().st_mtime
-                    reports = [r for r in reports if r["tool"] != tname]
-                    reports.append(rep)
-            except Exception:
-                continue
+def tool_sources(project):
+    """Select one source per tool, preferring the active approved bundle."""
+    tools=project/"tools"
+    if not tools.is_dir():
+        return
+    names={d.name for d in tools.iterdir() if not d.name.startswith(".") and (d/"logic.py").is_file()}
+    names.update(ptr.stem for ptr in (tools/".active").glob("*.json"))
+    for name in sorted(names):
+        try:
+            if not re.fullmatch(r"[a-zA-Z0-9_-]+",name):
+                raise ValueError("tool name")
+            pointer=tools/".active"/(name+".json")
+            folder=tools/name
+            title=name
+            activation=0
+            if pointer.is_file():
+                if pointer.resolve().parent!=tools.resolve()/".active":
+                    raise ValueError("pointer")
+                meta=json.loads(pointer.read_bytes())
+                if (not isinstance(meta,dict) or meta.get("name")!=name
+                        or type(meta.get("version")) is not int
+                        or not re.fullmatch("[a-f0-9]{64}",str(meta.get("bundle_sha","")))):
+                    raise ValueError("active tool")
+                folder=tools/".versions"/name/meta["bundle_sha"]
+                title=f"{name}@v{meta['version']}"
+                activation=pointer.stat().st_mtime
+            lp=folder/"logic.py"
+            pp=folder/"permission.yml"
+            if any(path.resolve()!=tools.resolve()/path.relative_to(tools) for path in (lp,pp)):
+                raise ValueError("unexpected path")
+            yield title,lp,pp,activation
+        except (OSError,ValueError,TypeError,RuntimeError):
+            yield name,None,None,0
+
+
+def source_stamp(project):
+    """Small metadata sample for the Gonari watcher. No tool code runs."""
+    def stamp(path):
+        if path is not None and path.is_file():
+            s=path.stat()
+            return s.st_mtime_ns,s.st_size
+        return None
+    return [(name,stamp(lp),stamp(pp),activation) for name,lp,pp,activation in tool_sources(project)]
+
+
+def lint_all_tools(project: Path, tool_stats: dict = None, live_anomalies: list = None, previous=None) -> dict:
+    from forge_runner import parse_permission
+    reports=[]
+    scans={}
+    partial=[]
+    for name,lp,pp,activation in tool_sources(project):
+        if lp is None:
+            partial.append(name)
+            continue
+        try:
+            scan={}
+            if pp.is_file():
+                perm=parse_permission(pp.read_text(encoding="utf-8-sig")).get("permission") or {}
+                if not isinstance(perm,dict) or not isinstance(perm.get("write",[]),list):
+                    raise ValueError("permission format")
+            else:
+                perm={}
+                partial.append(name)
+            rep=lint_tool_source(name,lp.read_text(encoding="utf-8-sig"),perm,scan=scan,root=project)
+            rep["_mtime"]=lp.stat().st_mtime
+            if scan:
+                scan["since"]=max(rep["_mtime"],activation,pp.stat().st_mtime if pp.is_file() else 0)
+                scans[name]=scan
+            else:
+                partial.append(name)
+            reports.append(rep)
+        except (OSError,ValueError,TypeError,RecursionError):
+            partial.append(name)
     # Attach live runtime failure rates (only calls AFTER each tool's current logic.py mtime) & post-mtime anomalies
     tstats = tool_stats or {}
     anoms = live_anomalies or []
@@ -112,10 +158,13 @@ def lint_all_tools(project: Path, tool_stats: dict = None, live_anomalies: list 
             for ln in lines:
                 if ln.strip():
                     try:
-                        react_rows.append(json.loads(ln))
-                    except ValueError:
+                        event=json.loads(ln)
+                        if isinstance(event,dict) and type(event.get("ts")) in (int,float):
+                            react_rows.append(event)
+                    except (ValueError,RecursionError):
                         continue
-        except Exception:
+        except OSError:
+            partial.append("logs/react.jsonl")
             react_rows = []
     for r in reports:
         base_name = r["tool"].split("@")[0]
@@ -150,10 +199,12 @@ def lint_all_tools(project: Path, tool_stats: dict = None, live_anomalies: list 
                 r["feedback"].append(f"실시간 응대 이상 {len(fresh_anoms)}건 감지({sample_titles}) — 매칭·응대 분기를 점검해 고치세요.")
                 r["status"] = "needs_refactor"
     needs = [r for r in reports if r["status"] != "healthy"]
+    audit = diagnostics.report(scans,project,react_rows,previous or {},int(time.time()),partial)
     return {
         "schema": 1,
         "updated_at": int(time.time()),
         "total_tools": len(reports),
+        "diagnostics": audit,
         "needs_refactor_count": len(needs),
         "reports": sorted(reports, key=lambda r: (r["status"] == "healthy", -r["regex_calls"], -r["bytes"])),
     }
