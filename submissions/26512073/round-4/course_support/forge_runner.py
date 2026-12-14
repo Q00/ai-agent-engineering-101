@@ -17,7 +17,6 @@ import socket
 import sys
 import traceback
 import urllib.request
-import unittest.mock  # preload asyncio before the Windows subprocess guard replaces Popen
 from pathlib import Path
 
 MARK = "@@forge-result@@ "
@@ -162,29 +161,20 @@ def guard(perm, root, signer, deny_ports=(), deny_hosts=()):
 
 def main():
     tool, mode = Path(sys.argv[1]).resolve(), sys.argv[2]
-    contract = None
-    if mode == "contract":
-        # Load the operator's test before adding the candidate's directory to imports.
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
-        from checkout_contract import check as contract
     req = json.loads(sys.stdin.read() or "{}")
     perm = parse_permission((tool / "permission.yml").read_text(encoding="utf-8"))
     p = perm.get("permission") or {}
-    if contract:
-        p = dict(p, network=[])
     root = Path(req.get("root") or Path.cwd()).resolve()
     os.chdir(root)
     sys.path.insert(0, str(tool))
     guard(p, root, req.get("signer"), tuple(req.get("deny_ports") or ()), tuple(req.get("deny_hosts") or ()))
-    kit = Kit(req, p, mode in ("test", "contract"))
+    kit = Kit(req, p, mode == "test")
     try:
         ns = {"__name__": "logic", "__file__": str(tool / "logic.py")}
         exec(compile((tool / "logic.py").read_text(encoding="utf-8"), "logic.py", "exec"), ns)
         if not callable(ns.get("run")):
             raise TypeError("logic.py must define run(args, kit)")
-        if contract:
-            out = {"ok": True, "result": contract(ns["run"])}
-        elif mode == "test":
+        if mode == "test":
             tns = {"__name__": "test", "__file__": str(tool / "test.py")}
             exec(compile((tool / "test.py").read_text(encoding="utf-8"), "test.py", "exec"), tns)
             if not callable(tns.get("test")):

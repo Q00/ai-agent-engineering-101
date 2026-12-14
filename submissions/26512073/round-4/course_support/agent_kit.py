@@ -379,7 +379,26 @@ class Toolbox:
                 req["root"] = str(run_root)
             # -I ignores PYTHONIOENCODING: set UTF-8 explicitly for Korean market data.
             # Capture bytes so a decode failure cannot crash Windows' pipe reader thread.
-            p = subprocess.run([sys.executable, "-I", "-X", "utf8", str(RUNNER), str(d), mode],
+            # Student compatibility: preload mock before the official runner guards Popen.
+            command = [sys.executable, "-I", "-X", "utf8", "-c"]
+            preload = "import runpy, sys, unittest.mock; sys.argv.pop(0); "
+            if mode == "contract":
+                # Student checkout checks use an isolated copy and the standard test interface.
+                # Never change a forged tool, its manifest, or the course runner.
+                probe = run_root / "checkout-test"
+                probe.mkdir()
+                shutil.copyfile(d / "logic.py", probe / "logic.py")
+                (probe / "permission.yml").write_text(
+                    write_permission(name, "Offline checkout test", dict(perm, network=[]), 1, None),
+                    encoding="utf-8")
+                (probe / "test.py").write_text(
+                    "from checkout_contract import check\\ndef test(run, kit): return check(run)\\n",
+                    encoding="utf-8")
+                preload += "sys.path.insert(0, " + repr(str(HERE)) + "); import checkout_contract; "
+                d, mode = probe, "test"
+            command.extend([preload + "runpy.run_path(sys.argv[0], run_name='__main__')",
+                            str(RUNNER), str(d), mode])
+            p = subprocess.run(command,
                                input=json.dumps(req).encode("utf-8"), capture_output=True,
                                timeout=timeout, cwd=run_root, env=env)
             stdout = (p.stdout or b"").decode("utf-8")  # protocol text must decode without substitutions

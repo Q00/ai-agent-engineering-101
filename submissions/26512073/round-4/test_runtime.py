@@ -132,6 +132,12 @@ class RunnerEncodingTests(unittest.TestCase):
         self.assertEqual((self.tool / 'logic.py').read_bytes(), previous)
         self.assertEqual(self.toolbox.tools['issue_checkout']['version'], 4)
 
+    def test_real_checkout_contract_with_official_runner(self):
+        result = self.toolbox.run('issue_checkout', 'contract', d=ROOT / 'tools' / 'issue_checkout')
+        self.assertTrue(result.get('ok'), result)
+        self.assertGreaterEqual(len(result['result']['passed_cases']), 9)
+        self.signer.grant.assert_not_called()
+
     def test_contract_runner_has_no_live_wallet_capability_or_credentials(self):
         self.toolbox.ctx['tokens'] = {'shop': 'offline-do-not-forward'}
         def subprocess_result(cmd, **kwargs):
