@@ -15,6 +15,7 @@ const SHOP = 'Kiro Select 가구·가전';
 const ME = 'owner';
 const CLOSE = Date.parse('2026-12-14T23:59:00+09:00');
 const ACTIONS = new Set(['forward_to_shop', 'open_stock_edit', 'approve', 'reject', 'ask_claude']);
+const BUSY = '(the agent is busy; ask again)';   // what the kit writes when the agent gives no answer in 120 s
 const VIEWS = ['report', 'stock', 'demand', 'proposals', 'orders', 'sales', 'supply', 'board', 'meta', 'tick', 'today', 'policy'];
 // What each stock-table field changes in the shop (checked in the tools' code, 12/14): target and status go into the
 // policy's restock_targets, which shop_supply buys to; expected_price is also read by shop_supply and by the pricing
@@ -126,7 +127,11 @@ function drawHeader() {
   const on = Date.now() - S.seen < 6000, dot = $('live');
   const cb = S.claudeWait || (S.claude || {}).busy;
   dot.className = 'dot ' + (!on ? 'off' : S.waiting || cb ? 'busy' : 'on');
-  $('livet').textContent = !on ? '연결 끊김' : cb ? 'Claude가 답을 쓰는 중' : S.waiting ? '가게가 답을 쓰는 중' : '시장에서 거래 중';
+  const lastShop = [...(S.kit.chat || [])].reverse().find(m => m.who === 'agent');
+  const silent = lastShop && lastShop.text === BUSY && Date.now() / 1000 - (lastShop.ts || 0) < 3600;
+  $('livet').textContent = !on ? '연결 끊김' : cb ? 'Claude가 답을 쓰는 중' : S.waiting ? '가게가 답을 쓰는 중'
+    : silent ? '가게가 주인 창구에 답하지 못하는 중' : '시장에서 거래 중';
+  if (on && !cb && !S.waiting && silent) dot.className = 'dot busy';
   const pend = ((S.v.proposals || {}).pending || []).filter(p => !S.sent.has('decide:' + p.id)).length;
   $('badge').hidden = !pend; $('badge').textContent = pend;
 }
@@ -137,6 +142,7 @@ function chatItems() {
   const items = [];
   for (const m of S.kit.chat || []) {
     if (m.who === 'kit') items.push({k: 'sys', text: m.text, ts: m.ts});
+    else if (m.who === 'agent' && m.text === BUSY) items.push({k: 'sys', text: '가게가 2분 안에 답하지 못해 바로 위의 말은 처리되지 않았습니다. 가게가 깨어 있을 때 다시 보내 주세요.', ts: m.ts});
     else if (m.who === 'agent') items.push({k: 'shop', text: m.text, ts: m.ts, first: m.first});
     else items.push({k: 'me', to: 'shop', text: m.text, ts: m.ts, who: m.who, relay: /^Claude:/.test(m.text || '')});
   }
@@ -257,8 +263,10 @@ async function sendShop(text) {
   if (!text) return;
   S.pendingShop.push({text, base: (S.kit.chat || []).filter(m => m.who === ME).length + S.pendingShop.length});
   S.waiting++; drawChat(); drawHeader();
-  try { await miniapp.chat(text, ME); } catch (e) { toast('가게에 보내지 못했습니다'); }
+  let r = null;
+  try { r = await miniapp.chat(text, ME); } catch (e) { toast('가게에 보내지 못했습니다'); }
   S.waiting--; drawChat(); drawHeader();
+  return !!(r && r.reply);
 }
 
 async function sendClaude(text) {
@@ -313,7 +321,13 @@ function act(name, ctx, key, button) {
     modal(`요청 ${word}`, [h('p', {class: 'body-s', text: `가게에 "${word} ${id}"를 보냅니다. ${name === 'approve' ? '가게가 meta_review apply로 적용하고, 재고표가 바뀌면 입고 목표에 반영합니다.' : '가게가 거절로 적어 둡니다.'}`}),
       p ? h('div', {class: 'quote', text: describeChange(p)}) : null,
       !waiting ? h('div', {class: 'warnbox', text: p ? `이 요청은 지금 대기 중이 아닙니다(상태 ${p.status}). 보내도 가게가 적용하지 않을 수 있습니다.` : '이 id는 가게의 요청 목록에 없습니다. 보내도 가게가 적용하지 않습니다.'}) : null], word, () => {
-        markSent(key); markSent('decide:' + id); sendShop(`${word} ${id}`); drawApprovals(); drawHeader(); switchTab('chat');
+        markSent(key); markSent('decide:' + id); drawApprovals(); drawHeader(); switchTab('chat');
+        sendShop(`${word} ${id}`).then(ok => {
+          if (ok) return;
+          S.sent.delete(key); S.sent.delete('decide:' + id); store.set('sent', [...S.sent].slice(-300));
+          drawApprovals(); drawHeader(); drawChat(true);
+          toast(`가게가 답하지 않아 ${word}이 처리되지 않았습니다. 승인 탭에서 다시 눌러 주세요.`);
+        });
       });
   } else if (name === 'open_stock_edit') {
     openStockEdit(ctx).catch(e => toast('재고표에 넣지 못했습니다: ' + e.message));
@@ -462,7 +476,7 @@ function drawStockInfo() {
   if (se) {
     const done = st.updated_by === 'owner-webapp' && toTs(st.updated_at) * 1000 >= se.at - 5000;
     if (done) edit = h('span', {class: 'chip chip-ok', text: `웹앱 편집 반영됨 ${hhmm(toTs(st.updated_at))}`});
-    else if (Date.now() - se.at < 90 * 60e3) edit = h('span', {class: 'chip chip-warn', text: `웹앱 편집 반영 대기 · 저장 ${hhmm(se.at / 1000)}`});
+    else if (Date.now() - se.at < 6 * 3600e3) edit = h('span', {class: 'chip chip-warn', text: `웹앱 편집 반영 대기 · 저장 ${hhmm(se.at / 1000)} · 가게가 다음 실행 첫머리에 들입니다(spec 4.3)`});
   }
   box.replaceChildren(sync, edit || '',
     h('span', {class: 'muted small', text: '목표·상태는 입고에, 기대가는 판매 값(주력 4종 밖: 첫 제시 상한·흥정 하한)과 입고 판단에, 유형은 메타 판정에 쓰입니다. 메모는 기록만 합니다.'}));
