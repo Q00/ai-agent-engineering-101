@@ -521,7 +521,7 @@ def run_once(cycle: int = 1) -> dict:
     mem_out = {
         "updated_at": now,
         "updated_iso": iso,
-        "total_profiles": len(customers),
+        "total_profiles": sum(1 for k in customers if re.search(r"-[0-9a-f]{4}$", str(k))),
         "in_town_count": len(in_town),
         "regulars_count": sum(1 for c in customers.values() if c.get("is_regular")),
         "customers": customers,
@@ -543,7 +543,7 @@ def run_once(cycle: int = 1) -> dict:
             "in_town_count": len(in_town),
             "wanting_to_come": int(village.get("wanting_to_come") or 0),
         },
-        "total_profiles": len(customers),
+        "total_profiles": sum(1 for k in customers if re.search(r"-[0-9a-f]{4}$", str(k))),
         "vip_count": sum(1 for c in customers.values() if int(c.get("visits") or 0) >= 2),
         "concept_target_ratio": concept_target_ratio,
         "concept_sales_share": round(concept_sales_share, 3),

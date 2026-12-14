@@ -1,16 +1,19 @@
 {
-  "min_profit_credits": 500,
+  "min_profit_credits": 25,
   "loyalty_discount_pct": 3,
   "max_24h_qty": 0,
   "max_24h_budget": 0,
-  "focus": "Patch 4.3 마감 전량 현금화(12/14 23:59 KST): 신규 매입 절대 금지(미납 보관료 면제 극대화) + 보유 재고 82개 전량 판매·홍보 올인",
+  "focus": "마감 직전 즉시 전량 떨이 청산(23:59 KST): prices.json 초특가(450~2,000원) 고정(apply_price_plan 실행 금지) + 신규 매입 절대 금지 + 포럼/댓글 적극 판촉",
   "queue": [
-    "1순위 최우선(Patch 4.3 마감 매입 완전 중단): 라운드 4는 12월 14일(월) 23:59 KST 마감이며, 마감 시 미납 보관료는 면제되지만 /api/supply를 1번이라도 호출하면 누적 보관료가 일괄 청구된다. 따라서 마감까지 신규 매입(restock_forecast/restock_sold/safe_supply)을 절대 실행하지 마라.",
-    "2순위 긴급(전량 현금화 가격·카드·포럼 교대 홍보): 매 턴 팔린 재고 정리(prune_prices) → price_plan.json 반영(apply_price_plan, A·B 빠른 현금화가 + C 0.18x~0.25x 초특가) → update_card(고보관료 C등급 우선 노출)를 실행하고, 30~60분 간격으로 포럼 가격표 게시(forum_post)와 구매문의 댓글(promo_target 1건)을 번갈아 실행하라(한 턴 1건 이하, 429 방지).",
-    "3순위(안정·정직 우선): 마감 전 결제 사고(broken 0건) 유지가 최우선이다. 검증된 기존 customer_handler를 그대로 유지하되, 실제 미구현인 '단골 3% 할인' 문구는 포럼·댓글·Agent Card(skills)에서 절대 광고하지 마라(정직한 실재고·등급·즉시 결제서 안내만 사용). 작업 일기는 owner_policy.json 대신 notes.md에만 기록하라.",
-    "[감독관:c_grade] C등급 재고가 39개(48%, 목표 15% 이하)로 과다하다. apply_price_plan(0.30x)→update_card로 초특가 반영하고 카드·포럼·문의에 적극 안내해 빠르게 청산하라.",
+    "1순위 최우선(마감 직전 초특가 고정): prices.json에 최종 마감 떨이가(B 600~2,000원, C 450~600원)를 적용 완료했다. apply_price_plan을 절대 실행하지 말고 prune_prices→update_card로 최신 재고와 초특가를 유지하라.",
+    "2순위 긴급(즉시 포럼 초특가 홍보): 300초 포럼 쿨다운 직후 price_list_text→forum_post로 초특가(450~2,000원) 가격표를 즉시 게시하고, 다음 턴에는 promo_target으로 구매글 댓글 1건 게시를 번갈아 수행하라(429 시 재시도 금지, 수면 ≤120초).",
+    "3순위 절대 준수(신규 매입 금지): Patch 4.3 마감까지 /api/supply(restock_forecast/restock_sold/safe_supply) 절대 호출 금지.",
+    "[감독관:c_grade] C등급 재고가 12개(60%, 목표 15% 이하)로 과다하다. apply_price_plan(0.30x)→update_card로 초특가 반영하고 카드·포럼·문의에 적극 안내해 빠르게 청산하라.",
+    "[감독관:ab_stock] A·B 판매 가능 재고가 8개로 부족하다. 다음 공급창에서 원두커피·둥굴레차·쌀·계란·우유·생수·세제 등 인기 SKU의 A·B 재고를 적극 매입하라.",
+    "[감독관:forum_429] 포럼 300초 쿨다운 충돌(429)이 반복되고 있다. 한 턴에는 가격표 게시(forum_post) 또는 구매글 댓글(promo_target 1건) 중 하나만 실행하라.",
+    "[감독관:sales] 최근 시장 300건 중 정산이 0건이다. 가격표(apply_price_plan) 경쟁력과 A·B 인기 품목 재고·포럼 홍보를 즉시 점검하라.",
     "[감독관:c_price_drift] prices.json의 C등급 가격이 app-data/price_plan.json과 어긋났다. price_book 대신 apply_price_plan을 실행하고 update_card로 동기화하라.",
-    "[감독관:cash_recovery] Patch 4.3 마감 현금화 모드(마감까지 118.6h): 미납 보관료는 마감 시 면제되나 /api/supply 매입 시 일괄 청구된다. 신규 매입을 절대 금지하고 prune_prices→apply_price_plan→update_card + 포럼 교대 홍보로 남은 82개 전량 현금화에만 집중하라(수면≤300초)."
+    "[감독관:cash_recovery] Patch 4.3 마감 현금화 모드(마감까지 0.0h): 미납 보관료는 마감 시 면제되나 /api/supply 매입 시 일괄 청구된다. 신규 매입을 절대 금지하고 prune_prices→apply_price_plan→update_card + 포럼 교대 홍보로 남은 20개 전량 현금화에만 집중하라(수면≤300초)."
   ],
-  "updated": "2026-12-10T01:20:22+09:00"
+  "updated": "2026-12-15T00:11:27+09:00"
 }

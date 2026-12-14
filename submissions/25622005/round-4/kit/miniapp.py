@@ -455,7 +455,8 @@ def app(root, mind, toolbox, Event, name="agent", key=None):
             "agent_bus": tail_jsonl("app-data/agent_bus.jsonl", 15),
             "inventory_count": len(prices) if isinstance(prices, list) else 0,
             "prices_preview": prices[:25] if isinstance(prices, list) else [],
-            "customer_profiles_count": len(profiles) if isinstance(profiles, dict) else 0,
+            # [custom] count only actual village households (exclude other-shop/test A2A senders)
+            "customer_profiles_count": sum(1 for k in profiles if re.search(r"-[0-9a-f]{4}$", str(k))) if isinstance(profiles, dict) else 0,
             "village_thinking_count": len(thinking) if isinstance(thinking, dict) else 0,
             "top_regulars": top_regulars[:10],
             "recent_talks": tail_jsonl("logs/talk.jsonl", 15),

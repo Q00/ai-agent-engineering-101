@@ -154,7 +154,12 @@ def run_once(cycle: int = 1) -> dict:
             target = math.floor(med * (1.0 - eff_undercut))
             # Phased Endgame & CASH_RECOVERY pricing: convert all stock to closing cash before Dec 14 23:59 KST!
             c_over = isinstance(cfo_plan, dict) and bool(cfo_plan.get("c_ratio_over_limit"))
-            if endgame_phase == "FINAL_24H" and cost > 0:
+            hours_left = float(cfo_plan.get("hours_to_close") or 999) if isinstance(cfo_plan, dict) else 999
+            if endgame_phase == "FINAL_24H" and hours_left <= 1.0 and cost > 0:
+                # Final 1h emergency liquidation: ultra-low net-positive fire-sale (max 2,000, min 600)
+                new_p = max(600, min(2000, lp, math.floor(min(med, cost) * 0.08)))
+                clearance = True
+            elif endgame_phase == "FINAL_24H" and cost > 0:
                 # Final 24h: unsold stock = 0 at close -> fire-sale above fee floor
                 new_p = max(c_floor, min(lp, math.floor(min(med, cost) * 0.55)))
                 clearance = True
