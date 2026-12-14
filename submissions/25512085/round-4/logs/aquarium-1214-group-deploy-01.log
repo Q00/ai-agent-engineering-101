@@ -1,0 +1,23 @@
+2026-12-14T15:09:30.674344+09:00
+harness_diagnostics.py 37afa48c238ccaaf 12-14 14:47:22
+harness_tool_linter.py d17f2e6e8bc61d9f 12-14 14:47:22
+gonari_worker.py e4a9b384bb88274e 12-14 15:02:18
+index.html 6741bf561e101d2f 12-14 15:02:18
+release.py a10374ffed6e69de 12-13 01:26:08
+baseline 623eca277e779bfd 1797222457626059100 {'pid': 44800, 'failures': 0}
+12-14 15:08:31 {'permission': 2, 'suppressed': 21, 'repeated': 1, 'shared': 1} partial [] cleared 0
+main [('sales_handler', 'permission', 257, None), ('sales_handler', 'permission', 263, None), ('sales_handler', 'repeated', 270, 116), ('sales_handler', 'suppressed', 267, None), ('sales_handler', 'suppressed', 272, None), ('sales_handler', 'suppressed', 314, None), ('sales_handler', 'suppressed', 497, None)]
+candidate hash 406296b4bcd765ab
+tool count 21 all findings {'permission': 2, 'suppressed': 21, 'repeated': 1, 'shared': 1} partial []
+재고 스냅샷 저장 권한 불일치 [('permission', 257), ('permission', 263), ('repeated', 270), ('suppressed', 267), ('suppressed', 272)]
+결제서 감사 기록 저장 누락 위험 [('suppressed', 314)]
+예약 정보 저장 누락 위험 [('suppressed', 497)]
+PASS each diagnostic covered exactly once, split 5/1/1
+PASS original diagnostic IDs preserved
+plan harness_diagnostics.py 37afa48c238ccaaf -> 406296b4bcd765ab975cc903cf143b760d6800c932d6d647365837241c0fd3d5 20849
+plan index.html 6741bf561e101d2f -> c6c79b733e5e867e945443730fdb9b23f10ec34f45f10c4694e33bf156b8ff96 84625
+apply harness_diagnostics.py 37afa48c238ccaaf -> 406296b4bcd765ab975cc903cf143b760d6800c932d6d647365837241c0fd3d5 20849
+checked harness_diagnostics.py 406296b4bcd765ab prior backup
+apply index.html 6741bf561e101d2f -> c6c79b733e5e867e945443730fdb9b23f10ec34f45f10c4694e33bf156b8ff96 84625
+checked index.html c6c79b733e5e867e prior backup
+deployed; Shop and URL unchanged
