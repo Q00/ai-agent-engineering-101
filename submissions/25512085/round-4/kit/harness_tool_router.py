@@ -2,6 +2,7 @@
 import json, re, time
 from collections import defaultdict
 from pathlib import Path
+from harness_outcomes import Counts, classify
 
 INTENT_HINTS = {
     "sales_handler": r"재고|있나요|있어요|가격|등급|결제서|살게요|구매|주문|기한|품절",
@@ -24,8 +25,8 @@ INTENT_HINTS = {
 
 def analyze_transitions(react_path: Path, max_lines: int = 2000) -> dict:
     """Compute tool -> tool transition counts and per-tool success rates from react.jsonl."""
-    tool_stats = defaultdict(lambda: {"calls": 0, "ok": 0, "fail": 0})
-    trans = defaultdict(lambda: {"count": 0, "ok": 0})
+    tool_stats = defaultdict(Counts)
+    trans = defaultdict(Counts)
     if not react_path.exists():
         return {"tool_stats": {}, "transitions": []}
     with react_path.open("rb") as stream:
@@ -34,37 +35,40 @@ def analyze_transitions(react_path: Path, max_lines: int = 2000) -> dict:
             stream.readline()
         lines = stream.read().decode("utf-8", "ignore").splitlines()[-max_lines:]
     prev_tool = None
+    first_ts = last_ts = None
     for ln in lines:
         if not ln.strip():
             continue
         try:
             row = json.loads(ln)
-        except Exception:
+        except (ValueError, RecursionError):
+            prev_tool = None
             continue
+        if not isinstance(row, dict):
+            prev_tool = None
+            continue
+        if type(row.get("ts")) in (int, float):
+            first_ts = first_ts or row["ts"]
+            last_ts = row["ts"]
         act = row.get("action")
         if not isinstance(act, str) or act in ("sleep", "reply", "write_note"):
             prev_tool = None
             continue
-        obs = str(row.get("observation") or "")
-        ok = not bool(re.search(r'"ok":\s*false|"error"|Traceback|Exception|disabled|blocked', obs, re.I))
-        tool_stats[act]["calls"] += 1
-        tool_stats[act]["ok" if ok else "fail"] += 1
+        verdict = classify(row, act)
+        tool_stats[act].add(verdict)
         if prev_tool:
             key = f"{prev_tool} -> {act}"
-            trans[key]["count"] += 1
-            if ok:
-                trans[key]["ok"] += 1
+            trans[key].add(verdict)
         prev_tool = act
 
     ranked_trans = []
-    for k, v in sorted(trans.items(), key=lambda x: (-x[1]["count"], x[0]))[:15]:
-        rate = round(100.0 * v["ok"] / v["count"], 1) if v["count"] else 0.0
-        ranked_trans.append({"flow": k, "count": v["count"], "ok": v["ok"], "success_rate": rate})
-    summary_stats = {}
-    for t, v in sorted(tool_stats.items(), key=lambda x: -x[1]["calls"]):
-        rate = round(100.0 * v["ok"] / v["calls"], 1) if v["calls"] else 0.0
-        summary_stats[t] = {**v, "success_rate": rate}
-    return {"tool_stats": summary_stats, "transitions": ranked_trans}
+    for flow, counts in trans.items():
+        report = counts.report()
+        ranked_trans.append(dict(flow=flow, count=report["calls"], **report))
+    ranked_trans.sort(key=lambda row: (-row["count"], row["flow"]))
+    summary_stats = {name: counts.report() for name, counts in tool_stats.items()}
+    return {"tool_stats": summary_stats, "transitions": ranked_trans[:15],
+            "window": {"lines": len(lines), "start": first_ts, "end": last_ts}}
 
 
 def select_top_k(query: str, available_tools: list, analytics: dict, last_tool: str = None, k: int = 5) -> list:
@@ -92,11 +96,11 @@ def select_top_k(query: str, available_tools: list, analytics: dict, last_tool: 
         # 2. Historical tool -> tool transition boost
         if last_tool:
             tr = tmap.get(f"{last_tool} -> {name}")
-            if tr and tr["count"] >= 2:
+            if tr and tr.get("measured", tr["count"]) >= 2 and tr.get("success_rate") is not None:
                 score += (tr["success_rate"] / 100.0) * 2.5
         # 3. Tool reliability bonus/penalty
         st = tstats.get(name)
-        if st and st["calls"] >= 3:
+        if st and st.get("measured", st["calls"]) >= 3 and st.get("success_rate") is not None:
             score += ((st["success_rate"] - 50.0) / 50.0) * 1.0
         # 4. Customer inquiry priority: prefer live shop_inventory over broad catalog_search
         if name == "shop_inventory" and re.search(r"재고|있나요|있어요|가격|등급|기한|얼마|찾|살게요|구매", q):

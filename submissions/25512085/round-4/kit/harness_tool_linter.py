@@ -1,6 +1,7 @@
 """Harness 3: Tool quality linter ('fix excessive regex / monolithic tools' harness feedback)."""
 import ast, json, re, time
 from pathlib import Path
+from harness_outcomes import result_counts
 
 REGEX_CALLS = {"compile", "search", "match", "fullmatch", "sub", "subn", "findall", "finditer", "split"}
 WARN_REGEX_COUNT = 30
@@ -59,31 +60,6 @@ def lint_tool_source(name: str, src: str) -> dict:
     }
 
 
-def result_counts(recent, name):
-    calls = len(recent)
-    transport = business = bought = unknown = 0
-    for event in recent:
-        try:
-            obj = event.get("outcome") or json.loads(event["observation"])
-            if not isinstance(obj, dict):
-                raise ValueError("not a tool response")
-            result = obj.get("result", obj)
-            ok = obj.get("ok") is True
-            transport += int(ok)
-            if isinstance(result, dict):
-                ok = ok and result.get("ok", True) is True and not result.get("blocked") and not result.get("error")
-            if name == "supply_batch":
-                ok = ok and isinstance(result, dict) and result.get("ok") is True
-                if ok and (result.get("confirmed_total_credits") or 0) > 0:
-                    bought += 1
-            business += int(ok)
-        except (ValueError, KeyError, TypeError):
-            unknown += 1
-    measured = calls - unknown
-    return dict(calls=calls, ok=business, unknown=unknown, transport_ok=transport,
-                bought=bought, success_rate=round(100*business/measured, 1) if measured else None)
-
-
 def lint_all_tools(project: Path, tool_stats: dict = None, live_anomalies: list = None) -> dict:
     tools_dir = project / "tools"
     reports = []
@@ -139,20 +115,22 @@ def lint_all_tools(project: Path, tool_stats: dict = None, live_anomalies: list 
                 x for x in react_rows
                 if x.get("action") == base_name
                 and float(x.get("ts") or 0) >= mtime
-                and "require a waiting a2a customer" not in str(x.get("observation") or "").lower()
             ]
-            if len(recent) >= 3:
+            if recent:
                 st = result_counts(recent, base_name)
                 r["metrics"] = st
             else:
                 st = None
         else:
             st = None if base_name == "supply_batch" else tstats.get(base_name)
-        if st and st.get("calls", 0) >= 3 and st.get("success_rate") is not None:
+        if st:
             r["calls"] = st["calls"]
             r["success_rate"] = st["success_rate"]
-            if st["success_rate"] < 70.0:
-                r["feedback"].append(f"업무 성공률 {st['success_rate']}% (성공 {st['ok']}, 집계 제외 {st.get('unknown', 0)}). 정책 차단과 실행 오류를 구분해 확인하세요.")
+            if st.get("uncertain", 0):
+                r["feedback"].append(f"미확정 송금 {st['uncertain']}건의 원장 대조가 필요합니다.")
+                r["status"] = "needs_refactor"
+            if st.get("measured", st["calls"]) >= 3 and st["success_rate"] is not None and st["success_rate"] < 70.0:
+                r["feedback"].append(f"실행 성공률 {st['success_rate']}% (성공 {st['ok']}, 실패 {st.get('fail', 0)}). 정책 보류와 대기, 미확정, 판정 불가는 제외했습니다.")
                 r["status"] = "needs_refactor"
         if base_name == "sales_handler" and anoms:
             fresh_anoms = [a for a in anoms if float(a.get("ts") or a.get("talk_ts") or 0) >= mtime] if mtime > 0 else anoms

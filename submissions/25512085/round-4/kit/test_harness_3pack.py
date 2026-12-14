@@ -71,7 +71,45 @@ def test_supply_outcomes():
     stale = harness_tool_linter.result_counts([failure]*15, "supply_batch")
     assert stale["success_rate"] == 0 and stale["transport_ok"] == 15
     batch = harness_tool_linter.result_counts([failure, success, partial], "supply_batch")
-    assert batch == dict(calls=3, ok=1, unknown=1, transport_ok=2, bought=1, success_rate=50)
+    expected = dict(calls=3, ok=1, unknown=1, transport_ok=2, bought=1, success_rate=50,
+                    fail=1, business_error=1, measured=2)
+    assert {k:batch[k] for k in expected} == expected
+
+
+def test_shared_outcomes():
+    from test_harness_outcomes import batch
+    with tempfile.TemporaryDirectory() as work:
+        root = Path(work)
+        tools = root/"tools"/"supply_batch"
+        tools.mkdir(parents=True)
+        (tools/"logic.py").write_text("def run(): pass\n")
+        log = root/"logs"/"react.jsonl"
+        log.parent.mkdir()
+        rows = []
+        cases = [batch(ok=False,blocked="closed"),batch(ok=False,blocked="rate_limited"),
+                 batch(rows=[dict(status="blocked",reason="cost_cap_unverified")]),
+                 batch(ok=False,blocked="await_fresh_evidence")]
+        base = harness_tool_router.select_top_k("", ["supply_batch"], {}, "sales_handler")
+        for step in range(3):
+            if step == 1:
+                cases.append(batch(confirmed_total_credits=10417))
+            if step == 2:
+                cases.extend([batch(error="verification error"),batch(ok=False,blocked="batch_verification_failed")])
+            rows = []
+            for event in cases:
+                rows.extend([{"action":"sales_handler","observation":'{"ok":true}'},event,{"action":"sleep"}])
+            log.write_text("".join(json.dumps(dict(e,ts=time.time()+2))+"\n" for e in rows),encoding="utf-8")
+            stats = harness_tool_router.analyze_transitions(log)
+            entry = stats["tool_stats"]["supply_batch"]
+            transition, = stats["transitions"]
+            lint, = harness_tool_linter.lint_all_tools(root)["reports"]
+            assert transition["count"] == len(cases) and transition["flow"] == "sales_handler -> supply_batch"
+            assert {k:transition[k] for k in entry} == entry == lint["metrics"]
+            assert entry["success_rate"] == [None,100.0,33.3][step]
+            assert entry["policy_blocked"] == 3 and entry["rate_limited"] == 1
+            assert lint["status"] == ("needs_refactor" if step == 2 else "healthy")
+            if step < 2:
+                assert harness_tool_router.select_top_k("", ["supply_batch"], stats, "sales_handler") == base
 
 
 if __name__ == "__main__":
@@ -79,4 +117,5 @@ if __name__ == "__main__":
     test_router_transitions_and_top5()
     test_linter_flags_excessive_regex()
     test_supply_outcomes()
+    test_shared_outcomes()
     print("HARNESS_3PACK_TESTS_OK")
