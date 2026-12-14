@@ -1,0 +1,9 @@
+name: market_read
+description: 시장 내부 경로를 조회해 ASCII 이스케이프 JSON 문자열로 반환합니다. paths 배열을 전달합니다.
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: market_read@1

@@ -1,0 +1,14 @@
+name: storefront
+description: Offer in-stock items, issue signed checkouts and log incoming A2A purchase attempts.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/sales-attempts.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 10
+replaces: storefront@9

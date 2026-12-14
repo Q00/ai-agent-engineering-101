@@ -1,0 +1,13 @@
+name: storefront
+description: Respond to text-only customer discovery and purchase requests for G0026722f, and sign checkout from verified inventory.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 13
+replaces: storefront@12

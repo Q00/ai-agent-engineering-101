@@ -1,0 +1,10 @@
+name: tea_forum_post
+description: Post the approved stock announcement for shop 26512076 once.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 55
+logic: logic.py
+test: test.py
+version: 1

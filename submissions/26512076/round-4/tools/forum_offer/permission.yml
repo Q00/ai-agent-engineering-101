@@ -1,0 +1,12 @@
+name: forum_offer
+description: Find buyer requests for current stock and offer one unit in the original public thread, including rice.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/forum-offers]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 45
+logic: logic.py
+test: test.py
+version: 5
+replaces: forum_offer@4

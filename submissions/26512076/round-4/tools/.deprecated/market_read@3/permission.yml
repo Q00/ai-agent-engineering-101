@@ -1,0 +1,10 @@
+name: market_read
+description: 시장 경로 조회 및 공개 원장 검색. paths 배열, auth=true 또는 search 배열을 전달합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 3
+replaces: market_read@2

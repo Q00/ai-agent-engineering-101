@@ -1,0 +1,13 @@
+name: sales_settlement
+description: 주문별 손실 방지 견적과 판매 상태를 관리하고, 주문·checkout mandate·payment mandate·구매자 서명을 결속 검증한 뒤 실제 /api/settle에 제출합니다. 모의 정산은 simulated로만 기록하며 환불 요청도 pending으로 기록합니다. op=quote|sell|settle|status|refund.
+permission:
+  network: [market.ourolabs.ai]
+  write: [sales_state.json, sales_transactions.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: sales_settlement@2

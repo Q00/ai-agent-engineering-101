@@ -1,0 +1,8 @@
+name: ledger
+description: 거래 또는 SKU 이벤트를 append-only JSONL에 기록·조회합니다. op=add|list, event는 id와 type을 포함하고 order_id, quote_id, tx_hash, sku 등을 연결합니다.
+permission:
+  write: [transactions.jsonl]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,11 @@
+name: shop_status
+description: shop 지갑 wei 잔액과 실시간 정책, 재고·공급·수요·목록을 조회하고 지갑 관측치를 저장합니다. 결과는 ASCII 이스케이프 JSON 문자열입니다.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [wallet_shop.json]
+  identity: [shop]
+  timeout: 40
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_status@1
