@@ -135,10 +135,13 @@ def publish(root, draft, kit_version):
                            timeout=clean_perm.get("timeout", 30))
         result = next((line[len(MARK):] for line in reversed(p.stdout.splitlines()) if line.startswith(MARK)), None)
         parsed = json.loads(result) if result else {}
+        if not isinstance(parsed, dict):
+            parsed = {}
         if (p.returncode or not result or parsed.get("ok") is not True
-                or (parsed.get("harness_metrics") or {}).get("status") != "healthy"
+                or not isinstance(parsed.get("harness_metrics"), dict)
+                or parsed["harness_metrics"].get("status") != "healthy"
                 or parsed.get("harness_feedback")):
-            out = {"test": "failed", "tool": name, "error": parsed.get("error") or p.stderr[-400:]}
+            out = {"test": "failed", "tool": name, "error": parsed.get("error") or "test_or_lint_unconfirmed"}
             if parsed.get("harness_feedback"):
                 out["harness_feedback"] = parsed["harness_feedback"]
             return out

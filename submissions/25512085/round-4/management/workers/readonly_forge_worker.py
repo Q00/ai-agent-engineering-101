@@ -182,7 +182,8 @@ def process_request_file(req_path: Path, *, dry_run: bool = False) -> dict:
         except (OSError, ValueError, subprocess.SubprocessError):
             return {**receipt, "status": "failed", "test": "failed", "reason": "test_failed"}
         receipt["test"] = "passed"
-        if ((parsed.get("harness_metrics") or {}).get("status") != "healthy"
+        if (not isinstance(parsed.get("harness_metrics"), dict)
+                or parsed["harness_metrics"].get("status") != "healthy"
                 or parsed.get("harness_feedback")):
             return {**receipt, "status": "failed", "reason": "runner_lint_unconfirmed"}
         if any((staged / fname).read_bytes() != raw for fname, raw in sources.items()):
@@ -209,6 +210,7 @@ def process_request_file(req_path: Path, *, dry_run: bool = False) -> dict:
         (vdir / fname).write_bytes(raw)
     (vdir / "forge.json").write_text(json.dumps(record, indent=1), encoding="utf-8")
     ptr = {"bundle_sha": bundle, "name": name, "schema": 1, "version": next_ver}
+    (tools_dir / ".active").mkdir(exist_ok=True)
     tool_versions.atomic(
         tools_dir / ".active" / f"{name}.json",
         (json.dumps(ptr, separators=(",", ":")) + "\n").encode("utf-8"),
