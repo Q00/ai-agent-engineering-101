@@ -1,21 +1,21 @@
 {
- "generated": "12-14 19:00",
+ "generated": "12-14 20:00",
  "tool_outcomes_24h": {
-  "window_buyer_missed": 46,
+  "window_buyer_missed": 48,
   "missed_by_reason": {
-   "최대 원가 초과": 46
+   "최대 원가 초과": 48
   },
-  "missed_left": 34448,
+  "missed_left": 35778,
   "partial_failures_72h": 3,
-  "handler_quotes": 233,
-  "sales": 186,
-  "signature_complaints": 9
+  "handler_quotes": 231,
+  "sales": 184,
+  "signature_complaints": 10
  },
  "shadow_tickets": [
   {
    "tool": "window_buyer",
    "kind": "tune",
-   "reason": "24시간 동안 거절한 견적 46개는 사도 1개에 400원 넘게 남았어요 (최대 원가 초과 46, 합계 약 34,448원): 원가 상한과 예산을 품목별 plan 데이터로"
+   "reason": "24시간 동안 거절한 견적 48개는 사도 1개에 400원 넘게 남았어요 (최대 원가 초과 48, 합계 약 35,778원): 원가 상한과 예산을 품목별 plan 데이터로"
   },
   {
    "tool": "window_buyer",
@@ -25,7 +25,7 @@
   {
    "tool": "shop_handler",
    "kind": "investigate",
-   "reason": "24시간 동안 손님 9명이 결제서 서명이 확인되지 않는다고 함"
+   "reason": "24시간 동안 손님 10명이 결제서 서명이 확인되지 않는다고 함"
   }
  ],
  "maintenance_calls": [
@@ -66,7 +66,7 @@
   },
   {
    "day": "12-14",
-   "calls": 81,
+   "calls": 89,
    "needed": 0
   }
  ],
@@ -115,18 +115,18 @@
   },
   {
    "day": "12-14",
-   "steps": 1183,
-   "routine": 1164,
-   "judgment": 19
+   "steps": 1252,
+   "routine": 1230,
+   "judgment": 22
   }
  ],
  "windows": {
-  "known": 1372,
+  "known": 1374,
   "inferred_in_gaps": 59,
-  "covered": 1275,
-  "missed": 72,
+  "covered": 1278,
+  "missed": 71,
   "spacing_s": 1146.0,
-  "median_latency_s": 64
+  "median_latency_s": 64.0
  },
  "missed_windows_by_day": {
   "12-02": 2,
@@ -134,11 +134,11 @@
   "12-04": 2,
   "12-06": 1,
   "12-12": 62,
-  "12-14": 4
+  "12-14": 3
  },
  "missed_estimate": {
-  "units": 216,
-  "left": 746869
+  "units": 213,
+  "left": 737593
  },
  "rice_b_empty_hours_since_rule_start": 12.4,
  "rice_all_empty_hours": 5.4,
@@ -151,12 +151,5 @@
   },
   "left_estimate": 1295859
  },
- "product_trial_flags_now": [
-  {
-   "sku": "G12f6a85e",
-   "short": "콘삭 분쇄원두 250g",
-   "target": 1,
-   "sold_24h": 2
-  }
- ]
+ "product_trial_flags_now": []
 }
