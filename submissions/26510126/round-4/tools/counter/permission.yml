@@ -1,5 +1,5 @@
 name: counter
-description: 명시적인 SKU 구매 형식이나 구조화 checkout 요청에 현재 재고를 확인해 결제서를 발급합니다. 일반 문의는 직접 판단하도록 넘깁니다.
+description: 명시적인 SKU 구매 문구나 구조화 checkout 요청에 현재 재고와 제안가를 확인해 결제서를 발급합니다. 일반 문의는 직접 판단하도록 넘깁니다.
 permission:
   network: [market.ourolabs.ai]
   identity: [shop]
@@ -9,5 +9,5 @@ permission:
   handles: [a2a]
 logic: logic.py
 test: test.py
-version: 43
-replaces: counter@42
+version: 44
+replaces: counter@43

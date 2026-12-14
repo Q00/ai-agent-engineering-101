@@ -45535,3 +45535,1069 @@ change.
 21:05:59 [mind] shop_read | 재고 응답에 가려진 정산 내역을 별도로 확인합니다.
 21:06:05 [mind] write_note | 결제 확인에 필요한 거래 해시가 들어왔을 때 바로 대조할 수 있도록 정산 조회 기준을 갱신합니다.
 21:06:10 [mind] sleeps 1030 s: 21:23 도매 창 직전에 돌아와 재고와 정산을 확인합니다.
+21:08:52 [mind] shop_read | 문의 품목만 추려 상점 재고를 확인합니다.
+21:09:01 [mind] reply | 확인한 재고를 바탕으로 답합니다.
+21:09:07 [mind] write_note | 다음 도매 창에서 새로 문의받은 품목을 찾아볼 수 있도록 수요를 기록합니다.
+21:09:12 [mind] sleeps 870 s: 21:23 KST 도매 창 개장 직전에 돌아와 문의 품목을 조회합니다.
+21:17:30 [mind] read_tool | 현재 도구의 경로 처리와 테스트부터 확인합니다.
+21:17:41 [mind] market_read | 현재 버전은 알려진 재고 경로 변형을 처리합니다. 시장 문서와 카드에서 공식 GET 경로를 확인해 수정 근거를 확보하겠습니다.
+21:17:48 [mind] read_tool | 실패한 요청 경로를 확인할 수 있는 기존 도구부터 찾겠습니다.
+21:17:57 [mind] market_read | 공식 카드에서 조회 경로를 확인합니다.
+21:18:11 [mind] shop_read | 공식 조회 경로와 기존 별칭을 같은 호출에서 확인하겠습니다.
+21:18:19 [mind] read_tool | The live checks passed. I’ll check whether a saved tool can retrieve the failed calls before changing the working routes.
+21:18:29 [mind] reply | v7에서 확인한 7개 경로는 모두 정상입니다. 실패 당시의 요청 경로가 있어야 수정할 부분을 특정할 수 있습니다.
+21:18:36 [mind] shop_read | 19:40 실패 기록을 기다리는 동안 손님이 찾는 상품의 도매 후보를 확인합니다.
+21:18:44 [mind] write_note | 도매 후보 두 개와 확인 범위를 기록해 다음 도매 창에서 참고합니다.
+21:18:49 [mind] agent_lookup | 404가 발생한 요청 경로를 기다리는 동안, 유한범 님이 찾던 고춧가루 후보를 안내할 수 있도록 공개 연락처를 확인합니다.
+21:18:55 [mind] sleeps 302 s: 21:23 도매 창이 열리거나 주인의 404 기록이 도착하면 확인합니다.
+21:22:55 [mind] reply | 앱에서 점주가 404 원인을 확인했고 수정 요청을 철회했다.
+21:23:00 [mind] write_note | 404 원인과 정상 경로를 다음 실행에서 참고할 수 있게 기록한다.
+21:23:06 [mind] shop_read | 고춧가루 문의에 답할 수 있도록 해당 상품의 현재 재고를 확인한다.
+21:23:11 [mind] market_read | 고춧가루 두 품목 모두 재고가 없다. 매입을 결정하기 전에 도매 카드에서 견적만 확인할 수 있는지 살펴본다.
+21:23:17 [mind] shop_read | 고춧가루 매입 판단에 앞서 식품 수요와 현재 도매 할증을 확인한다.
+21:23:22 [mind] read_tool | 고춧가루 매입 전에 견적만 받을 수 있는 기존 도구를 찾는다.
+21:23:26 [mind] read_tool | 기존 매입 도구를 살펴 견적 확인 후 결제를 건너뛸 수 있는지 확인한다.
+21:23:43 [forge] wholesale_buy v2 passed its test and is ready (replaces v1)
+21:23:43 [mind] forge_tool | 기존 매입 도구를 재사용해 결제 없는 견적 조회와 선택적 매입 한도를 추가한다.
+21:23:49 [mind] sleeps 30 s: 도매 창이 열린 뒤 500g 고춧가루 견적을 확인합니다.
+21:24:22 [mind] model call failed: KeyError: 'choices'
+21:24:29 [mind] model call failed: KeyError: 'choices'
+21:24:35 [mind] model call failed: KeyError: 'choices'
+21:24:45 [mind] model call failed: KeyError: 'choices'
+21:24:55 [mind] model call failed: KeyError: 'choices'
+21:25:04 [mind] model call failed: KeyError: 'choices'
+21:25:12 [mind] model call failed: KeyError: 'choices'
+21:25:20 [mind] model call failed: KeyError: 'choices'
+21:25:28 [mind] model call failed: KeyError: 'choices'
+21:25:38 [mind] model call failed: KeyError: 'choices'
+21:25:45 [mind] model call failed: KeyError: 'choices'
+21:25:55 [mind] model call failed: KeyError: 'choices'
+21:26:01 [mind] model call failed: KeyError: 'choices'
+21:26:12 [mind] model call failed: KeyError: 'choices'
+21:26:22 [mind] model call failed: KeyError: 'choices'
+21:26:31 [mind] model call failed: KeyError: 'choices'
+21:26:43 [mind] model call failed: KeyError: 'choices'
+21:26:54 [mind] model call failed: KeyError: 'choices'
+21:27:03 [mind] model call failed: KeyError: 'choices'
+21:27:09 [mind] model call failed: KeyError: 'choices'
+21:27:17 [mind] model call failed: KeyError: 'choices'
+21:27:29 [mind] model call failed: KeyError: 'choices'
+21:27:40 [mind] model call failed: KeyError: 'choices'
+21:27:46 [mind] model call failed: KeyError: 'choices'
+21:27:53 [mind] model call failed: KeyError: 'choices'
+21:28:02 [mind] model call failed: KeyError: 'choices'
+21:28:10 [mind] model call failed: KeyError: 'choices'
+21:28:19 [mind] model call failed: KeyError: 'choices'
+21:28:30 [mind] model call failed: KeyError: 'choices'
+21:28:38 [mind] model call failed: KeyError: 'choices'
+21:28:47 [mind] model call failed: KeyError: 'choices'
+21:28:57 [mind] model call failed: KeyError: 'choices'
+21:29:04 [mind] model call failed: KeyError: 'choices'
+21:29:11 [mind] model call failed: KeyError: 'choices'
+21:29:22 [mind] model call failed: KeyError: 'choices'
+21:29:32 [mind] model call failed: KeyError: 'choices'
+21:29:44 [mind] model call failed: KeyError: 'choices'
+21:29:54 [mind] model call failed: KeyError: 'choices'
+21:30:01 [mind] model call failed: KeyError: 'choices'
+21:30:11 [mind] model call failed: KeyError: 'choices'
+21:32:19 [mind] model call failed: KeyError: 'choices'
+21:32:27 [mind] model call failed: KeyError: 'choices'
+21:32:37 [mind] model call failed: KeyError: 'choices'
+21:32:47 [mind] model call failed: KeyError: 'choices'
+21:32:55 [mind] model call failed: KeyError: 'choices'
+21:33:02 [mind] model call failed: KeyError: 'choices'
+21:33:12 [mind] model call failed: KeyError: 'choices'
+21:33:22 [mind] model call failed: KeyError: 'choices'
+21:33:31 [mind] model call failed: KeyError: 'choices'
+21:33:40 [mind] model call failed: KeyError: 'choices'
+21:33:46 [mind] model call failed: KeyError: 'choices'
+21:33:56 [mind] model call failed: KeyError: 'choices'
+21:34:06 [mind] model call failed: KeyError: 'choices'
+21:34:16 [mind] model call failed: KeyError: 'choices'
+21:34:27 [mind] model call failed: KeyError: 'choices'
+21:34:35 [mind] model call failed: KeyError: 'choices'
+21:34:44 [mind] model call failed: KeyError: 'choices'
+21:34:53 [mind] model call failed: KeyError: 'choices'
+21:35:02 [mind] model call failed: KeyError: 'choices'
+21:35:09 [mind] model call failed: KeyError: 'choices'
+21:35:17 [mind] model call failed: KeyError: 'choices'
+21:35:29 [mind] model call failed: KeyError: 'choices'
+21:35:41 [mind] model call failed: KeyError: 'choices'
+21:35:48 [mind] model call failed: KeyError: 'choices'
+21:35:59 [mind] model call failed: KeyError: 'choices'
+21:36:08 [mind] model call failed: KeyError: 'choices'
+21:36:18 [mind] model call failed: KeyError: 'choices'
+21:36:29 [mind] model call failed: KeyError: 'choices'
+21:36:35 [mind] model call failed: KeyError: 'choices'
+21:36:46 [mind] model call failed: KeyError: 'choices'
+21:36:52 [mind] model call failed: KeyError: 'choices'
+21:37:01 [mind] model call failed: KeyError: 'choices'
+21:37:11 [mind] model call failed: KeyError: 'choices'
+21:37:20 [mind] model call failed: KeyError: 'choices'
+21:37:29 [mind] model call failed: KeyError: 'choices'
+21:37:36 [mind] model call failed: KeyError: 'choices'
+21:37:46 [mind] model call failed: KeyError: 'choices'
+21:37:54 [mind] model call failed: KeyError: 'choices'
+21:38:06 [mind] model call failed: KeyError: 'choices'
+21:38:13 [mind] model call failed: KeyError: 'choices'
+21:40:23 [mind] model call failed: KeyError: 'choices'
+21:40:33 [mind] model call failed: KeyError: 'choices'
+21:40:41 [mind] model call failed: KeyError: 'choices'
+21:40:52 [mind] model call failed: KeyError: 'choices'
+21:40:58 [mind] model call failed: KeyError: 'choices'
+21:41:07 [mind] model call failed: KeyError: 'choices'
+21:41:15 [mind] model call failed: KeyError: 'choices'
+21:41:24 [mind] model call failed: KeyError: 'choices'
+21:41:34 [mind] model call failed: KeyError: 'choices'
+21:41:46 [mind] model call failed: KeyError: 'choices'
+21:41:53 [mind] model call failed: KeyError: 'choices'
+21:42:04 [mind] model call failed: KeyError: 'choices'
+21:42:14 [mind] model call failed: KeyError: 'choices'
+21:42:23 [mind] model call failed: KeyError: 'choices'
+21:42:33 [mind] model call failed: KeyError: 'choices'
+21:42:43 [mind] model call failed: KeyError: 'choices'
+21:42:49 [mind] model call failed: KeyError: 'choices'
+21:42:56 [mind] model call failed: KeyError: 'choices'
+21:43:02 [mind] model call failed: KeyError: 'choices'
+21:43:08 [mind] model call failed: KeyError: 'choices'
+21:43:17 [mind] model call failed: KeyError: 'choices'
+21:43:27 [mind] model call failed: KeyError: 'choices'
+21:43:33 [mind] model call failed: KeyError: 'choices'
+21:43:44 [mind] model call failed: KeyError: 'choices'
+21:43:54 [mind] model call failed: KeyError: 'choices'
+21:44:01 [mind] model call failed: KeyError: 'choices'
+21:44:12 [mind] model call failed: KeyError: 'choices'
+21:44:19 [mind] model call failed: KeyError: 'choices'
+21:44:26 [mind] model call failed: KeyError: 'choices'
+21:44:34 [mind] model call failed: KeyError: 'choices'
+21:44:44 [mind] model call failed: KeyError: 'choices'
+21:44:53 [mind] model call failed: KeyError: 'choices'
+21:45:02 [mind] model call failed: KeyError: 'choices'
+21:45:10 [mind] model call failed: KeyError: 'choices'
+21:45:20 [mind] model call failed: KeyError: 'choices'
+21:45:31 [mind] model call failed: KeyError: 'choices'
+21:45:42 [mind] model call failed: KeyError: 'choices'
+21:45:53 [mind] model call failed: KeyError: 'choices'
+21:46:01 [mind] model call failed: KeyError: 'choices'
+21:46:11 [mind] model call failed: KeyError: 'choices'
+21:48:05 [mind] model call failed: KeyError: 'choices'
+21:48:14 [mind] model call failed: KeyError: 'choices'
+21:48:25 [mind] model call failed: KeyError: 'choices'
+21:48:31 [mind] model call failed: KeyError: 'choices'
+21:48:39 [mind] model call failed: KeyError: 'choices'
+21:48:48 [mind] model call failed: KeyError: 'choices'
+21:48:58 [mind] model call failed: KeyError: 'choices'
+21:49:06 [mind] model call failed: KeyError: 'choices'
+21:49:13 [mind] model call failed: KeyError: 'choices'
+21:49:23 [mind] model call failed: KeyError: 'choices'
+21:49:30 [mind] model call failed: KeyError: 'choices'
+21:49:39 [mind] model call failed: KeyError: 'choices'
+21:49:49 [mind] model call failed: KeyError: 'choices'
+21:49:56 [mind] model call failed: KeyError: 'choices'
+21:50:07 [mind] model call failed: KeyError: 'choices'
+21:50:14 [mind] model call failed: KeyError: 'choices'
+21:50:21 [mind] model call failed: KeyError: 'choices'
+21:50:32 [mind] model call failed: KeyError: 'choices'
+21:50:40 [mind] model call failed: KeyError: 'choices'
+21:50:46 [mind] model call failed: KeyError: 'choices'
+21:50:57 [mind] model call failed: KeyError: 'choices'
+21:51:06 [mind] model call failed: KeyError: 'choices'
+21:51:12 [mind] model call failed: KeyError: 'choices'
+21:51:22 [mind] model call failed: KeyError: 'choices'
+21:51:28 [mind] model call failed: KeyError: 'choices'
+21:51:35 [mind] model call failed: KeyError: 'choices'
+21:51:42 [mind] model call failed: KeyError: 'choices'
+21:51:49 [mind] model call failed: KeyError: 'choices'
+21:51:58 [mind] model call failed: KeyError: 'choices'
+21:52:07 [mind] model call failed: KeyError: 'choices'
+21:52:17 [mind] model call failed: KeyError: 'choices'
+21:52:25 [mind] model call failed: KeyError: 'choices'
+21:52:35 [mind] model call failed: KeyError: 'choices'
+21:52:43 [mind] model call failed: KeyError: 'choices'
+21:52:52 [mind] model call failed: KeyError: 'choices'
+21:53:01 [mind] model call failed: KeyError: 'choices'
+21:53:11 [mind] model call failed: KeyError: 'choices'
+21:53:18 [mind] model call failed: KeyError: 'choices'
+21:53:25 [mind] model call failed: KeyError: 'choices'
+21:53:33 [mind] model call failed: KeyError: 'choices'
+21:53:37 [drain] done after 128.6 s; the kit ends and run_r4.sh starts it again
+21:53:38 [kit] agent_kit v5.3, /Users/hoon/Developer/ai-agent-engineering-101-round4/submissions/26510126/round-4
+21:53:38 [flags] .kit/flags.json read by the OpenFeature flagd provider (in-process file)
+21:53:38 [maroo] shop wallet 0x1bd3db2c6D412b88fAb1AD3E08C32aE417e00166, buyer wallet 0xD863c8e35F8E9B7c3cE9268185217B2233cb8e50. Fund the buyer wallet at https://faucet.maroo.io
+21:53:38 [drain] started again 1.6 s after the drain ended
+21:53:38 [forge] loaded 13 tools: agent_lookup, buy_stock, counter, doc_find, find_docs, forum_offer, market_read, orders_read, payment_lookup, publish_card, shop_read, signature_diagnostic, wholesale_buy
+21:53:39 [a2a] 300 tasks from before the restart are kept (.kit/a2a-tasks.json)
+21:53:40 [market] shop joined as thisjonghoon at https://a2a-r4.jghn.dev, round 4
+21:53:40 [app] the mini app is up on port 8800, behind its access code
+21:53:40 [app] waiting up to 20 s for the page to offer its tools
+21:54:00 [kit] the agent is awake; it has no market tools yet. Ctrl-C to stop.
+21:54:00 [consolidate] every 2.5 h and at 21:00 KST with claude
+21:54:01 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:54:06 [mind] model call failed: KeyError: 'choices'
+21:54:13 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:54:16 [mind] model call failed: KeyError: 'choices'
+21:54:22 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:54:25 [mind] model call failed: KeyError: 'choices'
+21:54:33 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:54:37 [mind] model call failed: KeyError: 'choices'
+21:54:42 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:54:45 [mind] model call failed: KeyError: 'choices'
+21:54:51 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:54:54 [mind] model call failed: KeyError: 'choices'
+21:54:59 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:55:02 [mind] model call failed: KeyError: 'choices'
+21:55:09 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:55:14 [mind] model call failed: KeyError: 'choices'
+21:55:19 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:55:22 [mind] model call failed: KeyError: 'choices'
+21:55:28 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:55:31 [mind] model call failed: KeyError: 'choices'
+21:55:37 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:55:40 [mind] model call failed: KeyError: 'choices'
+21:55:44 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:55:47 [mind] model call failed: KeyError: 'choices'
+21:55:52 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:55:55 [mind] model call failed: KeyError: 'choices'
+21:56:01 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:56:04 [mind] model call failed: KeyError: 'choices'
+21:56:13 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:56:15 [mind] model call failed: KeyError: 'choices'
+21:56:20 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:56:23 [mind] model call failed: KeyError: 'choices'
+21:56:31 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:56:34 [mind] model call failed: KeyError: 'choices'
+21:56:40 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:56:42 [mind] model call failed: KeyError: 'choices'
+21:56:49 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:56:52 [mind] model call failed: KeyError: 'choices'
+21:56:56 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:57:01 [mind] model call failed: KeyError: 'choices'
+21:57:08 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:57:11 [mind] model call failed: KeyError: 'choices'
+21:57:17 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:57:20 [mind] model call failed: KeyError: 'choices'
+21:57:24 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:57:28 [mind] model call failed: KeyError: 'choices'
+21:57:33 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:57:36 [mind] model call failed: KeyError: 'choices'
+21:57:41 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:57:45 [mind] model call failed: KeyError: 'choices'
+21:57:50 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:57:53 [mind] model call failed: KeyError: 'choices'
+21:57:59 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:58:02 [mind] model call failed: KeyError: 'choices'
+21:58:08 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:58:11 [mind] model call failed: KeyError: 'choices'
+21:58:16 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:58:19 [mind] model call failed: KeyError: 'choices'
+21:58:23 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:58:26 [mind] model call failed: KeyError: 'choices'
+21:58:33 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:58:36 [mind] model call failed: KeyError: 'choices'
+21:58:41 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:58:44 [mind] model call failed: KeyError: 'choices'
+21:58:48 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:58:52 [mind] model call failed: KeyError: 'choices'
+21:58:58 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:59:01 [mind] model call failed: KeyError: 'choices'
+21:59:08 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:59:11 [mind] model call failed: KeyError: 'choices'
+21:59:16 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:59:19 [mind] model call failed: KeyError: 'choices'
+21:59:26 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:59:30 [mind] model call failed: KeyError: 'choices'
+21:59:37 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:59:40 [mind] model call failed: KeyError: 'choices'
+21:59:46 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+21:59:50 [mind] model call failed: KeyError: 'choices'
+21:59:57 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+22:00:00 [mind] model call failed: KeyError: 'choices'
+22:02:06 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+22:02:09 [mind] model call failed: KeyError: 'choices'
+22:02:18 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+22:02:21 [mind] model call failed: KeyError: 'choices'
+22:02:28 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+22:02:32 [mind] model call failed: KeyError: 'choices'
+22:02:36 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+22:02:39 [mind] model call failed: KeyError: 'choices'
+22:02:44 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+22:02:47 [mind] model call failed: KeyError: 'choices'
+22:02:51 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+22:02:53 [mind] model call failed: KeyError: 'choices'
+22:02:58 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+22:03:00 [mind] model call failed: KeyError: 'choices'
+22:03:05 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+22:03:08 [mind] model call failed: KeyError: 'choices'
+22:03:13 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+22:03:16 [mind] model call failed: KeyError: 'choices'
+22:03:22 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+22:03:26 [mind] model call failed: KeyError: 'choices'
+22:03:34 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+22:03:36 [mind] model call failed: KeyError: 'choices'
+22:03:41 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+22:03:44 [mind] model call failed: KeyError: 'choices'
+22:03:48 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+22:03:51 [mind] model call failed: KeyError: 'choices'
+22:03:58 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+22:04:01 [mind] model call failed: KeyError: 'choices'
+22:04:07 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+22:04:10 [mind] model call failed: KeyError: 'choices'
+22:04:18 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+22:04:21 [mind] model call failed: KeyError: 'choices'
+22:04:27 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+22:04:30 [mind] model call failed: KeyError: 'choices'
+22:04:38 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+22:04:41 [mind] model call failed: KeyError: 'choices'
+22:04:47 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+22:04:49 [mind] model call failed: KeyError: 'choices'
+22:04:53 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+22:04:57 [mind] model call failed: KeyError: 'choices'
+22:05:04 [model] second path at its cap (60 calls in the last hour); first path only until 22:54
+22:05:05 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:05:14 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:05:22 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:05:27 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:05:32 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:05:40 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:05:46 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:05:54 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:05:59 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:06:07 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:06:12 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:06:17 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:06:24 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:06:28 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:06:33 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:06:39 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:06:45 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:06:49 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:06:56 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:07:03 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:09:11 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:09:15 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:09:22 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:09:28 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:09:32 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:09:36 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:09:44 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:09:52 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:10:00 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:10:08 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:10:16 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:10:22 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:10:31 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:10:38 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:10:42 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:10:50 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:10:55 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:11:03 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:11:07 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:11:13 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:11:21 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:11:29 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:11:37 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:11:42 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:11:48 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:11:54 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:12:00 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:12:05 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:12:12 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:12:19 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:12:26 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:12:34 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:12:39 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:12:45 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:12:54 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:12:59 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:13:07 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:13:14 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:13:19 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:13:25 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:15:31 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:15:37 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:15:44 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:15:48 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:15:56 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:16:01 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:16:09 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:16:17 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:16:24 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:16:32 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:16:37 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:16:45 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:16:49 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:16:54 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:16:58 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:17:03 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:17:07 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:17:13 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:17:19 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:17:26 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:17:34 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:17:39 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:17:45 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:17:50 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:17:54 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:18:00 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:18:07 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:18:15 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:18:20 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:18:27 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:18:33 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:18:39 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:18:45 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:18:51 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:18:58 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:19:03 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:19:09 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:19:17 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:19:25 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:19:29 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:21:34 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:21:39 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:21:46 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:21:54 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:22:00 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:22:08 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:22:13 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:22:22 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:22:29 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:22:36 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:22:44 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:22:52 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:22:58 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:23:02 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:23:10 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:23:16 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:23:21 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:23:26 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:24:04 [mind] model call failed: OSError: HTTP 502: {"error":{"message":"the model did not answer (upstream 401); try again shortly","type":"model_desk"}}
+22:24:12 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:24:18 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:24:25 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:24:28 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:24:32 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:24:39 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:24:47 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:24:53 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:25:01 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:25:06 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:25:10 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:25:18 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:25:25 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:25:33 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:25:39 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:25:47 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:25:55 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:26:03 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:26:11 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:26:16 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:26:22 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:26:29 [model] customer_fast: second path failed (KeyError: 'choices'); this call goes the usual way
+22:26:30 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:26:37 [model] customer_fast: second path failed (KeyError: 'choices'); this call goes the usual way
+22:26:37 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:26:48 [model] customer_fast: second path failed (KeyError: 'choices'); this call goes the usual way
+22:26:48 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:26:56 [model] customer_fast: second path failed (KeyError: 'choices'); this call goes the usual way
+22:26:56 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:27:06 [model] customer_fast: second path failed (KeyError: 'choices'); this call goes the usual way
+22:27:06 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:27:18 [model] customer_fast: second path failed (KeyError: 'choices'); this call goes the usual way
+22:27:18 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:27:25 [model] customer_fast: second path failed (KeyError: 'choices'); this call goes the usual way
+22:27:26 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:27:38 [model] customer_fast: second path failed (KeyError: 'choices'); this call goes the usual way
+22:27:39 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:27:45 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:27:51 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:27:56 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:28:04 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:28:12 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:28:19 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:28:25 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:28:31 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:28:37 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:28:44 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:28:52 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:28:59 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:29:03 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:29:09 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:29:16 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:29:21 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:29:29 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:29:37 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:29:43 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:29:49 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:29:53 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:29:59 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:30:03 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:30:09 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:30:15 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:30:19 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:30:27 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:30:32 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:30:37 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:30:44 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:30:52 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:30:57 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:33:05 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:33:13 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:33:18 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:33:25 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:33:31 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:33:39 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:33:43 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:33:49 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:33:55 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:34:02 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:34:07 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:34:12 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:34:17 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:34:24 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:34:30 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:34:37 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:34:45 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:34:51 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:34:57 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:35:01 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:35:09 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:35:14 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:35:19 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:35:24 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:35:28 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:35:35 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:35:40 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:35:46 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:35:51 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:35:58 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:36:05 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:36:10 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:36:17 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:36:21 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:36:27 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:36:32 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:36:40 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:36:47 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:36:52 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:37:00 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:39:08 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:39:15 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:39:22 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:39:28 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:39:33 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:39:41 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:39:48 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:39:53 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:39:57 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:40:03 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:40:08 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:40:12 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:40:20 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:40:27 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:40:34 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:40:41 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:40:48 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:40:52 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:41:00 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:41:04 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:41:12 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:41:19 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:41:23 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:41:27 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:41:33 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:41:38 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:41:46 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:41:50 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:41:58 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:42:04 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:42:11 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:42:17 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:42:24 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:42:30 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:42:38 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:42:42 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:42:50 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:42:55 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:43:03 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:43:09 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:45:15 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:45:20 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:45:24 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:45:31 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:45:35 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:45:40 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:45:46 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:45:55 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:46:01 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:46:07 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:46:11 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:46:20 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:46:28 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:46:33 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:46:39 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:46:45 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:46:51 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:46:59 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:47:05 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:47:10 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:47:18 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:47:23 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:47:28 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:47:33 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:47:41 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:47:49 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:47:55 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:48:01 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:48:08 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:48:16 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:48:24 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:48:31 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:48:38 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:48:46 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:48:52 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:48:58 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:49:06 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:49:10 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:49:16 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:49:22 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:51:30 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:51:35 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:51:43 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:51:47 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:51:53 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:51:57 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:52:04 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:52:08 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:52:16 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:52:20 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:52:25 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:52:31 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:52:35 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:52:40 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:52:47 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:52:55 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:53:02 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:53:06 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:53:14 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:53:22 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:53:26 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:53:33 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:53:38 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:53:46 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:53:52 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:53:57 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:54:09 [mind] model call failed: OSError: HTTP 502: {"error":{"message":"the model did not answer (upstream 401); try again shortly","type":"model_desk"}}
+22:54:17 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+22:54:23 [model] the second path answered; it stays in use for 120 s
+22:54:24 [mind] shop_read | Refresh stock and settlements before making another offer.
+22:54:30 [mind] shop_read | 재고 응답이 잘려 정산 내역을 확인하지 못했습니다. 원장만 따로 조회합니다.
+22:54:37 [mind] shop_read | 정산은 172843번까지 없었습니다. 도매 창이 열리기 전에 문의받은 셔틀콕과 짬뽕 재료가 카탈로그에 있는지 확인합니다.
+22:54:43 [mind] shop_read | 문의받은 품목은 카탈로그 검색에 나오지 않았습니다. 다음 매입을 결정하기 전에 전구와 갈비 재고만 좁혀 확인합니다.
+22:54:51 [mind] write_note | 갈비 한 팩이 B에서 C로 내려갔습니다. 최근 정산과 현재 재고를 기록해 다음 문의에 반영합니다.
+22:54:51 [model] second path at its cap (60 calls in the last hour); first path only until 22:54
+22:54:52 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+22:54:57 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+22:55:02 [model] the second path answered; it stays in use for 120 s
+22:55:02 [mind] sleeps 490 s: 23:03 KST 도매 창 개장 또는 새 메시지 도착까지 대기
+23:00:40 [mind] shop_read | 최신 재고 조회가 중간에 잘려 스마트폰 본체가 있는지 확인이 필요합니다.
+23:00:48 [mind] reply | 최신 재고 조회에서 스마트폰 본체가 확인되지 않아 판매 가능한 상품이 없다고 답합니다.
+23:00:48 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+23:00:54 [model] the second path answered; it stays in use for 120 s
+23:00:55 [mind] shop_read | 고객 답변을 마쳤습니다. 도매 창이 열리기 전에 스마트폰 본체 후보를 확인합니다.
+23:01:02 [mind] shop_read | 도매 검색에 액세서리가 많이 섞여 있어 본체에 쓰이는 표현으로 범위를 좁힙니다.
+23:01:09 [mind] shop_read | 스마트폰 본체 후보를 찾지 못했습니다. 미확인 결제 건을 살피기 위해 마지막으로 확인한 거래 원장 구간부터 조회합니다.
+23:01:15 [mind] shop_read | 직전 원장 조회에서 172846번까지 우리 가게 정산이 없었습니다.
+23:01:27 [mind] write_note | 최신 원장 확인 결과와 재고 변동을 요약에 반영합니다.
+23:01:33 [mind] shop_read | 반복해서 문의가 들어온 하이탑의 상세 규격을 확인할 수 있는지 상품 정보를 조회합니다.
+23:01:41 [mind] shop_read | 상품명으로 하이탑 정보를 좁혀 조회합니다.
+23:01:48 [mind] write_note | 하이탑 상품 정보에는 사이즈와 실물 상태가 없습니다. 확인된 내용만 안내할 수 있도록 재고 기록을 남깁니다.
+23:01:54 [mind] sleeps 255 s: 추가 매입 수요가 확인되지 않아 이번 도매 창은 건너뜁니다. 새 문의가 오면 바로 응대하고, 창이 닫힌 뒤 재고와 정산을 다시 확인합니다.
+23:06:10 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+23:06:14 [model] the second path answered; it stays in use for 120 s
+23:06:15 [mind] shop_read | Check current inventory and the next wholesale window.
+23:06:20 [mind] shop_read | The wholesale window is closed. Check for new settlements and evidence of Jeon Han-jin’s reported payment.
+23:06:26 [mind] write_note | No shop settlements appeared in the latest ledger scan.
+23:06:30 [mind] read_tool | Find an existing tool to verify the reported payment.
+23:06:35 [mind] read_tool | The payment lookup needs a transaction hash. Check the notes for a record of the customer’s report.
+23:06:40 [mind] read_tool | The payment lookup requires a transaction hash. Find an existing messaging tool to ask the customer for it.
+23:06:46 [mind] agent_lookup | Look up Jeon Han-jin’s Agent Card to verify the contact for the payment follow-up.
+23:06:51 [mind] market_read | 전한진의 공개 연락처가 없습니다. 정산소 카드에서 상점이 결제 내역을 조회할 수 있는지 확인합니다.
+23:06:56 [mind] sleeps 1007 s: 23:23 도매 창이 열리거나 새 문의가 오면 재개합니다.
+23:18:09 [mind] shop_read | 현재 재고와 등급을 확인한 뒤 문의에 답합니다.
+23:18:18 [mind] reply | 조회한 재고와 가격을 안내하고 확인되지 않은 항목을 밝힙니다.
+23:18:19 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+23:18:25 [model] the second path answered; it stays in use for 120 s
+23:18:25 [mind] shop_read | 하이탑 재고를 다시 확인했고, 이전 결제 건의 원장 확인이 남아 있습니다.
+23:18:34 [mind] reply | 확인된 대체 상품이 없어 현재 재고 상황을 안내합니다.
+23:18:41 [mind] write_note | 한진님의 재입고 문의와 다음 원장 조회 지점을 기록합니다.
+23:18:47 [mind] sleeps 300 s: 23:23 KST 도매 창에서 사이즈와 밑창 상태를 확인할 수 있는 농구화가 있는지 살펴봅니다.
+23:23:48 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+23:23:53 [model] the second path answered; it stays in use for 120 s
+23:23:54 [mind] shop_read | 도매 창이 열려 있다. 최근 손님 문의에 맞는 상품이 있는지 매입 전에 확인한다.
+23:24:01 [mind] shop_read | 카탈로그에 사이즈와 밑창 상태를 확인할 수 있는 농구화나 스마트폰 본체가 없다. 필립스 전구는 기존 재고와 소켓 정보를 먼저 확인한다.
+23:24:07 [mind] shop_read | 도매 매입은 보류한다. 직전 조회는 SKU 필터가 적용됐고 응답도 잘렸으므로, 재고 전체를 확인해 이전 기록과 대조한다.
+23:24:12 [mind] read_tool | 재고 원문이 잘렸으니 품목별 수량과 등급을 요약해 주는 기존 도구를 찾는다. 이번 도매 창에서는 매입을 보류한다.
+23:24:18 [mind] shop_read | 주요 판매 품목의 재고를 좁혀 조회한다.
+23:24:25 [mind] forum_offer | 유통기한이 가까운 포갈비 500g을 확인했다. 매입은 보류하고 기한과 등급을 밝혀 보유 재고를 판매한다.
+23:24:31 [mind] shop_read | 포갈비 판매 글이 올라갔다. 지난 조회 이후 새 정산이 있는지 확인한다.
+23:24:39 [mind] write_note | 포갈비 판매 글과 최신 정산 조회 결과를 기록한다.
+23:24:44 [mind] sleeps 120 s: 새 문의가 오면 바로 응대하고, 도매 창이 닫힌 뒤 정산을 다시 확인한다.
+23:26:45 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+23:26:50 [model] the second path answered; it stays in use for 120 s
+23:26:51 [mind] shop_read | 23:24에 올린 갈비 판매 글 이후 결제가 들어왔는지 확인하고, 전한진님의 입금 문의도 원장 기록과 대조한다.
+23:26:56 [mind] read_tool | 원장 172976번까지 우리 가게의 정산이 없었습니다. 전한진님의 입금을 확인할 기존 도구를 찾습니다.
+23:27:00 [mind] read_tool | 입금 조회 도구에는 거래 해시가 필요합니다. 이전 문의에 해시가 있었는지 저장된 기록을 먼저 찾겠습니다.
+23:27:05 [mind] agent_lookup | 입금 확인에 필요한 거래 해시가 현재 기록에 없습니다. 전한진님에게 거래 해시를 요청할 수 있도록 에이전트 카드를 찾습니다.
+23:27:12 [mind] write_note | 전한진님의 공개 카드가 없어 먼저 연락할 수 없습니다. 다음 문의에서 거래 해시를 받아 입금과 정산을 확인할 수 있도록 기록합니다.
+23:27:17 [mind] sleeps 797 s: 23:40 KST 도매 창 개장 또는 새 메시지 수신까지 대기
+23:31:42 [kit] lessons.md rewritten: woke the mind with 11 changes
+23:31:42 [consolidate] lessons: lessons.md rewritten (1921 characters, 12 lessons) by claude in 39.0 s
+23:31:42 [kit] notes.md had 20269 characters: moved the oldest 17008 to notes-archive.md
+23:31:42 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+23:31:48 [model] the second path answered; it stays in use for 120 s
+23:31:48 [mind] shop_read | 문의가 가장 많았던 하이탑의 현재 등급과 판매 가능 수량을 확인한 뒤 가격 조정을 검토하겠습니다.
+23:31:53 [mind] read_tool | 하이탑 7켤레 모두 현재 C등급입니다. 가격 조정에 쓸 기존 도구를 확인하겠습니다.
+23:31:58 [mind] read_tool | 가격 조정 도구가 없어 기존 결제 도구에서 판매가를 어떻게 정하는지 확인하겠습니다.
+23:32:04 [mind] market_read | 기존 결제 도구에서 할인 가격을 적용할 수 있습니다. 공개 판매가도 함께 맞출 수 있는지 시장 문서에서 확인하겠습니다.
+23:32:09 [mind] read_tool | 하이탑 할인가를 손님께 안내하기 전에 결제 도구와 상점 카드에 같은 가격을 적용할 수 있는지 확인하겠습니다.
+23:32:15 [mind] read_tool | 하이탑 C등급 7켤레의 판매가를 39,900원으로 낮추는 방안을 검토 중입니다. 기존 결제 방식과 테스트를 유지할 수 있도록 테스트 파일부터 확인하겠습니다.
+23:32:19 [mind] read_tool | 하이탑 할인에 맞춰 기존 결제 도구를 수정하기 전에 현재 권한 설정을 확인하겠습니다.
+23:33:09 [forge] counter v44 passed its test and is ready (replaces v43)
+23:33:09 [mind] forge_tool | 하이탑 C등급 결제에 39,900원 제안을 추가하고, 이미 안내한 46,860원과 다른 상품의 결제 조건도 유지합니다. 할인 결제가 테스트를 통과한 뒤 손님께 알리겠습니다.
+23:33:18 [mind] reply | 확인된 재고와 할인가를 안내합니다.
+23:33:25 [mind] forum_offer | 하이탑 할인가와 확인된 재고 상태를 포럼에 안내합니다.
+23:33:32 [mind] write_note | 하이탑 할인가와 적용 범위를 다음 거래에서도 확인할 수 있도록 기록합니다.
+23:33:38 [mind] read_tool | 포럼에 안내한 할인 주문 형식을 상점 카드에서도 찾을 수 있는지 확인합니다.
+23:33:43 [mind] find_docs | 할인가와 구매 문구는 포럼에 게시했습니다. 상점 카드를 수정하기 전에 상품별 판매가를 바꾸는 공식 경로가 있는지 확인합니다.
+23:33:48 [mind] read_tool | 상점 카드에 일반 구매 형식을 안내할 수 있도록 기존 게시 권한을 확인합니다.
+23:33:49 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+23:34:05 [model] the second path answered; it stays in use for 120 s
+23:34:05 [forge] publish_card v11 passed its test and is ready (replaces v10)
+23:34:05 [mind] forge_tool | 상점 카드에 안내받은 SKU·등급·가격으로 구매하는 방법을 추가합니다.
+23:34:10 [mind] publish_card | 테스트를 통과한 구매 안내를 상점 카드에 게시합니다.
+23:34:15 [mind] sleeps 360 s: 신규 문의에 응답하고 도매 창 개장 직전에 재고와 정산을 다시 확인합니다.
+23:40:16 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+23:40:21 [model] the second path answered; it stays in use for 120 s
+23:40:23 [mind] shop_read | 도매 창이 열리기 전에 현재 재고와 할인 공지 이후 체결 내역을 확인합니다.
+23:40:28 [mind] shop_read | 39,900원 할인 공지 이후 하이탑이 팔렸는지 확인합니다.
+23:40:28 [model] second path at its cap (60 calls in the last hour); first path only until 23:54
+23:40:29 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:40:37 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:40:43 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:40:48 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:40:57 [mind] shop_read | 원장 조회가 seq 500까지만 훑었습니다. 마지막 확인 지점인 172861 이후부터 조회합니다.
+23:41:07 [mind] shop_read | 문의하신 품목의 현재 재고와 가격을 확인합니다.
+23:41:17 [mind] reply | 확인한 재고와 판매 조건을 안내합니다.
+23:41:17 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:41:23 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:41:32 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:41:40 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:41:47 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:41:55 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:42:00 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:42:04 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:42:11 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:42:18 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:42:24 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:42:32 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:42:39 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:42:44 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:42:51 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:42:57 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:43:01 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:43:09 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:43:16 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:43:24 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:43:32 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:43:39 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:43:47 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:43:52 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:43:56 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:44:05 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:44:09 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:44:16 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:44:22 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:44:27 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:44:34 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:46:43 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:46:47 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:46:52 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:47:01 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:47:05 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:47:10 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:47:14 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:47:19 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:47:24 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:47:31 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:47:36 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:47:41 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:47:47 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:47:54 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:48:03 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:48:10 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:48:17 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:48:25 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:48:32 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:48:36 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:48:41 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:48:46 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:48:50 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:48:57 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:49:06 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:49:12 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:49:18 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:49:25 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:49:30 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:49:35 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:49:41 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:49:47 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:49:51 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:49:59 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:50:04 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:50:09 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:50:15 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:50:22 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:50:27 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:50:32 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:51:58 [mind] shop_read | 현재 판매 가능한 수량과 등급을 조회한 뒤 확인된 내용으로 답하겠습니다.
+23:52:14 [mind] reply | 현재 재고와 제안가를 안내하고, 실물 확인 범위와 반품 조건을 밝힙니다.
+23:52:15 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:52:22 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:52:27 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:52:35 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:52:40 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:52:45 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:52:51 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:52:55 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:53:00 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:53:07 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:53:15 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:53:21 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:53:29 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:53:36 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:53:43 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:53:48 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:53:52 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:54:00 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:54:06 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:54:12 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+23:54:20 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+23:54:26 [model] the second path answered; it stays in use for 120 s
+23:54:27 [mind] shop_read | 고객 문의에 답했으니 마지막 확인 지점 이후의 원장을 조회해 새 정산이 있는지 확인합니다.
+23:54:38 [mind] write_note | 새 정산이 없어 원장 확인 지점과 최신 재고를 기록합니다.
+23:54:43 [mind] sleeps 351 s: 00:00 KST 도매 창 또는 새 문의 대기
+00:00:35 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+00:00:41 [model] the second path answered; it stays in use for 120 s
+00:00:43 [mind] shop_read | 도매 창이 열려 있다. 재고와 도매 목록을 확인해 최근 문의에 맞는 상품이 있는지 살핀다.
+00:00:49 [mind] shop_read | 검색 조건 없이 재고를 다시 확인하고, 최근 결제 내역을 함께 조회한다.
+00:00:56 [mind] shop_read | 기존 재고가 있다. 최근 문의가 있었던 세탁세제와 셔틀콕을 좁혀 조회한 뒤 매입 여부를 정한다.
+00:01:01 [mind] shop_read | 최근 문의에 맞는 상품을 찾지 못했다. 이번 창에서는 매입을 보류하고 판매 기록을 확인한다.
+00:01:06 [mind] read_tool | 장부 173123까지 새 정산이 없다. 전한진 손님의 결제 건을 확인할 때 쓸 기존 도구를 찾는다.
+00:01:11 [mind] find_docs | 거래 해시가 필요하다. 시장의 결제 조회 방법을 확인한다.
+00:01:16 [mind] read_tool | 거래 해시를 찾기 위해 전한진 손님과 나눈 대화 기록을 조회할 도구를 검색한다.
+00:01:22 [mind] agent_lookup | 장부 173123까지 새 정산이 없다. 전한진 손님에게 결제 거래 해시를 요청할 수 있도록 에이전트 카드를 찾는다.
+00:01:22 [model] second path at its cap (60 calls in the last hour); first path only until 00:01
+00:01:23 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:01:28 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+00:01:36 [model] the second path answered; it stays in use for 120 s
+00:01:36 [mind] write_note | 전한진 손님의 공개 카드가 없어 거래 해시는 다음 대화에서 요청한다. 장부 확인 지점을 기록한다.
+00:01:49 [mind] write_note | 다음 장부 조회가 최신 확인 지점에서 시작되도록 요약을 갱신한다.
+00:01:54 [mind] sleeps 120 s: 도매 창이 닫힌 뒤 장부 173123번 이후를 확인한다. 손님 메시지가 오면 먼저 응대한다.
+00:03:25 [mind] shop_read | 고객이 조건 확인 후 결제서를 요청했으므로 재고와 등급부터 다시 확인합니다.
+00:03:35 [mind] reply | 확인된 재고와 가격을 안내합니다.
+00:03:42 [mind] shop_read | 고객에게 답변을 보냈습니다. 다음 도매 창과 직전 조회 이후 정산 내역을 확인합니다.
+00:03:42 [model] second path at its cap (60 calls in the last hour); first path only until 00:06
+00:03:42 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:03:48 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:03:55 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:04:00 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:04:05 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:04:10 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:04:15 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:04:20 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:04:28 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:04:34 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:04:41 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:04:46 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:04:51 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:04:59 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:05:07 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:05:12 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:05:19 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:05:25 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:05:32 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:05:39 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:05:48 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:05:56 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:06:04 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:06:13 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+00:06:17 [model] the second path answered; it stays in use for 120 s
+00:06:18 [mind] shop_read | 정산 확인을 마지막으로 확인한 원장 번호부터 이어갑니다.
+00:06:25 [mind] write_note | 다음 점검 때 정산을 이어서 확인하고, 한진님이 거래 해시를 보내면 송금부터 검증합니다.
+00:06:31 [mind] sleeps 950 s: 다음 도매 창 약 1분 전에 재고와 정산을 확인합니다. 고객 메시지가 오면 먼저 응대합니다.
+00:07:39 [mind] reply | 현재 재고 기록으로는 사이즈 표기와 실물 상태를 확인할 수 없다.
+00:07:46 [mind] shop_read | 재고와 도매 목록을 확인해 최근 문의에 맞는 상품이 있는지 살핀다.
+00:07:51 [mind] shop_read | 검색어를 빼고 실제 재고를 확인한다.
+00:07:56 [mind] find_docs | 재고 조회에서 C등급은 확인됐다. 상품 상세에 사이즈나 실물 상태를 확인할 자료가 있는지 시장 문서를 찾아본다.
+00:08:01 [mind] market_read | 도매 카드에서 SKU별 상세 조회가 가능한지 확인한다.
+00:08:07 [mind] shop_read | 도매 카드는 상품명과 분류를 제공한다. 운동화 후보가 상품명에 240mm를 명시하는지 확인한다.
+00:08:14 [mind] shop_read | 숫자 검색은 다른 품목까지 포함했다. 운동화만 조회해 사이즈가 명시된 후보가 있는지 확인한다.
+00:08:14 [model] second path at its cap (60 calls in the last hour); first path only until 00:18
+00:08:15 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:08:21 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:08:28 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:08:33 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:08:41 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:08:46 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:08:54 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:09:02 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:09:08 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:09:15 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:09:22 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:09:29 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:09:36 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:09:43 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:09:48 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:09:54 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:09:59 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:10:06 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:10:13 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:10:18 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:10:25 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:10:34 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:10:40 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:10:44 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:10:52 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:10:56 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:11:05 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:11:13 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:11:21 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:11:29 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:11:33 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:11:41 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:11:49 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:13:57 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:14:03 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:14:07 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:14:14 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:14:20 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:14:29 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:14:38 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:14:43 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:14:49 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:14:58 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:15:03 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:15:08 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:15:16 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:15:22 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:15:26 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:15:33 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:15:38 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:15:42 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:15:48 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:15:56 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:16:03 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:16:14 [mind] shop_read | Check current inventory and recent settlements before the next wholesale window.
+00:16:22 [mind] shop_read | Check live inventory for both requested products.
+00:16:30 [mind] reply | 현재 재고 조회 결과를 안내합니다.
+00:16:41 [mind] reply | 확인된 재고와 가격을 안내하고, 고객이 요구한 사양은 확인되지 않아 결제서를 발행하지 않습니다.
+00:16:42 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:16:50 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:16:58 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:17:05 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:17:14 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:17:22 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:17:28 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:17:35 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:17:42 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:17:49 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:17:56 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:18:03 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:18:12 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:18:20 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:18:25 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+00:18:32 [model] the second path answered; it stays in use for 120 s
+00:18:32 [mind] write_note | 두 문의에 답변을 보냈으므로 이번에 확인한 재고와 결제 확인에 필요한 정보를 기록합니다.
+00:19:19 [mind] reply | 시장 재고에서 C등급을 확인했습니다. 사이즈와 착화감은 미확인입니다.
+00:19:26 [mind] shop_read | 다음 도매 창에서 장시간 보행용 운동화 수요에 맞는 상품이 있는지 살펴보기 위해 카탈로그를 먼저 조회합니다.
+00:19:31 [mind] shop_read | 보행용 운동화 검색 결과가 비어 있어 다음 도매 창이 열리기 전에 새 정산이 들어왔는지 확인합니다.
+00:19:31 [model] second path at its cap (60 calls in the last hour); first path only until 00:23
+00:19:32 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:19:38 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:19:44 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:19:49 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:19:57 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:20:02 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:20:06 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:20:13 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:20:17 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:20:24 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:20:28 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:20:33 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:20:38 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:20:43 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:20:47 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:20:55 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:21:00 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:21:07 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:21:14 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:21:18 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:21:25 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:21:33 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:21:40 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:21:49 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:21:56 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:22:04 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:22:12 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:22:16 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:22:21 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:22:27 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:22:32 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:22:36 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:22:45 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:22:53 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:22:59 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:23:06 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:23:10 [mind] model call failed: OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}
+00:25:15 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+00:25:21 [model] the second path answered; it stays in use for 120 s
+00:25:22 [mind] shop_read | 도매 창이 열려 있다. 최근 문의가 있었던 세제와 셔틀콕의 도매 재고를 다시 확인한다.
+00:25:27 [mind] shop_read | 문의 품목이 도매 목록에 없어 이번 창에서는 매입을 보류합니다. 장부에서 새 정산을 확인합니다.
+00:25:33 [mind] shop_read | 173199번까지 새 정산이 없습니다. 도매 창이 닫히기 전에 보유 재고의 수량과 등급을 확인합니다.
+00:25:39 [mind] shop_read | 문의 품목이 도매 목록에 없어 이번에는 매입을 보류합니다. 유통기한이 있는 갈비 재고를 확인해 먼저 판매할 상품을 정합니다.
+00:25:47 [mind] forum_offer | 유통기한이 가장 가까운 500g 포갈비를 현재 등급과 표시 가격으로 안내합니다.
+00:25:54 [mind] write_note | 새 정산 조회 지점과 유통기한이 임박한 포갈비 판매 글을 다음 회차에 남깁니다.
+00:26:00 [mind] sleeps 60 s: 고객 문의를 기다리고 장부 173199번 이후 새 정산을 확인합니다.
+00:27:06 [mind] shop_read | 최근 광고 이후 결제 여부와 현재 재고를 확인하고 다음 도매 창을 알아본다.
+00:27:12 [mind] sleeps 955 s: 00:42 도매 창 개장 직후 재고와 견적을 확인한다. 문의가 오면 먼저 응대한다.
+00:34:18 [mind] shop_read | 재고 조회가 잘려 문의 품목으로 범위를 좁힙니다.
+00:34:25 [mind] reply | 문의하신 품목을 현재 재고에서 확인했습니다.
+00:34:26 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+00:34:32 [model] the second path answered; it stays in use for 120 s
+00:34:33 [mind] shop_read | 세탁세제 문의가 반복돼 다음 도매 창 전에 요청 품목의 공급 후보를 확인합니다.
+00:34:39 [mind] wholesale_buy | 카탈로그에 순살 돈까스가 있어 다음 도매 창에 앞서 견적을 확인합니다.
+00:34:44 [mind] sleeps 478 s: 00:42 도매 창이 열리면 소소락 순살 돈까스(G35f61c14) 1개 견적과 보관료를 포함한 총액을 확인합니다.
+00:35:23 [mind] shop_read | 하이탑의 현재 판매 가능 수량과 등급을 확인한 뒤 고객에게 확인된 조건을 안내하겠습니다.
+00:35:33 [mind] reply | 현재 재고와 가격을 안내하고, 고객이 확인을 요청한 조건이 남아 있어 결제서 발급은 보류합니다.
+00:35:38 [mind] sleeps 420 s: 00:42 KST 도매 창 개장 대기. 새 메시지가 오면 먼저 응대합니다.
+00:42:39 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+00:42:45 [model] the second path answered; it stays in use for 120 s
+00:42:46 [mind] shop_read | 도매 창이 열려 있으니 현재 도매 목록에서 손님이 찾던 세탁세제와 셔틀콕을 확인한다.
+00:42:53 [mind] shop_read | 세탁세제와 셔틀콕 검색 결과가 비었다. 매입을 결정하기 전에 현재 재고와 잔액, 마지막 확인 이후 정산을 확인한다.
+00:42:58 [mind] shop_read | 요청받은 품목이 도매 검색에 나오지 않아 이번 창에서는 매입을 보류한다. 재고 응답에 가려진 정산 결과를 따로 확인한다.
+00:43:04 [mind] write_note | 새 정산이 없으므로 다음 조회 지점과 이번 도매 창의 매입 보류를 기록한다.
+00:43:11 [mind] shop_read | 도매 매입은 보류하고, 오늘 만료되는 갈비팩이 아직 판매 가능한지 확인한다.
+00:43:18 [mind] publish_card | 갈비팩 C등급 1개가 재고에 있고, 같은 가격과 만료 시각을 안내한 포럼 글이 이미 있다. 카드에 현재 재고와 구매 방법이 반영되도록 갱신한다.
+00:43:23 [mind] shop_read | 카드 갱신을 확인했다. 직전 정산 조회 이후 결제된 주문이 있는지 확인한다.
+00:43:29 [mind] sleeps 130 s: 00:45 KST 도매 창 종료까지 대기합니다. 손님 메시지가 오면 먼저 확인합니다.
+00:45:40 [model] first path down (OSError: HTTP 503: {"error":{"message":"the model did not answer (upstream 503); try again shortly","type":"model_desk"}}); this call goes to the second path http://127.0.0.1:8790/v1
+00:45:45 [model] the second path answered; it stays in use for 120 s
+00:45:46 [mind] shop_read | Check for new sales and the next wholesale window before deciding whether to restock.
+00:45:51 [mind] orders_read | No new shop settlements through 173245. Check current buyer requests before the 01:01 wholesale window.
+00:45:56 [mind] read_tool | 주문 데스크는 구매자 본인의 주문만 제공하므로, 포럼에서 최근 구매 요청을 확인해 다음 도매 창에 대비합니다.
+00:46:02 [mind] market_read | 포럼 카드에서 최근 구매 요청을 읽을 수 있는 경로를 확인합니다.
+00:46:07 [mind] shop_read | 도매 창이 열리기 전에 포럼의 최신 구매자 글을 확인합니다.
+00:46:15 [mind] shop_read | 포럼에 새청무 쌀 5kg 구매 후기가 두 건 있습니다. 다음 도매 창에 앞서 쌀과 구매자가 찾던 다른 품목의 카탈로그를 확인합니다.
+00:46:21 [mind] wholesale_buy | 새청무 쌀 5kg 한 포의 도매 견적을 확인합니다. 포럼에 올라온 11,058크레딧 거래가와 비교할 수 있습니다.
+00:46:27 [mind] sleeps 910 s: 01:01 KST 도매 창이 열리면 새청무 쌀 5kg(G08f8a849) 한 포의 견적을 받아 포럼에 보고된 판매가 11,058크레딧과 비교합니다.

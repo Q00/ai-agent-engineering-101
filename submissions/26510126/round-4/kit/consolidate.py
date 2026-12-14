@@ -295,8 +295,11 @@ class Consolidator:
                 f"(cost {w['expired_cost']:,} credits), sellable time {w.get('sellable_pct', '?')}%\n"
                 f"messages {w['talk']}, with purchase intent {w['intent']}, of which answered with a checkout "
                 f"{w['intent_with_checkout']}" + (f" ({w['delivery_pct']}%)" if w["delivery_pct"] is not None else "")
-                + f"\nrestock windows named by a 429: {r['named']}, used {r['used']} (supplied {r['supplied']}), "
-                f"missed {r['missed']} (asleep {r['missed_asleep']})\n"
+                + f"\nrestock windows the shop knew of (429 or inventory read): {r['named']}, used {r['used']} (supplied {r['supplied']}), "
+                f"not bought {r['missed']} (asleep {r['missed_asleep']})"
+                + (f"; windows the market opened (every shop's supply rows): {r['market_windows']}, "
+                   f"bought in {r['market_supplied']}" if r.get("market_windows") is not None else "")   # thisjonghoon 12/13
+                + "\n"
                 f"data/personas.sqlite opened by tool calls: {p['opens']}"
                 + (f" ({', '.join(f'{t} {v['calls']}' for t, v in p['by_tool'].items())})" if p["opens"] else "")
                 + (f"\n{w['experiment']}" if w.get("experiment") else ""))   # thisjonghoon 12/09
@@ -586,14 +589,32 @@ class Consolidator:
             return [("- (metrics.py could not run this time)", "- (이번에는 metrics.py를 돌리지 못했다)")]
         r, p = w["restock"], w["personas"]
         pct = f" ({w['delivery_pct']}%)" if w["delivery_pct"] is not None else ""
+        # thisjonghoon 12/13 morning read: the same market-window count STATE.md shows, so the two numbers line up
+        mk = r.get("market_windows") is not None
+        mk_en = f"; market opened {r['market_windows']} windows (every shop), bought in {r['market_supplied']}" if mk else ""
+        mk_ko = f" · 시장이 연 창(모든 가게) {r['market_windows']}개 중 매입 {r['market_supplied']}" if mk else ""
+        # thisjonghoon 12/14 morning read, env 2: the digest is written at 21:00, so say the span; the day's full
+        # count (metrics.py) is larger, and lessons should not carry this partial count as the day's
+        import datetime as _dt
+        _kst = _dt.timezone(_dt.timedelta(hours=9))
+        rng = (f" [{_dt.datetime.fromtimestamp(w['from'], _kst):%H:%M}-{_dt.datetime.fromtimestamp(w['to'], _kst):%H:%M} KST]"
+               if w.get("from") and w.get("to") else "")
+        stk = (f"; over asks with something in stock {w['intent_stocked_with_checkout']}/{w['intent_stocked']}"
+               if w.get("intent_stocked") is not None else "")
+        stk_ko = (f" · 재고 있던 문의 {w['intent_stocked_with_checkout']}/{w['intent_stocked']}"
+                  if w.get("intent_stocked") is not None else "")
         return [
+            (f"- span{rng}: numbers below cover this span only, not the whole day",
+             f"- 범위{rng}: 아래 숫자는 이 시간 범위만 센 것이다(하루 전체가 아니다)"),
             (f"- settlements: {w['settles']} ({w['sales_credits']:,} credits)",
              f"- 정산: {w['settles']}건 ({w['sales_credits']:,} credits)"),
-            (f"- purchase-intent messages answered with a checkout (C3): {w['intent_with_checkout']}/{w['intent']}{pct}",
-             f"- 구매 의사 메시지 중 결제서가 실린 답(C3): {w['intent_with_checkout']}/{w['intent']}{pct}"),
-            (f"- restock windows named by a 429: {r['named']}; used {r['used']}, missed {r['missed']} "
-             f"(asleep {r['missed_asleep']})",
-             f"- 429가 알린 도매 창: {r['named']}개, 쓴 창 {r['used']}, 놓친 창 {r['missed']}(잠든 사이 {r['missed_asleep']})"),
+            (f"- purchase-intent messages answered with a checkout (C3): {w['intent_with_checkout']}/{w['intent']}{pct}{stk}",
+             f"- 구매 의사 메시지 중 결제서가 실린 답(C3): {w['intent_with_checkout']}/{w['intent']}{pct}{stk_ko}"),
+            # thisjonghoon 12/12: windows the mind learned from a 429 or from /api/inventory's "restock" field
+            (f"- restock windows the shop knew of (429 or inventory read): {r['named']}; bought in {r['supplied']}, "
+             f"failed tries {r['tried']}, not bought {r['missed']} (asleep {r['missed_asleep']})" + mk_en,
+             f"- 알게 된 도매 창(429·재고 조회): {r['named']}개, 그 안에서 매입 {r['supplied']}, 실패한 시도 {r['tried']}, "
+             f"사지 않은 창 {r['missed']}(잠든 사이 {r['missed_asleep']})" + mk_ko),
             (f"- data/personas.sqlite opened by tool calls: {p['opens']}",
              f"- data/personas.sqlite를 연 도구 호출: {p['opens']}회"),
             (f"- expired units: {w['expired']} (cost {w['expired_cost']:,} credits)",

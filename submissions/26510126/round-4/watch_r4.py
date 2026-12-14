@@ -29,17 +29,14 @@ Checks:
   LOG   every pass writes each wallet's tOKRW to logs/wallet.jsonl: the shop's money, so this is the score over time.
   ALERT relay: in the last 10 minutes llm_relay answered nothing and failed 3 or more times, or the kit logged 3 or
         more "[mind] model call failed" (a call that never reached the relay leaves no line in the relay's log).
-  ALERT fallback: 3 or more model calls in 10 minutes answered by codex or the free model instead of Claude.
+  ALERT fallback: 3 or more model calls in 10 minutes answered past the first backend of relay.order (the relay's "fallback").
   ALERT slow: a model call in the last 10 minutes took longer than SLOW_SECS (70 s; a customer waits 80 s over A2A).
   ALERT bearer: an "Authorization: Bearer <token>" shaped value appears in a scanned file (the market tokens live
         only in the kit's memory, so this pattern is the only way to see one leak; it does not stop the agent).
   ALERT process: the kit (agent_kit.py run) or the relay is not running.
-  ALERT notes (11/27): the kit hands the agent only the last 3,000 characters of notes.md. Alerts when notes.md passes
-        NOTES_MAX characters (6,000: compaction has stopped; on 11/26 it grew from 9 KB to 223 KB with no compact_notes
-        for 20 hours), and when the agent calls restore_notes (it overwrites the notes with a copy from 11/24; it wiped
-        them on 11/25). gen3 (12/02): the "no owner instruction in the notes' tail" alert is gone. Gen3 keeps no owner
-        rules in notes.md (the owner speaks in the app chat), and the agent writes English notes, so the Korean-word
-        rule fired every 30 minutes for nothing. Gen3 Hermes files notes alerts as the agent's own business anyway.
+  ALERT notes (12/12, was 11/27): each run sees notes-summary.md whole plus the last 500 characters of notes.md, and the
+        kit moves notes.md's oldest part to notes-archive.md past 20,000 characters. Alerts when the summary is missing
+        or older than 6 h, or when notes.md passes NOTES_MAX (21,000: the kit's tidy_notes did not run).
   ALERT repeat (11/27): the same error from the same tool ERR_TIMES (3) times within an hour, read from
         logs/react.jsonl (on 11/26 fetch_url was refused for another shop's card 54 times and buy_stock was called
         into a closed supply window 29 times, and no lesson was written). The error text is normalised (numbers, unit
@@ -86,7 +83,18 @@ SCAN = ["card.json", "notes.md", "notes-summary.md", "lessons.md", "digests", "t
 NOTES = HERE / "notes.md"
 REACT_LOG = HERE / "logs" / "react.jsonl"
 NOTES_SEEN = 3000                                       # what the kit hands the agent (agent_kit.py, Mind.notes)
-NOTES_MAX = int(os.environ.get("NOTES_MAX", "6000"))    # characters
+NOTES_MAX = int(os.environ.get("NOTES_MAX", "21000"))   # characters; the kit archives past 20,000 (12/12)
+SUMMARY_STALE_H = 6                                     # agent_kit.py SUMMARY_STALE_H
+
+
+def _distilled_recently():
+    """thisjonghoon 12/14 morning read, env 3: consolidate.py rewrites lessons.md every few hours from notes and logs,
+    so an old notes-summary.md does not leave old facts alone in front of the agent then. Quiet the alert while
+    lessons.md is younger than SUMMARY_STALE_H."""
+    try:
+        return (time.time() - (HERE / "lessons.md").stat().st_mtime) / 3600 <= SUMMARY_STALE_H
+    except OSError:
+        return False
 ERR_TIMES = int(os.environ.get("ERR_TIMES", "3"))
 ERR_WINDOW = 60 * 60
 
@@ -397,10 +405,14 @@ def check_relay(state):
     if ok == 0 and bad >= 3:
         emit(state, "ALERT", "relay:failing", f"llm_relay answered nothing in 10 minutes ({bad} failures); the agent "
              "cannot think. See logs/llm-relay.jsonl.")
-    fb = [e for e in recent if e.get("ok") and not str(e.get("backend", "")).startswith("claude")]
+    # 12/13: a fallback is a call answered past the first backend of flag relay.order. The relay records that as
+    # "fallback"; only rows without it fall back to the old "not Claude" test (relay.order=codex is by design, CUTOVER).
+    fb = [e for e in recent if e.get("ok") and (e["fallback"] if "fallback" in e
+                                               else not str(e.get("backend", "")).startswith("claude"))]
     if len(fb) >= 3:
         emit(state, "ALERT", "relay:fallback", f"{len(fb)} model calls in 10 minutes were answered by "
-             f"{', '.join(sorted({e.get('backend', '?') for e in fb}))}, not Claude; see .kit/relay-terminal.log.")
+             f"{', '.join(sorted({e.get('backend', '?') for e in fb}))}, not the first backend of relay.order; "
+             "see .kit/relay-terminal.log.")
     slow = [e for e in recent if e.get("ok") and e.get("secs", 0) > SLOW_SECS]
     if slow:
         emit(state, "ALERT", "relay:slow", f"{len(slow)} model call(s) in 10 minutes took over {SLOW_SECS:g} s (longest "
@@ -419,14 +431,28 @@ def check_model_calls(state):
 
 
 def check_notes(state):
-    """notes.md is the agent's only memory between runs, and only its tail reaches the next run."""
+    """12/12 (owner): the old text ("the next run sees only the last 3,000; compact_notes") was gen2. Since 12/01 each
+    run sees notes-summary.md whole plus the last 500 characters of notes.md (agent_kit.py Mind.notes), and the kit
+    itself moves notes.md's oldest part to notes-archive.md past 20,000 characters (tidy_notes). So what can go wrong
+    is a stale summary, or tidy_notes not running."""
+    summ = HERE / "notes-summary.md"
     try:
-        text = NOTES.read_text(encoding="utf-8")
+        age_h = (time.time() - summ.stat().st_mtime) / 3600 if summ.read_text(encoding="utf-8").strip() else None
+    except OSError:
+        age_h = None
+    if age_h is None:
+        emit(state, "ALERT", "notes:summary", "notes-summary.md is missing or empty; each run sees only the last 3,000 "
+             "characters of notes.md.")
+    elif age_h > SUMMARY_STALE_H and not _distilled_recently():   # 12/14 morning read, env 3
+        emit(state, "ALERT", "notes:summary", f"notes-summary.md is {age_h:.0f} h old; each run sees it whole (with the "
+             "last 500 characters of notes.md), so old facts stay in front of the agent.")
+    try:
+        n = len(NOTES.read_text(encoding="utf-8"))
     except OSError:
         return
-    if len(text) > NOTES_MAX:
-        emit(state, "ALERT", "notes:size", f"notes.md is {len(text):,} characters; the agent's next run sees only the "
-             f"last {NOTES_SEEN:,}. It has not compacted them (compact_notes).")
+    if n > NOTES_MAX:
+        emit(state, "ALERT", "notes:size", f"notes.md is {n:,} characters, past the kit's {NOTES_MAX:,}: the kit's "
+             "tidy_notes should have moved the oldest part to notes-archive.md.")
 
 
 def react_moves(state):

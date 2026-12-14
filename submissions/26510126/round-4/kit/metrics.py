@@ -47,6 +47,7 @@ Secrets: it reads no key file and prints no token. The ledger is public.
 """
 # gen3: new file (GEN3.md 6.6 C1-C3). Not part of the kit's run; forge_runner.py and the hash check are untouched.
 import argparse
+import base64
 import bisect
 import datetime as dt
 import json
@@ -76,6 +77,9 @@ REOPEN_DESK_P50 = 15          # ... or the desk's median call passes this many s
 BUY_ACTION = re.compile(r"buy|supply|wholesale|purchase|restock_order", re.I)
 LOOK_ONLY = re.compile(r"read|view|find|candidate|snapshot|price|quote|check|diag|audit|search|lookup|list", re.I)
 WINDOW_429 = re.compile(r'opens_at\\?"?:\s*(\d+)\D{1,12}closes_at\\?"?:\s*(\d+)')
+# thisjonghoon 12/12: the mind now learns the window from /api/inventory's "restock" field before any 429
+WINDOW_SEEN = re.compile(r'restock\\*"?:\s*\{\\*"open\\*"?:\s*(?:true|false),\s*\\*"opens_at\\*"?:\s*(\d+)\D{1,12}closes_at\\*"?:\s*(\d+)')
+SKU_NAME = re.compile(r'\\*"sku\\*":\s*\\*"(G[0-9a-fA-F]{8})\\*",\s*\\*"name\\*":\s*\\*"(.+?)\\*"')
 PERSONAS = re.compile(r"personas\.sqlite")
 ACTION = re.compile(r'"action": "([^"]+)"')
 
@@ -90,6 +94,14 @@ NOT_NOW = re.compile(r"(?:결제서|checkout)[^.?]{0,20}(?:보내지 ?마|보내
 def wants_checkout(text):
     text = str(text or "")
     return bool(INTENT.search(text)) and not NOT_NOW.search(text)
+
+
+# 12/14 morning read, env 1 (owner "고쳐주게"): many intent asks are for goods the shop does not have (phones, fruit,
+# toothpaste), where no checkout is possible. A reply that names a price, a G-sku, a count in stock or "재고가 있" is
+# taken as "the shop had something to sell for this ask"; C3 is also shown over those asks only. A word rule: a reply
+# that says the asked item is missing but offers another stocked one counts as stocked.
+STOCK_YES = re.compile(r"\d[\d,]{2,}\s*(?:원|크레딧|credits)|G[0-9a-fA-F]{8}\b|"
+                       r"\d+\s*(?:켤레|개|팩|세트|묶음|봉|병|캔)\s*(?:있|이고|이며|남아)|재고(?:가|에|로|는)? ?(?:있|남아)")
 
 
 # the reply says it sends a checkout (failure-lab/extract.py checkout_text, the no_checkout_in_text pattern)
@@ -197,10 +209,29 @@ def shop_name(shop, given):
     raise SystemExit("shop name unknown: pass --name")
 
 
+def sleep_secs(line):
+    """How long a react.jsonl sleep line put the mind to sleep, clamped as agent_kit.py does (30..3600 s, else 300)."""
+    try:
+        v = str((json.loads(line).get("args") or {}).get("seconds", ""))
+    except (ValueError, AttributeError):
+        return 300
+    return max(30, min(int(v) if v.isdigit() else 300, 3600))
+
+
+def asleep_marks(asleep):
+    """Alive marks every UP_GAP/2 s across each sleep (thisjonghoon 12/12 morning read: 22:01-23:01 on 12/11 was a
+    3,600 s sleep, not a kit outage, yet it counted as down). A crash during a sleep still reads as up until the
+    sleep would have ended; at most an hour."""
+    out = []
+    for ts, secs in asleep:
+        out += [ts + k for k in range(UP_GAP // 2, int(secs), UP_GAP // 2)] + [ts + secs]
+    return out
+
+
 def react_scan(path):
     """The react.jsonl facts metrics needs. Lines are parsed only when they can matter (the file is 40 MB)."""
     out = {"acts": [], "mind_replies": [], "signed": [], "steps": [], "announce": [], "persona_args": [],
-           "forged_logic": {}}
+           "forged_logic": {}, "asleep": [], "seen": [], "names": {}}
     try:
         f = open(path, encoding="utf-8")
     except OSError:
@@ -209,6 +240,17 @@ def react_scan(path):
         for n, line in enumerate(f, 1):
             m = ACTION.search(line[:4000]) or ACTION.search(line)
             action = m.group(1) if m else None
+            if '"sku' in line and '"name' in line:          # thisjonghoon 12/12: sku -> product name, for the checkout match
+                for k, v in SKU_NAME.findall(line):
+                    out["names"].setdefault(k, v)
+            if "opens_at" in line and "restock" in line:     # thisjonghoon 12/12: windows read off /api/inventory
+                i = line.rfind('"ts": ')
+                try:
+                    t0 = float(line[i + 6:].split(",")[0].split("}")[0]) if i >= 0 else None
+                except ValueError:
+                    t0 = None
+                if t0 is not None:
+                    out["seen"] += [(t0, int(o), int(c)) for o, c in WINDOW_SEEN.findall(line)]
             buyish = bool(action and BUY_ACTION.search(action) and not LOOK_ONLY.search(action)) or (
                 action == "market_call" and "/api/supply" in line)
             need = (action in ("forge_tool", "reply") or (action == "read_tool" and '"tools:' in line)
@@ -221,6 +263,8 @@ def react_scan(path):
                         ts = float(line[i + 6:].split(",")[0].split("}")[0])
                         out["acts"].append(("act", ts))
                         out["steps"].append((ts, action, False, False))
+                        if action == "sleep":   # thisjonghoon 12/12: the kit is up while the mind sleeps
+                            out["asleep"].append((ts, sleep_secs(line)))
                     except ValueError:
                         pass
                 continue
@@ -242,7 +286,8 @@ def react_scan(path):
             elif action == "reply":
                 d = args.get("data")
                 jwt = isinstance(d, dict) and bool(d.get("checkout_jwt"))
-                out["mind_replies"].append((ts, str(args.get("text") or "").strip(), jwt))
+                out["mind_replies"].append((ts, str(args.get("text") or "").strip(), jwt,
+                                            jwt_sku(d.get("checkout_jwt")) if jwt else None))
                 if jwt:
                     out["signed"].append(ts)
             if obs.startswith('{"ok": true') and '"checkout_jwt"' in obs[:200] and action != "reply":
@@ -303,38 +348,56 @@ def _words(text):
     return out
 
 
-def checkout_match(text, reply):
-    """True / False / None (item name not readable)."""
-    m = CHECKOUT_NAME.search(str(reply or "").strip())
-    if not m:
+def jwt_sku(tok):
+    """thisjonghoon 12/12: the SKU inside a checkout JWT's payload (cert.cert.sku), or None."""
+    try:
+        part = str(tok).split(".")[1]
+        cert = json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)).decode())
+        while isinstance(cert, dict) and "sku" not in cert and isinstance(cert.get("cert"), dict):
+            cert = cert["cert"]
+        return cert.get("sku") if isinstance(cert, dict) else None
+    except (IndexError, ValueError, UnicodeDecodeError, AttributeError):
         return None
-    name = re.sub(r"[^가-힣a-z0-9]", "", m.group(1).lower())
+
+
+def checkout_match(text, reply, sku=None, sku_name=None):
+    """True / False / None (item name not readable). thisjonghoon 12/12: when the reply has no "<name> N원입니다"
+    line, the name comes from the checkout JWT's SKU (and the SKU itself counts if the customer wrote it)."""
+    m = CHECKOUT_NAME.search(str(reply or "").strip())
     ask = re.sub(r"[^가-힣a-z0-9]", "", str(text or "").lower())
-    nw, aw = _words(m.group(1)), _words(text)
+    if sku and sku.lower() in ask:
+        return True
+    raw = m.group(1) if m else sku_name
+    if not raw:
+        return None
+    name = re.sub(r"[^가-힣a-z0-9]", "", raw.lower())
+    nw, aw = _words(raw), _words(text)
     return any(w in ask for w in nw) or any(w in name for w in aw if len(w) >= 3)
 
 
-def classify_talk(talk, mind_replies, auto):
+def classify_talk(talk, mind_replies, auto, names=None):
     """Each talk row gets intent (bool) and checkout (True/False) with the source that decided it."""
     by_text = defaultdict(list)
-    for ts, text, jwt in mind_replies:
-        by_text[text].append((ts, jwt))
+    for ts, text, jwt, *rest in mind_replies:
+        by_text[text].append((ts, jwt, rest[0] if rest else None))
     auto_replies = {str(a.get("reply") or "").strip() for a in auto if a.get("checkout_jwt")}
     out = []
     for t in talk:
         reply = str(t.get("reply") or "").strip()
         row = {"ts": t.get("ts"), "line": t["_line"], "from": t.get("from"), "by": t.get("by"),
-               "intent": wants_checkout(t.get("text")), "pause": bool(PAUSE_WORDS.search(reply))}
+               "intent": wants_checkout(t.get("text")), "pause": bool(PAUSE_WORDS.search(reply)),
+               "stocked": bool(STOCK_YES.search(reply))}
         if isinstance(t.get("checkout"), bool):         # gen3 kit field: exact
             row["checkout"], row["source"] = t["checkout"], "talk.checkout"
-        elif t.get("by") == "mind" and any(abs(ts - t["ts"]) < 900 for ts, _ in by_text.get(reply, [])):
-            jwt = any(j for ts, j in by_text[reply] if abs(ts - t["ts"]) < 900)
+        elif t.get("by") == "mind" and any(abs(ts - t["ts"]) < 900 for ts, *_ in by_text.get(reply, [])):
+            jwt = any(j for ts, j, _ in by_text[reply] if abs(ts - t["ts"]) < 900)
             row["checkout"], row["source"] = jwt, "react.reply.data"
         elif reply in auto_replies:
             row["checkout"], row["source"] = True, "auto_checkout"
         else:
             row["checkout"], row["source"] = bool(SENT_WORDS.search(reply)), "reply words"
-        row["match"] = checkout_match(t.get("text"), reply) if row["checkout"] else None
+        sku = next((k for ts, j, k in by_text.get(reply, []) if j and k and abs(ts - t.get("ts", 0)) < 900), None)
+        row["match"] = checkout_match(t.get("text"), reply, sku, (names or {}).get(sku)) if row["checkout"] else None
         out.append(row)
     return out
 
@@ -379,13 +442,15 @@ class Shop:
         self.announce = [x for x in rs["announce"] if x[0] <= self.now]
         self.persona_args = [x for x in rs["persona_args"] if x[0] <= self.now]
         self.persona_tools = persona_tools(self.root, rs["forged_logic"])
-        self.talk_rows = classify_talk(self.talk, mind_replies, self.auto)
+        self.talk_rows = classify_talk(self.talk, mind_replies, self.auto, rs.get("names"))
+        self.seen = [x for x in rs.get("seen") or [] if x[0] <= self.now]
         self.calls = sorted((r["ts"], float(r.get("secs") or 0)) for r in jsonl(self.root / ".kit" / "calls.jsonl")
                             if isinstance(r.get("ts"), (int, float)) and r["ts"] <= self.now)
         # thisjonghoon 12/10 front.decide (research/decision-attach-20261210.md): one row per decision call
         self.decisions = [r for r in jsonl(self.root / ".kit" / "decisions.jsonl")
                           if isinstance(r.get("ts"), (int, float)) and r["ts"] <= self.now]
         self.alive = sorted(x for x in [ts for _, ts in self.acts] + [t["ts"] for t in self.talk] + [c[0] for c in self.calls]
+                            + asleep_marks(rs.get("asleep") or [])
                             if isinstance(x, (int, float)) and x <= self.now)
         self.signed = sorted(s for s in signed + [a["ts"] for a in self.auto if isinstance(a.get("ts"), (int, float))]
                              if s <= self.now)
@@ -609,11 +674,15 @@ class Shop:
         for ts, o, c, action, line, dry in self.announce:
             if a <= ts < b and c > o:
                 named[(o, c)].append((line, dry))
+        n429 = len(named)
+        for ts, o, c in getattr(self, "seen", []):      # thisjonghoon 12/12: windows read off /api/inventory
+            if a <= ts < b and c > o:
+                named.setdefault((o, c), []).append((None, False))
         supplies = [r["ts"] for r in self.ledger if r["kind"] == "supply"]
         rows = []
         for (o, c), lines in sorted(named.items()):
             if c > self.now:
-                rows.append({"opens_at": o, "closes_at": c, "result": "not yet", "knocks": len(lines)})
+                rows.append({"opens_at": o, "closes_at": c, "result": "not yet", "knocks": sum(1 for x, _ in lines if x)})
                 continue
             inside = self.steps[bisect.bisect_left(self.step_ts, o):bisect.bisect_right(self.step_ts, c + 1)]
             if any(o - 5 <= t <= c + 5 for t in supplies):
@@ -624,15 +693,16 @@ class Shop:
                 res = "quote only"
             else:
                 res = "missed awake" if inside else "missed asleep"
-            rows.append({"opens_at": o, "closes_at": c, "result": res, "knocks": len(lines),
-                         "quote_429_only": all(d for _, d in lines),   # learned only from a dry quote's 429
-                         "steps_inside": len(inside), "first_429_line": min(x for x, _ in lines)})
+            rows.append({"opens_at": o, "closes_at": c, "result": res, "knocks": sum(1 for x, _ in lines if x),
+                         "quote_429_only": any(x for x, _ in lines) and all(d for x, d in lines if x),
+                         "steps_inside": len(inside),
+                         "first_429_line": min((x for x, _ in lines if x), default=None)})
         done = [r for r in rows if r["result"] != "not yet"]
         k = Counter(r["result"] for r in done)
         mw = self.market_windows(a, b)              # thisjonghoon 12/03: windows seen from every shop's supply rows
         return {"market_windows": None if mw is None else len(mw),
                 "market_supplied": None if mw is None else sum(1 for o, c in mw if any(o - 5 <= t <= c + 5 for t in supplies)),
-                "named": len(done), "used": k["supplied"] + k["tried"], "supplied": k["supplied"], "tried": k["tried"],
+                "named": len(done), "named_429": n429, "used": k["supplied"] + k["tried"], "supplied": k["supplied"], "tried": k["tried"],
                 "quote_only": k["quote only"], "missed": k["missed awake"] + k["missed asleep"],
                 "missed_asleep": k["missed asleep"], "not_yet": len(rows) - len(done),
                 "missed_quote_429_only": sum(1 for r in done if r["result"].startswith("missed") and r["quote_429_only"]),
@@ -697,6 +767,9 @@ class Shop:
             "intent_checkout_unsure": sum(1 for t in sent if t.get("match") is None),
             "delivery_pct": round(100 * len(sent) / len(intent)) if intent else None,
             "intent_paused": sum(1 for t in intent if t["pause"] and not t["checkout"]),
+            # 12/14: the same C3 over asks the reply could sell something for (STOCK_YES)
+            "intent_stocked": sum(1 for t in intent if t.get("stocked") or t["checkout"]),
+            "intent_stocked_with_checkout": len(sent),
             "checkout_sources": dict(Counter(t["source"] for t in sent)),
             "restock": {k: v for k, v in self.restock(a, b).items() if k != "windows"},
             "personas": self.personas(a, b),
@@ -775,12 +848,14 @@ def report(shop, days):
     lines = [f"# {shop.name} 지표 · {kclock(shop.now)} KST 기준",
              f"원장: {shop.ledger_source}; 이 가게 행 {len(shop.ledger)}개" + (f" ⚠ {shop.ledger_note}" if shop.ledger_note else ""),
              "", "C2 " + shop.c2_line(), "",
-             "| 날짜 | 정산 | 시간당 | 판매 가능 % | 만료(유닛) | 만료 원가 | forge 행 | 새 도구 | 검색:forge | 넛지 | 구매 의사 | 결제서 실림 | 놓친 창 | personas | 모델 가동 % (시간 p90) | busy 답 | 데스크 p50 |",
+             "| 날짜 | 정산 | 시간당 | 판매 가능 % | 만료(유닛) | 만료 원가 | forge 행 | 새 도구 | 검색:forge | 넛지 | 구매 의사 | 결제서 실림 | 안 산 창/알게 된 창 | personas | 모델 가동 % (시간 p90) | busy 답 | 데스크 p50 |",
              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for name, w in days + [("최근 24시간", last24)]:
         dp = f"{w['intent_with_checkout']}/{w['intent']}" + (f" ({w['delivery_pct']}%)" if w["intent"] else "")
         if w["intent_with_checkout"]:                   # 12/07: how many of those checkouts were for the item asked for
             dp += f" · 맞음 {w['intent_checkout_match']}" + (f"(판정 못함 {w['intent_checkout_unsure']})" if w["intent_checkout_unsure"] else "")
+        if w["intent"] and w.get("intent_stocked") is not None:       # 12/14: over asks with something in stock
+            dp += f" · 재고 있던 문의 {w['intent_stocked_with_checkout']}/{w['intent_stocked']}"
         if shop.talk and w["to"] <= shop.talk[0]["ts"]:
             dp = "기록 전"                               # logs/talk.jsonl begins 11/26 in gen2
         st = f"{w['settles']} (봉인 {w['sealed_settles']}, 금액 미상)" if w["sealed_settles"] else w["settles"]
@@ -848,8 +923,8 @@ def window_cell(r):
 def restock_line(r):
     s = ((f"시장이 연 창(모든 가게의 supply 행) {r['market_windows']}개 중 이 가게가 매입한 창 {r['market_supplied']}개 · "
           if r.get("market_windows") is not None else "") +
-         f"429가 알린 창 {r['named']}개 중 창 안에서 supply 시도 {r['used']}개(매입 {r['supplied']}, 실패한 시도 {r['tried']}), "
-         f"놓친 창 {r['missed']}개(잠들어 있던 창 {r['missed_asleep']}, dry 견적의 429로만 알게 된 창 "
+         f"알게 된 창(429·재고 조회) {r['named']}개 중 창 안에서 supply 시도 {r['used']}개(매입 {r['supplied']}, 실패한 시도 {r['tried']}), "
+         f"사지 않은 창 {r['missed']}개(잠들어 있던 창 {r['missed_asleep']}, dry 견적의 429로만 알게 된 창 "
          f"{r['missed_quote_429_only']}), 견적만 {r['quote_only']}개")
     return s + (f", 아직 안 열린 창 {r['not_yet']}개" if r["not_yet"] else "") + f" · 429 응답 {r['knocks']}회"
 
@@ -959,7 +1034,7 @@ def by_flag(shop, flag, a, b, burn=0):
 def by_flag_report(r):
     lines = [f"# 플래그 {r['flag']} 값별 지표 · {kclock(r['from'])} ~ {kclock(r['to'])} KST"
              + (f" · 바뀐 뒤 {r['burn_s'] // 60}분은 뺌" if r["burn_s"] else ""), "",
-             "| 값 | 구간 | 시간 | 정산 | 시간당 | 판매 가능 % | 만료(유닛) | 만료 원가/일 | 결제서 실림 | 놓친 창 | forge 행 | 검색:forge | 넛지 |",
+             "| 값 | 구간 | 시간 | 정산 | 시간당 | 판매 가능 % | 만료(유닛) | 만료 원가/일 | 결제서 실림 | 안 산 창/알게 된 창 | forge 행 | 검색:forge | 넛지 |",
              "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for k, g in r["by_value"].items():
         dp = f"{g['intent_with_checkout']}/{g['intent']}" + (f" ({g['delivery_pct']}%)" if g["intent"] else "")

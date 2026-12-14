@@ -963,6 +963,8 @@ def viz_data(now, ledger):
     out = {"at": int(now), "gen3_started": start}
     for key, fn in (("flow", lambda: app_viz.flow_data(talk, rows, keys, {}, posts, start, now)),
                     ("hours", lambda: app_viz.hours_data(talk, rows, keys, start, now)),
+                    ("replies", lambda: app_viz.replies_data(talk, rows, keys, start, now)),   # 12/11: 손님 › 최근 응대
+                    ("missed", lambda: app_viz.missed_data(talk, rows, keys, start, now)),     # 12/11: 다른 가게에서 산 품목
                     ("wallet", lambda: app_viz.wallet_data(tail_jsonl(LOGS / "wallet.jsonl", 3_000_000),
                                                            all_jsonl(KIT / "rank.jsonl"), start, now))):
         try:

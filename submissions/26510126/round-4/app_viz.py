@@ -6,6 +6,8 @@ so a card can say "아직 N건" instead of drawing an empty chart. Sources are r
            + the public forum (GET /api/forum?role=buyer, kept in <state>/app-forum.jsonl; no token)
   hours    logs/talk.jsonl + this shop's settles in the ledger, per KST day and hour
   wallet   logs/wallet.jsonl (shop wallet) + .kit/rank.jsonl
+  replies  logs/talk.jsonl (the last visits' messages and replies, who answered) + the ledger (what followed)   12/11
+  missed   the ledger's settles at other shops after a visit to us, by item, and whether we held it then        12/11
 Nothing here is guessed: a step that is read from words (a reply's text, a forum post) says so with "by": "words".
 Buyer names never leave this file; only counts and shop names (public) are written.
 """
@@ -237,6 +239,104 @@ def flow_data(talk, rows, keys, names, posts, start, now):
 
 
 # ---------- hours ----------
+# ---------- 12/11 (owner, r4-app-react compare/IDEAS.md 1 and 2): 손님 › 최근 응대, 다른 가게에서 산 품목 ----------
+# Two more cards' data from the same sources and the same visit and outcome rules as flow_block; nothing is guessed.
+# Buyer names stay out: a turn's text has the buyer's handle and name replaced by "손님" (the texts themselves are
+# logs/talk.jsonl, which is part of the submission).
+REPLY_KEEP, REPLY_HOURS, TURN_KEEP = 8, 48, 3
+TEXT_CUT, REPLY_CUT = 240, 360
+
+
+def _mask(text, who):
+    s, who = str(text or ""), str(who or "")
+    name = who.split("-")[0]
+    if who:
+        s = s.replace(who, "손님")
+    if len(name) >= 2:
+        s = s.replace(name + "님", "손님").replace(name, "손님")
+    if len(name) >= 3:
+        s = s.replace(name[1:] + "님", "손님")
+    return s
+
+
+def _cut(s, n):
+    s = " ".join(str(s or "").split())
+    return s if len(s) <= n else s[:n - 1] + "…"
+
+
+def _since_visits(talk, rows, since, now):
+    """Visits that started in [since, now] and each buyer's settles after `since` (the inputs flow_block builds)."""
+    orders = [{"order": (r.get("data") or {}).get("order"), "buyer": (r.get("data") or {}).get("buyer"), "ts": r["ts"],
+               "expires": (r.get("data") or {}).get("expires") or r["ts"] + 600}
+              for r in rows if r.get("kind") == "order" and since - 7200 <= r["ts"] <= now]
+    settles = defaultdict(list)
+    for r in rows:
+        if r.get("kind") == "settle" and since <= r["ts"] <= now:
+            settles[(r.get("data") or {}).get("buyer")].append(r)
+    return _visits([t for t in talk if since <= t["ts"] <= now], orders), settles
+
+
+def _outcome(v, settles, keys, now):
+    """What followed a visit, by flow_block's rule: (label, the settle row or None)."""
+    o = v["order"]
+    if o:
+        hit = [s for s in settles.get(v["who"], []) if (s.get("data") or {}).get("order") == o["order"]]
+        end = o["expires"] + 60
+    else:
+        hit = [s for s in settles.get(v["who"], []) if v["first"] <= s["ts"] <= v["last"] + TRACK_S]
+        end = v["last"] + TRACK_S
+    if hit:
+        return ("우리 가게에서 삼" if (hit[0].get("data") or {}).get("shop") in keys else "다른 가게에서 삼"), hit[0]
+    return ("결과 기다림" if now < end else "안 삼"), None
+
+
+def replies_data(talk, rows, keys, start, now):
+    """The last visits as they were said: the buyer's message, the shop's reply, who answered (talk "by": mind = the
+    agent's model run, tool = one of its forged tools answered directly) and what the ledger shows afterwards."""
+    since = max(start, now - REPLY_HOURS * 3600)
+    visits, settles = _since_visits(talk, rows, since, now)
+    shop_of = {}
+    for r in rows:
+        d = r.get("data") or {}
+        if r.get("kind") == "join" and d.get("url") and d.get("name"):
+            shop_of[d["url"]] = d["name"]
+    by = Counter(str(t.get("by") or "?") for v in visits for t in v["rows"])
+    out = []
+    for v in sorted(visits, key=lambda v: v["last"], reverse=True)[:REPLY_KEEP]:
+        a, a_by = _answer(v["rows"])
+        b, hit = _outcome(v, settles, keys, now)
+        sd = (hit or {}).get("data") or {}
+        out.append({"at": int(v["first"]), "last": int(v["last"]), "turns_n": len(v["rows"]), "answer": a, "answer_by": a_by,
+                    "outcome": b, "shop": shop_of.get(sd.get("shop"), "목록에 없는 가게") if b == "다른 가게에서 삼" else None,
+                    "item": sd.get("name") or sd.get("sku") if hit else None,
+                    "turns": [{"ts": int(t["ts"]), "text": _cut(_mask(t.get("text"), v["who"]), TEXT_CUT),
+                               "reply": _cut(_mask(t.get("reply"), v["who"]), REPLY_CUT), "by": t.get("by"),
+                               "checkout": t.get("checkout") if isinstance(t.get("checkout"), bool) else None,
+                               "wait": t.get("wait_secs")} for t in v["rows"][-TURN_KEEP:]]})
+    return {"n": len(visits), "since": int(since), "hours": REPLY_HOURS, "by": dict(by), "visits": out}
+
+
+def missed_data(talk, rows, keys, start, now, top=8):
+    """What buyers bought at another shop after asking us (the ledger's settle), split by whether this shop held that
+    item when they asked. Counts per item; the item name is the ledger's."""
+    visits, settles = _since_visits(talk, rows, start, now)
+    live = _our_live_skus(rows, keys)
+    not_held, held, names = Counter(), Counter(), {}
+    for v in visits:
+        b, hit = _outcome(v, settles, keys, now)
+        if b != "다른 가게에서 삼":
+            continue
+        sd = hit.get("data") or {}
+        sku = sd.get("sku") or sd.get("item") or "?"
+        names[sku] = sd.get("name") or names.get(sku) or sku
+        ours = any(x[0] <= v["first"] <= x[1] for x in live.get(sku, []))
+        (held if ours else not_held)[sku] += 1
+    rows_of = lambda c: [{"sku": k, "name": names[k], "n": n} for k, n in c.most_common(top)]
+    return {"n": sum(not_held.values()) + sum(held.values()), "since": int(start),
+            "not_held_n": sum(not_held.values()), "not_held_kinds": len(not_held), "not_held": rows_of(not_held),
+            "held_n": sum(held.values()), "held_kinds": len(held), "held": rows_of(held)}
+
+
 def hours_data(talk, rows, keys, start, now, days=7):
     today = kst(now).date()
     first = today - timedelta(days=days - 1)

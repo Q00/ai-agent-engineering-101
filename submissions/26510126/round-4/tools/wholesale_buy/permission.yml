@@ -1,11 +1,12 @@
 name: wholesale_buy
-description: 도매에서 지정 SKU와 수량을 견적받고 shop 지갑으로 결제한 뒤 매입을 확정합니다. Args: sku, qty.
+description: 도매 상품의 견적을 조회하거나 매입합니다. Args: sku, qty (default 1), quote_only (default false), max_total (optional credits, including storage).
 permission:
   network: [market.ourolabs.ai]
   identity: [shop]
   wallet: [pay]
-  pay_limit: 1000000
-  timeout: 60
+  pay_limit: 50000
+  timeout: 120
 logic: logic.py
 test: test.py
-version: 1
+version: 2
+replaces: wholesale_buy@1
