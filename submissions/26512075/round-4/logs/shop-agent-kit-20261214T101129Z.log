@@ -1,0 +1,43 @@
+test_default_entrypoint (__main__.ShopKitIntegrationTest) ... ERROR
+test_shared_kit_compatibility (__main__.ShopKitIntegrationTest) ... ERROR
+
+======================================================================
+ERROR: test_default_entrypoint (__main__.ShopKitIntegrationTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/jeoni/gs/mp/ai-agent-engineering-101-q00/submissions/26512075/round-4/test/test_shop_agent_kit.py", line 21, in test_default_entrypoint
+    self.check_kit("default")
+  File "/home/jeoni/gs/mp/ai-agent-engineering-101-q00/submissions/26512075/round-4/test/test_shop_agent_kit.py", line 12, in check_kit
+    result = subprocess.run(
+  File "/home/jeoni/miniconda3/envs/mcp/lib/python3.10/subprocess.py", line 505, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+  File "/home/jeoni/miniconda3/envs/mcp/lib/python3.10/subprocess.py", line 1154, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+  File "/home/jeoni/miniconda3/envs/mcp/lib/python3.10/subprocess.py", line 2022, in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+  File "/home/jeoni/miniconda3/envs/mcp/lib/python3.10/subprocess.py", line 1198, in _check_timeout
+    raise TimeoutExpired(
+subprocess.TimeoutExpired: Command '['/home/jeoni/.venvs/round4-shop/bin/python', '-IB', '/home/jeoni/gs/mp/ai-agent-engineering-101-q00/submissions/26512075/round-4/test/_shop_kit_probe.py', 'default']' timed out after 30 seconds
+
+======================================================================
+ERROR: test_shared_kit_compatibility (__main__.ShopKitIntegrationTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/jeoni/gs/mp/ai-agent-engineering-101-q00/submissions/26512075/round-4/test/test_shop_agent_kit.py", line 24, in test_shared_kit_compatibility
+    self.check_kit("shared")
+  File "/home/jeoni/gs/mp/ai-agent-engineering-101-q00/submissions/26512075/round-4/test/test_shop_agent_kit.py", line 12, in check_kit
+    result = subprocess.run(
+  File "/home/jeoni/miniconda3/envs/mcp/lib/python3.10/subprocess.py", line 505, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+  File "/home/jeoni/miniconda3/envs/mcp/lib/python3.10/subprocess.py", line 1154, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+  File "/home/jeoni/miniconda3/envs/mcp/lib/python3.10/subprocess.py", line 2022, in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+  File "/home/jeoni/miniconda3/envs/mcp/lib/python3.10/subprocess.py", line 1198, in _check_timeout
+    raise TimeoutExpired(
+subprocess.TimeoutExpired: Command '['/home/jeoni/.venvs/round4-shop/bin/python', '-IB', '/home/jeoni/gs/mp/ai-agent-engineering-101-q00/submissions/26512075/round-4/test/_shop_kit_probe.py', 'shared']' timed out after 30 seconds
+
+----------------------------------------------------------------------
+Ran 2 tests in 60.057s
+
+FAILED (errors=2)
