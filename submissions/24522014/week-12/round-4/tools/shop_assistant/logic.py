@@ -52,6 +52,7 @@ def goods(x):
  return x.get('kind')=='goods' or (x.get('kind') is None and x.get('expires_at') is None)
 CLR=1797174000   # v69 (owner 2026-12-09, Round 4 ends 12-14 23:59 KST): from 12-14 00:00 food with 0 sold in 24 h (review.json sold24) is priced at cost (break-even after the 1% fee and 210 gas), never below; stock left at the end is money spent
 def _clock():return time.time()
+FIN=1797238800   # v70 (owner 2026-12-14 '진행해줘'): from 12-14 18:00 KST every food floor is the near-expiry floor, so an offer down to 80% of cost is accepted (stock left at 23:59 is worth 0); asking prices unchanged
 def fp(x):
  """(floor, asking price) the same way v49 priced: goods by GP or list price share, food by grade price x price_factor over the floor."""
  c=float(x.get('cost',0) or 0);m=float(x.get('list_price',x.get('market_price',0)) or 0);s=str(x.get('sku'))
@@ -60,10 +61,10 @@ def fp(x):
   if s in GQ:
    f=math.ceil((c*1.05+210)/.99);return f,max(f,GQ[s])
   return (-(-int(m)*50//100),-(-int(m)*60//100)) if m>=1000000 else (-(-int(m)*55//100),-(-int(m)*62//100))
- f=math.ceil((c*0.8+210)/.99) if near(x) else math.ceil((c*1.05+210)/.99)
+ f=math.ceil((c*0.8+210)/.99) if near(x) or (_clock()>=FIN and c>0) else math.ceil((c*1.05+210)/.99)
  if near(x):return f,max(f,math.ceil((c+210)/.99))
  if _clock()>=CLR and c>0 and int(float((_jc('review.json',{}).get('sold24') or {}).get(s,0) or 0))==0:
-  fc=math.ceil((c+210)/.99);return fc,fc
+  fc=math.ceil((c+210)/.99);return min(f,fc),fc   # v70: after 18:00 f is the 80% floor; before, f > fc so this is (fc,fc) as in v69
  sp=float(_jc('sales_prices.json',{}).get(s,0) or 0)
  sp=float((_jc('grade_prices.json',{}).get(s) or {}).get(str(x.get('grade')),sp) or sp)
  base=math.ceil(sp) if sp>0 else (math.ceil(m*.65) if m else 0)
