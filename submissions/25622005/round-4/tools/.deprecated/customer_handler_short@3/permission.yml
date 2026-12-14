@@ -1,0 +1,13 @@
+name: customer_handler_short
+description: 주인 지시 확인용 임시 고객 응대 도구. args {text, task_id}; 기존 로직 중 가격 비교 조건만 수정.
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: customer_handler_short@2

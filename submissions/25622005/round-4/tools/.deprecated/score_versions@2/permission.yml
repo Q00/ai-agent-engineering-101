@@ -1,0 +1,11 @@
+name: score_versions
+description: logs/forge.jsonl의 passed=true 버전별 구간과 logs/talk.jsonl 대화, /api/ledger 정산을 분석한다. args {tool?:str,hours?:number}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: score_versions@1

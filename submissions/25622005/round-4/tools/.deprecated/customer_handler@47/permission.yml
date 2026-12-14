@@ -1,0 +1,14 @@
+name: customer_handler
+description: LLM이 pick:null을 반환해도 기존 키워드 매칭으로 재고명을 재확인하고, 일치 품목이 있으면 안내 또는 결제서를 발급하는 고객 응대 도구. 기존 인자와 checkout 규격 유지.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [reservations.json, unmet.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 47
+replaces: customer_handler@46

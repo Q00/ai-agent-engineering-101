@@ -1,0 +1,9 @@
+name: init_agent_policy
+description: agent_policy.json을 생성하거나 갱신하고 저장 내용을 반환합니다.
+permission:
+  write: [agent_policy.json]
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

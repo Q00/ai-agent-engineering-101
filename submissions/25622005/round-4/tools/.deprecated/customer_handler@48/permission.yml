@@ -1,0 +1,14 @@
+name: customer_handler
+description: 기존 고객 응대 기능을 유지하며, 같은 task_id로 재문의하면 예약 unit을 동일 가격으로 재발급하고 checkout payload claim에 현재 등급을 포함합니다.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [reservations.json, unmet.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 48
+replaces: customer_handler@47

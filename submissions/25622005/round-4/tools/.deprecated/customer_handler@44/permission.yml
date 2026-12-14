@@ -1,0 +1,14 @@
+name: customer_handler
+description: 실제 재고와 unit별 가격표를 검색해 있는 품목의 등급·남은 기한·가격을 한 번에 안내하고(복수 품목 시 있는 품목 안내·없는 품목만 없음 안내), 구매·결제서 요청 시 조사(와/과/랑/이랑/하고) 제거 및 용량·수량 제외 최다 일치 SKU의 unit을 예약해 clearing house settle 스펙(id, shop, shop_url, item, price, task, currency:'credits', iat, unit, cert, claim)에 맞는 shop 지갑 서명 checkout_jwt를 발급하며 무재고 요청은 unmet.json에 기록합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, unmet.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 44
+replaces: customer_handler@43

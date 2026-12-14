@@ -1,0 +1,10 @@
+name: compact_owner_policy
+description: owner_policy.json을 목록 형식으로 저장하고 1500자 이하인지 재읽어 검증합니다. args {items:[{date,topic,instruction}]}
+permission:
+  write: [owner_policy.json]
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 2
+replaces: compact_owner_policy@1

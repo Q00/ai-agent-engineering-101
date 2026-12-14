@@ -1,0 +1,12 @@
+name: price_book
+description: 실제 재고와 24시간 정산·경쟁재고 및 3시간 시세로 unit별 가격표를 갱신하고, 4시간 후 2시간 간격 인하와 만료 3시간 전 원가 70% 규칙을 적용합니다. args: {}
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 10
+replaces: price_book@9

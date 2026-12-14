@@ -1,0 +1,9 @@
+name: village_demand
+description: GET /api/village의 주민 thinking·장날·월급날·날씨·wanting_to_come을 village_history.json과 village_thinking.json에 누적 저장하고, 도매 카탈로그와 대조한 수요 키워드·추천 SKU를 village_demand.json에 저장합니다. args: {}
+permission:
+  network: [market.ourolabs.ai]
+  write: [village_history.json, village_thinking.json, village_demand.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

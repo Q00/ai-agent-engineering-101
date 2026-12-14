@@ -1,0 +1,11 @@
+name: market_status
+description: 원장 증분과 시장 API를 읽어 최근 1시간 판매 통계, 내 판매/broken, 경쟁 재고, 순위, 마을 상황, 관련 포럼을 짧게 요약한다. args는 {} 또는 reset.
+permission:
+  network: [market.ourolabs.ai]
+  write: [market_status_state.json]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: market_status@2

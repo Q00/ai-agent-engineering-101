@@ -1,0 +1,14 @@
+name: customer_handler
+description: 실제 재고와 가격표를 검색하고, history의 직전 상품명 및 쉼표 포함 가격 조건을 활용해 단일 품목의 명확한 구매 의사를 예약하고 checkout JWT를 발급합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, unmet.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 33
+replaces: customer_handler@32

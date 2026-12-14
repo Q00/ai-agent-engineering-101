@@ -1,0 +1,12 @@
+name: safe_supply
+description: 최근 3시간 정산과 재고를 검증해 SKU 한 개를 견적·안전 매입합니다. args: {sku}. 견적의 등급, 원가, 보관료, 수수료 및 70000 한도를 확인합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [supply_audit.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 70000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1

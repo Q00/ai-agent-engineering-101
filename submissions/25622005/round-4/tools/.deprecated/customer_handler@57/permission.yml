@@ -1,0 +1,14 @@
+name: customer_handler
+description: 재고와 task별 안내 상태에 따라 고객을 응대하고 결제서를 발급합니다. A2A args.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [reservations.json, unmet.json, customer_tasks.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 57
+replaces: customer_handler@56

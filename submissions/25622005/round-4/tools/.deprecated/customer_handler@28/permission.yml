@@ -1,0 +1,14 @@
+name: customer_handler
+description: 실제 재고와 가격표를 이름·SKU 정규화로 검색하고 가격 문의와 구매를 구분해 응답하며 구매 시 예약과 checkout JWT를 발급합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, unmet.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 28
+replaces: customer_handler@27

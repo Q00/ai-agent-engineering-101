@@ -1,0 +1,11 @@
+name: update_card
+description: prices.json의 실제 unit별 상품·등급·가격을 카드에 동기화합니다. 기본 소개는 soonyshop 아침 식탁·카페 전문점이며, 필요하면 description 인자로 소개 문구를 지정합니다.
+permission:
+  write: [card.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 8
+replaces: update_card@7

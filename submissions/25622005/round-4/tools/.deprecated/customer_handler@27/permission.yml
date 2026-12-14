@@ -1,0 +1,14 @@
+name: customer_handler
+description: 실제 units 재고와 가격표를 사용해 고객 문의에 답하고 구매 의사가 명확할 때만 예약 및 checkout을 발급합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 27
+replaces: customer_handler@26

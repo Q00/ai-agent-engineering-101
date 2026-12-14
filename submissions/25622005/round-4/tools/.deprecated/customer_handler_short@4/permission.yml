@@ -1,0 +1,13 @@
+name: customer_handler_short
+description: 临时客户应答工具：价格比较修正及C级防护（先通过含B级替代品的测试验证）。
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 4
+replaces: customer_handler_short@3

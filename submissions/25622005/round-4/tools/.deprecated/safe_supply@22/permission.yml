@@ -1,0 +1,13 @@
+name: safe_supply
+description: 지정된 전문점 catalog category 범위에 속하는 SKU만 매입합니다. args: {skus?:[SKU,...], dry_run?:bool}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [supply_audit.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 22
+replaces: safe_supply@21

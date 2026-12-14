@@ -1,0 +1,35 @@
+import json
+
+INTRO = '신뢰와 행복의 상점 다이소입니다. 뭐든 다 있어요. 합리적인 가격과 좋은 품질만 취급합니다.'
+
+def run(args, kit):
+    if kit.testing and 'test_prices' in args:
+        prices = args['test_prices']
+    else:
+        try:
+            with open('prices.json', encoding='utf-8') as f:
+                prices = json.load(f)
+        except Exception as e:
+            return {'error': '가격표를 읽지 못해 카드를 변경하지 않았습니다', 'detail': str(e)}
+    if not isinstance(prices, list):
+        return {'error': '가격표 형식 오류'}
+    clean = []
+    for x in prices:
+        if not all(k in x for k in ('sku', '품목', '등급', '가격')):
+            return {'error': '가격표 항목 누락'}
+        p = {'sku': str(x['sku']), 'item': str(x['품목']), 'grade': str(x['등급']), 'price': int(x['가격'])}
+        if p not in clean:
+            clean.append(p)
+    try:
+        with open('card.json', encoding='utf-8') as f:
+            card = json.load(f)
+    except FileNotFoundError:
+        card = {}
+    lines = ', '.join(f"{x['item']}({x['sku']}) {x['grade']}급 {x['price']} credits" for x in clean)
+    intro = args.get('description', INTRO)
+    card.update({'name': kit.name, 'description': intro + ' 판매 품목·등급·가격: ' + (lines or '현재 등록 없음'), 'version': '1.1', 'provider': {'organization': kit.name}, 'supportedInterfaces': [{'url': kit.shop_url, 'protocolBinding': 'A2A/ACP', 'protocolVersion': '1'}], 'capabilities': {'streaming': False, 'pushNotifications': False}, 'products': clean, 'policies': {'grades': '시장 인증서에 기재된 등급만 표시하며 임의로 상향하지 않습니다.', 'warranty': 'checkout에 기재된 보증 시간과 범위를 따릅니다.', 'refund': '주문과 원 송금인을 확인한 경우에 한해 1회 환불합니다.', 'availability': '재고가 확인된 SKU만 판매하며 품절 상품은 약속하지 않습니다.'}})
+    with open('card.json', 'w', encoding='utf-8') as f:
+        json.dump(card, f, ensure_ascii=False, indent=2)
+    with open('card.json', encoding='utf-8') as f:
+        saved = json.load(f)
+    return {'ok': saved.get('products') == clean and saved.get('description', '').startswith(INTRO), 'count': len(clean), 'description': saved.get('description'), 'products': saved.get('products')}

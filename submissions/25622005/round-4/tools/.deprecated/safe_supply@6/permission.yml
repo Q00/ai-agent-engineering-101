@@ -1,0 +1,13 @@
+name: safe_supply
+description: 허용 SKU를 정책·재고·24시간 수요·시세와 견적 조건에 따라 안전하게 묶음 매입합니다. args: {skus:[SKU,...]}
+permission:
+  network: [market.ourolabs.ai]
+  write: [supply_audit.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 6
+replaces: safe_supply@5

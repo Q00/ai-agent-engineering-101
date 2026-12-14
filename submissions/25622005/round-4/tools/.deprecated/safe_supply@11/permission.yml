@@ -1,0 +1,13 @@
+name: safe_supply
+description: 후보 SKU를 정책·SKU별 수량·신규 재고 18개·원가 250000·48시간 이하 shelf 합산 2개·예상 순이익 조건으로 검증하고, C등급을 제외한 뒤 견적과 정확한 결제를 수행합니다. args: {skus:[SKU,...]}
+permission:
+  network: [market.ourolabs.ai]
+  write: [supply_audit.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 11
+replaces: safe_supply@10

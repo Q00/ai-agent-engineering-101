@@ -1,0 +1,13 @@
+name: safe_supply
+description: 주인 지시 조건으로 허용 범주 상품을 list_price 오름차순 견적·검증하고, 24시간 24개/160,000원 및 SKU당 2개 한도 내 매입. args {skus?:[],dry_run?:bool}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [supply_audit.json, agent_policy.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 27
+replaces: safe_supply@26

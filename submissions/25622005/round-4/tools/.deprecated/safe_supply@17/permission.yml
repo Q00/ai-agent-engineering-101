@@ -1,0 +1,13 @@
+name: safe_supply
+description: 품목 한도에 찬 상품을 먼저 제외하고, 손님이 찾은 물건(unmet.json, logs/talk.jsonl)을 우선, 그다음 최근 실제 판매가 중간값 기준 예상 순이익 순으로 최대 6개를 공급하며 요청 간 10초 간격 및 429 wait 재시도를 수행합니다. args: {skus:[SKU,...]}
+permission:
+  network: [market.ourolabs.ai]
+  write: [supply_audit.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 17
+replaces: safe_supply@16

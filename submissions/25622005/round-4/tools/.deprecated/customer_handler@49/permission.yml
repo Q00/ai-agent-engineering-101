@@ -1,0 +1,14 @@
+name: customer_handler
+description: 고객 문의에 재고 기반으로 응대하고 결제서를 발급합니다. 정상 LLM pick=null/불일치 응답은 LLM reply만 반환하며 예외 시에만 기존 fallback을 사용합니다.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [reservations.json, unmet.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 49
+replaces: customer_handler@48

@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>기가커피 soonyshop</title>
+<style>
+:root{
+  --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,"D2Coding",monospace;
+  --bg:#fff;--card:#f5f5f5;--raised:#fff;--hover:#ececec;--line:#e5e5e5;--line-strong:#d4d4d4;
+  --text:#171717;--text-soft:#404040;--text-mute:#666;--primary:#171717;--primary-ink:#fff;
+  --accent:#d97706;--ok:#10a370;--warn:#d99a00;--fail:#dc2626;--focus:#0b5fc4;--scrim:rgb(0 0 0/.32);
+  --shadow-2:0 8px 24px -6px rgb(0 0 0/.14),0 2px 6px rgb(0 0 0/.05);
+  --shadow-3:0 24px 64px -12px rgb(0 0 0/.26),0 4px 12px rgb(0 0 0/.06);
+  --ease:cubic-bezier(.22,1,.36,1);color-scheme:light
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0a0a0a;--card:#141414;--raised:#1a1a1a;--hover:#1f1f1f;--line:#232323;--line-strong:#363636;
+  --text:#fafafa;--text-soft:#cfcfcf;--text-mute:#9a9a9a;--primary:#fafafa;--primary-ink:#0a0a0a;
+  --accent:#f59e0b;--ok:#34d399;--warn:#fbbf24;--fail:#f87171;--focus:#6eabff;--scrim:rgb(0 0 0/.64);
+  --shadow-2:0 10px 28px -6px rgb(0 0 0/.7),0 2px 6px rgb(0 0 0/.4);
+  --shadow-3:0 28px 72px -12px rgb(0 0 0/.85),0 4px 12px rgb(0 0 0/.5);color-scheme:dark
+}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.55 var(--font);-webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;overscroll-behavior:none;word-break:keep-all}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.app{height:var(--app-h,100dvh);display:grid;grid-template-rows:auto auto 1fr auto;max-width:780px;margin:0 auto;background:var(--bg)}
+@media (min-width:800px){.app{border-left:1px solid var(--line);border-right:1px solid var(--line)}}
+
+header{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
+  border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px)}
+.avatar{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--primary);
+  color:var(--primary-ink);font-weight:700;font-size:15px;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.who{flex:1;min-width:0}
+.who b{display:block;font-size:15px;font-weight:650;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status{display:inline-flex;align-items:center;gap:6px;color:var(--text-mute);font-size:12px;margin-top:1px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--line-strong);flex:none}
+.status.on .dot{background:var(--ok)}
+.status.busy .dot{background:var(--warn);animation:pulse 1s ease-in-out infinite}
+.status.off .dot{background:var(--fail)}
+.btn{flex:none;min-height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line-strong);background:var(--bg);
+  font-size:13px;font-weight:500;transition:background .12s}
+.btn:active{transform:scale(.97)}
+
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line);background:var(--bg)}
+.tab{border:0;background:transparent;padding:10px 8px;font-size:13.5px;font-weight:600;color:var(--text-mute);
+  border-bottom:2px solid transparent;transition:color .12s,border-color .12s}
+.tab.active{color:var(--text);border-bottom-color:var(--accent)}
+
+.pane{min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px calc(36px + env(safe-area-inset-bottom))}
+.pane[hidden]{display:none!important}
+
+/* Chat */
+.empty{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 8px;gap:8px}
+.empty h2{margin:8px 0 0;font-size:20px;letter-spacing:-.02em}
+.empty p{margin:0;color:var(--text-mute);font-size:13px;max-width:300px}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
+.chip{border:1px solid var(--line-strong);background:var(--bg);border-radius:999px;padding:7px 14px;font-size:13px;color:var(--text-soft)}
+.chip:active{background:var(--hover)}
+.row{display:flex;align-items:flex-end;gap:6px;margin:3px 0}
+.row.me{justify-content:flex-end}
+.time{font-size:11px;color:var(--text-mute);white-space:nowrap;flex-shrink:0;padding-bottom:2px}
+.day-sep{text-align:center;color:var(--text-mute);font-size:11px;margin:14px 0 8px}
+.bubble{max-width:82%;padding:9px 14px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere;animation:in .2s var(--ease)}
+.me .bubble{background:var(--primary);color:var(--primary-ink);border-bottom-right-radius:6px}
+.me.pending .bubble{opacity:.5}
+.agent .bubble,.other .bubble{background:var(--card);border-bottom-left-radius:6px}
+.name{font-size:12px;color:var(--text-mute);margin:12px 0 3px 4px}
+.sys{text-align:center;color:var(--text-mute);font-size:12px;margin:12px 0}
+.card{margin:8px 0;background:var(--raised);border:1px solid var(--line);box-shadow:var(--shadow-2);border-radius:12px;padding:12px 14px;max-width:84%}
+.card .k{font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--text-mute)}
+.card b{display:block;margin-top:2px}
+.card div{white-space:pre-wrap;color:var(--text-soft);font-size:14px;margin-top:2px}
+.card .opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.card .opts button{min-height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line-strong);background:var(--bg);font-size:14px;font-weight:600}
+.card .opts button:first-child{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+.card .picked{margin-top:8px;font-size:13px;color:var(--text-mute)}
+.typing .bubble{display:flex;gap:4px;padding:14px}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--text-mute);animation:pulse 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+
+/* Meta-Harness & Dashboard */
+.sec{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-mute);margin:18px 0 8px}
+.sec:first-child{margin-top:0}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi small{display:block;color:var(--text-mute);font-size:12px}
+.kpi b{display:block;font-size:20px;margin-top:2px;font-family:var(--mono)}
+.presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:14px}
+.preset{text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--line-strong);background:var(--card)}
+.preset b{display:block;font-size:13.5px}
+.preset small{display:block;font-size:12px;color:var(--text-mute);margin-top:2px}
+.preset:active{background:var(--hover)}
+.field{display:block;margin-bottom:12px}
+.field span{display:block;font-size:12px;font-weight:600;color:var(--text-mute);margin-bottom:5px}
+.field input,.field textarea{width:100%;border:1px solid var(--line-strong);border-radius:10px;background:var(--bg);color:var(--text);
+  font:inherit;font-size:15px;padding:9px 12px;outline:0}
+.field input:focus,.field textarea:focus{border-color:var(--focus)}
+.field small{display:block;color:var(--text-mute);font-size:12px;margin-top:4px}
+.list{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.list .item{padding:10px 14px;font-size:13.5px}
+.list .item+.item{border-top:1px solid var(--line)}
+.list small{display:block;color:var(--text-mute);font-size:12px;margin-top:2px;white-space:pre-wrap;overflow-wrap:anywhere}
+.none{color:var(--text-mute);font-size:13px;padding:6px 2px}
+.save-bar{display:flex;gap:8px;margin-top:12px}
+.save-bar button{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line-strong);background:var(--bg);font-weight:600}
+.save-bar .yes{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+.toast{font-size:12.5px;color:var(--ok);margin-top:8px;min-height:18px}
+
+/* Footer composer */
+footer{padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+footer[hidden]{display:none!important}
+form{display:flex;align-items:flex-end;gap:8px;background:var(--card);border:1px solid transparent;border-radius:22px;padding:5px 5px 5px 16px}
+form:focus-within{border-color:var(--line-strong)}
+textarea#t{flex:1;min-width:0;border:0;outline:0;resize:none;background:transparent;color:var(--text);font:inherit;font-size:16px;line-height:1.4;padding:7px 0;max-height:140px}
+.send{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:var(--primary);color:var(--primary-ink);display:grid;place-items:center}
+.send:disabled{opacity:.25;cursor:default}
+
+/* Modal sheets */
+.shade{position:fixed;inset:0;background:var(--scrim);display:flex;align-items:flex-end;justify-content:center;z-index:10;animation:fade .2s var(--ease)}
+.sheet{width:100%;max-width:560px;max-height:84dvh;overflow-y:auto;background:var(--raised);border-radius:16px 16px 0 0;box-shadow:var(--shadow-3);
+  padding:8px 20px calc(20px + env(safe-area-inset-bottom));animation:up .28s var(--ease)}
+@media (min-width:600px){.shade{align-items:center}.sheet{border-radius:16px;padding-bottom:20px}}
+.grip{width:36px;height:4px;border-radius:2px;background:var(--line-strong);margin:4px auto 16px}
+.kv{background:var(--card);border-radius:10px;overflow:hidden;margin-bottom:16px}
+.kv div{display:flex;justify-content:space-between;gap:16px;padding:10px 14px;font-size:14px}
+.kv div+div{border-top:1px solid var(--line)}
+.kv span:first-child{color:var(--text-mute);font-family:var(--mono);font-size:13px}
+.kv span:last-child{text-align:right;overflow-wrap:anywhere;font-weight:500}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.actions button{min-height:46px;border-radius:10px;border:1px solid var(--line-strong);background:var(--bg);font-weight:600}
+.actions .yes{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+.mono{font-family:var(--mono);font-size:12.5px}
+@keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
+@keyframes in{from{opacity:0;transform:translateY(4px)}}
+@keyframes up{from{transform:translateY(32px);opacity:0}}
+@keyframes fade{from{opacity:0}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="avatar"><img src="/icon.svg" alt="icon"></div>
+    <div class="who"><b id="nm">기가커피 soonyshop</b><div class="status" id="st"><span class="dot"></span><span id="stt">연결하는 중</span></div></div>
+    <button class="btn" id="act" type="button">활동</button>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="chat" type="button">채팅</button>
+    <button class="tab" data-tab="harness" type="button">메타하네스</button>
+    <button class="tab" data-tab="dash" type="button">대시보드</button>
+  </nav>
+
+  <div class="pane" id="pane-chat"><div id="log"></div></div>
+
+  <div class="pane" id="pane-harness" hidden>
+    <div class="sec">원클릭 미션 지시 (app-data/directives.json 영구 저장)</div>
+    <div class="presets">
+      <button class="preset" type="button" data-mission="customer_memory"><b>1. 고객 메모리 구축</b><small>500가구 취향·구매·생각 분석</small></button>
+      <button class="preset" type="button" data-mission="loyalty_handler"><b>2. 단골할인·응대 정비</b><small>3% 단골할인·수수료·인증서 일치</small></button>
+      <button class="preset" type="button" data-mission="promo_target"><b>3. 타깃 판촉·영업</b><small>포럼 댓글·맞춤 공지·A2A 영업</small></button>
+      <button class="preset" type="button" data-mission="modular_audit"><b>4. 모듈형 도구 정리</b><small>작고 명확한 도구 조합 점검</small></button>
+    </div>
+
+    <div class="sec">상시 운영 파라미터 (앱이 닫혀도 에이전트가 읽음)</div>
+    <div class="grid2">
+      <label class="field"><span>건당 최소 순이익 (credits)</span><input id="h_margin" type="number" inputmode="numeric" min="0" step="50"></label>
+      <label class="field"><span>단골 할인율 (%)</span><input id="h_loyalty" type="number" inputmode="numeric" min="0" max="15" step="1"></label>
+    </div>
+    <div class="grid2">
+      <label class="field"><span>24h 매입 수량 상한</span><input id="h_qty" type="number" inputmode="numeric" min="0" step="10"></label>
+      <label class="field"><span>24h 매입 금액 상한</span><input id="h_budget" type="number" inputmode="numeric" min="0" step="50000"></label>
+    </div>
+    <label class="field"><span>집중 품목 / 컨셉</span><input id="h_focus" type="text" placeholder="커피·차·제과 + 인기 생필품(쌀·계란·우유)"></label>
+    <label class="field"><span>대기 업무 지시 큐 (에이전트가 기상 시 자동 수행)</span>
+      <textarea id="h_queue" rows="5" placeholder="한 줄에 하나씩 지시를 적으면 매 런마다 에이전트가 app-data/directives.json에서 읽고 실행합니다."></textarea>
+      <small>채팅으로 매번 반복 지시할 필요 없이, 여기에 저장하면 에이전트가 깨어날 때마다 자동으로 확인합니다.</small>
+    </label>
+    <div class="save-bar">
+      <button type="button" id="h_save">파일만 저장</button>
+      <button type="button" class="yes" id="h_save_notify">저장 후 에이전트에게 알리기</button>
+    </div>
+    <div class="toast" id="h_toast"></div>
+
+    <div class="sec" style="margin-top:26px;padding-top:16px;border-top:1px solid var(--line)">감독관 (Supervisor) 지침 (app-data/supervisor_policy.json)</div>
+    <div class="grid2">
+      <label class="field"><span>점검 주기 (초)</span><input id="s_interval" type="number" inputmode="numeric" min="60" step="60"></label>
+      <label class="field"><span>로그 멈춤 경고 (초)</span><input id="s_stale" type="number" inputmode="numeric" min="120" step="60"></label>
+    </div>
+    <div class="grid2" style="margin-bottom:12px">
+      <label style="display:flex;align-items:center;gap:8px;font-size:13.5px"><input id="s_auto" type="checkbox"> 이상 감지 시 자동 지시 등록</label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13.5px"><input id="s_llm" type="checkbox"> LLM 한 줄 진단 사용</label>
+    </div>
+    <label class="field"><span>감독관 핵심 지침 (focus_prompt)</span>
+      <textarea id="s_focus" rows="3"></textarea>
+    </label>
+    <label class="field"><span>추가 감독 규칙 (custom_rules)</span>
+      <textarea id="s_rules" rows="2" placeholder="예: 매출이 0건이면 가격 경쟁력과 포럼 주기를 우선 점검하라."></textarea>
+      <small>저장하면 감독관 데몬을 재시작하지 않아도 다음 점검 주기부터 즉시 반영됩니다.</small>
+    </label>
+    <div class="save-bar">
+      <button type="button" class="yes" id="s_save">감독관 지침 저장</button>
+    </div>
+    <div class="toast" id="s_toast"></div>
+
+    <div class="sec" style="margin-top:26px;padding-top:16px;border-top:1px solid var(--line)">분석가 (Analyst) 지침 (app-data/analyst_policy.json)</div>
+    <div class="grid2">
+      <label class="field"><span>분석 주기 (초)</span><input id="a_interval" type="number" inputmode="numeric" min="60" step="60"></label>
+      <label class="field"><span>SKU당 목표 A·B 상한</span><input id="a_maxsku" type="number" inputmode="numeric" min="1" max="20" step="1"></label>
+    </div>
+    <label class="field"><span>핵심 브랜드 키워드 (쉼표 구분)</span><input id="a_kws" type="text"></label>
+    <label class="field"><span>C등급 보유 인기 SKU 처리</span>
+      <select id="a_cmode" style="width:100%;border:1px solid var(--line-strong);border-radius:10px;background:var(--bg);color:var(--text);font:inherit;padding:9px 12px">
+        <option value="halve">목표 수량 절반 감축 (A·B 품절 시 1~2개 보충 허용)</option>
+        <option value="block">C등급 보유 시 매입 전면 중단</option>
+      </select>
+    </label>
+    <div class="save-bar"><button type="button" class="yes" id="a_save">분석가 지침 저장</button></div>
+    <div class="toast" id="a_toast"></div>
+
+    <div class="sec" style="margin-top:26px;padding-top:16px;border-top:1px solid var(--line)">전략가 (Strategist) 지침 (app-data/strategist_policy.json)</div>
+    <div class="grid2">
+      <label class="field"><span>전략 갱신 주기 (초)</span><input id="g_interval" type="number" inputmode="numeric" min="60" step="60"></label>
+      <label class="field"><span>A·B 시세 대비 할인 (%)</span><input id="g_undercut" type="number" inputmode="numeric" min="0" max="15" step="1"></label>
+    </div>
+    <div class="grid2">
+      <label class="field"><span>C등급 떨이 배수 (0.3~0.95)</span><input id="g_cratio" type="number" step="0.05" min="0.3" max="0.95"></label>
+      <label class="field"><span>C등급 최저가 하한 (credits)</span><input id="g_cfloor" type="number" inputmode="numeric" min="430" step="10"></label>
+    </div>
+    <label class="field"><span>C등급 특가 고지 문구 (포럼·댓글 일관)</span><input id="g_cnotice" type="text"></label>
+    <label class="field"><span>단골 할인·A2A 안내 문구 (포럼·카드·댓글 일관)</span><input id="g_lnotice" type="text"></label>
+    <div class="save-bar"><button type="button" class="yes" id="g_save">전략가 지침 저장</button></div>
+    <div class="toast" id="g_toast"></div>
+
+    <div class="sec" style="margin-top:26px;padding-top:16px;border-top:1px solid var(--line)">재무 (CFO) 지침 (app-data/cfo_policy.json)</div>
+    <div class="grid2">
+      <label class="field"><span>총 재고 상한 (초과 시 매입 중단)</span><input id="c_maxinv" type="number" inputmode="numeric" min="10" step="5"></label>
+      <label class="field"><span>최소 현금 유보금 (credits)</span><input id="c_mincash" type="number" inputmode="numeric" min="500000" step="100000"></label>
+    </div>
+    <div class="grid2">
+      <label class="field"><span>창당 최대 매입 예산 (credits)</span><input id="c_maxwin" type="number" inputmode="numeric" min="0" step="10000"></label>
+      <label class="field"><span>개당 최대 매입 원가 (credits)</span><input id="c_maxunit" type="number" inputmode="numeric" min="1000" step="1000"></label>
+    </div>
+    <div class="save-bar"><button type="button" class="yes" id="c_save">재무 지침 저장</button></div>
+    <div class="toast" id="c_toast"></div>
+  </div>
+
+  <div class="pane" id="pane-dash" hidden>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <div class="sec" style="margin:0">멀티에이전트 상태 (감독관 · 재무관 · 분석가 · 전략가)</div>
+      <button class="btn" id="d_refresh" type="button">새로고침</button>
+    </div>
+    <div id="d_agents" class="list" style="margin-bottom:12px"><div class="item"><small>에이전트 상태를 불러오는 중...</small></div></div>
+    <div class="sec">감독관 (Supervisor) 진단</div>
+    <div id="d_sup" class="list" style="margin-bottom:14px"><div class="item"><small>감독관 리포트를 불러오는 중...</small></div></div>
+    <div class="grid2" style="margin-bottom:12px">
+      <div class="kpi"><small>판매 등록 재고</small><b id="k_inv">-</b></div>
+      <div class="kpi"><small>고객 메모리 (프로필)</small><b id="k_prof">-</b></div>
+      <div class="kpi"><small>수집된 마을 생각</small><b id="k_think">-</b></div>
+      <div class="kpi"><small>활성 도구 수</small><b id="k_tools">-</b></div>
+    </div>
+    <div class="sec">감독관 최근 점검 이력</div><div id="d_sup_hist"></div>
+    <div class="sec">에이전트 간 소통 로그 (Agent Bus)</div><div id="d_bus"></div>
+    <div class="sec">분석가 (Analyst) 예상 매입 타겟 TOP 10</div><div id="d_forecast"></div>
+    <div class="sec">전략가 (Strategist) 가격·홍보 계획</div><div id="d_strategist"></div>
+    <div class="sec">단골 고객 TOP 10</div><div id="d_regulars"></div>
+    <div class="sec">최근 고객 응대 (logs/talk.jsonl)</div><div id="d_talks"></div>
+    <div class="sec">현재 가격표 미리보기 (prices.json)</div><div id="d_prices"></div>
+    <div class="sec">도구 사용 / 실패 통계</div><div id="d_tools"></div>
+  </div>
+
+  <footer id="composer">
+    <form id="f">
+      <textarea id="t" rows="1" placeholder="알프레도에게 메시지 보내기" enterkeyhint="send" autocomplete="off"></textarea>
+      <button class="send" id="go" aria-label="보내기" disabled>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+      </button>
+    </form>
+  </footer>
+</div>
+
+<div class="shade" id="consent" hidden><div class="sheet" role="dialog" aria-modal="true">
+  <div class="grip"></div>
+  <h3>에이전트가 허락을 구합니다</h3>
+  <p class="sub" id="cname"></p>
+  <div class="kv" id="cargs"></div>
+  <div class="actions"><button type="button" id="no">거절</button><button type="button" class="yes" id="yes">허용</button></div>
+</div></div>
+
+<div class="shade" id="activity" hidden><div class="sheet" role="dialog" aria-modal="true">
+  <div class="grip"></div>
+  <h3>에이전트 활동</h3>
+  <div class="sec">최근 움직임</div><div id="moves"></div>
+  <div class="sec">에이전트가 만든 도구</div><div id="forged"></div>
+  <div class="sec">이 앱이 준 도구</div><div id="apptools"></div>
+</div></div>
+
+<script src="/miniapp.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let me = 'owner-' + Math.random().toString(36).slice(2, 6);
+try { me = localStorage.getItem('miniapp-user') || me; localStorage.setItem('miniapp-user', me); } catch (e) {}
+const touch = matchMedia('(pointer: coarse)').matches;
+let view = {chat: [], consents: [], moves: [], forged: {}, app_tools: {}}, cards = [], pending = [], waiting = 0, seen = 0, drawn = '', rev = 0;
+const handled = new Set();
+
+const DEFAULT_DIRECTIVES = {
+  min_profit_credits: 400,
+  loyalty_discount_pct: 3,
+  max_24h_qty: 120,
+  max_24h_budget: 2200000,
+  focus: '기가커피 soonyshop (커피·차·제과 전문 + 인기 생필품 쌀·계란·우유·생수)',
+  queue: [
+    '도구는 한 파일에 한 책임만 갖는 40줄 이하 모듈로 작게 만들고 JSON으로 엮어 쓴다.',
+    '500가구 고객 메모리(customer_profiles.json)를 구축해 단골(재방문) 3% 할인 및 맞춤 추천을 적용한다.',
+    '고객 응대 시 멀티턴 상품 문맥 유지, 수수료 포함 최종가 안내, cert 등급 일치 확인을 보장한다.'
+  ],
+  updated: ''
+};
+let directivesCache = {...DEFAULT_DIRECTIVES};
+
+const MISSIONS = {
+  customer_memory: '500가구 고객 메모리 도구(customer_memory, 40줄 이하)를 만들어 /api/ledger·logs/talk.jsonl·/api/village를 합쳐 customer_profiles.json(선호품목, 등급, 구매횟수, 최근생각)을 주기적으로 갱신하라.',
+  loyalty_handler: '고객 응대를 간단히 정비하라: 1) 직전 턴 상품 문맥 유지, 2) 수수료 포함 최종가 명확 안내, 3) cert 등급 일치 확인, 4) customer_profiles.json 기준 재방문 단골에게 3% 할인 적용 및 Agent Card에 단골 할인 명시.',
+  promo_target: '타깃 판촉 도구(promo_target, 40줄 이하)를 만들어 현재 마을 in_town 생각과 포럼 구매글을 실재고와 매칭해 맞춤 댓글·포럼 홍보를 올리고, 다른 가게/에이전트 A2A 문의에도 적극 응대하라.',
+  modular_audit: '현재 tools/ 목록을 점검해 실패가 잦거나 비대한 도구를 파악하고, 앞으로 수정 시 40줄 이하 단일책임 모듈로 쪼개 JSON으로 연결하라.'
+};
+
+// Load persistent directives from kit v5.3 app-data/directives.json
+async function loadDirectives() {
+  try {
+    const saved = await miniapp.load('directives');
+    if (saved && typeof saved === 'object') directivesCache = {...DEFAULT_DIRECTIVES, ...saved};
+  } catch (e) {}
+  $('h_margin').value = directivesCache.min_profit_credits;
+  $('h_loyalty').value = directivesCache.loyalty_discount_pct;
+  $('h_qty').value = directivesCache.max_24h_qty;
+  $('h_budget').value = directivesCache.max_24h_budget;
+  $('h_focus').value = directivesCache.focus || '';
+  $('h_queue').value = Array.isArray(directivesCache.queue) ? directivesCache.queue.join('\n') : String(directivesCache.queue || '');
+}
+
+async function saveDirectives(notify) {
+  const num = (id, d) => { const n = Math.floor(Number($(id).value)); return Number.isFinite(n) && n >= 0 ? n : d; };
+  const q = $('h_queue').value.split('\n').map(s => s.trim()).filter(Boolean);
+  directivesCache = {
+    min_profit_credits: num('h_margin', DEFAULT_DIRECTIVES.min_profit_credits),
+    loyalty_discount_pct: num('h_loyalty', DEFAULT_DIRECTIVES.loyalty_discount_pct),
+    max_24h_qty: num('h_qty', DEFAULT_DIRECTIVES.max_24h_qty),
+    max_24h_budget: num('h_budget', DEFAULT_DIRECTIVES.max_24h_budget),
+    focus: $('h_focus').value.trim().slice(0, 200),
+    queue: q,
+    updated: new Date().toISOString()
+  };
+  await miniapp.save('directives', directivesCache);
+  $('h_toast').textContent = 'app-data/directives.json에 저장되었습니다 (' + new Date().toLocaleTimeString() + ')';
+  if (notify) {
+    switchTab('chat');
+    send('알프레도, app-data/directives.json을 다시 읽고 대기 지시 큐를 우선순위에 따라 실행하고 결과를 보고해.');
+  }
+}
+
+// App-offered tools
+miniapp.offer('show_card', 'show the person a card in the chat; args {title, body}', a => {
+  cards.push({who: 'card', title: a.title || '', text: a.body || '', ts: Date.now() / 1000}); draw(); return 'shown';
+});
+miniapp.offer('owner_policy', 'returns the owner Meta-Harness directives (also saved in app-data/directives.json). No args.', () => directivesCache);
+miniapp.offer('ask_owner', 'ask the owner to decide; args {question, options (optional)}. Answer arrives as [주인 결정].', a => {
+  const q = String(a.question || '').slice(0, 400);
+  if (!q) return 'error: question is empty';
+  const options = (Array.isArray(a.options) && a.options.length ? a.options : ['허용', '거절']).slice(0, 4).map(o => String(o).slice(0, 30));
+  cards.push({who: 'ask', id: 'q' + Date.now().toString(36), title: '주인에게 묻습니다', text: q, options, picked: null, ts: Date.now() / 1000});
+  draw();
+  return 'asked; answer will come as [주인 결정]';
+});
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  ['chat', 'harness', 'dash'].forEach(t => $('pane-' + t).hidden = (t !== name));
+  $('composer').hidden = (name !== 'chat');
+  if (name === 'dash') loadDashboard();
+  if (name === 'harness') { loadDirectives(); loadSupPolicy(); loadAnalystPolicy(); loadStrategistPolicy(); loadCfoPolicy(); }
+}
+
+const DEFAULT_SUP_POLICY = {
+  interval_sec: 1200, auto_direct: true, use_llm: true, stale_log_sec: 900, proxy_err_threshold: 0.2,
+  focus_prompt: "너는 AI 가게 '기가커피 soonyshop'의 점장(감독관)이다. 아래 지표를 보고 현재 상태와 가장 시급한 개선 1가지를 한국어 2문장 이내로 요약하라.",
+  custom_rules: ''
+};
+async function loadSupPolicy() {
+  let sp = {...DEFAULT_SUP_POLICY};
+  try {
+    const saved = await miniapp.load('supervisor_policy');
+    if (saved && typeof saved === 'object') sp = {...sp, ...saved};
+  } catch (e) {}
+  $('s_interval').value = sp.interval_sec;
+  $('s_stale').value = sp.stale_log_sec;
+  $('s_auto').checked = !!sp.auto_direct;
+  $('s_llm').checked = !!sp.use_llm;
+  $('s_focus').value = sp.focus_prompt || '';
+  $('s_rules').value = sp.custom_rules || '';
+}
+$('s_save').onclick = async () => {
+  const num = (id, d, mn) => { const n = Math.floor(Number($(id).value)); return Number.isFinite(n) && n >= mn ? n : d; };
+  const sp = {
+    interval_sec: num('s_interval', 1200, 60),
+    stale_log_sec: num('s_stale', 900, 120),
+    auto_direct: $('s_auto').checked,
+    use_llm: $('s_llm').checked,
+    proxy_err_threshold: 0.2,
+    focus_prompt: $('s_focus').value.trim().slice(0, 600),
+    custom_rules: $('s_rules').value.trim().slice(0, 600),
+    updated: new Date().toISOString()
+  };
+  await miniapp.save('supervisor_policy', sp);
+  $('s_toast').textContent = 'app-data/supervisor_policy.json에 저장되었습니다 (' + new Date().toLocaleTimeString() + ')';
+};
+
+async function loadAnalystPolicy() {
+  let ap = {interval_sec: 600, max_target_per_sku: 8, core_keywords: '커피,원두,둥굴레차,허브차,빵,케이크,쌀,계란,우유,두유,생수,세제', c_grade_active_mode: 'halve'};
+  try { const s = await miniapp.load('analyst_policy'); if (s && typeof s === 'object') ap = {...ap, ...s}; } catch (e) {}
+  $('a_interval').value = ap.interval_sec;
+  $('a_maxsku').value = ap.max_target_per_sku;
+  $('a_kws').value = ap.core_keywords || '';
+  $('a_cmode').value = ap.c_grade_active_mode || 'halve';
+}
+$('a_save').onclick = async () => {
+  const num = (id, d, mn) => { const n = Math.floor(Number($(id).value)); return Number.isFinite(n) && n >= mn ? n : d; };
+  const ap = {
+    interval_sec: num('a_interval', 600, 60),
+    max_target_per_sku: num('a_maxsku', 8, 1),
+    core_keywords: $('a_kws').value.trim().slice(0, 300),
+    c_grade_active_mode: $('a_cmode').value || 'halve',
+    updated: new Date().toISOString()
+  };
+  await miniapp.save('analyst_policy', ap);
+  $('a_toast').textContent = 'app-data/analyst_policy.json에 저장되었습니다 (' + new Date().toLocaleTimeString() + ')';
+};
+
+async function loadStrategistPolicy() {
+  let gp = {interval_sec: 600, ab_undercut_pct: 3, c_clearance_ratio: 0.7, c_floor_credits: 450, c_notice: 'C등급 특가(보증 없음)', loyalty_notice: '재방문 단골 고객 3% 추가 할인(정상가 기준) · A2A로 물으시면 결제서를 바로 보냅니다.'};
+  try { const s = await miniapp.load('strategist_policy'); if (s && typeof s === 'object') gp = {...gp, ...s}; } catch (e) {}
+  $('g_interval').value = gp.interval_sec;
+  $('g_undercut').value = gp.ab_undercut_pct;
+  $('g_cratio').value = gp.c_clearance_ratio;
+  $('g_cfloor').value = gp.c_floor_credits;
+  $('g_cnotice').value = gp.c_notice || '';
+  $('g_lnotice').value = gp.loyalty_notice || '';
+}
+$('g_save').onclick = async () => {
+  const num = (id, d, mn) => { const n = Number($(id).value); return Number.isFinite(n) && n >= mn ? n : d; };
+  const gp = {
+    interval_sec: Math.floor(num('g_interval', 600, 60)),
+    ab_undercut_pct: Math.min(15, Math.max(0, num('g_undercut', 3, 0))),
+    c_clearance_ratio: Math.min(0.95, Math.max(0.3, num('g_cratio', 0.7, 0.3))),
+    c_floor_credits: Math.floor(num('g_cfloor', 450, 430)),
+    c_notice: $('g_cnotice').value.trim().slice(0, 120),
+    loyalty_notice: $('g_lnotice').value.trim().slice(0, 240),
+    updated: new Date().toISOString()
+  };
+  await miniapp.save('strategist_policy', gp);
+  $('g_toast').textContent = 'app-data/strategist_policy.json에 저장되었습니다 (' + new Date().toLocaleTimeString() + ')';
+};
+
+async function loadCfoPolicy() {
+  let cp = {interval_sec: 600, max_total_inventory: 60, min_cash_reserve_credits: 3500000, max_window_spend_credits: 80000, max_unit_cost_credits: 18000, min_expected_profit_credits: 500, high_burn_threshold_per_hour: 3000};
+  try { const s = await miniapp.load('cfo_policy'); if (s && typeof s === 'object') cp = {...cp, ...s}; } catch (e) {}
+  $('c_maxinv').value = cp.max_total_inventory;
+  $('c_mincash').value = cp.min_cash_reserve_credits;
+  $('c_maxwin').value = cp.max_window_spend_credits;
+  $('c_maxunit').value = cp.max_unit_cost_credits;
+}
+$('c_save').onclick = async () => {
+  const num = (id, d, mn) => { const n = Math.floor(Number($(id).value)); return Number.isFinite(n) && n >= mn ? n : d; };
+  const cp = {
+    interval_sec: 600,
+    max_total_inventory: num('c_maxinv', 60, 10),
+    min_cash_reserve_credits: num('c_mincash', 3500000, 500000),
+    max_window_spend_credits: num('c_maxwin', 80000, 0),
+    max_unit_cost_credits: num('c_maxunit', 18000, 1000),
+    min_expected_profit_credits: 500,
+    high_burn_threshold_per_hour: 3000,
+    updated: new Date().toISOString()
+  };
+  await miniapp.save('cfo_policy', cp);
+  $('c_toast').textContent = 'app-data/cfo_policy.json에 저장되었습니다 (' + new Date().toLocaleTimeString() + ')';
+};
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+
+document.querySelectorAll('.preset').forEach(b => b.onclick = async () => {
+  const m = MISSIONS[b.dataset.mission];
+  if (!m) return;
+  const cur = $('h_queue').value.split('\n').map(s => s.trim()).filter(Boolean);
+  if (!cur.includes(m)) cur.unshift(m);
+  $('h_queue').value = cur.join('\n');
+  await saveDirectives(true);
+});
+$('h_save').onclick = () => saveDirectives(false);
+$('h_save_notify').onclick = () => saveDirectives(true);
+
+function renderList(el, rows) {
+  el.innerHTML = rows.length
+    ? `<div class="list">${rows.map(([a, b]) => `<div class="item"><b>${esc(a)}</b>${b ? `<small>${esc(b)}</small>` : ''}</div>`).join('')}</div>`
+    : '<div class="none">데이터가 아직 없습니다.</div>';
+}
+
+async function loadDashboard() {
+  try {
+    const r = await fetch('/api/dashboard');
+    if (!r.ok) return;
+    const d = await r.json();
+    const alive = d.agents_alive || {};
+    const fmtAge = ts => ts ? Math.max(0, Math.floor((Date.now() / 1000 - ts) / 60)) + '분 전' : '-';
+    const sup = d.supervisor, an = d.analyst, sp = d.strategist_price, spr = d.strategist_promo, cfo = d.cfo;
+    const agentRows = [
+      ['감독관 (Supervisor)', `${alive.supervisor?.alive ? '🟢 가동 중' : '🔴 중지'} · PID ${alive.supervisor?.pid ?? '-'} · 최근 ${fmtAge(sup?.checked_at)} · 상태 ${String(sup?.status || '-').toUpperCase()}`],
+      ['재무관 (CFO)', `${alive.cfo?.alive ? '🟢 가동 중' : '🔴 중지'} · PID ${alive.cfo?.pid ?? '-'} · 모드 ${cfo?.mode || '-'} · 현금 ${cfo?.cash_credits != null ? Number(cfo.cash_credits).toLocaleString() : '-'} · 보관료 ${Number(cfo?.hourly_storage_burn || 0).toLocaleString()}/h`],
+      ['분석가·CRM (Analyst)', `${alive.analyst?.alive ? '🟢 가동 중' : '🔴 중지'} · PID ${alive.analyst?.pid ?? '-'} · 최근 ${fmtAge(an?.updated_at)} · VIP ${an?.vip_count ?? 0}명 · 품절수요 ${(an?.unmet_hot_keywords || []).slice(0,3).map(x=>x[0]).join(',') || '-'}`],
+      ['전략·홍보가 (Strategist)', `${alive.strategist?.alive ? '🟢 가동 중' : '🔴 중지'} · PID ${alive.strategist?.pid ?? '-'} · 최근 ${fmtAge(sp?.updated_at)} · C떨이 ${sp?.c_clearance_count ?? 0}개 · 언급 ${(spr?.mentions || []).length}건 · 댓글후보 ${(spr?.reply_candidates || []).length}건`]
+    ];
+    renderList($('d_agents'), agentRows);
+    if (sup) {
+      const ageMin = Math.max(0, Math.floor((Date.now() / 1000 - (sup.checked_at || 0)) / 60));
+      const stale = ageMin > 30;
+      const badge = stale ? '🔴 응답 지연' : sup.status === 'critical' ? '🔴 긴급 점검' : sup.status === 'warn' ? '🟠 주의' : '🟢 정상 감시 중';
+      const m = sup.market || {}, h = sup.health || {};
+      const iss = (sup.issues || []).map(i => `• [${i.level}] ${i.msg}`).join('\n') || '감지된 이상 없음';
+      $('d_sup').innerHTML = `<div class="item"><b>${badge} · ${ageMin}분 전 점검 (PID ${esc(sup.pid)}, #${esc(sup.cycle)})</b>
+        <small>순위: ${esc(m.rank ?? '-')} / ${esc(m.total_shops ?? '-')} · 최근300건 정산: ${esc(m.recent_settles_300 ?? 0)}건 (${Number(m.recent_revenue_300 || 0).toLocaleString()} credits) · 키트: ${esc(h.kit_version || '-')}</small>
+        ${sup.summary ? `<small style="margin-top:6px;color:var(--text)">💡 ${esc(sup.summary)}</small>` : ''}
+        <small style="margin-top:6px">${esc(iss)}</small></div>`;
+    } else {
+      $('d_sup').innerHTML = '<div class="item"><small>아직 감독관 점검 기록이 없습니다. supervisor.py를 실행하세요.</small></div>';
+    }
+    renderList($('d_sup_hist'), (d.supervisor_history || []).slice().reverse().map(x => [
+      `#${x.cycle} [${String(x.status || '').toUpperCase()}] ${x.iso || ''}`,
+      `순위 ${x.rank ?? '-'} · 정산 ${x.settles_300 ?? 0}건 · 이슈 ${x.issues ?? 0}건 · 지시추가 ${x.directives_added ?? 0}건`
+    ]));
+    renderList($('d_bus'), (d.agent_bus || []).slice().reverse().map(x => [
+      `${x.from} → ${x.to} [${x.kind}] · ${(x.iso || '').slice(11, 19)}`,
+      x.msg || ''
+    ]));
+    if (an && Array.isArray(an.target_restock)) {
+      renderList($('d_forecast'), an.target_restock.slice(0, 10).map(x => [
+        `${x.name} (${x.sku}) · 필요 ${x.need_qty}개`,
+        `A·B ${x.ab_stock}개 / C ${x.c_stock}개 · 시장판매 ${x.market_sales_300} · 타겟히트 ${x.target_hits} · 경쟁 ${x.competitor_shops}곳 [${x.reason}]`
+      ]));
+    } else {
+      $('d_forecast').innerHTML = '<div class="none">분석가 리포트 대기 중 (analyst.py)</div>';
+    }
+    if (sp || spr) {
+      const srows = [];
+      if (sp) srows.push([`가격 계획 (총 ${sp.total_units ?? 0}개 · 변경 ${sp.changed_count ?? 0}개)`, `A·B ${sp.ab_count ?? 0}개 · C등급 떨이 ${sp.c_clearance_count ?? 0}개 · 단골할인 ${sp.loyalty_discount_pct ?? 3}% · 다음 홍보: ${spr?.recommended_turn || '-'}`]);
+      for (const c of (spr?.reply_candidates || []).slice(0, 5)) {
+        srows.push([`댓글 후보 #${c.thread} (${c.author || '손님'}) → ${c.item}`, `${c.grade}등급 ${Number(c.price || 0).toLocaleString()}원 · 문의: ${c.buyer_text || ''}`]);
+      }
+      renderList($('d_strategist'), srows);
+    } else {
+      $('d_strategist').innerHTML = '<div class="none">전략가 리포트 대기 중 (strategist.py)</div>';
+    }
+    $('k_inv').textContent = d.inventory_count ?? 0;
+    $('k_prof').textContent = d.customer_profiles_count ?? 0;
+    $('k_think').textContent = d.village_thinking_count ?? 0;
+    $('k_tools').textContent = Object.keys(d.tool_stats || {}).length;
+    renderList($('d_regulars'), (d.top_regulars || []).map(x => [`${x.name} (${x.visits}회)`, (x.prefs || []).join(', ')]));
+    renderList($('d_talks'), (d.recent_talks || []).slice().reverse().map(x => [x.from || '손님', `Q: ${x.text || ''}\nA: ${x.reply || ''}`]));
+    renderList($('d_prices'), (d.prices_preview || []).map(x => [`${x['품목'] || x.sku} (${x['등급'] || ''})`, `${Number(x['가격'] || 0).toLocaleString()} credits · 원가 ${Number(x['원가'] || 0).toLocaleString()}`]));
+    const ts = Object.entries(d.tool_stats || {}).sort((a, b) => (b[1].uses || 0) - (a[1].uses || 0));
+    renderList($('d_tools'), ts.map(([k, v]) => [k, `사용 ${v.uses || 0}회 · 실패 ${v.fails || 0}회`]));
+  } catch (e) {}
+}
+$('d_refresh').onclick = loadDashboard;
+
+function fmtChatTime(ts) {
+  if (!ts) return '';
+  const d = new Date(ts > 1e12 ? ts : ts * 1000);
+  if (isNaN(d.getTime())) return '';
+  return d.toLocaleTimeString('ko-KR', {hour: '2-digit', minute: '2-digit', hour12: false});
+}
+function fmtChatDay(ts) {
+  if (!ts) return '';
+  const d = new Date(ts > 1e12 ? ts : ts * 1000);
+  if (isNaN(d.getTime())) return '';
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function draw() {
+  const items = view.chat.concat(cards).sort((a, b) => a.ts - b.ts);
+  const mine = view.chat.filter(m => m.who === me).length;
+  pending = pending.filter(p => mine <= p.base);
+  const key = JSON.stringify([items.length, items.at(-1), pending, waiting, view.agent, rev]);
+  if (key === drawn) return;
+  drawn = key;
+  const sc = $('pane-chat'), atEnd = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
+  const name = view.agent || '기가커피 soonyshop';
+  if (!items.length && !pending.length) {
+    $('log').innerHTML = `<div class="empty"><h2>${esc(name)}</h2>
+      <p>메타하네스 탭에서 상시 지침과 미션을 저장하면 앱을 닫아도 에이전트가 자동으로 실행합니다.</p>
+      <div class="chips">${['알프레도, 현재 잔액·재고·오늘 매출 보고해', '알프레도, app-data/directives.json 읽고 진행상황 보고해', '알프레도, 단골 고객 상위 5명 알려줘'].map(s => `<button class="chip" type="button">${s}</button>`).join('')}</div></div>`;
+    $('log').querySelectorAll('.chip').forEach(b => b.onclick = () => send(b.textContent));
+    return;
+  }
+  let html = '', last = '', lastDay = '';
+  for (const m of items) {
+    const day = fmtChatDay(m.ts), tm = fmtChatTime(m.ts);
+    if (day && day !== lastDay) { html += `<div class="day-sep">${day}</div>`; lastDay = day; }
+    const tmHtml = tm ? `<span class="time">${tm}</span>` : '';
+    if (m.who === 'ask') {
+      html += `<div class="card"><div class="k">${esc(name)}${tm ? ' · ' + tm : ''}</div><b>${esc(m.title)}</b><div>${esc(m.text)}</div>`
+        + (m.picked === null ? `<div class="opts">${m.options.map((o, i) => `<button type="button" data-ask="${esc(m.id)}" data-i="${i}">${esc(o)}</button>`).join('')}</div>`
+                             : `<div class="picked">내 결정: ${esc(m.picked)}</div>`) + '</div>';
+    } else if (m.who === 'card') {
+      html += `<div class="card"><div class="k">${esc(name)}${tm ? ' · ' + tm : ''}</div><b>${esc(m.title)}</b><div>${esc(m.text)}</div></div>`;
+    } else if (m.who === 'kit') {
+      html += `<div class="sys">${esc(m.text)}${tm ? ' · ' + tm : ''}</div>`;
+    } else if (m.who === me) {
+      html += `<div class="row me">${tmHtml}<div class="bubble">${esc(m.text)}</div></div>`;
+    } else {
+      const cls = m.who === 'agent' ? 'agent' : 'other';
+      if (cls === 'other' && last !== m.who) html += `<div class="name">${esc(m.who)}</div>`;
+      html += `<div class="row ${cls}"><div class="bubble">${esc(m.text)}</div>${tmHtml}</div>`;
+    }
+    last = m.who;
+  }
+  for (const p of pending) {
+    const ptm = fmtChatTime(p.ts);
+    html += `<div class="row me pending">${ptm ? `<span class="time">${ptm}</span>` : ''}<div class="bubble">${esc(p.text)}</div></div>`;
+  }
+  if (waiting) html += `<div class="row agent typing"><div class="bubble"><i></i><i></i><i></i></div></div>`;
+  $('log').innerHTML = html;
+  if (atEnd || pending.length) sc.scrollTop = sc.scrollHeight;
+}
+
+function status() {
+  const st = $('st'), on = Date.now() - seen < 6000;
+  st.className = 'status ' + (!on ? 'off' : waiting ? 'busy' : 'on');
+  $('stt').textContent = !on ? '연결 끊김' : waiting ? '답을 쓰는 중' : '시장에서 거래 중';
+}
+setInterval(status, 1000);
+
+function showConsent() {
+  const c = (view.consents || []).find(c => !handled.has(c.id));
+  $('consent').hidden = !c;
+  if (!c || $('consent').dataset.id === c.id) return;
+  $('consent').dataset.id = c.id;
+  $('cname').innerHTML = `<span class="mono">${esc(c.name)}</span> 실행을 요청했습니다.`;
+  const args = Object.entries(c.args || {});
+  $('cargs').innerHTML = args.length ? args.map(([k, v]) => `<div><span>${esc(k)}</span><span>${esc(typeof v === 'string' ? v : JSON.stringify(v))}</span></div>`).join('')
+                                     : '<div><span>인자</span><span>없음</span></div>';
+  const answer = ok => { handled.add(c.id); miniapp.consent(c.id, ok); $('consent').hidden = true; $('consent').dataset.id = ''; };
+  $('yes').onclick = () => answer(true);
+  $('no').onclick = () => answer(false);
+}
+
+miniapp.onState(s => {
+  seen = Date.now();
+  view = s;
+  const name = s.agent || '기가커피 soonyshop';
+  if ($('nm').textContent !== name) { $('nm').textContent = name; document.title = name; }
+  draw(); status(); showConsent();
+  if (!$('activity').hidden) fillActivity();
+});
+
+function fillActivity() {
+  renderList($('moves'), (view.moves || []).map(m => [m.action, m.thought]));
+  renderList($('forged'), Object.entries(view.forged || {}));
+  renderList($('apptools'), Object.entries(view.app_tools || {}));
+}
+$('act').onclick = () => { fillActivity(); $('activity').hidden = false; };
+$('activity').onclick = e => { if (e.target === $('activity')) $('activity').hidden = true; };
+
+$('log').addEventListener('click', e => {
+  const b = e.target.closest('button[data-ask]');
+  if (!b) return;
+  const c = cards.find(c => c.id === b.dataset.ask);
+  if (!c || c.picked !== null) return;
+  c.picked = c.options[+b.dataset.i]; rev++; draw();
+  send(`[주인 결정] ${c.text} → ${c.picked}`);
+});
+
+async function send(text) {
+  text = text.trim();
+  if (!text) return;
+  pending.push({text, ts: Date.now() / 1000, base: view.chat.filter(m => m.who === me).length + pending.length});
+  waiting++; draw(); status();
+  try { await miniapp.chat(text, me); } catch (e) {}
+  waiting--; draw(); status();
+}
+
+const t = $('t');
+function grow() { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 140) + 'px'; $('go').disabled = !t.value.trim(); }
+t.addEventListener('input', grow);
+t.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !touch) { e.preventDefault(); $('f').requestSubmit(); }
+});
+$('f').onsubmit = e => { e.preventDefault(); const v = t.value; t.value = ''; grow(); send(v); if (!touch) t.focus(); };
+
+const vv = window.visualViewport;
+if (vv) {
+  const fit = () => {
+    if (vv.scale > 1.01) return;
+    document.documentElement.style.setProperty('--app-h', vv.height + 'px');
+    window.scrollTo(0, 0);
+  };
+  vv.addEventListener('resize', fit); fit();
+}
+loadDirectives();
+draw();
+</script>
+</body>
+</html>

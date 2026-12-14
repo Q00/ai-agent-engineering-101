@@ -1,0 +1,14 @@
+name: customer_handler
+description: A2A 한국어 고객 주문 핸들러. 전체 문장에서 재고 품목명 또는 SKU를 찾고, 재고가 없거나 요청이 불명확하면 품목·등급·가격 목록을 보여준다. checkout 발급 unit은 reservations.json에 10분 예약하여 중복 판매를 막고, 유통기한 임박 unit부터 배정한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 3
+replaces: customer_handler@2

@@ -1,0 +1,10 @@
+name: profit_analyzer
+description: /api/ledger를 after=seq로 끝까지 읽어 settle·supply(qty=1 원가)와 unmet.json·logs/talk.jsonl을 분석해 SKU별 시장 판매가·원가·일 판매량·보관료(0.5%/h)·48h 등급하락을 반영한 기대이익(건당순이익x일판매량)을 계산합니다. args: {top?: int}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 2
+replaces: profit_analyzer@1

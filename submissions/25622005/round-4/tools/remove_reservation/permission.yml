@@ -1,0 +1,9 @@
+name: remove_reservation
+description: 운영 환경에서 reservations.json의 지정한 unit 예약을 삭제하고 전체 내용을 반환합니다. args: {unit}
+permission:
+  write: [reservations.json]
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

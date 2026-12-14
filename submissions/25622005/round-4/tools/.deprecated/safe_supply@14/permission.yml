@@ -1,0 +1,13 @@
+name: safe_supply
+description: agent_policy.json의 매입 한도와 최소 예상이익을 읽어 후보 SKU를 검증·매입합니다. args: {skus:[SKU,...]}
+permission:
+  network: [market.ourolabs.ai]
+  write: [supply_audit.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 14
+replaces: safe_supply@13

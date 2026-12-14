@@ -1,0 +1,12 @@
+name: restock_forecast
+description: app-data/demand_forecast.json의 target_restock 상위 3개를 우선순위대로 A/B 견적·매입한다. 최근 24시간 120개·2,200,000원 한도, SKU별 need_qty, 예상순이익 400 이상을 적용한다. args {dry_run?:bool}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [restock_forecast_audit.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,7 @@
+name: inquiry_audit
+description: logs/talk.jsonl의 최근 손님 문의와 응답을 분석해 무재고·오매칭·결제서 미발급·가격 거절 등 미체결 원인을 집계하고 요약합니다. args: {lines?: int, sample_logs?: list}
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

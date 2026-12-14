@@ -1,0 +1,12 @@
+name: price_book
+description: 실제 재고와 최근 정산·경쟁재고를 반영해 unit별 가격을 갱신합니다. 정가 판매 조건, 3시간 등급 시세, 최소이익 하한, 4시간 후 2시간 간격 5% 인하, 만료 3시간 전 원가 70% 할인 규칙을 적용합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 11
+replaces: price_book@10

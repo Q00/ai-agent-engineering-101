@@ -1,0 +1,13 @@
+name: safe_supply
+description: owner_policy 우선 SKU와 개별 한도를 읽어 공급 후보·수량을 계산하거나 매입합니다. args {skus?:[],dry_run?:bool}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [supply_audit.json, agent_policy.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 34
+replaces: safe_supply@33

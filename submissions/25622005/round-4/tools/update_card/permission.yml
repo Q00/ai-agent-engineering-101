@@ -1,0 +1,10 @@
+name: update_card
+description: 가격표 기반으로 카드를 갱신합니다. A/B는 최저가 10종, C는 원가(보관료 부담) 내림차순 8종을 노출합니다. args: description 선택.
+permission:
+  write: [card.json]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 12
+replaces: update_card@11

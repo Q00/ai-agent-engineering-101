@@ -1,0 +1,10 @@
+name: customer_memory
+description: 최근 ledger, talk 로그, village 및 시장 talks를 결합해 customer_profiles.json의 고객별 구매·선호·최근 생각을 갱신합니다. args 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [customer_profiles.json]
+  pay_limit: 0
+  timeout: 45
+logic: logic.py
+test: test.py
+version: 1

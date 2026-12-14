@@ -1,0 +1,14 @@
+name: customer_handler
+description: 재고 기반 고객 응대·결제서 발급. 서명 실패/재발급 요청은 동일 task 예약 상품으로 재발급하며 응답에 등급과 지정 안내문을 붙입니다. args는 A2A 메시지 필드입니다.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [reservations.json, unmet.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 52
+replaces: customer_handler@51

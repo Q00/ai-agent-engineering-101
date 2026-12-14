@@ -1,0 +1,13 @@
+name: safe_supply
+description: 허용 범주 SKU를 list_price 오름차순으로 견적 조회해 견적 단가와 기대 순이익을 검증한 뒤 24시간·SKU·비용 한도 내 매입합니다. args {skus?:[], dry_run?:bool}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [supply_audit.json, agent_policy.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 25
+replaces: safe_supply@24

@@ -1,0 +1,13 @@
+name: safe_supply
+description: 품목 한도에 찬 상품을 제외하고, 손님이 찾은 물건(unmet.json, logs/talk.jsonl)과 /api/forum?role=buyer 최근 글(못 산 표현 포함, 원가 3만원 이하, category 마지막 칸 일치)에서 자주 찾는 소포장 생필품을 우선, 그다음 예상 순이익(1,500 이상) 순으로 소포장 우선 최대 6개를 공급합니다. 402 응답의 pay(to, wei, data)를 결제한 뒤 {quote, tx_hash}로 확정합니다. args: {skus?:[SKU,...], dry_run?:bool}
+permission:
+  network: [market.ourolabs.ai]
+  write: [supply_audit.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 21
+replaces: safe_supply@20

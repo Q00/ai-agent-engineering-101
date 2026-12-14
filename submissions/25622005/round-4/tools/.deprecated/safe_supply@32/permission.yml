@@ -1,0 +1,13 @@
+name: safe_supply
+description: owner_policy 우선 후보와 판매 원장·수익성을 반영해 도매 매입 또는 dry_run 후보를 점검합니다. args {skus?:[],dry_run?:bool}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [supply_audit.json, agent_policy.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 32
+replaces: safe_supply@31

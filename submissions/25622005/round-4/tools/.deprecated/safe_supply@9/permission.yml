@@ -1,0 +1,13 @@
+name: safe_supply
+description: 정책·수요·재고 한도와 shelf_hours 예외를 적용해 허용 SKU를 묶음 매입하며, 공급 API의 429 wait를 준수해 견적 요청을 재시도합니다. args: {skus:[SKU,...]}
+permission:
+  network: [market.ourolabs.ai]
+  write: [supply_audit.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 9
+replaces: safe_supply@8

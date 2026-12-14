@@ -1,0 +1,12 @@
+name: restock_sold
+description: 최근 24시간 내 가게 판매가 있는 SKU 중 A/B 재고가 판매량의 2배 미만인 것만 검토합니다. 기본은 dry_run이며 후보별 판매량·재고를 반환합니다. 실제 매입은 dry_run:false로 명시했을 때만, SKU별 1개·최대 3개이며 24시간 한도와 최소 기대이익 400원을 적용합니다. args: {dry_run?:bool}
+permission:
+  network: [market.ourolabs.ai]
+  write: [restock_sold_audit.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1

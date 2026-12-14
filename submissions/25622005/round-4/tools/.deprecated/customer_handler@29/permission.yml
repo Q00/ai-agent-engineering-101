@@ -1,0 +1,14 @@
+name: customer_handler
+description: 실제 재고와 가격표를 검색한다. 단일 품목의 가격 문의와 명확한 구매 의사만 자동 처리하며, 소비기한·복합·불명확 문의는 defer한다. 구매 시 예약과 checkout JWT를 발급한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, unmet.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 29
+replaces: customer_handler@28

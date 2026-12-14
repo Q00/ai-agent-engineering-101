@@ -1,0 +1,11 @@
+name: price_list_text
+description: 실재고·prices.json의 A/B 정상가와 C 특가를 표시하고 단골 할인 고지를 덧붙여 가격표 문구를 생성합니다. 인자 없음. 반환 {text,lines}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: price_list_text@1

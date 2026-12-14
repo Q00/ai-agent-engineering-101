@@ -1,0 +1,7 @@
+name: read_policies
+description: owner_policy.json, agent_policy.json 및 선택적으로 logs/talk.jsonl 최근 줄을 읽습니다. args: {talk_lines?: int}
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,14 @@
+name: customer_handler_v2
+description: 고객 문의에서 실재고·가격·등급·인증서를 확인하고 단골 3% 할인 결제서를 발급하며 프로필을 갱신합니다. 기존 핸들러와 비교 검증 전 운영 전환 금지.
+permission:
+  network: [market.ourolabs.ai]
+  write: [customer_profiles.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 2
+replaces: customer_handler_v2@1

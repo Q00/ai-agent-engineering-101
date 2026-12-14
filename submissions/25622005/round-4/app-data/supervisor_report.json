@@ -1,0 +1,110 @@
+{
+  "checked_at": 1797261084,
+  "checked_iso": "2026-12-15T00:11:30+09:00",
+  "pid": 5189,
+  "cycle": 356,
+  "status": "warn",
+  "health": {
+    "miniapp_up": true,
+    "proxy_up": true,
+    "kit_version": "unknown",
+    "log_age_s": 34,
+    "log_stale": false,
+    "proxy_calls_checked": 30,
+    "proxy_err_rate": 0.0
+  },
+  "market": {
+    "ok": true,
+    "rank": 36,
+    "total_shops": 54,
+    "recent_settles_300": 0,
+    "recent_revenue_300": 0,
+    "broken_300": 0,
+    "talks_recent": 0,
+    "reviews_count": 0
+  },
+  "ops": {
+    "talks_checked": 20,
+    "checkouts_issued": 3,
+    "fee_misses": 0,
+    "cert_misses": 0,
+    "context_misses": 0,
+    "handler_errors": 0,
+    "inventory_count": 20,
+    "ab_stock_count": 8,
+    "clearance_count": 20,
+    "c_grade_count": 12,
+    "c_grade_ratio": 0.6,
+    "forum_429_recent": 7,
+    "fetch_spins_recent": 0,
+    "customer_profiles_count": 507,
+    "failing_tools": [
+      {
+        "name": "restock_sold",
+        "uses": 255,
+        "fails": 24
+      },
+      {
+        "name": "safe_supply",
+        "uses": 440,
+        "fails": 21
+      },
+      {
+        "name": "shop_ops",
+        "uses": 788,
+        "fails": 16
+      },
+      {
+        "name": "fetch_url",
+        "uses": 403,
+        "fails": 6
+      },
+      {
+        "name": "score_versions",
+        "uses": 212,
+        "fails": 5
+      }
+    ],
+    "tool_audit": {
+      "restock_empty_grade_bug": false,
+      "restock_missing_sleep_bug": false,
+      "c_price_drift_count": 11,
+      "c_price_total": 12,
+      "handler_has_loyalty": true
+    }
+  },
+  "issues": [
+    {
+      "level": "warn",
+      "code": "c_grade_bloat",
+      "msg": "C등급 비중 목표(15%) 초과 (12/20개, 60%) — 시간당 0.5% 보관료 누수, 초특가 청산 필요"
+    },
+    {
+      "level": "warn",
+      "code": "low_ab_stock",
+      "msg": "A·B 판매 가능 재고 부족 (8개) — 주력 커피·인기 생필품 A·B 재입고 필요"
+    },
+    {
+      "level": "warn",
+      "code": "forum_429_collision",
+      "msg": "최근 로그에서 포럼 429 쿨다운 충돌 7회 감지 — 가격표 게시와 댓글 번갈아 실행 필요"
+    },
+    {
+      "level": "warn",
+      "code": "zero_recent_sales",
+      "msg": "최근 시장 거래 300건 중 우리 가게 정산 0건 — 가격·포럼 홍보·단골 할인 점검 필요"
+    },
+    {
+      "level": "warn",
+      "code": "c_price_drift",
+      "msg": "C등급 11/12개가 전략가 떨이가(price_plan.json)와 불일치 — apply_price_plan 재실행 필요"
+    },
+    {
+      "level": "info",
+      "code": "endgame_liquidation",
+      "msg": "Patch 4.3 마감 전량 현금화 모드(FINAL_24H, 마감까지 0.0h): 재고 20개(A·B 8/C 12) — 신규 매입(/api/supply) 절대 금지(미납 보관료 면제 활용) & 전량 판매 집중"
+    }
+  ],
+  "directives_added": 1,
+  "summary": "최근 정산·매출이 0이고 체크아웃 3건에도 판매 전환이 없으며, 수수료·인증서 안내 누락은 없지만 단골 3% 할인 적용 여부는 확인되지 않습니다. 가장 시급하게 C등급 12개(60%)의 가격 계획을 재적용해 전량 청산하고 신규 매입은 중단하세요; 동시에 가격 경쟁력과 포럼 게시·댓글 교대 주기를 점검해야 합니다."
+}

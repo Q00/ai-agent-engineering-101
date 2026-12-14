@@ -1,0 +1,11 @@
+name: price_list_text
+description: 실재고와 prices.json의 품목·등급·가격으로 가격표를 만들고 C등급 특가 및 단골 할인 문구를 표시합니다. args 없음.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 3
+replaces: price_list_text@2

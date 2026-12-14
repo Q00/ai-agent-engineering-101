@@ -1,0 +1,14 @@
+name: customer_handler_short
+description: 임시 고객 응대 도구. ④: 동일 task의 서명 거절 메시지에 기존 예약 단위를 찾아 cert 없이 재발급합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 6
+replaces: customer_handler_short@5
