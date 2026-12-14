@@ -271,10 +271,6 @@ def main():
     try:                                                  # 12-12 20:3x (diagnosis): rice first qty 3, core four kept at 4 A/B; off 12-14 18:00
         import core_floor
         plan = core_floor.apply(plan, now)
-        # 12-14 16:3x (diagnosis): 취나물 shelf goal 2 A/B on the last day, not the core floor of 4
-        ab_cn = int(((plan.get("judgment") or {}).get("G02f9f99c") or {}).get("ab_on_shelf") or 0)
-        plan["items"] = [dict(i, qty=min(int(i["qty"]), 2 - ab_cn), want=min(int(i.get("want") or i["qty"]), 2 - ab_cn)) if i.get("sku") == "G02f9f99c" else i
-                         for i in plan.get("items") or [] if i.get("sku") != "G02f9f99c" or ab_cn < 2]
     except Exception as e:
         print(f"[marketing] core floor skipped: {type(e).__name__}: {e}")
     try:                                                  # 12-09 owner '승인' (hq/closeout_plan.md): 12-14 18:00-21:00 per-SKU cap
@@ -1864,7 +1860,6 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
                 tg.update(mt); st_fz["range_expand"] = mt
             # 12-13 10:4x (diagnosis): '생선 반찬' asked again and again (김순화 06:48 and others); 자반고등어 B to 3 on the shelf, caps as before
             tg["G82c2dc86"] = max(int(tg.get("G82c2dc86") or 0), 3)
-            tg["G02f9f99c"] = max(int(tg.get("G02f9f99c") or 0), 2)   # 12-14 16:3x (diagnosis): 취나물 6h sales 0 came from the 12:13-14:52 stop; target 2, not 4
             new = []
             for k, lack, zero, ratio in target_lacks(tg, have):
                 o = ours.get(k) or {}
