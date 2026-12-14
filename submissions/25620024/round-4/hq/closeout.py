@@ -18,11 +18,12 @@ def price_fns(root):
     return g
 
 
-LATE_FROM, LATE, LATE_CREDITS = 1797249600, {'G08f8a849': 1, 'Gab7c8b3d': 1, 'G159be1f8': 1}, 20000   # 21:00 KST; 21:3x diagnosis: one each, replaces 2/1
+LATE_FROM, HALF_FROM = 1797249600, 1797256800   # 12-14 21:00 and 23:00 KST
+SHELF_GOAL, PER_SKU, WINDOW_CREDITS, NIGHT_CREDITS = 5, 2, 20000, 80000
 CORE, CORE_WINDOW = ('G08f8a849', 'G3c4127d8', 'G159be1f8', 'Gab7c8b3d'), 35000   # rice 5kg, rice 2kg, 총각김치, eggs; ends with buy_stop 21:00
 
 
-def caps(plan, our_sales, stock, now, cfg, fns):
+def caps(plan, our_sales, stock, now, cfg, fns, late_spent=0):
     """18:00-21:00: per SKU at most (its last 6 h sales an hour x hours to the close x cap_ratio) - what is on the shelf."""
     st = fns['closeout_stage'](cfg, now)
     if st['buy'] != 'cap' or not st.get('end'): return plan
@@ -36,14 +37,26 @@ def caps(plan, our_sales, stock, now, cfg, fns):
     for i in plan.get('items') or []:
         if i['sku'] in CORE:
             i['window_extra'] = max(int(i.get('window_extra') or 0), CORE_WINDOW - int(plan.get('max_window_credits') or 0))
-    # 12-14 21:3x (owner '몇개만', '진짜 조금만', via diagnosis): past the old 21:00 stop only rice 5kg (<=2) and 취나물 (<=1), 20,000 in all
+    # 12-14 21:4x (owner '계속 물건 5개는 유지하는 전략으로', '단 23:30에는 금지', via diagnosis): past the old 21:00 stop the
+    # shelf is kept near 5 A/B units: buy only what it lacks, fastest sellers of the last hour first, at most 2 a SKU on the shelf;
+    # 20,000 a window, 80,000 for the night; from 23:00 half of what it lacks; nothing at or after 23:30 (buy_stop).
     if now >= LATE_FROM:
-        seen = set()                                                     # one line per SKU (eggs can come twice)
-        plan['items'] = [dict(i, qty=min(int(i['qty']), LATE[i['sku']]), want=min(int(i.get('want') or i['qty']), LATE[i['sku']]), window_extra=0)
-                         for i in plan.get('items') or [] if i['sku'] in LATE and not (i['sku'] in seen or seen.add(i['sku']))]
-        plan['backup'] = []
-        plan['closeout_max'] = dict(plan['closeout_max'], **LATE)
-        plan['max_total_credits'] = plan['max_window_credits'] = LATE_CREDITS
+        judg = plan.get('judgment') or {}
+        ab = lambda k: int((judg.get(k) or {}).get('ab_on_shelf') or 0)
+        lack = max(0, SHELF_GOAL - sum(ab(k) for k in judg))
+        if now >= HALF_FROM: lack //= 2
+        sold1 = collections.Counter(s.get('sku') for s in our_sales if float(s.get('ts') or 0) > now - 3600)
+        room = max(0, NIGHT_CREDITS - int(late_spent))
+        seen, out = set(), []
+        for i in sorted(plan.get('items') or [], key=lambda i: -sold1[i['sku']]):
+            if lack <= 0 or room <= 0: break
+            if sold1[i['sku']] <= 0 or i['sku'] in seen: continue
+            seen.add(i['sku']); n = min(int(i['qty']), max(0, PER_SKU - ab(i['sku'])), lack)
+            if n > 0: out.append(dict(i, qty=n, want=n, window_extra=0)); lack -= n
+        plan['items'], plan['backup'] = out, []
+        plan['closeout_max'] = dict(plan.get('closeout_max') or {}, **{i['sku']: i['qty'] for i in out})
+        plan['max_total_credits'] = plan['max_window_credits'] = min(WINDOW_CREDITS, room)
+        plan['late_keep5'] = {'lack': lack, 'spent_since_21': int(late_spent), 'room': room}
     return plan
 
 
@@ -51,7 +64,13 @@ def apply(root, plan, our_sales, stock, now):
     """marketing_prices.py, every plan: adds closeout_max between buy_cap and buy_stop; otherwise the plan is unchanged."""
     cfg = json.loads((Path(root) / 'data' / 'closeout.json').read_text(encoding='utf-8'))
     try:
-        return caps(plan, our_sales, stock, now, cfg, price_fns(root))
+        spent = 0
+        if now >= LATE_FROM:
+            for ln in (Path(root) / 'data' / 'book.jsonl').read_text(encoding='utf-8').splitlines()[-3000:]:
+                if '"bought"' in ln:
+                    r = json.loads(ln)
+                    if r.get('type') == 'supply' and r.get('status') == 'bought' and float(r.get('ts') or 0) >= LATE_FROM: spent += float(r.get('credits') or 0)
+        return caps(plan, our_sales, stock, now, cfg, price_fns(root), spent)
     except Exception:
         t = cfg.get('at') or {}
         if cfg.get('enabled') and t.get('buy_cap', 9e18) <= now < t.get('buy_stop', 0): plan['closeout_max'] = {}   # cap unknown in the cap hours: buy nothing
@@ -64,8 +83,12 @@ def _test():
              {'egg': 2}, 1000, {}, fns)
     assert p['closeout_max'] == {'egg': 6, 'tea': 0, 'rice': 0}, p['closeout_max']   # 12/6 x 6 h x 0.7 = 8.4 -> 8 - 2 on shelf
     q = caps({'items': [{'sku': 'Gab7c8b3d'}, {'sku': 'tea'}], 'max_window_credits': 20000}, [{'sku': 'Gab7c8b3d', 'ts': 900}] * 12, {'Gab7c8b3d': 2}, 1000, {}, fns)
-    r = caps({'items': [{'sku': 'G08f8a849', 'qty': 3}, {'sku': 'Gab7c8b3d', 'qty': 2}, {'sku': 'Gab7c8b3d', 'qty': 2}], 'max_window_credits': 30000}, [], {}, LATE_FROM + 60, {}, fns)
-    assert [(i['sku'], i['qty']) for i in r['items']] == [('G08f8a849', 1), ('Gab7c8b3d', 1)] and r['max_total_credits'] == 20000 and r['closeout_max']['G08f8a849'] == 1
+    j = {'a': {'ab_on_shelf': 1}, 'b': {'ab_on_shelf': 0}, 'c': {'ab_on_shelf': 0}}
+    sales = [{'sku': 'b', 'ts': LATE_FROM}] * 3 + [{'sku': 'a', 'ts': LATE_FROM}] * 2
+    r = caps({'items': [{'sku': 'a', 'qty': 3}, {'sku': 'b', 'qty': 3}, {'sku': 'b', 'qty': 1}, {'sku': 'c', 'qty': 2}], 'judgment': j, 'max_window_credits': 30000}, sales, {}, LATE_FROM + 60, {}, fns, 70000)
+    assert [(i['sku'], i['qty']) for i in r['items']] == [('b', 2), ('a', 1)] and r['max_total_credits'] == 10000, r['items']   # lack 4: b to 2, a to 2; c unsold
+    h = caps({'items': [{'sku': 'b', 'qty': 3}], 'judgment': j, 'max_window_credits': 30000}, [{'sku': 'b', 'ts': HALF_FROM}], {}, HALF_FROM + 60, {}, fns)
+    assert [(i['sku'], i['qty']) for i in h['items']] == [('b', 2)] and h['max_total_credits'] == 20000   # after 23:00 lack 4 -> 2
     assert q['closeout_max']['Gab7c8b3d'] == 10 and q['items'][0]['window_extra'] == 15000 and 'window_extra' not in q['items'][1]   # ratio 1.0: 12 - 2
 
 
