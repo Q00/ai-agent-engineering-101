@@ -370,7 +370,32 @@ mark.cur{background:#f6c445}
 .dlines .add{background:#e6f6ec}.dlines .del{background:#fdecec}
 .dlines i{font-style:normal;color:var(--muted)}
 
+/* past decisions, tool registrations (approve tab) */
+.ph .seg{align-self:center}
+.dday{font-size:12px;font-weight:600;color:var(--muted);padding:12px 0 4px;border-top:1px solid var(--line)}
+.dday:first-child{border-top:0;padding-top:2px}
+.dec{display:grid;grid-template-columns:44px 1fr;gap:8px;padding:7px 0;font-size:13.5px}
+.dec .tm{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:3px}
+.dbody{display:flex;flex-direction:column;gap:4px;min-width:0}
+.dhead{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.dt{line-height:1.5;overflow-wrap:anywhere}
+.said{font-size:13px;color:var(--ink-2);background:var(--paper);border-left:3px solid var(--navy);padding:4px 8px;border-radius:0 6px 6px 0}
+.more-btn{margin-top:10px}
+.fday{border-top:1px solid var(--line)}
+.fday summary{display:flex;gap:10px;align-items:baseline;padding:9px 0;cursor:pointer;flex-wrap:wrap;font-size:13.5px}
+.fday summary .ftools{color:var(--ink-2);font-size:12.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.flist{padding:0 0 10px}
+.frow{display:grid;grid-template-columns:44px minmax(120px,auto) auto 1fr;gap:8px;align-items:center;padding:3px 0;font-size:12.5px}
+.frow .tm{color:var(--muted);font-variant-numeric:tabular-nums}
+.frow .fe{overflow-wrap:anywhere}
+/* the shelf after the supply stop: the old target as a dashed outline */
+.shelf-l{margin:-4px 0 10px}
+.shelf-l .pip{display:inline-block;margin-right:5px;vertical-align:-1px}
+.stopped .pip:not(.on){background:transparent;border:1.5px dashed var(--muted);width:8px;height:8px}
+
 @media (max-width:760px){
+  .frow{grid-template-columns:40px 1fr auto}.frow .fe{grid-column:2 / -1}
+  .fday summary .ftools{flex-basis:100%;white-space:normal}
   .spec-body{grid-template-columns:1fr}
   .spec-toc{position:static;max-height:none}
   .spec-find{justify-content:flex-start;min-width:0;width:100%}

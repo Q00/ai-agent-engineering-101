@@ -60,6 +60,15 @@
       <div class="chart" id="bars"></div>
       <div id="grow-tbl" hidden></div>
     </div>
+    <div class="panel">
+      <div class="ph"><div><h2>라운드 전체 기록</h2><p class="muted small" id="round-s"></p></div></div>
+      <div class="ph sub"><h3>날마다 들인 물건값과 보관비</h3><span class="muted small" id="sup-s"></span></div>
+      <div class="legend" id="sup-l"></div>
+      <div class="chart" id="sup"></div>
+      <div class="ph sub"><h3>날마다 바꾼 것</h3><span class="muted small" id="chg-s"></span></div>
+      <div class="legend" id="chg-l"></div>
+      <div class="chart" id="chg"></div>
+    </div>
     <div class="grid two">
       <div class="panel"><div class="ph"><h2>중요 기록</h2></div><ol class="records" id="records"></ol></div>
       <div class="panel"><div class="ph"><h2>가장 많이 판 물건</h2><span class="muted small" id="top-s"></span></div><div id="top"></div></div>
@@ -100,7 +109,8 @@
     </div>
     <div class="panel missed" id="missed" hidden></div>
     <div class="panel">
-      <div class="ph"><h2>가게에 있는 물건</h2><span class="muted small" id="stock-note"></span></div>
+      <div class="ph"><div><h2>가게에 있는 물건</h2><p class="muted small" id="stock-sub"></p></div><span class="muted small" id="stock-note"></span></div>
+      <div class="legend shelf-l" id="shelf-l"></div>
       <div class="shelf" id="shelf"></div>
     </div>
     <div class="grid two">
@@ -146,8 +156,15 @@
       <div id="pending"></div>
     </div>
     <div class="panel">
-      <div class="ph"><h2>지난 요청</h2></div>
+      <div class="ph"><div><h2>지난 결정</h2><p class="muted small" id="hist-note">주인과 Claude Code가 정해 명세서를 고친 일, 가게의 메타하네스가 스스로 고치거나 요청한 일이에요.</p></div>
+        <div class="seg" id="hist-seg" role="tablist" aria-label="누가 정했나">
+          <button type="button" data-f="all" class="on">전체</button><button type="button" data-f="owner">주인 결정</button><button type="button" data-f="meta">메타하네스</button>
+        </div></div>
       <div id="history"></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><h2>도구 개정</h2><p class="muted small" id="forge-note"></p></div></div>
+      <div id="forge"></div>
     </div>
   </section>
 
