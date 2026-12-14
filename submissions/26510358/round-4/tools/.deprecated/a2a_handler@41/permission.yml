@@ -1,0 +1,13 @@
+name: a2a_handler
+description: 실시간 재고 기반 다품목·거절·등급 조건과 서명 결제서 및 정산 처리.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [holds.json, customers.jsonl, wanted.jsonl, tmp/test/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 35
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 41
+replaces: a2a_handler@40

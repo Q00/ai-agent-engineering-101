@@ -1,0 +1,1188 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0d" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>Hermes Agent · MeshKit Superapp</title>
+<link rel="stylesheet" href="/app.css?v=20261210-2">
+</head>
+<body>
+<div class="app">
+  <!-- Desktop MeshKit Superapp Navigation Rail -->
+  <aside class="rail" aria-label="슈퍼앱 메뉴">
+    <div class="rail-brand">
+      <div class="rail-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M2 9.5 6.5 6H13l3 3.5-3 3.5H6.5z"/><path d="M9 12.5 13.5 9H20l3 3.5-3 3.5h-6.5z" opacity=".85"/></svg>
+      </div>
+      <div><b>Hermes Superapp</b><small>MeshKit · ACP v1</small></div>
+    </div>
+    <nav class="rail-nav" id="railnav">
+      <button type="button" class="rail-btn on" data-pane="chat">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+        <span>에이전트 대화</span>
+      </button>
+      <button type="button" class="rail-btn" data-pane="apps">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span>ACP 앱 · 라우팅</span>
+        <span class="pill-cnt" id="rail-apps-n">0</span>
+      </button>
+      <button type="button" class="rail-btn" data-pane="memory">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a7 7 0 0 0-7 7c0 2.5 1.3 4.7 3.2 6 .5.4.8 1 .8 1.7V18h6v-1.3c0-.7.3-1.3.8-1.7A7 7 0 0 0 12 2Z"/><path d="M9 21h6"/></svg>
+        <span>메모리 · 한도</span>
+        <span class="pill-cnt" id="rail-mem-n">0</span>
+      </button>
+      <button type="button" class="rail-btn" data-pane="trust">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+        <span>Maroo 신뢰 경로</span>
+        <span class="pill-cnt" id="rail-trust-n">-</span>
+      </button>
+      <div class="rail-sep"></div>
+      <button type="button" class="rail-btn" id="rail-analysis">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 14l3-3 3 3 4-5"/></svg>
+        <span>Shop 분석 대시보드 ↗</span>
+      </button>
+    </nav>
+    <div class="rail-foot" id="railfoot">
+      <div class="rf-row"><span>네트워크</span><b>maroo-testnet</b></div>
+      <div class="rf-row"><span>순위</span><b id="rf-rank" class="tnum">-</b></div>
+      <div class="rf-row"><span>온체인 검증</span><b id="rf-chain" class="tnum">-</b></div>
+    </div>
+  </aside>
+
+  <header>
+    <div class="avatar" id="av" role="button" tabindex="0" aria-label="분석 열기" title="Shop 분석">
+      <svg width="44" height="44" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 9.5 6.5 6H13l3 3.5-3 3.5H6.5z"/><path d="M9 12.5 13.5 9H20l3 3.5-3 3.5h-6.5z" opacity=".85"/><circle cx="5.2" cy="9.5" r=".9" fill="var(--raised)"/></svg>
+    </div>
+    <div class="who">
+      <div class="hl"><b id="nm">호가</b><span class="status" id="st"><span class="dot"></span><span id="stt">연결하는 중</span></span></div>
+      <p class="doing" id="doing" aria-live="polite"></p>
+    </div>
+    <button class="btn" id="askbtn" type="button" hidden>질문<span class="badge" id="askn">1</span></button>
+    <button class="hbtn" id="toolsbtn" type="button" aria-label="도구 분석"><span>도구</span><b id="toolsn"></b></button>
+    <button class="hbtn accent" id="anbtn" type="button" aria-label="Shop 분석 대시보드">분석 ↗</button>
+  </header>
+
+  <div id="desk"></div>
+
+  <div class="stage">
+    <!-- Pane 1: Agent Chat -->
+    <div id="scroll" class="view-pane" data-view="chat"><div id="log"></div></div>
+
+    <!-- Pane 2: MeshKit ACP Apps & Execution Routing -->
+    <div id="pane-apps" class="view-pane" data-view="apps" hidden>
+      <div class="pane-inner">
+        <div class="pane-head">
+          <div>
+            <p class="eyebrow">Agent Commerce Protocol · MCP 2026-07-28</p>
+            <h2>연결된 앱과 실행 라우팅</h2>
+            <p>조회는 오프체인 앱 호출로, 결제·예약은 주인 동의와 서명 영수증을 거치는 온체인 경로로 분기합니다.</p>
+          </div>
+          <button type="button" class="pill-btn ghost sm" id="refresh-mesh">새로고침</button>
+        </div>
+
+        <div class="kpi-strip" id="mesh-kpis">
+          <div class="kpi-box"><small>발견된 앱</small><b id="mk-apps">-</b><span>OCG · 도구 · 외부 피어</span></div>
+          <div class="kpi-box"><small>오프체인 호출</small><b id="mk-off">0</b><span>조회 · 메모 · 상태 확인</span></div>
+          <div class="kpi-box"><small>온체인 결제 라우팅</small><b id="mk-on">0</b><span>동의 게이트 + 서명 영수증</span></div>
+        </div>
+
+        <section class="surface-card">
+          <div class="sc-head">
+            <h3>발견된 ACP 앱 디렉토리</h3>
+            <span class="kicker act" id="mesh-mode">ocg-manifest</span>
+          </div>
+          <div class="app-grid" id="mesh-apps-grid"></div>
+        </section>
+
+        <section class="surface-card">
+          <div class="sc-head">
+            <h3>실행 라우팅 테스트 (Fail-Closed)</h3>
+            <span class="kicker">Ed25519 Signed Receipt</span>
+          </div>
+          <div class="form-row">
+            <div class="field-g">
+              <label for="exec-query">오프체인 시세·재고 조회 (`shop.catalog_quote`)</label>
+              <input id="exec-query" placeholder="예: 계란, 현미, 두부" value="계란">
+            </div>
+            <div class="field-g">
+              <label for="exec-budget">온체인 주문 예약 예산 (`shop.reserve_order`, 크레딧)</label>
+              <input id="exec-budget" type="number" min="100" step="100" value="5000">
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="pill-btn ghost" id="run-offchain">시세 조회 (오프체인)</button>
+            <button type="button" class="pill-btn" id="run-onchain">예산 주문 예약 (동의 시트 → 온체인)</button>
+            <span id="exec-status" class="cap"></span>
+          </div>
+        </section>
+
+        <section class="surface-card">
+          <div class="sc-head">
+            <h3>최근 호출 · 영수증 기록</h3>
+            <span class="kicker" id="exec-cnt">0건</span>
+          </div>
+          <div class="stack" id="mesh-exec-list"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Pane 3: Preference Memory & Guardrails -->
+    <div id="pane-memory" class="view-pane" data-view="memory" hidden>
+      <div class="pane-inner">
+        <div class="pane-head">
+          <div>
+            <p class="eyebrow">Hippocampus Preference Memory · Guardrails</p>
+            <h2>선호 메모리와 운영 한도</h2>
+            <p>중요도 0.5 이상 규칙은 영구 선호로 승격되어 에이전트(`app_owner_preferences`)와 서버가 함께 참조합니다.</p>
+          </div>
+          <button type="button" class="pill-btn ghost sm" id="open-limits-sheet">상세 한도 · 알림 설정</button>
+        </div>
+
+        <section class="surface-card">
+          <div class="sc-head">
+            <h3>새 선호 · 운영 원칙 기록</h3>
+            <span class="kicker act" id="pref-cnt">0건 저장됨</span>
+          </div>
+          <form id="pref-form" class="mesh-form">
+            <div class="form-row">
+              <div class="field-g">
+                <label for="pref-key">규칙 키 (영문 소문자·숫자·_·-)</label>
+                <input id="pref-key" required placeholder="예: payment_proof_policy" value="payment_proof_policy">
+              </div>
+              <div class="field-g">
+                <label for="pref-cat">분류</label>
+                <select id="pref-cat">
+                  <option value="trust">신뢰·결제</option>
+                  <option value="pricing">가격·마진</option>
+                  <option value="inventory">재고·매입</option>
+                  <option value="customer">고객 응대</option>
+                  <option value="ops">운영 원칙</option>
+                  <option value="general">일반</option>
+                </select>
+              </div>
+            </div>
+            <div class="field-g">
+              <label for="pref-val">규칙 내용</label>
+              <input id="pref-val" required placeholder="예: 결제 호출은 온체인 영수증 검증을 거치고, 원가 이하 처분은 사전 동의를 받는다" value="결제 호출은 온체인 영수증 검증을 거치고 비결제 조회는 오프체인으로 처리">
+            </div>
+            <div class="btn-row">
+              <label class="cap" for="pref-imp">중요도 <b id="pref-imp-v">0.9</b></label>
+              <input id="pref-imp" type="range" min="0.1" max="1" step="0.1" value="0.9" style="width:140px;accent-color:var(--action)">
+              <button type="submit" class="pill-btn sm" style="margin-left:auto">선호 저장</button>
+            </div>
+            <span id="pref-msg" class="cap"></span>
+          </form>
+          <div class="stack" id="pref-list"></div>
+        </section>
+
+        <section class="surface-card">
+          <div class="sc-head">
+            <h3>현재 안전 한도 요약</h3>
+            <span class="kicker" id="mem-limit-mode">-</span>
+          </div>
+          <div id="mem-limits-summary"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Pane 4: Maroo On-Chain Trust Path & Settlement -->
+    <div id="pane-trust" class="view-pane" data-view="trust" hidden>
+      <div class="pane-inner">
+        <div class="pane-head">
+          <div>
+            <p class="eyebrow">Maroo Testnet · Completion is Proven</p>
+            <h2>온체인 신뢰 경로와 정산 원장</h2>
+            <p>장부 숫자만 믿지 않고 판매 건마다 Maroo 송금 영수증(`status 0x1`)과 가게 지갑 잔액을 직접 대조합니다.</p>
+          </div>
+          <button type="button" class="pill-btn ghost sm" id="refresh-trust">온체인 다시 확인</button>
+        </div>
+
+        <div class="kpi-strip" id="trust-kpis">
+          <div class="kpi-box"><small>장부 지갑</small><b id="tk-ledger">-</b><span>에이전트 REVIEW 기준</span></div>
+          <div class="kpi-box"><small>Maroo 온체인 잔액</small><b id="tk-chain">-</b><span id="tk-gap">확인 중</span></div>
+          <div class="kpi-box"><small>영수증 검증</small><b id="tk-ver">-</b><span>최근 온체인 판매</span></div>
+        </div>
+
+        <section class="surface-card">
+          <div class="sc-head">
+            <h3>누적 자금 흐름 브리지</h3>
+            <span class="kicker">단위 크레딧 (1,000 cr = 1 tOKRW)</span>
+          </div>
+          <div class="kpi-strip" id="trust-cashflow"></div>
+        </section>
+
+        <section class="surface-card">
+          <div class="sc-head">
+            <h3>Trust Path 체인 (Request → Payment → Receipt → Status)</h3>
+            <span class="kicker ok" id="tp-wallet">-</span>
+          </div>
+          <div class="stack" id="tp-list"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="composer-wrap" id="composer-wrap">
+      <button type="button" class="newmsg" id="newmsg" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg><span></span></button>
+      <div class="nowrun" id="nowrun" hidden aria-live="polite"><i></i><span></span><button type="button" id="nowmore">상세 보기</button></div>
+      <div class="quick" id="quick" hidden></div>
+      <div class="replying" id="rp" hidden><span id="rpt"></span><button type="button" id="rpx" aria-label="답장 취소">✕</button></div>
+      <form id="f">
+        <textarea id="t" rows="1" placeholder="호가에게 말하기" enterkeyhint="send" autocomplete="off"></textarea>
+        <button class="send" id="go" aria-label="보내기" disabled>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+        </button>
+      </form>
+    </div>
+    <nav class="tabs" aria-label="화면">
+      <button type="button" class="on" data-pane="chat" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg><span>대화</span></button>
+      <button type="button" data-pane="apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>앱·호출</span></button>
+      <button type="button" data-pane="memory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a7 7 0 0 0-7 7c0 2.5 1.3 4.7 3.2 6 .5.4.8 1 .8 1.7V18h6v-1.3c0-.7.3-1.3.8-1.7A7 7 0 0 0 12 2Z"/><path d="M9 21h6"/></svg><span>메모리</span></button>
+      <button type="button" data-pane="trust"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg><span>신뢰</span></button>
+      <button type="button" id="hbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 14l3-3 3 3 4-5"/></svg><span>분석</span></button>
+    </nav>
+  </footer>
+</div>
+
+<!-- MeshKit Agent Consent Sheet (from miniapp.onState consents) -->
+<div class="shade" id="consent" hidden><div class="sheet" role="dialog" aria-modal="true">
+  <div class="grip"></div>
+  <h3>에이전트가 허락을 구합니다</h3>
+  <p class="sub" id="cname"></p>
+  <div class="kv" id="cargs"></div>
+  <div class="actions"><button type="button" id="no">거절</button><button type="button" class="yes" id="yes">허용</button></div>
+</div></div>
+
+<!-- MeshKit Direct Spend Consent Gate (from Apps & Routing pane) -->
+<div class="shade" id="meshgate" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mgt">
+  <div class="grip"></div>
+  <h3 id="mgt">온체인 결제 권한을 승인할까요?</h3>
+  <p class="sub">MeshKit Fail-Closed 정책: 승인하지 않으면 서명 요청을 보내지 않습니다.</p>
+  <div class="kv" id="mgargs"></div>
+  <div class="actions"><button type="button" id="mgno">거절</button><button type="button" class="yes" id="mgyes">동의하고 실행</button></div>
+</div></div>
+
+<!-- Thread Sheet -->
+<div class="shade" id="thread" hidden><div class="sheet th" role="dialog" aria-modal="true" aria-labelledby="thtitle">
+  <div class="grip"></div>
+  <h3 id="thtitle">스레드</h3>
+  <div id="thbody"></div>
+  <form id="thf"><textarea id="tht" rows="1" placeholder="스레드에 답하기" enterkeyhint="send" autocomplete="off"></textarea>
+    <button class="send" aria-label="보내기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>
+</div></div>
+
+<!-- Agent Question Sheet -->
+<div class="shade" id="ask" hidden><div class="sheet" role="dialog" aria-modal="true">
+  <div class="grip"></div>
+  <h3>에이전트의 질문</h3>
+  <p class="sub" id="askq"></p>
+  <div class="opts" id="askopts"></div>
+  <label class="field"><span>직접 답하기</span><textarea id="askfree" placeholder="답을 적어 주세요"></textarea></label>
+  <div class="actions"><button type="button" id="asklater">나중에</button><button type="button" class="yes" id="asksend">보내기</button></div>
+</div></div>
+
+<!-- Limits & Settings Sheet -->
+<div class="shade" id="settings" hidden><div class="sheet hs" role="dialog" aria-modal="true" aria-labelledby="stitle">
+  <div class="grip"></div>
+  <h3 id="stitle">한도 · 알림 설정</h3>
+  <p class="sub">한도와 지시는 서버에 저장됩니다. 에이전트는 다음 실행 때 읽고, 토큰 상한은 바로 적용됩니다.</p>
+  <h4>오늘 사용량</h4><div id="usage"></div>
+  <div id="sliders"></div>
+  <p class="sub" id="lerr" hidden></p>
+  <label class="field"><span>에이전트에게 남길 말</span><textarea id="lnote" placeholder="예: 오늘은 가구 재고를 늘리지 말 것"></textarea></label>
+  <div class="actions"><button type="button" id="lcancel">닫기</button><button type="button" class="yes" id="lsave">저장</button></div>
+  <details class="fold" style="margin-top:12px"><summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--action)">앱이 에이전트에게 연 기능</summary><p class="cap">이 앱이 열려 있는 동안 에이전트가 쓸 수 있는 기능입니다.</p><div id="apptools"></div></details>
+</div></div>
+
+<!-- Limit Change Confirmation Gate -->
+<div class="shade" id="lgate" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="lgt">
+  <div class="grip"></div>
+  <h3 id="lgt">한도를 이렇게 바꿀까요?</h3>
+  <p class="sub">확인을 누르기 전에는 아무것도 보내지 않습니다.</p>
+  <div class="kv gate" id="lgdiff"></div>
+  <div class="actions"><button type="button" id="lgno">취소</button><button type="button" class="yes act" id="lgyes">확인</button></div>
+</div></div>
+
+<script src="/miniapp.js"></script>
+<script src="/common.js?v=20261210-2"></script>
+<script>
+let me = 'guest-' + Math.random().toString(36).slice(2, 6);
+try { me = localStorage.getItem('miniapp-user') || me; localStorage.setItem('miniapp-user', me) } catch (e) {}
+const touch = matchMedia('(pointer: coarse)').matches;
+let waitingThread = 0, activePane = 'chat';
+let view = {chat: [], consents: [], moves: [], forged: {}, app_tools: {}}, cards = [], pending = [], waiting = 0, seen = 0, drawn = '';
+let meshData = null, prefData = null, trustData = null;
+const handled = new Set();
+
+// ---- Superapp Navigation (chat | apps | memory | trust) ----
+function setPane(p) {
+  if (!['chat', 'apps', 'memory', 'trust'].includes(p)) p = 'chat';
+  activePane = p;
+  document.querySelectorAll('.view-pane').forEach(el => { el.hidden = el.dataset.view !== p; });
+  $('composer-wrap').hidden = p !== 'chat';
+  const ft = document.querySelector('footer');
+  if (ft) ft.classList.toggle('no-comp', p !== 'chat');
+  document.querySelectorAll('[data-pane]').forEach(b => {
+    const on = b.dataset.pane === p;
+    b.classList.toggle('on', on);
+    on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  });
+  if (p === 'apps') loadMesh();
+  if (p === 'memory') { loadPrefs(); renderMemLimits(); }
+  if (p === 'trust') loadTrust();
+}
+document.querySelectorAll('[data-pane]').forEach(b => b.onclick = () => setPane(b.dataset.pane));
+const goAnalysis = sec => { location.href = '/analysis' + (sec ? '#' + sec : ''); };
+$('av').onclick = () => goAnalysis('overview');
+$('av').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goAnalysis('overview'); } };
+$('toolsbtn').onclick = () => goAnalysis('tools');
+$('anbtn').onclick = () => goAnalysis('overview');
+$('hbtn').onclick = () => goAnalysis('overview');
+$('rail-analysis').onclick = () => goAnalysis('overview');
+$('open-limits-sheet').onclick = openSettings;
+
+// ---- Page tools offered to the agent via miniapp.js ----
+miniapp.offer('show_card', 'show the owner a card in the chat (a deal, a daily summary, a warning); args {title, body}. ' +
+  'Returns the card id. The owner may reply to a card: that chat message starts with "[스레드 답장 · 카드 <id>: ...]".', a => {
+  const c = {who: 'card', id: Math.random().toString(36).slice(2, 8), title: String(a.title || ''), text: String(a.body || ''), ts: Date.now() / 1000};
+  cards.push(c); draw(); saveHist();
+  return {shown: c.id, note: 'a reply to this card starts with [스레드 답장 · 카드 ' + c.id + ': ...]'};
+});
+miniapp.offer('owner_limits', 'the owner\'s current limits: {max_loss_per_day, max_pay_per_call, max_pay_per_day (credits), ' +
+  'daily_tokens, note, set_at}. Read before paying or cutting a loss; stay inside them. No args.', () =>
+  Object.assign(readLimits(), {source: desk ? 'owner, in the app (server)' : 'defaults: the owner desk did not answer'}));
+miniapp.offer('owner_preferences', 'durable owner preference memory rules (MeshKit preference-memory/v1). ' +
+  'Read before making pricing, trust, inventory or customer decisions. No args.', () =>
+  ({items: (prefData && prefData.items) || [], source: prefData ? 'owner_preferences.json' : 'not loaded yet'}));
+
+let replyTo = null;
+const threadReply = (c, text) =>
+  `[스레드 답장 · 카드 ${c.id}: ${c.title.replace(/\s+/g, ' ')} —${c.text.replace(/\s+/g, ' ').slice(0, 120)}]\n${text}`;
+const THREAD = /^\[스레드 답장 · (?:카드 [^:\]]*|메시지 \d\d:\d\d): ([^\n]*)\]\n/;
+function setReply(c) {
+  replyTo = c;
+  $('rp').hidden = !c;
+  if (c) { $('rpt').textContent = '↳ ' + c.title + '에 답장'; t.focus(); }
+}
+
+// ---- Owner Desk Telemetry Strip ----
+async function loadDesk() {
+  try { desk = await deskCall('dash'); deskErr = ''; }
+  catch (e) { deskErr = e.message || String(e); if (desk) desk.stale = true; }
+  drawDesk();
+  if (activePane === 'memory') renderMemLimits();
+}
+function drawDesk() {
+  if (!desk) {
+    $('desk').innerHTML = deskErr ? `<div class="strip-bar"><span class="strip-item bad">현황 서버 연결 대기 (${esc(deskErr)})</span></div>` : '';
+    return;
+  }
+  const f = desk.funnel, t = desk.tokens || {}, l = desk.limits || {}, mk = desk.market || {}, c = desk.chain;
+  const pct = t.cap ? Math.min(100, t.today / t.cap * 100) : 0, end = untilEnd(l.round_end_estimate);
+  const rankTxt = mk.rank ? `${num(mk.rank)}/${num(mk.of)}` : '-';
+  const chainTxt = c && !c.error ? `${c.verified}/${c.checked}` : (c && c.error ? '오류' : '-');
+  if ($('rf-rank')) $('rf-rank').textContent = rankTxt;
+  if ($('rf-chain')) $('rf-chain').textContent = c && !c.error ? `${chainTxt} ${c.verified === c.checked ? '✓' : '!'}` : chainTxt;
+  if ($('rail-trust-n')) $('rail-trust-n').textContent = chainTxt;
+
+  let h = stopped(l) ? '<button type="button" class="alert stopband" id="stopband">매입 정지 중입니다. 에이전트는 송금하지 않습니다. 눌러서 다시 시작</button>' : '';
+  h += (desk.alerts || []).map(a => `<div class="alert">${esc(a.text)}</div>`).join('');
+  h += `<div class="strip-bar">` +
+    `<button type="button" class="strip-item" id="st-rank">순위 <b>${rankTxt}</b></button>` +
+    (f ? `<button type="button" class="strip-item" id="st-settle">60분 정산 <b>${num(f.s)}</b></button>` : '') +
+    `<button type="button" class="strip-item${c && !c.error && c.verified === c.checked ? ' ok' : c && c.verified < c.checked ? ' bad' : ''}" id="st-chain">온체인 <b>${esc(chainTxt)}</b></button>` +
+    `<span class="strip-item">토큰 <b>${Math.round(pct)}%</b></span>` +
+    (end ? `<span class="strip-item">${esc(end)}</span>` : '') +
+    `<button type="button" class="strip-item act" id="st-go">분석 전체 보기 →</button>` +
+    `</div>`;
+  $('desk').innerHTML = h;
+  if ($('stopband')) $('stopband').onclick = openSettings;
+  if ($('st-rank')) $('st-rank').onclick = () => goAnalysis('shop');
+  if ($('st-settle')) $('st-settle').onclick = () => goAnalysis('overview');
+  if ($('st-chain')) $('st-chain').onclick = () => setPane('trust');
+  if ($('st-go')) $('st-go').onclick = () => goAnalysis('overview');
+  notifyAlerts((desk.alerts || []).concat(stopped(l) ? [{key: 'stop|' + (l.set_at || ''), text: '매입이 정지되었습니다. 에이전트는 송금하지 않습니다.'}] : []));
+}
+
+// ---- MeshKit Pane 2: ACP Apps & Execution Routing ----
+async function loadMesh() {
+  try { meshData = await deskCall('mesh'); }
+  catch (e) { $('exec-status').textContent = 'ACP 정보를 불러오지 못했습니다: ' + (e.message || e); return; }
+  renderMesh();
+}
+function renderMesh() {
+  if (!meshData) return;
+  const apps = meshData.apps || [], execs = meshData.executions || [], rs = meshData.routingSummary || {};
+  $('mk-apps').textContent = num(apps.length);
+  $('mk-off').textContent = num(rs.offchain || 0);
+  $('mk-on').textContent = num(rs.onchain || 0);
+  $('mesh-mode').textContent = meshData.registryMode || 'ocg-manifest';
+  $('exec-cnt').textContent = `${num(execs.length)}건`;
+  if ($('rail-apps-n')) $('rail-apps-n').textContent = num(apps.length);
+
+  $('mesh-apps-grid').innerHTML = apps.length ? apps.map(a => {
+    const caps = (a.capabilities || []).slice(0, 6);
+    return `<article class="app-tile">
+      <div class="app-tile-top">
+        <div><b>${esc(a.displayName)}</b><small>${esc(a.appId)}</small></div>
+        <span class="kicker ${a.verified ? 'ok' : ''}">${a.verified ? '검증됨' : '미검증'}</span>
+      </div>
+      <div class="cap-meta">
+        <span class="kicker">${esc(a.mcpTransport || 'mcp')}</span>
+        <span class="kicker">${esc(a.registrySource || '')}</span>
+      </div>
+      <div class="cap-list">
+        ${caps.length ? caps.map(c => `<div class="cap-item">
+          <div class="cap-item-head">
+            <b>${esc(c.displayName || c.id)}</b>
+            <span class="kicker ${c.routingHint === 'onchain_payment' ? 'warn' : 'act'}">${c.routingHint === 'onchain_payment' ? '온체인 결제' : '오프체인'}</span>
+          </div>
+          <p>${esc(c.description || c.id)}</p>
+          <div class="cap-meta"><span class="mono">${esc(c.id)}</span> · <span>권한: ${esc(c.risk)}</span> · <span>동의: ${esc(c.consent)}</span></div>
+        </div>`).join('') : '<p class="cap">외부 피어 타깃 — 호출 시 실시간 능력 탐색</p>'}
+      </div>
+    </article>`;
+  }).join('') : '<p class="cap">발견된 앱이 없습니다.</p>';
+
+  $('mesh-exec-list').innerHTML = execs.length ? execs.map(e => `<div class="stack-row">
+    <div class="sr-main">
+      <b>${esc(e.capabilityId)} <span class="kicker ${e.route === 'onchain_payment' ? 'warn' : 'act'}" style="margin-left:6px">${e.route === 'onchain_payment' ? '온체인' : '오프체인'}</span></b>
+      <p>${esc((e.result && (e.result.summary || (e.result.order_id ? `주문 예약 ${e.result.order_id} · ${e.result.item} (${num(e.result.budget_krw)} cr)` : JSON.stringify(e.result)))) || '')}</p>
+      <div class="sr-meta">
+        <span class="mono">${esc(e.receiptId || '')}</span>
+        <span>· ${esc(e.signatureAlg || 'Ed25519')} ${e.receiptVerified ? '✓ 영수증 검증됨' : '!'}</span>
+        <span>· ${mdTime(e.ts)}</span>
+      </div>
+    </div>
+  </div>`).join('') : '<p class="cap">아직 실행된 MeshKit 호출이 없습니다. 위에서 시세 조회나 주문 예약을 테스트해 보세요.</p>';
+}
+async function runMeshExec(capabilityId, args, approved) {
+  $('exec-status').textContent = '서명 요청 및 영수증 검증 중…';
+  try {
+    const r = await deskCall('mesh/execute', {capabilityId, arguments: args, approved});
+    $('exec-status').textContent = `완료 (${r.signatureAlg} 영수증 ${r.receiptId} 검증됨)`;
+    await loadMesh();
+  } catch (e) {
+    $('exec-status').textContent = '거절됨: ' + (e.message || e);
+  }
+}
+$('refresh-mesh').onclick = loadMesh;
+$('run-offchain').onclick = () => runMeshExec('shop.catalog_quote', {query: $('exec-query').value.trim()}, true);
+$('run-onchain').onclick = () => {
+  const item = $('exec-query').value.trim() || '계란';
+  const budget = String(Math.max(100, Math.round(+$('exec-budget').value || 5000)));
+  const lim = readLimits();
+  $('mgargs').innerHTML = [
+    ['대상 앱', 'app.hermes-shop (Hermes Shop)'],
+    ['Capability', 'shop.reserve_order (spend:money)'],
+    ['라우팅', 'onchain_payment (Maroo OKRW)'],
+    ['품목', item],
+    ['승인 예산', `${num(budget)} 크레딧`],
+    ['현재 1회 매입 상한', `${num(lim.max_pay_per_call)} 크레딧`],
+  ].map(([k, v]) => `<div><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('');
+  $('mgno').onclick = () => { $('meshgate').hidden = true; $('exec-status').textContent = '주인이 요청을 거절했습니다 (Fail-Closed).'; };
+  $('mgyes').onclick = () => { $('meshgate').hidden = true; runMeshExec('shop.reserve_order', {item, budget_krw: budget}, true); };
+  $('meshgate').hidden = false;
+  $('mgyes').focus();
+};
+
+// ---- MeshKit Pane 3: Preference Memory & Guardrails ----
+async function loadPrefs() {
+  try { prefData = await deskCall('preferences'); }
+  catch (e) { $('pref-msg').textContent = '불러오기 실패: ' + (e.message || e); return; }
+  renderPrefs();
+}
+function renderPrefs() {
+  if (!prefData) return;
+  const items = prefData.items || [];
+  $('pref-cnt').textContent = `${num(items.length)}건 (승격 ${num(prefData.promotedCount || 0)}건)`;
+  if ($('rail-mem-n')) $('rail-mem-n').textContent = num(items.length);
+  $('pref-list').innerHTML = items.length ? items.map(x => `<div class="stack-row">
+    <div class="sr-main">
+      <b>${esc(x.key)} <span class="kicker ${x.status === 'promoted' ? 'ok' : ''}" style="margin-left:6px">${x.status === 'promoted' ? '영구 승격' : '작업 메모리'}</span></b>
+      <p>${esc(x.value)}</p>
+      <div class="sr-meta">
+        <span>${esc(PREF_CAT_LABEL[x.category] || x.category || '일반')}</span>
+        <span>· 중요도 ${(+x.importance || 0).toFixed(1)}</span>
+        <span>· ${mdTime(x.updatedAt)}</span>
+      </div>
+    </div>
+    <button type="button" class="icon-del" data-del-pref="${esc(x.key)}">삭제</button>
+  </div>`).join('') : '<p class="cap">저장된 선호 규칙이 없습니다. 위에서 에이전트가 지켜야 할 원칙을 저장하세요.</p>';
+  $('pref-list').querySelectorAll('[data-del-pref]').forEach(b => b.onclick = async () => {
+    try { await deskDelete('preferences?key=' + encodeURIComponent(b.dataset.delPref)); loadPrefs(); }
+    catch (e) { $('pref-msg').textContent = '삭제 실패: ' + (e.message || e); }
+  });
+}
+$('pref-imp').oninput = () => { $('pref-imp-v').textContent = (+$('pref-imp').value).toFixed(1); };
+$('pref-form').onsubmit = async e => {
+  e.preventDefault();
+  $('pref-msg').textContent = '저장 중…';
+  try {
+    await deskCall('preferences', {
+      key: $('pref-key').value.trim(),
+      value: $('pref-val').value.trim(),
+      category: $('pref-cat').value,
+      importance: +$('pref-imp').value,
+      source: 'superapp-ui',
+    });
+    $('pref-msg').textContent = '저장 완료 — 에이전트 메모리와 동기화되었습니다.';
+    loadPrefs();
+  } catch (err) {
+    $('pref-msg').textContent = '저장 실패: ' + (err.message || err);
+  }
+};
+function renderMemLimits() {
+  const v = readLimits(), stop = stopped(v);
+  $('mem-limit-mode').textContent = stop ? '매입 정지됨' : (v.mode === 'auto' ? '잔액 비례 자동' : '고정 한도');
+  $('mem-limit-mode').className = 'kicker ' + (stop ? 'fail' : 'ok');
+  $('mem-limits-summary').innerHTML =
+    `<div class="ceil">${PCT.map(([k, l]) => `<div><b>${num(v[k])}</b><span>${l}</span></div>`).join('')}</div>` +
+    `<p class="cap" style="margin-top:10px">하루 토큰 상한 <b>${(v.daily_tokens / 1e6).toFixed(0)}M</b> · 메모: ${esc(v.note || '없음')}</p>`;
+}
+
+// ---- MeshKit Pane 4: Maroo Trust Path ----
+async function loadTrust() {
+  try { trustData = await deskCall('trust-paths'); }
+  catch (e) { $('tp-list').innerHTML = `<p class="cap">온체인 정보를 불러오지 못했습니다: ${esc(e.message || e)}</p>`; return; }
+  renderTrust();
+}
+function renderTrust() {
+  if (!trustData) return;
+  const tp = trustData, cf = tp.cashflow || {};
+  $('tk-ledger').textContent = tp.ledger != null ? won(tp.ledger) : '-';
+  $('tk-chain').textContent = tp.balance != null ? won(tp.balance) : '-';
+  $('tk-gap').textContent = tp.error ? `오류: ${tp.error}` : tp.gap === 0 ? '장부와 완벽 일치 ✓' : tp.gap != null ? `차이 ${tp.gap > 0 ? '+' : '−'}${num(Math.abs(tp.gap))} cr` : '대조 대기';
+  $('tk-ver').textContent = `${num(tp.verified)}/${num(tp.checked)}`;
+  $('tp-wallet').textContent = tp.wallet ? `${tp.wallet.slice(0, 10)}…${tp.wallet.slice(-6)}` : '지갑 대기';
+  $('trust-cashflow').innerHTML = [
+    ['고객 정산 유입', won(cf.revenue_in), '판매 대금 합계'],
+    ['도매 매입 지출', '−' + num(cf.supply_out || 0), `재고 자산 ${won(cf.stock_value)}`],
+    ['폐기 · 수수료 · 환불', '−' + num((cf.waste_out || 0) + (cf.fees_out || 0) + (cf.refunds_out || 0)), `폐기 ${won(cf.waste_out)}`],
+  ].map(([l, v, s]) => `<div class="kpi-box"><small>${l}</small><b>${v}</b><span>${s}</span></div>`).join('');
+
+  const recs = tp.records || [];
+  $('tp-list').innerHTML = recs.length ? recs.map(r => `<article class="tp-card">
+    <div class="tp-top">
+      <div><b>${esc(r.item)}</b> <span class="tnum" style="margin-left:6px;color:var(--text-mute)">${won(r.amount)} cr</span></div>
+      <div class="btn-row">
+        <span class="kicker ${r.isComplete ? 'ok' : 'warn'}">${r.isComplete ? 'Trust Path 완료 ✓' : '확인 중'}</span>
+        ${r.txUrl ? `<a class="mono" href="${esc(r.txUrl)}" target="_blank" rel="noreferrer">${esc(r.txHash.slice(0, 12))}… ↗</a>` : ''}
+      </div>
+    </div>
+    <div class="tp-chain">
+      ${(r.graphNodes || []).map(n => `<div class="tp-node${r.isComplete ? ' ok' : ''}">
+        <small>${esc(n.label)}</small>
+        <strong title="${esc(n.primaryValue)}">${esc(n.primaryValue)}</strong>
+        <span title="${esc(n.secondaryValue || '')}">${esc(n.secondaryValue || '-')}</span>
+      </div>`).join('')}
+    </div>
+  </article>`).join('') : '<p class="cap">최근 온체인 판매 영수증이 없습니다.</p>';
+}
+$('refresh-trust').onclick = loadTrust;
+
+// ---- Alerts, Questions, Settings & Limits Gate (preserved 100%) ----
+function notifyAlerts(alerts) {
+  let seenA = [];
+  try { seenA = JSON.parse(localStorage.getItem('hermes-alerts-seen') || '[]'); } catch (e) {}
+  const fresh = alerts.filter(a => !seenA.includes(a.key));
+  if (!fresh.length) return;
+  for (const a of fresh) {
+    if (notifyOn() && 'Notification' in window && Notification.permission === 'granted') try { new Notification('Hermes Shop', {body: a.text}); } catch (e) {}
+  }
+  if (navigator.vibrate) navigator.vibrate(200);
+  try { localStorage.setItem('hermes-alerts-seen', JSON.stringify(seenA.concat(fresh.map(a => a.key)).slice(-50))); } catch (e) {}
+}
+
+setInterval(() => { loadDesk(); if (activePane === 'trust') loadTrust(); }, 10000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadDesk(); });
+
+const questions = [];
+miniapp.offer('ask_owner', 'ask the owner a question when a decision is risky or unclear (a large payment, a new strategy). ' +
+  'args {question, options (optional list of short answers)}. Returns at once; the answer arrives later as a chat message ' +
+  'from the owner starting with "[주인 답변]". Do not wait for it: keep to the safe choice until it comes.', a => {
+  const q = {id: Math.random().toString(36).slice(2, 8), question: String(a.question || ''), options: Array.isArray(a.options) ? a.options.slice(0, 6).map(String) : []};
+  if (!q.question) return 'error: question is required';
+  questions.push(q); showAsk();
+  return {asked: q.id, note: 'the owner sees it now; the answer comes as a chat message starting with [주인 답변]'};
+});
+function showAsk() {
+  $('askbtn').hidden = !questions.length; $('askn').textContent = questions.length;
+  const q = questions[0];
+  if (!q) { $('ask').hidden = true; return; }
+  $('askq').textContent = q.question;
+  $('askopts').innerHTML = q.options.map(o => `<button type="button" class="qr">${esc(o)}</button>`).join('');
+  $('askopts').querySelectorAll('button').forEach(b => b.onclick = () => answerAsk(b.textContent));
+  $('askfree').value = ''; $('ask').hidden = false;
+}
+function answerAsk(text) {
+  const q = questions.shift(); showAsk();
+  if (q && text.trim()) { setPane('chat'); send(`[주인 답변] (질문 ${q.id}: ${q.question}) ${text.trim()}`); }
+}
+$('asksend').onclick = () => answerAsk($('askfree').value);
+$('asklater').onclick = () => { $('ask').hidden = true; };
+$('askbtn').onclick = showAsk;
+
+let draftPct = {}, floorEdit = false;
+function openSettings() {
+  const v = readLimits(), stop = stopped(v);
+  draftPct = Object.assign({max_pay_per_day: 13, max_pay_per_call: 10, max_loss_per_day: 0.6}, v.auto_pct);
+  floorEdit = false;
+  $('sliders').innerHTML = (stop ? '<div class="alert">매입이 정지되어 있습니다. 에이전트는 송금하지 않습니다.</div>' : '') +
+    `<h4>돈 상한</h4><div class="setcard">` +
+    `<label class="sw"><span><b>잔액 비례 자동</b><small>지갑 잔액의 일정 비율로 서버가 정합니다</small></span>` +
+    `<input type="checkbox" role="switch" id="lauto"${v.mode === 'auto' ? ' checked' : ''}><i aria-hidden="true"></i></label>` +
+    `<div class="ceil">${PCT.map(([k, l]) => `<div><b>${num(v[k])}</b><span>${l}</span></div>`).join('')}</div>` +
+    (v.mode === 'auto' && v.auto_from_credits ? `<p class="cap2">최근 잔액 ${num(v.auto_from_credits)} 기준, 10분마다 다시 계산</p>` : '') +
+    `<details class="adj"><summary>비율 조정</summary>${PCT.map(([k, l]) =>
+      `<div class="step2"><span>${l}</span><button type="button" data-k="${k}" data-d="-1" aria-label="${l} 0.1% 내리기">−</button>` +
+      `<b id="p-${k}"></b><button type="button" data-k="${k}" data-d="1" aria-label="${l} 0.1% 올리기">+</button></div>`).join('')}</details>` +
+    `<div class="floor" id="floor" title="길게 눌러 고치기"><span>잔액 하한<small>길게 눌러 고치기</small></span><b id="floorv">${num(v.min_balance)}</b></div></div>` +
+    `<button type="button" class="stopbtn${stop ? ' go' : ''}" id="lstop" style="margin-top:10px">${stop ? '매입 다시 시작' : '매입 즉시 정지'}</button>` +
+    `<h4>알림</h4><div class="setcard"><label class="sw"><span><b>알림 받기</b><small id="nsub"></small></span>` +
+    `<input type="checkbox" role="switch" id="lnotify"><i aria-hidden="true"></i></label></div>` +
+    `<h4>토큰</h4><div class="slider"><label for="s-daily_tokens">하루 토큰 상한<b id="v-daily_tokens"></b></label>` +
+    `<input type="range" id="s-daily_tokens" min="0" max="100000000" step="1000000" value="${Math.min(1e8, +v.daily_tokens || 0)}"></div>` +
+    (desk ? '' : '<p class="sub">현황 서버에 닿지 못해 기본값을 보여 줍니다. 저장도 되지 않을 수 있습니다.</p>');
+  const showPct = () => PCT.forEach(([k]) => { $('p-' + k).textContent = (+draftPct[k]).toFixed(1) + '%'; });
+  $('sliders').querySelectorAll('.step2 button').forEach(b => b.onclick = () => {
+    const k = b.dataset.k; draftPct[k] = Math.max(0, Math.min(20, Math.round((+draftPct[k] + 0.1 * b.dataset.d) * 10) / 10)); showPct();
+  });
+  showPct();
+  const tok = () => { $('v-daily_tokens').textContent = num($('s-daily_tokens').value) + ' 토큰'; };
+  $('s-daily_tokens').oninput = tok; tok();
+  let lp = 0;
+  const fl = $('floor');
+  fl.onpointerdown = () => { lp = setTimeout(() => { if (floorEdit) return; floorEdit = true; navigator.vibrate && navigator.vibrate(10);
+    $('floorv').outerHTML = `<input type="number" id="floorin" min="0" max="5000000" step="10000" value="${+v.min_balance || 0}" inputmode="numeric">`;
+    $('floorin').focus(); }, 600); };
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(e => fl.addEventListener(e, () => clearTimeout(lp)));
+  fl.oncontextmenu = e => e.preventDefault();
+  $('lstop').onclick = () => stop
+    ? gateLimits([['매입', '정지', '다시 시작 (잔액 비례 자동)', '에이전트가 한도 안에서 다시 송금합니다']], {mode: 'auto'})
+    : gateLimits([['회당 매입 한도', num(v.max_pay_per_call), '0', ''], ['하루 매입 한도', num(v.max_pay_per_day), '0', '다시 시작할 때까지 에이전트는 송금하지 않습니다']],
+                 {mode: 'fixed', max_pay_per_call: 0, max_pay_per_day: 0}, false, true);
+  const nsub = () => { const p = 'Notification' in window ? Notification.permission : 'none';
+    $('lnotify').checked = p === 'granted' && notifyOn(); $('lnotify').disabled = p === 'denied' || p === 'none';
+    $('nsub').textContent = p === 'none' ? '이 브라우저는 알림을 지원하지 않습니다' : p === 'denied' ? '브라우저 설정에서 이 사이트 알림을 허용해 주세요'
+      : '앱이 뒤에 있을 때 에이전트의 답, 먼저 알림, 경고를 보냅니다'; };
+  $('lnotify').onchange = async () => {
+    try { localStorage.setItem('hermes-notify', $('lnotify').checked ? 'on' : 'off'); } catch (e) {}
+    if ($('lnotify').checked && Notification.permission === 'default') await Notification.requestPermission().catch(() => {});
+    nsub();
+  };
+  nsub();
+  $('lnote').value = v.note || ''; $('lerr').hidden = true;
+  const tk = (desk && desk.tokens) || {}, loss = desk ? +desk.loss_today || 0 : null;
+  const useRow = (name, used, cap, unit, fmt = num) => { const p = cap ? Math.min(100, 100 * used / cap) : 0;
+    return `<div><span class="ut"><span>${name}</span><b>${used == null ? '집계 없음' : fmt(used)} / ${fmt(cap)} ${unit}</b></span>` +
+      (used == null ? '<small class="cap">이 항목은 사용량을 따로 세지 않습니다. 한도만 적용됩니다</small>'
+        : `<span class="bar6${p >= 80 ? ' hot' : ''}"><i style="width:${p.toFixed(1)}%"></i></span><small class="cap">남음 ${fmt(Math.max(0, cap - used))} ${unit}</small>`) + '</div>'; };
+  $('usage').innerHTML = `<div class="use">` + useRow('모델 토큰', +tk.today || 0, +v.daily_tokens || 0, '토큰', x => (x / 1e6).toFixed(1) + 'M') +
+    useRow('원가 아래 처분 손실', loss, +v.max_loss_per_day || 0, '크레딧') + useRow('하루 매입', null, +v.max_pay_per_day || 0, '크레딧') + '</div>';
+  fillAppTools();
+  $('settings').hidden = false;
+}
+function gateLimits(rows, body, close, danger) {
+  $('lgdiff').innerHTML = rows.map(([k, from, to, eff]) => `<div><span>${esc(k)}</span><span>${esc(from)} → ${esc(to)}${eff ? `<small>${esc(eff)}</small>` : ''}</span></div>`).join('');
+  $('lgyes').classList.toggle('danger', !!danger);
+  $('lgyes').textContent = danger ? '매입 정지' : '확인';
+  $('lgyes').onclick = () => { $('lgate').hidden = true; setLimits(body, close); };
+  $('lgno').onclick = () => closeSheet($('lgate'));
+  $('lgate').hidden = false; $('lgyes').focus();
+}
+async function setLimits(body, close) {
+  try {
+    if (miniapp.save) {
+      const at = Date.now() / 1000, r = await miniapp.save('owner_limits', Object.assign({at}, body));
+      if (!r || r.error) throw new Error((r && r.error) || 'save failed');
+      let d;
+      try { d = await deskCall('dash'); } catch (e) { throw new Error('저장은 됐지만 현황 서버가 꺼져 있어 켜지면 적용됩니다'); }
+      if (d.limits_error && d.limits_error.at === at) throw new Error(d.limits_error.error);
+      desk = d; deskErr = '';
+    } else {
+      const v = await deskCall('limits', body);
+      if (desk) desk.limits = v;
+    }
+    drawDesk(); loadDesk();
+    if (close) $('settings').hidden = true; else openSettings();
+  } catch (e) { const m = e.message || String(e); $('lerr').textContent = m.startsWith('저장은') ? m : '저장하지 못했습니다: ' + m; $('lerr').hidden = false; }
+}
+$('lcancel').onclick = () => { $('settings').hidden = true; };
+$('lsave').onclick = () => {
+  const body = {note: $('lnote').value.trim().slice(0, 500), mode: $('lauto').checked ? 'auto' : 'fixed',
+                auto_pct: draftPct, daily_tokens: +$('s-daily_tokens').value};
+  if ($('floorin')) body.min_balance = Math.max(0, Math.min(5000000, Math.round(+$('floorin').value || 0)));
+  const v = readLimits(), pct = Object.assign({max_pay_per_day: 13, max_pay_per_call: 10, max_loss_per_day: 0.6}, v.auto_pct), d = [];
+  const MODE = m => m === 'auto' ? '잔액 비례 자동' : '고정', cr = +v.auto_from_credits || 0;
+  if (body.mode !== (v.mode === 'auto' ? 'auto' : 'fixed')) d.push(['한도 방식', MODE(v.mode), MODE(body.mode),
+    body.mode === 'auto' ? '서버가 잔액의 비율로 10분마다 다시 계산합니다' : '지금 값으로 고정합니다']);
+  PCT.forEach(([k, l]) => { if ((+pct[k]).toFixed(1) !== (+draftPct[k]).toFixed(1)) d.push([l + ' 비율', (+pct[k]).toFixed(1) + '%', (+draftPct[k]).toFixed(1) + '%',
+    cr ? `잔액 ${num(cr)} 기준 ${num(Math.round(cr * pct[k] / 100))} → ${num(Math.round(cr * draftPct[k] / 100))} 크레딧` : '다음 계산 때 반영됩니다']); });
+  if (+body.daily_tokens !== +v.daily_tokens) d.push(['하루 토큰 상한', num(v.daily_tokens), num(body.daily_tokens), '바로 적용됩니다']);
+  if (body.min_balance != null && body.min_balance !== +v.min_balance) d.push(['잔액 하한', num(v.min_balance), num(body.min_balance), '잔액이 이 값보다 적으면 매입하지 않습니다']);
+  if (body.note !== (v.note || '')) d.push(['에이전트에게 남길 말', v.note ? '있음' : '없음', body.note ? '새 내용' : '지움', '에이전트가 다음 실행에서 읽습니다']);
+  if (!d.length) { $('settings').hidden = true; return; }
+  gateLimits(d, body, true);
+};
+
+// ---- Chat Engine, Threads, Proposals, Traces (preserved 100%) ----
+let hist = [];
+const ckey = m => m.who === 'card' ? 'card|' + m.title : m.who + '|' + Math.floor(m.ts) + '|' + String(m.text).slice(0, 80);
+const CARDS_KEEP = 100;
+function allItems() {
+  const out = new Map();
+  for (const m of hist.concat(view.chat, cards)) out.set(ckey(m), m);
+  return [...out.values()].sort((a, b) => a.ts - b.ts);
+}
+async function loadHist() {
+  const [old, mine] = await Promise.all([deskCall('chatlog').then(j => j.items || [], () => []),
+                                         miniapp.load ? miniapp.load('cards').catch(() => null) : null]);
+  hist = old.concat(Array.isArray(mine) ? mine : []); drawn = ''; draw();
+}
+let savedCards = 0;
+function saveHist() {
+  if (!miniapp.save || cards.length === savedCards) return;
+  const keep = hist.filter(m => m.who === 'card' && m.id && !m.id.startsWith('r')).concat(cards);
+  const n = cards.length; savedCards = n;
+  miniapp.save('cards', [...new Map(keep.map(m => [ckey(m), m])).values()].slice(-CARDS_KEEP))
+    .then(r => { if (r && r.error) throw new Error(r.error); }).catch(() => { if (savedCards === n) savedCards = 0; });
+}
+const BUSY = '(the agent is busy; ask again)';
+const flat = x => String(x || '').replace(/\s+/g, ' ').trim();
+const rootKey = m => m.who === 'card' ? 'card:' + m.title : 'msg:' + Math.floor(m.ts);
+const rootTag = m => m.who === 'card' ? `카드 ${m.id}: ${flat(m.title)} —${flat(m.text).slice(0, 120)}` : `메시지 ${hhmm(m.ts)}: ${flat(m.text).slice(0, 60)}`;
+function findRoot(items, quoted) {
+  return items.find(m => m.who === 'card' && quoted.startsWith(flat(m.title)))
+      || items.find(m => m.who === 'agent' && !m.thread && m.text !== BUSY && quoted.startsWith(flat(m.text).slice(0, 60)));
+}
+function split(items) {
+  const main = [], threads = new Map();
+  let open = null;
+  for (const m of items) {
+    const th = m.who !== 'card' && m.who !== 'agent' ? (m.text || '').match(THREAD) : null;
+    if (th) {
+      const r = findRoot(main, th[1]); open = r ? rootKey(r) : null;
+      if (r) { (threads.get(open) || threads.set(open, []).get(open)).push(Object.assign({}, m, {text: m.text.slice(th[0].length)})); continue; }
+    } else if (m.who === 'agent' && open) {
+      threads.get(open).push(Object.assign({}, m, {thread: true})); if (m.text !== BUSY) open = null; continue;
+    } else if (m.who !== 'agent') open = null;
+    main.push(m);
+  }
+  return {main, threads};
+}
+let threadOpen = null, lastThread = null;
+const isMine = m => m.who === me || /^(owner|guest)-/.test(m.who);
+function md(t) {
+  const inline = x => x.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')
+    .replace(/([가-힣]{2,4}-[0-9a-f]{4})(?![0-9a-z])/g, '<button type="button" class="custlink" data-w="$1">$1</button>');
+  let out = '', list = null;
+  for (const l of esc(t).split('\n')) {
+    const m = l.match(/^\s*(?:[-•*·]|(\d+)[.)])\s+(.*)$/);
+    if (m) { const tag = m[1] ? 'ol' : 'ul'; if (list !== tag) { if (list) out += `</${list}>`; out += `<${tag}>`; list = tag; } out += `<li>${inline(m[2])}</li>`; continue; }
+    if (list) { out += `</${list}>`; list = null; }
+    out += inline(l) + '\n';
+  }
+  if (list) out += `</${list}>`;
+  return out.replace(/\n(<[uo]l>)/g, '$1').replace(/\n+$/, '');
+}
+const AV = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 9.5 6.5 6H13l3 3.5-3 3.5H6.5z"/><path d="M9 12.5 13.5 9H20l3 3.5-3 3.5h-6.5z" opacity=".85"/></svg>';
+const COPY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+function bubbleFor(m) {
+  if (m.text === BUSY) return `<div class="mk busy">에이전트가 다른 일을 하느라 2분 안에 답하지 못했습니다. <button type="button" class="again">다시 보내기</button></div>`;
+  return isMine(m) ? `<div class="msgrow me"><div class="mcol"><div class="bub">${esc(m.text)}</div></div></div>`
+                   : `<div class="msgrow ag"><div class="mrow"><span class="av">${AV}</span><div class="mcol"><div class="bub">${esc(m.text)}</div></div></div></div>`;
+}
+function traceHtml() {
+  const mv = (view.moves || []).slice(0, 3).reverse();
+  return `<div class="msgrow ag"><div class="mrow"><span class="av">${AV}</span><div class="mcol"><div class="trace" aria-live="polite">` +
+    (mv.length ? mv.map((x, i) => { const [label, k] = act(x.action);
+      return `<div class="tr${i === mv.length - 1 ? ' run' : ''}"><i class="c-${k}"></i><b>${esc(label)}</b><span>${esc(x.thought)}</span></div>`; }).join('')
+      : '<div class="tr run"><i class="c-th"></i><b>생각하는 중</b></div>') + '</div></div></div></div>';
+}
+function cardHtml(m, extra = '') {
+  return `<article class="card${extra}"><div class="ch"><b>${esc(m.title)}</b><time>${hhmm(m.ts)}</time></div>` +
+    `<ul>${String(m.text).split('\n').filter(Boolean).map(l => `<li>${esc(l)}</li>`).join('')}</ul></article>`;
+}
+const PROP = /^\s*\[제안\]\s*/;
+function proposal(m) {
+  if (m.who !== 'agent' || !m.first || !PROP.test(m.text || '')) return null;
+  const choices = [], body = [];
+  m.text.replace(PROP, '').split('\n').forEach(l => { const c = l.match(/^\s*\d+[.)]\s+(.{1,40})$/); c ? choices.push(c[1].replace(/\*\*/g, '').trim()) : l.trim() && body.push(l); });
+  return {title: body[0] || '제안', text: body.slice(1).join('\n'), choices: choices.slice(0, 4)};
+}
+function propHtml(m, p, threads) {
+  const k = rootKey(m), mine = (threads.get(k) || []).find(isMine), sending = pending.find(x => x.thread === k);
+  const picked = mine ? String(mine.text).split('\n').at(-1).trim() : sending ? sending.text : '';
+  return `<article class="prop"><div class="ph"><span class="pk">제안</span><b>${esc(p.title)}</b></div>` +
+    (p.text ? `<div class="pb">${md(p.text)}</div>` : '') +
+    (p.choices.length ? `<div class="pcs">${p.choices.map(c => `<button type="button" class="pc${picked === c ? ' on' : ''}" data-root="${esc(k)}"${picked ? ' disabled' : ''}>${esc(c)}</button>`).join('')}</div>` : '') +
+    (picked ? `<div class="pdone">${sending && !mine ? '보내는 중' : '답함'}: ${esc(picked)}</div>` : '') + '</article>';
+}
+function answerProposal(root, choice) {
+  const r = split(allItems()).main.find(m => rootKey(m) === root);
+  if (r) send(`[스레드 답장 · ${rootTag(r)}]\n${choice}`, root, choice);
+}
+function repliesLink(key, threads) {
+  const rs = (threads.get(key) || []).filter(r => r.text !== BUSY);
+  return rs.length ? `<button type="button" class="thlink" data-root="${esc(key)}"><b>답글 ${rs.length}개</b><span>${hhmm(rs.at(-1).ts)}</span></button>` : '';
+}
+function drawThread() {
+  if ($('thread').hidden || !threadOpen) return;
+  const all = allItems(), {main, threads} = split(all), r = main.find(m => rootKey(m) === threadOpen);
+  if (!r) return;
+  const list = threads.get(threadOpen) || [], n = list.filter(x => x.text !== BUSY).length;
+  const tp = pending.filter(p => p.thread === threadOpen);
+  $('thbody').innerHTML = (r.who === 'card' ? cardHtml(r, ' root') : `<div class="card"><b>${hhmm(r.ts)}</b><div>${esc(r.text)}</div></div>`) +
+    `<div class="thn">${n ? '답글 ' + n + '개' : '이 내용에 대해 물어보세요.'}</div>` +
+    list.map(bubbleFor).join('') + tp.map(p => `<div class="msgrow me pending"><div class="mcol"><div class="bub">${esc(p.text)}</div></div></div>`).join('');
+  wireAgain($('thbody'), list);
+  const b = $('thbody'); b.scrollTop = b.scrollHeight;
+}
+function wireAgain(root, msgs) {
+  root.querySelectorAll('.again').forEach((btn, i) => btn.onclick = () => {
+    const busy = msgs.filter(m => m.text === BUSY)[i], k = msgs.indexOf(busy);
+    const asked = msgs.slice(0, k).reverse().find(m => m.who !== 'agent' && m.who !== 'card');
+    if (asked) root === $('thbody') ? sendThread((asked.text.match(THREAD) ? asked.text.slice(asked.text.match(THREAD)[0].length) : asked.text)) : send(asked.text);
+  });
+}
+function openThread(key) { threadOpen = key; $('thread').hidden = false; drawThread(); if (!touch) setTimeout(() => $('tht').focus(), 50); }
+function sendThread(text) {
+  const r = split(allItems()).main.find(m => rootKey(m) === threadOpen);
+  if (!r || !text.trim()) return;
+  lastThread = threadOpen;
+  send(`[스레드 답장 · ${rootTag(r)}]\n${text.trim()}`, threadOpen, text.trim());
+}
+function draw() {
+  const all = allItems(), {main, threads} = split(all), items = main;
+  const mine = view.chat.filter(m => m.who === me).length;
+  pending = pending.filter(p => mine <= p.base);
+  const key = JSON.stringify([all.length, all.at(-1), pending, failed, waiting, view.agent, waiting && view.moves && view.moves[0]]);
+  if (key === drawn) return;
+  drawn = key;
+  drawThread();
+  const sc = $('scroll'), atEnd = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
+  if (!items.length && !pending.length) {
+    $('log').innerHTML = `<div class="empty"><h2>안녕하세요, 호가예요</h2>
+      <p>MeshKit 신뢰 레이어 위에서 Hermes Shop을 운영합니다.<br>대화로 지시하거나 좌측 탭에서 앱·메모리·온체인 영수증을 확인하세요.</p>
+      <div class="chips">${suggestions().map(([s, d]) => `<button class="chip" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg><span>${s}</span></button>`).join('')}</div></div>`;
+    $('log').querySelectorAll('.chip').forEach(b => b.onclick = () => send(b.querySelector('span').textContent));
+    shown = []; return;
+  }
+  const parts = [];
+  let lastTs = 0;
+  const side = m => m.who === 'kit' ? 'kit' : m.text === BUSY ? 'busy' : isMine(m) ? 'me' : m.who === 'card' ? 'agent' : m.who;
+  const near = (a, b) => a && b && side(a) === side(b) && Math.abs(b.ts - a.ts) < 300;
+  items.forEach((m, i) => {
+    const sep = m.ts - lastTs > 1800;
+    if (sep) parts.push(['s' + m.ts, `<div class="mk sep">${new Date(m.ts * 1000).toLocaleString('ko-KR', {month: 'long', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit'})}</div>`]);
+    lastTs = m.ts;
+    const k = esc(rootKey(m)), cont = !sep && near(items[i - 1], m), last = !near(m, items[i + 1]) || (items[i + 1].ts - lastTs > 1800);
+    const foot = last ? `<div class="mfoot"><time>${hhmm(m.ts)}</time><button type="button" class="cp" aria-label="복사">${COPY}</button></div>` : '';
+    let h;
+    if (m.who === 'kit') h = `<div class="mk">${esc(m.text)}</div>`;
+    else if (m.text === BUSY) {
+      const asked = items.slice(0, i).reverse().find(x => isMine(x));
+      h = bubbleFor(m).replace('class="again"', `class="again" data-ask="${esc(asked ? asked.text : '')}"`);
+    } else if (isMine(m)) h = `<div class="item mine msgrow me${cont ? ' cont' : ''}" data-text="${esc(m.text)}"><div class="mcol"><div class="bub">${esc(m.text)}</div>${foot}</div></div>`;
+    else {
+      const other = m.who !== 'agent' && m.who !== 'card';
+      const prevMine = items[i - 1] && isMine(items[i - 1]) && m.who === 'agent' && m.ts - items[i - 1].ts < 600 ? items[i - 1] : null;
+      const live = m.who === 'card' ? '' : traceFor(m);
+      const past = !live && prevMine ? `<details class="xt" data-from="${Math.floor(prevMine.ts)}" data-to="${Math.ceil(m.ts)}"><summary>그 사이 에이전트 기록</summary></details>` : '';
+      const prop = proposal(m);
+      const body = m.who === 'card' ? cardHtml(m) : prop ? live + propHtml(m, prop, threads) : live + past + `<div class="bub">${md(m.text)}</div>`;
+      h = `<div class="item msgrow ag${cont ? ' cont' : ''}" data-root="${k}" data-text="${esc(m.text || '')}"><div class="mrow"><span class="av">${cont ? '' : AV}</span><div class="mcol">` +
+        (cont ? '' : `<div class="mname">${esc(other ? m.who : '호가')}</div>`) +
+        (m.first && !prop ? `<div class="mk first">먼저 알림</div>` : '') +
+        body + foot + repliesLink(rootKey(m), threads) + '</div></div></div>';
+    }
+    parts.push([ckey(m), h]);
+  });
+  failed.forEach((x, i) => parts.push(['f' + i + x.text, `<div class="msgrow me"><div class="mcol"><div class="bub" style="opacity:.6">${esc(x.text)}</div>` +
+    `<div class="mk fail">보내지 못했습니다${x.err ? ' (' + esc(x.err) + ')' : ''} · <button type="button" class="again" data-fail="${i}">다시 보내기</button></div></div></div>`]));
+  pending.filter(p => !p.thread).forEach((p, i) => parts.push(['p' + i + p.text, `<div class="msgrow me pending"><div class="mcol"><div class="bub">${esc(p.text)}</div><div class="mfoot">보내는 중</div></div></div>`]));
+  if (waiting > waitingThread) parts.push(['trace' + JSON.stringify(view.moves && view.moves[0]), traceHtml()]);
+  const log = $('log');
+  if (log.firstElementChild && log.firstElementChild.classList.contains('empty')) { log.innerHTML = ''; shown = []; }
+  let at = 0;
+  while (at < parts.length && at < shown.length && parts[at][1] === shown[at][1]) at++;
+  while (log.children.length > at) log.lastElementChild.remove();
+  const tpl = document.createElement('template');
+  tpl.innerHTML = parts.slice(at).map(x => x[1]).join('');
+  log.append(tpl.content);
+  const fresh = parts.slice(at).filter(x => /class="item msgrow ag/.test(x[1]) && !shown.some(y => y[0] === x[0])).length;
+  const firstPaint = !shown.length;
+  shown = parts;
+  if (atEnd || pending.length || firstPaint) { sc.scrollTop = sc.scrollHeight; unread = 0; }
+  else unread += fresh;
+  showUnread(); quickReplies(items);
+  if (!firstPaint) notifyNew(parts.slice(at), items);
+}
+let shown = [], unread = 0, far = false;
+const failed = [];
+const notifyOn = () => { try { return localStorage.getItem('hermes-notify') !== 'off'; } catch (e) { return true; } };
+function notifyNew(newParts, items) {
+  if (!document.hidden || !notifyOn() || !('Notification' in window) || Notification.permission !== 'granted') return;
+  const keys = new Set(newParts.map(x => x[0]));
+  for (const m of items.filter(m => keys.has(ckey(m)) && (m.who === 'agent' || m.who === 'card') && m.text !== BUSY)) {
+    try { const n = new Notification(proposal(m) ? '호가의 제안' : m.first ? '호가가 먼저 알림' : m.who === 'card' ? m.title : '호가', {body: String(m.text).slice(0, 140), tag: ckey(m), icon: '/icon.svg'});
+      n.onclick = () => { window.focus(); n.close(); }; } catch (e) {}
+  }
+}
+function showUnread() {
+  const b = $('newmsg');
+  b.hidden = !unread && !far;
+  b.querySelector('span').textContent = unread ? `새 메시지 ${unread}` : '최신 메시지로';
+}
+$('newmsg').onclick = () => { const sc = $('scroll'); sc.scrollTo({top: sc.scrollHeight, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); unread = 0; showUnread(); };
+$('log').addEventListener('toggle', async e => {
+  const d = e.target;
+  if (!d.open || !d.dataset || !d.dataset.from || d.dataset.done) return;
+  d.dataset.done = '1';
+  d.insertAdjacentHTML('beforeend', '<ol><li><span>불러오는 중</span></li></ol>');
+  try {
+    const r = await deskCall(`trace?from=${d.dataset.from}&to=${d.dataset.to}`);
+    d.querySelector('ol').outerHTML = r.steps.length ? '<ol>' + r.steps.map(s => { const [label, k] = act(s.action);
+      return `<li><i class="c-${k}"></i><b>${esc(label)}</b><span>${esc(s.thought)}</span></li>`; }).join('') + '</ol>' +
+      `<small>${hhmm(r.from)}~${hhmm(r.to)} 에이전트 루프 기록</small>` : '<ol><li><span>기록된 단계 없음</span></li></ol>';
+  } catch (err) { d.querySelector('ol').outerHTML = `<ol><li><span>읽지 못했습니다: ${esc(err.message)}</span></li></ol>`; delete d.dataset.done; }
+}, true);
+$('log').addEventListener('click', e => {
+  const t = e.target.closest('.thlink,.cp,.again,.custlink,.pc');
+  if (!t) return;
+  if (t.classList.contains('pc')) { if (!t.disabled) answerProposal(t.dataset.root, t.textContent); }
+  else if (t.classList.contains('thlink')) openThread(t.dataset.root);
+  else if (t.classList.contains('again')) { if (t.dataset.fail) { const x = failed.splice(+t.dataset.fail, 1)[0]; drawn = ''; send(x.text); } else if (t.dataset.ask) send(t.dataset.ask); }
+  else if (t.classList.contains('custlink')) goAnalysis('customer=' + encodeURIComponent(t.dataset.w));
+  else { const it = t.closest('.item'); navigator.clipboard && navigator.clipboard.writeText(it.dataset.text || it.innerText); t.classList.add('done'); setTimeout(() => t.classList.remove('done'), 1200); }
+});
+function quickReplies(items) {
+  const q = $('quick'), last = items.at(-1);
+  let opts = [];
+  if (last && last.who === 'agent' && !proposal(last) && !pending.length && !waiting && /[?？]|까요|골라|선택/.test(last.text)) {
+    const pick = re => last.text.split('\n').map(l => l.match(re)).filter(Boolean).map(m => m[1].replace(/\*\*/g, '').trim());
+    let lines = pick(/^\s*(?:\d+[.)]|[A-C][.)])\s+(.{1,40})$/);
+    if (lines.length < 2) lines = pick(/^\s*[-•*·]\s+(.{1,40})$/);
+    if (lines.length >= 2 && lines.length <= 5) opts = lines;
+    else if (/(할까요|될까요|괜찮을까요|좋을까요|진행할까요|바꿀까요|살까요|올릴까요|내릴까요)\??\s*$/.test(last.text.trim())) opts = ['네, 그렇게 해 주세요', '아니요, 하지 마세요'];
+  }
+  let sg = false;
+  if (!opts.length && items.length && !pending.length && !waiting && !t.value) { opts = suggestions().slice(0, 3).map(x => x[0]); sg = true; }
+  const key = JSON.stringify([opts, sg]);
+  if (q.dataset.k === key) return;
+  q.dataset.k = key; q.hidden = !opts.length;
+  q.innerHTML = opts.map(o => `<button type="button" class="qr${sg ? ' sg' : ''}">${esc(o)}</button>`).join('');
+  q.querySelectorAll('button').forEach(b => b.onclick = () => send(b.textContent));
+}
+function suggestions() {
+  const out = [], f = desk && desk.funnel, mk = desk && desk.market || {}, hi = mk.history || [];
+  const prev = hi.length > 1 ? hi[hi.length - 2][1] : null;
+  if (prev && mk.rank > prev) out.push([`순위가 ${prev}위에서 ${mk.rank}위로 내려간 이유는?`, SUGGEST[0][1]]);
+  if (f && f.blocked) { const st = desk.stages.find(x => x[0] === f.blocked); if (st) out.push([`${st[1]} 최근 60분 기록을 확인해 줘`, SUGGEST[2][1]]); }
+  if (desk && (desk.experiments || []).some(e => e.state === 'open')) out.push(['진행 중인 실험 어떻게 돼 가?', SUGGEST[3][1]]);
+  for (const x of SUGGEST) if (out.length < 4 && !out.some(o => o[0] === x[0])) out.push(x);
+  return out.slice(0, 4);
+}
+const SUGGEST = [
+  ['오늘 장사 어때?', '<path d="M3 4v16h18"/><path d="m6 15 4-4 3 3 6-6"/><path d="M15 8h4v4"/>'],
+  ['잔고와 순위 알려줘', '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/>'],
+  ['최근에 실패한 건?', '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>'],
+  ['만든 도구 보여줘', '<path d="m14 6 4 4M4 20l9.5-9.5M13 4l7 7-2 2-7-7z"/>'],
+];
+{ const ring = Array.from({length: 18}, (_, i) => { const a = i / 18 * 2 * Math.PI - Math.PI / 2;
+    return `<circle cx="${(42 + 39 * Math.cos(a)).toFixed(2)}" cy="${(42 + 39 * Math.sin(a)).toFixed(2)}" r="1.7" style="--i:${i}"/>`; }).join('');
+  $('av').insertAdjacentHTML('beforeend', `<svg class="ring" viewBox="0 0 84 84" aria-hidden="true">${ring}</svg>`); }
+
+function agentState(on) {
+  if (!on) return 'off';
+  if (waiting) return 'busy';
+  if (desk && stopped(desk.limits || {})) return 'paused';
+  return ((view.moves || [])[0] || {}).action === 'sleep' ? 'sleep' : 'idle';
+}
+const STATE = {off: '연결 끊김', busy: '답을 쓰는 중', paused: '매입 정지 중', sleep: '쉬는 중', idle: '시장에서 거래 중'};
+function status() {
+  const st = $('st'), on = Date.now() - seen < 6000, k = agentState(on);
+  st.className = 'status ' + (!on ? 'off' : waiting ? 'busy' : 'on');
+  $('stt').textContent = STATE[k];
+  if ($('av').dataset.state !== k) $('av').dataset.state = k;
+  const mv = (view.moves || [])[0], wake = k === 'sleep' && desk && desk.wake > Date.now() / 1000 ? desk.wake : 0;
+  const line = !on ? '다시 연결하는 중' : [mv ? `최근 단계: ${act(mv.action)[0]}` : '', wake ? `다음 실행 ${hhmm(wake)}` : ''].filter(Boolean).join(' · ');
+  if ($('doing').textContent !== line) { $('doing').textContent = line; $('doing').title = mv ? mv.thought : ''; }
+  const nr = $('nowrun'), show = on && waiting > waitingThread && mv;
+  nr.hidden = !show;
+  if (show) { const txt = `작업 중 · 최근 단계 ${act(mv.action)[0]}`; if (nr.querySelector('span').textContent !== txt) nr.querySelector('span').textContent = txt; }
+}
+$('nowmore').onclick = () => goAnalysis('run');
+setInterval(status, 1000);
+
+function showConsent() {
+  const c = view.consents.find(c => !handled.has(c.id));
+  $('consent').hidden = !c;
+  if (!c || $('consent').dataset.id === c.id) return;
+  $('consent').dataset.id = c.id;
+  $('cname').innerHTML = `<span class="mono">${esc(c.name)}</span> 실행을 요청했습니다. 허용하면 이 내용 그대로 실행합니다.`;
+  const args = Object.entries(c.args || {});
+  $('cargs').innerHTML = args.length ? args.map(([k, v]) => `<div><span>${esc(k)}</span><span>${esc(typeof v === 'string' ? v : JSON.stringify(v))}</span></div>`).join('')
+                                     : '<div><span>인자</span><span>없음</span></div>';
+  if (/pay|transfer|send|buy|reserve/i.test(c.name)) { const l = readLimits();
+    $('cargs').insertAdjacentHTML('beforeend', `<div><span>회당 한도</span><span>${num(l.max_pay_per_call)}</span></div>` +
+      `<div><span>하루 한도</span><span>${num(l.max_pay_per_day)}</span></div><div><span>되돌리기</span><span>승인 후 실행된 온체인 송금은 취소할 수 없습니다</span></div>`); }
+  const answer = ok => { handled.add(c.id); miniapp.consent(c.id, ok); $('consent').hidden = true; $('consent').dataset.id = ''; };
+  $('yes').onclick = () => answer(true);
+  $('no').onclick = () => answer(false);
+}
+
+miniapp.onState(s => {
+  seen = Date.now(); view = s; trackRuns();
+  const name = s.agent || 'Hermes Shop';
+  if ($('nm').textContent !== name) { $('nm').textContent = name; document.title = name + ' · MeshKit Superapp'; }
+  const fn = Object.keys(s.forged || {}).length;
+  if ($('toolsn')) $('toolsn').textContent = fn ? String(fn) : '';
+  draw(); status(); showConsent(); saveHist();
+  if (!$('settings').hidden) fillAppTools();
+});
+
+const APPTOOLS = {
+  app_show_card: ['카드 보내기', 'REVIEW 요약이나 경고를 대화에 카드로 띄웁니다.'],
+  app_owner_limits: ['한도 읽기', '돈을 쓰거나 손절하기 전에 이 앱에서 정한 한도를 읽습니다.'],
+  app_owner_preferences: ['선호 메모리 읽기', '주인이 승격시킨 운영 원칙과 선호 규칙을 읽습니다.'],
+  app_ask_owner: ['주인에게 묻기', '위험하거나 애매한 결정은 선택지를 붙여 물어봅니다.'],
+  app_say: ['먼저 말하기', '첫 정산, 실험 판정, 경고를 먼저 알려 줍니다.'],
+};
+function fillAppTools() {
+  const on = view.app_tools || {};
+  $('apptools').innerHTML = Object.entries(APPTOOLS).map(([k, [n, d]]) =>
+    `<div class="atool${k in on ? ' on' : ''}"><i></i><div><b>${n}</b><span>${d}</span></div><small>${k in on ? '연결됨' : '대기'}</small></div>`).join('');
+}
+
+const runs = [];
+const mvKey = x => x.action + '|' + x.thought;
+function trackRuns() {
+  for (const r of runs) if (!r.done) for (const x of (view.moves || []).slice().reverse())
+    if (!r.base.has(mvKey(x)) && !r.steps.some(s => mvKey(s) === mvKey(x))) r.steps.push(Object.assign({seen: Date.now() / 1000}, x));
+}
+function traceFor(m) {
+  for (const r of runs) if (r.done && !r.at && r.steps.length) {
+    const reply = allItems().find(x => x.who === 'agent' && x.text !== BUSY && x.ts >= r.t0 - 2 && x.ts <= r.t1 + 5);
+    if (reply) r.at = ckey(reply); else if (Date.now() / 1000 > r.t1 + 30) r.at = '-';
+  }
+  const r = runs.find(r => r.at === ckey(m));
+  if (!r) return '';
+  const sec = Math.max(1, Math.round(r.t1 - r.t0));
+  return `<details class="xt"><summary>기다리는 동안 움직임 ${r.steps.length}개 · ${sec < 60 ? sec + '초' : Math.round(sec / 60) + '분'}</summary><ol>` +
+    r.steps.map(s => { const [label, k] = act(s.action); return `<li><i class="c-${k}"></i><b>${esc(label)}</b><span>${esc(s.thought)}</span></li>`; }).join('') +
+    `</ol></details>`;
+}
+async function send(text, thread, shownTxt) {
+  text = text.trim(); if (!text) return;
+  pending.push({text: shownTxt || text, thread, base: view.chat.filter(m => m.who === me).length + pending.length});
+  const run = thread ? null : {t0: Date.now() / 1000, base: new Set((view.moves || []).map(mvKey)), steps: []};
+  if (run) runs.push(run);
+  waiting++; if (thread) waitingThread++; draw(); status();
+  try { await miniapp.chat(text, me); } catch (e) {
+    const i = pending.findIndex(p => p.text === (shownTxt || text)); if (i >= 0) pending.splice(i, 1);
+    if (!thread) failed.push({text, err: String(e && e.message || e || '').slice(0, 80)});
+  }
+  if (run) { trackRuns(); run.done = true; run.t1 = Date.now() / 1000; }
+  waiting--; if (thread) waitingThread--; drawn = ''; draw(); status();
+}
+
+const t = $('t');
+function grow() { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 132) + 'px'; $('go').disabled = !t.value.trim(); }
+t.addEventListener('input', grow);
+t.addEventListener('input', () => { if (t.value && $('quick').querySelector('.sg')) { $('quick').hidden = true; $('quick').dataset.k = ''; } else if (!t.value) quickReplies(split(allItems()).main); });
+function enterSends(box, submit) {
+  let afterIme = false, sentAt = 0;
+  const go = () => { if (Date.now() - sentAt < 80) return; sentAt = Date.now(); submit(); };
+  box.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.shiftKey || touch) return;
+    if (e.isComposing || e.keyCode === 229) { afterIme = true; return; }
+    e.preventDefault(); go();
+  });
+  box.addEventListener('compositionend', () => { if (afterIme) { afterIme = false; setTimeout(go, 0); } });
+}
+enterSends(t, () => $('f').requestSubmit());
+$('f').onsubmit = e => {
+  e.preventDefault();
+  const v = t.value.trim(); t.value = ''; grow();
+  if (v) send(replyTo ? threadReply(replyTo, v) : v);
+  setReply(null);
+  if (!touch) t.focus();
+};
+$('rpx').onclick = () => setReply(null);
+const vv = window.visualViewport;
+if (vv) {
+  const fit = () => {
+    if (vv.scale > 1.01) return;
+    document.documentElement.style.setProperty('--app-h', vv.height + 'px');
+    window.scrollTo(0, 0);
+    const sc = $('scroll'); if (activePane === 'chat') sc.scrollTop = sc.scrollHeight;
+  };
+  vv.addEventListener('resize', fit); fit();
+}
+draw();
+
+function closeSheet(sh) {
+  if (sh.hidden || sh.classList.contains('closing')) return;
+  if (sh.id === 'consent' || sh.id === 'meshgate') return;
+  sh.classList.add('closing');
+  setTimeout(() => { sh.hidden = true; sh.classList.remove('closing'); sh.querySelector('.sheet').style.transform = ''; }, 180);
+}
+document.querySelectorAll('.shade').forEach(sh => {
+  sh.addEventListener('click', e => { if (e.target === sh) closeSheet(sh); });
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const open = [...document.querySelectorAll('.shade')].filter(x => !x.hidden).pop();
+  if (open) closeSheet(open);
+});
+$('thf').onsubmit = e => { e.preventDefault(); const v = $('tht').value; $('tht').value = ''; sendThread(v); };
+enterSends($('tht'), () => $('thf').requestSubmit());
+
+const menu = document.createElement('div');
+menu.className = 'ctx'; menu.setAttribute('role', 'menu'); menu.hidden = true; document.body.append(menu);
+function showMenu(item, x, y) {
+  const root = item.dataset.root, text = item.dataset.text || item.innerText;
+  const acts = [];
+  if (root) acts.push(['스레드로 답하기', () => openThread(root)]);
+  acts.push(['복사', () => navigator.clipboard && navigator.clipboard.writeText(text.trim())]);
+  if (item.classList.contains('mine')) acts.push(['다시 보내기', () => send(item.dataset.text)]);
+  menu.innerHTML = acts.map(([l], i) => `<button type="button" role="menuitem" data-i="${i}">${l}</button>`).join('');
+  menu.querySelectorAll('button').forEach(b => b.onclick = () => { hideMenu(); acts[+b.dataset.i][1](); });
+  menu.hidden = false;
+  const r = menu.getBoundingClientRect();
+  menu.style.left = Math.min(x, innerWidth - r.width - 8) + 'px'; menu.style.top = Math.min(y, innerHeight - r.height - 8) + 'px';
+}
+function hideMenu() { menu.hidden = true; }
+$('log').addEventListener('contextmenu', e => { const it = e.target.closest('.item'); if (!it) return; e.preventDefault(); showMenu(it, e.clientX, e.clientY); });
+document.addEventListener('pointerdown', e => { if (!menu.contains(e.target)) hideMenu(); });
+$('scroll').addEventListener('scroll', () => {
+  hideMenu();
+  const sc = $('scroll'), gap = sc.scrollHeight - sc.scrollTop - sc.clientHeight, end = gap < 40, f2 = gap > 600;
+  if (end && unread) unread = 0;
+  if (f2 !== far || end) { far = f2; showUnread(); }
+}, {passive: true});
+
+if (/^#(dash|harness|activity|customers)$/.test(location.hash)) goAnalysis(location.hash.slice(1));
+if (/^#(apps|memory|trust)$/.test(location.hash)) setPane(location.hash.slice(1));
+if (location.hash.startsWith('#thread=')) setTimeout(() => openThread('card:' + decodeURIComponent(location.hash.slice(8))), 1500);
+
+loadHist();
+loadPrefs();
+loadMesh();
+loadDesk().then(() => { if (location.hash === '#settings') openSettings(); });
+</script>
+</body>
+</html>

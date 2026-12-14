@@ -1,0 +1,13 @@
+name: pay_guard
+description: mode=buy {sku,qty,item,price_caps?}: 하네스 판정·시세·한도 검증 후 도매 견적 결제 및 확인. mode=confirm {quote}: 기존 송금 확인 재시도. 마진 거절에는 실제 견적·원가 근거를 포함합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [pay_log.json, tmp/test/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 472180
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 19
+replaces: pay_guard@18

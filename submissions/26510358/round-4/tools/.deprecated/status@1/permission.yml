@@ -1,0 +1,9 @@
+name: status
+description: 읽기 전용 시작 점검: 최근 60분 FUNNEL, 오늘 정산, 잔고·book·재고, 양쪽 한도, 하네스 문제, 다음 공급창을 반환합니다. 인자 없음.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 55
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,80 @@
+{
+  "ocg_version": "0.1",
+  "app": {
+    "app_id": "app.hermes-shop",
+    "ocg_app_id": "shop.hermes-market.agent",
+    "display_name": "Hermes Shop",
+    "platform": "web-mcp",
+    "bundle_id": "shop.hermes-market.app",
+    "publisher": "Hermes Shop (26510358)",
+    "acp_endpoint": "https://app.hermes-market.shop/owner/mesh",
+    "mcp_transport": "stateless-http-mcp-2026-07-28",
+    "verified": true
+  },
+  "capabilities": [
+    {
+      "id": "shop.catalog_quote",
+      "version": "1.0",
+      "display_name": "상품 시세·재고 조회",
+      "description": "Query Hermes Shop's current catalog, stock availability, and quoted prices (read-only, off-chain).",
+      "risk": "read_only",
+      "consent": "remember_for_app",
+      "requires_payment": false,
+      "routing_hint": "offchain_app_call",
+      "input_schema": {
+        "type": "object",
+        "required": ["query"],
+        "properties": {
+          "query": { "type": "string", "description": "SKU or Korean item keyword" }
+        }
+      },
+      "result_schema": {
+        "type": "object",
+        "required": ["status", "matched", "summary"],
+        "properties": {
+          "status": { "type": "string" },
+          "matched": { "type": "string" },
+          "summary": { "type": "string" }
+        }
+      }
+    },
+    {
+      "id": "shop.reserve_order",
+      "version": "1.0",
+      "display_name": "예산 한도 주문 예약",
+      "description": "Reserve an item at Hermes Shop within an owner-approved budget (KRW/credits) and emit a signed MeshKit receipt.",
+      "risk": "spend:money",
+      "consent": "budgeted_per_invocation",
+      "requires_payment": true,
+      "asset": "OKRW",
+      "routing_hint": "onchain_payment",
+      "input_schema": {
+        "type": "object",
+        "required": ["item", "budget_krw"],
+        "properties": {
+          "item": { "type": "string", "description": "Item name or SKU to reserve" },
+          "budget_krw": { "type": "string", "description": "Maximum approved spend in credits/KRW" }
+        }
+      },
+      "result_schema": {
+        "type": "object",
+        "required": ["status", "order_id", "item", "budget_krw", "settlement_route"],
+        "properties": {
+          "status": { "type": "string" },
+          "order_id": { "type": "string" },
+          "item": { "type": "string" },
+          "budget_krw": { "type": "string" },
+          "settlement_route": { "type": "string" }
+        }
+      }
+    }
+  ],
+  "trust": {
+    "signing_algorithm": "Ed25519",
+    "request_signing_version": "meshkit-request-signing/v1",
+    "receipt_signing_version": "meshkit-target-receipt-signing/v1",
+    "payload_hash_version": "meshkit-payload-hash/v1",
+    "publisher_domain": "hermes-market.shop",
+    "network": "maroo-testnet"
+  }
+}

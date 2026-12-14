@@ -1,0 +1,11 @@
+name: market_call
+description: 읽기 전용 시장 조회. {mode:scan,query|sku}; {mode:top15,window_h:2|12|24,missing_only,buyable_only,offset,limit}; buyable_only는 재고·신선품 제한과 가격 상한을 충족하는 후보 및 price_caps를 반환. 공식 카드 {mode:card,entity:directory|clearing|orders|wholesale|forum|board|bank|model} 또는 공식 카드 path. 도매 카드 기본 호출 {mode:wholesale_card}; 별도 wholesale_card 도구는 사용하지 않음. mode=inventory|inventory_units|review 또는 GET {path,auth}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 95
+logic: logic.py
+test: test.py
+version: 39
+replaces: market_call@38

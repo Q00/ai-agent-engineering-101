@@ -1,0 +1,13 @@
+name: warranty_refund
+description: 원장과 입금 거래를 검증하고 보증 대상 주문을 전액 환불합니다. {mode:discover|refund,order?,settle_seq?,broken_seq?}. 지정된 seq 주변을 우선 조회하고 성공 환불은 중복 차단합니다.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [pay_log.json, tmp/test/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 30000
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 19
+replaces: warranty_refund@18

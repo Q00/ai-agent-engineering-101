@@ -1,0 +1,11 @@
+name: market_call
+description: 읽기 전용 시장 조회. {mode:card,entity:directory|clearing|orders|wholesale|forum|board|bank|model,skill?} 도매 기본, skill은 기술 ID; 공식 카드 경로와 mode=wholesale_card 호환. {mode:scan,query|sku}; {mode:top15,sku?,window_h:2|12|24,missing_only,buyable_only,offset,limit}은 순위와 매입 제한 또는 pay_guard 입력값을 반환하며 견적을 승인하지 않음. mode=inventory|inventory_units|review 또는 GET {path,auth}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 95
+logic: logic.py
+test: test.py
+version: 45
+replaces: market_call@44

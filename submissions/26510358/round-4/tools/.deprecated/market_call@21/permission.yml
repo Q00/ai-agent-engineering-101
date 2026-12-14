@@ -1,0 +1,10 @@
+name: market_call
+description: 읽기 전용 시장 조회. {path,auth} REST 요약, mode=inventory|inventory_units(sku)|scan|review. scan에 query(상품명) 또는 sku를 넣으면 12시간 동일 SKU 등급별 정산 중앙값과 카탈로그 정보를 반환.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 95
+logic: logic.py
+test: test.py
+version: 21
+replaces: market_call@20

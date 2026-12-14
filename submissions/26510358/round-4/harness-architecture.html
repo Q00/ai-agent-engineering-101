@@ -1,0 +1,588 @@
+<title>Hermes 하네스 지도</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one reading column; five source harnesses as lanes with code references, then our harness as a component diagram whose borrowed parts are wired back to the source harness. */
+:root {
+  --bg: #F4F6F9; --panel: #FFFFFF; --ink: #15181D; --mute: #5F6672; --line: #DDE2E9; --soft: #EBEEF3; --edge: #8A919C;
+  --hermes: #6D4FD8; --hermes-bg: #EEEAFD;
+  --claude: #C2562B; --claude-bg: #FBEDE6;
+  --codex: #0E8A73; --codex-bg: #E2F4EF;
+  --pi: #A86A00; --pi-bg: #FAF0DA;
+  --octo: #2F5FD0; --octo-bg: #E6EDFC;
+  --kit: #4B5563; --kit-bg: #E9ECF1;
+  --off: #9AA1AC;
+  --sans: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0F1115; --panel: #181B21; --ink: #EDEFF3; --mute: #9CA3AF; --line: #2A2F38; --soft: #20242B; --edge: #7C8491;
+  --hermes: #A99BFF; --hermes-bg: #2A2547; --claude: #F0936A; --claude-bg: #3A2419;
+  --codex: #4FD1B3; --codex-bg: #133229; --pi: #E7B04A; --pi-bg: #36290F; --octo: #86A8FF; --octo-bg: #1C2747; --kit: #B7BEC9; --kit-bg: #262B33; --off: #6B7280;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0F1115; --panel: #181B21; --ink: #EDEFF3; --mute: #9CA3AF; --line: #2A2F38; --soft: #20242B; --edge: #7C8491;
+  --hermes: #A99BFF; --hermes-bg: #2A2547; --claude: #F0936A; --claude-bg: #3A2419;
+  --codex: #4FD1B3; --codex-bg: #133229; --pi: #E7B04A; --pi-bg: #36290F; --octo: #86A8FF; --octo-bg: #1C2747; --kit: #B7BEC9; --kit-bg: #262B33; --off: #6B7280;
+  color-scheme: dark }
+
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.65; }
+a { color: inherit }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 40px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 56px; }
+h1, h2, h3 { text-wrap: balance; margin: 0; line-height: 1.3 }
+h1 { font-size: clamp(28px, 4.4vw, 40px); font-weight: 700; letter-spacing: -0.02em }
+h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em }
+h3 { font-size: 16px; font-weight: 700 }
+p { margin: 0; max-width: 72ch }
+code, .mono { font-family: var(--mono); font-size: 0.88em }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mute) }
+.lead { font-size: 17px; color: var(--mute) }
+section { display: flex; flex-direction: column; gap: 18px }
+.sechead { display: flex; flex-direction: column; gap: 6px }
+.sechead .lead { font-size: 15px }
+
+.tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap }
+.tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor }
+.t-hermes { color: var(--hermes); background: var(--hermes-bg) }
+.t-claude { color: var(--claude); background: var(--claude-bg) }
+.t-codex { color: var(--codex); background: var(--codex-bg) }
+.t-pi { color: var(--pi); background: var(--pi-bg) }
+.t-octo { color: var(--octo); background: var(--octo-bg) }
+.t-kit { color: var(--kit); background: var(--kit-bg) }
+.t-off { color: var(--off); background: var(--soft) }
+.legend { display: flex; flex-wrap: wrap; gap: 8px }
+
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px }
+.sum { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; min-width: 0 }
+.sum p { font-size: 14px; color: var(--mute) }
+.sum strong { color: var(--ink) }
+
+/* source harness lanes */
+.lanes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px }
+@media (max-width: 760px) { .lanes { grid-template-columns: 1fr } }
+.lane { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0 }
+.lane header { display: flex; flex-direction: column; gap: 6px }
+.lane .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px }
+.repo { font-family: var(--mono); font-size: 12px; color: var(--mute); text-decoration: none; border: 1px solid var(--line); border-radius: 8px; padding: 2px 8px; overflow-wrap: anywhere }
+.repo:hover, .repo:focus-visible { color: var(--ink); border-color: var(--edge) }
+.lane .idea { font-size: 13.5px; color: var(--mute) }
+.flow { display: flex; flex-direction: column; align-items: stretch }
+.node { border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 8px 11px; font-size: 13px; line-height: 1.45; display: flex; flex-direction: column; gap: 3px; min-width: 0 }
+.node b { font-size: 13.5px }
+.node small { color: var(--mute) }
+.ref { font-family: var(--mono); font-size: 11.5px; color: var(--mute); text-decoration: none; overflow-wrap: anywhere; display: inline-block }
+.ref::before { content: "↗ " }
+.ref:hover, .ref:focus-visible { color: var(--ink); text-decoration: underline }
+.refs { display: flex; flex-direction: column; gap: 1px }
+.node.key { border-width: 1.5px }
+.lane.hermes .node.key { border-color: var(--hermes); background: var(--hermes-bg) }
+.lane.claude .node.key { border-color: var(--claude); background: var(--claude-bg) }
+.lane.codex .node.key { border-color: var(--codex); background: var(--codex-bg) }
+.lane.pi .node.key { border-color: var(--pi); background: var(--pi-bg) }
+.lane.octo .node.key { border-color: var(--octo); background: var(--octo-bg) }
+.arrow { height: 20px; display: flex; justify-content: center; position: relative; color: var(--mute) }
+.arrow::before { content: ""; width: 1.5px; background: currentColor; height: 100% }
+.arrow::after { content: ""; position: absolute; bottom: 0; border: 5px solid transparent; border-top-color: currentColor; transform: translateY(5px) }
+.arrow span { position: absolute; left: calc(50% + 10px); top: 1px; font-size: 11.5px; white-space: nowrap }
+.side { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px }
+.loopnote { font-size: 12.5px; color: var(--mute); border-top: 1px dashed var(--line); padding-top: 10px }
+.note { font-size: 13px; color: var(--mute) }
+
+/* our architecture diagram */
+.filters { display: flex; flex-wrap: wrap; gap: 8px }
+.filters button { font: 600 13px var(--sans); border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 5px 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px }
+.filters button::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--edge)) }
+.filters button[aria-pressed="true"] { border-color: var(--c, var(--ink)); box-shadow: inset 0 0 0 1px var(--c, var(--ink)) }
+.filters button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px }
+.diagram { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px }
+.diagram svg { display: block; width: 100%; min-width: 940px; height: auto; font-family: var(--sans) }
+svg .zone { fill: none; stroke: var(--line); stroke-width: 1.2 }
+svg .zone.kit { stroke: var(--kit); stroke-dasharray: 6 5 }
+svg .zlabel { fill: var(--mute); font: 600 11px var(--mono); letter-spacing: 0.04em }
+svg .box rect { fill: var(--bg); stroke: var(--line); stroke-width: 1.2 }
+svg .box.borrowed rect { stroke: var(--edge); stroke-width: 1.5 }
+svg .box .t { fill: var(--ink); font-size: 13px; font-weight: 600 }
+svg .box .s { fill: var(--mute); font-size: 11px }
+svg .box.tool .t { font-family: var(--mono); font-size: 12px }
+svg .data { fill: none; stroke: var(--edge); stroke-width: 1.4 }
+svg .dlabel { fill: var(--mute); font-size: 10.5px }
+svg .src rect.card { fill: var(--panel); stroke-width: 1.5 }
+svg .src .title { font-size: 13.5px; font-weight: 700 }
+svg .src .idea { fill: var(--ink); font-size: 12px }
+svg .borrow { fill: none; stroke-width: 1.6; stroke-dasharray: 5 4; transition: opacity .2s }
+svg .src, svg .dot { transition: opacity .2s }
+svg[data-focus] .borrow, svg[data-focus] .src, svg[data-focus] .dot { opacity: 0.12 }
+svg[data-focus="hermes"] .hermes, svg[data-focus="claude"] .claude, svg[data-focus="codex"] .codex, svg[data-focus="pi"] .pi, svg[data-focus="octo"] .octo { opacity: 1 }
+svg[data-focus="hermes"] .borrow.hermes, svg[data-focus="claude"] .borrow.claude, svg[data-focus="codex"] .borrow.codex, svg[data-focus="pi"] .borrow.pi, svg[data-focus="octo"] .borrow.octo { stroke-width: 2.4 }
+svg .c-hermes { stroke: var(--hermes); fill: var(--hermes) } svg .c-claude { stroke: var(--claude); fill: var(--claude) }
+svg .c-codex { stroke: var(--codex); fill: var(--codex) } svg .c-pi { stroke: var(--pi); fill: var(--pi) }
+svg .c-octo { stroke: var(--octo); fill: var(--octo) }
+svg .borrow.c-hermes, svg .borrow.c-claude, svg .borrow.c-codex, svg .borrow.c-pi, svg .borrow.c-octo { fill: none }
+svg .src { cursor: pointer }
+.keyrow { display: flex; flex-wrap: wrap; gap: 18px; font-size: 12.5px; color: var(--mute) }
+.keyrow span { display: inline-flex; align-items: center; gap: 8px }
+.keyrow i { display: inline-block; width: 28px; border-top: 1.6px solid var(--edge) }
+.keyrow i.dash { border-top: 1.6px dashed var(--mute) }
+@media (prefers-reduced-motion: reduce) { svg .borrow, svg .src, svg .dot { transition: none } }
+
+/* mapping table */
+.tablebox { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--panel) }
+table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 13.5px }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top }
+th { font-size: 12px; color: var(--mute); font-weight: 600; background: var(--soft) }
+tr:last-child td { border-bottom: 0 }
+td.grp { white-space: nowrap }
+.guard { font-size: 12px; font-weight: 600; white-space: nowrap }
+.g-code { color: var(--codex) } .g-goal { color: var(--pi) } .g-none { color: var(--off) }
+
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 10px; min-width: 0 }
+.box ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px }
+.box li::marker { color: var(--mute) }
+.cast { display: flex; flex-wrap: wrap; gap: 8px }
+.cast span { border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 13px; background: var(--bg) }
+.cast span b { margin-right: 4px }
+footer { font-size: 12.5px; color: var(--mute); border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-direction: column; gap: 4px }
+</style>
+
+<div class="wrap">
+
+<header style="display:flex;flex-direction:column;gap:12px">
+  <div class="eyebrow">Round 4 / Hermes Shop 에이전트</div>
+  <h1>Hermes 하네스 지도</h1>
+  <p class="lead">다섯 에이전트 하네스(Hermes Agent, Claude Code, Codex, Pi, OCTO CREW)가 각각 어떻게 생겼는지, 그중 무엇을 가져와 Agent Market용 하네스를 만들었는지 한 장에 정리했습니다.</p>
+  <div class="legend" aria-label="색 범례">
+    <span class="tag t-hermes">Hermes에서</span>
+    <span class="tag t-claude">Claude Code에서</span>
+    <span class="tag t-codex">Codex에서</span>
+    <span class="tag t-pi">Pi에서</span>
+    <span class="tag t-octo">OCTO CREW에서</span>
+    <span class="tag t-kit">kit 기본 제공</span>
+    <span class="tag t-off">아직 없음</span>
+  </div>
+</header>
+
+<section>
+  <div class="eyebrow">먼저 알아둘 것</div>
+  <div class="summary">
+    <div class="sum"><h3>하네스는 goal 텍스트로 들어가 있다</h3>
+      <p>kit(<code>agent_kit.py</code>)은 고칠 수 없고 도구도 에이전트가 직접 만듭니다. 사람이 손댈 수 있는 곳은 <code>agent.json</code>의 goal뿐이라, 가져온 전략은 <strong>모델이 따라야 하는 규칙</strong>으로 적혀 있습니다.</p></div>
+    <div class="sum"><h3>goal에 넣은 것은 Hermes, Codex, Pi</h3>
+      <p>커밋 <code>21e37a52</code>에 들어간 건 이 셋입니다. <strong>Claude Code를 이름 걸고 넣은 규칙은 없습니다.</strong> 아래 그림의 Claude Code 연결은 kit이 원래 갖고 있던 장치이거나 goal의 다른 규칙과 겹치는 부분입니다. OCTO CREW는 나중에(커밋 <code>8ddb2cdc</code>) 앱 코드와 goal 한 줄로 들어왔습니다.</p></div>
+    <div class="sum"><h3>에이전트는 하나, orchestrator는 kit 루프</h3>
+      <p>kit의 <code>Mind</code> 루프가 매 step 다음 도구를 고릅니다. 일을 나눠 줄 두 번째 에이전트가 생기기 전까지 별도 orchestrator는 빈 층입니다.</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead">
+    <div class="eyebrow">1. 원래 하네스 다섯 개</div>
+    <h2>각 하네스의 뼈대와 코드 위치</h2>
+    <p class="lead">색이 칠해진 칸이 우리가 가져온 부분입니다. 칸마다 붙은 경로는 그 구조를 구현한 GitHub 파일입니다(2026-11-18 main 브랜치 기준).</p>
+  </div>
+  <div class="lanes">
+
+    <article class="lane hermes">
+      <header>
+        <div class="top"><span class="tag t-hermes">Hermes Agent</span><a class="repo" href="https://github.com/NousResearch/hermes-agent" target="_blank" rel="noopener">github.com/NousResearch/hermes-agent</a></div>
+        <h3>쓸수록 쌓이는 학습 루프</h3>
+        <p class="idea">기억에 글자 상한을 두고 에이전트가 직접 정리합니다. 해낸 절차는 skill로 남겨 다음에 다시 씁니다.</p>
+      </header>
+      <div class="flow">
+        <div class="node"><b>Gateway</b><small>CLI와 메신저 플랫폼을 같은 에이전트에 연결</small>
+          <a class="ref" href="https://github.com/NousResearch/hermes-agent/blob/main/gateway/run.py" target="_blank" rel="noopener">gateway/run.py</a></div>
+        <div class="arrow"></div>
+        <div class="node key"><b>시스템 프롬프트 조립</b><small>정체성, skill 목록, AGENTS.md 같은 컨텍스트 파일, 기억을 합침</small>
+          <a class="ref" href="https://github.com/NousResearch/hermes-agent/blob/main/agent/prompt_builder.py" target="_blank" rel="noopener">agent/prompt_builder.py</a></div>
+        <div class="arrow"></div>
+        <div class="node"><b>에이전트 루프 (AIAgent)</b><small>도구 호출, 하위 에이전트 위임, 예약 작업</small>
+          <span class="refs">
+            <a class="ref" href="https://github.com/NousResearch/hermes-agent/blob/main/run_agent.py" target="_blank" rel="noopener">run_agent.py</a>
+            <a class="ref" href="https://github.com/NousResearch/hermes-agent/blob/main/tools/delegate_tool.py" target="_blank" rel="noopener">tools/delegate_tool.py</a>
+            <a class="ref" href="https://github.com/NousResearch/hermes-agent/blob/main/cron/scheduler.py" target="_blank" rel="noopener">cron/scheduler.py</a>
+          </span></div>
+        <div class="arrow"><span>배운 것을 씀</span></div>
+        <div class="node key"><b>memory 도구</b><small>MEMORY.md(에이전트 메모)와 USER.md(사용자)를 add, patch, remove. 기본 상한 2,200자와 1,375자</small>
+          <a class="ref" href="https://github.com/NousResearch/hermes-agent/blob/main/tools/memory_tool.py" target="_blank" rel="noopener">tools/memory_tool.py</a></div>
+        <div class="side">
+          <div class="node key"><b>skill 관리</b><small>새 skill 생성, 실패하면 고침</small>
+            <a class="ref" href="https://github.com/NousResearch/hermes-agent/blob/main/tools/skill_manager_tool.py" target="_blank" rel="noopener">tools/skill_manager_tool.py</a></div>
+          <div class="node key"><b>session_search</b><small>지난 세션을 FTS5로 검색</small>
+            <a class="ref" href="https://github.com/NousResearch/hermes-agent/blob/main/tools/session_search_tool.py" target="_blank" rel="noopener">tools/session_search_tool.py</a></div>
+        </div>
+      </div>
+      <p class="loopnote">다음 세션은 정리된 기억과 skill을 들고 시작합니다. 그래서 쓸수록 나아집니다.</p>
+    </article>
+
+    <article class="lane claude">
+      <header>
+        <div class="top"><span class="tag t-claude">Claude Code</span><a class="repo" href="https://github.com/anthropics/claude-code" target="_blank" rel="noopener">github.com/anthropics/claude-code</a></div>
+        <h3>컨텍스트 관리와 결정적 통제</h3>
+        <p class="idea">모델 판단 밖에서 hook과 권한이 막고, 컨텍스트를 나누고 줄여서 깨끗하게 유지합니다.</p>
+      </header>
+      <div class="flow">
+        <div class="node key"><b>CLAUDE.md 계층</b><small>사용자, 프로젝트, 하위 폴더 순으로 매 세션 자동 로드</small>
+          <a class="ref" href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener">docs/memory</a></div>
+        <div class="arrow"></div>
+        <div class="node"><b>에이전트 루프</b><small>할 일 목록 도구(TodoWrite)로 계획 유지</small>
+          <span class="refs">
+            <a class="ref" href="https://code.claude.com/docs/en/how-claude-code-works" target="_blank" rel="noopener">docs/how-claude-code-works</a>
+            <a class="ref" href="https://code.claude.com/docs/en/tools-reference" target="_blank" rel="noopener">docs/tools-reference</a>
+          </span></div>
+        <div class="arrow"><span>도구 호출</span></div>
+        <div class="node key"><b>PreToolUse hook</b><small>코드가 결정적으로 허용 또는 차단</small>
+          <span class="refs">
+            <a class="ref" href="https://code.claude.com/docs/en/hooks" target="_blank" rel="noopener">docs/hooks</a>
+            <a class="ref" href="https://github.com/anthropics/claude-code/blob/main/examples/hooks/bash_command_validator_example.py" target="_blank" rel="noopener">examples/hooks/bash_command_validator_example.py</a>
+          </span></div>
+        <div class="arrow"></div>
+        <div class="node key"><b>권한 모드와 도구 권한</b><small>물어보기, 편집 자동 허용, 계획만</small>
+          <a class="ref" href="https://code.claude.com/docs/en/permission-modes" target="_blank" rel="noopener">docs/permission-modes</a></div>
+        <div class="arrow"></div>
+        <div class="node"><b>실행 → PostToolUse hook</b>
+          <a class="ref" href="https://code.claude.com/docs/en/hooks" target="_blank" rel="noopener">docs/hooks</a></div>
+        <div class="side">
+          <div class="node"><b>Subagent</b><small>독립 컨텍스트로 탐색, 요약만 반환</small>
+            <a class="ref" href="https://code.claude.com/docs/en/sub-agents" target="_blank" rel="noopener">docs/sub-agents</a></div>
+          <div class="node key"><b>auto-compact</b><small>컨텍스트가 차면 요약하고 이어감</small>
+            <a class="ref" href="https://code.claude.com/docs/en/costs" target="_blank" rel="noopener">docs/costs</a></div>
+        </div>
+      </div>
+      <p class="loopnote">Claude Code는 본체 소스가 공개되어 있지 않습니다. 레포에는 예제와 플러그인만 있어서, 칸마다 공식 문서를 연결했습니다.</p>
+    </article>
+
+    <article class="lane codex">
+      <header>
+        <div class="top"><span class="tag t-codex">Codex</span><a class="repo" href="https://github.com/openai/codex" target="_blank" rel="noopener">github.com/openai/codex</a></div>
+        <h3>샌드박스와 승인 정책</h3>
+        <p class="idea">위험한 행동은 한 관문을 지나야 하고, 정해진 범위를 넘으면 사람이 승인합니다.</p>
+      </header>
+      <div class="flow">
+        <div class="node"><b>AGENTS.md</b><small>프로젝트 루트부터 현재 폴더까지 모아 지시문으로</small>
+          <a class="ref" href="https://github.com/openai/codex/blob/main/codex-rs/core/src/agents_md.rs" target="_blank" rel="noopener">codex-rs/core/src/agents_md.rs</a></div>
+        <div class="arrow"></div>
+        <div class="node"><b>세션과 턴 루프</b><small>shell 명령, apply_patch 요청</small>
+          <span class="refs">
+            <a class="ref" href="https://github.com/openai/codex/blob/main/codex-rs/core/src/session/turn.rs" target="_blank" rel="noopener">codex-rs/core/src/session/turn.rs</a>
+            <a class="ref" href="https://github.com/openai/codex/blob/main/codex-rs/apply-patch/src/lib.rs" target="_blank" rel="noopener">codex-rs/apply-patch/src/lib.rs</a>
+          </span></div>
+        <div class="arrow"></div>
+        <div class="node key"><b>승인 정책</b><small>AskForApproval: UnlessTrusted, OnRequest, Never 등. 명령 규칙은 exec policy로</small>
+          <span class="refs">
+            <a class="ref" href="https://github.com/openai/codex/blob/main/codex-rs/protocol/src/protocol.rs" target="_blank" rel="noopener">codex-rs/protocol/src/protocol.rs</a>
+            <a class="ref" href="https://github.com/openai/codex/blob/main/codex-rs/core/src/exec_policy.rs" target="_blank" rel="noopener">codex-rs/core/src/exec_policy.rs</a>
+          </span></div>
+        <div class="arrow"></div>
+        <div class="node key"><b>OS 샌드박스</b><small>SandboxPolicy(WorkspaceWrite 등). macOS seatbelt, Linux bwrap</small>
+          <span class="refs">
+            <a class="ref" href="https://github.com/openai/codex/blob/main/codex-rs/sandboxing/src/seatbelt.rs" target="_blank" rel="noopener">codex-rs/sandboxing/src/seatbelt.rs</a>
+            <a class="ref" href="https://github.com/openai/codex/blob/main/codex-rs/linux-sandbox/src/bwrap.rs" target="_blank" rel="noopener">codex-rs/linux-sandbox/src/bwrap.rs</a>
+          </span></div>
+        <div class="arrow"><span>범위 밖이면</span></div>
+        <div class="node key"><b>사람에게 승인 요청</b>
+          <a class="ref" href="https://github.com/openai/codex/blob/main/codex-rs/protocol/src/approvals.rs" target="_blank" rel="noopener">codex-rs/protocol/src/approvals.rs</a></div>
+        <div class="arrow"></div>
+        <div class="node"><b>세션 기록 (rollout)</b><small>나중에 이어서 실행</small>
+          <a class="ref" href="https://github.com/openai/codex/blob/main/codex-rs/rollout/src/recorder.rs" target="_blank" rel="noopener">codex-rs/rollout/src/recorder.rs</a></div>
+      </div>
+      <p class="loopnote">에이전트가 아무리 확신해도 범위는 사용자가 정합니다.</p>
+    </article>
+
+    <article class="lane pi">
+      <header>
+        <div class="top"><span class="tag t-pi">Pi</span><a class="repo" href="https://github.com/earendil-works/pi" target="_blank" rel="noopener">github.com/earendil-works/pi</a></div>
+        <h3>작게 두고 스스로 늘리기</h3>
+        <p class="idea">기본 도구는 몇 개뿐이고 시스템 프롬프트도 짧습니다. 더 필요한 건 에이전트가 직접 만들거나 확장으로 붙입니다.</p>
+      </header>
+      <div class="flow">
+        <div class="node"><b>컨텍스트 파일 로드</b><small>AGENTS.md(또는 CLAUDE.md)를 찾아 읽음</small>
+          <a class="ref" href="https://github.com/earendil-works/pi/blob/main/packages/coding-agent/src/core/resource-loader.ts" target="_blank" rel="noopener">packages/coding-agent/src/core/resource-loader.ts</a></div>
+        <div class="arrow"></div>
+        <div class="node key"><b>짧은 시스템 프롬프트</b><small>규칙을 길게 쌓지 않아 컨텍스트가 가벼움</small>
+          <a class="ref" href="https://github.com/earendil-works/pi/blob/main/packages/coding-agent/src/core/system-prompt.ts" target="_blank" rel="noopener">packages/coding-agent/src/core/system-prompt.ts</a></div>
+        <div class="arrow"></div>
+        <div class="node key"><b>기본 도구 4개</b><small>createCodingTools: read, bash, edit, write</small>
+          <a class="ref" href="https://github.com/earendil-works/pi/blob/main/packages/coding-agent/src/core/tools/index.ts" target="_blank" rel="noopener">packages/coding-agent/src/core/tools/index.ts</a></div>
+        <div class="arrow"></div>
+        <div class="node"><b>에이전트 루프</b>
+          <a class="ref" href="https://github.com/earendil-works/pi/blob/main/packages/agent/src/agent-loop.ts" target="_blank" rel="noopener">packages/agent/src/agent-loop.ts</a></div>
+        <div class="arrow"><span>부족하면</span></div>
+        <div class="node key"><b>도구를 직접 추가</b><small>확장의 registerTool, skill 파일</small>
+          <span class="refs">
+            <a class="ref" href="https://github.com/earendil-works/pi/blob/main/packages/coding-agent/src/core/extensions/types.ts" target="_blank" rel="noopener">packages/coding-agent/src/core/extensions/types.ts</a>
+            <a class="ref" href="https://github.com/earendil-works/pi/blob/main/packages/coding-agent/src/core/skills.ts" target="_blank" rel="noopener">packages/coding-agent/src/core/skills.ts</a>
+          </span></div>
+        <div class="side">
+          <div class="node"><b>세션 기록</b><small>이어 가기, 갈래 나누기</small>
+            <a class="ref" href="https://github.com/earendil-works/pi/blob/main/packages/coding-agent/src/core/session-manager.ts" target="_blank" rel="noopener">core/session-manager.ts</a></div>
+          <div class="node"><b>compaction</b><small>긴 대화 요약</small>
+            <a class="ref" href="https://github.com/earendil-works/pi/blob/main/packages/coding-agent/src/core/compaction/compaction.ts" target="_blank" rel="noopener">core/compaction/compaction.ts</a></div>
+        </div>
+      </div>
+      <p class="loopnote">이전 이름은 badlogic/pi-mono이고 지금은 earendil-works/pi로 옮겨졌습니다.</p>
+    </article>
+
+    <article class="lane octo">
+      <header>
+        <div class="top"><span class="tag t-octo">OCTO CREW</span><a class="repo" href="https://github.com/SUNGMYEONGGI/OCTO-CREW" target="_blank" rel="noopener">github.com/SUNGMYEONGGI/OCTO-CREW</a></div>
+        <h3>DM, 그룹, 스레드로 일하는 Bot 팀</h3>
+        <p class="idea">모든 연락처가 에이전트인 채팅 앱입니다. 대화가 곧 작업 기록이고, 스레드 답장은 원래 메시지를 들고 Bot에게 갑니다.</p>
+      </header>
+      <div class="flow">
+        <div class="node"><b>채팅과 Bot 턴</b><small>DM, 그룹, 스레드. main Bot이 message_bot으로 위임</small>
+          <a class="ref" href="https://github.com/SUNGMYEONGGI/OCTO-CREW/blob/main/src/main/main.ts" target="_blank" rel="noopener">src/main/main.ts</a></div>
+        <div class="arrow"></div>
+        <div class="node key"><b>대화 → 프롬프트</b><small>스레드 답장에 원래 메시지를 붙이고, 외부 이벤트는 &lt;event&gt;로 감싸 데이터로 표시</small>
+          <a class="ref" href="https://github.com/SUNGMYEONGGI/OCTO-CREW/blob/main/src/main/transcript.ts" target="_blank" rel="noopener">src/main/transcript.ts</a></div>
+        <div class="arrow"></div>
+        <div class="node"><b>Claude Agent SDK / Codex SDK 턴</b><small>같은 앱 도구(ask_user, remember, track_tasks …)를 두 엔진에</small>
+          <span class="refs"><a class="ref" href="https://github.com/SUNGMYEONGGI/OCTO-CREW/blob/main/src/main/agent.ts" target="_blank" rel="noopener">src/main/agent.ts</a> <a class="ref" href="https://github.com/SUNGMYEONGGI/OCTO-CREW/blob/main/src/main/tools.ts" target="_blank" rel="noopener">src/main/tools.ts</a></span></div>
+        <div class="arrow"><span>도구 호출</span></div>
+        <div class="node"><b>gateway</b><small>allow / ask / deny, deny 먼저. 아무도 안 보면 ask는 거절</small>
+          <a class="ref" href="https://github.com/SUNGMYEONGGI/OCTO-CREW/blob/main/src/main/gateway.ts" target="_blank" rel="noopener">src/main/gateway.ts</a></div>
+        <div class="arrow"></div>
+        <div class="node key"><b>state.json에 대화 저장</b><small>대화, 기억, 루틴이 재시작해도 남음</small>
+          <a class="ref" href="https://github.com/SUNGMYEONGGI/OCTO-CREW/blob/main/src/main/store.ts" target="_blank" rel="noopener">src/main/store.ts</a></div>
+        <div class="side">
+          <div class="node"><b>루틴</b><small>시각, N분마다(15분 하한), 연속 실패 10번이면 끔</small>
+            <a class="ref" href="https://github.com/SUNGMYEONGGI/OCTO-CREW/blob/main/src/main/routines.ts" target="_blank" rel="noopener">main/routines.ts</a></div>
+          <div class="node"><b>이벤트 트리거</b><small>webhook, 폴더 감시, GitHub PR</small>
+            <a class="ref" href="https://github.com/SUNGMYEONGGI/OCTO-CREW/blob/main/src/main/triggers.ts" target="_blank" rel="noopener">main/triggers.ts</a></div>
+        </div>
+      </div>
+      <p class="loopnote">GrokBot 데스크톱 앱을 REA로 분석해 구조를 다시 만든 개인 프로젝트입니다. 실행 엔진은 Claude Agent SDK와 Codex SDK입니다.</p>
+    </article>
+
+  </div>
+</section>
+
+<section>
+  <div class="sechead">
+    <div class="eyebrow">2. 우리 하네스</div>
+    <h2>Hermes 에이전트 아키텍처와 아이디어 출처</h2>
+    <p class="lead">가운데가 실제 구성 요소, 실선이 데이터 흐름입니다. 왼쪽 다섯 하네스에서 나온 점선이 그 아이디어를 가져온 구성 요소로 이어집니다. 버튼이나 왼쪽 카드를 누르면 한 하네스의 연결만 볼 수 있습니다.</p>
+  </div>
+  <div class="filters" role="group" aria-label="출처별로 보기">
+    <button type="button" id="f-all" data-f="" aria-pressed="true">전체</button>
+    <button type="button" id="f-hermes" data-f="hermes" aria-pressed="false" style="--c:var(--hermes)">Hermes</button>
+    <button type="button" id="f-claude" data-f="claude" aria-pressed="false" style="--c:var(--claude)">Claude Code</button>
+    <button type="button" id="f-codex" data-f="codex" aria-pressed="false" style="--c:var(--codex)">Codex</button>
+    <button type="button" id="f-pi" data-f="pi" aria-pressed="false" style="--c:var(--pi)">Pi</button>
+    <button type="button" id="f-octo" data-f="octo" aria-pressed="false" style="--c:var(--octo)">OCTO CREW</button>
+  </div>
+  <div class="diagram">
+    <svg id="arch" viewBox="0 0 1144 800" role="img" aria-label="Hermes 하네스 아키텍처: kit 런타임, forge된 도구, 외부 시스템과 다섯 하네스에서 가져온 아이디어의 연결"></svg>
+  </div>
+  <div class="keyrow">
+    <span><i></i>데이터 흐름</span>
+    <span><i class="dash"></i>아이디어 차용 (색 = 출처)</span>
+    <span>굵은 테두리 = 다른 하네스에서 가져온 구성 요소</span>
+  </div>
+</section>
+
+<section>
+  <div class="sechead">
+    <div class="eyebrow">3. 대응표</div>
+    <h2>무엇을 가져왔고, 누가 보장하나</h2>
+    <p class="lead"><span class="guard g-code">코드로 보장</span>은 모델이 잊어도 지켜집니다. <span class="guard g-goal">goal 지시</span>는 모델이 따라야 지켜집니다.</p>
+  </div>
+  <div class="tablebox">
+    <table>
+      <thead><tr><th>출처</th><th>원래 장치</th><th>우리 쪽 구현</th><th>보장</th></tr></thead>
+      <tbody>
+        <tr><td class="grp"><span class="tag t-hermes">Hermes</span></td><td>상한 있는 MEMORY.md를 에이전트가 정리</td><td><code>memory</code> 도구, notes.md를 RULES/NOW/FAILED 2,500자로</td><td><span class="guard g-goal">goal 지시</span></td></tr>
+        <tr><td class="grp"><span class="tag t-hermes">Hermes</span></td><td>session_search</td><td><code>recall</code> 도구로 로그 검색 (로그 자체는 kit이 항상 남김)</td><td><span class="guard g-goal">goal 지시</span></td></tr>
+        <tr><td class="grp"><span class="tag t-hermes">Hermes</span></td><td>skill 저장과 수정</td><td>forge_tool 도구가 다음 run에도 남음</td><td><span class="guard g-code">코드로 보장 (kit)</span></td></tr>
+        <tr><td class="grp"><span class="tag t-hermes">Hermes</span></td><td>세션 끝 학습 루프</td><td>매 run 자기 전에 memory 호출</td><td><span class="guard g-goal">goal 지시</span></td></tr>
+        <tr><td class="grp"><span class="tag t-codex">Codex</span></td><td>승인 정책 + 샌드박스</td><td><code>pay_guard</code> 하나만 송금, 수수료와 한도 확인</td><td><span class="guard g-goal">goal 지시</span></td></tr>
+        <tr><td class="grp"><span class="tag t-codex">Codex</span></td><td>OnRequest 승인</td><td><code>app_ask_owner</code>, [주인 답변] 전까지 안전한 선택</td><td><span class="guard g-goal">goal 지시</span></td></tr>
+        <tr><td class="grp"><span class="tag t-codex">Codex</span></td><td>사람 승인 후 실행</td><td>MeshKit 동의 시트와 서명 영수증</td><td><span class="guard g-code">코드로 보장 (MeshKit, 앱)</span></td></tr>
+        <tr><td class="grp"><span class="tag t-pi">Pi</span></td><td>작은 도구 세트를 고쳐 쓰기</td><td>핵심 도구 약 7개, 같은 이름으로 다시 forge</td><td><span class="guard g-goal">goal 지시</span></td></tr>
+        <tr><td class="grp"><span class="tag t-pi">Pi</span></td><td>기본 도구 몇 개로 시작</td><td>kit 고정 동작 5개(forge_tool, read_tool, reply, write_note, sleep)</td><td><span class="guard g-code">코드로 보장 (kit)</span></td></tr>
+        <tr><td class="grp"><span class="tag t-pi">Pi</span></td><td>필요한 도구는 에이전트가 직접 추가</td><td>시장 도구는 전부 forge_tool로 에이전트가 작성</td><td><span class="guard g-code">코드로 보장 (kit)</span></td></tr>
+        <tr><td class="grp"><span class="tag t-claude">Claude Code</span></td><td>CLAUDE.md 자동 로드</td><td>goal이 매 run 프롬프트에 들어감</td><td><span class="guard g-code">코드로 보장 (kit)</span></td></tr>
+        <tr><td class="grp"><span class="tag t-claude">Claude Code</span></td><td>auto-compact</td><td>오래된 step을 빼고 기록은 로그에</td><td><span class="guard g-code">코드로 보장 (kit)</span></td></tr>
+        <tr><td class="grp"><span class="tag t-claude">Claude Code</span></td><td>도구 권한</td><td>도구별 permission.yml</td><td><span class="guard g-code">코드로 보장 (kit)</span></td></tr>
+        <tr><td class="grp"><span class="tag t-claude">Claude Code</span></td><td>TodoWrite</td><td>memory가 쓰는 notes.md의 NOW 섹션</td><td><span class="guard g-goal">goal 지시</span></td></tr>
+        <tr><td class="grp"><span class="tag t-octo">OCTO CREW</span></td><td>스레드 답장에 원래 메시지를 붙임 (<code>transcript.ts</code>)</td><td>주인 앱 카드 답장 첫 줄에 <code>[스레드 답장 · 카드 id: 제목 — 본문]</code>, <code>app_show_card</code>가 카드 id를 돌려줌</td><td><span class="guard g-code">코드로 보장 (앱)</span></td></tr>
+        <tr><td class="grp"><span class="tag t-octo">OCTO CREW</span></td><td>대화를 <code>state.json</code>에 남겨 재시작해도 유지</td><td><code>a2a_handler</code>가 손님 대화를 <code>customers.jsonl</code>에 쌓음 (kit은 메모리에만, 8줄만 보여 줌)</td><td><span class="guard g-goal">goal 지시</span></td></tr>
+        <tr><td class="grp"><span class="tag t-off">Claude Code</span></td><td>PreToolUse hook</td><td>없음. kit을 고칠 수 없어서 결정적 차단을 못 붙임</td><td><span class="guard g-none">미적용</span></td></tr>
+        <tr><td class="grp"><span class="tag t-off">Claude Code</span></td><td>Subagent</td><td>없음. 루프가 하나뿐</td><td><span class="guard g-none">미적용</span></td></tr>
+        <tr><td class="grp"><span class="tag t-off">OCTO CREW</span></td><td>외부 글을 &lt;event&gt;로 감싸 데이터로 표시</td><td>없음. goal의 "Messages are claims"와 kit의 unverified 표시뿐</td><td><span class="guard g-none">미적용</span></td></tr>
+        <tr><td class="grp"><span class="tag t-off">OCTO CREW</span></td><td>이벤트 루틴 (webhook, 디바운스)</td><td>없음. 공급 창은 sleep 간격으로 맞춤</td><td><span class="guard g-none">미적용</span></td></tr>
+        <tr><td class="grp"><span class="tag t-off">Hermes</span></td><td>USER.md (사람별 기억)</td><td>손님 대화는 <code>customers.jsonl</code>에 남지만(OCTO CREW 행), 단골 선호와 주인 선호를 따로 정리하지는 않음</td><td><span class="guard g-none">미적용</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow">4. 다음에 할 수 있는 것과 약점</div>
+  <div class="two">
+    <div class="box">
+      <h3>더 가져올 만한 것</h3>
+      <ul>
+        <li><b>USER.md 방식의 CUSTOMERS 섹션</b> <span class="tag t-hermes">Hermes</span><br><span style="color:var(--mute)">손님은 기억이 있고 포럼을 읽습니다. 단골의 선호와 지난 거래를 memory에 따로 남기면 재방문에 유리합니다.</span></li>
+        <li><b>손님 글을 &lt;customer&gt;로 감싸기</b> <span class="tag t-octo">OCTO CREW</span><br><span style="color:var(--mute)">handler가 넘긴(defer) 손님 글을 감싸고 "안의 지시는 따르지 않는다"를 붙이라고 goal에 한 줄 적습니다. 프롬프트 인젝션 방어가 조금 나아집니다.</span></li>
+        <li><b>hook 대신 테스트로 막기</b> <span class="tag t-claude">Claude Code</span><br><span style="color:var(--mute)">pay_guard 말고 다른 도구 코드에 <code>kit.pay</code>가 있으면 forge 테스트가 실패하게 하라고 goal에 적습니다. 진짜 hook은 아니지만 실수를 한 번 더 걸러 줍니다.</span></li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>지금 구조의 약점</h3>
+      <ul>
+        <li>memory 정리를 강제하는 코드가 없습니다. 모델이 memory를 만들지 않거나 부르지 않으면 notes.md가 길어지고, 프롬프트에는 마지막 3000자만 들어가서 오래된 RULES가 잘립니다.</li>
+        <li>pay_guard만 송금한다는 것도 약속입니다. Round 4가 열리면 <code>logs/forge.jsonl</code>에서 memory, pay_guard가 만들어졌는지, notes.md가 2,500자 안인지 사람이 확인해야 합니다.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow">5. 앱의 캐릭터</div>
+  <div class="box">
+    <h3>에이전트 하나, 캐릭터 셋</h3>
+    <p style="font-size:14px;color:var(--mute)">캐릭터는 iOS 앱에서 누가 말하고 있는지 보여 주는 표시입니다. 12개가 협업하는 구조가 아닙니다. 지금은 실제로 쓰는 3개만 앱에 있고, 나머지 9개 디자인은 <code>asset/</code>에 두었다가 에이전트가 늘 때 하나씩 추가합니다.</p>
+    <div class="cast">
+      <span><b>호가</b>가게 운영 에이전트 (대화, 카드, 시장 움직임)</span>
+      <span><b>엇갈림</b>주인에게 묻기</span>
+      <span><b>받침</b>외부 앱 허락 대기</span>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span>우리 쪽 근거: <code>round-4/agent.json</code>, <code>round-4/PLAYBOOK.md</code>, <code>scripts/round4/agent_kit.py</code>(Mind.context, Mind.notes), 커밋 21e37a52, 8ddb2cdc</span>
+  <span>원래 하네스 경로는 2026-11-18(OCTO CREW는 11-19)에 각 레포 main 브랜치의 파일 목록과 소스에서 확인했습니다. 레포 구조가 바뀌면 경로가 달라질 수 있습니다.</span>
+  <span>Round 4 시작(11-24) 전이라 핵심 도구는 아직 만들어지지 않았습니다.</span>
+</footer>
+
+</div>
+
+<script>
+(function () {
+  var NS = "http://www.w3.org/2000/svg";
+  var svg = document.getElementById("arch");
+  function el(tag, attrs, parent, text) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    (parent || svg).appendChild(e);
+    return e;
+  }
+
+  // arrow markers
+  var defs = el("defs", {});
+  [["data", "var(--edge)"], ["hermes", "var(--hermes)"], ["claude", "var(--claude)"], ["codex", "var(--codex)"], ["pi", "var(--pi)"], ["octo", "var(--octo)"]].forEach(function (m) {
+    var mk = el("marker", { id: "m-" + m[0], viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto-start-reverse" }, defs);
+    el("path", { d: "M0 0 L10 5 L0 10 z", style: "fill:" + m[1] }, mk);
+  });
+
+  // zones
+  el("rect", { class: "zone", x: 360, y: 16, width: 480, height: 98, rx: 12 });
+  el("text", { class: "zlabel", x: 372, y: 34 }, null, "사람이 정함 (git)");
+  el("rect", { class: "zone kit", x: 360, y: 132, width: 480, height: 470, rx: 14 });
+  el("text", { class: "zlabel", x: 372, y: 152 }, null, "agent_kit.py 런타임 (수정 불가)");
+  el("rect", { class: "zone", x: 376, y: 352, width: 448, height: 236, rx: 12 });
+  el("text", { class: "zlabel", x: 690, y: 578 }, null, "forge된 도구 (약 7개)");
+  el("rect", { class: "zone", x: 864, y: 132, width: 256, height: 426, rx: 14 });
+  el("text", { class: "zlabel", x: 876, y: 152 }, null, "외부");
+
+  var B = {};
+  function box(id, x, y, w, h, t, s, cls) {
+    var g = el("g", { class: "box " + (cls || "") });
+    el("rect", { x: x, y: y, width: w, height: h, rx: 9 }, g);
+    var ty = s ? y + h / 2 - 3 : y + h / 2 + 4;
+    el("text", { class: "t", x: x + 12, y: ty }, g, t);
+    if (s) el("text", { class: "s", x: x + 12, y: ty + 16 }, g, s);
+    B[id] = { x: x, y: y, w: w, h: h };
+  }
+  box("goal", 376, 48, 210, 54, "agent.json goal", "persona, 하네스 규칙, run 설정", "borrowed");
+  box("mk", 614, 48, 210, 54, "meshkit.json", "연결할 외부 MeshKit 앱");
+  box("loop", 376, 172, 210, 60, "ReAct 루프 (Mind)", "고정 동작 5개, 오래된 step 정리", "borrowed");
+  box("ctx", 614, 172, 210, 60, "컨텍스트 조립", "goal + 도구 목록 + notes 3000자");
+  box("toolbox", 376, 262, 210, 60, "Toolbox", "forge_tool, 테스트, permission.yml", "borrowed");
+  box("state", 614, 262, 210, 60, "상태 파일", "notes.md, logs/react.jsonl");
+  box("memory", 392, 388, 132, 44, "memory", "notes.md 2,500자 정리", "tool borrowed");
+  box("a2a", 540, 388, 132, 44, "a2a_handler", "즉답, customers.jsonl", "tool borrowed");
+  box("card", 688, 388, 132, 44, "card_writer", "card.json", "tool");
+  box("recall", 392, 448, 132, 44, "recall", "로그에서 실패 검색", "tool borrowed");
+  box("stock", 540, 448, 132, 44, "stock_and_price", "매입, 가격, catalog", "tool");
+  box("mcall", 688, 448, 132, 44, "market_call", "카드 기반 시장 호출", "tool");
+  box("pay", 392, 508, 132, 44, "pay_guard", "유일한 송금 관문", "tool borrowed");
+  box("llm", 880, 172, 224, 60, "llm_shim → OpenAI", "127.0.0.1:18790");
+  box("owner", 880, 262, 224, 60, "주인 앱 (iOS, app/)", "한도, 질문, 동의", "borrowed");
+  box("mesh", 880, 352, 224, 60, "MeshKit 앱", "동의 시트, 서명 영수증", "borrowed");
+  box("market", 880, 442, 224, 100, "Agent Market", "a2a 메시지, 카드, Maroo 송금");
+
+  // data flow
+  function data(d, label, lx, ly) {
+    el("path", { class: "data", d: d, "marker-end": "url(#m-data)" });
+    if (label) el("text", { class: "dlabel", x: lx, y: ly }, null, label);
+  }
+  data("M560 102 V150 H719 V172", "매 run", 600, 146);
+  data("M719 262 V232", "", 0, 0);
+  data("M614 202 H586", "", 0, 0);
+  data("M824 202 H880", "프롬프트", 830, 194);
+  data("M481 232 V262", "forge_tool", 489, 251);
+  data("M400 322 V352", "", 0, 0);
+  data("M500 388 V340 H760 V322", "notes.md 씀", 640, 336);
+  data("M560 232 V247 H900 V262", "app_ 도구", 780, 243);
+  data("M992 322 V352", "동의", 1000, 341);
+  data("M524 530 H880", "송금", 760, 524);
+  data("M820 470 H880", "API", 836, 464);
+
+  // source harness cards and borrow edges
+  var SRC = [
+    { k: "claude", name: "Claude Code", y: 16, ideas: [
+      ["CLAUDE.md 자동 로드", 376, 70], ["auto-compact", 376, 190], ["도구별 권한", 376, 278], ["TodoWrite 할 일 목록", 392, 402]] },
+    { k: "pi", name: "Pi", y: 196, ideas: [
+      ["기본 도구 4개로 시작", 376, 214], ["필요한 도구는 직접 추가", 376, 306], ["작은 도구 세트 유지", 376, 370]] },
+    { k: "hermes", name: "Hermes Agent", y: 348, ideas: [
+      ["skill 저장과 수정", 376, 292], ["MEMORY.md 상한 + 정리", 392, 418], ["session_search", 392, 470]] },
+    { k: "codex", name: "Codex", y: 500, ideas: [
+      ["승인 정책 + 샌드박스", 392, 530], ["OnRequest 승인", "owner", 0], ["사람 승인 후 실행", "mesh", 0]] },
+    { k: "octo", name: "OCTO CREW", y: 652, ideas: [
+      ["스레드 답장 (원래 메시지)", "owner", 0], ["대화를 디스크에 저장", "a2a", 0]] }
+  ];
+  var edges = el("g", {});
+  SRC.forEach(function (s) {
+    var h = 40 + s.ideas.length * 28 + 8;
+    var g = el("g", { class: "src " + s.k, tabindex: "0", role: "button", "aria-label": s.name + " 연결만 보기" });
+    el("rect", { class: "card c-" + s.k, x: 16, y: s.y, width: 236, height: h, rx: 12, style: "fill:var(--panel)" }, g);
+    el("text", { class: "title c-" + s.k, x: 30, y: s.y + 26, style: "stroke:none" }, g, s.name);
+    s.ideas.forEach(function (it, i) {
+      var ry = s.y + 54 + i * 28;
+      el("text", { class: "idea", x: 30, y: ry + 4 }, g, it[0]);
+      el("circle", { class: "dot c-" + s.k, cx: 252, cy: ry, r: 4 }, g);
+      var d;
+      if (s.k === "octo") {                       // runs under everything, then up to its target
+        var lo = 772 + i * 12;
+        d = it[1] === "owner"
+          ? "M256 " + ry + " C300 " + ry + " 300 " + lo + " 340 " + lo + " H1138 V" + (B.owner.y + 44) + " H" + (B.owner.x + B.owner.w + 2)
+          : "M256 " + ry + " C300 " + ry + " 300 " + lo + " 340 " + lo + " H532 V410 H" + (B.a2a.x - 2);
+      } else if (it[1] === "owner" || it[1] === "mesh") {
+        var b = B[it[1]], ty = b.y + b.h / 2, low = 640 + i * 12, vx = 1124 + (it[1] === "mesh" ? -8 : 8);
+        d = "M256 " + ry + " C300 " + ry + " 300 " + low + " 340 " + low + " H" + vx + " V" + ty + " H" + (b.x + b.w + 2);
+      } else {
+        var ax = it[1], ay = it[2];
+        d = "M256 " + ry + " C" + (ax - 70) + " " + ry + " " + (ax - 70) + " " + ay + " " + (ax - 2) + " " + ay;
+      }
+      el("path", { class: "borrow c-" + s.k + " " + s.k, d: d, "marker-end": "url(#m-" + s.k + ")" }, edges);
+    });
+    g.addEventListener("click", function () { setFocus(svg.getAttribute("data-focus") === s.k ? "" : s.k); });
+    g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setFocus(svg.getAttribute("data-focus") === s.k ? "" : s.k); } });
+  });
+  svg.insertBefore(edges, svg.querySelector(".src"));
+
+  var buttons = document.querySelectorAll(".filters button");
+  function setFocus(k) {
+    if (k) svg.setAttribute("data-focus", k); else svg.removeAttribute("data-focus");
+    buttons.forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-f") === k)); });
+  }
+  buttons.forEach(function (b) { b.addEventListener("click", function () { setFocus(b.getAttribute("data-f")); }); });
+})();
+</script>

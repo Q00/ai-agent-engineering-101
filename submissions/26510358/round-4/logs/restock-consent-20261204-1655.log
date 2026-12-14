@@ -1,0 +1,37 @@
+Round 4 replenishment and buyer consent regression suite 2026-12-04 16:55:02 KST
+test_buy_forge.py 7 tests PASS
+test_buyer_history.py 2 tests PASS
+test_change_control.py 5 tests PASS
+test_checkout_artifacts.py 5 tests PASS
+test_checkout_trace.py 2 tests PASS
+test_complaint_attribution.py 4 tests PASS
+test_customer_memory.py script PASS
+test_customer_scenarios.py 9 tests PASS
+test_demand_signal.py script PASS
+test_funnel_ledger.py 2 tests PASS
+test_harness_alerts.py 5 tests PASS
+test_hermes_loop.py script PASS
+test_market_loop.py 9 tests PASS
+test_owner_desk.py script PASS
+test_pack_demand.py 9 tests PASS
+test_pack_scenarios.py 2 tests PASS
+test_price_contracts.py 6 tests PASS
+test_rank_review.py 4 tests PASS
+test_scenario_check.py 9 tests PASS
+test_status_funnel.py 3 tests PASS
+test_substitute_consent.py 3 tests PASS
+test_visit_outcomes.py 7 tests PASS
+All 93 unit tests and 4 script suites passed.
+Isolated buyer cases 26 PASS ['F-11', 'A-8', 'A-9', 'C-9', 'B-8', 'F-2', 'F-9', 'F-10', 'F-6', 'F-7', 'D-16', 'A-25', 'A-26', 'A-27', 'A-28', 'C-12', 'A-31', 'A-32', 'B-18', 'B-19'] FAIL ['B-20', 'A-23', 'A-24', 'D-15', 'A-29', 'A-30']
+F-11 ['pass', '재고 변경 후 실제 응대 3단계 확인']
+Live wholesale buy attempts (previous two hours ending 2026-12-04 16:55:05) {'lot_margin': 4, 'below_unit_floor': 9, 'received': 3}
+Installed pay_guard version 18 status fail fixture_pass {'below_unit_floor': False, 'lot_margin': False, 'mixed_unit_floor': False, 'mixed_lot_margin': False}
+Real quote breakdowns available 0 refusals missing breakdown 44
+Observed SKU refusal causes {'G0467ce40': {'below_unit_floor': 3}, 'G08f8a849': {'lot_margin': 13, 'below_unit_floor': 3}, 'G5c96ee78': {'lot_margin': 2, 'below_unit_floor': 2}}
+Release gate Blocked forge_tool pay_guard (change control): limit 2 attempts per 6 h. Next slot 12-04 20:32:08 unless a measured severity-1 scenario fails. Continue an executable task.
+Published forecast 2026-12-04 16:51 network_fee 420 estimated_storage 0 our_receipts 11
+Published metrics G0467ce40 model [{'forecast_grade': 'B', 'unit_cost': 12124, 'expected_sale_price': 13132, 'single_unit_margin': 247}] restock rows []
+Published metrics G08f8a849 model [{'forecast_grade': 'B', 'unit_cost': 10329, 'expected_sale_price': 11336, 'single_unit_margin': 264}] restock rows [{'held_now': 0, 'target_held': 1, 'estimated_order_qty': 1, 'estimated_lot_margin': 264}]
+Published metrics G5c96ee78 model [{'forecast_grade': 'B', 'unit_cost': 2564, 'expected_sale_price': 2841, 'single_unit_margin': -381}] restock rows []
+pay_guard v18 matches forge record True
+a2a_handler v121 matches forge record True

@@ -1,0 +1,13 @@
+name: warranty_refund
+description: 원장과 입금 거래 검증 후 보증 환불 및 중복 지급 방지 {mode:discover|refund,order?}
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [pay_log.json, tmp/test/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 30000
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 10
+replaces: warranty_refund@9

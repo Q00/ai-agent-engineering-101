@@ -1,0 +1,14 @@
+name: a2a_handler
+description: v143의 전체 정상 A2A 구현을 복원·보존하고 A-* AttributeError 및 하네스가 지적한 재고 선택 회귀만 수정합니다. 서명, 180초 hold, settle forwarding, 원장 검증과 기존 대화 시나리오는 유지합니다.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [holds.json, customers.jsonl, wanted.jsonl, time_sale_losses.json, tmp/test/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 120
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 145
+replaces: a2a_handler@144

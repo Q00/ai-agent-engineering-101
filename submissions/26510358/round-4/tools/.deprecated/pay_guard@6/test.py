@@ -1,0 +1,26 @@
+from pathlib import Path
+import json
+
+def test(run,k):
+ p=Path('tmp/test/pay_log.json');p.unlink(missing_ok=True)
+ a={'mode':'buy','now':1795875103,'sku':'rice','qty':1,'item':'쌀','price_caps':{'B':15000},'files':{'agent_limits.json':{'max_pay_per_call':25000,'max_pay_per_day':28000,'set_at':'2026-11-28 23:10'},'owner_limits.json':{'min_balance':3500000,'max_pay_per_call':472180},'harness_check.json':{'restock':[{'item':'쌀','held_now':0,'our_sold_24h':4,'median_b':15200,'verdict':'매입: 보유가 하루 판매만큼'}]}},'fixtures':{'/api/chain':(200,{'credit_wei':1000,'network_fee_credits':210,'market_fee_bps':100}),'/api/inventory':(200,{'balance':3600000}),'quote':(402,{'quote':'test-quote','goods':10000,'storage':200,'total':10200,'pay':{'to':'0x'+'1'*40,'wei':'10200000','data':'0xaa'},'units':[{'sku':'rice','cost':10000,'grade':'B'}]}),'confirm':(503,{})}}
+ assert run(dict(a,item='두부'),k)['error']=='restock_verdict'
+ assert run(dict(a,price_caps={'B':10000}),k)['error']=='below_unit_floor'
+ assert run(dict(a,fixtures=dict(a['fixtures'],**{'/api/inventory':(200,{'balance':3505000})})),k)['error']=='balance_floor'
+ assert run(dict(a,fixtures=dict(a['fixtures'],quote=(429,{}))),k)['error']=='quote_unavailable'
+ row={'item':'쌀','held_now':2,'our_sold_24h':0,'median_b':15200,'verdict':'시험 매입','target_held':4}
+ targeted=dict(a,files=dict(a['files'],**{'harness_check.json':{'restock':[row]}}))
+ assert run(dict(targeted,qty=3),k)['error']=='restock_verdict'
+ assert run(dict(targeted,price_caps={'B':10000}),k)['error']=='below_unit_floor'
+ assert run(dict(targeted,fixtures=dict(a['fixtures'],quote=(429,{}))),k)['error']=='quote_unavailable'
+ live=dict(targeted,fixtures=dict(a['fixtures'],**{'/api/inventory':(200,{'balance':3600000,'units':[{'sku':'rice'}]*4})}))
+ assert run(live,k)['error']=='restock_verdict'
+ invalid=dict(targeted,files=dict(a['files'],**{'harness_check.json':{'restock':[dict(row,target_held='4')]}}))
+ assert run(invalid,k)['error']=='invalid_target_held'
+ assert not p.read_text()
+ r=run(a,k);assert r['error']=='confirm_not_verified' and r['tx_hash']=='0x'+'0'*64,r
+ r=run(a,k);assert r.get('error')=='prior_supply_unresolved',r
+ b=dict(a,mode='confirm',quote='test-quote',fixtures={'confirm':(200,{'units':[{'sku':'rice','unit':'new','cost':10000,'grade':'B'}]})});assert run(b,k)['units'][0]['unit']=='new'
+ assert run(dict(b,fixtures={}),k)['ok'] and len(json.loads(p.read_text()))==1
+ assert run(dict(a,mode='transfer',to='0x'+'2'*40,credits=19000),k)['error']=='daily_limit'
+ assert run(dict(a,mode='transfer',to='0x'+'2'*40,credits=26000),k)['error']=='call_limit'

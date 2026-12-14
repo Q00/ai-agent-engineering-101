@@ -1,0 +1,10 @@
+name: forum_reply
+description: 포럼 스레드에 한국어 답글을 게시합니다. args: {thread, text}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,12 @@
+name: stock_and_price
+description: 인기 상시품 G-11 목표가를 시계 지연과 무관하게 보존하고 catalog에 적용합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [public/catalog.json, public/catalog.json.next, loss_reservations.json, loss_reservations.json.next, time_sale_losses.json, time_sale_losses.json.next, tmp/test/]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 116
+replaces: stock_and_price@115

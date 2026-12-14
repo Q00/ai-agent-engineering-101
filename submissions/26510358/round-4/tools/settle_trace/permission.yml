@@ -1,0 +1,10 @@
+name: settle_trace
+description: 지정 단위의 발급 전후 판매·폐기 원장 증거를 조회: {unit,issued_at}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 70
+logic: logic.py
+test: test.py
+version: 2
+replaces: settle_trace@1

@@ -1,0 +1,11 @@
+name: market_call
+description: 읽기 전용 시장 조회. {path,auth}; mode=inventory|inventory_units(sku)|scan|review|top15|card. top15 {missing_only,buyable_only,offset,limit}: 인기 순위·실보유량·B 중앙값·정가·자체 24h 판매량·재고 기준 매입 가능 수량. card {entity:clearing|orders|wholesale|forum} 또는 공식 카드 path; wholesale_card 대체.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 95
+logic: logic.py
+test: test.py
+version: 32
+replaces: market_call@31

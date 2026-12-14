@@ -1,0 +1,8 @@
+name: review_slice
+description: 읽기 전용: mode=benchmark 첫 격차, mode=handler 핸들러 소스 범위, mode=incident 원장 커서와 단위 발급 기록.
+permission:
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 3
+replaces: review_slice@2

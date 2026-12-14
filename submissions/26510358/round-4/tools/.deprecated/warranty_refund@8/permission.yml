@@ -1,0 +1,9 @@
+name: warranty_refund
+description: 보증 환불 인터페이스 탐색 및 미검증 지급 안전 거절 {mode:discover|refund,order?}; 실제 지급 미구현으로 보증 비활성
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 8
+replaces: warranty_refund@7

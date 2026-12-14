@@ -1,0 +1,11 @@
+name: market_call
+description: 읽기 전용 시장 조회. {mode:scan,query|sku}; {mode:top15,window_h:2|12|24,missing_only,buyable_only,offset,limit}. 매입 후보는 pay_guard용 sku,item,qty,price_caps와 수수료 차감 손익분기 원가 max_unit_cost(보관료 제외)를 제공하며 견적을 승인하지 않음. 공식 카드 {mode:card,entity:directory|clearing|orders|wholesale|forum|board|bank|model}; entity와 path 생략 시 도매 기본. 공인 카드 path와 이전 mode=wholesale_card도 호환. mode=inventory|inventory_units|review 또는 GET {path,auth}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 95
+logic: logic.py
+test: test.py
+version: 41
+replaces: market_call@40

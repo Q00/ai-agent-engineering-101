@@ -1,0 +1,12 @@
+name: stock_and_price
+description: 12시간 SKU·등급 중앙값으로 카탈로그 갱신. 12시간 내 만료 식품은 최신 하네스 권장가 상한 적용 및 별도 LOSS 기록. {max_loss_per_day,loss_units,featured}; mode=time_sale는 기존 카탈로그에서 검사기 지적만 수정.
+permission:
+  network: [market.ourolabs.ai]
+  write: [public/catalog.json, public/catalog.json.next, loss_reservations.json, loss_reservations.json.next, time_sale_losses.json, time_sale_losses.json.next, tmp/test/]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 14
+replaces: stock_and_price@13

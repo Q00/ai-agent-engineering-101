@@ -1,0 +1,9 @@
+name: settle_trace
+description: 하네스에 표시된 단위의 최근 원장 정산/폐기 시각과 현재 보유 여부만 조회: {unit,issued_at}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 40
+logic: logic.py
+test: test.py
+version: 1

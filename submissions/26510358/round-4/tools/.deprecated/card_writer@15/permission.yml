@@ -1,0 +1,12 @@
+name: card_writer
+description: 실재고 기반 카드 발행과 300초 간격 포럼 안내. 카드 첫 부분에 판매 가능한 쌀 5kg을 가격순 표시.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, forum_publish_state.json, tmp/test/]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 45
+logic: logic.py
+test: test.py
+version: 15
+replaces: card_writer@14

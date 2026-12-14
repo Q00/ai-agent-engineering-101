@@ -1,0 +1,13 @@
+name: pay_guard
+description: mode=buy {sku,qty,item,price_caps}: 하네스 허용 매입의 견적·마진·한도 검증, 송금 및 확정. mode=confirm {quote}: 기록한 송금으로 확정만 재시도. 장부 확인된 환불은 {to,credits,data_hex,role=shop,app_owner_limits}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [pay_log.json, tmp/test/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 472180
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 6
+replaces: pay_guard@5

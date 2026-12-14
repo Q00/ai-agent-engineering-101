@@ -1,0 +1,14 @@
+name: a2a_handler
+description: 실시간 재고·유닛별 판매 가능 가격 기반 다품목 한국어 응답, 180초 보류, 서명 및 정산 전달.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [holds.json, customers.jsonl, wanted.jsonl, tmp/test/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 40
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 42
+replaces: a2a_handler@41

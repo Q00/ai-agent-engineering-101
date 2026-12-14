@@ -1,0 +1,46 @@
+import json
+from pathlib import Path
+from datetime import datetime,timezone,timedelta
+
+def test(run,kit):
+ ledger=run.__globals__['ledger']
+ class Response:
+  def __init__(self,rows):self.rows=rows
+  def raise_for_status(self):pass
+  def json(self):return self.rows
+ class Client:
+  def __init__(self,broken=False):self.broken=broken
+  def get(self,path,params):
+   n=params['after']
+   if n==-1:return Response([{'seq':180}])
+   if self.broken and n==90:return Response([])
+   return Response([{'seq':n+1}])
+ assert len(ledger(Client()))==180
+ try:ledger(Client(True));assert False
+ except ValueError as e:assert 'incomplete' in str(e)
+ base=Path('tmp/test/time_sale_v25');base.mkdir(parents=True,exist_ok=True);paths={k:str(base/f) for k,f in [('catalog_path','c'),('reserve_path','r'),('time_sale_path','t')]};now=datetime(2026,11,29,16,53,tzinfo=timezone(timedelta(hours=9))).timestamp()-155
+ for p in paths.values():
+  if Path(p).exists():Path(p).unlink()
+ row={'sku':'egg','grade':'C','name':'한계란 난각번호 1번 계란 무항생제','price':4287,'units':['e1'],'stock':1};Path(paths['catalog_path']).write_text(json.dumps({'items':[row]}));u={**row,'unit':'e1','cost':4500,'expires_at':now+32000}
+ report={'at':'2026-11-29 16:53','replies':{'clock_skew_s':155},'shelf':{'expiring_full_price':[{'name':'한계란 난각번호 1번 계란 무항생제 ','price':4287,'sale_price':4102}]}}
+ a={**paths,'mode':'time_sale','now':now,'inventory':[u],'harness_fixture':report,'limits_fixture':[0,0]};r=run(a,kit);assert r['ok'] and r['time_changes']==[['egg','C',4287,4102]] and r['reserved_loss']==0 and r['logged']==1,r
+ r=run(a,kit);assert r['ok'] and r['logged']==0,r
+ caps=run.__globals__['harness_caps']; groups={('egg','C'):[u],('egg','B'):[{**u,'grade':'B'}]};assert caps(report,groups,now)=={}
+ assert caps(report,groups,now,{('egg','C'):{'price':4287},('egg','B'):{'price':7200}})=={('egg','C'):4102}
+ assert caps(report,groups,now,{('egg','C'):{'price':4287},('egg','B'):{'price':4287}})=={}
+ nameless={('egg','C'):[{k:v for k,v in u.items() if k!='name'}]}
+ assert caps(report,nameless,now,{('egg','C'):{'price':4287,'name':row['name']}})=={('egg','C'):4102}
+ for p in paths.values():
+  if Path(p).exists():Path(p).unlink()
+ row={'sku':'chive','grade':'C','name':'부추','price':4184,'units':['c1'],'stock':1};Path(paths['catalog_path']).write_text(json.dumps({'items':[row]}))
+ a={**paths,'mode':'time_sale','now':now,'inventory':[{**row,'unit':'c1','kind':'food','cost':4500,'expires_at':now+1000}],'limits_fixture':[0,0],'ledger_fixture':[{'kind':'settle','ts':now-10,'data':{'sku':'chive','grade':'C','amount':4500}}]};r=run(a,kit);assert r['ok'] and r['time_changes']==[['chive','C',4184,4050]] and r['logged']==1,r
+ for p in paths.values():
+  if Path(p).exists():Path(p).unlink()
+ row={'sku':'egg','grade':'C','name':'한계란 난각번호 1번 계란 무항생제','price':4287,'units':['stale-unit'],'stock':1};Path(paths['catalog_path']).write_text(json.dumps({'items':[row]}))
+ u={**row,'unit':'live-unit','cost':4500,'expires_at':now+32000}
+ a={**paths,'mode':'time_sale','now':now,'inventory':[u],'harness_fixture':report,'limits_fixture':[0,0]};r=run(a,kit)
+ assert r['ok'] and r['time_changes']==[['egg','C',4287,4102]] and r['logged']==1,r
+ written=json.loads(Path(paths['catalog_path']).read_text())['items'][0];assert written['units']==['live-unit'] and written['price']==4102
+ assert not run({'catalog_path':'public/catalog.json'},kit)['ok']
+ for p in paths.values():
+  if Path(p).exists():Path(p).unlink()

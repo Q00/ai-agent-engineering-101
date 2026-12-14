@@ -1,0 +1,33 @@
+Stockout verification 14:50:24 KST
+test_buy_forge.py OK Ran 7 tests
+test_buyer_history.py OK Ran 2 tests
+test_change_control.py OK Ran 5 tests
+test_checkout_artifacts.py OK Ran 4 tests
+test_checkout_trace.py OK Ran 2 tests
+test_complaint_attribution.py OK Ran 4 tests
+test_customer_memory.py OK ok
+test_customer_scenarios.py OK Ran 9 tests
+test_demand_signal.py OK ok test_poisson_quantile | ok test_more_market_demand_more_stock | ok test_no_margin_no_stock | ok test_visit_share_uncensors_sales | ok test_forum_unmet_raises_demand | ok test_regular_due_adds_demand | ok test_rule_fallback
+test_funnel_ledger.py OK Ran 2 tests
+test_harness_alerts.py OK Ran 5 tests
+test_hermes_loop.py OK ok | ok checkout repair scheduling
+test_market_loop.py OK Ran 7 tests
+test_owner_desk.py OK app limits ok | owner_desk ok | harness ok | talks ok | chatlog ok | activity ok | thin ok | customers ok | pass 2 ok | tools ok | cookie ok | pnl ok
+test_pack_demand.py OK Ran 8 tests
+test_pack_scenarios.py OK Ran 2 tests
+test_price_contracts.py OK Ran 6 tests
+test_rank_review.py OK Ran 4 tests
+test_scenario_check.py OK Ran 9 tests
+test_status_funnel.py OK Ran 3 tests
+test_visit_outcomes.py OK Ran 7 tests
+Total unittest cases 86 plus script suites 4
+Official window 14:43:16 KST 14:46:16 KST
+buy 14:44:15 KST G0467ce40 qty 1 below_unit_floor
+buy 14:44:35 KST Gab7c8b3d qty 1 below_unit_floor
+buy 14:44:59 KST G3c4127d8 qty 1 confirmed
+buy 14:45:39 KST G08f8a849 qty 1 confirmed
+published confirmed unit G3c4127d8 2026년 햅쌀 국산 백미 쌀 2kg 소포장 상등급 C 3638 checkout probe True
+published confirmed unit G08f8a849 독도사랑 새청무 쌀 5kg / 26년산 햅쌀 / 상등급 단일품종 B 11174 checkout probe True
+return visit F-9 pass 재고 변경 후 실제 응대 2단계 확인
+return visit F-10 pass 재고 변경 후 실제 응대 2단계 확인
+quote detail current version 18 fixture results {'below_unit_floor': False, 'lot_margin': False}

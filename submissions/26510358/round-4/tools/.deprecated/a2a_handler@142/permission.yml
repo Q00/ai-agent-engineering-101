@@ -1,0 +1,14 @@
+name: a2a_handler
+description: 전체 현재 a2a_handler를 보존하는 편집형 forge입니다. 기존 로직과 테스트를 유지하고 A-33만 수정합니다. ‘계란 10개나 20개짜리’에서 실제 재고를 조회해 10구가 없고 20구가 있으면 20구 실재고를 안내·발행하며 없는 규격은 발행하지 않습니다. C-12와 기존 통과 시나리오를 유지하고 ASCII 변수명 회귀 테스트를 추가합니다.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [holds.json, customers.jsonl, wanted.jsonl, tmp/test/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 120
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 142
+replaces: a2a_handler@141

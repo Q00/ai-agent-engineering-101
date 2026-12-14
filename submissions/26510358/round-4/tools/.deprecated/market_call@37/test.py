@@ -1,0 +1,120 @@
+import json
+from datetime import datetime,timezone
+
+def test(run,k):
+ now=1795925300
+ def settle(seq,ago,sku,grade,amount,shop=None):
+  d={'item':sku,'sku':sku,'grade':grade,'amount':amount,'shop_fee':250,'buyer_fee':250}
+  if shop is not None:d['shop']=shop
+  return {'seq':seq,'ts':now-ago,'kind':'settle','round':4,'data':d}
+ def fixture(items,settles,units=()):
+  return {'/api/catalog':{'items':items},'/api/inventory':{'units':list(units)},'/api/ledger?after=-5000':settles,'/api/ledger?after='+str(settles[-1]['seq']):[]}
+ def top(f,**kw):
+  return run(dict({'mode':'top15','now':now,'fixture':f},**kw),k)
+ f=fixture([{'sku':'R','name':'햅쌀','list_price':10000},{'sku':'T','name':'실큰두부'}],[settle(1,8.458,'T','A',4065),settle(2,100,'R','B',8500),settle(3,200,'R','B',9500,k.shop_url),settle(4,50000,'R','B',1,k.name),settle(5,150,'R','C',6000,'Other Shop'),settle(6,86400,'R','B',100,k.name)],[{'sku':'R'},{'sku':'R'},{'sku':'other'},{'sku':'T','expires_at':now},{'sku':'T','expires_at':datetime.fromtimestamp(now-1,timezone.utc).isoformat()},{'sku':'R','status':'sold'},{'sku':'T','sold_at':now-1},{'sku':'T','discarded_at':now-1}])
+ for query,expected in [('쌀',{'B':[9000,2],'C':[6000,1]}),('두부',{'A':[4065,1]})]:
+  r=run({'mode':'scan','query':query,'now':now,'fixture':f},k)
+  assert r['ok'] and r['products'][0]['grades']==expected,r
+ for mode in ('inventory','inventory_units','top15'):
+  assert run({'mode':mode,'method':'POST','fixture':{}},k)=={'ok':False,'error':'read only'}
+ assert not run({'path':'/api/supply','method':'POST','fixture':{}},k)['ok']
+ for entity in ('wholesale','orders','clearing','forum','directory','board','bank','model'):
+  path='/.well-known/agent-card.json' if entity=='directory' else '/entities/'+entity+'/.well-known/agent-card.json';card={'name':entity,'skills':[{'id':'example'}]};ff={path:card}
+  expected={'ok':True,'entity':entity,'card':card}
+  for opts in ({'mode':'card','entity':entity},{'entity':entity},{'path':path},{'mode':'card','path':path}):
+   assert run(dict(opts,fixture=ff),k)==expected
+  assert run({'mode':'card','path':path,'entity':'wholesale' if entity!='wholesale' else 'forum','fixture':ff},k)=={'ok':False,'error':'unknown card entity'}
+  assert run({'path':path,'method':'POST','fixture':ff},k)=={'ok':False,'error':'read only'}
+  ff[path]={'name':entity,'description':'가'*3000,'skills':[{'id':'s','description':'긴'*1000}]*20}
+  r=run({'mode':'card','entity':entity,'fixture':ff},k)
+  assert r['ok'] and r['truncated'] and len(json.dumps(r,ensure_ascii=False))<=1750,r
+ assert run({'path':'/entities/unlisted/.well-known/agent-card.json','fixture':{}},k)=={'ok':False,'error':'invalid path'}
+ assert run({'mode':'card','entity':'../wholesale','fixture':{}},k)=={'ok':False,'error':'unknown card entity'}
+ for window,count in ((2,3),(12,3),(24,4)):
+  r=top(f,window_h=window)
+  assert r['ok'] and r['window_h']==window and r['held_types']==1 and r['next_offset'] is None,r
+  assert [(x['sku'],x['settles'],x['held'],x['median_b'],x['our_sold_24h'],x['list_price']) for x in r['products']]==[('R',count,2,9000,2,10000),('T',1,0,None,0,None)],r
+ r=top(f,limit=1)
+ assert r['ok'] and r['next_offset']==1 and len(r['products'])==1,r
+ r=top(f,offset=1,limit=1)
+ assert r['ok'] and r['next_offset'] is None and r['products'][0]['rank']==2 and len(r['products'])==1,r
+ r=top(f,missing_only=True,limit=1)
+ assert r['ok'] and r['count']==2 and r['held_types']==1 and r['missing_count']==1 and r['next_offset'] is None,r
+ assert [(x['rank'],x['sku'],x['held'],x['median_b'],x['our_sold_24h'],x['stock_room'],x['buy_block']) for x in r['products']]==[(2,'T',0,None,0,0,'fresh_day_cap')],r
+ full=dict(f);full['/api/inventory']={'units':[{'sku':'R'},{'sku':'T','expires_at':now+30}]}
+ r=top(full,missing_only=True)
+ assert r['ok'] and r['missing_count']==0 and r['products']==[] and r['next_offset'] is None,r
+ for opts,msg in [({'window_h':3},'window_h must be 2, 12 or 24'),({'missing_only':'false'},'missing_only must be boolean'),({'buyable_only':'false'},'buyable_only must be boolean'),({'limit':16},'invalid page')]:
+  assert top(f,**opts)=={'ok':False,'error':msg}
+ skus=['S%02d'%i for i in range(15)]
+ f2=fixture([{'sku':s,'name':'쌀'*56,'kind':'장'*20,'category':'보'*24} for s in skus],[settle(i+1,10,s,'B',8000) for i,s in enumerate(skus)],[{'sku':skus[0]}])
+ for missing_only in (False,True):
+  ranks=[];offset=0
+  for _ in range(15):
+   r=top(f2,offset=offset,limit=15,missing_only=missing_only)
+   assert r['ok'] and len(json.dumps(r,ensure_ascii=False))<=1750 and r['count']==15 and r['held_types']==1 and r['products'],r
+   ranks.extend(x['rank'] for x in r['products'])
+   if missing_only:assert r['missing_count']==14 and all(x['held']==0 and x['median_b']==8000 and x['stock_room']==3 for x in r['products']),r
+   if offset==0:assert 0<r['next_offset']<15,r
+   offset=r['next_offset']
+   if offset is None:break
+   assert offset==len(ranks),r
+  assert ranks==list(range(2 if missing_only else 1,16)) and offset is None,ranks
+ long={'/api/catalog':f['/api/catalog'],'/api/inventory':f['/api/inventory']};cursor=-5000
+ for i in range(1,15):
+  long['/api/ledger?after='+str(cursor)]=[settle(i,100,'R','B',8000,k.shop_url if i==14 else None)];cursor=i
+ long['/api/ledger?after=14']=[]
+ r=top(long)
+ assert r['ok'] and r['products'][0]['settles']==14 and r['products'][0]['our_sold_24h']==1,r
+ r=top(long,buyable_only=True)
+ assert r['ok'] and r['products']==[] and r['candidate_count']==0,r
+ long['/api/inventory']={'units':[{'sku':'R'}]}
+ r=top(long,buyable_only=True)
+ assert r['ok'] and r['products'][0]['stock_room']==r['products'][0]['suggested_qty']==1,r
+ for i in range(15,81):long['/api/ledger?after='+str(i-1)]=[settle(i,100,'R','B',8000)]
+ assert top(long)=={'ok':False,'error':'ledger page limit'}
+ def assortment(items):
+  return fixture(items,[settle(i,100,x['sku'],'B',3033) for i,x in enumerate(items,1)])
+ def rooms(f):
+  result={};offset=0
+  while offset is not None:
+   r=top(f,missing_only=True,offset=offset,limit=15)
+   assert r['ok'],r
+   result.update((x['sku'],(x['stock_room'],x.get('buy_block'))) for x in r['products']);offset=r['next_offset']
+  return result
+ items=[{'sku':'G35745411','name':'국내산'},{'sku':'G045659e8','name':'손질 특대'},{'sku':'F','name':'가정용 사과'},{'sku':'P','name':'발효종 빵','storage_conditions':'Keep frozen'},{'sku':'D','name':'디저트','category':'냉장식품'},{'sku':'K','name':'냉동 만두'},{'sku':'R','name':'햅쌀'}]
+ cold=assortment(items)
+ assert rooms(cold)=={x['sku']:(3,None) if x['sku']=='R' else (0,'fresh_day_cap') for x in items}
+ r=top(cold,buyable_only=True,missing_only=True)
+ assert r['ok'] and r['candidate_count']==1 and [(x['sku'],x['suggested_qty']) for x in r['products']]==[('R',2)],r
+ cold['/api/ledger?after=-5000'][3]['data']['shop']=k.name
+ assert rooms(cold)['P']==(1,None)
+ cold['/api/inventory']['units']=[{'sku':'P'},{'sku':'P','status':'sold'}]
+ r=top(cold,buyable_only=True)
+ assert r['ok'] and [x['sku'] for x in r['products']]==['R'],r
+ tofu=assortment([{'sku':'A','name':'상온 실큰두부','category':'신선식품'},{'sku':'B','name':'실큰두부','storage':'ambient','category':'신선식품'},{'sku':'C','name':'냉장 두부','category':'식품'},{'sku':'D','name':'두부','storage':'refrigerated','category':'상온식품'},{'sku':'E','name':'두부'}])
+ assert rooms(tofu)=={'A':(3,None),'B':(3,None),'C':(0,'fresh_day_cap'),'D':(0,'fresh_day_cap'),'E':(0,'fresh_day_cap')}
+ tofu['/api/inventory']['units']=[{'sku':'A'}]*3
+ r=top(tofu,buyable_only=True)
+ assert r['ok'] and [(x['sku'],x['rank']) for x in r['products']]==[('B',2)],r
+ known='G5c96ee78';known_row={'sku':known,'name':'정식수입 사토노유키 실','category':'신선식품'}
+ tofu=assortment([known_row,{'sku':'OTHER','name':'실큰두부'},{'sku':'X','name':'미등록'}]);tofu['/api/catalog']['items'].pop()
+ assert rooms(tofu)=={known:(3,None),'OTHER':(0,'fresh_day_cap'),'X':(0,'not_in_catalog')}
+ for field,value in [('storage_condition','냉장보관'),('category','냉동식품')]:
+  tofu['/api/catalog']['items'][0]=dict(known_row,**{field:value})
+  assert rooms(tofu)[known]==(0,'fresh_day_cap')
+ meat=assortment([{'sku':'M','name':'국내산 삼겹살 1kg','category':'식품'},{'sku':'C','name':'삼겹살 통조림','storage':'상온보관'},{'sku':'F','name':'상온표기 닭가슴살','storage':'냉장'},{'sku':'R','name':'햅쌀'}])
+ assert rooms(meat)=={'M':(0,'fresh_day_cap'),'C':(3,None),'F':(0,'fresh_day_cap'),'R':(3,None)}
+ meat['/api/ledger?after=-5000'][0]['data']['shop']=k.name
+ r=top(meat,buyable_only=True)
+ assert r['ok'] and {x['sku']:x['stock_room'] for x in r['products']}=={'M':1,'C':3,'R':3},r
+ noodles=assortment([{'sku':'G180066f2','name':'군산 엄마손 칼국수'},{'sku':'DRY','name':'건면 칼국수','storage':'상온'},{'sku':'CAT','name':'생칼국수','category':'냉장면'}])
+ for storage in ('냉동보관',None):
+  noodles['/api/catalog']['items'][0]['storage_condition']=storage
+  assert rooms(noodles)=={'DRY':(3,None),'G180066f2':(0,'fresh_day_cap'),'CAT':(0,'fresh_day_cap')}
+ prices=fixture([dict(known_row,list_price=4200),{'sku':'R','name':'쌀'},{'sku':'P','name':'소금','list_price':2000}],[settle(1,10,known,'B',3033),settle(2,10,'R','A',4000),settle(3,10,'P',None,1800),settle(4,50000,known,'C',9000),settle(5,10,known,'A',float('inf'))])
+ r=top(prices,window_h=24,buyable_only=True,missing_only=True)
+ assert r['ok'] and {x['sku']:x['price_caps'] for x in r['products']}=={known:{'A':3570,'B':2942,'C':2426},'R':{'A':3880},'P':{'A':1700,'B':1700,'C':1700}},r
+ assert next(x for x in r['products'] if x['sku']==known)['suggested_qty']==2,r
+ assert all('price_caps' not in x for x in top(prices)['products'])
+ return {'ok':True}

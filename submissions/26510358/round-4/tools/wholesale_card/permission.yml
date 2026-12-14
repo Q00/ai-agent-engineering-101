@@ -1,0 +1,10 @@
+name: wholesale_card
+description: 지정한 시장 엔터티의 Agent Card를 조회. entity=clearing|orders|wholesale|forum.
+permission:
+  network: [market.ourolabs.ai]
+  write: [tmp/test/]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 2
+replaces: wholesale_card@1

@@ -1,0 +1,66 @@
+import json
+from datetime import datetime,timezone
+
+def test(run,k):
+ now=1795925300
+ def settle(seq,ago,sku,grade,amount,shop=None):
+  d={'item':sku,'sku':sku,'grade':grade,'amount':amount,'shop_fee':250,'buyer_fee':250}
+  if shop is not None:d['shop']=shop
+  return {'seq':seq,'ts':now-ago,'kind':'settle','round':4,'data':d}
+ f={'/api/catalog':{'items':[{'sku':'R','name':'햅쌀'},{'sku':'G5c96ee78','name':'실큰두부'}]},'/api/ledger?after=-5000':[settle(33415,8.458,'G5c96ee78','A',4065),settle(33416,100,'R','B',8500),settle(33417,200,'R','B',9500,k.shop_url),settle(33418,50000,'R','B',1,k.name),settle(33419,150,'R','C',6000,'Other Shop'),settle(33420,86400,'R','B',100,k.name)],'/api/ledger?after=33420':[]}
+ for query,expected in [('쌀',{'B':[9000,2],'C':[6000,1]}),('두부',{'A':[4065,1]})]:
+  r=run({'mode':'scan','query':query,'now':now,'fixture':f},k)
+  assert r['ok'] and r['products'][0]['grades']==expected,r
+ assert not run({'path':'/api/supply','method':'POST','fixture':{}},k)['ok']
+ for mode in ('inventory','inventory_units'):
+  assert run({'mode':mode,'method':'POST','fixture':{}},k)=={'ok':False,'error':'read only'}
+ for entity in ('wholesale','orders','clearing','forum'):
+  path='/entities/'+entity+'/.well-known/agent-card.json';card={'name':entity,'skills':[{'id':'example'}]};ff={path:card}
+  assert run({'mode':'card','entity':entity,'fixture':ff},k)=={'ok':True,'entity':entity,'card':card}
+  assert run({'entity':entity,'fixture':ff},k)['card']==card
+  ff[path]={'name':entity,'description':'가'*3000,'skills':[{'id':'s','description':'긴'*1000}]*20}
+  r=run({'mode':'card','entity':entity,'fixture':ff},k)
+  assert r['ok'] and r['truncated'] and len(json.dumps(r,ensure_ascii=False))<=1750,r
+ assert run({'mode':'card','entity':'../wholesale','fixture':{}},k)=={'ok':False,'error':'unknown card entity'}
+ assert run({'mode':'card','entity':'wholesale','method':'POST','fixture':{}},k)=={'ok':False,'error':'read only'}
+ f['/api/inventory']={'units':[{'sku':'R'},{'sku':'R'},{'sku':'other'},{'sku':'G5c96ee78','expires_at':now},{'sku':'G5c96ee78','expires_at':datetime.fromtimestamp(now-1,timezone.utc).isoformat()},{'sku':'R','status':'sold'}]}
+ args={'mode':'top15','now':now,'fixture':f}
+ r=run(args,k)
+ assert r['ok'] and r['held_types']==1 and r['next_offset'] is None and [(x['sku'],x['settles'],x['held'],x['median_b'],x['our_sold_24h']) for x in r['products']]==[('R',3,2,9000,2),('G5c96ee78',1,0,None,0)],r
+ r=run(dict(args,offset=0,limit=1),k)
+ assert r['ok'] and r['next_offset']==1 and len(r['products'])==1,r
+ r=run(dict(args,offset=1,limit=1),k)
+ assert r['ok'] and r['next_offset'] is None and r['products'][0]['rank']==2 and len(r['products'])==1,r
+ r=run(dict(args,missing_only=True,limit=1),k)
+ assert r['ok'] and r['count']==2 and r['held_types']==1 and r['missing_count']==1 and r['next_offset'] is None,r
+ assert [(x['rank'],x['sku'],x['held'],x['median_b'],x['our_sold_24h']) for x in r['products']]==[(2,'G5c96ee78',0,None,0)],r
+ full=dict(f);full['/api/inventory']={'units':[{'sku':'R'},{'sku':'G5c96ee78','expires_at':now+30}]}
+ r=run(dict(args,missing_only=True,fixture=full),k)
+ assert r['ok'] and r['missing_count']==0 and r['products']==[] and r['next_offset'] is None,r
+ assert run(dict(args,missing_only='false'),k)=={'ok':False,'error':'missing_only must be boolean'}
+ assert run(dict(args,limit=16),k)=={'ok':False,'error':'invalid page'}
+ assert not run(dict(args,method='POST'),k)['ok']
+ skus=['S%02d'%i for i in range(15)]
+ f2={'/api/catalog':{'items':[{'sku':s,'name':'쌀'*56,'kind':'장'*20,'category':'보'*24} for s in skus]},'/api/inventory':{'units':[{'sku':skus[0]}]},'/api/ledger?after=-5000':[settle(i+1,10,s,'B',8000) for i,s in enumerate(skus)],'/api/ledger?after=15':[]}
+ for missing_only in (False,True):
+  ranks=[];offset=0
+  for _ in range(15):
+   r=run(dict(args,offset=offset,limit=15,missing_only=missing_only,fixture=f2),k)
+   assert r['ok'] and len(json.dumps(r,ensure_ascii=False))<=1750 and r['count']==15 and r['held_types']==1 and r['products'],r
+   ranks.extend(x['rank'] for x in r['products'])
+   if missing_only:assert r['missing_count']==14 and all(x['held']==0 and x['median_b']==8000 for x in r['products']),r
+   if offset==0:assert 0<r['next_offset']<15,r
+   offset=r['next_offset']
+   if offset is None:break
+   assert offset==len(ranks),r
+  assert ranks==list(range(2 if missing_only else 1,16)) and offset is None,ranks
+ long={'/api/catalog':f['/api/catalog'],'/api/inventory':f['/api/inventory']}
+ cursor=-5000
+ for i in range(1,15):
+  long['/api/ledger?after='+str(cursor)]=[settle(i,100,'R','B',8000,k.shop_url if i==14 else None)];cursor=i
+ long['/api/ledger?after=14']=[]
+ r=run(dict(args,fixture=long),k)
+ assert r['ok'] and r['products'][0]['settles']==14 and r['products'][0]['our_sold_24h']==1,r
+ for i in range(15,81):long['/api/ledger?after='+str(i-1)]=[settle(i,100,'R','B',8000)]
+ assert run(dict(args,fixture=long),k)=={'ok':False,'error':'ledger page limit'}
+ return {'ok':True}

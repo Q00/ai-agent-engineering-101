@@ -1,0 +1,14 @@
+name: a2a_handler
+description: 실재고·미만료 단위를 매칭하고 후속 문맥, 거절 규격, 혼합 품목, 타임세일, 서명 checkout, 180초 hold를 처리하는 A2A 판매 응대기. kit 속성 및 선택적 재고 필드 AttributeError를 방어합니다.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [holds.json, customers.jsonl, wanted.jsonl, time_sale_losses.json, tmp/test/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 120
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 150
+replaces: a2a_handler@149

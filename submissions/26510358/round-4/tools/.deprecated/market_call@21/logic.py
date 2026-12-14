@@ -1,0 +1,58 @@
+import json,re,time,statistics
+from collections import Counter,defaultdict
+from urllib.parse import urlparse
+import httpx
+
+def run(a,k):
+ def out(**x):
+  d={'ok':True,**x}
+  while len(json.dumps(d,ensure_ascii=False))>1750:
+   lists=[v for v in d.values() if isinstance(v,list) and v]
+   if not lists:return {'ok':False,'error':'oversize'}
+   max(lists,key=lambda v:len(json.dumps(v,ensure_ascii=False))).pop()
+  return d
+ def get(p,auth=False):
+  if not re.fullmatch(r'/api/[a-zA-Z0-9_/?&=.%+\-]+',p) or '..' in p or p.split('?')[0]=='/api/join':raise ValueError('invalid path')
+  if k.testing:return a['fixture'][p]
+  r=httpx.get(k.market.rstrip('/')+p,headers={'Authorization':'Bearer '+k.token('shop')} if auth else {},timeout=6);r.raise_for_status();return r.json()
+ def rows(j,*keys):
+  if isinstance(j,list):return j
+  return next((j[x] for x in keys if isinstance(j.get(x),list)),[])
+ def data(x):return x.get('data') or {}
+ def ts(x):return float(x.get('ts',x.get('at',0)))
+ def norm(s):return str(s or '').strip().rstrip('/').casefold()
+ try:
+  mode=a.get('mode');now=float(a.get('now',time.time())) if k.testing else time.time()-155
+  if mode in ('inventory','inventory_units'):
+   j=get('/api/inventory',True);u=rows(j,'units'); selected=[{f:x[f] for f in ('sku','unit','name','grade','cost','expires_at') if f in x} for x in u if not a.get('sku') or x.get('sku')==a['sku']]
+   return out(balance=j.get('balance'),count=len(u),lines=len({x.get('sku') for x in u}),units=selected if mode=='inventory_units' else [])
+  q=norm(a.get('query')); sku=a.get('sku');p=a.get('path','')
+  if not mode and p.split('?')[0]!='/api/catalog':
+   if a.get('method','GET')!='GET':raise ValueError('read only')
+   j=get(p,a.get('auth') in (True,'shop'));r=rows(j,'units','items','entries','ledger','shops','agents','posts','data');return out(count=len(r),fields=list(j) if isinstance(j,dict) else [],summary={key:v for key,v in j.items() if v is None or isinstance(v,(bool,int,float))} if isinstance(j,dict) else {},rows=r[:10])
+  if not mode or q or sku:
+   c=get('/api/catalog'); products=rows(c,'items','catalog','products','skus');matches=[x for x in products if (not sku or x.get('sku')==sku) and (not q or q in norm(x.get('name')) or q==norm(x.get('category')))];
+   if not mode:return out(count=len(matches),fields=list(c) if isinstance(c,dict) else [],products=matches[:10])
+  if mode not in ('scan','review'):raise ValueError('unknown mode')
+  l=[];cursor=-5000
+  for _ in range(12):
+   page=rows(get('/api/ledger?after='+str(cursor)),'entries','ledger');
+   if not page:break
+   nxt=max(int(x.get('seq',0)) for x in page)
+   if nxt<=cursor:break
+   l.extend(page);cursor=nxt
+  else:raise ValueError('ledger page limit')
+  ss=[x for x in l if x.get('kind')=='settle' and x.get('round',4)==4 and 0<=now-ts(x)<43200];group=defaultdict(list)
+  for x in ss:
+   d=data(x);s=d.get('sku');g=d.get('grade');p=d.get('price')
+   if s and g and type(p) in (int,float) and p>0:group[s,g].append(p)
+  if q or sku:
+   ret=[]
+   for x in matches:
+    s=x.get('sku');m={g:[statistics.median(v),len(v)] for (key,g),v in group.items() if key==s};ret.append({**{key:x[key] for key in ('sku','name','kind','list_price') if key in x},'grades':m})
+   ret.sort(key=lambda x:-sum(v[1] for v in x['grades'].values()));return out(count=len(ret),products=ret[:12])
+  h=[x for x in ss if now-ts(x)<7200]; own=lambda x:any(norm(data(x).get(f)) in (norm(k.shop_url),norm(k.name)) for f in ('shop','shop_url'));shops=rows(get('/api/shops'),'shops','agents');lookup={norm(x.get('url')):x.get('name') for x in shops};cn=Counter(lookup.get(norm(data(x).get('shop')),data(x).get('shop','?')) for x in h);posts=Counter(x.get('author') for x in rows(get('/api/forum'),'data','posts','items') if x.get('role')=='shop' and now-3600<=ts(x)<=now+10);w=[]
+  for n,num in cn.most_common(3)+[(k.name,sum(own(x) for x in h))]:
+   r=next((x for x in shops if x.get('name')==n),{});stock=r.get('stock') or {};w.append({'name':n,'settles_2h':num,'units':sum(v for v in stock.values() if type(v) in (int,float)),'lines':len(stock),'description':str(r.get('description') or '')[:40],'posts_1h':posts[n]})
+  return out(m=sum(now-ts(x)<3600 for x in h),s=sum(own(x) and now-ts(x)<3600 for x in h),market_2h=len(h),own_2h=sum(own(x) for x in h),last_seq=cursor,winners=w)
+ except Exception as e:return {'ok':False,'error':str(e)[:240]}

@@ -1,0 +1,8 @@
+name: warranty_refund
+description: 보증 환불 연동에 필요한 정산소·은행 카드 조회와 안전한 환불 준비 상태 확인. 지급 인터페이스 검증 전에는 환불을 거부하며 보증 활성화 근거가 되지 않음. {mode:discover|refund, order?}
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,12 @@
+name: stock_and_price
+description: 가격 변경 제한을 slow/overstock 경로에도 일관되게 적용하고 E-8 회귀 테스트를 추가합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [public/catalog.json, public/catalog.json.next, loss_reservations.json, loss_reservations.json.next, time_sale_losses.json, time_sale_losses.json.next, tmp/test/]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 86
+replaces: stock_and_price@85

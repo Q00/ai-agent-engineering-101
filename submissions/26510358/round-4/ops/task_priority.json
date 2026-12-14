@@ -1,0 +1,113 @@
+[
+ {
+  "match": "E-15",
+  "rank": -4,
+  "label": "owner 12-11: unblock 5M daily limit & memory NoneType fix first"
+ },
+ {
+  "match": "운영 한도 먼저 갱신",
+  "rank": -4,
+  "label": "owner: limits before buys",
+  "why": "agent_limits must be fresh and match 5M daily ceiling before restock"
+ },
+ {
+  "match": "[S1 a2a_handler]",
+  "rank": -3,
+  "label": "scenario sev1: a sale is lost now"
+ },
+ {
+  "match": "[S1 ",
+  "rank": -3,
+  "label": "scenario sev1"
+ },
+ {
+  "match": "E-13",
+  "rank": -3,
+  "label": "owner 12-11: unblock pay_guard E-13 v2 lot_margin before restock"
+ },
+ {
+  "match": "[S3 pay_guard]",
+  "rank": -3,
+  "label": "owner 12-11: pay_guard scenario fix before restock"
+ },
+ {
+  "match": "[주인 최우선 12-10: 매입 데드락",
+  "rank": -3,
+  "label": "owner 12-11: unblock pay_guard lot_margin deadlock"
+ },
+ {
+  "match": "[S2 card_writer]",
+  "rank": 0,
+  "label": "owner 12-11: card_writer never preempts memory, pay_guard, or a2a_handler"
+ },
+ {
+  "match": "G-10",
+  "rank": 0,
+  "label": "owner 12-11: card polish after core restock & checkout recovery"
+ },
+ {
+  "match": "G-14",
+  "rank": 0,
+  "label": "owner 12-11: card forum hygiene after core recovery"
+ },
+ {
+  "match": "P-1",
+  "rank": -1,
+  "label": "owner 12-11: stock_and_price <median support and cooldown hygiene"
+ },
+ {
+  "match": "[S2 a2a_handler]",
+  "rank": -2,
+  "label": "owner 12-11: fix checkout conversion leaks"
+ },
+ {
+  "match": "warranty_refund 다시 forge",
+  "rank": -2,
+  "label": "owner 12-05: refund tool reads only 8 h of ledger"
+ },
+ {
+  "match": "보증 blocker 해제",
+  "rank": -2,
+  "label": "owner: warranty 24h"
+ },
+ {
+  "match": "공급창 매입 후보",
+  "rank": -2,
+  "label": "owner 12-12: review verified shortages within the official supply window"
+ },
+ {
+  "match": "다음 공급창에 이 순서대로",
+  "rank": -2,
+  "label": "owner 12-12: review current eligible shortages only"
+ },
+ {
+  "match": "늘 갖출 것",
+  "rank": -2,
+  "label": "owner 12-12: review current eligible shortages only"
+ },
+ {
+  "match": "[S2 ",
+  "rank": -2,
+  "label": "scenario sev2: money/trust"
+ },
+ {
+  "match": "목표가와 2% 넘게 다른 상품",
+  "rank": -1,
+  "label": "owner 12-12: check current price targets, cost floor and cooldown"
+ },
+ {
+  "match": "포럼 미충족 수요와 현재 재고가 일치",
+  "rank": -1,
+  "label": "owner 12-06 15:15: forum buyer asking for what we hold is the nearest sale"
+ },
+ {
+  "match": "포럼 광고가 인기 품목을 빠뜨림",
+  "rank": 0,
+  "label": "owner: forum ad coverage"
+ },
+ {
+  "match": "I-11 card_writer",
+  "rank": 0,
+  "label": "owner: verify offers and respect shared 305s forum cooldown"
+ }
+]

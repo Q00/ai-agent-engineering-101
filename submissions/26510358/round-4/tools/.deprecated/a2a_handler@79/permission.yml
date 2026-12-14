@@ -1,0 +1,14 @@
+name: a2a_handler
+description: 실시간 재고·정산 원장 기반 한국어 다품목 문의, 타임세일, 대화 맥락, 180초 보류·서명·정산. A2A 수신 인자.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [holds.json, customers.jsonl, wanted.jsonl, tmp/test/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 120
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 79
+replaces: a2a_handler@78

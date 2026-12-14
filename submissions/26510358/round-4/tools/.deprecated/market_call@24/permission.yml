@@ -1,0 +1,10 @@
+name: market_call
+description: 읽기 전용 시장 조회. {path,auth} REST 요약; mode=inventory|inventory_units(sku)|scan|review|top15. scan의 query 또는 sku는 12시간 SKU·등급별 정산 중앙값. top15는 최근 12시간 정산 상위 15개와 실보유량, {offset,limit}으로 페이지 조회. mode=card {entity:clearing|orders|wholesale|forum} 또는 {entity}로 공식 카드 조회.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 95
+logic: logic.py
+test: test.py
+version: 24
+replaces: market_call@23
