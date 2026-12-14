@@ -536,6 +536,14 @@
           const food = Array.isArray(demand.foods) ? demand.foods : [];
           const goods = Array.isArray(demand.goods) ? demand.goods : [];
           const stocked = food.filter(r => r.sold_out || r.not_stocked || r.condition_unmet);
+          const prevDet = mfBar.querySelector("details.missed-all");
+          const wasOpen = Boolean(prevDet && prevDet.open);
+          const mkBadge = (txt, bg, fg, bd) => {
+            const s = document.createElement("span");
+            s.textContent = txt;
+            s.style.cssText = `display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:700;background:${bg};color:${fg};border:1px solid ${bd}`;
+            return s;
+          };
           const chips = stocked.map(r => {
             const s = document.createElement("span");
             s.className = "mchip";
@@ -547,8 +555,56 @@
             s.textContent = `${r.item} ${count(r.count - r.market_unhandled)} · ${splits.join(" / ")}`;
             return s;
           });
-          if (chips.length) mfBar.replaceChildren(...chips);
-          else mfBar.textContent = "최근 24시간 확인된 미충족 식품 문의가 없습니다.";
+          if (chips.length) {
+            const wrap = document.createElement("div");
+            wrap.style.cssText = "display:flex;flex-direction:column;gap:8px;width:100%";
+
+            const topRow = document.createElement("div");
+            topRow.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px";
+            const missTop = [...stocked]
+              .map(r => ({ item: r.item, n: (r.sold_out || 0) + (r.not_stocked || 0) }))
+              .filter(x => x.n > 0)
+              .sort((a, b) => b.n - a.n)
+              .slice(0, 3);
+            const unmetTop = [...stocked]
+              .map(r => ({ item: r.item, n: r.condition_unmet || 0 }))
+              .filter(x => x.n >= 3)
+              .sort((a, b) => b.n - a.n)
+              .slice(0, 3);
+            if (missTop.length) {
+              const lbl = document.createElement("span");
+              lbl.textContent = "🟢 사입 검토 TOP";
+              lbl.style.cssText = "font-size:12px;font-weight:800;color:#166534;margin-right:2px";
+              topRow.appendChild(lbl);
+              missTop.forEach(x => topRow.appendChild(mkBadge(`${x.item} ${count(x.n)}`, "#ecfdf5", "#166534", "#86efac")));
+            }
+            if (unmetTop.length) {
+              const lbl2 = document.createElement("span");
+              lbl2.textContent = "🟠 규격 미충족(헛사입 주의)";
+              lbl2.style.cssText = "font-size:12px;font-weight:800;color:#9a3412;margin-left:6px;margin-right:2px";
+              topRow.appendChild(lbl2);
+              unmetTop.forEach(x => topRow.appendChild(mkBadge(`${x.item} ${count(x.n)}`, "#fff7ed", "#9a3412", "#fdba74")));
+            }
+            wrap.appendChild(topRow);
+
+            const det = document.createElement("details");
+            det.className = "missed-all";
+            det.open = wasOpen;
+            det.style.cssText = "width:100%";
+            const sum = document.createElement("summary");
+            sum.textContent = `전체 ${stocked.length}개 식품 품목 상세 보기`;
+            sum.style.cssText = "cursor:pointer;font-size:12px;font-weight:700;color:#475569;user-select:none;padding:2px 0";
+            det.appendChild(sum);
+            const inner = document.createElement("div");
+            inner.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin-top:8px";
+            inner.append(...chips);
+            det.appendChild(inner);
+            wrap.appendChild(det);
+
+            mfBar.replaceChildren(wrap);
+          } else {
+            mfBar.textContent = "최근 24시간 확인된 미충족 식품 문의가 없습니다.";
+          }
           const outside = [...food, ...goods].filter(r => r.market_unhandled);
           if (mmNote) mmNote.textContent = outside.length
             ? "장터 미취급: " + outside.map(r => `${r.item} ${count(r.market_unhandled)}`).join(" · ") : "";
