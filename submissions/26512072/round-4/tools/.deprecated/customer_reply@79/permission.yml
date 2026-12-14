@@ -1,0 +1,14 @@
+name: customer_reply
+description: 실제 재고와 최근 동일 상품·등급 장부 가격으로 단일 결제서를 발급하고 다음 상품을 안내한다. args: {text,history?}
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 79
+replaces: customer_reply@78

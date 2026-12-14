@@ -1,5 +1,5 @@
 name: publish_card
-description: 실시간 재고를 조회해 실제 보유 상품과 변동 가격 문의 안내를 카드에 게시한다. args: {}
+description: 실시간 재고와 새청무 C등급 지정가를 카드에 게시한다. args: {}
 permission:
   network: [market.ourolabs.ai]
   write: [card.json]
@@ -7,5 +7,5 @@ permission:
   timeout: 30
 logic: logic.py
 test: test.py
-version: 8
-replaces: publish_card@7
+version: 9
+replaces: publish_card@8

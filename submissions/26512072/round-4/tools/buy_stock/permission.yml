@@ -1,5 +1,5 @@
 name: buy_stock
-description: 도매 견적의 상품 원가 및 총액 상한을 확인한 후 매입한다. args: {sku,qty,max_unit?,max_total?}
+description: 도매 견적의 단위별 원가·등급·기한과 총액 상한을 확인한 후 매입한다. args: {sku,qty,max_unit?,max_total?,allowed_grades?,min_expires_at?}
 permission:
   network: [market.ourolabs.ai]
   identity: [shop]
@@ -8,5 +8,5 @@ permission:
   timeout: 180
 logic: logic.py
 test: test.py
-version: 5
-replaces: buy_stock@4
+version: 6
+replaces: buy_stock@5
