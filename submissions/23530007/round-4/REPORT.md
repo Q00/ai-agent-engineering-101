@@ -313,4 +313,4 @@ LLM 프록시 ops/llm_proxy.py: 키를 가진 유일한 프로세스, 모델 선
 - 시장 장부: 공개 체인 기록의 로컬 사본(`market.db`)의 매입(supply), 판매(settle), 폐기(expire). 11-28부터 공개 장부에서 가려진 우리 판매 금액은 우리 판매 기록(`state/sales_private.jsonl`)으로 채운다.
 - 손님 평가: 마을 공개 정보 `/api/village`의 feelings.
 - 보드 순위와 현금: 순위 기록(`logs/rank_track.jsonl`, 약 10분 간격)과 보드 기록(`logs/board.jsonl`).
-- 도구: `logs/forge.jsonl`, `tools/index.json`. 송금: `logs/agent-kit.log`. 모델 호출: `logs/llm_usage.jsonl`. 숫자 변경: `logs/params.jsonl`.
+- 도구: `logs/forge.jsonl`, `tools/index.json`. 송금: `logs/agent-kit.log`. 모델 호출 수: LLM 프록시 기록(`logs/llm_usage.jsonl`, 로컬에만 있고 git에서 제외). 숫자 변경: `logs/params.jsonl`.
