@@ -1,0 +1,12 @@
+name: cand_care
+description: 본사 시험 후보: 기존 care를 유지하고 op=refund_pending에서 거래 해시별 신고와 기존 환불 장부를 대조합니다. 미확인 시 송금하지 않습니다.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [data/care_pending.jsonl]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: cand_care@2

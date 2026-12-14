@@ -1,0 +1,8 @@
+name: cand_replyform
+description: 본사 3시간 시험 후보. 원본 replyform을 유지하고 품절 대체 안내에 명시적 허용, 상품군·규격 및 판매 가능 단위 검사를 추가합니다. 인자 없음.
+permission:
+  write: [data/asks.jsonl, data/care.json, data/care_seen.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

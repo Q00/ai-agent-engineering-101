@@ -1,0 +1,9 @@
+name: managers
+description: 점장 호출. 점장1(Codex 9001)·점장2(Claude 9002)의 지침, 호출, 품목군 배정(hq/managers.json). args: text → 배정과 호출 순서
+permission:
+  network: [127.0.0.1]
+  write: [data/clerk-9001.lock, data/clerk-9002.lock]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

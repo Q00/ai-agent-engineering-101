@@ -1,0 +1,8 @@
+name: cand_clerkprompt
+description: 본사 3시간 시험 후보. 지명한 식품이 품절이면 손님이 직접 제시한 대체 범위와 명시 조건을 상품 DB에서 확인할 수 있는 미예약 재고 한 품목만 안내합니다. metric=최근 6시간 우리 품목 품절 이탈, baseline=4건, success=2건 이하, verdict_at=시험 적용 3시간 후. 인자 없음.
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 7
+replaces: cand_clerkprompt@6

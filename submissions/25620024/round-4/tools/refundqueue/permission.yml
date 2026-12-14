@@ -1,0 +1,8 @@
+name: refundqueue
+description: 최근 환불 관련 장부와 케어 항목을 읽기 전용으로 추려 보여 줍니다. args: limit
+permission:
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 2
+replaces: refundqueue@1

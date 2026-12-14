@@ -1,0 +1,8 @@
+name: cand_clerkprompt
+description: 본사 시험용 점장 프롬프트 후보. 현재 판매 조건과 결제서를 함께 요청할 때 현재 미예약 재고와 명시 조건을 확인하도록 지시합니다.
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: cand_clerkprompt@1

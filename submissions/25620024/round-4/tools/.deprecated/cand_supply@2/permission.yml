@@ -1,0 +1,13 @@
+name: cand_supply
+description: 본사 승인 계획을 읽고, 총각김치 2kg SKU의 판매 가능 재고가 0이며 승인 계획에 포함된 경우에 한해 이미 재고가 있는 품목의 예정 1개를 김치 A/B 1개로 교체하여 기존 supply 매입을 수행하는 후보 도구입니다. 원본 supply는 변경하지 않습니다. args는 hold와 why입니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/book.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 60000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 2
+replaces: cand_supply@1

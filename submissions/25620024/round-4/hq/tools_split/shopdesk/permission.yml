@@ -1,0 +1,9 @@
+name: shopdesk
+description: 게시·보고. 가게 카드 문구, 미니앱 실시간 숫자, shelf·status·leads(이 셋은 shopagent {"op":...}로 부른다). args: 없음
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, app/live.json, data/leads_done.json, data/settle_state.json, data/care.json, data/village_cache.json]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

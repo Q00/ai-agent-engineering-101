@@ -1,0 +1,9 @@
+name: cand_replyform
+description: 기존 replyform 후보를 유지하면서 고객이 명시한 용량·개수·낱개 조건을 실제 상품 단위와 판매 묶음 수량에 대조합니다. 명백히 어긋나는 후보는 rejected=true로 제외하고, 일치 후보만 시장 인증 등급·상품명·가격·잔여 기한을 반환합니다. args: name, grade, hours, price, requested_volume_ml(선택), unit_volume_ml(선택), requested_count(선택), pack_count(선택), requested_unit(선택), sale_unit(선택).
+permission:
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 7
+replaces: cand_replyform@6

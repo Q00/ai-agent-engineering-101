@@ -1,0 +1,11 @@
+name: buysupply
+description: 도매 quote를 상점 지갑으로 결제하고 공급 등록합니다. args: quote, to, wei, data
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 50000
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

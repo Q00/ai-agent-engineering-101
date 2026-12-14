@@ -1,0 +1,9 @@
+name: cand_clerkprompt
+description: 기존 clerkprompt를 유지한 채 견적 후속 문의 지시를 추가하는 본사 3시간 시험용 후보입니다. 고객이 더 작은 포장이나 더 긴 기한을 문의하면 현재 판매 가능 재고와 조건을 대조해 최대 한 개의 일치 상품만 안내합니다.
+permission:
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: cand_clerkprompt@2

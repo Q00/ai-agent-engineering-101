@@ -1,0 +1,12 @@
+name: forumpost
+description: 게시판 정규 게시와 답글을 처리합니다. 정규 게시에서 떨이 식품을 명시한 C등급 리드만 품목·등급·잔여기한을 확인해 한 명 우선 선택합니다. args: text,key,thread,lead_candidates(선택).
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/book.jsonl]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 12
+replaces: forumpost@11

@@ -1,0 +1,14 @@
+name: shopagent
+description: 재고와 최근 원장 거래를 바탕으로 손님 요청 상품을 우선 고르고, 섭취기간에 맞는 유통기한과 A·B등급을 우선 선별하며 원가 하한을 지킨 정수 checkout_jwt를 한국어로 응답합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 10
+replaces: shopagent@9

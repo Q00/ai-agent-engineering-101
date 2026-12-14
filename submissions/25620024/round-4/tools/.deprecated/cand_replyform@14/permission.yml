@@ -1,0 +1,10 @@
+name: cand_replyform
+description: 본사 3시간 시험 후보: 기존 replyform을 유지하며 취나물 포장량 문의의 예약 수량 옆에 상품 DB 확인 규격 또는 포장량 미확인을 표시합니다.
+permission:
+  write: [data/asks.jsonl, data/care.json, data/care_seen.json]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 14
+replaces: cand_replyform@13

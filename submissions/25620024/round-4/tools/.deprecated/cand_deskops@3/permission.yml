@@ -1,0 +1,11 @@
+name: cand_deskops
+description: 본사 시험용 deskops 후보: 기존 기능을 유지하고 최근 견적 후 같은 품목의 다른 재고를 문의했으나 답변·결제가 없는 건을 최대 3건 오래된 순으로 읽기 전용 표시합니다. args는 기존 deskops 형식 또는 op=list_unanswered_quote_followups이며 conversations/history 선택 입력을 받습니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/settle_state.json, data/village_cache.json, data/leads_done.json, data/care.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: cand_deskops@2

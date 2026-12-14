@@ -1,0 +1,35 @@
+{
+ "core_depth": {
+  "value": 3,
+  "min": 3,
+  "max": 5,
+  "step": 1,
+  "team": "SCM",
+  "read_by": "marketing_prices.py buy_plan",
+  "what": "잘 팔리는 품목을 몇 개까지 채워 둘지 (유통기한 24시간 이하는 최대 2개 그대로)",
+  "inactive": true,
+  "inactive_why": "11-27: buy_plan in focus mode (policy.stock.focus_skus) does not read it"
+ },
+ "needs_trials_per_window": {
+  "value": 1,
+  "min": 1,
+  "max": 4,
+  "step": 1,
+  "team": "SCM",
+  "read_by": "marketing_prices.py buy_plan",
+  "what": "손님이 찾았는데 없던 품목을 도매 창 한 번에 몇 종까지 시험 매입할지",
+  "inactive": true,
+  "inactive_why": "11-27: buy_plan in focus mode (policy.stock.focus_skus) does not read it"
+ },
+ "needs_people": {
+  "value": 2,
+  "min": 2,
+  "max": 3,
+  "step": 1,
+  "team": "SCM",
+  "read_by": "marketing_prices.py buy_plan",
+  "what": "몇 명이 찾아야 시험 매입 대상으로 볼지",
+  "inactive": true,
+  "inactive_why": "11-27: buy_plan in focus mode (policy.stock.focus_skus) does not read it"
+ }
+}

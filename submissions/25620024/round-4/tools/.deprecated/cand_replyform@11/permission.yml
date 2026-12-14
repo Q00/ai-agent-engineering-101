@@ -1,0 +1,9 @@
+name: cand_replyform
+description: 기존 결제서·중복 SKU 제거·최소 잔여기한 검사를 유지하며, 품절 식품 요청의 상품명·SKU·포장 규격과 미예약 대안 재고를 엄격히 대조해 일치할 때만 견적 결과를 반환합니다.
+permission:
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 11
+replaces: cand_replyform@10

@@ -1,0 +1,10 @@
+name: cand_deskops
+description: 기존 deskops 보고 형식을 유지합니다. op=status|shelf|leads는 입력을 요약하고, op=list_unanswered_quote_followups에서는 conversations/history의 견적 후속 대화를 읽어 10분 초과 미응답 건을 최대 3건 오래된 순으로 반환합니다. 네트워크 호출 없이 읽기 전용입니다.
+permission:
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 4
+replaces: cand_deskops@3

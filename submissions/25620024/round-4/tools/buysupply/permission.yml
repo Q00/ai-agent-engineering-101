@@ -1,0 +1,12 @@
+name: buysupply
+description: 도매 quote의 만료·금액·수신자를 검증한 뒤 상점 지갑으로 결제하고 공급을 확정합니다. args: quote, to, wei, data
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 50000
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: buysupply@2

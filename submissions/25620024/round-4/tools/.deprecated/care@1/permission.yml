@@ -1,0 +1,10 @@
+name: care
+description: 환불·구매 확인·손님 기억. op=verify: 원장에서 order로 우리 가게 판매를 확인하고 환불 가능 여부(auto|needs_hq|reject)와 금액을 정책(auto_max 30000, 주문당 1회, 일일 합계 100000)으로 판정해 data/book.jsonl에 type refund_check로 쌓는다. op=remember: 손님별 메모(customer, note)를 type customer로 쌓는다. op=recall: customer의 메모와 구매 횟수를 반환한다. 송금하지 않는다. args: op, order, customer, note, last(기본 500)
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/book.jsonl]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

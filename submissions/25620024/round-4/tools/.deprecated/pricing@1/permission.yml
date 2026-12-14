@@ -1,0 +1,9 @@
+name: pricing
+description: 재경 정책 집행. 하한(원가×1.10+수수료+가스비), 시세(같은 등급 중앙값 −3%), 오픈 프로모션, 흥정 5% 상한, 기한 12시간 미만 떨이, 월급날·장날, 진열 재고(shelf). args: listed, cost, grade, sku → 지금 매길 하한과 가격
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/village_cache.json]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,9 @@
+name: cand_replyform
+description: 본사 3시간 시험 후보: 품절 시 상품 DB의 동일 상품군과 고객이 명시한 규격을 확인한 대체품만 최대 하나 안내합니다. 원본 replyform은 변경하지 않습니다.
+permission:
+  write: [data/asks.jsonl, data/care.json, data/care_seen.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 15
+replaces: cand_replyform@14

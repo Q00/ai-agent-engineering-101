@@ -1,0 +1,14 @@
+name: shopagent
+description: 응대 틀(A2A 처리). 손님 메시지 하나에 세 단계 - understand(규칙이 단순 문의를 고르고, 아니면 점장 모델이 읽고, 점장이 없으면 재고에서 찾는다) → quote(가격·예약·결제서 하나) → compose(정해진 틀의 답장). 실제 일은 이 도구가 읽어 들이는 여섯 도구가 한다: pricing, matching, managers, members, checkout, shopdesk(각각 12,000자 미만). op=shelf|status|leads는 게시·보고용. 환불·불만은 defer. args: text 또는 op, history, claimed_from, task_id
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [card.json, data/book.jsonl, data/visits.jsonl, data/asks.jsonl, data/leads_done.json, data/care.json, data/care_seen.json, data/village_cache.json, app/live.json, data/settle_state.json, data/clerk-9001.lock, data/clerk-9002.lock]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 120
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 44
+replaces: shopagent@43

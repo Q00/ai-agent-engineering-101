@@ -1,0 +1,13 @@
+name: care
+description: 구매 확인·환불·손님 기억. op verify는 order, tx_hash 또는 unit과 customer로 검증, refund는 order와 customer 및 승인 여부 approved로 환불, remember와 recall은 손님 메모를 관리합니다.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [data/book.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 30000
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 2
+replaces: care@1

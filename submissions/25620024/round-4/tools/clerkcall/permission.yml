@@ -1,0 +1,10 @@
+name: clerkcall
+description: 세일즈. 점장 모델 호출(바쁜 점장은 건너뜀)과 답 해석. args: text
+permission:
+  network: [127.0.0.1]
+  write: [data/clerk-9001.lock, data/clerk-9002.lock, data/clerk-health.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: clerkcall@2

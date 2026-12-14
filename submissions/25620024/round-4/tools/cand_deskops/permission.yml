@@ -1,0 +1,11 @@
+name: cand_deskops
+description: 본사 3시간 시험 후보. 사과 공개 품절 글과 미예약 A/B 재고의 규격·기한을 확인해 답글을 우선합니다. metric=f_missing_rate baseline=0.31 success=0.29 이하 stop=안전 검증 실패 verdict_at=시작 3시간 후.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/settle_state.json, data/village_cache.json, data/leads_done.json, data/care.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 6
+replaces: cand_deskops@5

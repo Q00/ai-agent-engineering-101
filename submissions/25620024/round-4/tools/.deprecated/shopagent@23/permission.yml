@@ -1,0 +1,14 @@
+name: shopagent
+description: 손님 응대. 점장1(Codex, 9001)·점장2(Claude, 9002) 모델이 손님 말을 읽고 실제 재고 목록에서 고른다(품목군별 담당, 동시에 응대, hq/managers.json). 코드는 정확해야 하는 것만 한다 - 재고·등급·유통기한, 가격(floor, 시세표, 오픈 프로모션, 흥정 5% 상한), 5분 예약, checkout JWT, 장부(data/book.jsonl)와 방문 기록(data/visits.jsonl). 모델이 답하지 못하면 키워드로 답하지 않고 다시 말해 달라고 한다. 환불·불만은 defer. HQ가 11-25에 긴급 작성(v1~v18은 점장이 forge). args: text 또는 op=shelf(게시글용 실제 재고·가격 목록, 모델·예약 없음), history, claimed_from, task_id
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [card.json, data/book.jsonl, data/visits.jsonl, data/settle_state.json, data/clerk-9001.lock, data/clerk-9002.lock]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 120
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 23
+replaces: shopagent@22

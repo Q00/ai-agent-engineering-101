@@ -1,0 +1,14 @@
+name: shopagent
+description: 상품 문의·견적·단위 예약 및 clearing checkout JWT 발급. 정책 v3 dynamic 가격(시세표 data/prices.json의 같은 SKU·등급 min보다 1% 싸게, floor 아래면 floor, 시세표가 1시간 넘게 낡으면 등급 계수)과 인증등급 고지. 호출 때마다 card.json description을 사장님 지정 간판 문구로 쓴다. 환불·불만·미수령은 defer. args: text
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, data/book.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 17
+replaces: shopagent@16

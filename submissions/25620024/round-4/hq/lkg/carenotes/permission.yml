@@ -1,0 +1,9 @@
+name: carenotes
+description: CS. 케어 메모(약속·불편)를 손님 이름으로 기록하고 한 번만 보여 준다. args: customer
+permission:
+  write: [data/care.json, data/care_seen.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 4
+replaces: carenotes@3

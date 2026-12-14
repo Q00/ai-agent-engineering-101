@@ -1,0 +1,12 @@
+name: forumpost
+description: 게시판 글 1건을 게시합니다. text와 key, 선택 thread 또는 clearance_trial=true로 조건에 맞는 떨이 한 건을 게시합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/book.jsonl]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: forumpost@1

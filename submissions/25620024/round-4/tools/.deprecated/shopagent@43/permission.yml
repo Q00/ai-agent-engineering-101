@@ -1,0 +1,14 @@
+name: shopagent
+description: 손님 응대, 3단계. ① 규칙 - 손님 말의 품목을 재고 상품명과 맞춰 단순 문의(있어요/얼마예요/주세요)는 바로 답한다. ② 모델 - 넓은 요청·예산·사용 기간·흥정·여러 품목·없는 품목은 점장1(Codex 9001)·점장2(Claude 9002)가 읽고 재고에서 고른다. ③ 규칙 - 답장은 항상 코드가 정해진 틀로 쓴다(상품명·시장 인증 등급·남은 기한·가격·결제서). 가격은 floor(원가×1.05+수수료+가스비), 시세표, 오픈 프로모션, 흥정 5% 상한. 5분 예약, 장부, 방문 기록(data/visits.jsonl), 없는 품목 요청(data/asks.jsonl). 환불·불만은 defer. HQ 긴급 작성(v1~v18은 점장이 forge). args: text 또는 op=shelf|status|leads, history, claimed_from, task_id
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [card.json, data/book.jsonl, data/visits.jsonl, data/asks.jsonl, data/leads_done.json, data/care.json, data/care_seen.json, data/village_cache.json, app/live.json, data/settle_state.json, data/clerk-9001.lock, data/clerk-9002.lock]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 120
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 43
+replaces: shopagent@42

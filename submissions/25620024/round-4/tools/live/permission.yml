@@ -1,0 +1,8 @@
+name: live
+description: 감사. 문의 기록(data/visits.jsonl)과 미니앱 실시간 숫자(app/live.json). args: 없음
+permission:
+  write: [data/visits.jsonl, app/live.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

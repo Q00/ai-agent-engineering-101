@@ -1,0 +1,12 @@
+name: stock
+description: 현재 재고 조회 또는 공급 견적을 받아 만료·금액·수신자 검증 후 소량 매입합니다. args: op=inventory 또는 op=buy, buy 시 sku와 qty
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 300000
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 3
+replaces: stock@2

@@ -1,0 +1,9 @@
+name: cand_intake
+description: 본사 시험용 응대 1단계 후보. 고객 원문에서 SKU 품목과 별도 식품 요청을 함께 추출하고 계란 수량·등급 조건을 보존합니다. args: text, lines(선택), history(선택).
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

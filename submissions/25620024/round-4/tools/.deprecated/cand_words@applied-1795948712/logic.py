@@ -1,0 +1,195 @@
+"""words (세일즈): the word lists: synonyms, routine phrases, and the words that send a message to a manager.
+"""
+import json, re, time, os, io, math, datetime, fcntl, httpx
+_M_words = True
+globals().setdefault('TESTING', [False])
+
+
+def _need(*mods):
+    for m in mods:
+        if '_M_' + m not in globals():
+            exec(compile(open(f'tools/{m}/logic.py', encoding='utf-8').read(), m, 'exec'), globals())
+
+
+
+MULTI = re.compile(r'이랑|랑 |하고|그리고|,| 와 | 과 |및')
+
+
+STOP = set('국내산 무항생제 가정용 제철과일 손질 대용량 플레인 오리지널 본사공식 무료배송 정식수입 당일수확 상온보관 신선한 향긋함 '
+           '아삭한 식감 필수 채소 단단한 무라벨 무가당 고단백 유정란 난각번호 특대 내외 팩당 한끼해줘 맛있는 인증 모듬 햇곡 국산'.split())
+
+
+SYN = {'달걀': '계란', '에그': '계란', '물': '생수', '김치': '김치', '알타리': '총각김치', '요구르트': '요거트', '생선': '가자미 고등어',
+       '채소': '시금치 쌈채소 부추 콩나물', '야채': '시금치 쌈채소 부추 콩나물', '과일': '사과', '반찬': '취나물 김치', '나물': '취나물 콩나물'}
+
+
+NOISE = {'냉장', '냉동', '국산', '신선', '소포장', '세트', '양념', '상품', '재고', '있어요', '있나요', '주세요', '얼마', '얼마예요', '얼마에요', '있습니까', '안녕하세요', '혹시', '지금', '하나', '사고', '싶어요', '살게요', '구매', '사려고', '하는데요', '있으면'}
+
+
+TO_MODEL = ('넉넉', '신선', '오래', '제외', '소량', '작은', '적은', '미만', '이상', '보다', '단위', '포장', '중량', '용량', '몇', '거부', '거절', '일치', '추천', '뭐가', '뭘', '어떤', '어느', '예산', '깎', '싸게', '싼', '할인', '대신', '말고', '비슷', '며칠', '일주일', '까지',
+            '동안', '저녁', '아침', '점심', '내일', '오늘', '모레', '주말', '이내', '환불', '불만', '못 받', '받지 못', '미수령', '?' * 2)
+
+
+ROUTINE = re.compile(r'안녕하세요|실제|현재|지금도?|아직|재고가?|수량|(시장 )?(확인서|인증서?)|등급|(소비|유통)?기한|최종|판매 ?가격|가격|총액|'
+                     r'서명(된|이 확인되는|으로 검증되는)?|가게 지갑|유효한?|결제서|결제창|checkout_jwt|checkout|signed|결제\S*|구매\S*|'
+                     r'알려\s*주\S*|보내\s*주\S*|부탁\S*|확인\S*|있나요|있습니까|있으면|있는지|주세요|찾고 있\S*|필요\S*|하겠습니다|할게요|'
+                     r'게시하신|올리신|포럼에|안내하신|해당|상품|그리고|함께|같이')
+
+
+def keywords(name):
+    return [w for w in re.findall(r'[가-힣]{2,}|[0-9]+[가-힣a-zA-Z]+', str(name)) if w not in STOP]
+
+
+def routine(text):
+    """What is left of a message once the phrases every careful customer adds are taken out ("실제 등급·소비기한·가격을
+    알려주시고 서명된 checkout도 부탁드려요"). The fixed reply already answers all of those."""
+    return re.sub(r'[\s.,·?!~()\[\]/:]+', ' ', ROUTINE.sub(' ', text)).strip()
+
+
+def run(args, kit):
+    text = str(args.get('text', '')); rest = routine(text)
+    return {'ok': True, 'rest': rest, 'goes_to_manager': bool(len(rest) > 45 or any(w in rest for w in TO_MODEL) or MULTI.search(rest))}
+
+
+_CAT = {}
+def in_catalog(item):
+    """'food' / 'goods' when the wholesale catalog carries something by that name, None when nothing in it is even close,
+    'unknown' in between or when HQ's list is not there (data/catalog_names.json, every 20 minutes from /api/catalog).
+    A name counts when one of the catalog's words is it or ends with it (총각김치 for 김치, 자반고등어 for 고등어). A bare
+    substring does not: 세제 sits inside 입냄세제거, a breath mint, and the first version promised detergent on that."""
+    d = pdict()
+    if d and str(item).strip():
+        k = carried(d, item)
+        return 'unknown' if k == 'kind' else k   # a category of the market: neither promised nor refused
+
+    if not _CAT:
+        try:
+            raw = json.load(open('data/catalog_names.json', encoding='utf-8'))
+            _CAT['cats'] = set(re.findall(r'[가-힣A-Za-z]{2,}', str(raw.get('cats') or '')))
+            for k in ('food', 'goods', 'no_promise'):
+                _CAT[k] = str(raw.get(k) or '')
+                _CAT[k + '_w'] = set(re.findall(r'[가-힣A-Za-z0-9]{2,}', _CAT[k]))
+        except Exception: pass
+    if not _CAT.get('food'): return 'unknown'
+    ko = re.findall(r'[가-힣]{2,}', str(item)) or re.findall(r'[A-Za-z]{2,}', str(item))
+    keys = ([str(item).replace(' ', '')] if len(str(item).replace(' ', '')) >= 2 else []) + ko[-1:]   # the whole name, then its head noun
+    for key in keys:
+        for kind in ('food', 'goods'):
+            if any(w == key or w.endswith(key) for w in _CAT[kind + '_w']): return kind
+    # a kind of thing, not a product (신선야채, 소금빵, 나물거리): the market has vegetables and bread; 'cannot be brought in' would be false
+    if any(g in str(item) for g in ('야채', '채소', '나물', '생선', '과일', '반찬', '간식', '고기', '육류', '해산물', '음료', '빵', '떡', '과자', '식품', '재료', '거리')): return 'unknown'
+    # the catalog's own category words (티슈/면봉/데오그란트 holds one product, a pack of Kleenex): something of the kind is on the
+    # market, so it is not refused; whether it is what the customer means is not known, so nothing is promised either
+    if any(key == w or w.endswith(key) for key in keys for w in _CAT.get('cats') or ()): return 'unknown'
+    return 'unknown' if any(key in _CAT['food'] or key in _CAT['goods'] for key in keys) else None
+
+
+def missing_lines(missing):
+    """What we say about items we do not hold, by what the market can supply. No promise we cannot keep."""
+    by = {}
+    # a food we have decided not to buy (policy no_buy: apples) gets no 'we will bring it in' either
+    in_catalog('')
+    bar = _CAT.get('no_promise_w') or set()
+    hold = lambda m: any(w == k or w.endswith(k) for k in [str(m).replace(' ', '')] + (re.findall(r'[가-힣]{2,}', str(m))[-1:]) for w in bar)
+    for m in missing:
+        k = in_catalog(m)
+        by.setdefault('goods' if k == 'food' and hold(m) else k, []).append(m)
+    out = []
+    if by.get('food'): out.append(f'{", ".join(by["food"])}: 지금 재고에 없습니다. 찾는 분이 많으면 다음 도매 창에 들여오고, 들어오면 게시판 첫 줄에 알립니다.')   # GOLMOK-3T8 A3: hq/restock_watch.py + deskops
+    for k in ('goods', 'unknown'):
+        if by.get(k): out.append(f'{", ".join(by[k])}: 지금 재고에 없습니다.')
+    if by.get(None): out.append(f'{", ".join(by[None])}: 시장 도매에 들어오지 않는 품목이라 저희도 들여올 수 없습니다.')
+    return out
+
+
+def names_product(text):
+    """True when the customer wrote a word that is a product word of the wholesale catalog (돼지고기, 고등어, 프라이팬), not
+    just the words every request has (재고, 가격, 등급, 국내산)."""
+    in_catalog('')
+    plain = {'국내산', '재고', '상품', '상품명', '가격', '등급', '기한', '소비기한', '유통기한', '수량', '실제', '오늘', '확인', '결제서', '결제', '안녕하세요', '판매', '구매',
+             '가족', '필요', '조건', '정도', '안팎', '냉장', '냉동', '신선', '대용량', '소포장', '가정용', '세트', '특가', '무료배송', '시장', '인증', '서명', '가게', '지금', '혹시'}
+    said = set()
+    for x in re.findall(r'[가-힣]{2,}', str(text)):
+        said.update({x, x[:-1] if len(x) >= 3 and x[-1] in '은는이가을를도만요랑과와' else x})
+    said -= plain
+    cat = (_CAT.get('food_w') or set()) | (_CAT.get('goods_w') or set())
+    return any(s in cat for s in said)
+
+
+# ---- the product dictionary (HQ writes data/product_dict.json from the catalog; these three functions are copied from
+# hq/product_dict.py, the one place they are written). owner 11-29: one dictionary instead of a word list in every tool.
+ONE = "쌀김떡빵차물무파꿀콩잣밤배감"                          # one-syllable foods: read only as a whole word or a word's end
+PLAIN = set("국내산 국산 재고 상품 상품명 가격 등급 기한 소비기한 유통기한 수량 실제 오늘 확인 결제서 결제 안녕하세요 판매 구매 가족 필요 조건 정도 안팎 냉장 냉동 신선 대용량 소포장 가정용 세트 "
+            "특가 무료배송 시장 인증 서명 가게 지금 혹시 양념 손질 제철".split())
+_PD = {}
+def pdict():
+    if not _PD:
+        try: _PD.update(json.load(open('data/product_dict.json', encoding='utf-8')))
+        except Exception: pass
+    return _PD if _PD.get('skus') else None
+
+
+def ask(d, text):
+    """{'families': set, 'groups': set, 'skus': set}: what the message names. Inside each of the customer's words the longest
+    known word is taken (생계란 -> 계란, 나물이나 -> 나물), aliases are followed (생선 -> 가자미, 고등어 and 생선 itself),
+    the plain words of every request are ignored."""
+    text = str(text); fam, grp = set(), set(); known = set(d.get("known") or []) | set(d["families"])
+    def take(w):
+        if w in d["alias"]:
+            a = d["alias"][w]; fam.update(a if isinstance(a, list) else [a]); fam.add(w); return True
+        if w in known: fam.add(w); return True
+        return False
+    vague = {"용품", "기타", "가공", "제품", "식품", "세트", "일반", "조리", "신선", "냉동", "냉장", "생활", "주방", "가전"}
+    for tok in re.findall(r"[가-힣A-Za-z]{2,}", text):
+        if tok in PLAIN: continue
+        done = False
+        for n in range(len(tok), 1, -1):                   # the longest known word inside it, from the left
+            for i in range(0, len(tok) - n + 1):
+                w = tok[i:i + n]
+                if w not in PLAIN and take(w): done = True; break
+            if done: break
+        for n in range(len(tok), 1, -1):                   # a category of the catalog: only from the word's start, never a vague one (용품)
+            if tok[:n] in d["groups"] and tok[:n] not in vague: grp.add(tok[:n]); break
+    for w in re.findall(rf"(?<![가-힣])([{ONE}])(?=[은는이가을를도만과와랑]?(?![가-힣]))", text):   # 차도, 쌀은: a particle may follow
+        take(w)
+    return {"families": fam, "groups": grp, "skus": set(re.findall(r"G[0-9a-f]{8}", text)) & set(d["skus"])}
+
+
+def fits(d, text, sku):
+    a, s = ask(d, text), d["skus"].get(sku) or {}
+    if a["skus"]: return "yes" if sku in a["skus"] else "no"
+    if not (a["families"] or a["groups"]): return "unsure"
+    mine = set(s.get("families") or [])
+    if a["families"]:                                       # they named products: the pick must be one of them. A category word beside
+        if mine & a["families"] or set(s.get("group") or []) & a["families"]: return "yes"   # them (찌개 in 찌개에 쓸 한돈) proves nothing
+        if any(x in f or f in x for x in a["families"] for f in mine if len(x) >= 2 and len(f) >= 2): return "yes"   # 김치 names 총각김치 too
+        return "no"
+    return "yes" if (mine | set(s.get("group") or [])) & a["groups"] else "unsure"   # only a category was named
+
+
+def carried(d, word):
+    a = ask(d, word)
+    if a["skus"]: return d["skus"][next(iter(a["skus"]))]["kind"]
+    have = [f for f in a["families"] if f in d["families"]]
+    if have: return d["families"][have[0]]["kind"]
+    if a["groups"] or any(f in d["groups"] for f in a["families"]): return "kind"   # 티슈: no product by that name, a category with one
+    if a["families"]: return None                           # a word we know that no product of the market carries
+    # nothing known: refuse only when the customer named a thing. '10~15구 정도 제품' names a size, not a product (11-29 10:00:
+    # it was answered 'the market does not carry it' while eggs were the subject of the message).
+    filler = {"정도", "제품", "짜리", "소량", "포장", "소포장", "개입", "안팎", "내외", "상품", "이상", "이하", "미만", "묶음", "낱개", "작은", "용량"}
+    # 11-29 10:46-11:24: 햇반, 원두, 드립백, 종합비타민 were answered 'the market does not carry it' though the catalog has them.
+    # The head noun (the last word, Korean puts it last) is looked up among all product-name words, exactly or as a word's end.
+    toks = [t for t in re.findall(r"[가-힣A-Za-z]{2,}", str(word)) if t not in PLAIN and t not in filler]
+    nw = d.get("name_words") or {}
+    if toks:
+        head = toks[-1]
+        k = nw.get(head) or next((kd for w, kd in nw.items() if len(head) >= 2 and w.endswith(head)), None)
+        if k: return k
+    return None if [t for t in re.findall(r"[가-힣]{2,}", str(word)) if t not in PLAIN and t not in filler] else "kind"
+
+
+def pd_fits(text, sku):
+    """'yes' / 'no' / 'unsure' by the dictionary; 'unsure' when there is no dictionary."""
+    d = pdict()
+    return fits(d, text, sku) if d else 'unsure'
+# v11 candidate: restock notice line (needs deskops v12)

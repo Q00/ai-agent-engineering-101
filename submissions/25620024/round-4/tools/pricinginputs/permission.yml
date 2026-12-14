@@ -1,0 +1,9 @@
+name: pricinginputs
+description: 본사 가격·환불·승인 정책과 시세표 구조를 읽기 전용으로 확인합니다. 인자 없음.
+permission:
+  pay_limit: 0
+  timeout: 5
+logic: logic.py
+test: test.py
+version: 2
+replaces: pricinginputs@1

@@ -1,0 +1,44 @@
+import httpx,json,time,os
+BOOK='data/book.jsonl'
+def log(x):
+ x=dict(x);x['ts']=int(time.time());x['type']='supply';os.makedirs('data',exist_ok=True)
+ with open(BOOK,'a',encoding='utf-8') as f:f.write(json.dumps(x,ensure_ascii=False)+'\n')
+def find(x,ks):
+ if isinstance(x,dict):
+  for k in ks:
+   if k in x:return x[k]
+  for v in x.values():
+   y=find(v,ks)
+   if y is not None:return y
+ if isinstance(x,list):
+  for v in x:
+   y=find(v,ks)
+   if y is not None:return y
+ return None
+def run(args,kit):
+ if kit.testing:return {'ok':True}
+ base=kit.market.rstrip('/');h={'authorization':'Bearer '+kit.token('shop')}
+ try: plan=json.load(open('data/buy_plan.json',encoding='utf-8'))
+ except Exception as e:return {'ok':False,'bought':[],'reason':'buy_plan 오류: '+str(e)}
+ if time.time()>=float(plan['generated_at'])+float(plan['valid_seconds']):return {'ok':False,'bought':[],'reason':'buy_plan 만료'}
+ inv=httpx.get(base+'/api/inventory',headers=h,timeout=20).json();rs=inv.get('restock',{})
+ if not rs.get('open'):return {'ok':False,'bought':[],'reason':'창 닫힘','opens_at':rs.get('opens_at')}
+ owned={u.get('sku') for u in inv.get('units',[])};out=[];spent=0
+ ch=httpx.get(base+'/api/chain',headers=h,timeout=20).json();cw=int(find(ch,['credit_wei']));market=find(ch,['market_address'])
+ for item in plan.get('items',[]):
+  sku=item['sku'];qty=int(item['qty'])
+  if sku in owned and not item.get('top_up'):r={'sku':sku,'skipped':'이미 보유'};out.append(r);log(r);continue
+  lim=item.get('max_unit_cost')
+  if lim is None:r={'sku':sku,'skipped':'정책 오류: max_unit_cost 누락'};out.append(r);log(r);continue
+  q=httpx.post(base+'/api/supply',headers=h,json={'sku':sku,'qty':qty},timeout=20)
+  if q.status_code==429:
+   time.sleep(min(12,max(0,float(q.json().get('wait',0)))+.5));q=httpx.post(base+'/api/supply',headers=h,json={'sku':sku,'qty':qty},timeout=20)
+  if q.status_code!=402:r={'sku':sku,'skipped':'견적 실패 %s'%q.status_code};out.append(r);log(r);continue
+  qb=q.json();p=qb['pay'];wei=int(p['wei']);credits=wei/cw;to=p.get('to')
+  if str(to).lower()!=str(market).lower() or credits>qty*lim or spent+credits>plan['max_total_credits'] or spent+credits+sum(u.get('cost',0) for u in inv.get('units',[]))>plan['max_stock_cost']:
+   r={'sku':sku,'skipped':'한도 검증 실패','credits':credits};out.append(r);log(r);continue
+  tx=kit.pay(to,wei,p.get('data','0x'),role='shop');z=httpx.post(base+'/api/supply',headers=h,json={'quote':qb.get('quote'),'tx_hash':tx},timeout=20)
+  r={'sku':sku,'qty':qty,'status':'bought' if z.status_code<300 else 'paid_unconfirmed','tx_hash':tx,'credits':credits};out.append(r);log(r)
+  if z.status_code>=300:return {'ok':False,'spent':spent+credits,'results':out}
+  spent+=credits
+ return {'ok':True,'spent':spent,'results':out}

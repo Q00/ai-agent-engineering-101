@@ -1,0 +1,12 @@
+name: cand_forumpost
+description: 본사 3시간 시험 후보: 정규 게시 직전 미예약 새청무쌀 5kg A/B의 등급별 판매 수량과 현재 가격을 첫 줄에 표시합니다. 조회 실패나 품절이면 원문을 유지합니다. metric=최근 6시간 방문 baseline=최근 1시간 7건, 이전 5시간 중앙값 25건 success=150건 이상 stop=안전 검증 실패 verdict_at=적용 3시간 후. args: text,key,thread,lead_candidates
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/book.jsonl]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 8
+replaces: cand_forumpost@7
