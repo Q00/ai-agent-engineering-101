@@ -1,12 +1,13 @@
 name: shop_front
-description: Authenticated bilingual A2A inventory enquiry using official catalog and shop-owned inventory. Validates request, positive quantity, exact SKU/name matching, catalog and inventory schema, and returns only verified availability. publish=true writes the Agent Card. Args: text, data, publish.
+description: Operator-assisted A2A sales handler; verifies stock and catalog, reserves each unit once, signs checkout JWT, submits bound settlement mandates. No wholesale purchases or wallet pay.
 permission:
   network: [market.ourolabs.ai]
-  write: [card.json]
+  write: [sale_reservations.sqlite, sale_reservations.sqlite-journal, sale_reservations.sqlite-shm, sale_reservations.sqlite-wal]
   identity: [shop]
-  timeout: 30
+  wallet: [sign_jwt]
+  timeout: 35
   handles: [a2a]
 logic: logic.py
 test: test.py
-version: 36
-replaces: shop_front@35
+version: 40
+replaces: shop_front@39

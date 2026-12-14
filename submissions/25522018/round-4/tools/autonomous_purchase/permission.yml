@@ -1,9 +1,0 @@
-name: autonomous_purchase
-description: Fail-closed numerical purchase constraint screening and Windows subprocess diagnostic; never authorizes or makes payments.
-permission:
-  write: [purchase_windows_probe.db, purchase_windows_probe.db-journal]
-  timeout: 60
-logic: logic.py
-test: test.py
-version: 2
-replaces: autonomous_purchase@1

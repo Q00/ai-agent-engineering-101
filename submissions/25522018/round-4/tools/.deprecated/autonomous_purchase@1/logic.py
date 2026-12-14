@@ -1,21 +1,47 @@
-import platform, math
+import json
+import os
+import sqlite3
 
-def run(args,kit):
- if not isinstance(args,dict): return {'ok':False,'error':'invalid input','payment_enabled':False}
- action=args.get('action','status')
- base={'payment_enabled':False,'initialized':False,'purchase_implemented':False,'platform':platform.system(),'windows_restart_verified':False,'official_reconciliation_verified':False}
- if action=='status': return dict(base,ok=True)
- if action!='check_constraints': return dict(base,ok=False,error='unsupported; purchases disabled')
- c=args.get('candidate')
- if not isinstance(c,dict): return dict(base,ok=False,error='candidate required')
- names=('spent','reserved','total','quantity','owned_units','sale_price','seller_fee','storage_48h')
- if any(type(c.get(n)) is not int or c[n]<0 for n in names): return dict(base,ok=False,error='invalid numeric fields')
- if c.get('is_food') not in (True,False) or type(c.get('is_food')) is not bool: return dict(base,ok=False,error='food status required')
- if c['is_food'] and (type(c.get('remaining_seconds')) is not int or c['remaining_seconds']<300*3600): return dict(base,ok=False,error='food shelf life insufficient or unverified')
- failures=[]
- if c['quantity']!=1: failures.append('quantity')
- if c['total']<1 or c['total']>10000: failures.append('transaction limit')
- if c['spent']+c['reserved']+c['total']>50000: failures.append('cumulative limit')
- if c['owned_units']+1>2: failures.append('inventory limit')
- if c['sale_price']-c['seller_fee']-c['storage_48h']-c['total']<1000: failures.append('profit')
- return dict(base,ok=not failures,failures=failures,untrusted_inputs=True,authorization=False,warning='Arithmetic screening only; no official verification and no purchase permission')
+DB = 'purchase_guard.db'
+
+
+def _connect():
+    c = sqlite3.connect(DB, timeout=20, isolation_level=None)
+    c.row_factory = sqlite3.Row
+    c.execute('PRAGMA busy_timeout=20000')
+    c.execute('PRAGMA journal_mode=WAL')
+    c.execute('''CREATE TABLE IF NOT EXISTS purchases(
+        id TEXT PRIMARY KEY, status TEXT NOT NULL, amount INTEGER NOT NULL,
+        payload TEXT NOT NULL, updated INTEGER NOT NULL, sku TEXT, qty INTEGER,
+        total INTEGER, quote TEXT, tx TEXT, idem TEXT UNIQUE)''')
+    cols = {row[1] for row in c.execute('PRAGMA table_info(purchases)')}
+    required = {'id','status','amount','payload','updated','sku','qty','total','quote','tx','idem'}
+    if cols != required:
+        c.close()
+        raise RuntimeError('unknown purchase schema; state preserved and execution blocked')
+    return c
+
+
+def _blocked(reason):
+    return {'ok': False, 'status': 'BLOCKED', 'error': reason, 'payment_enabled': False}
+
+
+def run(args, kit):
+    if not isinstance(args, dict):
+        return _blocked('invalid arguments')
+    try:
+        c = _connect()
+    except Exception as e:
+        return _blocked('database unavailable: ' + str(e))
+    try:
+        action = args.get('action', 'status')
+        if action == 'status':
+            rows = c.execute('SELECT id,status,amount,sku,qty,total,quote,tx,idem FROM purchases ORDER BY updated').fetchall()
+            return {'ok': True, 'status': 'READ_ONLY', 'payment_enabled': False,
+                    'purchases': [dict(r) for r in rows]}
+        if action != 'purchase':
+            return _blocked('unsupported action')
+        # This build intentionally has no payment permission and cannot execute purchases.
+        return _blocked('live purchase disabled pending operator review; no payment attempted')
+    finally:
+        c.close()
