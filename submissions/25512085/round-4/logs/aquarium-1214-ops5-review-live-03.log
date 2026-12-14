@@ -1,0 +1,40 @@
+2026-12-14T21:27:01.848973+09:00
+HTTP health 200
+health {'ok': True, 'pid': 1820}
+HTTP staff-chat/index.html?room=gonari&board=1 200
+HTTP market-control/proposals.json 200
+HTTP market-control/harness_status.json 200
+fresh 12-14 21:26:35 age 27 ticket count 5
+reports [('GON-d9e4c8a5c76c5b83', 'shop_inventory', False, '12-14 21:25:03'), ('GON-43abdc8c03f2a4f7', 'sales_handler', True, '12-14 21:25:31'), ('GON-a39091dd820da178', 'sales_handler', True, '12-14 21:25:31'), ('GON-61ea2ed62e18fba5', 'sales_handler', True, '12-14 21:25:31'), ('GON-83329cc9dc3cbaa5', 'supply_batch', True, '12-14 21:23:09')]
+linked outcomes 1 legacy BDI False
+sales QA mismatch passed
+live {'pid': 44800, 'phase': 'model', 'failures': 0, 'a2a_active': 0} last action 12-14 21:26:52
+tasks [('agent_kit.py', 44800), ('cloudflared.exe', 4312), ('cloudflared.exe', 43012), ('readonly_forge_worker.py', 18504), ('codex_keepalive.py', 44724), ('codex_keepalive.py', 32980), ('gonari_worker.py', 1820)]
+pending requests 0
+URL file unchanged True
+identity a09b0b0444754d1b 8d47aca4f0264a02 41975bfc3d0d7aef 817fd86aa3c98f39
+stock [('G831b99a0', 1252, 7512, '12-14 21:27:56'), ('Gee8c9d75', 1070, 6420, '12-14 21:27:56')]
+effects [{'tool': 'sales_handler', 'version': 91, 'previous': 90, 'at': 1797250293.782084, 'ids': ['GON-f13f4efbb2853de1', 'GON-d2b2492cefba71e2', 'GON-7ebad2e68e1f327c'], 'before': {'n': 30, 'ok': 30, 'failed': 0, 'pct': 100.0}, 'after': {'n': 2, 'ok': 2, 'failed': 0, 'pct': 100.0}, 'delta': None, 'snapshot': {'before': {'n': 30, 'ok': 0, 'failed': 30, 'pct': 0.0}, 'after': {'n': 2, 'ok': 2, 'failed': 0, 'pct': 100.0}, 'delta': None, 'saved': 1797250720, 'recurred': False}}]
+repeats [('shop_inventory', 7, False, '12-14 21:18:52')]
+events 13 [('12-14 21:23:09', 'GON-83329cc9dc3cbaa5', 'request_approval', 'permission'), ('12-14 21:23:44', 'GON-d9e4c8a5c76c5b83', 'improve', 'repeated'), ('12-14 21:24:00', 'GON-d9e4c8a5c76c5b83', 'observe', 'repeated'), ('12-14 21:24:10', 'GON-d9e4c8a5c76c5b83', 'observe', 'permission'), ('12-14 21:24:40', 'GON-d9e4c8a5c76c5b83', 'observe', 'repeated'), ('12-14 21:24:53', 'GON-d9e4c8a5c76c5b83', 'observe', 'permission'), ('12-14 21:25:03', 'GON-d9e4c8a5c76c5b83', 'observe', 'repeated'), ('12-14 21:25:31', 'GON-43abdc8c03f2a4f7', 'observe', 'permission'), ('12-14 21:25:31', 'GON-a39091dd820da178', 'observe', 'permission'), ('12-14 21:25:31', 'GON-61ea2ed62e18fba5', 'observe', 'permission')]
+matched GON-d9e4c8a5c76c5b83 shop_inventory 12-14 21:25:03 observe repeated next 12-14 22:25:03
+matched GON-43abdc8c03f2a4f7 sales_handler 12-14 21:25:31 observe permission next 12-15 03:25:31
+matched GON-a39091dd820da178 sales_handler 12-14 21:25:31 observe permission next 12-15 03:25:31
+matched GON-61ea2ed62e18fba5 sales_handler 12-14 21:25:31 observe permission next 12-15 03:25:31
+matched GON-83329cc9dc3cbaa5 supply_batch 12-14 21:23:09 request_approval permission next 12-15 03:23:09
+matched STK-4b2fdb149a55b325 inventory 12-14 21:23:09 price_review holding_cost next 12-15 01:23:09
+matched STK-47692908542f3d03 inventory 12-14 21:23:09 price_review holding_cost next 12-15 01:23:09
+confirmed 7 of 7
+latest 12-14 21:27:02
+prechecks [('shop_inventory', {'ts': 1797251024, 'kind': 'mock_inventory'})]
+live versions [('sales_handler', 91), ('shop_inventory', 17)]
+active prices [('G831b99a0', 149000), ('Gee8c9d75', 129000)]
+snapshot 12-14 21:18:40 last recorded permission error 12-14 20:58:55
+QA {'status': 'mismatch', 'version': 91, 'checked': 1797250637, 'manager': {'attached': 3, 'cases': 10, 'expected': 3, 'failed': 0, 'status': 'passed'}, 'legacy': {'cases': 753, 'expected': 36, 'failed': 46, 'matched': 0, 'missing': 36, 'offer': 10, 'wrong': 0, 'status': 'mismatch'}}
+permission findings 0
+precheck advice [('shop_inventory', True)]
+results [('shop_inventory', 'proposed', None)]
+loaded SHA match True
+recent sales after reload 2
+inventory health [('12-14 21:24:41', 'success'), ('12-14 21:25:15', 'success'), ('12-14 21:25:55', 'success'), ('12-14 21:26:10', 'success')]
+observed 12-14 21:27:02

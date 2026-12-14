@@ -87,7 +87,7 @@ async function run() {
     diagnostics.findings[2].count=4;
     harness.handoff.items[0].delivered=now+45;
     const decision={ts:now+45,choice:"observe",reason:"recovered"};
-    Object.assign(harness.handoff.items[0],{decision,quiet:true,clean:8});
+    Object.assign(harness.handoff.items[0],{decision,quiet:true,clean:8,precheck:{ts:now+10,kind:"mock_inventory"}});
     harness.handoff.stock=[{label:"이어폰 <img src=x>",sku:"G11111111",qty:1,price:140000,hourly:1200,wait:6,
       cost:7200,sold:0,quotes:1,trades:2,expires:now+90,decision:{...decision,choice:"price_review",reason:"holding_cost"}}];
     harness.handoff.effects=[{tool:"sales_handler",previous:90,version:91,at:now,delta:null,
@@ -101,6 +101,7 @@ async function run() {
     assert.ok((await trace.innerText()).includes("진단 전달 1/1건"));
     assert.ok((await trace.innerText()).includes("매장 로드 확인"));
     const review=await trace.innerText();
+    assert.ok(review.includes("모의 재고로 재검증 필요") && review.includes("요청 ID가 없어 도구 단위로 표시"));
     for (const marker of ["판단 기록 1건","매니저 판단 · 관찰","최근 정상 8회","가격 검토 · 변경 전 승인 필요",
                           "7,200cr","비교 보류","저장 권한 오류 동반 30/30건 → 0/1건"]) assert.ok(review.includes(marker),marker);
     assert.equal(await trace.locator("img").count(),0);

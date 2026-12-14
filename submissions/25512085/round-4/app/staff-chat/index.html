@@ -1082,6 +1082,13 @@
           (x.snapshot_unknown?'<small>저장 오류 기록 확인 대기</small>':'')+
           (x.ids?.length?'<small>관련 진단 '+escH(x.ids.join(' · '))+'</small>':'')+'</div>';
       }
+      const checks=new Map(items.filter(x=>x.precheck).map(x=>[x.tool,x.precheck]));
+      for (const [tool,check] of checks) {
+        const hint=check.kind==="mock_inventory" ? "격리 시험에서 매장 인증 요구 · 모의 재고로 재검증 필요" :
+                   check.kind==="lint" ? "린터 통과 실패" : "시험 통과 미확인";
+        out+='<div class="delivery" data-trace="failed"><b>'+escH(tool)+' · 사전 검사 중단</b><br>'+hint+
+             '<small>'+fmtTs(check.ts)+' · 요청 ID가 없어 도구 단위로 표시</small></div>';
+      }
       if (results.length) out+='<div style="margin-top:10px"><strong>진단별 제작 결과</strong></div>';
       for (const x of results) {
         const test={passed:"테스트 통과",failed:"테스트 실패",not_run:"테스트 미실행"}[x.test]||"테스트 미확인";

@@ -122,6 +122,23 @@ class Review(unittest.TestCase):
             f.write(f"{NOW+4} PermissionError: blocked\n")
         self.assertTrue(check()["recurred"])
 
+    def test_unqueued_test_feedback_does_not_claim_a_publication(self):
+        result = dict(test="failed",tool=self.name,error="PermissionError: this agent runs without its shop entity PRIVATE")
+        event = dict(ts=NOW,action="forge_tool",observation=json.dumps(result))
+        log = self.root/"logs/react.jsonl"
+        log.write_text(json.dumps(event)+"\n")
+        report = self.publish()
+        self.assertFalse(report["results"])
+        self.assertEqual(report["items"][0]["precheck"]["kind"],"mock_inventory")
+        note, _ = relay.offer(None,idle(),"demo")
+        self.assertIn("모의 재고",note)
+        self.assertNotIn("PRIVATE",note)
+        self.assertNotIn("PRIVATE",self.feed.read_text())
+        self.assertFalse(g.latest_checks([event],{self.name:{"activated_at":NOW+1}},NOW+1))
+        with log.open("a") as f:
+            print(json.dumps(dict(event,observation=json.dumps(dict(result,test="passed")))),file=f)
+        self.assertNotIn("precheck",self.publish()["items"][0])
+
     def test_changed_revision_retains_diagnosis(self):
         old = {"tracked":{self.name:dict(version=1,hash="a",at=NOW-100)}}
         history = {self.id:dict(tool=self.name,version=1,first=NOW-80,last=NOW-10)}

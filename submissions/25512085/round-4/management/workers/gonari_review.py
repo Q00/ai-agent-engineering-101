@@ -69,6 +69,34 @@ def samples(records, targets):
     return out
 
 
+def latest_checks(events, registry, now):
+    """Unqueued test failures lack a content ID. Report only the tool, never infer a request."""
+    checks = {}
+    for event in events:
+        if event.get("action") != "forge_tool" or not now-DAY <= event["ts"] <= now:
+            continue
+        try:
+            result = json.loads(event["observation"])
+        except (ValueError, KeyError, TypeError, RecursionError):
+            continue
+        if not isinstance(result,dict):
+            continue
+        name = result.get("tool")
+        if not isinstance(name,str) or name not in registry or not re.fullmatch("[a-z][a-z0-9_]{1,40}",name):
+            continue
+        if event["ts"] < registry[name].get("activated_at",0):
+            continue
+        if result.get("test") == "passed":
+            checks.pop(name, None)
+        if result.get("test") != "failed" or result.get("request_id") or result.get("queued"):
+            continue
+        error = str(result.get("error",""))
+        kind = ("mock_inventory" if error.startswith("PermissionError: this agent runs without its shop entity")
+                else "lint" if error.startswith("lint_") else "unverified")
+        checks[name] = dict(ts=event["ts"],kind=kind)
+    return checks
+
+
 def summary(points):
     n = len(points)
     ok = sum(int(v) for _,v in points)
@@ -174,7 +202,9 @@ def enrich(root, rows, history, results, path, now, records):
     names.update(x for x in old.get("tracked",{}) if x in registry)
     if "sales_handler" in registry:
         names.add("sales_handler")
-    points = samples(records(project / "logs/react.jsonl", 8<<20), names)
+    log = project / "logs/react.jsonl"
+    points = samples(records(log, 8<<20), names)
+    checks = latest_checks(records(log, 2<<20), registry, now)
     tracked, effects = compare(project, registry, history, results, old, points, records, now)
     signals = {k:v for k,v in old.get("signals",{}).items() if k in history}
     events = {}
@@ -183,6 +213,13 @@ def enrich(root, rows, history, results, path, now, records):
             events.setdefault(e["id"], []).append(e)
     for row in rows:
         key = row["id"]
+        if not row["review"]:
+            check = checks.get(row["tool"])
+            row["goal"] += " · 격리 시험에는 실매장 인증·통신 없이 모의 입력과 회귀 검사 사용"
+            if check:
+                row["precheck"] = check
+                if check["kind"] == "mock_inventory":
+                    row["goal"] += " · 이 도구의 이전 시험에서 매장 인증을 요구해 중단됨. 모의 재고로 정상·누락 사례 검증. 인증·권한 추가 금지"
         prior = signals.get(key,{})
         monitor = condition(row, prior, points.get(row["tool"],[]), now)
         if monitor:
