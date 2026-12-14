@@ -1331,9 +1331,22 @@ def _publish_proposal_board(root: Path):
         avail_t = [d.name for d in sorted((proj / "tools").iterdir()) if d.is_dir() and not d.name.startswith(".")] + ["supply_batch"]
         last_q = ((bdi.get("belief") or {}).get("last_talk") or {}).get("query") or "오늘 재고 알려주세요"
         top5 = harness_tool_router.select_top_k(last_q, avail_t, trans, k=5)
+        bdi_sync = {"shop_boot_ts": 0, "bdi_mtime": 0, "loaded_latest": False}
+        try:
+            bdi_p = root / "client-app" / "round4" / "harness_bdi.py"
+            if bdi_p.is_file():
+                bdi_sync["bdi_mtime"] = int(bdi_p.stat().st_mtime)
+            w_p = proj / "market_input" / "ops_shop_kit_watch.json"
+            if w_p.is_file():
+                w_d = json.loads(w_p.read_text(encoding="utf-8-sig"))
+                bdi_sync["shop_boot_ts"] = int((w_d.get("boot") or {}).get("at") or 0)
+            bdi_sync["loaded_latest"] = bool(bdi_sync["shop_boot_ts"] and bdi_sync["bdi_mtime"] and bdi_sync["shop_boot_ts"] >= bdi_sync["bdi_mtime"])
+        except Exception:
+            pass
         hdoc = {
             "schema": 1, "updated_at": now,
             "bdi": bdi, "bdi_text": harness_bdi.format_bdi_context(bdi),
+            "bdi_sync": bdi_sync,
             "transitions": trans["transitions"][:8],
             "transition_window": trans.get("window", {}),
             "top5_sample": {"query": last_q[:80], "tools": top5},

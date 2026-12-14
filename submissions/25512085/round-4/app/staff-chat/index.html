@@ -1066,21 +1066,29 @@
         html += `<section id="toolAudit" aria-label="도구 진단과 개선 제안">${auditReport(hAll)}</section>`;
         const auditLine = String(hAll.bdi_text || "").split("\n").find(l => l.startsWith("[Gonari Audit]")) || "";
         const ga = ((hAll.bdi || {}).belief || {}).gonari_audit || {};
+        const bsync = hAll.bdi_sync || {};
+        const isSynced = bsync.loaded_latest === true;
+        const syncColor = isSynced ? "#15803d" : "#b45309";
+        const syncBg = isSynced ? "rgba(22,163,74,.06)" : "rgba(245,158,11,.08)";
+        const syncBd = isSynced ? "rgba(22,163,74,.35)" : "rgba(245,158,11,.4)";
+        const syncLabel = isSynced
+          ? "상점 최신본 반영 확인 ✅ · 유휴 턴 전용 (손님 응대 턴 제외)"
+          : "고나리 요약 생성 완료 · 상점 재시작 후 최신 코드 반영 ⏳ (유휴 턴 전용 · 손님 응대 턴 제외)";
         const props = d.active_proposals || [];
         const dirs = d.directives || [];
         html += '<div style="margin-bottom:16px"><div style="font-weight:700;margin-bottom:8px;font-size:14px">🔁 고나리 → 메인 에이전트 자동 전달 (Closed-Loop)</div>';
         if (auditLine) {
-          html += `<div style="padding:10px 12px;border-radius:10px;border:1px solid rgba(22,163,74,.35);background:rgba(22,163,74,.06);font-size:12.5px;color:#1e293b;line-height:1.55">
-            <div style="font-size:11.5px;color:#15803d;font-weight:700;margin-bottom:3px">유휴 턴 자동 주입 활성 ✅ · 손님 응대 턴 지연 0%</div>
+          html += `<div style="padding:10px 12px;border-radius:10px;border:1px solid ${syncBd};background:${syncBg};font-size:12.5px;color:#1e293b;line-height:1.55">
+            <div style="font-size:11.5px;color:${syncColor};font-weight:700;margin-bottom:3px">${syncLabel}</div>
             <div>${escH(auditLine.replace(/^\[Gonari Audit\]\s*/, ""))}</div>
           </div>`;
         } else if (ga && "net_24h" in ga) {
-          html += `<div style="padding:10px 12px;border-radius:10px;border:1px solid rgba(22,163,74,.35);background:rgba(22,163,74,.06);font-size:12.5px;color:#1e293b;line-height:1.55">
-            <div style="font-size:11.5px;color:#15803d;font-weight:700;margin-bottom:3px">유휴 턴 자동 주입 활성 ✅ · 손님 응대 턴 지연 0%</div>
+          html += `<div style="padding:10px 12px;border-radius:10px;border:1px solid ${syncBd};background:${syncBg};font-size:12.5px;color:#1e293b;line-height:1.55">
+            <div style="font-size:11.5px;color:${syncColor};font-weight:700;margin-bottom:3px">${syncLabel}</div>
             <div>24h 순손익 ${Number(ga.net_24h || 0).toLocaleString()}cr (보관료 ${Number(ga.carry_per_hour || 0).toLocaleString()}cr/h · 폐기 ${Number(ga.expired_24h || 0).toLocaleString()}cr) · 임박/특가 홍보는 post_inventory_forum 자동 안내</div>
           </div>`;
         } else {
-          html += '<div style="padding:10px 12px;border-radius:10px;background:rgba(148,163,184,.12);font-size:12.5px;color:#64748b">유휴 턴 자동 전달(Closed-Loop) 대기 중 · 손님 응대가 없을 때 고나리 감사 요약이 메인 에이전트에 자동 주입됩니다.</div>';
+          html += '<div style="padding:10px 12px;border-radius:10px;background:rgba(148,163,184,.12);font-size:12.5px;color:#64748b">유휴 턴 자동 전달(Closed-Loop) 대기 중 · 손님 응대가 없을 때 고나리 감사 요약이 메인 에이전트에 주입됩니다.</div>';
         }
         for (const p of props) {
           const st = p.applied ? '<span style="color:#16a34a;font-weight:700">✅ 적용 완료</span>'
