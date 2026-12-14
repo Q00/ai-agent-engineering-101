@@ -13,7 +13,7 @@ const kpi = {generated_at:now,shops:54,rank:41,balance:3456789,revenue:242819,ne
   profit_asof:now,profit_windows:[
     {hours:1,recent,excluded,impact:-6017,change:-4178},
     {hours:3,recent,excluded:{...excluded,storage:12000,net:-2506},impact:2506,change:4346},
-    {hours:6,recent,excluded:null,impact:null,change:null}],
+    {hours:6,recent:{...recent,margin:16447,storage:13180,expired:19671,network:1847,net:-18251},excluded:null,impact:null,change:null}],
   period_net:-52000,margin:31922,storage_estimate:37997,storage_tail:421,private_confirmed:3,private_unknown:0,
   network_actual:10057,network_confirmed:49,network_total:10057,network_next:206,network_waiting:0,
   windows:[24,6,1].map(hours=>({hours,median:15.4,p90:23.2,waiting:2,eligible:32,converted:16,conversion_pct:50,timeouts:0})),
@@ -65,7 +65,7 @@ async function test() {
     assert.deepEqual(await page.locator("#owner-profit-rows tr:nth-child(2) td").allTextContents(),
                      ["+1,839","+2,506","+4,346"]);
     assert.deepEqual(await page.locator("#owner-profit-rows tr:last-child td").allTextContents(),
-                     ["+1,839","—","—"]);
+                     ["-18,251","—","—"]);
     assert.ok((await text("#owner-profit-detail")).includes("집계에서 빠진 손익 +6,017"));
     assert.ok((await text("#owner-profit-detail")).includes("반올림"));
     assert.ok((await text("#owner-targets")).includes("재매입 원가 상승 88"));
@@ -93,8 +93,11 @@ async function test() {
       await page.locator("#owner-limits").click();
       assert.ok(await page.locator("#owner-turns").isVisible());
       const clipped = await card.evaluate(n => Array.from(n.querySelectorAll("*"))
-        .filter(el=>el.clientWidth>0 && el.scrollWidth>el.clientWidth+1).map(el=>el.id || el.className));
+        .filter(el=>el.clientWidth>0 && el.scrollWidth>el.clientWidth+1)
+        .map(el=>[el.tagName,el.id || el.className,el.clientWidth,el.scrollWidth]));
       assert.deepEqual(clipped,[]);
+      assert.ok(await page.locator("#owner-profit-rows td").evaluateAll(cells=>
+         cells.every(c=>c.clientHeight<35)), "single-line profit figures");
       await page.locator("#owner-limits").click();
       await page.locator(".owner-detail summary").first().click();
       console.log("PASS",width,"px",Math.round(rect.width),"px card, readable detail");

@@ -46,7 +46,7 @@
 .owner-evidence strong{color:#213a2c;font-size:13px}
 .owner-evidence span{font-variant-numeric:tabular-nums}
 .profit-panel{margin:3px 14px 10px;padding:10px 12px;background:#fff;border:1px solid #e4decf;border-radius:10px}
-.profit-panel table{border-collapse:collapse;width:100%;font-size:13px;line-height:1.35;font-variant-numeric:tabular-nums}
+.profit-panel table{display:table;border-collapse:collapse;width:100%;font-size:13px;line-height:1.35;font-variant-numeric:tabular-nums}
 .profit-panel caption{text-align:left;font-weight:750;padding-bottom:6px;color:#244332}
 .profit-panel th,.profit-panel td{padding:6px 2px;text-align:right;border-bottom:1px solid #eee9df}
 .profit-panel th:first-child{text-align:left}
@@ -57,10 +57,14 @@
 .profit-panel .profit-change{color:#244332;background:#eff6ef;padding-right:5px}
 @media(max-width:480px){
  .profit-panel{margin:4px 7px 8px;padding:8px}
- .profit-panel table{font-size:12px}
- .profit-panel thead th{font-size:11px}
- .profit-panel th,.profit-panel td{padding:6px 1px}
- .profit-panel .profit-change{padding-right:2px}
+ .profit-panel table{font-size:12px !important}
+ .profit-panel thead th{font-size:11px;white-space:normal}
+ .profit-panel th,.profit-panel td{padding:6px 1px !important}
+ .profit-panel .profit-change{padding-right:2px !important}
+}
+@media(max-width:355px){
+ .profit-panel{margin-inline:4px;padding-inline:4px}
+ .profit-panel table{font-size:11px !important}
 }
 #owner-targets{max-height:275px;overflow:auto;overscroll-behavior:contain}
 .owner-notice{margin:0 0 8px;background:#fff5d9;color:#794515;border:1px solid #d8b576;border-radius:10px;padding:8px 12px;font-weight:650;line-height:1.5;font-size:13px}
