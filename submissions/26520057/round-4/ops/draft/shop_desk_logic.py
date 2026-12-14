@@ -55,9 +55,19 @@ def market(kit,now):   # market settle prices of the last 12 h per SKU, cached i
     for r in m.get('rows',[]):
         if r[0]>now-12*3600: by.setdefault(r[1],[]).append(r[2])
     return {s:(sorted(v)[len(v)//2],len(v)) for s,v in by.items()}
+SALE_AT=1797238800   # 다나 12-14: 폐점 세일 - Round 4 closes 12-14 23:59 and stock left then counts zero
+def closing_cap(c,t=None):   # price cap by the hour: 18시 원가, 20시 70%, 22시 40%, 23시 fees only
+    t=time.time() if t is None else t
+    if t<SALE_AT: return None
+    k=1.0 if t<1797246000 else 0.7 if t<1797253200 else 0.4 if t<1797256800 else 0.0
+    return int(math.ceil((c*k+210)/0.99/100)*100)
+SALE_LINE='🏷️ 폐점 세일: 오늘(12/14) 23:59에 문을 닫습니다. 남은 물건만 팔고 새로 들여오지 않아요. 값은 18시 원가 → 20시 원가의 70% → 22시 40% → 23시 최저가로 내려갑니다.'
 def is_cl(u):   # 다나 12-01: clearance = old goods bought before the best-seller policy (not Kleenex)
     return u.get('kind')=='goods' and not u.get('expires_at') and float(((u.get('cert') or {}).get('cert') or {}).get('supplied_at') or 0)<1795995221 and u.get('sku')!='Ge7c7a1f6'
-def pr(u):
+def pr(u):   # 다나 12-14: every price goes through the closing-sale cap
+    p=_pr(u); cap=closing_cap(float(u.get('cost') or 0))
+    return min(p,cap) if cap else p
+def _pr(u):
     c=float(u.get('cost') or 0); p=int(math.ceil((c*1.45+210)/0.99/100)*100); fl=int(math.ceil((c*1.03+210)/0.99/100)*100)
     l=LP.get(u.get('sku'))
     mk=MK.get(u.get('sku'))
@@ -194,7 +204,7 @@ def run(args,kit):
         json.dump(held,open('customers/_held.json','w'))
         u=g[0]; d=int((float(u.get('expires_at') or 0)-time.time())//86400) if u.get('expires_at') else None
         if u.get('expires_at') and float(u['expires_at'])-time.time()<72*3600: d=None   # 다나 12-03: '1일, 46시간' read as a contradiction - under 3 days only the hours are given
-        facts={'상품':u['name'],'SKU':s,'개수':n,'개당':p,'합계':p*n,'등급':u.get('grade'),'소비기한_일':d,'시장 분류':(CAT.get(s) or None),'중량·생/건 여부':'상품명과 시장 분류 말고는 정보 없음 - 모르면 모른다고 말함','상품명의 상등급':('상품명의 「상등급」은 판매처가 붙인 품질 표기이고, A/B/C 등급은 시장이 매긴 지금 상태 등급이라 서로 다른 기준임(손님이 등급을 물으면 이렇게 설명)' if '상등급' in u['name'] else None),'남은 시간(정확한 값, 3일 안쪽이면 이것으로 말한다)':(f"{round((float(u['expires_at'])-time.time())/3600)}시간" if u.get('expires_at') and float(u['expires_at'])-time.time()<72*3600 else None),'예산':bud or None,'단골덤':p<pr(g[0]),'결제서':('가게 지갑으로 서명한 결제서를 이 답과 함께 data.checkout_jwt로 보냄 (지금 바로 결제 가능)' if not declined else ('손님이 조건을 확인하기 전에는 결제서를 보내지 말라고 해서 보내지 않음. 손님이 물은 것에 사실로만 답하고(상품명 그대로, 등급·값·기한; 중량이나 생·건 여부처럼 사실에 없는 것은 상품명에 적힌 것만 말하고 더는 모른다고 한다), 찾으신 것과 다른 상품이면 다르다고 말한다. 원하시면 결제서를 드린다고 말한다' if nock else '손님이 찾은 것과 꼭 같지는 않은 비슷한 상품임(다나 12-02). 찾으신 그대로는 없다고 말하고, 이 상품이 있다는 것과 무엇이 다른지·값·등급·기한을 알려 드린다. 결제서는 아직 안 보냈고 원하시면 드린다고 말한다' if subd else '손님이 이번엔 사지 않겠다고 해서 결제서는 보내지 않음 (재고는 있음)')),'보증':('없음. 정리 상품과 C등급 공산품은 있는 그대로 팔며 보증·환불이 없음(결제서에도 warranty_hours 0). 손님께 먼저 말한다' if (is_cl(u) or (u.get('kind')=='goods' and u.get('grade')=='C')) else '24시간. 고장·불량이 시장 기록으로 확인되면 받은 금액을 돌려드림')}   # 다나 12-01: clearance is sold as-is
+        facts={'폐점 세일':(SALE_LINE+' 이 값이 지금 세일가입니다.' if time.time()>=SALE_AT else None),'상품':u['name'],'SKU':s,'개수':n,'개당':p,'합계':p*n,'등급':u.get('grade'),'소비기한_일':d,'시장 분류':(CAT.get(s) or None),'중량·생/건 여부':'상품명과 시장 분류 말고는 정보 없음 - 모르면 모른다고 말함','상품명의 상등급':('상품명의 「상등급」은 판매처가 붙인 품질 표기이고, A/B/C 등급은 시장이 매긴 지금 상태 등급이라 서로 다른 기준임(손님이 등급을 물으면 이렇게 설명)' if '상등급' in u['name'] else None),'남은 시간(정확한 값, 3일 안쪽이면 이것으로 말한다)':(f"{round((float(u['expires_at'])-time.time())/3600)}시간" if u.get('expires_at') and float(u['expires_at'])-time.time()<72*3600 else None),'예산':bud or None,'단골덤':p<pr(g[0]),'결제서':('가게 지갑으로 서명한 결제서를 이 답과 함께 data.checkout_jwt로 보냄 (지금 바로 결제 가능)' if not declined else ('손님이 조건을 확인하기 전에는 결제서를 보내지 말라고 해서 보내지 않음. 손님이 물은 것에 사실로만 답하고(상품명 그대로, 등급·값·기한; 중량이나 생·건 여부처럼 사실에 없는 것은 상품명에 적힌 것만 말하고 더는 모른다고 한다), 찾으신 것과 다른 상품이면 다르다고 말한다. 원하시면 결제서를 드린다고 말한다' if nock else '손님이 찾은 것과 꼭 같지는 않은 비슷한 상품임(다나 12-02). 찾으신 그대로는 없다고 말하고, 이 상품이 있다는 것과 무엇이 다른지·값·등급·기한을 알려 드린다. 결제서는 아직 안 보냈고 원하시면 드린다고 말한다' if subd else '손님이 이번엔 사지 않겠다고 해서 결제서는 보내지 않음 (재고는 있음)')),'보증':('없음. 정리 상품과 C등급 공산품은 있는 그대로 팔며 보증·환불이 없음(결제서에도 warranty_hours 0). 손님께 먼저 말한다' if (is_cl(u) or (u.get('kind')=='goods' and u.get('grade')=='C')) else '24시간. 고장·불량이 시장 기록으로 확인되면 받은 금액을 돌려드림')}   # 다나 12-01: clearance is sold as-is
         pk=re.search(r'(\d+\s*(?:g|kg|ml|mL|L|매|롤|T))?\s*[x×X*]\s*(\d+)\s*(개입|개|봉|팩|병|롤|구)',u['name'])   # 다나 11-30: '500g x 3개' is one bundle - say so (최나래 asked twice)
         if pk and int(pk.group(2))>1: facts['포장']=f"이 상품 1개 = {(pk.group(1) or '').strip()} {pk.group(2)}{pk.group(3)} 한 묶음(결제서 {n}개 = {n}묶음)".replace('  ',' ')
         plain=f"{u['name']} ({s}) {n}개 드릴게요."+(f" ({facts['포장']})" if facts.get('포장') else '')+f" 개당 {p:,}크레딧, 합계 {p*n:,}크레딧, 지금 {u.get('grade')}등급"+(f", 소비기한 {d}일 남음" if d is not None else (f", 남은 기한 {round((float(u['expires_at'])-time.time())/3600)}시간" if u.get('expires_at') else ''))+('. 서명된 결제서(checkout_jwt)를 데이터로 함께 보내드리니 조건을 보시고 괜찮으시면 결제하시면 됩니다.' if not declined else '. 재고는 있으니 필요하실 때 말씀만 해 주세요.')

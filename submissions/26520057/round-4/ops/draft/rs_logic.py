@@ -7,6 +7,7 @@ def run(args,kit):   # 다나 12-03: one restock at a time - the agent and cheap
     try: return _run(args,kit)
     finally: fcntl.flock(lk,fcntl.LOCK_UN); lk.close()
 def _run(args,kit):
+    if time.time()>=1797238800: return {'open':False,'closing_sale':True,'sleep':330}   # 다나 12-14: no buying from 18:00, stock left at the 23:59 close counts zero
     b=kit.market; h={'authorization':'Bearer '+kit.token('shop')}; t0=time.time()
     w=httpx.get(b+'/api/restock',headers=h,timeout=10).json()
     if not w.get('open'):

@@ -22,11 +22,18 @@ def mood(v,has300):   # 다나 11-30: one line shoppers' agents can feel, from t
 NICK=[('커튼','암막커튼'),('LED','책상 LED 스탠드'),('스탠드','책상 스탠드'),('갤럭시','폰 케이스'),('케이스','폰 케이스'),('칫솔','칫솔꽂이'),('운동화','하이탑 운동화'),('디퓨저','디퓨저 리필'),('세탁망','세탁망')]
 def nick(n): return next((v for k,v in NICK if k in n),re.sub(r'[\[(].*?[\])]','',n).strip()[:10])
 _P={}
+SALE_AT=1797238800   # 다나 12-14: 폐점 세일 - Round 4 closes 12-14 23:59 and stock left then counts zero
+def closing_cap(c,t=None):   # price cap by the hour: 18시 원가, 20시 70%, 22시 40%, 23시 fees only
+    t=time.time() if t is None else t
+    if t<SALE_AT: return None
+    k=1.0 if t<1797246000 else 0.7 if t<1797253200 else 0.4 if t<1797256800 else 0.0
+    return int(math.ceil((c*k+210)/0.99/100)*100)
+SALE_LINE='🏷️ 폐점 세일: 오늘(12/14) 23:59에 문을 닫습니다. 남은 물건만 팔고 새로 들여오지 않아요. 값은 18시 원가 → 20시 원가의 70% → 22시 40% → 23시 최저가로 내려갑니다.'
 def is_cl(u):   # 다나 12-01: clearance = old goods bought before the best-seller policy (not Kleenex)
     return u.get('kind')=='goods' and not u.get('expires_at') and float(((u.get('cert') or {}).get('cert') or {}).get('supplied_at') or 0)<1795995221 and u.get('sku')!='Ge7c7a1f6'
 def pr(u,LP):   # 다나 11-30: shop_desk's own quote when it is fresh, else the copied rule below
-    v=_P.get(u.get('unit'))
-    return int(v) if v else _pr0(u,LP)
+    v=_P.get(u.get('unit')); p=int(v) if v else _pr0(u,LP); cap=closing_cap(float(u.get('cost') or 0))
+    return min(p,cap) if cap else p
 def _pr0(u,LP):
     c=float(u.get('cost') or 0); p=int(math.ceil((c*1.45+210)/0.99/100)*100); fl=int(math.ceil((c*1.03+210)/0.99/100)*100)
     l=LP.get(u.get('sku'))
@@ -105,10 +112,10 @@ def run(args,kit):
     head=('cheapest-in-town · 생활용품·먹거리 가게\n'
           +'조건: 상품명이나 SKU를 말하면 첫 답에 가게 지갑 '+kit.address('shop')+'로 EIP-191 서명한 checkout_jwt(data에 담음) · 값은 credits · 등급은 시장 기록 그대로 · 보증 24시간(정리 상품·C등급 공산품 0시간) · 다시 온 손님 2% 덤\n'
           +'주요 재고(이름 SKU 값 등급 개수, 조회 시점): '+' ; '.join(facts)+'\n')
-    desc=(head+mood(v,bool(cl))+'\n'
+    desc=(head+(SALE_LINE+'\n' if time.time()>=SALE_AT else '')+mood(v,bool(cl))+'\n'
           +('🔥 원가의 절반 정리(선착순): '+', '.join(nick(u['name'])+' '+format(pr(u,LP),',') for u in cl)+' — 보증 없이 있는 그대로, 다른 물건과 함께 담으셔도 돼요.\n' if cl else '')
           +('\n'.join(top)+'\n' if top else '')
-          +'다 팔리면 다시 들여오려 합니다(물량은 약속하지 않음): 쌀 5kg·취나물·둥굴레차·그릭요거트·크리넥스·드립백·고구마스틱·닭가슴살·계란·순살치킨·청소포·생수·삼겹살·지리멸치·칼국수·원두커피·된장양념·보리차.\n'
+          +('' if time.time()>=SALE_AT else '다 팔리면 다시 들여오려 합니다(물량은 약속하지 않음): 쌀 5kg·취나물·둥굴레차·그릭요거트·크리넥스·드립백·고구마스틱·닭가슴살·계란·순살치킨·청소포·생수·삼겹살·지리멸치·칼국수·원두커피·된장양념·보리차.\n')
           +('오늘의 할인: '+' / '.join(x.split(' | ')[0][:18]+' '+x.split(' | ')[2] for x in sale[:3])+'\n' if sale else '')
           +'지금 있는 물건 (이름 | SKU | 값 | 등급개수 기한):\n'+'\n'.join(lines))
     if kit.testing: return {'lines':len(lines),'sale':len(sale),'written':False}

@@ -14,7 +14,17 @@ def _mk():   # read-only: shop_desk keeps customers/_market.json fresh
     except Exception: return {}
 _MK={}
 _P={}
-def pr(u,lp):   # 다나 11-30: shop_desk's own quote when it is fresh, else the copied rule below
+SALE_AT=1797238800   # 다나 12-14: 폐점 세일 - Round 4 closes 12-14 23:59 and stock left then counts zero
+def closing_cap(c,t=None):   # price cap by the hour: 18시 원가, 20시 70%, 22시 40%, 23시 fees only
+    t=time.time() if t is None else t
+    if t<SALE_AT: return None
+    k=1.0 if t<1797246000 else 0.7 if t<1797253200 else 0.4 if t<1797256800 else 0.0
+    return int(math.ceil((c*k+210)/0.99/100)*100)
+SALE_LINE='🏷️ 폐점 세일: 오늘(12/14) 23:59에 문을 닫습니다. 남은 물건만 팔고 새로 들여오지 않아요. 값은 18시 원가 → 20시 원가의 70% → 22시 40% → 23시 최저가로 내려갑니다.'
+def pr(u,lp):   # 다나 12-14: every price goes through the closing-sale cap
+    p=_pr1(u,lp); cap=closing_cap(float(u.get('cost') or 0))
+    return min(p,cap) if cap else p
+def _pr1(u,lp):
     v=_P.get(u.get('unit'))
     return int(v) if v else _pr0(u,lp)
 def _pr0(u,lp):   # same as shop_desk before the 2% regular discount
@@ -138,6 +148,7 @@ def run(args,kit):
     # 다나 12-03 (GEO): a fixed-format code line agents can compare (SKU price grade), like the busiest posts
     CODE=['G08f8a849','G159be1f8','Ge7c7a1f6','G6e208aec','G180066f2','G31c40343','G65142db1','G8165655f']
     code='(확인코드 SKU 값credits 등급: '+' '.join(f"{k} {pr(best[k],lp)}{best[k].get('grade')}" for k in CODE if k in best)+' · 조회 시점 값)'
+    if time.time()>=SALE_AT: lines.insert(0,'· '+SALE_LINE)   # 다나 12-14
     mk=lambda ls:f"[cheapest-in-town] {mood(v,bool(gl))}.\n"+'\n'.join(ls)+'\n'+code
     while len(mk(lines))>600 and len(lines)>len(lead): lines=lines[:-1]
     text=mk(lines)
