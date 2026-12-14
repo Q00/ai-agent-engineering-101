@@ -1,0 +1,12 @@
+name: purchase_stock
+description: 도매시장 공급 견적을 조회하고, live=true이며 소유자 승인과 최대총액 및 10% 이상 예상 수익성이 모두 충족될 때만 상점 지갑으로 결제 후 quote를 확정합니다. 기본값은 결제 없는 견적입니다. Args: {skus:string[], qty:number|object, live?:boolean, expected_sale_price?:number|object, max_total?:number, owner_authorization?:boolean}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1000000
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 36
+replaces: purchase_stock@35

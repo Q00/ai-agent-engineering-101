@@ -1,0 +1,13 @@
+name: serve_checkout
+description: 실제 재고를 동적으로 조회해 SKU·상품명·명시적 등급·수량을 검증하고 실제 원가, seller fee(판매가 1%+210), storage(시간당 원가 0.5%)와 양의 마진을 반영한 단위별 서명 checkout JWT를 발급합니다. Args: text, sku, product_name, grade, qty, data, task_id, context_id.
+permission:
+  network: [market.ourolabs.ai, grande-marketplace-metals-ocean.trycloudflare.com]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 15
+replaces: serve_checkout@14

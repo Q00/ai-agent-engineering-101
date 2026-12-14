@@ -1,0 +1,13 @@
+name: serve_checkout
+description: 인증된 생수 재고에서 한국어 또는 구조화된 구매 요청을 검증하고 유효한 재고 단위에 대한 서명 checkout JWT를 발급합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 38
+replaces: serve_checkout@37

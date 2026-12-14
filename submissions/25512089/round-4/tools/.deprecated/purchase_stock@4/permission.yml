@@ -1,0 +1,13 @@
+name: purchase_stock
+description: 공식 도매시장에서 비물 식품 SKU의 견적을 조회합니다. 기본 quote-only이며 live=true일 때 별도 owner_authorization, 10% 이상 순 ROI, 예산·결제 세부정보·견적 TTL을 검증한 뒤에만 결제하고 공급 확정을 수행합니다. 인자: skus(문자열 배열), qty(정수), live(불리언), expected_sale_price(숫자), owner_authorization(객체).
+permission:
+  network: [market.ourolabs.ai]
+  write: [purchase_attempt.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 11294
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 4
+replaces: purchase_stock@3

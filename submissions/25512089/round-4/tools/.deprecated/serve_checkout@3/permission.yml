@@ -1,0 +1,12 @@
+name: serve_checkout
+description: 생수 문의에 실제 재고와 등급을 안내하고 판매 서명을 제공합니다. A2A 메시지 인자를 받습니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 3
+replaces: serve_checkout@2

@@ -1,0 +1,10 @@
+name: publish_card
+description: 생수·쌀·계란 판매 지원 상품과 A2A 체크아웃 스킬을 Agent Card에 게시합니다.
+permission:
+  write: [card.json]
+  identity: [shop]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 5
+replaces: publish_card@4

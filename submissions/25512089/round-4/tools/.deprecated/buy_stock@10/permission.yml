@@ -1,0 +1,13 @@
+name: buy_stock
+description: Round 4 bounded multi-product food buying tool. Defaults to scan/quote-only; explicit purchase requires valid trade_authorization.json and performs verified one-shot supply payment and reconciliation. Args: action (scan|quote|purchase), quote_only, and for quote/purchase sku, grade, qty, max_cost, target_price, optional min_profit.
+permission:
+  network: [market.ourolabs.ai]
+  write: [purchase_v10]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 11714
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 10
+replaces: buy_stock@9

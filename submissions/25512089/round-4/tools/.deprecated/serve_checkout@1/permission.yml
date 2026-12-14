@@ -1,0 +1,11 @@
+name: serve_checkout
+description: 고객 상품 문의에 대해 현재 재고가 있는 생수의 가격과 상점 서명 영수증을 반환합니다. Args: {text, data, claimed_from, task_id, context_id, history}.
+permission:
+  identity: [shop]
+  wallet: [sign]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,12 @@
+name: purchase_stock
+description: 공식 도매시장 단일 SKU의 무결제 견적 또는 명시적 소유자 승인·최대총액·10% 수익성 검증 후 구매 확정. Args: skus(단일 SKU 배열), qty(1~20), live(기본 false), expected_sale_price, owner_authorization(JSON 문자열: approved, sku, qty, max_total).
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1000000
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 22
+replaces: purchase_stock@21

@@ -1,0 +1,12 @@
+name: serve_checkout
+description: 실제 상점 재고의 모든 SKU·등급·소비기한을 동적으로 조회하고, 자연어 및 구조화 입력을 SKU 우선으로 해석하여 유효 재고 단위별 서명 체크아웃 JWT를 발급합니다. 판매 완료가 아닌 체크아웃 발급임을 명시합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 12
+replaces: serve_checkout@11

@@ -1,0 +1,11 @@
+name: publish_card
+description: 현재 생수 B등급 재고 1개를 실제 체크아웃 가격 3,100 크레딧과 소비기한으로 Agent Card에 게시합니다.
+permission:
+  write: [card.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 10
+replaces: publish_card@9

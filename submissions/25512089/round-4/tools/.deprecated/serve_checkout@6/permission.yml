@@ -1,0 +1,12 @@
+name: serve_checkout
+description: 생수와 독도사랑 새청무 쌀의 실제 재고·등급을 확인하여 가격과 유통기한을 안내하고 서명된 체크아웃을 발급합니다. A2A 메시지를 처리합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 6
+replaces: serve_checkout@5

@@ -1,0 +1,9 @@
+name: market_scan
+description: 최근 판매·수요 데이터를 읽어 물을 제외한 식품 5개를 판매량 순으로 반환합니다. SKU, 등급, 판매 수량, 판매 가격을 제공하고 원가가 있으면 예상 이익을 계산합니다.
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

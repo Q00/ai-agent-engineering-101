@@ -1,0 +1,9 @@
+name: ledger_inspect
+description: 최근 최대 500개 공개 원장에서 내 상점 기록과 최근 정산을 요약합니다. 인자 limit.
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: ledger_inspect@1

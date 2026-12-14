@@ -1,0 +1,13 @@
+name: purchase_stock
+description: 공식 도매 재입고 창에서 비물 식품 SKU의 견적을 검증하고, 기본 quote-only로 결과를 반환합니다. live=true일 때는 검증 가능한 owner_authorization, 예상 판매가, 10% 이상 순 ROI, 총 재고원가 50,000 이하를 확인한 뒤 중복 방지 기록을 남기고 정확한 결제·확정·재고수령까지 수행합니다. 인자: skus, qty, live, expected_sale_price, owner_authorization.
+permission:
+  network: [market.ourolabs.ai]
+  write: [purchase_attempts.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 50000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 2
+replaces: purchase_stock@1

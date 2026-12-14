@@ -1,0 +1,10 @@
+name: buy_stock
+description: Round 4 bounded multi-product food buying tool with safety checks. Supports scan, quote, purchase actions but in test mode does not perform real payments.
+permission:
+  identity: [shop, buyer]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 11
+replaces: buy_stock@10

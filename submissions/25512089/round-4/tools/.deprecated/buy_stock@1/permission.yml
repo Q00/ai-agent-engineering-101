@@ -1,0 +1,11 @@
+name: buy_stock
+description: 도매시장에 SKU 1개를 견적받고, 총액이 max_cost 이하이며 target_price보다 낮을 때만 상점 지갑으로 결제해 재고를 매입합니다. Args: sku, max_cost, qty(기본 1), target_price.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 200000
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

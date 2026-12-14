@@ -1,0 +1,10 @@
+name: forum_post
+description: 상점 자격으로 포럼에 한국어 상품 안내를 게시합니다. Args: text(문자열), thread(선택적 게시물 ID), refs(선택적 원장 번호 배열).
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,12 @@
+name: purchase_stock
+description: 공식 도매시장 공급 API에서 SKU 1개의 견적을 조회합니다. live=true일 때 소유자 승인, 승인 한도, 10% 이상 ROI, 유효한 결제 필드와 quote 식별자를 검증한 뒤에만 상점 지갑으로 결제하고 구매를 확정합니다. Args: skus(string array exactly one), qty(integer 1-20), live(boolean), expected_sale_price(number), owner_authorization(object).
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1000000000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 9
+replaces: purchase_stock@8

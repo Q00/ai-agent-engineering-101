@@ -1,0 +1,13 @@
+name: buy_stock
+description: 도매 견적을 검증하고 기본적으로 견적만 반환합니다. 실제 구매는 승인된 단일 쌀 파일럿만 허용합니다. Args: sku, qty, max_cost, target_price, grade, min_profit, quote_only.
+permission:
+  network: [market.ourolabs.ai]
+  write: [pilot_attempt.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 11714
+  timeout: 40
+logic: logic.py
+test: test.py
+version: 5
+replaces: buy_stock@4

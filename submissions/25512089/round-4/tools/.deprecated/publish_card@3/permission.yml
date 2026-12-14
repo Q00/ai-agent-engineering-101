@@ -1,0 +1,10 @@
+name: publish_card
+description: 현재 생수 상품과 A2A 체크아웃 스킬을 정확히 설명하는 상점 Agent Card를 작성합니다. 인자 없음.
+permission:
+  write: [card.json]
+  identity: [shop]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 3
+replaces: publish_card@2

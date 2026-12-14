@@ -1,0 +1,12 @@
+name: purchase_stock
+description: 공식 도매시장 /api/supply에서 SKU 하나의 견적을 조회합니다. live=false는 결제하지 않고 도매 응답을 반환합니다. live=true는 소유자 승인, SKU·수량·최대총액, 10% ROI와 결제 필드를 검증한 뒤에만 shop 지갑으로 결제하고 quote를 확정합니다. Args: skus, qty, live, expected_sale_price, owner_authorization.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1000000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 10
+replaces: purchase_stock@9

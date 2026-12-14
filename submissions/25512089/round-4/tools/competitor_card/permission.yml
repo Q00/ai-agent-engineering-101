@@ -1,0 +1,9 @@
+name: competitor_card
+description: 온종일마트에 상점 신원을 밝히고 생수와 쌀의 등급별 현재 판매가를 문의합니다. 결제하지 않습니다.
+permission:
+  network: [relationship-hay-asset-monitors.trycloudflare.com]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: competitor_card@1

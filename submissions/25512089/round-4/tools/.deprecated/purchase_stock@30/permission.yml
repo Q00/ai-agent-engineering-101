@@ -1,0 +1,12 @@
+name: purchase_stock
+description: 공식 도매시장 단일 SKU를 견적하거나, 일치하는 소유자 승인·총액 제한·10% 초과 예상수익·유효한 결제 정보를 확인한 뒤 shop 지갑으로 결제하고 재고를 확정합니다. Args: skus, qty, live, expected_sale_price, owner_authorization.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1000000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 30
+replaces: purchase_stock@29

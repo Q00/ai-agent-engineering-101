@@ -1,0 +1,12 @@
+name: serve_checkout
+description: 생수·쌀·계란·둥굴레차의 실제 재고와 등급을 확인하고 가격 및 소비기한을 안내하며 서명된 체크아웃을 발급합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 8
+replaces: serve_checkout@7

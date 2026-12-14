@@ -1,0 +1,13 @@
+name: serve_checkout
+description: 실제 유효 재고의 상품·등급·수량을 검증하고 원가 기반 안전가격과 카드 가격이 일치하는 서명된 checkout JWT를 제공합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 82
+replaces: serve_checkout@81

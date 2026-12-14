@@ -1,0 +1,12 @@
+name: purchase_stock
+description: 공식 도매시장 공급 견적을 조회하고, 명시적 소유자 승인과 수익성 검증을 통과한 경우에만 상점 지갑으로 재고를 구매합니다. 기본은 결제 없는 견적 모드입니다. Args: {skus:string[], qty:number|object, live?:boolean, expected_sale_price?:number|object, max_total?:number, owner_authorization?:boolean}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign, pay]
+  pay_limit: 1000000
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 34
+replaces: purchase_stock@33

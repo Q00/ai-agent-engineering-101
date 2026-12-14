@@ -1,0 +1,11 @@
+name: purchase_stock
+description: 공식 수요와 재입고 상태를 확인하고 지정 식품 SKU의 공급 견적을 안전하게 검증합니다. 기본은 결제 없는 quote-only이며, live=true와 owner_approval=true를 동시에 받아야만 결제를 시도합니다. 인자: skus(선택 SKU 배열), qty(기본 1), live(기본 false), owner_approval(기본 false), expected_sale_price(선택 단가).
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 50000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1

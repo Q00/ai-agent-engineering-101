@@ -1,0 +1,12 @@
+name: purchase_stock
+description: 공식 도매시장 단일 또는 복수 SKU의 재고 견적을 조회합니다. live=false가 기본이며 결제하지 않습니다. live=true는 owner_authorization이 true이고 SKU·수량·최대총액·예상 판매가가 검증되며 예상 매출이 총원가와 수수료를 충분히 초과할 때만 상점 지갑으로 구매합니다. Args: {skus: string[], qty: number|object, live?: boolean, expected_sale_price?: number|object, max_total?: number, owner_authorization?: boolean}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign, pay]
+  pay_limit: 1000000
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 33
+replaces: purchase_stock@32

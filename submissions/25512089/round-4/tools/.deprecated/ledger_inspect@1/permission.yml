@@ -1,0 +1,8 @@
+name: ledger_inspect
+description: 최근 공개 원장에서 상점 관련 기록과 최근 정산 품목을 요약합니다. 인자 limit(기본 2000).
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1
