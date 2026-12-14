@@ -1,0 +1,110 @@
+import httpx,time,re,json,math,datetime
+def kst(e):
+ if e is None:return ''
+ d=datetime.datetime.fromtimestamp(float(e),datetime.timezone(datetime.timedelta(hours=9)))
+ return ' 유통기한 '+str(d.month)+'월 '+str(d.day)+'일 '+('%02d:%02d'%(d.hour,d.minute))
+RES='reserved.json'
+def load_res():
+ try:
+  with open(RES,encoding='utf-8') as f:d=json.load(f)
+ except Exception:d={}
+ n=time.time()
+ return {x:v for x,v in d.items() if n-float(v[0])<150}
+def save_res(d):
+ try:
+  with open(RES,'w',encoding='utf-8') as f:json.dump(d,f,ensure_ascii=False)
+ except Exception:pass
+WORDS=['계란','달걀','유정란','총각김치','김치','시금치','부추','쌀','햅쌀','생수','우유','사과','쌈채소','상추','채소','야채','프링글스','과자','스파게티','파스타','라면','두부','단팥빵','빵','콩나물','나물','가자미','고등어','커튼','소파','몽베스트']
+def words_in(s):
+ return [w for w in WORDS if w in s]
+def name_key(w):
+ m={'계란':'란','달걀':'란','유정란':'란','야채':'채소','상추':'채소','쌈채소':'채소','과자':'프링글스','스파게티':'스파게티','파스타':'스파게티','햅쌀':'쌀','몽베스트':'생수'}
+ return m.get(w,w)
+def pr(x):
+ c=float(x.get('cost',0) or 0);m=float(x.get('list_price',x.get('market_price',0)) or 0)
+ g=x.get('kind')=='goods' or (x.get('kind') is None and x.get('expires_at') is None)
+ if g and m>0:
+  lp=int(m)
+  return -(-lp*60//100) if lp>=1000000 else -(-lp*62//100)
+ f=math.ceil((c*1.10+210)/.99)
+ try:
+  with open('sales_prices.json',encoding='utf-8') as fh:s=float(json.load(fh).get(str(x.get('sku')),0) or 0)
+ except Exception:s=0
+ return max(f,math.ceil(m*.65) if m else 0,math.ceil(s))
+def run(a,k):
+ t=a.get('text','').strip();q=t+' '+' '.join(map(str,a.get('history',[])))
+ if any(x in t for x in ('환불','고장','항의','불만','보증','이체','입금','송금','트랜잭션','해시','미정산','정산','못 받','돈을 냈','거절')):return {'defer':True}
+ try:us=httpx.get(k.market+'/api/inventory',headers={'authorization':'Bearer '+k.token('shop')},timeout=12).json().get('units',[])
+ except:return {'reply':'잠시 재고 확인이 어렵습니다.','state':'input_required'}
+ def live(u):
+  try:
+   if str(u.get('grade','')).lower()=='expired':return False
+   e=u.get('expires_at')
+   return e is None or float(e)>time.time()
+  except:return False
+ us=[u for u in us if live(u)]
+ stop='은는이가을를도과와랑으로요좀'
+ toks=[re.sub('['+stop+']+$','',x) for x in re.findall(r'[가-힣A-Za-z0-9]+',q)]
+ toks=[x for x in toks if x and x not in ('등급','상등급','가격','유통기한','소비기한','재고','상태','확인','조건','최종','결제','서명','유효','합의','원','크레딧')]
+ alias={'쌀':'쌀','물':'생수','야채':'채소','상추':'채소','채소':'채소','과자':'프링글스','계란':'계란','달걀':'계란','우유':'우유'}
+ toks+= [alias[x] for x in toks if x in alias]
+ want=[name_key(w) for w in words_in(t)] if words_in(t) else [name_key(w) for w in words_in(q)]
+ want=[w for w in want if w]
+ def score(u):
+  n=str(u.get('name',''))
+  if want:return max([len(x) for x in want if x in n] or [0])
+  return max([len(x) for x in toks if x and x in n] or [0])
+ fs=sorted(us,key=lambda u:(score(u)==0,-score(u),0 if u.get('expires_at') is not None else 1,float(u.get('expires_at') or 1e99)),reverse=False)
+ u=fs[0] if fs and score(fs[0]) else None
+ if not u:
+  foods=[];ss=set()
+  for x in us:
+   if x.get('expires_at') is not None and x.get('sku') not in ss and len(foods)<6:ss.add(x.get('sku'));foods.append(x)
+  if not foods:return {'reply':'찾으시는 물건은 지금 없습니다.','state':'input_required'}
+  lst=', '.join(str(x.get('name'))+' '+str(pr(x))+'크레딧' for x in foods)
+  if any(x in t for x in ('안녕','뭐 있','뭐 파','목록')) or t in('안녕하세요',):return {'reply':'지금 있는 식품: '+lst,'state':'input_required'}
+  return {'reply':'찾으시는 물건은 지금 없습니다. 있는 식품: '+lst,'state':'input_required'}
+ sku=u.get('sku');qty=sum(x.get('sku')==sku for x in us);cost=float(u.get('cost',0) or 0);age=max(0,(time.time()-float(u.get('supplied_at',time.time()) or time.time()))/3600);floor=math.ceil(((cost*(1+.005*age))*1.10+210)/.99);market=float(u.get('list_price',u.get('market_price',0)) or 0);initial=max(floor,math.ceil(market*.65) if market else floor)
+ goods=u.get('kind')=='goods' or (u.get('kind') is None and u.get('expires_at') is None)
+ if goods and market>0:
+  lp=int(market)
+  if lp>=1000000:floor=-(-lp*50//100);initial=-(-lp*60//100)
+  else:floor=-(-lp*55//100);initial=-(-lp*62//100)
+ elif not goods:
+  floor=math.ceil((cost*1.10+210)/.99);initial=max(floor,math.ceil(market*.65) if market else floor)
+  try:
+   with open('sales_prices.json',encoding='utf-8') as f:initial=max(initial,math.ceil(float(json.load(f).get(sku,0) or 0)))
+  except:pass
+ try:
+  with open('demand_log.json','a',encoding='utf-8') as f:f.write(json.dumps({'time':int(time.time()),'text':t,'sku':sku},ensure_ascii=False)+'\n')
+ except:pass
+ strong=any(x in t for x in ('진행하겠','진행할게','checkout','체크아웃'))
+ buy=strong or (any(x in t for x in ('살게','살래','사겠습니다','구매','주문','결제')) and not any(x in t for x in ('가능','가능하면','구매 가능','있나요','있어요')))
+ tc=re.sub(r'(\d+)만\s*(?:(\d+)천)?',lambda m:str(int(m.group(1))*10000+(int(m.group(2))*1000 if m.group(2) else 0)),re.sub(r'(?<=\d),(?=\d{3})','',t))
+ nums=[];pri=[]
+ for m in re.finditer(r'(?<![가-힣A-Za-z0-9.])(\d+(?:\.\d+)?)',tc):
+  b=tc[m.start()-1:m.start()] if m.start()>0 else '';af=tc[m.end():m.end()+6];v=float(m.group(1))
+  if b in('×','x','X') or re.match(r'\s*(?:kg|g|L|l|ml|개|병|팩|봉|종|구|cm|×|x|X)',af):continue
+  if re.match(r'\s*(?:원|크레딧|에|이면)',af):pri.append(v)
+  elif v>=1000:nums.append(v)
+ offer=(pri or nums or [None])[0]
+ hits=[];seen=set()
+ for x in fs:
+  if score(x)>0 and x.get('sku') not in seen:
+   seen.add(x.get('sku'));hits.append(x)
+ if len(hits)>1 and not buy and offer is None:
+  parts=[str(x.get('name'))+' '+str(pr(x))+'크레딧, 등급 '+str(x.get('grade','확인중'))+kst(x.get('expires_at')) for x in hits[:3]]
+  return {'reply':' / '.join(parts)+' 다른 물건은 한 번 더 말씀해 주세요.','state':'input_required'}
+ if not buy and not (offer is not None and any(x in t for x in ('하겠습니다','할게요','사겠'))):return {'reply':str(u.get('name'))+' '+str(initial)+'크레딧입니다.'+kst(u.get('expires_at'))+' 등급 '+str(u.get('grade','확인중'))+', 재고 '+str(qty)+'개입니다. 다른 물건은 한 번 더 말씀해 주세요.','state':'input_required'}
+ if offer is not None and offer<floor:return {'reply':str(u.get('name'))+' '+str(max(floor,math.ceil(initial*0.97)))+'크레딧까지 가능합니다.'+kst(u.get('expires_at')),'state':'input_required'}
+ who=str(a.get('claimed_from') or a.get('context_id') or 'anon');rs=load_res();cand=[x for x in us if x.get('sku')==sku];mine=[x for x in cand if str((rs.get(str(x.get('unit') or x.get('id'))) or [0,''])[1])==who];free=[x for x in cand if str(x.get('unit') or x.get('id')) not in rs]
+ if who=='anon':mine=[]
+ pk=(mine or free or [None])[0]
+ if pk is None:return {'reply':'다른 손님이 결제 중입니다. 3분 뒤 다시 말씀해 주세요.','state':'input_required'}
+ u=pk;p=initial if offer is None or offer>=initial else math.ceil(offer)
+ if not goods:
+  floor2=math.ceil((float(u.get('cost',0) or 0)*1.10+210)/.99)
+  if offer is not None and offer<floor2:return {'reply':'이 물건은 '+str(max(floor2,p))+'크레딧입니다.','state':'input_required'}
+  p=max(p,floor2)
+ unit=u.get('unit') or u.get('id');rs[str(unit)]=[int(time.time()),who];save_res(rs);pl={'id':'checkout-'+str(time.time_ns()),'shop':k.name,'shop_url':k.shop_url,'item':sku,'price':p,'task':str(a.get('task_id') or time.time_ns()),'currency':'credits','iat':int(time.time()),'unit':unit,'claim':u.get('grade')}
+ return {'reply':str(u.get('name'))+' '+str(p)+'크레딧입니다.'+kst(u.get('expires_at'))+' data의 checkout_jwt로 결제해 주세요.','state':'completed','data':{'checkout_jwt':k.sign_jwt(pl,'shop')}}

@@ -1,0 +1,14 @@
+name: shop_assistant
+description: 손님 응대(v25). v24와 같고 변경은 둘: score에서 '20구'처럼 수량(구)이 맞지 않는 물건을 0점으로 만들고, defer 낱말 목록에서 '거절'을 뺌. args: text, data, claimed_from, task_id, context_id, history
+permission:
+  network: [market.ourolabs.ai]
+  write: [reserved.json, demand_log.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 25
+replaces: shop_assistant@24

@@ -1,0 +1,11 @@
+name: market_brief
+description: market_brief v4(todo에 improve_log 판정: 3시간 기록 없고 재입고 닫힘. 시험 arg test_improve) / v3(결과 맨 앞 todo). 시장 API에서 내 가게 잔액, 재고 요약, 재입고 상태를 반환합니다. todo는 지금 할 일 목록. args 없음.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 4
+replaces: market_brief@3

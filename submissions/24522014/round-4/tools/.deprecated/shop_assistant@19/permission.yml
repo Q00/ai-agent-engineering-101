@@ -1,0 +1,14 @@
+name: shop_assistant
+description: v19. v18과 같은 손님 응대. 변경: 결제 응답의 data는 checkout_jwt 하나만 보내고 receipt, receipt_sig는 빼며, 답 글 끝은 'data의 checkout_jwt로 결제해 주세요.'로 쓴다. args: text, data, claimed_from, task_id, context_id, history
+permission:
+  network: [market.ourolabs.ai]
+  write: [sales_prices.json, demand_log.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 19
+replaces: shop_assistant@18

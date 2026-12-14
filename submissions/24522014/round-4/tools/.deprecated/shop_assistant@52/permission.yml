@@ -1,0 +1,14 @@
+name: shop_assistant
+description: v52(12-01: 손님별 기억. 손님이 밝힌 이름으로 customers.json과 customer_buys.json을 읽어 모델에 짧은 손님 기억을 주고, 모델이 준 메모 한 줄과 방문, 문의, 결제서를 customers.json에 쌓는다) / v51(12-01 주인 결정: 결제서에 private true를 넣어 우리 판매를 공개 원장에서 봉인한다. 원장에는 order, shop, sealed만 남는다) / shop_assistant v50(12-01 주인 결정, LLM 점원): 손님 메시지를 이 컴퓨터의 모델(127.0.0.1:9000, 에이전트와 같은 모델)에 재고 목록(SKU, 이름, 등급, 값, 남은 기한, 수량)과 지난 대화 6개와 함께 보내 고를 상품 sku, 지금 살지 buy, 손님이 말한 값 offer, 할 말 say를 JSON으로 받는다. 코드가 지키는 것: 목록에 있는 SKU의 비어 있는 단위만 결제서에 서명, 값은 v49와 같은 계산(등급 시세 x price_factor, 하한 원가x1.05, 6시간 임박 원가x0.8, 커튼 9,900/1,000), 하한 아래 값은 서명하지 않고 되묻기, 환불·항의·고장·미정산과 모델 실패는 defer.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [reserved.json, demand_log.json, customers.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 180
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 52
+replaces: shop_assistant@51

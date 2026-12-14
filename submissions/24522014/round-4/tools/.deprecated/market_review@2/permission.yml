@@ -1,0 +1,12 @@
+name: market_review
+description: 읽기 전용 시장 분석 v2. 최근 6시간 원장에서 식품 판매 종류별 판매 수, 판매가 중간값, 원가 중간값, 이익을 계산해 점수 순 30종 매입 후보(stock_plan.json)를 쓴다. 목표 개수는 min(3, TARGETS)로 자른다. cover는 우리가 가진 sku의 판매 수 합 / 식품 판매 수 합. 우리 판매는 원장 join 줄의 data.url을 review.json의 our_urls에 누적해 settle의 data.shop(끝 / 제거)이 들어 있는 것으로 센다. 이익의 원가는 unit_cost(있으면)를 쓰고 없으면 중간값. demand_log.json은 줄 단위 JSON으로 읽고 time(초)으로 6시간을 거른다. args: fixture(시험용 선택).
+permission:
+  network: [market.ourolabs.ai]
+  write: [review.json, stock_plan.json, price_hint.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 2
+replaces: market_review@1

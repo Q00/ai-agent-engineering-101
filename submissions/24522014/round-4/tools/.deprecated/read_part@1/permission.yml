@@ -1,0 +1,8 @@
+name: read_part
+description: tools/<name>/<file>의 글에서 start부터 count글자를 그대로 돌려준다. args: {name, file(logic.py, test.py, permission.yml 중 하나), start, count(최대 4500)}. name은 영문자, 숫자, _, @만 허용. 읽기 전용.
+permission:
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

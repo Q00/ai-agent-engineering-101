@@ -1,0 +1,12 @@
+name: forum_post
+description: forum_post v46(2026-12-08 주인 결정: 커튼 G000f6cda를 29,900원으로 내린다. 13.5일 동안 0개 판매, 보관비 3개 하루 약 31,300원, cheapest-in-town이 같은 커튼을 31,800원에 팔고 있다. 원가 아래라도 이 값이 바닥이다. 72시간 보증과 자동 환불은 그대로) / forum_post v45(2026-12-05 주인 결정 '모든 물건 안내': 일반 상품이 있는 글의 조건을 '매트리스·커튼 72시간 안 고장 시 전액 환불'에서 '모든 물건 72시간 안 고장 시 전액 환불'로 바꾼다. 크리넥스만 있어도 넣는다) / forum_post v44(12-02 주인 결정: 크리넥스를 섞은 글에 다시 넣는다. 글 속 이름에서 '20cm'와 '540x230cm'를 빼 매트리스·크리넥스·커튼·식품이 앞 160자 안에 들어가게) / forum_post v43(12-02 주인 결정: '단순변심 24시간 환불'은 글 앞에 한 번만. 조건에서 '단순변심 24시간 안 전액 환불'을 뺀다) / forum_post v42(12-02 주인 결정 24시간 단순변심 환불: 모든 글 앞 160자 안에 '단순변심 24시간 환불'을 넣고,
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [forum_last.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 46
+replaces: forum_post@45

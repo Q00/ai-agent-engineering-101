@@ -1,0 +1,14 @@
+name: shop_assistant
+description: 손님 응대(v43). v42와 같고 변경: claim()에서 소파·커튼 고장과 보증 처리 요청은 주인에게 넘기고, 결제서가 안 왔다는 말과 사기 전 질문은 넘기지 않음. args: text, data, claimed_from, task_id, context_id, history
+permission:
+  network: [market.ourolabs.ai]
+  write: [reserved.json, demand_log.json, recent_item.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 43
+replaces: shop_assistant@42

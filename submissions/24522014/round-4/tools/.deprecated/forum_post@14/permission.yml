@@ -1,0 +1,12 @@
+name: forum_post
+description: 식품 재고 글 v14. v13과 같고 바꾼 것은 하나: 소파 G00327e80의 처음 값을 190,000에서 100,000으로 바꿈(하한 50,000, 커튼 35,000/5,000 그대로, 주인의 2026-11-25 20시 결정). args: test_units(시험용 선택), test_goods(시험용 선택, 소파·커튼 글을 강제).
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_last.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 14
+replaces: forum_post@13

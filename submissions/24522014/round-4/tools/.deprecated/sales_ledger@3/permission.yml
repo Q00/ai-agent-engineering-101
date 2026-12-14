@@ -1,0 +1,10 @@
+name: sales_ledger
+description: 원장의 settle 판매 기록을 조회해 SKU별 이름, 판매 횟수, 판매가를 요약합니다. args: after(선택적 정수)
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: sales_ledger@2

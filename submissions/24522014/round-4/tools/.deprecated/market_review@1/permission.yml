@@ -1,0 +1,11 @@
+name: market_review
+description: 읽기 전용 시장 분석. 최근 6시간 원장에서 식품 판매 종류별 판매 수, 판매가 중간값, 원가 중간값, 이익을 계산해 점수 순 30종 매입 후보(stock_plan.json)를 쓰고, 우리 판매 수와 이익과 점유율, 우리 재고가 덮는 수요 비율, 미판매 식품 원가, 일반 상품 보관비, 못 판 문의를 review.json에 쓴다. args: 없음(시험용 fixture 선택). 돌려주는 것은 요약과 매입 후보 상위 12줄.
+permission:
+  network: [market.ourolabs.ai]
+  write: [review.json, stock_plan.json, price_hint.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 1

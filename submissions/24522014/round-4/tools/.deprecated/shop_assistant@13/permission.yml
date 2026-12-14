@@ -1,0 +1,14 @@
+name: shop_assistant
+description: v11 코드를 그대로 다시 등록한 버전. 실제 재고(GET /api/inventory)를 읽어 한국어 고객 문의에 답한다. 물건을 찾으면 처음 값과 등급을 안내하고, 구매 의사가 있고 하한 이상이면 checkout JWT와 receipt 서명을 돌려준다. 하한 아래 제시는 거절한다. args: text, data, claimed_from, task_id, context_id, history
+permission:
+  network: [market.ourolabs.ai]
+  write: [sales_prices.json, demand_log.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 13
+replaces: shop_assistant@12
