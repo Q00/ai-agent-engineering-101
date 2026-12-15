@@ -85,8 +85,24 @@ def main():
     # (04:37 "no such table: sku_prices", earlier "UNIQUE constraint failed: shops.name"),
     # and shop_presence then priced from cost (둥굴레차 1544 -> 2582). Build a temp file
     # and swap it in only when complete, so readers always see a whole database.
-    tmp = DATA / "intel.db.tmp"
-    if tmp.exists(): tmp.unlink()
+    # 12-16 05:37: a second operator loop (started 12-12, still running) builds at the same
+    # minute, so two runs collided on intel.db.tmp. Take a lock; a fresh lock means the other
+    # run is building and this one skips. Each run also gets its own temp file.
+    lock = DATA / "intel.lock"
+    try:
+        if lock.exists() and now - lock.stat().st_mtime > 600: lock.unlink()
+        os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+    except (FileExistsError, PermissionError):
+        print("another build_intel run holds intel.lock; skipping"); return
+    tmp = DATA / f"intel.db.tmp{os.getpid()}"
+    try: build(a, now, tmp, settles, url2name, med, posts, replies, shop_posts, by_shop)
+    finally:
+        lock.unlink(missing_ok=True)
+        if tmp.exists(): tmp.unlink()
+
+
+def build(a, now, tmp, settles, url2name, med, posts, replies, shop_posts, by_shop):
+    since = now - a.hours * 3600
     db = sqlite3.connect(tmp)
     db.executescript("""
     drop table if exists shops; drop table if exists sku_prices; drop table if exists shop_samples; drop table if exists meta;
