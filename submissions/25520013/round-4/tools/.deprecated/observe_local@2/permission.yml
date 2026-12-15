@@ -1,0 +1,8 @@
+name: observe_local
+description: 저장된 환불 확인과 승인 목록을 읽기 전용으로 확인한다. args 없음.
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: observe_local@1

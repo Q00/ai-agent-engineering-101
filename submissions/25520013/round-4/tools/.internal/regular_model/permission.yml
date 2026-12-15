@@ -1,0 +1,9 @@
+name: regular_model
+description: 단골의 SKU별 재구매 수요·품절 신호를 갱신한다. due일 때 args 없이 부른다. forecast.json은 측정용이다.
+permission:
+  write: [data/forecast.json, data/forecast_state.json, data/regular_demand.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: regular_model@2

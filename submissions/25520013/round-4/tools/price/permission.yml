@@ -1,0 +1,13 @@
+name: price
+description: sku·grade·credits로 가격을 바꾼다. mode=trend는 시장 시세를 갱신한다.
+permission:
+  pay_limit: 115792089237316195423570985008687907853269984665640564039457584007913129639935
+  wallet: [pay]
+  identity: [shop]
+  network: [market.ourolabs.ai]
+  timeout: 180
+  write: [data/catalog.json, data/prices.json, data/stock.json, data/trend.json, data/standing_buy/, data/restock.json, data/prices.lock, data/prices.next]
+logic: logic.py
+test: test.py
+version: 18
+replaces: price@17

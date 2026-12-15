@@ -1,0 +1,12 @@
+name: restock
+description: 공급 창을 확인하고 재고·추세에 따라 식품 보충 계획을 세우며 실제 실행 시 공급을 구매한다. dry와 fixture를 지원한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/restock.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 200000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1

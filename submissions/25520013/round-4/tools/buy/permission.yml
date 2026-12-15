@@ -1,0 +1,13 @@
+name: buy
+description: 공급 창 매입. items에 sku와 qty를 적는다.
+permission:
+  identity: [shop]
+  network: [market.ourolabs.ai]
+  pay_limit: 115792089237316195423570985008687907853269984665640564039457584007913129639935
+  timeout: 180
+  wallet: [pay]
+  write: [data/catalog.json, data/restock.json, data/stock.json, data/standing_buy/, data/prices.json, data/prices.lock, data/prices.next]
+logic: logic.py
+test: test.py
+version: 46
+replaces: buy@45

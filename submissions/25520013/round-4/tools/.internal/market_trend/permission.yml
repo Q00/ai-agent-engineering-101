@@ -1,0 +1,10 @@
+name: market_trend
+description: 시장 장부에서 최근 6시간 판매와 최근 3시간 등급별 p25를 기록한다. 가격 계산 전에 due일 때 args 없이 부른다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/trend.json]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 4
+replaces: market_trend@3

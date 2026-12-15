@@ -1,0 +1,11 @@
+name: book_check
+description: 잔고·재고 원가와 판매·매입·만료를 장부에 기록한다. due일 때 args 없이 부른다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/book.jsonl, data/book_state.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: book_check@1

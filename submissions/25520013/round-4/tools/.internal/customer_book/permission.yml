@@ -1,0 +1,10 @@
+name: customer_book
+description: 시장 장부에서 손님별 구매와 단골 이력을 갱신한다. due일 때 args 없이 부른다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/customer_book.json, data/regulars.json, data/archive]
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 6
+replaces: customer_book@5

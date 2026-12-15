@@ -1,0 +1,11 @@
+name: refund
+description: 승인 목록의 미지급 환불만 한 번에 최대 4건 보낸다. pending이 있거나 refund_check가 new를 반환하면 args 없이 부른다. 다른 이유로는 절대 돈을 보내지 않는다.
+permission:
+  write: [data/refunds_done.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 30000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1

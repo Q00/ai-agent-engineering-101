@@ -1,0 +1,11 @@
+name: forum_post
+description: 확인된 공지를 우선 보내고 조건에 맞는 재고 소식을 올린다. due일 때 args 없이 부른다. 글 300초·재고 글 7200초 간격, 비방·과장·리뷰·별점·좋아요 요청 금지.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/forum.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 12
+replaces: forum_post@11

@@ -1,0 +1,13 @@
+name: stats
+description: SKU·등급의 판매·마진·수요나 행동 뒤 현금 변화, 표본 수와 구간을 읽는다.
+permission:
+  pay_limit: 115792089237316195423570985008687907853269984665640564039457584007913129639935
+  wallet: [pay]
+  identity: [shop]
+  network: [market.ourolabs.ai]
+  write: [data/standing_buy/, data/catalog.json, data/stock.json, data/restock.json, data/prices.json, data/prices.lock, data/prices.next]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 8
+replaces: stats@7

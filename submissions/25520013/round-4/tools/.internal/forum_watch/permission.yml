@@ -1,0 +1,10 @@
+name: forum_watch
+description: 포럼의 lee-sungsoo 관련 글을 확인한다. due일 때 args 없이 읽고, 처리할 때는 done에 id와 선택 사항인 reply·note를 넣는다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/forum_mentions.json, data/forum_notices.json]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 17
+replaces: forum_watch@16

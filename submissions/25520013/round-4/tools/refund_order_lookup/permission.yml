@@ -1,0 +1,9 @@
+name: refund_order_lookup
+description: order_id로 로컬 JSON·JSONL 기록에서 주문의 상품명·SKU·등급을 조회한다.
+permission:
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 4
+replaces: refund_order_lookup@3

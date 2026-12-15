@@ -1,0 +1,9 @@
+name: inspect_supply
+description: 공급 시각과 품절 회수 근거, sku 선택
+permission:
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 5
+replaces: inspect_supply@4

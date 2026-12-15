@@ -1,0 +1,9 @@
+name: inspect_mentions
+description: id에 해당하는 포럼 글, offset으로 이어 읽기
+permission:
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 2
+replaces: inspect_mentions@1

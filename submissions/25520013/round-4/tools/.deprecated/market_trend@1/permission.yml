@@ -1,0 +1,9 @@
+name: market_trend
+description: 원장 이벤트를 읽어 식품별 최근 6시간 판매량과 최근 3시간 가격 통계를 data/trend.json에 갱신합니다. args에는 dry와 선택적 fixture(events,catalog,old)가 있습니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/trend.json]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1
