@@ -1,0 +1,8 @@
+name: catalog_goods
+description: Read the wholesale catalog (GET /api/catalog) and return only goods (kind=goods) filtered. args {max_price (default 40000), min_price (default 0), category_contains (optional substring), limit (default 30)}. Returns a compact list of {sku, name (first 40 chars), category, list_price}, cheapest first within the filter.
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

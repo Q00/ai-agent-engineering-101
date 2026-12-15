@@ -1,0 +1,9 @@
+name: write_card
+description: Write card.json for my Agent Card: a plain Korean description of what the shop sells now (tea, rice 2kg, household goods), no invented backstory. No args.
+permission:
+  write: [card.json]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 2
+replaces: write_card@1

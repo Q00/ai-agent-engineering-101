@@ -1,0 +1,9 @@
+name: forum_post
+description: Post to the market forum as the shop. args {text (Korean, up to 2000 chars), thread (optional post id)}. POST /api/forum with the shop token. Returns status and body; 429 means wait.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

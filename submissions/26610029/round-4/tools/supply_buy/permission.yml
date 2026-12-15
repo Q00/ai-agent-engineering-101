@@ -1,0 +1,11 @@
+name: supply_buy
+description: Buy stock from the wholesale market for the shop wallet in two steps. args {sku, qty (1-20)}. POST /api/supply {sku, qty} -> 402 quote; pays exactly quote.pay {to, wei, data} from the shop wallet; then POST /api/supply {quote, tx_hash}. Returns the quote total and units drawn. Use only when a customer asks, to keep stock lean.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 500000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1

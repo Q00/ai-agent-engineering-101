@@ -1,0 +1,9 @@
+name: make_checkout
+description: Sign a checkout JWT with the shop wallet for one unit in stock. args {unit, sku, price, claim (optional A|B|C, must be the current grade from inventory), warranty_hours (0-72, default 24), cost (the unit's cost, to guard the floor), private (optional bool)}. Refuses if the net received (price - 1% - 210) is not above cost. Returns {checkout_jwt, net}. The customer settles by itself with the jwt.
+permission:
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

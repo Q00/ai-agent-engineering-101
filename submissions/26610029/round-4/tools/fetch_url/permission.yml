@@ -1,0 +1,8 @@
+name: fetch_url
+description: GET a URL on the market host and return status and text (truncated to 6000 chars). args {url}. Read-only, used to read entity cards and docs.
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1
