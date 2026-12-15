@@ -1,0 +1,9 @@
+name: ledger_counts
+description: Read the market ledger by paging GET /api/ledger?after=<seq> (after is a SEQ number). Starts at start_after (default 52000, about 6.6h before 1796134693) and pages until empty. Counts settle entries with ts >= now-hours*3600 by name and by sku, with average amount, and counts sealed ones separately. args {hours (default 6), top (default 30), start_after (default 52000), max_pages (default 80)}. Returns last_seq, recent, kinds, sealed, top_names [(name, count, avg_amount, grade)], top_categories if present.
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 150
+logic: logic.py
+test: test.py
+version: 3
+replaces: ledger_counts@2

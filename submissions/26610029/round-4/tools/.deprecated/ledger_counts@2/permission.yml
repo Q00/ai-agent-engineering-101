@@ -1,0 +1,9 @@
+name: ledger_counts
+description: Read the market ledger by paging GET /api/ledger?after=<seq> (after is a SEQ number, not a timestamp), keep entries with ts >= now-hours*3600 and count by kind, by item name and by category (sealed/nameless excluded). args {hours (default 6), top (default 25), max_pages (default 60)}. Returns scanned, recent count, kinds, sample of 3 recent non-join entries, top names, top categories.
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 2
+replaces: ledger_counts@1

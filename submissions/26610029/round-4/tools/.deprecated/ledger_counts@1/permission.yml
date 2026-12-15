@@ -1,0 +1,8 @@
+name: ledger_counts
+description: Read the market ledger (GET /api/ledger?after=...) and count recent sales by item name/category. args {after (optional unix ts, default now-6h), top (default 25)}. Returns raw sample of first 2 entries, total entries, and top counts by name and by category (sealed or nameless entries excluded).
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

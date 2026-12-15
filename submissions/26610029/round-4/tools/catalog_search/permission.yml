@@ -1,0 +1,8 @@
+name: catalog_search
+description: Search the wholesale catalog (GET /api/catalog) by name substrings, any kind (food and goods). args {terms (list of substrings, matches name or category), max_price (default 40000), limit (default 40)}. Returns list of {sku, name (first 50 chars), category, list_price, kind, shelf_hours}, cheapest first.
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

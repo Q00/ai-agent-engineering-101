@@ -1,9 +1,10 @@
 name: inventory
-description: Read my shop inventory and wallet balance: GET /api/inventory with the shop token. Returns balance, storage due, and every unit with its current grade, cost and expiry. No args.
+description: Read my shop inventory and wallet balance (GET /api/inventory), summarized so the output is never truncated. No args. Returns balance, restock window, storage due, total units, total cost, and per-SKU rows {sku, name (30 chars), kind, n, grades, cost_sum, min_expiry, list_price}.
 permission:
   network: [market.ourolabs.ai]
   identity: [shop]
-  timeout: 30
+  timeout: 60
 logic: logic.py
 test: test.py
-version: 1
+version: 2
+replaces: inventory@1
