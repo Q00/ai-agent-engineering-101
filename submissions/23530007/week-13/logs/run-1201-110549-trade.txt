@@ -1,0 +1,11 @@
+[start] 2026-12-01 11:05:49 UTC  record trade-record.jsonl  mandate mandate.json
+[1 negotiation] from negotiation-1201-110300.json
+[1 negotiation] user-agent:운영점검-week13 and yms979 agree on 1 x 동서 둥굴레차 50T 60g (grade B) for 2,840 credits, as on the seller's checkout 4f322a0a57904e7bb1cd021a1040ce8a.
+[2 contract] ctr-65e8bd97d1f7f67d  hash 88fc8fec64c67654e29292ef679cb50d1b0697bb69f617abcdaaf575af230948  tags: user ok, seller ok
+[3 routing] auto (2,840 <= auto_limit 5,000 and yms979 is trusted) -> pay
+[4 settlement] user     -2,840
+[4 settlement] seller   +2,755
+[4 settlement] platform +85
+[4 settlement] balances user -2,840  seller 2,755  platform 85  sum 0
+[5 event] meshkit.transaction-event/v1 settled contract ctr-65e8bd97d1f7f67d hash 88fc8fec64c67654… amount 2,840 fee 85 tag bb2437170db792a0… (tag verified)
+[end] exit 0  0.00 s  record lines 5

@@ -1,0 +1,26 @@
+record trade-record.jsonl: 5 lines
+  ok    chain: every line names the hash of the line before it, sequence 1..5
+  ok    order: negotiation after None (line 1, ctr-65e8bd97d1f7f67d)
+  ok    negotiation: transcript hash (line 1, ctr-65e8bd97d1f7f67d)
+  ok    negotiation: agreed price 2840 is the seller's last checkout (line 1, ctr-65e8bd97d1f7f67d)
+  ok    state negotiated (line 1, ctr-65e8bd97d1f7f67d)
+  ok    order: contract after negotiation (line 2, ctr-65e8bd97d1f7f67d)
+  ok    contract: schema and hash of the body (line 2, ctr-65e8bd97d1f7f67d)
+  ok    contract: user and seller tags (line 2, ctr-65e8bd97d1f7f67d)
+  ok    contract: id comes from the agreed terms (line 2, ctr-65e8bd97d1f7f67d)
+  ok    contract: total 2840 and parties are what the negotiation agreed (line 2, ctr-65e8bd97d1f7f67d)
+  ok    contract: sealed once, state contracted (line 2, ctr-65e8bd97d1f7f67d)
+  ok    order: routing after contract (line 3, ctr-65e8bd97d1f7f67d)
+  ok    routing: auto follows from the mandate (limit 5000) (line 3, ctr-65e8bd97d1f7f67d)
+  ok    routing: executed=True only with auto or a person's yes (line 3, ctr-65e8bd97d1f7f67d)
+  ok    order: ledger after routing (line 4, ctr-65e8bd97d1f7f67d)
+  ok    settlement: only after a routing that may pay (line 4, ctr-65e8bd97d1f7f67d)
+  ok    settlement: entries {'user': -2840, 'seller': 2755, 'platform': 85} = -amount / +amount-fee / +fee, fee 85 (line 4, ctr-65e8bd97d1f7f67d)
+  ok    settlement: balances {'user': -2840, 'seller': 2755, 'platform': 85}, sum 0 (line 4, ctr-65e8bd97d1f7f67d)
+  ok    state settled (line 4, ctr-65e8bd97d1f7f67d)
+  ok    order: event after ledger (line 5, ctr-65e8bd97d1f7f67d)
+  ok    event: settled, points at the contract id and hash (line 5, ctr-65e8bd97d1f7f67d)
+  ok    event: platform tag (line 5, ctr-65e8bd97d1f7f67d)
+  ok    ledger: 3 entries, balances {'user': -2840, 'seller': 2755, 'platform': 85}, sum 0
+  ctr-65e8bd97d1f7f67d: settled
+RESULT OK: 0 problem(s)
