@@ -6,6 +6,7 @@
 - [x] 운영 원본 DB·지갑·매입·서비스 보존. 별도 round-4-submit-26510122 체크아웃에서 제출 준비.
 - [x] agent.json, tools/, notes.md, card.json, app/ 및 logs/forge.jsonl·react.jsonl·agent-kit.log 포함.
 - [x] 운영 원본 로그와 tool/code 스냅샷 241파일의 바이트 해시 일치. 실제 원본을 편집하지 않음.
+- [x] 과거 evidence/ 1,854파일은 기존 공개 커밋·Git 이력·경로별 blob 인덱스로 보존. 새 아카이브 없이 필수 파일이 GitHub 변경 화면에 보이도록 패키징. 운영 파일 삭제 없음.
 - [x] 기본 toolbox 17개의 forge.json 파일 해시 일치. 활성 보조 native 도구의 당시 사본도 별도 보존.
 - [x] 제출용 체크아웃 회귀 197개 실행: HOST front 145통과·1제외, task state 51통과. 활성 Python 소스 140개 구문 검사 통과.
 - [x] 실제 정산 5건은 장부에서 분리 추출했고 대금·수수료 tx 10개의 온체인 성공 receipt 확인.

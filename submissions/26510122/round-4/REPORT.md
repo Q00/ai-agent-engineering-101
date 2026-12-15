@@ -116,6 +116,6 @@ python3.12 -m venv .venv
 .venv/bin/python -B -m unittest discover -s tests/host_task_state -p 'test_*.py'
 ```
 
-테스트는 합성 재고와 임시 상태를 사용한다. 실행이 실제 장사를 재현하거나 마감 결과를 다시 만드는 것은 아니다. 이전 QA 일부는 외부 fixture 지원 묶음과 당시 동결 런타임이 필요하므로 깨끗한 clone만으로 모든 과거 실험을 한 번에 재현한다고 주장하지 않는다. 실제 재가동에는 개인 인증·동일 가게의 비공개 지갑/장부·보호 정책 파일이 별도로 필요하며 이 제출은 재가동 명령이 아니다.
+테스트는 합성 재고와 임시 상태를 사용한다. 실행이 실제 장사를 재현하거나 마감 결과를 다시 만드는 것은 아니다. 과거 evidence/ 자료 1,854파일은 GitHub 변경 표시 한도 때문에 [기존 공개 커밋 링크와 경로 인덱스](../r4-operator/evidence/README.md)로 연결했다. 원문과 실패 기록을 새 아카이브로 재업로드하지 않았고 모든 기존 커밋 이력을 보존했다. 현재 source·deploy·tests·qa·필수 로그는 펼친 상태다. 이전 QA 일부는 외부 fixture 지원 묶음과 당시 동결 런타임이 필요하므로 깨끗한 clone만으로 모든 과거 실험을 한 번에 재현한다고 주장하지 않는다. 실제 재가동에는 개인 인증·동일 가게의 비공개 지갑/장부·보호 정책 파일이 별도로 필요하며 이 제출은 재가동 명령이 아니다.
 
 공식 제출 요건: [Week 12](https://github.com/Q00/ai-agent-engineering-101/blob/main/weeks/week-12/README.md). 마감·YouTube 안내: [finale](https://github.com/Q00/ai-agent-engineering-101/blob/main/finale.html).

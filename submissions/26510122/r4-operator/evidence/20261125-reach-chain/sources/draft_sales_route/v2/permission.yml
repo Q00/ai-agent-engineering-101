@@ -1,9 +1,0 @@
-name: draft_sales_route
-description: 익명 가상 판매 단위 1개로 첫 응대·재방문·포럼 초안을 검토한다. args: {channel:'first'|'return'|'forum', fixture:{mode:'synthetic',now,offer:{sku,name,kind,grade,available,price,checked_at,valid_until,expires_at},fees:{market_fee_bps,network_fee_credits},acceptable_skus?:[sku],use_within_hours?:정수,returning?:{matched,baseline_price,mileage?:{settled_at,delivered_at,next_trade,unused},delay?:{confirmed,sku,issued_at,unused}},forum?:{kind:'purchase_request'|'own_stock',reviewed,last_post_at,thread_id?,acceptable_skus?}}}. 시각은 정수 Unix 초이며 반환되는 valid_until은 배타적 상한이다. SKU는 sim-으로, 상품명은 '가상 '으로 시작한다. 개발자가 구성한 합성 조건만 사용하며 고객 
-permission:
-  pay_limit: 0
-  timeout: 10
-logic: logic.py
-test: test.py
-version: 2
-replaces: draft_sales_route@1
