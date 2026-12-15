@@ -1,0 +1,42 @@
+{
+ "check_only": true,
+ "writes": 0,
+ "pins": {
+  "sell_phase.py": "68e281b088a7054dcba52407866106d129537d13f2c511e275c243424845a4e7",
+  "hold_maintenance.py": "d0ebd2f1f3dc0af5050c54fcee7f5ad89ccc71c53afff1d1c75cc5af5117706f",
+  "price_reader.py": "80e10f388b6aabf673e162541ba27d478f50195a8965267bc5592343178ee30f",
+  "adaptive_price_bounds.json": "3b94ea0dd033576dc6e3cfe69803b6e0721277aa933ee8d57726a563eb3a5f84"
+ },
+ "hold": {
+  "current_hold_maintenance_sha256": "d0ebd2f1f3dc0af5050c54fcee7f5ad89ccc71c53afff1d1c75cc5af5117706f",
+  "approvals": []
+ },
+ "reader": {
+  "mode": "active",
+  "prices": {},
+  "proposal_generated_at": 1795799991,
+  "ttl_expires_at": 1795803591,
+  "ttl_expired": true,
+  "proposal_prices": {
+   "Ge7c7a1f6": 9692,
+   "Gfb75cab6": 7523
+  },
+  "registry_prices": {
+   "Ge7c7a1f6": 9692,
+   "Gee21123c": 13210,
+   "Gfb75cab6": 9900
+  }
+ },
+ "inventory": {
+  "ok": false,
+  "error": "HTTPError:HTTP Error 404: Not Found"
+ },
+ "actual_saleable_quantity": 0,
+ "blockers": [
+  "reader_active_prices_0",
+  "market_ai_price_ttl_expired_needs_fresh_market_ai_decision",
+  "hold_maintenance_source_changed_parent_reapproval_required",
+  "actual_sale_inventory_zero_needs_real_purchase"
+ ],
+ "deploy_ready": false
+}

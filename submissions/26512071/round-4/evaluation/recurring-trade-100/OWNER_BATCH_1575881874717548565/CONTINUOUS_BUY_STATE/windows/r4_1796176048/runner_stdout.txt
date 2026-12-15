@@ -1,0 +1,40 @@
+{
+ "schema": "owned-decision-snapshot-v1",
+ "prepared_at": 1796175900.479,
+ "files": {
+  "facts.json": "0d1cffd833166cce295d0d9817e3abaf6d0261370c36a3ff2fe389cc4f5aecc6",
+  "catalog_raw.json": "11b1b80d0f595db3371e5172b4a664021c537db98f0d83532734f19cb5131f84",
+  "demand_observations.json": "0e58d7e1ce79e36f3eefe7c956e28e501be3eeda38264dcb3058177f1c4944f7"
+ },
+ "catalog_snapshot_sha256": "11b1b80d0f595db3371e5172b4a664021c537db98f0d83532734f19cb5131f84",
+ "catalog_count": 5629,
+ "demand_source_sha256": "0e58d7e1ce79e36f3eefe7c956e28e501be3eeda38264dcb3058177f1c4944f7",
+ "demand_source_count": 100,
+ "lease_id": "od-lease-903df6fe21c7824c",
+ "source_manifest_sha256": "9a0c7d11cef490ea5213db96540c9820de46d255f4991158e125f780f097c658",
+ "prepared": true,
+ "snapshot_sha256": "b643461533b2132782c42014e72dfc0fa0e3465bd363ddf63cdde5e596c9a414"
+}
+{
+ "ok": true,
+ "nonce": "od-e8e9175756f23c62d6f45198f4b4c5fe",
+ "capture_sha256": "b9b9c52e7484bc23fd39a29c29a5c5fc8bae69fa707ff6ec2cead1228100cb88",
+ "decision_available": true,
+ "query_error": null,
+ "stage2_frame_error": null,
+ "response_sha256": "38fabb3dd865a234fee05327522f20b5049dfa29a7900cc446448fbc6fd15811",
+ "snapshot_sha256": "b643461533b2132782c42014e72dfc0fa0e3465bd363ddf63cdde5e596c9a414",
+ "queries": 12,
+ "rejected_queries": 2,
+ "candidates": 57,
+ "decision_parse_problem": null,
+ "http_status": 200
+}
+{
+ "ok": false,
+ "executed": "halted_see_ledger",
+ "error": "Halt",
+ "detail": "quote_gate:non_positive_net_or_below_cost",
+ "http_status": 500
+}
+{"state": "execution_returned_verify_receipts", "nonce": "od-e8e9175756f23c62d6f45198f4b4c5fe", "market_decision": {"catalog_snapshot_sha256": "11b1b80d0f595db3371e5172b4a664021c537db98f0d83532734f19cb5131f84", "customer_conditions": {"grade": null, "max_credits": null, "min_life_s": null}, "customer_explicit_qty": null, "demand_kind": "customer_request", "demand_source_id": "23020", "demand_source_sha256": "0e58d7e1ce79e36f3eefe7c956e28e501be3eeda38264dcb3058177f1c4944f7", "lease_id": "od-lease-903df6fe21c7824c", "proposed_purchase_qty": 1, "proposed_purchase_qty_label": "inventory_estimate_not_customer_order", "rationale": "구매자가 동일한 폴트 딸기타르트 150g 5개입의 재고 부족을 보고했다. 한 단위는 주문 확정이 아닌 보수적 재고 추정이며, 재판매가는 카탈로그 표시가 기준이다.", "resale_credits": 10980, "schema": "owner-batch-market-decision-v1", "server_nonce": "od-e8e9175756f23c62d6f45198f4b4c5fe", "sku": "G59595330"}, "execution": {"ok": false, "executed": "halted_see_ledger", "error": "Halt", "detail": "quote_gate:non_positive_net_or_below_cost", "http_status": 500}, "held_receipt_readback": [], "ledger_after": {"committed_wei": 17088820000000000000, "remaining_wei": 82911180000000000000, "unresolved": 0}}

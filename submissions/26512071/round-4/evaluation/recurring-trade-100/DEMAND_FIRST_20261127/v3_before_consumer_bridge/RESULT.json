@@ -1,0 +1,35 @@
+{
+ "at": 1795746631.6137285,
+ "model": "claude-opus-5-5 (bounded correction run, 12 turn / $3 cap)",
+ "prior_worker": {
+  "session": "9eac973b-3bce-4384-9098-f2009f720f6f",
+  "exit": "error_max_turns",
+  "note": "capped author failure preserved; this correction is NOT a success of that worker"
+ },
+ "candidate_tests": {
+  "ran": 18,
+  "failed": [],
+  "live_status_prompt_len_with_demand_rules": 1490
+ },
+ "parent_counterexamples_v1_now": {
+  "missing_quote_all_conditions_null": "quote_binding_unavailable",
+  "expired_quote_negative_cost": "ledger_not_clear_hold",
+  "future_quote": "ledger_not_clear_hold",
+  "NaN_quote": "ledger_not_clear_hold",
+  "malformed_inventory": "ledger_not_clear_hold",
+  "missing_ledger": "ledger_not_clear_hold"
+ },
+ "release_check_only_real_root": {
+  "mode": "check_only",
+  "errors": [],
+  "manifest_sha256": "3782331c947d47fadaf0ccf74651d0311aa227d64f07aa823dbfefd0a1af2113"
+ },
+ "existing35": "NOT rerun by this correction; parent reported baseline and v1 candidate both 33/35 with the same 2 pre-existing fixture drift failures (test_parent_sold_journal_quote, test_c2_vertical expected 2 actual 3). load_activation now requires demand_facts_sha256: any legacy fixture activation without it is refused by the candidate runtime (production not loosened); parent must rerun.",
+ "parent_guard_suite": "parent-reported 27 passed; not rerun here",
+ "not_done": [
+  "production authenticated same-quote bridge (intentionally absent; every demand execute held)",
+  "no live writes, market calls, reload, signing, activation or memory edits",
+  "fake-root apply was not exercised (check-only + tamper negatives only)"
+ ],
+ "manifest_sha256": "3782331c947d47fadaf0ccf74651d0311aa227d64f07aa823dbfefd0a1af2113"
+}

@@ -1,0 +1,11 @@
+{
+  "schema": "hold-maintenance-parent-hook-proposal-v1",
+  "execution_accepted": false,
+  "module": "hold_maintenance.py",
+  "consumer": "decision_transport_launch.py:766 hold_maintenance; :840 pre-DB; :868 post-install",
+  "required_constant": {"HOLD_MAINTENANCE_INTERFACE": "hold-maintenance-install-v1"},
+  "pre_db": "install_ready(root: pathlib.Path) -> dict with ready is True",
+  "same_db_before_quote": "verify_hold_install(con: sqlite3.Connection, root: pathlib.Path) -> dict with verified, signing_excluded, publication_excluded all is True",
+  "must_verify": ["actual installed sources", "public availability/pricing exclusion", "checkout/JWT signing exclusion", "same DB hold receipt state"],
+  "note": "Proposal only. No permission or production readiness granted. Separate child owns maintenance module; not modified here."
+}

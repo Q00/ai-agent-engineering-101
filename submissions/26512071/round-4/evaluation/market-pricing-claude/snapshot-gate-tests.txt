@@ -1,0 +1,24 @@
+test_boundary_timestamps_never_rounded_into_eligibility (evaluation.market-pricing-claude.test_price_snapshot.Firewall.test_boundary_timestamps_never_rounded_into_eligibility) ... ok
+test_exclusions (evaluation.market-pricing-claude.test_price_snapshot.Firewall.test_exclusions) ... ok
+test_concurrent_collectors_single_writer (evaluation.market-pricing-claude.test_price_snapshot.LedgerTransport.test_concurrent_collectors_single_writer) ... ok
+test_gap_link_break_and_busy_lock (evaluation.market-pricing-claude.test_price_snapshot.LedgerTransport.test_gap_link_break_and_busy_lock) ... ok
+test_partial_progress_resume_and_dedup (evaluation.market-pricing-claude.test_price_snapshot.LedgerTransport.test_partial_progress_resume_and_dedup) ... ok
+test_fractional_ts_rows_reach_native_and_new_evidence_changes_price (evaluation.market-pricing-claude.test_price_snapshot.NativePriceChoice.test_fractional_ts_rows_reach_native_and_new_evidence_changes_price) ... ok
+test_native_picks_other_unit_of_same_sku_is_rejected (evaluation.market-pricing-claude.test_price_snapshot.NativePriceChoice.test_native_picks_other_unit_of_same_sku_is_rejected) ... ok
+test_zero_c_comparables_real_ab_rows_give_labelled_fallback (evaluation.market-pricing-claude.test_price_snapshot.NativePriceChoice.test_zero_c_comparables_real_ab_rows_give_labelled_fallback) ... ok
+test_stdin_stage_and_legacy_authorities_unchanged (evaluation.market-pricing-claude.test_price_snapshot.OfflineStdinAndAuthorities.test_stdin_stage_and_legacy_authorities_unchanged) ... ok
+test_ceiling_rejection (evaluation.market-pricing-claude.test_price_snapshot.OutputGuard.test_ceiling_rejection) ... ok
+test_floor_rejection_keeps_native_price_unmutated (evaluation.market-pricing-claude.test_price_snapshot.OutputGuard.test_floor_rejection_keeps_native_price_unmutated) ... ok
+test_gap_and_incomplete_ledger_reject (evaluation.market-pricing-claude.test_price_snapshot.OutputGuard.test_gap_and_incomplete_ledger_reject) ... ok
+test_inventory_failure_supersedes_older_accepted (evaluation.market-pricing-claude.test_price_snapshot.OutputGuard.test_inventory_failure_supersedes_older_accepted) ... ok
+test_owned_floor_values_and_prompt_rejection (evaluation.market-pricing-claude.test_price_snapshot.OutputGuard.test_owned_floor_values_and_prompt_rejection) ... ok
+test_stale_cache_not_resurrected (evaluation.market-pricing-claude.test_price_snapshot.OutputGuard.test_stale_cache_not_resurrected) ... ok
+test_frozen_copy_is_byte_identical_archived_v4 (evaluation.market-pricing-claude.test_price_snapshot.ProducerIsolation.test_frozen_copy_is_byte_identical_archived_v4) ... ok
+test_sandbox_only_serves_snapshot_and_writes_stay_in_temp (evaluation.market-pricing-claude.test_price_snapshot.ProducerIsolation.test_sandbox_only_serves_snapshot_and_writes_stay_in_temp) ... ok
+test_wrong_hash_zero_execution (evaluation.market-pricing-claude.test_price_snapshot.ProducerIsolation.test_wrong_hash_zero_execution) ... ok
+test_reader_requires_closure_activation (evaluation.market-pricing-claude.test_price_snapshot.ReaderActivation.test_reader_requires_closure_activation) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 2.058s
+
+OK

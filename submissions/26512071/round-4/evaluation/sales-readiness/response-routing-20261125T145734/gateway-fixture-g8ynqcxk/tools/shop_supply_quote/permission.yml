@@ -1,0 +1,10 @@
+name: shop_supply_quote
+description: 지정한 SKU와 수량에 대해 도매 공급 quote만 조회합니다. 결제하거나 재고를 확정하지 않습니다. args: {sku, qty}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

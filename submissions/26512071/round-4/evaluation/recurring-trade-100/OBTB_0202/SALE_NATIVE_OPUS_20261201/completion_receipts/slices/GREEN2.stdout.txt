@@ -1,0 +1,34 @@
+02:33:01 [forge] loaded 1 tools: generic_sku_checkout
+
+HOLD_DEFAULT {"post_status": 503, "signs": 0}
+02:33:02 [forge] loaded 1 tools: generic_sku_checkout
+
+SAFE_POSITIVE {"http_post": true, "a2a_task": "e405a518-505a-47f5-b99c-82aa03e26eea", "jwt_sig_recovers_shop": true, "unit": "u-dd53f4c44960", "item": "Ge7c7a1f6", "price": 9692, "claim": "C", "shop_url": "https://fixture.invalid", "task_bound": true, "cert_crypto": true, "iat_lt_not_after": true, "buyer_claim_in_server_record": "buyer-fixture", "jwt_printed": false}
+
+AFTER_SALE_NEGATIVES ["unit_already_obligated", "inventory_unit_absent"]
+02:33:03 [forge] loaded 1 tools: generic_sku_checkout
+
+CONCURRENT {"completed": 1, "refusals": ["unit_order_in_flight", "unit_order_in_flight"], "signs": ["sign_jwt"]}
+02:33:05 [forge] loaded 1 tools: generic_sku_checkout
+
+NEGATIVE_REFUSALS {"service": ["args_not_strict", "args_not_strict", "args_not_strict", "sku_not_activated", "inventory_unit_absent", "held_unit_outside_release", "grade_mismatch", "shop_url_changed"], "signer": ["no_owned_scope", "op_not_allowed", "op_not_allowed", "op_not_allowed", "deadline_expired"]}
+02:33:05 [forge] loaded 1 tools: generic_sku_checkout
+
+SAFE_POSITIVE {"http_post": true, "a2a_task": "7288ebba-cba4-4fc8-8fac-1e12e0185689", "jwt_sig_recovers_shop": true, "unit": "u-dd53f4c44960", "item": "Ge7c7a1f6", "price": 9692, "claim": "C", "shop_url": "https://fixture.invalid", "task_bound": true, "cert_crypto": true, "iat_lt_not_after": true, "buyer_claim_in_server_record": "buyer-fixture", "jwt_printed": false}
+
+ROLLBACK_CHILD 0 {"cmd": "rollback", "revocation_written": true, "rollback_pid": 56740, "runtime_ack": true, "runtime_pid": 37788, "obligations_preserved": 1, "note": "stops NEW issuance only; already-issued JWTs are not revoked"} 
+02:33:08 [forge] loaded 1 tools: generic_sku_checkout
+02:33:09 [forge] loaded 1 tools: generic_sku_checkout
+02:33:10 [forge] loaded 1 tools: generic_sku_checkout
+02:33:10 [forge] loaded 1 tools: generic_sku_checkout
+02:33:11 [forge] loaded 1 tools: generic_sku_checkout
+02:33:11 [forge] loaded 1 tools: generic_sku_checkout
+02:33:12 [forge] loaded 1 tools: generic_sku_checkout
+02:33:13 [forge] loaded 1 tools: generic_sku_checkout
+02:33:13 [forge] loaded 1 tools: generic_sku_checkout
+02:33:14 [forge] loaded 1 tools: generic_sku_checkout
+02:33:15 [forge] loaded 1 tools: generic_sku_checkout
+
+CLAIM_RACE ['taken', 'taken', 'won', 'taken', 'taken', 'taken']
+02:33:20 [forge] loaded 1 tools: generic_sku_checkout
+02:33:21 [forge] loaded 1 tools: generic_sku_checkout

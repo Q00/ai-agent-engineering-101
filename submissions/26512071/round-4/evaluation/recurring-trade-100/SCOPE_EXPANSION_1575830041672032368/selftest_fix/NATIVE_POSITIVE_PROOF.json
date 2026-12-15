@@ -1,0 +1,48 @@
+{
+  "native_dummy_positive": true,
+  "business_procurement_positive": false,
+  "real_sdk_forge": true,
+  "real_forge_runner": true,
+  "sdk_run_args_none": true,
+  "mro": [
+    "scope_launch_candidate.SourceTransport(scope_forge_gate.GatedToolbox(installed.<locals>.DeskToolbox))",
+    "scope_forge_gate.GatedToolbox(installed.<locals>.DeskToolbox)",
+    "installed.<locals>.DeskToolbox",
+    "installed.<locals>.TestIsolatedToolbox",
+    "wrap.<locals>.MemoryToolbox",
+    "Toolbox",
+    "object"
+  ],
+  "grants": [
+    {
+      "tool": "scope_restock_100a",
+      "trusted_test": true
+    }
+  ],
+  "operations": [
+    {
+      "op": "pay",
+      "trusted_test": true
+    },
+    {
+      "op": "sign",
+      "trusted_test": true
+    },
+    {
+      "op": "sign_jwt",
+      "trusted_test": true
+    }
+  ],
+  "canonical_pay": [
+    {
+      "testing": true,
+      "result": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "financial_intent_rows": 0,
+  "fixture_sqlite_files": [
+    "memory\\ops_memory.sqlite3"
+  ],
+  "live_gate_unchanged": true,
+  "installed_logic_sha256": "dad2476d7d972bab86b9a356a08f6ee5b5bd442ed14b638fe7cb618b3b1ecafe"
+}

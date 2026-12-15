@@ -1,13 +1,14 @@
 {
- "generated_at": "2026-11-25T21:56:58+09:00",
+ "generated_at": "2026-11-25T22:13:02+09:00",
  "source": {
   "ops_memory": "memory/ops_memory.sqlite3 mode=ro",
-  "ops_memory_head_seq": 746,
-  "ops_memory_last_observed": "2026-11-25T21:55:19+09:00",
-  "handler_rows": 152,
+  "ops_memory_head_seq": 766,
+  "ops_memory_last_observed": "2026-11-25T22:12:43+09:00",
+  "handler_rows": 154,
   "probe_task_ids_matched": [
    "234e6341-5716-4fbe-8808-e7b5d28ed347",
    "24b41444-66d6-4487-9829-492115d5ae62",
+   "2e8b31de-bf59-4373-b20a-9a751849e2a1",
    "362a9df8-d64e-4d8d-87a8-ef700cd64082",
    "762692f9-bb7b-44ed-bcd1-a9200f670eda",
    "83e41bb3-008a-4453-a17e-37154553f301",
@@ -23,12 +24,13 @@
    "evaluation/ai-led-design-claude/live-probe-parent.json",
    "evaluation/ai-led-design-claude/live-probe.json",
    "evaluation/ai-led-design-claude/parent-natural-customer-probes.json",
+   "evaluation/rules-and-traffic-claude/final-probe.json",
    "evaluation/sales-readiness/kimchi-after-rootfix-20261125T170648/public-probes.json"
   ]
  },
  "ai_desk_active_at": "2026-11-25T21:32:13+09:00",
  "unit": "inbound A2A tasks (server task scope), not people; sender identity unverified and not stored",
- "unique_tasks": 65,
+ "unique_tasks": 66,
  "cohorts": {
   "before_ai_desk": {
    "customer_opportunity": 25,
@@ -40,7 +42,7 @@
    "customer_opportunity": 0,
    "merchant_interview": 0,
    "own_diagnostic": 0,
-   "own_probe": 6
+   "own_probe": 7
   }
  },
  "unique_households": "unknown (sender_identity not stored)",
@@ -71,9 +73,9 @@
  },
  "forum_posts_counted_as_inbound": false,
  "paid": {
-  "ledger_head_seq": 8247,
-  "ledger_head_hash": "a959c3e1236214a26ec0836b82d44dec7d7003019a78d60a224030b0d9374d2c",
-  "ledger_head_at": "2026-11-25T21:54:23+09:00",
+  "ledger_head_seq": 8338,
+  "ledger_head_hash": "6ea3f12d08ee6a098c45dd48865a757674ce4e1519b9262c822f5e7b25e0d0bd",
+  "ledger_head_at": "2026-11-25T22:13:01+09:00",
   "ledger_contiguous": true,
   "market_sealed_entries": 28,
   "market_sealed_unexpected_shape": 0,
@@ -1867,6 +1869,31 @@
    "evidence": "exact_task_id:evaluation/ai-led-design-claude/parent-natural-customer-probes.json",
    "cohort": "after_ai_desk",
    "first_at_kst": "2026-11-25T21:35:55+09:00"
+  },
+  {
+   "scope": "task:48d83fe48de154ab800871bf",
+   "first_at": 1795612363.701042,
+   "asks": [
+    {
+     "at": "2026-11-25T22:12:43+09:00",
+     "tool": "customer_desk",
+     "sender": "unverified_claim_not_stored",
+     "text": "[진단용 문의, 구매 아님] 김치 있나요? 상품명, 가격, 등급, 남은 소비기한만 알려주세요. 지금은 사지 않을게요."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T22:12:43+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": "ai",
+     "text": "네, 김치가 있습니다.\n- 상품명: 한상궁김치 총각김치 2kg/단단한 알타리 무김치\n- 가격: 14,500 credits\n- 현재 등급: C등급\n- 남은 소비기한: 약 41.4시간"
+    }
+   ],
+   "class": "own_probe",
+   "evidence": "exact_task_id:evaluation/rules-and-traffic-claude/final-probe.json",
+   "cohort": "after_ai_desk",
+   "first_at_kst": "2026-11-25T22:12:43+09:00"
   }
  ]
 }

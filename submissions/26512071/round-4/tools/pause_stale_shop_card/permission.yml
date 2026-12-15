@@ -1,0 +1,9 @@
+name: pause_stale_shop_card
+description: 검증되지 않은 공개 상품 가용성과 오래된 잔여시간을 제거하고 판매 확인 중임을 알리는 안전 중단 카드로 바꾸며 공개 readback을 확인합니다. args: {}.
+permission:
+  network: [reconstruction-hundreds-nicholas-pickup.trycloudflare.com]
+  write: [card.json, card.json.tmp]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

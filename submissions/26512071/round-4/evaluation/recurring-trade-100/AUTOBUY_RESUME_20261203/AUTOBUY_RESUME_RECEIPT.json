@@ -1,0 +1,22 @@
+{
+ "schema": "round4-autobuy-resume/v1",
+ "at": 1796265044.7987497,
+ "approved_by": "owner chat 2026-12-03 KST: '일단 켜' (resume auto-buy) and '유통기한 30일 이상 식품도 사게 해줘' (r20 scope)",
+ "cron": {
+  "id": "072f114fd687",
+  "paused_at": "2026-12-03T02:06 by Hermes supervisor 4e07fb695f94 (FINANCIAL_SAFETY_PAUSED_BUDGET_DISCREPANCY)",
+  "resumed_via": "hermes cron resume 072f114fd687"
+ },
+ "budget": {
+  "lifetime_cap_tOKRW": 200,
+  "cap_source": "owner chat 2026-12-02 '+100 (총 200)' (ROLLING_SALE r12, DB install_cap, DB_CAP200_RECEIPT.json)",
+  "committed_tOKRW": 129.684,
+  "remaining_tOKRW": 70.315,
+  "unresolved": 0
+ },
+ "discrepancy_note": "committed 129.68 > 100 is NOT a breach: the owner raised the lifetime cap to 200 on 12-02; the DB guard trigger enforces 200.",
+ "scope": "r20: goods OR food with catalog shelf_hours >= 720 (decision_transport_launch f6a45a73); Market AI still picks SKU/qty/price",
+ "checks": {
+  "continuous_owner_buy --check": "approval_problems [] latch false lock false"
+ }
+}

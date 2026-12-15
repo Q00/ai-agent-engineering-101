@@ -1,0 +1,13 @@
+name: safe_supply_one
+description: 승인된 단일 SKU 공급의 quote만 조회합니다. execute=true는 현재 kit.pay의 gas override 및 독립적인 가스 상한 검증이 지원되지 않아 항상 fail-closed하며 결제하지 않습니다. args: {sku, execute:false, mandate_id, max_tokrw:20}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [supply_intent.json, supply_intent.json.tmp]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 20000
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 2
+replaces: safe_supply_one@1

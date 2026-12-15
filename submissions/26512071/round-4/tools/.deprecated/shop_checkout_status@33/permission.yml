@@ -1,0 +1,14 @@
+name: shop_checkout_status
+description: 검증된 고객 요청을 한국어로 라우팅하며, 비구매 정보 문의는 미래 만료 재고를 반환하고 구매 요청만 기존 고정 checkout delegate로 위임합니다. 유한한 int/float epoch expiry를 지원합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [adoption_claim.json, adoption_claim.lock, adoption_claim.json.tmp, kimchi_checkout_state_v1.json, kimchi_checkout_state_v1.json.tmp, kimchi_checkout_state_v1.json.lock]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 180
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 33
+replaces: shop_checkout_status@32

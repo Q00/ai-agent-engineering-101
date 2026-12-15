@@ -1,0 +1,38 @@
+{
+ "schema": "checkout-bridge-manifest-v1",
+ "version": "checkout-bridge-v1",
+ "acceptance": "BLOCKED_NOT_LIVE_READY; see READY_PRODUCER_RECEIPT.parent_independent_acceptance",
+ "write_safety_correction": "Per-file replacement and best-effort exception rollback only; NOT crash-atomic across files and NOT concurrency-safe. Do not execute live apply while consumers/writers are active.",
+ "native_price_alignment_correction": "Independent unchanged-native ACTIVE probe: price 8732 versus batch/registry 12000. Author positive signing test used STAGING legacy path; not native-active exact-price alignment proof.",
+ "batch_id": "owner-batch-1575881874717548565",
+ "author_model": "claude-opus-5-5",
+ "owned_files": {
+  "checkout_bridge.py": "383f71c7bd0e28d9ac64ec006ffc3502b9ff372a8d08318d8b17a87c5d5e071c",
+  "test_checkout_bridge.py": "c594877bcf8489a7dd2c4ae67ad8a295cd5080bd037c669835631ee9789ae810",
+  "CHECKOUT_BRIDGE_MANIFEST.json": "self",
+  "READY_PRODUCER_RECEIPT.json": "see file"
+ },
+ "logs": ["RUN_test_checkout_bridge.txt"],
+ "not_modified": ["owner_batch.py", "native_transport.py", "any ROOT file", ".kit/recurring_trade_100_v1.sqlite3", "skills", "project memories"],
+ "source_pins_read_only": {
+  "tools/generic_sku_checkout/logic.py": "3f20f986172550245477499b1b270117efb6103c1b2cacfa86781d6d301d8579",
+  "tools/generic_sku_checkout/permission.yml": "3efffaff74b058a6e2cf7919669eaf826087b112f68ad4238ef74a09ed5c4cbc",
+  "tools/.deprecated/generic_sku_checkout@6/logic.py": "b719b48805fd52efe3b979f1d2ab63b2f5e0b9622ffca18909622bb7c617abd8",
+  "evaluation/price-and-demand-claude/frozen-checkout-v9.py": "f6df69c72ba70611ae8adbfc29c4956dfd2d5be168f4808283c0e010792e15f7",
+  "price_reader.py": "80e10f388b6aabf673e162541ba27d478f50195a8965267bc5592343178ee30f",
+  "price_snapshot.py": "26d9d9e7625b23919e207828be4d43198a373edd4cbef5233bb385904d04fda2",
+  "frozen/adaptive_price_refresh@4.logic.py": "0ee41d16dd9832e3ed2186f00a5067a5f557a735a8d633362366bdc3cdfa071b",
+  "adaptive_price_bounds.json (state, pinned by SNAPSHOT_ACTIVATION.original_bounds_sha256)": "3b94ea0dd033576dc6e3cfe69803b6e0721277aa933ee8d57726a563eb3a5f84",
+  "evaluation/demand-pilot-50-claude/PARENT_ACTIVATION.json (state)": "1f2c85cf31b17665e383e38c014a43dadddfabd0c96e67f237ce74b5b77f3fa9"
+ },
+ "api": {
+  "inspect_ready(sku, snapshot, *, root, db_path|evidence, now, cert_verifier, shop, expected_name)": "read-only readiness + exact plan; advisory_only=true, registered=false",
+  "apply_after_confirm(sku, fresh_snapshot, *, root, inspected, live=False, ack_snapshot_repin=False, ...)": "producer registration: journal (exclusive create) + price register + cost register; atomic, rollback on error; real ROOT refused without --live --ack-snapshot-repin",
+  "plan_existing(root, capture)": "read-only old4 registration status"
+ },
+ "tests": {
+  "command": "PYTHONDONTWRITEBYTECODE=1 ROOT/.venv/Scripts/python.exe -B test_checkout_bridge.py",
+  "result": "21/21 OK (Python 3.12.10, httpx 0.28.1, cryptography 50.0.2)",
+  "fixture_notes": "copied ROOT subset in tempdir; minimal-column fixture owner-batch sqlite (only the tables/columns the bridge reads, not owner_batch.batch_ddl); temp Ed25519 market cert key and shop JWT key; FakeRPC patches httpx.get; cert field set copied from captured real unit; cert signature message = canonical JSON is a TEST assumption (real market signing scheme/pubkey not available)"
+ }
+}

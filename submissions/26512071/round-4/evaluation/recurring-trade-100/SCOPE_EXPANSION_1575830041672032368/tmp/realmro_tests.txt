@@ -1,0 +1,64 @@
+
+class RealMRO(Wiring):
+    """Actual candidate installed() classes; MemoryToolbox.call and SDK Toolbox.call UNPATCHED; only the terminal
+    SDK Toolbox.run is a spy. Regression for the parent-reproduced double admission (PARENT_REAL_MRO_RED.md)."""
+
+    def drive(self, sdk_ok):
+        import agent_kit as kit
+        import ops_memory
+        import price_refresh_hook
+        self.ready()
+        sdk_calls, seen = [], {}
+
+        def sdk_run(s, name, mode, args=None, d=None):
+            sdk_calls.append((name, mode))
+            return {'ok': sdk_ok, 'result': {'state': 'SETTLED' if sdk_ok else 'FAILED',
+                                             'market_decision_sha256': (args or {}).get('market_decision_sha256')}}
+        with ExitStack() as st:
+            st.enter_context(mr.installed(kit))
+            Tb = kit.Toolbox
+            sdk = next(c for c in Tb.__mro__ if c.__module__ == 'agent_kit' and c.__qualname__ == 'Toolbox')
+            self.assertIn('MemoryToolbox', [c.__name__ for c in Tb.__mro__])
+            st.enter_context(patch.object(sdk, 'run', sdk_run))
+            st.enter_context(patch.object(price_refresh_hook, 'maybe_refresh', lambda *a, **k: None))
+            tb = object.__new__(Tb)
+            tb.root, tb.ctx, tb.tools, tb.stats, tb.dir = self.root, {}, {}, {}, self.root / 'tb'
+            tb.dir.mkdir(exist_ok=True)
+            tb.ops_memory = ops_memory.OpsMemory(self.root)
+
+            def send(text):
+                m = re.search(r'Review nonce ([0-9a-f]{32})', text)
+                if m:
+                    snaps = json.loads(text.split('Snapshots ', 1)[1])
+                    seen['pre_run'] = tb.run(SCOPE, 'call', {'market_decision_id': 1,
+                                                             'market_decision_sha256': '0' * 64})
+                    cat = tb.call('scope_snapshot_read', dict(snapshot_id=snaps['catalog_snapshot_id'], limit=50))
+                    dem = tb.call('scope_snapshot_read', dict(snapshot_id=snaps['demand_snapshot_id'], limit=50))
+                    sku = next(r['sku'] for r in cat['result']['rows'] if r['sku'] not in cr.ELIGIBLE_SKUS)
+                    d = {'sku': sku, 'obs': [o['ref'] for o in dem['result']['rows']], 'resale_credits': 3000}
+                    return {'reply': f'decision {m.group(1)}\n' + json.dumps({'scope_decision': d})}
+                d = re.search(r'id (\d+) sha256 ([0-9a-f]{64})', text)
+                args = dict(market_decision_id=int(d.group(1)), market_decision_sha256=d.group(2))
+                seen['call'] = tb.call(SCOPE, args)
+                seen['again'] = tb.call(SCOPE, args)
+                seen['run'] = tb.run(SCOPE, 'call', args)
+                return {'reply': 'done'}
+            out = rt.review(self.root, send, lambda root: {}, now=self.clock)
+        return out, seen, sdk_calls, tb
+
+    def test_call_through_real_sdk_admits_once_and_runs_sdk_once(self):
+        out, seen, sdk_calls, tb = self.drive(True)
+        self.assertIn('no owned decided review', seen['pre_run']['error'])
+        self.assertTrue(seen['call']['ok'], seen['call'])
+        self.assertEqual(sdk_calls, [(SCOPE, 'call')])                    # one SDK executor delegate
+        for k in ('again', 'run'):
+            self.assertIn('scope_precheck:', seen[k]['error'], k)          # one admission; .run stays guarded
+        self.assertEqual(tb.stats[SCOPE]['uses'], 2)                       # SDK.call stats path really ran
+        self.assertEqual(out['outcome'], 'executed')
+
+    def test_failed_execution_is_not_reported_executed(self):
+        out, seen, sdk_calls, tb = self.drive(False)
+        self.assertEqual(sdk_calls, [(SCOPE, 'call')])
+        self.assertFalse(seen['call']['ok'])
+        self.assertEqual(out['outcome'], 'execution_failed')
+

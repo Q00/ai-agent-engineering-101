@@ -1,0 +1,190 @@
+{
+  "schema": "scope-expansion-first-stage-final-v1",
+  "at": "2026-11-27T11:49:42.120442+00:00",
+  "stage": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368",
+  "engineering_checkpoint_verified": true,
+  "overall_task_complete": false,
+  "execution_accepted": false,
+  "live_applied": false,
+  "tests": {
+    "at": "2026-11-27T11:48:43.223023+00:00",
+    "author_model": "claude-opus-5-5",
+    "tests_run": 76,
+    "distinct_test_ids": 76,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "success": true,
+    "suites": [
+      {
+        "module": "test_recurring_trade_guard",
+        "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\test_recurring_trade_guard.py",
+        "distinct_ids": 27
+      },
+      {
+        "module": "test_scope_amendment",
+        "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\test_scope_amendment.py",
+        "distinct_ids": 31
+      },
+      {
+        "module": "test_scope_routing",
+        "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\test_scope_routing.py",
+        "distinct_ids": 12
+      },
+      {
+        "module": "test_scope_forge_gate",
+        "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\test_scope_forge_gate.py",
+        "distinct_ids": 6
+      }
+    ],
+    "staged_hash_drift": {},
+    "source_changed_since_early_baseline": [],
+    "source_changed_during_tests": [],
+    "ledger": {
+      "authority": [
+        {
+          "id": 1,
+          "scope": "{\"cap_wei\":\"100000000000000000000\",\"chain_id\":450815,\"credit_wei\":\"1000000000000000\",\"db_name\":\"recurring_trade_100_v1.sqlite3\",\"eligible_skus\":[\"Ge7c7a1f6\",\"Gee21123c\",\"Gfb75cab6\"],\"mandate\":\"recurring-procurement-100-v1\",\"max_per_review\":1,\"max_units\":1,\"review_seconds\":1800,\"role\":\"shop\",\"tool\":\"safe_restock_100\"}",
+          "init_id": "220c8154419839e0ba505ae653543794",
+          "created": 1795692037.8286495
+        }
+      ],
+      "intents": 2,
+      "outcomes": 2,
+      "spent_committed_wei": "17088820000000000000",
+      "remaining_wei": "82911180000000000000",
+      "unresolved": [],
+      "amendment_tables_present": []
+    },
+    "official_business_forge_verified": false,
+    "live_execution_accepted": false,
+    "engineering_checkpoint_verified": true
+  },
+  "workers": {
+    "engineering": {
+      "actual_assistant_models": [
+        "claude-opus-5-5"
+      ],
+      "exact_model_verified": true,
+      "result_subtype": "success",
+      "num_turns": 48,
+      "session_id": "6054ee56-ebd1-4e82-89ef-c5f0dca1639d",
+      "stream_sha256": "61c4ee0782f7abeee8d4cdf04de315b1d90fc57d12b450b50a9fb63699c2f3b7"
+    },
+    "correction": {
+      "actual_assistant_models": [
+        "claude-opus-5-5"
+      ],
+      "exact_model_verified": true,
+      "result_subtype": "error_max_turns",
+      "num_turns": 26,
+      "session_id": "0f32e708-43a1-4f75-a651-50487816bdc8",
+      "stream_sha256": "8877d0fba003b8e9a8bc4d90f69dd2a5ac295bb9effbc31100b9384c57a5bb86"
+    },
+    "finalize": {
+      "actual_assistant_models": [
+        "claude-opus-5-5"
+      ],
+      "exact_model_verified": true,
+      "result_subtype": "error_max_turns",
+      "num_turns": 11,
+      "session_id": "aa82e4d6-19be-49e9-9e2c-81fbc9e0246c",
+      "stream_sha256": "fb989aa29ff34cc3d01ff0b401ef070be87e26a7a79a69b41814e3caaa86ac3e"
+    }
+  },
+  "actual_migration_copy_proof": {
+    "pre": {
+      "sha256": "c3f666010ef2d0a5c6980aa537de1823b84859e1764acc13cdc81403b2cffccc",
+      "authority": [
+        {
+          "id": 1,
+          "scope": "{\"cap_wei\":\"100000000000000000000\",\"chain_id\":450815,\"credit_wei\":\"1000000000000000\",\"db_name\":\"recurring_trade_100_v1.sqlite3\",\"eligible_skus\":[\"Ge7c7a1f6\",\"Gee21123c\",\"Gfb75cab6\"],\"mandate\":\"recurring-procurement-100-v1\",\"max_per_review\":1,\"max_units\":1,\"review_seconds\":1800,\"role\":\"shop\",\"tool\":\"safe_restock_100\"}",
+          "init_id": "220c8154419839e0ba505ae653543794",
+          "created": 1795692037.8286495
+        }
+      ],
+      "intents": 2,
+      "outcomes": 2,
+      "spent_wei": "17088820000000000000",
+      "remaining_wei": "82911180000000000000"
+    },
+    "post": {
+      "sha256": "c3f666010ef2d0a5c6980aa537de1823b84859e1764acc13cdc81403b2cffccc",
+      "authority": [
+        {
+          "id": 1,
+          "scope": "{\"cap_wei\":\"100000000000000000000\",\"chain_id\":450815,\"credit_wei\":\"1000000000000000\",\"db_name\":\"recurring_trade_100_v1.sqlite3\",\"eligible_skus\":[\"Ge7c7a1f6\",\"Gee21123c\",\"Gfb75cab6\"],\"mandate\":\"recurring-procurement-100-v1\",\"max_per_review\":1,\"max_units\":1,\"review_seconds\":1800,\"role\":\"shop\",\"tool\":\"safe_restock_100\"}",
+          "init_id": "220c8154419839e0ba505ae653543794",
+          "created": 1795692037.8286495
+        }
+      ],
+      "intents": 2,
+      "outcomes": 2,
+      "spent_wei": "17088820000000000000",
+      "remaining_wei": "82911180000000000000"
+    },
+    "record_sha256": "b94492e13946ca09e21f835742a73f6367f13dc8363653916aa16530beda5681",
+    "prod_db_sha256_before_after": "40b3a95c9f7e5ae17a67c089ab45eb8c737d777b00edfb983bf47dfe6e864874",
+    "baseline": "c3f666010ef2d0a5c6980aa537de1823b84859e1764acc13cdc81403b2cffccc",
+    "note": "migration applied to a read-only COPY in fixture-runs, deleted after test"
+  },
+  "operational_preservation": {
+    "actors": [
+      {
+        "ProcessId": 51876,
+        "ParentProcessId": 9348,
+        "CreationDate": "/Date(1795607309491)/"
+      },
+      {
+        "ProcessId": 68156,
+        "ParentProcessId": 66500,
+        "CreationDate": "/Date(1795768927767)/"
+      }
+    ],
+    "generation_pid": 68156,
+    "public_health": {
+      "url": "https://reconstruction-hundreds-nicholas-pickup.trycloudflare.com/.well-known/agent-card.json",
+      "status": 200,
+      "sha256": "95296d33811668eb04eefa36380865e4c4834e19ad510e6b00010760f506ed40",
+      "at": "2026-11-27T11:49:41.574182+00:00"
+    },
+    "root_changed_files": [],
+    "same_init_and_spend": {
+      "authority": [
+        {
+          "id": 1,
+          "scope": "{\"cap_wei\":\"100000000000000000000\",\"chain_id\":450815,\"credit_wei\":\"1000000000000000\",\"db_name\":\"recurring_trade_100_v1.sqlite3\",\"eligible_skus\":[\"Ge7c7a1f6\",\"Gee21123c\",\"Gfb75cab6\"],\"mandate\":\"recurring-procurement-100-v1\",\"max_per_review\":1,\"max_units\":1,\"review_seconds\":1800,\"role\":\"shop\",\"tool\":\"safe_restock_100\"}",
+          "init_id": "220c8154419839e0ba505ae653543794",
+          "created": 1795692037.8286495
+        }
+      ],
+      "intents": 2,
+      "outcomes": 2,
+      "spent_committed_wei": "17088820000000000000",
+      "remaining_wei": "82911180000000000000",
+      "unresolved": [],
+      "amendment_tables_present": []
+    }
+  },
+  "next_gate": "PARENT_COMMAND_PACKET.json:next_owned_engineering (code only, not started); NEXT_OWNED_INTEGRATION_BRIEF.md",
+  "official_market_generation": {
+    "completed": false,
+    "blocker": "Authenticated official model exists only inside current preserved actor; no independent direct output path used, no token extraction/new join. Current source gate needs parent-owned actor/application plus bounded raw-source context transport and owned decision consumer integration. Old exhausted gate is not reopened.",
+    "new_gate": {
+      "original_admitted": 0,
+      "correction_admitted": 0,
+      "max_original": 1,
+      "max_separately_accepted_correction": 1
+    },
+    "brief": "MARKET_GENERATION_BRIEF_scope_restock_100a.md"
+  },
+  "missing_acceptance": [
+    "actual market AI demand classification/exact catalog SKU/price decision",
+    "server-owned official decision writer and four-root-module staged runtime integration",
+    "native newSKU checkout/current certificate cost/price registration",
+    "officially forged newname wrapper and actual SDK/FakeRPC same-authquote/pay/confirm positive",
+    "parent reviewed apply/activation/deployment/trade"
+  ],
+  "no_live_money_JWT_reservation_restart_cron_or_db_migration": true,
+  "source_manifest_sha256": "400993c337a3883e4a140c87e1401f245a0a7317e9bbf0be8df93e5bf3dbfff1"
+}

@@ -1,0 +1,60 @@
+{
+  "task_id": "554d62e3-b958-4772-ab4e-ac5e4221e098",
+  "reply": "요청하신 크리넥스 제품이 재고에 있습니다. 문의하신 정보만 안내하며, 예약이나 구매는 진행하지 않습니다.\n[확인된 조건] 크리넥스 3겹 데코&소프트 와이드 35mX24롤 1개 / 20000 credits / 등급 C",
+  "raw": {
+    "result": {
+      "task": {
+        "id": "554d62e3-b958-4772-ab4e-ac5e4221e098",
+        "contextId": "bbb9557e-78c1-4a6a-be9a-bc77ea61239a",
+        "status": {
+          "state": "TASK_STATE_INPUT_REQUIRED",
+          "message": {
+            "messageId": "288437e3-9526-4f5d-8ceb-95dd442e6869",
+            "contextId": "bbb9557e-78c1-4a6a-be9a-bc77ea61239a",
+            "taskId": "554d62e3-b958-4772-ab4e-ac5e4221e098",
+            "role": "ROLE_AGENT",
+            "parts": [
+              {
+                "text": "요청하신 크리넥스 제품이 재고에 있습니다. 문의하신 정보만 안내하며, 예약이나 구매는 진행하지 않습니다.\n[확인된 조건] 크리넥스 3겹 데코&소프트 와이드 35mX24롤 1개 / 20000 credits / 등급 C"
+              }
+            ]
+          },
+          "timestamp": "2026-11-25T19:09:00.657669Z"
+        },
+        "artifacts": [
+          {
+            "artifactId": "f8443cfe-ab53-4f21-b1d9-0db3f0e950de",
+            "name": "data",
+            "parts": [
+              {
+                "data": {
+                  "desk": "ai"
+                }
+              }
+            ]
+          }
+        ],
+        "history": [
+          {
+            "messageId": "baadd33006ec401a90570461279fe54f",
+            "contextId": "bbb9557e-78c1-4a6a-be9a-bc77ea61239a",
+            "taskId": "554d62e3-b958-4772-ab4e-ac5e4221e098",
+            "role": "ROLE_USER",
+            "parts": [
+              {
+                "text": "[운영 진단, 구매 아님] 크리넥스 3겹 데코&소프트 와이드 35mX24롤의 현재 재고와 가격, 실제 등급만 알려주세요. 예약·구매·체크아웃 발급은 하지 마세요."
+              }
+            ],
+            "metadata": {
+              "from": "owner-diagnostic-not-purchase"
+            }
+          }
+        ]
+      }
+    },
+    "id": 1,
+    "jsonrpc": "2.0"
+  },
+  "journal_byte_unchanged": true,
+  "diagnostic_not_customer": true
+}

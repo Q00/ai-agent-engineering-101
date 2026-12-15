@@ -1,0 +1,181 @@
+{
+ "schema": "sale-exact-repair-receipt-v1",
+ "complete": false,
+ "deploy_ready": false,
+ "readiness_claim": "NONE: tests are fixture evidence only",
+ "original_rejection_preserved": "SALE_REPAIR_INDEPENDENT_REJECTION.json (unchanged)",
+ "red_before": {
+  "argv": [
+   ".venv/Scripts/python.exe",
+   "-m",
+   "unittest",
+   "test_sell_phase"
+  ],
+  "cwd": "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565",
+  "exit": 1,
+  "result": "FAILED (failures=1, errors=16) of 18",
+  "file": "SALE_EXACT/red_before_tests.txt"
+ },
+ "baseline_before": {
+  "argv": [
+   ".venv/Scripts/python.exe",
+   "-m",
+   "unittest",
+   "test_sell_phase",
+   "test_hold_maintenance"
+  ],
+  "exit": 0,
+  "tests": 65,
+  "file": "SALE_EXACT/before_suite.txt"
+ },
+ "after": {
+  "test_sell_phase": {
+   "exit": 0,
+   "tests": 19,
+   "file": "SALE_EXACT/after_test_sell_phase.txt"
+  },
+  "affected": [
+   "test_hold_maintenance exit=0 Ran 46 tests in 1.263s OK ",
+   "test_checkout_closure exit=0 Ran 20 tests in 19.151s OK ",
+   "test_owner_batch exit=0 Ran 35 tests in 6.167s OK ",
+   "test_hold_run_approved_sdk exit=0 Ran 10 tests in 3.055s OK ",
+   "test_owner_hold exit=0 Ran 23 tests in 1.174s OK ",
+   "test_parent_next_window exit=0 Ran 13 tests in 0.754s OK"
+  ],
+  "parent_next_window_check": {
+   "argv": [
+    ".venv/Scripts/python.exe",
+    "PARENT_NEXT_WINDOW_RUN.py",
+    "--check"
+   ],
+   "cwd": "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565",
+   "exit": 0,
+   "repinned": false
+  }
+ },
+ "defects": {
+  "D1_maintenance_composition": {
+   "status": "fixed_in_fixture",
+   "before": "POST 503 inner_hit 0 (test_D1_* RED)",
+   "after": "admitted POST 200 inner_hit 1; held same-SKU unit / acquisition / non-whitelisted 503; foreign hook -> install_ready False -> 503; Signer.do sign_jwt only for parent-named sale tool cap, pay denied",
+   "tests": [
+    "test_D1_before_repair_shape_still_503_without_sale_phase",
+    "test_D1_admitted_post_reaches_inner_others_503",
+    "test_D1_foreign_hook_disables_sale_phase",
+    "test_D1_signer_boundary",
+    "test_D1_empty_or_expired_gate_refuses_enable"
+   ],
+   "note": "inner app factory is a counting stand-in under the REAL installed maintenance; full a2a agent_app body not exercised"
+  },
+  "D2_cert_cost": {
+   "status": "fixed",
+   "before": "0xsig + no cost admitted Ge7c7a1f6/Gfb75cab6 active True",
+   "after": "owner_batch.hold_cert_problem (maroo.verify market pubkey) -> cert_signature; cost_missing; cost_not_exact (registry acquisition_wei value/credit); no_exact_acquisition_facts for Ge7c7a1f6; fixtures re-signed with ephemeral eth_account key"
+  },
+  "D3_sdk_checkout": {
+   "status": "fixed_in_fixture",
+   "evidence": {
+    "native_price": 7649,
+    "admitted": 7649,
+    "maintenance_only_result": "not_probed: maintenance-only direct run_toolbox would reserve the unit (ungated path)",
+    "sale_phase_state": "completed",
+    "checkout_jwt_sha256": "27b7f57d3b7b00a94a0cbf986a1779a27e0da2d2f073bf72a85e322c64c5486a",
+    "payments_sent": [],
+    "held_admit": {
+     "Gabc12345": "unit_mismatch_registry"
+    },
+    "held_checkout": "inventory_unit_not_confirmed_receipt"
+   },
+   "unresolved": "direct owner one-off path cc.run_toolbox (signer.grant + forge_runner subprocess) is NOT gated by hold_maintenance alone: a maintenance-only call reserved the unit (unit_reserved observed). Public path gating is agent_app POST + Toolbox."
+  },
+  "D4_runtime_inventory_price": {
+   "status": "unresolved_live",
+   "readonly_getter": "GET http://127.0.0.1:18840/api/inventory (batch_capture.probe_inventory getter)",
+   "inventory": {
+    "ok": false,
+    "error": "HTTPError:HTTP Error 404: Not Found",
+    "unit_count": null
+   },
+   "reader": {
+    "mode": "active",
+    "prices": {},
+    "proposal_generated_at": 1795799991,
+    "ttl_expires_at": 1795803591,
+    "ttl_expired": true,
+    "proposal_prices": {
+     "Ge7c7a1f6": 9692,
+     "Gfb75cab6": 7523
+    },
+    "registry_prices": {
+     "Ge7c7a1f6": 9692,
+     "Gee21123c": 13210,
+     "Gfb75cab6": 9900
+    }
+   },
+   "actual_saleable_quantity": 0,
+   "blockers": [
+    "reader_active_prices_0",
+    "market_ai_price_ttl_expired_needs_fresh_market_ai_decision",
+    "hold_maintenance_source_changed_parent_reapproval_required",
+    "actual_sale_inventory_zero_needs_real_purchase"
+   ],
+   "binding_rule": "admit refuses registry_reader_price_mismatch and price_ttl_expired; price_source market_ai_native_reader only"
+  }
+ },
+ "source_manifest": {
+  "before": "SALE_EXACT/source_manifest_before.json",
+  "after": "SALE_EXACT/source_manifest_after.json",
+  "changed": [
+   "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\hold_maintenance.py",
+   "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\sale_phase_deploy.py",
+   "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\sell_phase.py",
+   "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\test_sell_phase.py"
+  ],
+  "diffs": [
+   "SALE_EXACT/sell_phase.diff",
+   "SALE_EXACT/hold_maintenance.diff",
+   "SALE_EXACT/test_sell_phase.diff"
+  ]
+ },
+ "new_paths": [
+  "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\sale_phase_deploy.py",
+  "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_EXACT"
+ ],
+ "restart_requirements": [
+  "hold_maintenance.py source sha changed -> parent re-approval (make_approval) required before next hm.install, else install refuses",
+  "launcher must call sale_phase_deploy.activate_from_file(agent_kit, ROOT) right after hold_maintenance.install (root launcher edit = parent only)",
+  "fresh market-AI price proposal (TTL) and registry price == reader price",
+  "actual purchased unit with market-signed cert + exact acquisition facts in inventory"
+ ],
+ "parent_commands": {
+  "check": [
+   ".venv/Scripts/python.exe",
+   "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\sale_phase_deploy.py",
+   "--check"
+  ],
+  "deploy_one_unit": [
+   ".venv/Scripts/python.exe",
+   "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\sale_phase_deploy.py",
+   "deploy",
+   "--approval",
+   "<parent-accepted one-SKU approval from sell_phase.py template>",
+   "--parent"
+  ],
+  "rollback": [
+   ".venv/Scripts/python.exe",
+   "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\sale_phase_deploy.py",
+   "rollback",
+   "--parent"
+  ]
+ },
+ "not_executed": [
+  "production deploy/restart",
+  "maintenance release",
+  "live quote/pay/JWT",
+  "actor stop/start",
+  "cron",
+  "root launcher edit",
+  "repin of any control"
+ ],
+ "secrets_output": "none (JWT stored as sha256 only; no key/cookie/sig printed)"
+}

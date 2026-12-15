@@ -1,0 +1,37 @@
+{
+  "state": "UNKNOWN_allstop",
+  "nonce": "od-1d395a5075a679341c8b3d78789eb998",
+  "market_decision": {
+    "catalog_snapshot_sha256": "65f638b688af8276dfa46281eba01c8d3e07d96196dbd487826b24b3cf4917b3",
+    "customer_conditions": {
+      "grade": null,
+      "max_credits": null,
+      "min_life_s": null
+    },
+    "customer_explicit_qty": null,
+    "demand_kind": "customer_request",
+    "demand_source_id": "22670",
+    "demand_source_sha256": "72c5606c01b67c3ab1bd88473056b9961de1556aa99873c293d1d5cde1dac00c",
+    "lease_id": "od-lease-29f0efd7082c9417",
+    "proposed_purchase_qty": 1,
+    "proposed_purchase_qty_label": "inventory_estimate_not_customer_order",
+    "rationale": "재입고 시 다시 알아보겠다는 원팩마라탕 수요와 일치한다. 수량과 지불의사는 확인되지 않아 1개만 제안하며 예상 판매가는 목록가로 설정했다.",
+    "resale_credits": 15900,
+    "schema": "owner-batch-market-decision-v1",
+    "server_nonce": "od-1d395a5075a679341c8b3d78789eb998",
+    "sku": "Gb008b883"
+  },
+  "execution": {
+    "ok": false,
+    "executed": "halted_see_ledger",
+    "error": "Halt",
+    "detail": "pay_outcome_UNKNOWN:GuardRejected",
+    "http_status": 500
+  },
+  "held_receipt_readback": [],
+  "ledger_after": {
+    "committed_wei": 31082820000000000000,
+    "remaining_wei": 68917180000000000000,
+    "unresolved": 1
+  }
+}

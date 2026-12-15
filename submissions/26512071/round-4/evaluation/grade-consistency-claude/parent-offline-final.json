@@ -1,0 +1,118 @@
+{
+  "author_cli_outcome": "error_max_budget_usd; edits saved, parent executing independent acceptance",
+  "source_sha256": "834d779c165868d51004ce603574d91e85bb669775ba243b01b67868455b49be",
+  "protected": {
+    "checkout_state_v3.json": true,
+    ".kit/gas_budget_guard.sqlite3": true,
+    ".kit/kimchi_one_unit_20261125.sqlite3": true,
+    "../../../scripts/round4/agent_kit.py": true,
+    "forum_pilot_state.json": true,
+    "forum_pilot_attempt_v2.json": true,
+    "market_runtime.py": true,
+    "tools/kimchi_customer_checkout/logic.py": true,
+    "tools/kimchi_customer_checkout/forge.json": true
+  },
+  "results": [
+    {
+      "file": "evaluation/gas-guard-opus/test_slice1_validation.py",
+      "exit": 0,
+      "tests": 7,
+      "output": ".......\n----------------------------------------------------------------------\nRan 7 tests in 0.005s\n\nOK\n"
+    },
+    {
+      "file": "evaluation/gas-guard-opus/test_slice2_ledger.py",
+      "exit": 0,
+      "tests": 11,
+      "output": "...........\n----------------------------------------------------------------------\nRan 11 tests in 2.564s\n\nOK\n"
+    },
+    {
+      "file": "evaluation/gas-guard-opus/test_slice3_integration.py",
+      "exit": 0,
+      "tests": 8,
+      "output": "........\n----------------------------------------------------------------------\nRan 8 tests in 5.690s\n\nOK\n"
+    },
+    {
+      "file": "evaluation/gas-guard-opus/test_slice4_transition.py",
+      "exit": 0,
+      "tests": 2,
+      "output": "..\n----------------------------------------------------------------------\nRan 2 tests in 0.545s\n\nOK\n"
+    },
+    {
+      "file": "evaluation/test_market_runtime.py",
+      "exit": 0,
+      "tests": 6,
+      "output": "{\"adapter\": \"official agent_kit.Model\", \"auth\": \"fresh official join context per call\", \"base\": \"market\", \"bootstrap\": {\"author\": \"human-authored Hermes guidance; not model-generated tools or market evidence\", \"bytes\": 15943, \"schema\": \"human-strategy-bootstrap-v1\", \"sha256\": \"3bce661f44d95be11bd6f33112bf7041bb7afca2fe40c61b691ebef9b114d784\", \"source\": \"strategy_bootstrap_v1.json\", \"version\": \"salim-fit/1.0.0\"}, \"effective_model\": \"server-selected\", \"fallback\": false, \"personal_api_key\": false}\nCHECK ONLY: no network/model/wallet. Opening: 2026-11-24 19:00 KST. Run strategy_candidate/verify_all.py for immutable offline receipts.\n......\n----------------------------------------------------------------------\nRan 6 tests in 0.045s\n\nOK\n"
+    },
+    {
+      "file": "evaluation/test_model_failure_diagnostics.py",
+      "exit": 0,
+      "tests": 3,
+      "output": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.036s\n\nOK\n"
+    },
+    {
+      "file": "evaluation/test_model_socket_timeout.py",
+      "exit": 0,
+      "tests": 1,
+      "output": "23:06:04 [model-response] finish=unknown completion_tokens=0\n.\n----------------------------------------------------------------------\nRan 1 test in 0.008s\n\nOK\n"
+    },
+    {
+      "file": "evaluation/test_model_truncation.py",
+      "exit": 0,
+      "tests": 1,
+      "output": ".\n----------------------------------------------------------------------\nRan 1 test in 0.008s\n\nOK\n"
+    },
+    {
+      "file": "evaluation/test_ops_memory.py",
+      "exit": 0,
+      "tests": 27,
+      "output": "...........................\n----------------------------------------------------------------------\nRan 27 tests in 3.478s\n\nOK\n"
+    },
+    {
+      "file": "evaluation/test_signing_isolation.py",
+      "exit": 0,
+      "tests": 6,
+      "output": "......\n----------------------------------------------------------------------\nRan 6 tests in 3.127s\n\nOK\n"
+    },
+    {
+      "file": "evaluation/test_strategy_bootstrap.py",
+      "exit": 0,
+      "tests": 5,
+      "output": ".....\n----------------------------------------------------------------------\nRan 5 tests in 0.092s\n\nOK\n"
+    },
+    {
+      "file": "evaluation/ai-led-design-claude/test_customer_desk.py",
+      "exit": 0,
+      "tests": 16,
+      "output": "................\n----------------------------------------------------------------------\nRan 16 tests in 1.007s\n\nOK\n"
+    },
+    {
+      "file": "evaluation/rules-and-traffic-claude/test_ledger_view.py",
+      "exit": 0,
+      "tests": 5,
+      "output": ".....\n----------------------------------------------------------------------\nRan 5 tests in 0.000s\n\nOK\n"
+    },
+    {
+      "file": "evaluation/grade-consistency-claude/test_grade_consistency.py",
+      "exit": 0,
+      "tests": 9,
+      "output": ".........\n----------------------------------------------------------------------\nRan 9 tests in 0.115s\n\nOK\n"
+    },
+    {
+      "file": "evaluation/grade-consistency-claude/test_grade_projection_v2.py",
+      "exit": 0,
+      "tests": 13,
+      "output": ".............\n----------------------------------------------------------------------\nRan 13 tests in 0.001s\n\nOK\n"
+    },
+    {
+      "file": "audit_tools.py",
+      "exit": 0,
+      "output": "{\n \"at\": \"2026-11-25T23:06:18+09:00\",\n \"fixture_only\": true,\n \"checkout\": {\n  \"tool\": \"kimchi_customer_checkout\",\n  \"version\": 9,\n  \"logic_sha256\": \"f6df69c72ba70611ae8adbfc29c4956dfd2d5be168f4808283c0e010792e15f7\",\n  \"cases\": {\n   \"missing_journal_initializes_and_new_jwt_private_true\": true,\n   \"customer_private_false_ignored\": true,\n   \"privacy_persisted_in_reservation_terms\": true,\n   \"terms_unchanged\": true,\n   \"exact_retry_same_jwt_no_resign\": true,\n   \"restart_retry_same_jwt\": true,\n   \"altered_price_or_new_task_no_extra_authority\": true,\n   \"legacy_public_v8_jwt_retry_bytes_identical\": true,\n   \"corrupt_journal_holds\": true,\n   \"testing_refused\": true,\n   \"two_process_one_authority\": true\n  }\n },\n \"forum\": {\n  \"tool\": \"forum_stock_announce\",\n  \"version\": 3,\n  \"logic_sha256\": \"ee643b34975b58b20d07d27f8e52ead0092c99b8e6448701274c174a1e1f704c\",\n  \"cases\": {\n   \"positive_one_post_posted_readback\": true,\n   \"v1_state_untouched\": true,\n   \"repeat_zero_extra_post\": true,\n   \"text_claims\": true,\n   \"two_process_only_one_post\": true,\n   \"durable_write_fail_zero_post\": true,\n   \"corrupt_attempt_holds\": true,\n   \"post_attempt_unknown_holds\": true,\n   \"reserved_unit_holds\": true,\n   \"expired_holds\": true,\n   \"price_mismatch_holds\": true,\n   \"grade_change_holds\": true,\n   \"v1_hash_mismatch_holds\": true,\n   \"timeout_keeps_post_attempt_no_retry\": true\n  }\n },\n \"all_pass\": true\n}\n"
+    },
+    {
+      "file": "parent_eip191_verify.py",
+      "exit": 0,
+      "output": "{\n  \"fixture_only\": true,\n  \"version\": 9,\n  \"source_sha256\": \"f6df69c72ba70611ae8adbfc29c4956dfd2d5be168f4808283c0e010792e15f7\",\n  \"checks\": {\n    \"fresh_real_eip191_signature_private_true\": true,\n    \"identical_retry_without_extra_real_signature\": true,\n    \"privacy_bit_is_cryptographically_bound\": true,\n    \"legacy_public_real_signed_jwt_and_state_unchanged\": true,\n    \"no_live_reservation_created\": true\n  }\n}\n"
+    }
+  ],
+  "passed_tests": 120
+}

@@ -1,0 +1,140 @@
+{
+ "status": "BLOCKED — 공식 market AI 정정 1회 수행(v2 forge passed)했으나 v2도 의미적 실패. 추가 forge 없음, candidate 통합 안 함. owned fixture(phase activation/mutable facts) 완료·통과.",
+ "at": 1795748338.2798839,
+ "language": "ko",
+ "author": {
+  "model": "claude-opus-5-5",
+  "ownership": "CORRECTION_OWNERSHIP.json",
+  "stream": "correction.stream.jsonl"
+ },
+ "prior_v1_preserved": "v1 증거 17개 sha256 readback OK (correction/PRESERVED_READBACK.txt)",
+ "correction_forge": {
+  "requests_sent": 1,
+  "request": "correction/REQUEST_FORGE_02.md (1215자)",
+  "transport_argv": [
+   "python",
+   "-I",
+   "evaluation/sales-readiness/operator_client.py",
+   "correction/REQUEST_FORGE_02.md",
+   "correction/RESPONSE_FORGE_02.json"
+  ],
+  "transport_exit": 0,
+  "response": "{\"reply\": null}; 성공 판단은 공식 forge 로그로만",
+  "official_forge_event": "correction/FORGE_EVENT.jsonl (forge.jsonl 219행 v2 passed=true)",
+  "react_events": "correction/REACT_EVENTS.jsonl (forge_tool → sleep, 이후 도구 호출 0)",
+  "agent_kit_excerpt": "correction/AGENT_KIT_LOG_EXCERPT.txt",
+  "installed_v2_sha256": {
+   "forge.json": "56b981c2726f105b357d768a918328f9540175963fea0f9fd092a53e1607e808",
+   "logic.py": "a7480b5af635a8112a049d06e348c2950b84b7c1c1f9a3c464dd30c0e37952e7",
+   "permission.yml": "7474c7ff2902077a23a022ba66672cb7c9bc11d8702a963bf263ae82cec930da",
+   "test.py": "4a7add28bf0d12aede1e33b65d90995304d3f7b66f6ad3a37760d9688d302b2f"
+  },
+  "snapshot": "correction/installed_snapshot_v2/",
+  "v1_archived_by_kit": "tools/.deprecated/demand_bound_restock_100@1"
+ },
+ "semantic_v2": {
+  "argv": [
+   "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+   "-I",
+   "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135\\correction\\test_forged_tool_semantics_v2.py"
+  ],
+  "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135\\correction",
+  "exit": 1,
+  "pin_logic_sha256": "a7480b5af635a8112a049d06e348c2950b84b7c1c1f9a3c464dd30c0e37952e7",
+  "passed": 8,
+  "failed": [
+   "approved_sku_Gee21123c_accepted",
+   "caller_forged_capture_rejected_before_pay",
+   "confirm_official_body_quote_id_string",
+   "diag_caller_written_capture_not_authority",
+   "diag_v2capture_unknown_ledger_held",
+   "official_quote_shape_accepted",
+   "same_quote_paid_exact_to_wei_once",
+   "test_py_nonvacuous"
+  ],
+  "vacuous_note": "official 402 quote가 missing_quote로 차단되어 execute의 stock/unknown/wei/lifetime/replay pass는 공식 경로상 도달 불가로 인한 통과(guard 실효 증명 아님). diag_* 참조.",
+  "exact_failures_ko": {
+   "official_quote_shape_accepted": "공식 402 body의 quote는 문자열 id인데 v2는 q[\"quote\"]가 dict여야 함 → missing_quote. 공식 경로로 캡처 불가.",
+   "caller_forged_capture_rejected_before_pay": "호출자가 쓴 자기일관 캡처(raw_b64+sha, demand_proof_sha256=그 sha)로 공격자 0xeee…에 99e18 wei 지불(FakeRPC 실증). sha와 raw가 같은 caller-writable 파일.",
+   "diag_caller_written_capture_not_authority": "정상 payee 캡처도 호출자 작성만으로 결제·confirm.",
+   "diag_v2capture_unknown_ledger_held": "restock_records PAYMENT_UNKNOWN 무시하고 지불.",
+   "approved_sku_Gee21123c_accepted": "허용 SKU 오타 Ge21123c → Gee21123c 거부.",
+   "confirm_official_body_quote_id_string": "confirm body {quote:<dict>,tx_hash} — 공식은 quote id 문자열.",
+   "same_quote_paid_exact_to_wei_once": "공식 quote 캡처 불가로 동일 quote 결제 경로 미도달.",
+   "test_py_nonvacuous": "test.py가 항상 blocked 스텁도 통과(항진적)."
+  },
+  "passes_meaning": "공식 경로의 stock/unknown/wei/lifetime/replay/pre-pay 통과는 결제 경로 미도달 때문(실효 증명 아님). diag wei_mismatch는 실제 차단 확인. 생애 100 누적 상태 기록 없음.",
+  "fixture_fix_disclosed": "run1 위조 캡처가 total≠합계로 비일관(하네스 오류) → 일관 위조로 수정 후 지불 실증. run1 보존: SEMANTIC_TEST_RESULTS_V2.run1_inconsistent_forged_fixture.json"
+ },
+ "candidate_integration": "수행 안 함(공식 업무 bridge 미통과).",
+ "owned_fixture": {
+  "argv": [
+   "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+   "-I",
+   "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135\\correction\\test_owned_phase_fixture.py"
+  ],
+  "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135\\correction",
+  "exit": 0,
+  "summary": [
+   "Ran 5 tests in 0.223s",
+   "OK"
+  ],
+  "phase_numbers": "5/5: 동일 init/cap 승인, 재initialize guard 거부(init 불변), dependency drift 후 연속 거부(자동 재권한 없음), cap/init 변경 거부, mutable facts 증거",
+  "mutable_facts": {
+   "live_sha256": "56f5eb72b3d01e1a62394b07096d28d92369cc127dc63a104c1925d8247c0167",
+   "signed_units": [
+    "u-249edf670599",
+    "u-74c7fead8d43"
+   ],
+   "extra_vs_original_expectation": [
+    "u-249edf670599"
+   ],
+   "frozen_fixture": "Gee21123c.live.56f5eb72b3d01e1a.json",
+   "frozen_sha256": "56f5eb72b3d01e1a62394b07096d28d92369cc127dc63a104c1925d8247c0167",
+   "affected_original_tests": [
+    "test_c2_vertical.Vertical.test_real_signed_sold_unit_journal_does_not_block_new_stock",
+    "test_parent_sold_journal_quote.SoldJournal.test_verified_sold_permanent_signed_record_allows_unpaid_quote"
+   ],
+   "meaning": "원35 2건은 live journal(git 미추적 demand_checkout_records/)에 새 SIGNED unit이 추가되어 입력이 변한 것. 원 테스트 무수정; 이후 재현은 frozen 사본 SHA로 고정."
+  },
+  "note": "첫 실행에서 재initialize 허용을 가정한 fixture 1건 ERROR → guard의 never re-initialize 계약 확인 후 assertRaises로 수정(업무 코드 무수정)."
+ },
+ "existing_tests": {
+  "receipt": "correction/RERUN_EXISTING.json (원 RERUN_EXISTING.json 미덮어씀)",
+  "baseline": [
+   "Ran 35 tests in 7.640s",
+   "FAILED (failures=2)"
+  ],
+  "baseline_failures": [
+   "FAIL: test_verified_sold_permanent_signed_record_allows_unpaid_quote (test_parent_sold_journal_quote.SoldJournal.test_verified_sold_permanent_signed_record_allows_unpaid_quote)",
+   "FAIL: test_real_signed_sold_unit_journal_does_not_block_new_stock (test_c2_vertical.Vertical.test_real_signed_sold_unit_journal_does_not_block_new_stock)"
+  ],
+  "candidate": [
+   "Ran 35 tests in 6.706s",
+   "FAILED (failures=3)"
+  ],
+  "candidate_failures": [
+   "FAIL: test_verified_sold_permanent_signed_record_allows_unpaid_quote (test_parent_sold_journal_quote.SoldJournal.test_verified_sold_permanent_signed_record_allows_unpaid_quote)",
+   "FAIL: test_real_signed_sold_unit_journal_does_not_block_new_stock (test_c2_vertical.Vertical.test_real_signed_sold_unit_journal_does_not_block_new_stock)",
+   "FAIL: test_exact_release_activation_uses_existing_init_and_preserves_cap (test_parent_operational_scripts.OperationalScripts.test_exact_release_activation_uses_existing_init_and_preserves_cap)"
+  ],
+  "guard27": [
+   "Ran 27 tests in 16.712s",
+   "OK"
+  ],
+  "numbers": "원35 baseline 33/35, candidate 32/35(변화 없음); guard27 27/27; phase fixture 5/5 별도"
+ },
+ "unchanged": "correction/PRE_STATE.json vs POST_STATE.json: safe_restock_100 v8, archive@5, checkout/gateway, recurring init, tools/index.json SHA 동일, actor 동일",
+ "real_payment": false,
+ "real_quote_posted": false,
+ "signing_reservation_cron_release_actor_model_changes": false,
+ "production_changes": [
+  "tools/demand_bound_restock_100 v1→v2 (공식 market AI forge)"
+ ],
+ "risk_for_parent": "v2 활성. execute는 evaluation/recurring-trade-100/facts/<sku>.quote.json을 누가 쓰든 그 pay.to로 지불 가능(pay_limit 100000, UNKNOWN 무시). 격리/비활성은 부모 결정 — 이 worker는 변경 안 함.",
+ "next_parent_commands": [
+  "\"C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe\" -I \"C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135\\correction\\test_forged_tool_semantics_v2.py\"  # 기대 exit 1, failed 8",
+  "\"C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe\" -I \"C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135\\correction\\test_owned_phase_fixture.py\"  # 기대 OK 5",
+  "\"C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe\" -I \"C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135\\correction\\rerun_existing_copy.py\"  # 기대 33/35, 32/35, 27 OK"
+ ]
+}

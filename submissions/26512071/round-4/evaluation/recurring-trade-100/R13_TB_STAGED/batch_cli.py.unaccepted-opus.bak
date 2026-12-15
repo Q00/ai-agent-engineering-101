@@ -1,0 +1,289 @@
+"""Bootstrap batch CLI. Read-only probes only; no market financial writes.
+
+Usage:
+    python batch_cli.py --check     # verify authority, balance, catalog, inventory
+    python batch_cli.py --facts     # read-only demand/catalog/price facts
+    python batch_cli.py --status    # ledger status
+    python batch_cli.py --request   # send one authenticated operator decision request (read-only msg)
+    python batch_cli.py --capture   # poll for response to the same request
+    python batch_cli.py --execute   # FAIL CLOSED: requires parent approval (not implemented)
+"""
+import argparse
+import hashlib
+import json
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+
+sys.path[:0] = [str(HERE), str(ROOT)]
+import batch_capture as bc  # noqa: E402
+
+DB_PATH = ROOT / '.kit' / 'recurring_trade_100_v1.sqlite3'
+DEMAND_SUMMARY = HERE / 'PARENT_DEMAND_SUMMARY.json'
+REQUEST_STATE_FILE = HERE / 'BOOTSTRAP_REQUEST_STATE.json'
+RECEIPT_FILE = HERE / 'BOOTSTRAP_CAPTURE_RECEIPT.json'
+KNOWN_READY_SKUS = ['Ge7c7a1f6', 'Gee21123c', 'Gfb75cab6', 'G02f9f99c']
+
+
+def _load_request_state():
+    if REQUEST_STATE_FILE.exists():
+        return json.loads(REQUEST_STATE_FILE.read_text(encoding='utf-8'))
+    return None
+
+
+def _save_request_state(state):
+    REQUEST_STATE_FILE.write_text(json.dumps(state, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+
+
+def cmd_check():
+    """Verify original authority init, current wallet balance, active catalog, owned inventory."""
+    results = {}
+
+    results['db_status'] = bc.probe_db_status(DB_PATH)
+    results['demand'] = bc.probe_demand_summary()
+    results['price_readiness'] = bc.probe_price_readiness()
+
+    # catalog and inventory require live server
+    results['catalog'] = bc.probe_catalog(None)
+    results['inventory'] = bc.probe_inventory(None)
+
+    all_ok = all(v.get('ok', False) for v in results.values() if isinstance(v, dict))
+    results['all_checks_passed'] = all_ok
+
+    if results['db_status'].get('ok'):
+        db = results['db_status']
+        print(f"DB: init_id={db['init_id'][:16]}..., remaining={db['remaining_tokrw']:.5f} tOKRW, "
+              f"batch_installed={db['batch_installed']}")
+    else:
+        print(f"DB: {results['db_status'].get('error', 'unknown error')}")
+
+    if results['catalog'].get('ok'):
+        print(f"Catalog: {results['catalog']['sku_count']} SKUs")
+    else:
+        print(f"Catalog: UNAVAILABLE ({results['catalog'].get('error', 'server not running')})")
+
+    if results['inventory'].get('ok'):
+        print(f"Inventory: {results['inventory']['unit_count']} units")
+    else:
+        print(f"Inventory: UNAVAILABLE ({results['inventory'].get('error', 'server not running')})")
+
+    if results['demand'].get('ok'):
+        print(f"Demand: {results['demand']['observations']} observations")
+    else:
+        print(f"Demand: {results['demand'].get('error')}")
+
+    if results['price_readiness'].get('ok'):
+        pr = results['price_readiness']['sku_readiness']
+        ready = [k for k, v in pr.items() if v]
+        print(f"Price floors: {len(ready)} SKUs ready: {ready}")
+    else:
+        print(f"Price floors: {results['price_readiness'].get('error')}")
+
+    return results
+
+
+def cmd_facts():
+    """Read-only facts from actual sources. No writes."""
+    facts = {}
+    facts['db'] = bc.probe_db_status(DB_PATH)
+    facts['demand'] = bc.probe_demand_summary()
+    facts['price_readiness'] = bc.probe_price_readiness()
+    facts['known_ready_skus'] = KNOWN_READY_SKUS
+    facts['timestamp'] = time.time()
+    print(json.dumps(facts, indent=2, ensure_ascii=False, default=str))
+    return facts
+
+
+def cmd_status():
+    """Ledger status read-only."""
+    st = bc.probe_db_status(DB_PATH)
+    print(json.dumps(st, indent=2, ensure_ascii=False, default=str))
+    return st
+
+
+def cmd_request():
+    """Do not submit an unbound request through the SDK's nonrecoverable chat route."""
+    result = {'status': 'blocked', 'reason': 'trusted_operator_capture_bridge_not_installed',
+              'sent': False, 'sdk_evidence': 'miniapp.post_chat sets Event.done on timeout; Mind.reply then rejects it'}
+    print(json.dumps(result))
+    return result
+
+
+def _unaccepted_legacy_request():
+    """Send authenticated operator decision request. May only send message, not market mutations."""
+    existing = _load_request_state()
+    if existing and existing.get('status') == 'sent':
+        print(f"Request already sent with nonce {existing['nonce']}. Use --capture to poll.")
+        return existing
+
+    # read demand summary for binding
+    demand = bc.probe_demand_summary()
+    if not demand.get('ok'):
+        print(f"Cannot send request: demand summary unavailable: {demand.get('error')}")
+        return {'error': 'demand_unavailable'}
+
+    # catalog snapshot: try live, fall back to saved
+    catalog = bc.probe_catalog(None)
+    if not catalog.get('ok'):
+        print(f"Catalog probe failed ({catalog.get('error')}); cannot bind catalog hash to request.")
+        print("Server must be running for --request. Try --check first.")
+        return {'error': 'catalog_unavailable'}
+
+    nonce = 'bcap-' + hashlib.sha256(
+        f"{time.time()}|{demand['source_sha256']}|{catalog['snapshot_sha256']}".encode()
+    ).hexdigest()[:32]
+
+    request_text = json.dumps({
+        'task': 'batch_restock_decision',
+        'format': 'compact_json',
+        'nonce': nonce,
+        'catalog_sha256': catalog['snapshot_sha256'],
+        'demand_sha256': demand['source_sha256'],
+        'demand_count': demand['observations'],
+        'known_ready_skus': KNOWN_READY_SKUS,
+        'instructions': (
+            'From the demand observations, select ONE SKU with qualified customer demand. '
+            'Respond with compact JSON: {schema, lease_id, server_nonce, catalog_snapshot_sha256, '
+            'demand_source_sha256, demand_source_id, demand_kind, sku, customer_explicit_qty (null if unknown), '
+            'customer_conditions: {grade, max_credits, min_life_s} (null if unknown), '
+            'proposed_purchase_qty, proposed_purchase_qty_label, resale_credits, rationale}. '
+            'Do not invent demand. Missing customer qty/grade/life/budget stay null.'
+        ),
+    }, ensure_ascii=False)
+
+    cr = bc.CaptureRequest(
+        lease_id='pending',
+        catalog_snapshot_sha256=catalog['snapshot_sha256'],
+        demand_source_sha256=demand['source_sha256'],
+        demand_source_count=demand['observations'],
+        request_nonce=nonce,
+        request_text=request_text,
+        issued_at=time.time(),
+        ttl_s=600,
+    )
+
+    # attempt to send via operator client
+    try:
+        from evaluation.sales_readiness import operator_client  # noqa
+        transport = bc.OperatorTransport(operator_client.request)
+        api_resp = transport.send_request(cr)
+    except Exception as e:
+        api_resp = None
+        print(f"Operator transport unavailable ({type(e).__name__}: {e}). "
+              "Request saved locally; server must be running for --capture.")
+
+    state = {
+        'status': 'sent',
+        'nonce': nonce,
+        'request': cr.to_dict(),
+        'api_response': api_resp,
+        'sent_at': time.time(),
+    }
+
+    reply_text, is_pending = bc.OperatorTransport(lambda *a: None).poll_response(cr, api_resp)
+    if reply_text:
+        state['status'] = 'captured'
+        state['raw_reply'] = reply_text
+        capture = bc.CaptureResult(request=cr, raw_response_text=reply_text, captured_at=time.time())
+        state['capture'] = capture.to_dict()
+        print(f"Immediate response captured (sha256={capture.raw_response_sha256[:16]}...)")
+    else:
+        print(f"Request sent, response pending. Nonce: {nonce}")
+
+    _save_request_state(state)
+    return state
+
+
+def cmd_capture():
+    """Poll for response to previously sent request."""
+    existing = _load_request_state()
+    if not existing:
+        print("No request sent yet. Use --request first.")
+        return {'error': 'no_request'}
+
+    if existing.get('status') == 'captured' and existing.get('raw_reply'):
+        print(f"Already captured. SHA256={existing['capture']['raw_response_sha256'][:16]}...")
+        return existing
+
+    # re-poll
+    try:
+        from evaluation.sales_readiness import operator_client  # noqa
+        # re-send same text to poll (operator client is stateless HTTP)
+        api_resp = operator_client.request('/api/chat', {
+            'user': 'operator',
+            'text': existing['request'].get('request_text_sha256', 'poll'),
+        })
+    except Exception as e:
+        print(f"Cannot poll: {type(e).__name__}: {e}")
+        return {'error': f'poll_failed:{e}', 'previous': existing}
+
+    reply = api_resp.get('reply') if isinstance(api_resp, dict) else None
+    if reply and isinstance(reply, str) and reply.strip():
+        existing['status'] = 'captured'
+        existing['raw_reply'] = reply
+        existing['api_response'] = api_resp
+        # reconstruct CaptureRequest for binding
+        req = existing['request']
+        cr = bc.CaptureRequest(
+            lease_id=req.get('lease_id', 'pending'),
+            catalog_snapshot_sha256=req['catalog_snapshot_sha256'],
+            demand_source_sha256=req['demand_source_sha256'],
+            demand_source_count=req.get('demand_source_count', 0),
+            request_nonce=req['request_nonce'],
+            request_text='(original text not stored in state)',
+            issued_at=req['issued_at'],
+            ttl_s=req.get('ttl_s', 600),
+        )
+        capture = bc.CaptureResult(request=cr, raw_response_text=reply, captured_at=time.time())
+        existing['capture'] = capture.to_dict()
+        print(f"Response captured. SHA256={capture.raw_response_sha256[:16]}...")
+        _save_request_state(existing)
+    else:
+        print("Response still pending (reply=null). Try again later.")
+
+    return existing
+
+
+def cmd_execute():
+    """Paid path: FAIL CLOSED. Requires explicit parent approval, same authority, trusted verified decision,
+    and actual checkout readiness. Not implemented now."""
+    print("FAIL CLOSED: --execute requires explicit parent approval.")
+    print("Gates: parent_approval, same_authority, trusted_verified_decision, checkout_readiness")
+    print("No execution path is available in bootstrap scope.")
+    return {
+        'executed': False,
+        'reason': 'fail_closed_no_parent_approval',
+        'gates': ['parent_approval', 'same_authority', 'trusted_verified_decision', 'checkout_readiness'],
+    }
+
+
+def main():
+    p = argparse.ArgumentParser(description='Bootstrap batch CLI (read-only)')
+    g = p.add_mutually_exclusive_group(required=True)
+    g.add_argument('--check', action='store_true', help='verify authority, balance, catalog, inventory')
+    g.add_argument('--facts', action='store_true', help='read-only demand/catalog/price facts')
+    g.add_argument('--status', action='store_true', help='ledger status')
+    g.add_argument('--request', action='store_true', help='send operator decision request')
+    g.add_argument('--capture', action='store_true', help='poll for response')
+    g.add_argument('--execute', action='store_true', help='paid path (fail closed)')
+    a = p.parse_args()
+
+    if a.check:
+        return cmd_check()
+    elif a.facts:
+        return cmd_facts()
+    elif a.status:
+        return cmd_status()
+    elif a.request:
+        return cmd_request()
+    elif a.capture:
+        return cmd_capture()
+    elif a.execute:
+        return cmd_execute()
+
+
+if __name__ == '__main__':
+    main()

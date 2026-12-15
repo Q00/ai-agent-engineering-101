@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-c",
+    "import sys,unittest; sys.path[:0]=['C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4', 'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100', 'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\scripts\\\\round4']; import recurring_trade_guard; print('GUARD_PATH='+recurring_trade_guard.__file__); s=unittest.defaultTestLoader.loadTestsFromNames(['test_recurring_trade_guard']); flatten=lambda x: [x] if isinstance(x,unittest.TestCase) else [t for c in x for t in flatten(c)]; ids=[x.id() for x in flatten(s)]; print('EXECUTIONS='+str(len(ids))+' UNIQUE='+str(len(set(ids)))); r=unittest.TextTestRunner(verbosity=2).run(s); sys.exit(not r.wasSuccessful())"
+  ],
+  "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+  "returncode": 0,
+  "at": 1795749123.5544138,
+  "summary": [
+    "GUARD_PATH=C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\recurring_trade_guard.py",
+    "EXECUTIONS=27 UNIQUE=27",
+    "Ran 27 tests in 17.529s",
+    "OK"
+  ]
+}

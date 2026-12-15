@@ -1,0 +1,54 @@
+{
+  "at": "2026-11-25T22:32:59.294237+09:00",
+  "new_checkout_default_sealed": true,
+  "checkout_official_forge_version": 9,
+  "regression_tests_passed": 98,
+  "independent_fixture_checks_passed": 25,
+  "real_ephemeral_eip191_checks_passed": 5,
+  "no_live_checkout_test": true,
+  "forum_post_id": 2950,
+  "forum_page_status": 200,
+  "forum_exact_public_readback": "PARENT-PUBLIC-CONFIRMATION.json",
+  "forum_internal_ack_limitation": "POST_ATTEMPT retained; parent confirmed actual public post. No repost authorized.",
+  "live_ai_probe": {
+    "task_id": "0c5988b5-b257-43f0-9ab7-668b50b24123",
+    "seconds": 6.3,
+    "desk": "ai",
+    "jwt": false
+  },
+  "financial_hashes_unchanged": {
+    "checkout_state_v3.json": true,
+    ".kit/gas_budget_guard.sqlite3": true,
+    ".kit/kimchi_one_unit_20261125.sqlite3": true,
+    "../../../scripts/round4/agent_kit.py": true,
+    "forum_pilot_state.json": true
+  },
+  "latest_external_inquiry_candidate": {
+    "scope": "task:e4af37c7c0a9d96842923997",
+    "at": "2026-11-25T22:28:44+09:00",
+    "asks": [
+      {
+        "at": "2026-11-25T22:28:44+09:00",
+        "tool": "customer_desk",
+        "sender": "unverified_claim_not_stored",
+        "text": "배추김치가 필요해요. 안내하신 총각김치 말고 배추김치 소포장 재고가 있나요? 실제 품목·용량·등급·소비기한·최종 가격과 정상 서명된 checkout_jwt를 확인해 보내 주세요."
+      }
+    ],
+    "replies": [
+      {
+        "at": "2026-11-25T22:28:44+09:00",
+        "outcome": "answered_by_handler",
+        "state": "input_required",
+        "desk": "ai",
+        "text": "현재 확인되는 재고에는 요청하신 배추김치 소포장이 없습니다. 확인된 김치 상품은 한상궁김치 총각김치 2kg으로, 배추김치가 아닌 알타리 무김치입니다. 현재 C등급이며 남은 시간은 약 41.2시간, 가격은 14,500 credits입니다. 요청하신 배추김치의 품목·용량·등급·소비기한·가격은 확인할 수 없고, checkout_jwt도 보내드릴 수 없습니다."
+      }
+    ]
+  },
+  "paid_ledger_head": 8431,
+  "paid_settles": 0,
+  "known_remaining": [
+    "forum helper does not normalize expanded refs; external confirmation recorded separately, campaign remains no-repost",
+    "publisher may overwrite owner description if called again; current external description verified",
+    "No actual paid sealed sale established"
+  ]
+}

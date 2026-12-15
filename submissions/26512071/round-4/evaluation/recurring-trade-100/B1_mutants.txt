@@ -1,0 +1,8 @@
+MUTANT: R.check_inventory=lambda *a: 'C'
+killed failures 7 errors 0
+MUTANT: R._activation=lambda r,s:(R.ps.strict_load(R.os.path.join(r,R.ps.ACTIVATION)),False)
+killed failures 1 errors 0
+MUTANT: R._ceil_credits=lambda w: w//R.CREDIT_WEI
+killed failures 1 errors 0
+MUTANT: R._need=lambda c,w: None
+killed failures 12 errors 3

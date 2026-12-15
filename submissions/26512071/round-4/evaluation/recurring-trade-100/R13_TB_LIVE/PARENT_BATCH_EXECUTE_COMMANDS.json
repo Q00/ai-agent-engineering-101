@@ -1,0 +1,61 @@
+{
+  "status": "SOURCE_VERIFIED_PARENT_ACTIVATION_AND_EXECUTION_APPROVAL_PENDING",
+  "source_manifest_sha256": "393423e96e9157899136253873454ffa84dfca81bd371d4c531e6417476f2f7b",
+  "parent_commands": {
+    "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+    "environment": {
+      "PYTHONPATH": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4;C:\\Users\\qkrgk\\Projects\\agent-course-round4\\scripts\\round4",
+      "PYTHONNOUSERSITE": "1",
+      "unset": [
+        "PYTHONHOME",
+        "PYTHONSTARTUP",
+        "PYTHONUSERBASE",
+        "PYTHONINSPECT"
+      ]
+    },
+    "bootstrap_argv": [
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+      "-s",
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\decision_transport_launch.py",
+      "--run",
+      "--route-approved",
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\DECISION_ROUTE_APPROVAL.json",
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\selftest_fix\\correction_v1\\PARENT_ACCEPTED.json"
+    ],
+    "prepare_argv": [
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\batch_cli.py",
+      "--prepare-decision"
+    ],
+    "decide_argv": [
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\batch_cli.py",
+      "--decide",
+      "--port",
+      "18840"
+    ],
+    "execute_argv_prefix": [
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\batch_cli.py",
+      "--execute",
+      "--port",
+      "18840",
+      "--nonce"
+    ],
+    "execute_nonce_source": "Append exact nonce returned by --decide; parent must separately create DECISION_EXECUTE_APPROVAL.json bound to source/capture/nonce/lease; quote/pay/execute true only after explicit parent approval."
+  },
+  "approval_templates": [
+    "DECISION_ROUTE_APPROVAL_TEMPLATE.json",
+    "DECISION_EXECUTE_APPROVAL_TEMPLATE.json"
+  ],
+  "permissions": {
+    "activation": false,
+    "quote": false,
+    "pay": false,
+    "forge": false,
+    "financial_cron_resumed": false,
+    "real_model_called": false
+  },
+  "readiness_note": "Authenticated actor-local path is implemented, not activated. Existing checkout bridge stays closed. Approval for decision route never approves quote/pay. Real model call is parent-only.",
+  "replaced_legacy_status": "Previous INCOMPLETE_NOT_EXECUTABLE receipt superseded by real local RPC and gated SDK/native adapter; legacy --request/--capture remain deliberately blocked."
+}

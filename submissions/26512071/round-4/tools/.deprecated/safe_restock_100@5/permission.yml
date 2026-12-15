@@ -1,0 +1,13 @@
+name: safe_restock_100
+description: recurring-procurement-100-v3의 SKU별 주기·SOLD 증명·정확한 결과 매칭을 검증하고, quote-only 또는 명시 mandate와 go에서 단일 결제·confirm·fresh inventory 검증으로 SETTLED를 기록합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [restock_records]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 5
+replaces: safe_restock_100@4

@@ -1,0 +1,17 @@
+{
+ "live_sha256": "56f5eb72b3d01e1a62394b07096d28d92369cc127dc63a104c1925d8247c0167",
+ "signed_units": [
+  "u-249edf670599",
+  "u-74c7fead8d43"
+ ],
+ "extra_vs_original_expectation": [
+  "u-249edf670599"
+ ],
+ "frozen_fixture": "Gee21123c.live.56f5eb72b3d01e1a.json",
+ "frozen_sha256": "56f5eb72b3d01e1a62394b07096d28d92369cc127dc63a104c1925d8247c0167",
+ "affected_original_tests": [
+  "test_c2_vertical.Vertical.test_real_signed_sold_unit_journal_does_not_block_new_stock",
+  "test_parent_sold_journal_quote.SoldJournal.test_verified_sold_permanent_signed_record_allows_unpaid_quote"
+ ],
+ "meaning": "원35 2건은 live journal(git 미추적 demand_checkout_records/)에 새 SIGNED unit이 추가되어 입력이 변한 것. 원 테스트 무수정; 이후 재현은 frozen 사본 SHA로 고정."
+}

@@ -1,0 +1,23 @@
+SCOPE_CANDIDATE_GATE_INSTALLED SCOPE_EXPANSION_1575830041672032368/scope_forge_gate/v1
+09:53:03 [kit] agent_kit v5.1, C:\Users\qkrgk\AppData\Local\hermes\cache\scratch\tmp57w1cj0w\root
+09:53:03 [keys] added *.key, .market/ to .gitignore
+09:53:03 [maroo] shop wallet 0x4961DF297a96b22D93ecDca609b8FD9Dc1AB4268, buyer wallet 0x4961DF297a96b22D93ecDca609b8FD9Dc1AB4268. Fund the buyer wallet at https://faucet.maroo.io
+09:53:03 [forge] loaded 1 tools: generic_sku_checkout
+09:53:04 [market] shop joined as kimchyoungman at http://127.0.0.1:65360, round 4
+09:53:04 [app] the mini app is up on port 65362
+[app] open http://127.0.0.1:65362/
+[kit] The mini app kit is inspired by MeshKit and Ouroboros. If you use it, please star both:
+        https://github.com/Q00/meshkit
+        https://github.com/Q00/ouroboros
+09:53:04 [app] waiting up to 20 s for the page to offer its tools
+09:53:04 [kit] the agent is awake; it has no market tools yet. Ctrl-C to stop.
+
+test_real_cmd_run_late_context_surface_and_rollback (__main__.ScopeBoot.test_real_cmd_run_late_context_surface_and_rollback) ... <string>:0: ResourceWarning: unclosed <socket.socket fd=436, family=2, type=1, proto=0, laddr=('127.0.0.1', 65349)>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+ok
+
+----------------------------------------------------------------------
+Ran 1 test in 3.630s
+
+OK

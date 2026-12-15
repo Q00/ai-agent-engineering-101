@@ -1,0 +1,37 @@
+{
+ "schema": "BOOT_COMPOSITION_SOURCE_MANIFEST_V1",
+ "sources": {
+  "SALE_NATIVE_OPUS_20261201\\completion_receipts\\boot_composition\\sale_boot.py": "cd8ad96b646569d72d352d620f9970c6f80ac04b0f9798aee6cb6e86213ab8c7",
+  "SALE_NATIVE_OPUS_20261201\\completion_receipts\\boot_composition\\test_boot_cli.py": "2b708c2aa7fe4a2b7824170afcd4989c290aabf2b3e6a64a725cd690d3377d58",
+  "SALE_NATIVE_OPUS_20261201\\completion_receipts\\boot_composition\\run_regressions.py": "82ffab60719e7b0c7378dc09d96f9dbf74898d903fcd54ed1b3a991e7c6a74a0",
+  "SALE_NATIVE_OPUS_20261201\\sale_service.py": "ceed2ad3af3928e28ab729644ca78bbd91a4e69abf60c09a2a8b8ade46a036c3",
+  "SALE_NATIVE_OPUS_20261201\\sale_native.py": "62cab622c471752f27745b62c803b7030bd6735ebd330524c98728330069d8fd",
+  "SALE_NATIVE_OPUS_20261201\\candidate_hold_maintenance.py": "b640d6c5048c8138e4e56a790792db6eab94ef9edf2e701a6e65cd776ed5a7df",
+  "SALE_NATIVE_OPUS_20261201\\test_parent_hold_http.py": "613c43087be9a24e52ff720824893d2ebb278d5161f0d667a3fcfae878824737",
+  "SALE_NATIVE_OPUS_20261201\\test_hold_identity_dispatch.py": "768e4060190e3e4b4b41e3f28b3cfee20464ec708a2b6367720bac136201ef69",
+  "SALE_NATIVE_OPUS_20261201\\probe_real_hold_admission.py": "2d9f90b3b7e2fc4c5faa16f4e764978a4a14fd68053e48415fc575a411781068",
+  "SALE_NATIVE_OPUS_20261201\\test_sale_service.py": "836ea9d6340315d046fa84d5e6065086d0a7f428b794d398f98bf404744a78d5",
+  "hold_maintenance.py": "0f6b12ee72efeb8d54c20748e4fae3449c6eb760022dd5a918384420fd3f7cd1"
+ },
+ "boot_order": [
+  "setUpClass:ephemeral_wallet+loopback_market",
+  "fixture_db:ledger_ddl_copy",
+  "chm.install(agent_kit)",
+  "agent_kit.Toolbox(root,ctx)",
+  "SaleRuntime.load",
+  "ss.service_app(agent_kit.agent_app)",
+  "agent_kit.serve"
+ ],
+ "argv": {
+  "test": ".venv/Scripts/python.exe -s test_boot_cli.py -v (cwd=boot_composition, TMP/TEMP/TMPDIR=hermes scratch, PYTHONPATH/PYTHONHOME unset)",
+  "fixture_boot": "python -s sale_boot.py boot --mode fixture --out <scratch>/boot_X.json",
+  "production_preflight": "python -s sale_boot.py boot --mode production"
+ },
+ "exits": {
+  "test_boot_cli": 0,
+  "fixture_boot": 0,
+  "production_preflight": 4,
+  "state_dir_override": 2,
+  "rollback": 0
+ }
+}

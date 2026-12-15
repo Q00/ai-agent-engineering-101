@@ -1,0 +1,8 @@
+운영자 지시: A단계 확인했습니다. B를 지금 더 좁게 실행하세요. 구매·checkout·서명 경로는 한 글자도 바꾸지 않습니다.
+
+B) forge_tool로 shop_checkout_status 동일 이름 교체. 새 logic.py는:
+1. data가 dict이고 data.intent=='buy'이고 task_id가 있으면 → 현재 버전과 똑같이 기존 @34 고정 해시 위임을 그대로 호출(현재 logic.py의 _load_delegate/x.upper 패치 코드를 그대로 복사). 김치 checkout 검증은 이미 운영자가 별도 승인·검증함; 여기서 다시 판단하지 않음.
+2. 그 외 모든 메시지(상담, 조건부 '구매하지 않을게요', 상품 목록, 김치 문의) → 서명 없이 정보만: kit 토큰으로 /api/inventory 와 카탈로그를 읽고, 각 유닛을 unit.sku==catalog.sku 정확 일치로 결합. G0026722f는 제외(옛 URL 서명 offer, 판매중지). 남은 유닛마다 이름·sku·가격(credits)·등급·expires_at 숫자 그대로 안내 + '구매하려면 data {sku, intent:"buy"}와 task_id로 요청' 안내. state completed, 거절 금지. 재고 없으면 없다고만 답함.
+3. test.py: 가짜 kit로 실제 run 호출(네트워크·서명 없음). 19:07 원문·'상품 목록과 가격을 알려주세요'(data None) → 응답에 총각김치·14500·C 포함, 'rejected'·checkout_jwt·커튼·G0026722f 없음.
+
+그다음 C) publish_shop_card GATEWAY_SHA·network 새 호스트로 교체 forge 후 실행하여 김치만 게시, public_readback 확인. pause_stale_shop_card는 C 성공 후 쓰지 마세요.

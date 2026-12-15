@@ -1,0 +1,182 @@
+test_concurrent_lock_never_taken_over (test_sale_activation.Activation.test_concurrent_lock_never_taken_over) ... ERROR
+test_crash_mid_adoption_blocks_until_recover (test_sale_activation.Activation.test_crash_mid_adoption_blocks_until_recover) ... ERROR
+test_duplicate_plan_rejected (test_sale_activation.Activation.test_duplicate_plan_rejected) ... ERROR
+test_executor_exists_with_prepare_apply_start_rollback (test_sale_activation.Activation.test_executor_exists_with_prepare_apply_start_rollback) ... ok
+test_expired_selection_rejected_sign0 (test_sale_activation.Activation.test_expired_selection_rejected_sign0) ... ok
+test_hold_selection_and_tampered_seal_rejected (test_sale_activation.Activation.test_hold_selection_and_tampered_seal_rejected) ... ok
+test_missing_root_registry_is_unavailable_not_empty (test_sale_activation.Activation.test_missing_root_registry_is_unavailable_not_empty) ... ok
+test_ordinary_failure_mid_adoption_restores (test_sale_activation.Activation.test_ordinary_failure_mid_adoption_restores) ... ERROR
+test_plan_expired_and_mac_rejected (test_sale_activation.Activation.test_plan_expired_and_mac_rejected) ... ERROR
+test_prepare_apply_adopts_reader_data_and_installed_hmc_identical_p (test_sale_activation.Activation.test_prepare_apply_adopts_reader_data_and_installed_hmc_identical_p) ... ERROR
+test_price_drift_in_stage_rejected_before_plan (test_sale_activation.Activation.test_price_drift_in_stage_rejected_before_plan) ... ok
+test_production_start_refuses_undeployed_root_hmc_sign0 (test_sale_activation.Activation.test_production_start_refuses_undeployed_root_hmc_sign0) ... ERROR
+test_reader_source_drift_in_root_rejected (test_sale_activation.Activation.test_reader_source_drift_in_root_rejected) ... ok
+test_registry_drift_after_prepare_rejected (test_sale_activation.Activation.test_registry_drift_after_prepare_rejected) ... ERROR
+test_root_preimage_mismatch_rejected (test_sale_activation.Activation.test_root_preimage_mismatch_rejected) ... ERROR
+test_source_tamper_after_prepare_rejected_root_unchanged (test_sale_activation.Activation.test_source_tamper_after_prepare_rejected_root_unchanged) ... ERROR
+test_wrong_context_wallet_rejected (test_sale_activation.Activation.test_wrong_context_wallet_rejected) ... ok
+
+======================================================================
+ERROR: test_concurrent_lock_never_taken_over (test_sale_activation.Activation.test_concurrent_lock_never_taken_over)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 76, in test_concurrent_lock_never_taken_over
+    p,plan=self.prep();(self.root/sa.LOCK).write_text('{"activation_id":"foreign"}');before=self.snap()
+           ^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 22, in prep
+    return sa.prepare(self.cfg,sealed or self.seal(),self.ctx,self.inv,kw.get('now',self.now),self.key,1,self.out)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\sale_activation.py", line 112, in prepare
+    _need(staging.get('accepted') is False and staging.get('generation_only') is True, 'stage_activation_not_staging')
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\sale_activation.py", line 74, in _need
+    raise Refuse(why)
+sale_activation.Refuse: stage_activation_not_staging
+
+======================================================================
+ERROR: test_crash_mid_adoption_blocks_until_recover (test_sale_activation.Activation.test_crash_mid_adoption_blocks_until_recover)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 103, in test_crash_mid_adoption_blocks_until_recover
+    p,plan=self.prep();before=self.snap()
+           ^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 22, in prep
+    return sa.prepare(self.cfg,sealed or self.seal(),self.ctx,self.inv,kw.get('now',self.now),self.key,1,self.out)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\sale_activation.py", line 112, in prepare
+    _need(staging.get('accepted') is False and staging.get('generation_only') is True, 'stage_activation_not_staging')
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\sale_activation.py", line 74, in _need
+    raise Refuse(why)
+sale_activation.Refuse: stage_activation_not_staging
+
+======================================================================
+ERROR: test_duplicate_plan_rejected (test_sale_activation.Activation.test_duplicate_plan_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 48, in test_duplicate_plan_rejected
+    s=self.seal();self.prep(s);self.refuses(lambda:self.prep(s),'duplicate_activation_plan')
+                  ^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 22, in prep
+    return sa.prepare(self.cfg,sealed or self.seal(),self.ctx,self.inv,kw.get('now',self.now),self.key,1,self.out)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\sale_activation.py", line 112, in prepare
+    _need(staging.get('accepted') is False and staging.get('generation_only') is True, 'stage_activation_not_staging')
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\sale_activation.py", line 74, in _need
+    raise Refuse(why)
+sale_activation.Refuse: stage_activation_not_staging
+
+======================================================================
+ERROR: test_ordinary_failure_mid_adoption_restores (test_sale_activation.Activation.test_ordinary_failure_mid_adoption_restores)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 96, in test_ordinary_failure_mid_adoption_restores
+    p,plan=self.prep();before=self.snap()
+           ^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 22, in prep
+    return sa.prepare(self.cfg,sealed or self.seal(),self.ctx,self.inv,kw.get('now',self.now),self.key,1,self.out)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\sale_activation.py", line 112, in prepare
+    _need(staging.get('accepted') is False and staging.get('generation_only') is True, 'stage_activation_not_staging')
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\sale_activation.py", line 74, in _need
+    raise Refuse(why)
+sale_activation.Refuse: stage_activation_not_staging
+
+======================================================================
+ERROR: test_plan_expired_and_mac_rejected (test_sale_activation.Activation.test_plan_expired_and_mac_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 92, in test_plan_expired_and_mac_rejected
+    p,plan=self.prep();self.refuses(lambda:sa.apply(p,self.key,plan['not_after']),'plan_expired')
+           ^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 22, in prep
+    return sa.prepare(self.cfg,sealed or self.seal(),self.ctx,self.inv,kw.get('now',self.now),self.key,1,self.out)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\sale_activation.py", line 112, in prepare
+    _need(staging.get('accepted') is False and staging.get('generation_only') is True, 'stage_activation_not_staging')
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\sale_activation.py", line 74, in _need
+    raise Refuse(why)
+sale_activation.Refuse: stage_activation_not_staging
+
+======================================================================
+ERROR: test_prepare_apply_adopts_reader_data_and_installed_hmc_identical_p (test_sale_activation.Activation.test_prepare_apply_adopts_reader_data_and_installed_hmc_identical_p)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 32, in test_prepare_apply_adopts_reader_data_and_installed_hmc_identical_p
+    p,plan=self.prep();a=plan['activation']
+           ^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 22, in prep
+    return sa.prepare(self.cfg,sealed or self.seal(),self.ctx,self.inv,kw.get('now',self.now),self.key,1,self.out)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\sale_activation.py", line 112, in prepare
+    _need(staging.get('accepted') is False and staging.get('generation_only') is True, 'stage_activation_not_staging')
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\sale_activation.py", line 74, in _need
+    raise Refuse(why)
+sale_activation.Refuse: stage_activation_not_staging
+
+======================================================================
+ERROR: test_production_start_refuses_undeployed_root_hmc_sign0 (test_sale_activation.Activation.test_production_start_refuses_undeployed_root_hmc_sign0)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 112, in test_production_start_refuses_undeployed_root_hmc_sign0
+    p,plan=self.prep();actp=sa.apply(p,self.key,self.now)
+           ^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 22, in prep
+    return sa.prepare(self.cfg,sealed or self.seal(),self.ctx,self.inv,kw.get('now',self.now),self.key,1,self.out)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\sale_activation.py", line 112, in prepare
+    _need(staging.get('accepted') is False and staging.get('generation_only') is True, 'stage_activation_not_staging')
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\sale_activation.py", line 74, in _need
+    raise Refuse(why)
+sale_activation.Refuse: stage_activation_not_staging
+
+======================================================================
+ERROR: test_registry_drift_after_prepare_rejected (test_sale_activation.Activation.test_registry_drift_after_prepare_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 88, in test_registry_drift_after_prepare_rejected
+    p,plan=self.prep();r=self.root/sa.ss.sn.REGISTRY;r.write_bytes(r.read_bytes()+b' ');before=self.snap()
+           ^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 22, in prep
+    return sa.prepare(self.cfg,sealed or self.seal(),self.ctx,self.inv,kw.get('now',self.now),self.key,1,self.out)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\sale_activation.py", line 112, in prepare
+    _need(staging.get('accepted') is False and staging.get('generation_only') is True, 'stage_activation_not_staging')
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\sale_activation.py", line 74, in _need
+    raise Refuse(why)
+sale_activation.Refuse: stage_activation_not_staging
+
+======================================================================
+ERROR: test_root_preimage_mismatch_rejected (test_sale_activation.Activation.test_root_preimage_mismatch_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 72, in test_root_preimage_mismatch_rejected
+    p,plan=self.prep();(self.root/sa.HMC_INSTALLED).write_text('# drift');before=self.snap()
+           ^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 22, in prep
+    return sa.prepare(self.cfg,sealed or self.seal(),self.ctx,self.inv,kw.get('now',self.now),self.key,1,self.out)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\sale_activation.py", line 112, in prepare
+    _need(staging.get('accepted') is False and staging.get('generation_only') is True, 'stage_activation_not_staging')
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\sale_activation.py", line 74, in _need
+    raise Refuse(why)
+sale_activation.Refuse: stage_activation_not_staging
+
+======================================================================
+ERROR: test_source_tamper_after_prepare_rejected_root_unchanged (test_sale_activation.Activation.test_source_tamper_after_prepare_rejected_root_unchanged)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 67, in test_source_tamper_after_prepare_rejected_root_unchanged
+    p,plan=self.prep();before=self.snap()
+           ^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 22, in prep
+    return sa.prepare(self.cfg,sealed or self.seal(),self.ctx,self.inv,kw.get('now',self.now),self.key,1,self.out)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\sale_activation.py", line 112, in prepare
+    _need(staging.get('accepted') is False and staging.get('generation_only') is True, 'stage_activation_not_staging')
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\sale_activation.py", line 74, in _need
+    raise Refuse(why)
+sale_activation.Refuse: stage_activation_not_staging
+
+----------------------------------------------------------------------
+Ran 17 tests in 28.529s
+
+FAILED (errors=10)

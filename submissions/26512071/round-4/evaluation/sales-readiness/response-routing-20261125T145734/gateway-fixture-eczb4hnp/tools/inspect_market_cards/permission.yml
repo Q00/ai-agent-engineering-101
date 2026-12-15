@@ -1,0 +1,9 @@
+name: inspect_market_cards
+description: 공식 entity 카드와 체인 계약을 읽고 skill의 핵심 HTTP 메타데이터만 반환합니다. args: {paths:[string]}
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

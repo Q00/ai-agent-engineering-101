@@ -1,0 +1,213 @@
+"""ROLLING_SALE_20261202 stock price selection (owner chat 2026-12-02 "원래 있던 재고는 왜 없지").
+select_stock(svc, sku): fixed owner RPC body {"sku"}. Facts = every NON-held unit of that SKU in the fresh authenticated
+inventory + catalog list price + public ledger history of the SKU by grade + fee table + the acquisition floor. Exactly
+ONE svc.model.complete with WORLD+FORMAT (the agent's official operating model); reply must SELECT_PRICE (int, cash-in
+above the floor, <= list price) or HOLD. No retry. Sealed under .kit/rolling_private (tool-denied, never scratch).
+Floor = the unit's own acquisition: original-route ledger intent (credits + signed gas, matched by SKU and cost) when
+present, else inventory cost + GAS_FALLBACK (observed official maroo.pay gas). Never a code-chosen sale price."""
+import hashlib, json, math, os, secrets, sqlite3, time, urllib.request
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+STATE = ROOT / '.kit' / 'rolling_private'
+DB_REL = '.kit/recurring_trade_100_v1.sqlite3'
+GAS_FALLBACK = 1022
+SELECTION_MAX_AGE = 12 * 3600
+FACTS_MARK = 'FACTS_JSON:'
+LEDGER_CACHE = ROOT / 'evaluation' / 'sales-monitor-30m' / 'price_snapshot_ledger.json'
+
+
+def sha(b):
+    return hashlib.sha256(b if isinstance(b, bytes) else b.encode('utf-8')).hexdigest()
+
+
+def canon(x):
+    return json.dumps(x, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode('utf-8')
+
+
+def fee(p):
+    import maroo
+    return maroo.fees(p)['shop']
+
+
+def min_price(floor):
+    """Smallest integer p with p - fee(p) > floor."""
+    p = floor + 1
+    while not p - fee(p) > floor:
+        p += 1
+    return p
+
+
+def held_units(root):
+    db = Path(root) / DB_REL
+    con = sqlite3.connect(db.as_uri() + '?mode=ro', uri=True)
+    try:
+        if not con.execute("select 1 from sqlite_master where type='table' and name='batch_hold_receipts'").fetchone():
+            return None
+        return {json.loads(f).get('unit') for (f,) in con.execute('select facts from batch_hold_receipts')}
+    finally:
+        con.close()
+
+
+def floor_for(root, u):
+    """-> (floor_credits, basis dict)."""
+    db = Path(root) / DB_REL
+    con = sqlite3.connect(db.as_uri() + '?mode=ro', uri=True)
+    try:
+        rows = con.execute("select i.id, i.credits, i.total_wei from intents i join outcomes o on o.intent_id = i.id "
+                           "where i.sku = ? and i.status = 'signed' and o.status = 'confirmed'", (u['sku'],)).fetchall() \
+            if con.execute("select 1 from sqlite_master where type='table' and name='intents'").fetchone() else []
+    finally:
+        con.close()
+    match = [r for r in rows if int(r[1]) == u.get('cost')]
+    if len(match) == 1:
+        return -(-int(match[0][2]) // 10 ** 15), {'kind': 'ledger_intent', 'intent_id': match[0][0],
+                                                  'credits': int(match[0][1]), 'total_wei': str(match[0][2])}
+    if not (type(u.get('cost')) in (int, float) and u['cost'] > 0):
+        raise ValueError('cost_unknown')
+    return int(math.ceil(u['cost'])) + GAS_FALLBACK, {'kind': 'inventory_cost_plus_gas', 'cost': u['cost'],
+                                                       'gas_fallback': GAS_FALLBACK}
+
+
+def ledger_history(sku, market='https://market.ourolabs.ai', now=None):
+    now = time.time() if now is None else now
+    try:
+        c = json.loads(LEDGER_CACHE.read_text(encoding='utf-8'))
+        rows = list(c.get('rows') if isinstance(c, dict) else c)
+    except (OSError, ValueError):
+        rows = []
+    out = {}
+    for r in rows:
+        d = r.get('data') or {}
+        if r.get('kind') == 'settle' and r.get('round') == 4 and d.get('sku') == sku:
+            out.setdefault(d.get('grade'), []).append((r['ts'], d.get('amount')))
+    return {g: {'count': len(v), 'recent_prices': [a for _, a in sorted(v)[-8:]],
+                'hours_since_last': round((now - max(t for t, _ in v)) / 3600, 1)} for g, v in out.items()}
+
+
+def facts(svc, sku, now=None, root=ROOT):
+    now = time.time() if now is None else now
+    market = svc.kit.mk.Market(svc.ctx['market']); market.token = svc.ctx['tokens']
+    r = market.call('GET', '/api/inventory', 'shop'); r.raise_for_status(); inv = r.json()
+    held = held_units(root) or set()
+    units = [u for u in inv.get('units', []) if isinstance(u, dict) and u.get('sku') == sku and u.get('unit') not in held]
+    if not units or any(u.get('grade') not in ('A', 'B', 'C') for u in units):
+        raise ValueError('no_sellable_stock_unit')
+    floors = {u['unit']: floor_for(root, u) for u in units}
+    floor = max(f for f, _ in floors.values())
+    lst = None
+    try:
+        c = market.call('GET', '/api/catalog', 'shop'); c.raise_for_status(); cv = c.json()
+        items = cv if isinstance(cv, list) else cv.get('items', cv.get('products', []))
+        lst = next((x.get('list_price') for x in items if isinstance(x, dict) and x.get('sku') == sku), None)
+    except Exception:
+        lst = None
+    if type(lst) is not int:
+        raise ValueError('list_price_unknown')
+    lo = min_price(floor)
+    return {'schema': 'owner-stock-selection-facts-v1', 'sku': sku, 'product_name': units[0].get('name'),
+            'list_price': lst, 'units': [{'unit': u['unit'], 'grade': u['grade'], 'kind': u.get('kind'),
+                                          'expires_at': u.get('expires_at'), 'floor_credits': floors[u['unit']][0],
+                                          'floor_basis': floors[u['unit']][1]} for u in units],
+            'floor_credits': floor, 'min_price_credits': lo, 'shop_fee_by_price': {p: fee(p) for p in sorted({lo, lst})},
+            'market_history_by_grade': ledger_history(sku, now=now),
+            'storage': {'per_day_rate_on_goods_cost': inv.get('storage_per_day'),
+                        'goods_lose_a_grade_every_hours': inv.get('goods_lose_a_grade_every_hours')},
+            'question': ('Owner wants these existing units of this SKU sold (one price for the SKU). Choose the price most '
+                         'likely to sell soon to an AI buyer given grade history, between min_price_credits and '
+                         'list_price, or HOLD. Never below min_price_credits.')}
+
+
+BRIEF = ('OWNER STOCK PRICE SELECTION (existing units; no purchase, no payment). Read FACTS below. Answer with ONE reply '
+         'move whose args.data is exactly {"nonce", "input_digest", "decision": "SELECT_PRICE" or "HOLD", '
+         '"price_credits": int or null, "sku"}. price_credits must be an integer >= min_price_credits and <= list_price. '
+         'Use the given nonce and input_digest verbatim.')
+
+
+def _strict(text):
+    def pairs(kv):
+        d = {}
+        for k, v in kv:
+            if k in d:
+                raise ValueError('duplicate key')
+            d[k] = v
+        return d
+    t = text.strip()
+    if t.startswith('```'):
+        t = t.strip('`'); t = t[t.index('{'):] if '{' in t else t
+    return json.loads(t, object_pairs_hook=pairs)
+
+
+def validate(reply, f, nonce, digest):
+    args = reply.get('args') if isinstance(reply, dict) else None
+    data = args.get('data') if isinstance(args, dict) else None
+    if reply.get('action') != 'reply' or not isinstance(data, dict):
+        raise ValueError('reply_shape')
+    if (data.get('nonce'), data.get('input_digest'), data.get('sku')) != (nonce, digest, f['sku']):
+        raise ValueError('reply_binding')
+    if data.get('decision') == 'HOLD':
+        return 'hold', None
+    p = data.get('price_credits')
+    if data.get('decision') != 'SELECT_PRICE' or type(p) is not int:
+        raise ValueError('reply_decision')
+    if not (f['min_price_credits'] <= p <= f['list_price']):
+        raise ValueError('price_outside_bounds')
+    return 'selected', p
+
+
+def _excl(p, obj):
+    p.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(str(p), os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, 'O_BINARY', 0), 0o600)
+    try:
+        os.write(fd, json.dumps(obj, sort_keys=True, ensure_ascii=False, indent=1).encode('utf-8')); os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def select_stock(svc, sku, state=STATE, now=None, root=ROOT):
+    now = time.time() if now is None else now
+    if not (isinstance(sku, str) and len(sku) == 9 and sku[0] == 'G' and all(c in '0123456789abcdefABCDEF' for c in sku[1:])):
+        return 400, {'ok': False, 'error': 'sku_invalid'}
+    try:
+        f = facts(svc, sku, now=now, root=root)
+    except Exception as e:
+        return 409, {'ok': False, 'error': 'facts_unavailable', 'error_class': type(e).__name__, 'detail': str(e)[:80]}
+    nonce = 'st-' + secrets.token_hex(16)
+    f['nonce'] = nonce
+    digest = sha(canon(f))
+    f['input_digest'] = digest
+    system = svc.kit.WORLD + '\n\n' + svc.kit.FORMAT
+    user = BRIEF + '\n' + FACTS_MARK + json.dumps(f, ensure_ascii=False, sort_keys=True)
+    rec = {'schema': 'owner-stock-selection-v1', 'nonce': nonce, 'input_digest': digest, 'issued_at': now, 'facts': f,
+           'system_sha256': sha(system), 'user_sha256': sha(user)}
+    try:
+        text = svc.model.complete([{'role': 'system', 'content': system}, {'role': 'user', 'content': user}],
+                                  max_tokens=1500, timeout=170)
+    except Exception as e:
+        rec.update(outcome='model_error', error_class=type(e).__name__)
+        _excl(Path(state) / 'sealed' / (nonce + '.json'), rec)
+        return 502, {'ok': False, 'error': 'model_error', 'nonce': nonce}
+    raw = text if isinstance(text, str) else json.dumps(text)
+    rec['raw_model_reply_sha256'] = sha(raw)
+    (Path(state) / 'raw').mkdir(parents=True, exist_ok=True)
+    (Path(state) / 'raw' / (nonce + '.txt')).write_text(raw, encoding='utf-8')
+    try:
+        outcome, price = validate(_strict(raw), f, nonce, digest)
+    except ValueError as e:
+        outcome, price = 'rejected', None; rec['reason'] = str(e)
+    rec.update(outcome=outcome, selected_price=price)
+    _excl(Path(state) / 'sealed' / (nonce + '.json'), rec)
+    return (200 if outcome != 'rejected' else 422), {'ok': outcome != 'rejected', 'outcome': outcome, 'nonce': nonce,
+                                                     'price': price, 'reason': rec.get('reason')}
+
+
+def load_selection(nonce, state=STATE, now=None, max_age=SELECTION_MAX_AGE):
+    p = Path(state) / 'sealed' / (str(nonce) + '.json'); raw = p.read_bytes(); s = json.loads(raw)
+    now = time.time() if now is None else now
+    if s.get('outcome') != 'selected' or not (s['issued_at'] <= now < s['issued_at'] + max_age) \
+            or type(s.get('selected_price')) is not int:
+        raise ValueError('selection_not_usable')
+    if sha(canon({k: v for k, v in s['facts'].items() if k != 'input_digest'})) != s['input_digest']:
+        raise ValueError('selection_facts_digest')
+    return s, sha(raw)

@@ -1,0 +1,39 @@
+{
+ "kind": "LIVE_OBSERVATION_BLOCKED",
+ "physical_inventory": "UNKNOWN",
+ "verified_sellable_qty": 0,
+ "verified_sellable_qty_reason": "no authenticated inventory read and no valid reader price; NOT an observed zero",
+ "observed_at_unix": 1796044847,
+ "live_get": {
+  "url": "https://market.ourolabs.ai/api/inventory",
+  "auth": "none",
+  "status": 401,
+  "body": "{\"error\":\"join as a shop first\"}",
+  "meaning": "route EXISTS on real market (401 auth-required), distinct from prior localhost:18840/api/inventory 404 (wrong host)"
+ },
+ "live_catalog_get": {
+  "url": "https://market.ourolabs.ai/api/catalog",
+  "status": 200,
+  "note": "public catalog readable; not inventory"
+ },
+ "exact_contract_source": {
+  "getter": "scripts/round4/market_kit.py:622-624 Market.request -> f'{base}{path}' with Authorization: Bearer self.token[role]",
+  "token_origin": "scripts/round4/market_kit.py:600-611 Market.join -> POST {base}/api/join -> token[role] (in-memory only)",
+  "ctx_tokens": "scripts/round4/agent_kit.py:838,842,889,898 ctx['tokens'][role]=market.token[role] (process memory, not persisted)",
+  "tool_usage": "round-4/customer_desk.py:483,504 httpx.get(ctx['market']+'/api/inventory', headers=h); market_runtime.py:117,253 documents GET /api/inventory Bearer kit.token('shop') -> {units:[...]}",
+  "market_base": "https://market.ourolabs.ai (logs/: 287 refs); agent.json has no market field (passed via --market CLI)"
+ },
+ "blocker": {
+  "reason": "no running agent_kit process holds a shop token (process scan: 0 agent_kit python procs); token never persisted to .kit/ (only app.key, sqlite, owner_decision_transport); acquiring one requires POST /api/join (+wallet key) which BRIEF forbids",
+  "unblock_precondition": "parent/owner runs official agent_kit run --market https://market.ourolabs.ai (join) then shop_inventory_read via Toolbox, or authorizes a single join for readonly GET"
+ },
+ "unit_fields": {
+  "sku": "UNKNOWN",
+  "unit_ids": "UNKNOWN",
+  "grade": "UNKNOWN",
+  "expiry": "UNKNOWN",
+  "cert_signature": "UNKNOWN (no current cert read; none invented)",
+  "cost_provenance": "UNKNOWN for current units; historical only in DB_FRESH.json"
+ },
+ "secrets_printed": false
+}

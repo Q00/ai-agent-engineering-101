@@ -1,0 +1,136 @@
+{
+  "receipt_checks": "PASS",
+  "usage": {
+    "prompt_tokens": 159518,
+    "completion_tokens": 24625,
+    "total_tokens": 184143
+  },
+  "cached_input_tokens": 137856,
+  "estimated_api_usd_not_invoice": 0.0618504,
+  "pricing_source": "https://developers.openai.com/api/docs/models/gpt-4.1-mini",
+  "provider_calls": 24,
+  "models": [
+    "gpt-4.1-mini-2025-04-14"
+  ],
+  "candidates": {
+    "baseline-v2": {
+      "forge_record": {
+        "tool": "fixture_memory",
+        "version": 2,
+        "forged_at": 1795082263,
+        "kit": "v5",
+        "sha256": {
+          "permission.yml": "fd4a1b0adb54c3983c8e4707c854735b7a16572b3c22500ef7f161698e8bb22e",
+          "logic.py": "d400ca18405fe737d4381212a3361b33d4e8ff22412a1a8b5d28bd33f6200457",
+          "test.py": "9e081df55a63a79b0e0bc4c3882b43ead110be449c31a48288c4a84ef79b2d65"
+        }
+      },
+      "independent_checks": [
+        {
+          "case": "temporal_persistent_memory",
+          "status": "PASS"
+        },
+        {
+          "case": "duplicate",
+          "status": "PASS"
+        },
+        {
+          "case": "unknown",
+          "status": "PASS"
+        },
+        {
+          "case": "wrong_binding_negative_controls",
+          "status": "PASS"
+        },
+        {
+          "case": "source_conflict_negative_control",
+          "status": "PASS"
+        },
+        {
+          "case": "corrupt_state_negative_controls",
+          "status": "FAIL",
+          "detail": "AssertionError: True != False"
+        },
+        {
+          "case": "independent_reload_reuse",
+          "status": "PASS"
+        }
+      ]
+    },
+    "revised-v3": {
+      "forge_record": {
+        "tool": "fixture_memory",
+        "version": 3,
+        "forged_at": 1795082631,
+        "kit": "v5",
+        "sha256": {
+          "permission.yml": "e5b3a9dd33d04e7d90d2e82cd603f41c4d5905b362c38922e1ba1cc94f923c5f",
+          "logic.py": "db2ae4e310e2db018789d93af3a492aa66709b14859445830023ceb35ce78642",
+          "test.py": "9332cb35aa47b877d1785d5b7a7978609e01f48a989f630833cde0e3c5d99be8"
+        }
+      },
+      "independent_checks": [
+        {
+          "case": "temporal_persistent_memory",
+          "status": "FAIL",
+          "detail": "ValueError: ValueError: events must be a list"
+        },
+        {
+          "case": "duplicate",
+          "status": "FAIL",
+          "detail": "ValueError: ValueError: events must be a list"
+        },
+        {
+          "case": "unknown",
+          "status": "FAIL",
+          "detail": "ValueError: ValueError: events must be a list"
+        },
+        {
+          "case": "wrong_binding_negative_controls",
+          "status": "FAIL",
+          "detail": "ValueError: ValueError: events must be a list"
+        },
+        {
+          "case": "source_conflict_negative_control",
+          "status": "FAIL",
+          "detail": "ValueError: ValueError: events must be a list"
+        },
+        {
+          "case": "corrupt_state_negative_controls",
+          "status": "FAIL",
+          "detail": "ValueError: ValueError: events must be a list"
+        },
+        {
+          "case": "independent_reload_reuse",
+          "status": "FAIL",
+          "detail": "KeyError: 'result'"
+        }
+      ]
+    }
+  },
+  "tool_env_keys_observed": [
+    "HOME",
+    "LANG",
+    "PATH",
+    "PYTHONIOENCODING",
+    "SYSTEMROOT",
+    "TEMP",
+    "TMP",
+    "TMPDIR"
+  ],
+  "counts": {
+    "baseline-v2": {
+      "PASS": 6,
+      "FAIL": 1
+    },
+    "revised-v3": {
+      "PASS": 0,
+      "FAIL": 7
+    }
+  },
+  "provider_latency_seconds": {
+    "sum": 294.49999999999636,
+    "median": 8.54649999999856,
+    "max": 33.63999999999942
+  }
+}

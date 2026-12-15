@@ -1,0 +1,59 @@
+{
+  "schema": "boundary-fix-report-v1",
+  "date": "2026-12-01",
+  "author_model_actual": "claude-opus-5-5",
+  "production_deployed": false,
+  "git_operations": "none",
+  "live_signatures_added": 0,
+  "real_sales_added": 0,
+  "ready": false,
+  "fresh_official_price_exists": false,
+  "service_composition_exercised": "partial: real hold_maintenance Signer.do/Toolbox.__init__ wrappers applied to throwaway SDK subclasses; guarded signer over HOLD-patched Signer refuses an exact in-deadline permit (MaintenanceClosed) and HOLD Toolbox.call is denied; public app -> Toolbox -> sign chain NOT exercised",
+  "source_hashes_sha256": {
+    "boundary_before/sale_native.py (immutable original)": "23cbf3f4fae6e51d42df60d0d2c20562dc7105d09018b74e9bcc4301f81d8991",
+    "boundary_before/test_sale_native.py": "4d882fb9226af052df927b618d4e271e6b1ead88b176530ceb77fcfda55bfe0d",
+    "boundary_before/test_hermes_correction.py": "631a68b52301c6ad6828f25266507208cdad3eef9a5e4a0e96b5d34f23733f57",
+    "sale_native.py": "62cab622c471752f27745b62c803b7030bd6735ebd330524c98728330069d8fd",
+    "sale_service_compose.py": "373cc57879d9dcb774796fcfd4382cc1521ffa8aba4ccf261c5d008d080abc28",
+    "test_boundary_ownership.py": "8dfb43ff52c8b636cdba2097939dc4d1f5d74a1eb7ba084774bec66b1bfcc75a",
+    "test_boundary_toolbox.py": "54ed1d76befb6f5992ab9a15a2eaf2684c05340accf79fce0dadd1b6e993bc92",
+    "test_hermes_correction.py": "8f1a7f18a5bfd90e78d9868482b1cbe501ef2a399dc5c92ad4454c33888107f5",
+    "test_sale_native.py": "fa4e37917fc8ffd0521c38b4d9b95ac68dfed94aebe60ada4f1a674056616f01",
+    "test_service_composition.py": "e35003556d3559537b444149058fd37f5d36db129064e4457617eaacd9145848",
+    "pricing_patch_proposal/pricing_patch_proposal.py": "253677c641b38d1518d712d40c1b65e280b441fdd25a4c0c1c03d776cefd7d22",
+    "pricing_patch_proposal/test_pricing_patch_proposal.py": "74c7c38e7b35eb97b44879569ae6659b3dda80b838a3b66dc51514f67fb448c0"
+  },
+  "fix": {
+    "scope_ownership": "per-thread owned scopes {thread_ident: [permit, consumed, nonce]}; grant (runs in the caller thread per SDK Toolbox.run) binds permit+owner only from the caller's own scope, single-use; do() (HTTP worker thread) reads ONLY the cap record - no thread-local lookup in do",
+    "shop_url": "Permit carries shop_url (validated http(s) URL); do() requires payload shop_url == permit.shop_url exactly",
+    "bound_terms": ["id", "shop", "shop_url", "item/sku", "unit", "claim/grade", "price (exact int type)", "task", "currency", "warranty_hours", "private", "cert (canonical bytes)", "iat < deadline", "deadline (price TTL / unit expiry) via signer clock", "exact key set"],
+    "buyer_claim": "PROTOCOL LIMITATION: native frozen-checkout-v9 payload has no buyer field (only task); no JWT field invented. 'task' is the only buyer-related claim bound; an extra 'buyer' key is rejected by exact key set"
+  },
+  "red": {
+    "command": "SALE_NATIVE_MODULE=boundary_before/sale_native.py .venv/Scripts/python.exe test_boundary_ownership.py",
+    "exit_code": 1,
+    "result": "3 tests FAILED on original: foreign concurrent grant signed with owner permit; wrong shop_url signed; two concurrent owners -> scope_busy",
+    "receipts": ["receipts/RED_before.stdout.txt", "receipts/RED_before.stderr.txt", "receipts/RED_before.exit.txt"]
+  },
+  "green": [
+    {"suite": "test_boundary_ownership.py", "exit_code": 0, "tests": 5, "covers": "RED1-3 + HTTP negatives arbitraryJWT/held_sameSKU/wrong_shopURL/wrong_price/bool_price/float_price/wrong_task/wrong_grade/wrong_cert/extra_buyer_field/wrong_shop/TTLexpired/no_scope + single-use scope; real two-owner concurrency with cross-permit refusal"},
+    {"suite": "test_sale_native.py (original, setUpClass adapted to guarded signer, all assertions preserved)", "exit_code": 0, "tests": 6},
+    {"suite": "test_hermes_correction.py (Permit+shop_url, owned scope API, +wrong_shopURL case)", "exit_code": 0, "tests": 7},
+    {"suite": "test_boundary_toolbox.py (actual Toolbox->forge_runner subprocess->HTTP Signer; wrong shop_url zero-sign; foreign concurrent Toolbox.call refused no_owned_scope while owner completes + post_verify)", "exit_code": 0, "tests": 2},
+    {"suite": "test_service_composition.py", "exit_code": 0, "tests": 1},
+    {"suite": "pricing_patch_proposal/test_pricing_patch_proposal.py", "exit_code": 0, "tests": 3},
+    {"command": "sale_service_compose.py plan", "exit_code": 4, "result": "ready=false with blockers"},
+    {"command": "sale_native.py rollback", "exit_code": 0, "result": "protected_changed=[]"}
+  ],
+  "fixtures_note": "positives use HISTORICAL FIXTURE clock (proposal9692 generated_at+600, expired in reality) and fixture price 9692; ephemeral in-memory wallet; local fake Market only. Pricing positive price 12000 is a FakeModel fixture reply, not a price.",
+  "remaining_blockers": [
+    "hold_maintenance.enable_sale_phase does not exist, but sell_phase.enable_sale_phase calls it: no released exact sale can pass HOLD (correctly fail-closed); parent-owned HOLD hook required",
+    "no fresh official price: proposal9692 TTL expired; pricing_patch_proposal not integrated into a parent launch revision",
+    "public agent_app -> Toolbox -> guarded sign chain not exercised end-to-end",
+    "native tool masks signer refusals as checkout_failed (diagnosis only via signer.refusals)",
+    "buyer identity not bindable in native JWT payload (protocol limitation)"
+  ],
+  "parent_next_command": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/SALE_NATIVE_OPUS_20261201/sale_service_compose.py plan",
+  "parent_next_pricing_command": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/SALE_NATIVE_OPUS_20261201/pricing_patch_proposal/test_pricing_patch_proposal.py  (then apply pricing_patch_proposal/PROPOSED_PATCH.md to a NEW parent launch revision)",
+  "rollback": "nothing installed. Source rollback: copy boundary_before/sale_native.py, test_sale_native.py, test_hermes_correction.py over the working copies; check: .venv/Scripts/python.exe .../SALE_NATIVE_OPUS_20261201/sale_native.py rollback (exit 0, protected_changed=[])"
+}

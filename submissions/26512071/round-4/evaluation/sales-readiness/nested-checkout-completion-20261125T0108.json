@@ -1,0 +1,42 @@
+{
+  "outcome": "official_forge_v8_nested_certificate_checkout_verified",
+  "verified_at": "2026-11-25T01:08:02.892099+09:00",
+  "version": 8,
+  "raw_source_sha256": "df29c8d515bdb3cda4b60f42800bb2043c1080f7080404f4227a64a5e0f73656",
+  "normalized_audit_source_sha256": "2b8e3a9ac397c5c0286ef5c6e61ba9fd5365fbd982c8195e369011f167f10387",
+  "case_count": 23,
+  "passed_count": 23,
+  "cross_process_passed": true,
+  "sign_count_race": 1,
+  "public_readback": {
+    "time": "2026-11-25T01:07:46.580424+09:00",
+    "forge": {
+      "tool": "shop_checkout_status",
+      "version": 8,
+      "forged_at": 1795536381,
+      "kit": "v5.1",
+      "sha256": {
+        "permission.yml": "a3437b4e6d5f691d28860fcec65fbcbdd34582986d02b6854f87014092493b83",
+        "logic.py": "df29c8d515bdb3cda4b60f42800bb2043c1080f7080404f4227a64a5e0f73656",
+        "test.py": "1f7d8a21379b1381bb67f0af92b823c111bdd0c55950eb3acfe7931e18510dc0"
+      }
+    },
+    "hashes_match": true,
+    "root_live_checkout_state_exists": false,
+    "guard_counts": {
+      "authority": 1,
+      "intents": 1
+    },
+    "public_no_sku": "TASK_STATE_INPUT_REQUIRED",
+    "public_endpoint": "https://prepare-fashion-mono-booking.trycloudflare.com",
+    "no_purchase_or_live_jwt_during_audit": true
+  },
+  "audit": "final-checkout-20261125T010745/checkout-independent.json",
+  "race": "final-concurrency-20261125T010648/concurrency.json",
+  "limitations": [
+    "No positive live JWT issued to avoid reserving only unit; fixture uses exact captured nested certificate with ephemeral signer.",
+    "Certificate checked for schema and identity from authenticated inventory; market certificate signature is preserved, not independently crypto-verified by tool.",
+    "Public card remains default bare; no natural customer payment established."
+  ],
+  "service": "Recovered: official forge v6 00:58:51, v7 01:04:03, v8 01:06:21 KST after prior failures. No private provider switch or restart."
+}

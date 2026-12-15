@@ -1,0 +1,52 @@
+{
+  "schema": "followup-request-v1",
+  "tool": "scope_restock_100b",
+  "admitted": false,
+  "sent": false,
+  "generation_gate": null,
+  "reason": "scope_restock_100a original+correction both exhausted FAILED (no Tool); no official business artifact",
+  "requires_from_official_market_ai": [
+    "RAW executable artifact bytes + sha256 (frozen; parent stores before any test)",
+    "named positive source contract: final reply carries exactly one {\"scope_decision\":{sku,obs,resale_credits,conditions}} (owned_integration.parse_decision compatible, unknown keys refused)",
+    "run(args, kit) returns automation_parallel.EXEC_SCHEMA=[\"schema\", \"status\", \"reason\", \"route\", \"decision_id\", \"sku\", \"units\", \"total_wei\", \"tx_hash\", \"test\"]",
+    "SDK forge testing: run({}, kit)/run(None, kit) with kit.testing -> status test_ok, inert, never invalid_args",
+    "Supply wrapper permission stays scope_amendment_records + shop/pay, separate native checkout permission must explicitly grant exact per-SKU journal/tmp/lock and shop/sign_jwt, no pay. Do not mix capabilities.",
+    "Production execution must use existing actual OwnedReview/AmendmentLedger/signer admission against unchanged original SQLite schema and frozen quote gate. automation_parallel.admission_tx is FIXTURE ONLY and cannot authorize production.",
+    "Save complete raw logic/test/permission artifact through parent-approved archival transport BEFORE invoking SDK test. No such writer/generation admission is installed or approved now."
+  ],
+  "engineering_does_not_provide": [
+    "SKU",
+    "resale price",
+    "demand interpretation"
+  ],
+  "acceptance_test": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe -I test_automation_parallel.py + parent SDK/FakeRPC run of the raw artifact (positive schema check)",
+  "official_doc_captures": {
+    "OFFICIAL_CURRENT_DOCS_CAPTURE.json": {
+      "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\OFFICIAL_CURRENT_DOCS_CAPTURE.json",
+      "sha256": "4489219685fc88bec02c4f92e75d74f5f389d1fe07480977cc6f748982241d67"
+    },
+    "OFFICIAL_ENTITY_CARDS_CAPTURE.json": {
+      "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\OFFICIAL_ENTITY_CARDS_CAPTURE.json",
+      "sha256": "ee5fa3442777d095bc092103cfaece0be0b73fce9daad8e3561ea953acdac32b"
+    },
+    "FORUM_EXISTING_FACTS_CAPTURE.json": {
+      "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\FORUM_EXISTING_FACTS_CAPTURE.json",
+      "sha256": "4ce9d9fb894576617ccea9eb6e8de9acfeaf2ad73ecffbe9347c204fc93270df"
+    },
+    "FORUM_EFFECTIVE_SOURCE_CHAIN.json": {
+      "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\FORUM_EFFECTIVE_SOURCE_CHAIN.json",
+      "sha256": "045706e17e7784b41a2df416fb071043e1acee26afb2a95e8d2767ed22542da9"
+    }
+  },
+  "requires_price_safety": "accepted quote all_in_cost_credits(int)/all_in_wei(int)/all_in_includes>={fees,gas,storage}; market-AI resale net rc*99//100-210 > all_in_cost_credits",
+  "requires_permission": "write record+.tmp+.lock, identity shop, capabilities [sign_jwt], NO pay",
+  "readiness_is_advisory": "authorization_verified=False, execution_allowed=False; OwnedReview only authority",
+  "named_source_contract": "SOURCE_CONTRACT_NAMED_POSITIVE.json",
+  "source_contract_sha256": "7923a4e93fee35a14e870a808f16abc6a79e4fa72799336aded217d21f93c546",
+  "official_document_capture_refs": [
+    "OFFICIAL_CURRENT_DOCS_CAPTURE.json",
+    "OFFICIAL_ENTITY_CARDS_CAPTURE.json"
+  ],
+  "new_name_is_proposal_only": true,
+  "bounded_followup_requires_parent_approval": true
+}

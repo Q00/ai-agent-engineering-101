@@ -1,0 +1,13 @@
+name: shop_checkout_status
+description: A2A 문의는 live 재고·상품명·SKU·등급·가격만 안내하고 예약하지 않습니다. 명시적 단일 SKU 구매 의사에만 기존 durable reservation 및 서명 checkout을 수행합니다. args: {data,text,task_id}
+permission:
+  network: [market.ourolabs.ai]
+  write: [checkout_state_v3.json, checkout_state_v3.json.tmp, checkout_state_v3.lock, evaluation/sales-readiness/checkout-fixture-v4]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 9
+replaces: shop_checkout_status@8

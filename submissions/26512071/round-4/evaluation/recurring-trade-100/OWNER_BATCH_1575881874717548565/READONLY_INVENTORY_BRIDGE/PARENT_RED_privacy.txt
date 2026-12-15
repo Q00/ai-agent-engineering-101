@@ -1,0 +1,15 @@
+test_all_sign_and_session_capabilities_zero (READONLY_INVENTORY_BRIDGE.test_parent_privacy.Privacy.test_all_sign_and_session_capabilities_zero) ... ok
+test_signature_is_not_secret_channel_and_kind_preserved (READONLY_INVENTORY_BRIDGE.test_parent_privacy.Privacy.test_signature_is_not_secret_channel_and_kind_preserved) ... FAIL
+
+======================================================================
+FAIL: test_signature_is_not_secret_channel_and_kind_preserved (READONLY_INVENTORY_BRIDGE.test_parent_privacy.Privacy.test_signature_is_not_secret_channel_and_kind_preserved)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\READONLY_INVENTORY_BRIDGE\test_parent_privacy.py", line 18, in test_signature_is_not_secret_channel_and_kind_preserved
+    self.assertNotIn(secret, json.dumps(out))
+AssertionError: 'eyJhbGciOiJIUzI1NiJ9.payload.signature' unexpectedly found in '{"ok": true, "round": null, "unit_count": 1, "units": [{"unit": "u1", "cert": {"cert": {"unit": "u1"}, "sig": "eyJhbGciOiJIUzI1NiJ9.payload.signature"}, "cert_present": true}]}'
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.002s
+
+FAILED (failures=1)

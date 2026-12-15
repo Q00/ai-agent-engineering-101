@@ -1,0 +1,54 @@
+{
+ "schema": "hold-maintenance-hardened-v1",
+ "interface": "hold-maintenance-install-v1",
+ "source_sha256": "2d5b5c98164ca7f672e859fd40e27e1f7c510425381ccb9d46e1080b5ea8b2f2",
+ "source_manifest": {
+  "hold_maintenance.py": "2d5b5c98164ca7f672e859fd40e27e1f7c510425381ccb9d46e1080b5ea8b2f2",
+  "owner_batch.py": "22cfd3ef46c9884ceed4a4a83541d5887f8e1a44ebc014ee42ffba4b1bf192dc",
+  "native_transport.py": "602813c3f01ed6343b0171eccdd4d8ef3f15146f627831deb96249969ae51c05",
+  "decision_transport_launch.py": "9ad57deb417b398a94ddb874bb1444bbdca1243567fb15b51ecce6155ee3b50b",
+  "batch_capture.py": "80c3a2750915be7e79fc5b2ad737734d3ac3526dff5c3829f710751b3639bf47",
+  "batch_cli.py": "229d36a51949482caf0ce46ee3cd557fc172f8c6e16b58120e2134e1a6dff6f3",
+  "parentbootstrap_helper.py": "72be3679a066431f77e85f4e2d520c52af2f39ee822d142c63087ce06eb0e590"
+ },
+ "decision_source_manifest_sha256": "f1a6c1538d7b74840b34381e0392d820b9acabd4feb7b9cd3040e4d0f37bfd14",
+ "owner_amendment_sha256": "560cfca5835b5d847168087595243f2ad0d8d3abaaa3c8568b2a2e04b65ba440",
+ "parent_root": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+ "approval_template_parent_accepted_false": {
+  "schema": "hold-maintenance-approval-v2",
+  "interface": "hold-maintenance-install-v1",
+  "parent_accepted": false,
+  "root": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+  "source_sha256": "2d5b5c98164ca7f672e859fd40e27e1f7c510425381ccb9d46e1080b5ea8b2f2",
+  "owner_amendment_sha256": "560cfca5835b5d847168087595243f2ad0d8d3abaaa3c8568b2a2e04b65ba440",
+  "owner_message_id": "1575912758547845241",
+  "acquisition_mode": "hold_pending_registration",
+  "source_manifest": {
+   "hold_maintenance.py": "2d5b5c98164ca7f672e859fd40e27e1f7c510425381ccb9d46e1080b5ea8b2f2",
+   "owner_batch.py": "22cfd3ef46c9884ceed4a4a83541d5887f8e1a44ebc014ee42ffba4b1bf192dc",
+   "native_transport.py": "602813c3f01ed6343b0171eccdd4d8ef3f15146f627831deb96249969ae51c05",
+   "decision_transport_launch.py": "9ad57deb417b398a94ddb874bb1444bbdca1243567fb15b51ecce6155ee3b50b",
+   "batch_capture.py": "80c3a2750915be7e79fc5b2ad737734d3ac3526dff5c3829f710751b3639bf47",
+   "batch_cli.py": "229d36a51949482caf0ce46ee3cd557fc172f8c6e16b58120e2134e1a6dff6f3",
+   "parentbootstrap_helper.py": "72be3679a066431f77e85f4e2d520c52af2f39ee822d142c63087ce06eb0e590"
+  },
+  "decision_source_manifest_sha256": "f1a6c1538d7b74840b34381e0392d820b9acabd4feb7b9cd3040e4d0f37bfd14"
+ },
+ "parent_argv": {
+  "1_write_approval_outside_root": [
+   "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+   "-c",
+   "import sys,json,pathlib;sys.path[:0]=['C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\OWNER_BATCH_1575881874717548565','C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4','C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\scripts\\\\round4'];import hold_maintenance as hm;a=hm.make_approval(pathlib.Path('C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4'));a['parent_accepted']=True;p=pathlib.Path('C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\owner_approvals\\\\HOLD_MAINTENANCE_APPROVED.json');p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(a,indent=1),encoding='utf-8');print(p)"
+  ],
+  "2_bootstrap_then_dt_run_same_process": "from parentbootstrap_helper import bootstrap_hold; r = bootstrap_hold(ROOT, Path('C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\owner_approvals\\\\HOLD_MAINTENANCE_APPROVED.json')); assert r['installed'] is True; then decision_transport_launch.run(...) unchanged"
+ },
+ "approvals": {
+  "parent_accepted": false,
+  "live_executed": false
+ },
+ "fixture_only": true,
+ "not_done": [
+  "live ParentRoot not touched/restarted",
+  "no SourceTransport Toolbox subclass exists in native_transport (checked dynamically; actual Toolbox covered)"
+ ]
+}

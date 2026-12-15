@@ -1,0 +1,12 @@
+name: publish_shop_card
+description: shop_checkout_status v28의 고정 SHA를 검증하고 기존 인증 재고 기반 상점 카드를 원자적으로 게시한 뒤 공개 readback을 확인합니다.
+permission:
+  network: [market.ourolabs.ai, priced-expressed-glossary-starts.trycloudflare.com]
+  write: [card.json, card.json.tmp]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 16
+replaces: publish_shop_card@15

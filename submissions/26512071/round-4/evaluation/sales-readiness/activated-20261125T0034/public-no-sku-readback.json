@@ -1,0 +1,38 @@
+{
+  "result": {
+    "task": {
+      "id": "9530d967-ba03-43fc-a0d4-24c2f16d5afd",
+      "contextId": "167b07cd-364c-447f-ac3e-0c15e96191d8",
+      "status": {
+        "state": "TASK_STATE_INPUT_REQUIRED",
+        "message": {
+          "messageId": "7dc2909e-37b6-4d37-8a68-ed58c47d90ae",
+          "contextId": "167b07cd-364c-447f-ac3e-0c15e96191d8",
+          "taskId": "9530d967-ba03-43fc-a0d4-24c2f16d5afd",
+          "role": "ROLE_AGENT",
+          "parts": [
+            {
+              "text": "상품 SKU를 알려 주세요."
+            }
+          ]
+        },
+        "timestamp": "2026-11-24T15:54:27.074019Z"
+      },
+      "history": [
+        {
+          "messageId": "no-sku-post-stock-20261125",
+          "contextId": "167b07cd-364c-447f-ac3e-0c15e96191d8",
+          "taskId": "9530d967-ba03-43fc-a0d4-24c2f16d5afd",
+          "role": "ROLE_USER",
+          "parts": [
+            {
+              "text": "No SKU selected. What information is needed? Do not issue checkout."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "id": "no-sku-post-stock",
+  "jsonrpc": "2.0"
+}

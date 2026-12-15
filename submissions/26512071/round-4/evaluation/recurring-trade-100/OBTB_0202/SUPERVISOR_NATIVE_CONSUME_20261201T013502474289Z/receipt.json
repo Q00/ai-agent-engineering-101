@@ -1,0 +1,77 @@
+{
+  "observed_at": "2026-12-01T01:35:02.474289+00:00",
+  "phase": "NATIVE_OFFER_CANDIDATE_TESTED_NOT_ACCEPTED",
+  "active_authors": [],
+  "author_terminal_receipt": "C:\\Users\\qkrgk\\AppData\\Local\\hermes\\cache\\scratch\\native-offer-author-1796088454029013300\\exit.json",
+  "author_terminal": {
+    "exit_code": 0,
+    "timed_out": false,
+    "duration_s": 354.40228724479675,
+    "init_models": [
+      "claude-opus-5-5"
+    ],
+    "assistant_models": [
+      "claude-opus-5-5"
+    ],
+    "subtype": "success",
+    "num_turns": 18,
+    "total_cost_usd": 1.3927652000000001,
+    "modelUsage": {
+      "claude-opus-5-5": {
+        "inputTokens": 32,
+        "outputTokens": 31146,
+        "cacheReadInputTokens": 778066,
+        "cacheCreationInputTokens": 76763,
+        "webSearchRequests": 0,
+        "costUSD": 1.3927652000000001,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 6530,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "is_error": false,
+    "fallback_events": []
+  },
+  "tests": [
+    {
+      "name": "native",
+      "exit_code": 0,
+      "log": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SUPERVISOR_NATIVE_CONSUME_20261201T013502474289Z\\native.txt",
+      "summary": "route_select) ... ok\ntest_route_rejects_body_query_and_no_key (test_native_offer_approval.TestRoute.test_route_rejects_body_query_and_no_key) ... ok\ntest_hold_sealed (test_native_offer_approval.TestSelect.test_hold_sealed) ... ok\ntest_select_p_sealed_single_sdk_call (test_native_offer_approval.TestSelect.test_select_p_sealed_single_sdk_call) ... ok\n\n----------------------------------------------------------------------\nRan 22 tests in 0.597s\n\nOK\n"
+    },
+    {
+      "name": "transport",
+      "exit_code": 0,
+      "log": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SUPERVISOR_NATIVE_CONSUME_20261201T013502474289Z\\transport.txt",
+      "summary": "_snapshot_and_nonce_path_checks (test_decision_transport.TestSealedCapture.test_ttl_snapshot_and_nonce_path_checks) ... ok\ntest_valid_capture_verifies (test_decision_transport.TestSealedCapture.test_valid_capture_verifies) ... ok\ntest_wrong_nonce_in_reply_rejected (test_decision_transport.TestSealedCapture.test_wrong_nonce_in_reply_rejected) ... ok\n\n----------------------------------------------------------------------\nRan 37 tests in 1.430s\n\nOK\n"
+    },
+    {
+      "name": "prices",
+      "exit_code": 0,
+      "log": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SUPERVISOR_NATIVE_CONSUME_20261201T013502474289Z\\prices.txt",
+      "summary": "es.ReadonlyPrices.test_unknown_sku_rejected) ... ok\ntest_unknown_source_rejected (test_readonly_prices.ReadonlyPrices.test_unknown_source_rejected) ... ok\ntest_wrong_digest_rejected (test_readonly_prices.ReadonlyPrices.test_wrong_digest_rejected) ... ok\ntest_wrong_nonce_rejected (test_readonly_prices.ReadonlyPrices.test_wrong_nonce_rejected) ... ok\n\n----------------------------------------------------------------------\nRan 28 tests in 6.702s\n\nOK\n"
+    }
+  ],
+  "budget": {
+    "committed_wei": "31082820000000000000",
+    "remaining_wei": "68917180000000000000",
+    "remaining": "68.91718",
+    "unresolved": 1,
+    "confirmed_purchase_intents": 2,
+    "confirmed_batch_purchases": 0,
+    "new_paid_buys_this_tick": 0,
+    "sales_verified_this_tick": null
+  },
+  "financial_action_taken": false,
+  "production_transition_taken": false,
+  "reason": "Author exited successfully; saved candidate explicitly lacks genuine native P, all-own-alias closure and positive real original-reader evidence. No repeated paid repair for identical failure; actor and UNKNOWN preserved. Regression receipts retained; no readiness inferred from synthetic pass.",
+  "next_action": "Parent native stage needs all signed own-shop aliases before original producer execution and fresh genuine cost/TTL. Candidate cannot be approved until exact original-reader positive and independent negatives; no forged price, clamp, counter reset or reserve release.",
+  "coordination_owner": {
+    "owner_id": "cron-consume-native-20261201T013502474289Z",
+    "pid": 57828,
+    "birth": 1796088902.3850172
+  }
+}

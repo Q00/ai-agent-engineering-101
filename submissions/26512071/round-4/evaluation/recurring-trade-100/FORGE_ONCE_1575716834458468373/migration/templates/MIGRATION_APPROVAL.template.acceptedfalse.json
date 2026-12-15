@@ -1,0 +1,6 @@
+{
+ "schema": "recurring-activation-migration-approval-v1",
+ "accepted": false,
+ "binding_sha256": "<generated post-release by: migrate_activation.py approval-template --out P>",
+ "note": "binding depends on released ROOT bytes; parent generates the accepted:true file only with: migrate_activation.py approve --confirm <binding_sha256> --out P"
+}

@@ -1,0 +1,49 @@
+test_1_positive_real_cmd_run_http_sale (__main__.RealCmdRunSeam.test_1_positive_real_cmd_run_http_sale) ... <frozen importlib._bootstrap_external>:757: ResourceWarning: unclosed <socket.socket fd=900, family=2, type=1, proto=0, laddr=('127.0.0.1', 63291)>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+03:30:55 [forge] loaded 1 tools: generic_sku_checkout
+03:30:55 [kit] agent_kit v5.1, C:\Users\qkrgk\AppData\Local\Temp\tmp_zue7ztk\root
+03:30:55 [maroo] shop wallet 0x443ba72F6810b61D085E340ea5b3dAbfa296A9Af, buyer wallet 0x58fE9Faa7E07bAE0aC26E699B66D486aD86e0037. Fund the buyer wallet at https://faucet.maroo.io
+03:30:55 [forge] loaded 1 tools: generic_sku_checkout
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+03:30:56 [market] shop joined as kimchyoungman at https://fixture.invalid, round 1
+03:30:56 [kit] the agent is awake; it has no market tools yet. Ctrl-C to stop.
+ok
+test_2_neg_arbitrary_jwt (__main__.RealCmdRunSeam.test_2_neg_arbitrary_jwt) ... 
+SAFE_POSITIVE {"http_post": true, "a2a_task": "fe4e01e1-f63d-42b7-adf8-edf8080c15a1", "jwt_sig_recovers_shop": true, "unit": "u-dd53f4c44960", "item": "Ge7c7a1f6", "price": 9692, "claim": "C", "shop_url": "https://fixture.invalid", "task_bound": true, "cert_crypto": true, "iat_lt_not_after": true, "buyer_claim_in_server_record": "buyer-fixture", "jwt_printed": false}
+
+REAL_CMD_RUN_POSITIVE {"edges": ["ignore_pem", "load_key:shop_wallet.key", "load_key:buyer_wallet.key", "Market", "Signer", "Model", "wait_card:http://127.0.0.1:62045", "wait_card:https://fixture.invalid", "join:shop:https://fixture.invalid", "mind_loop_not_started", "sleep:60"], "trace": ["installed", "original_cmd_run", "bind", "runtime", "serve_composed"], "signs": ["sign_jwt"], "mind_type_mro1": "Mind", "jwt_printed": false}
+03:30:56 [forge] loaded 1 tools: generic_sku_checkout
+03:30:56 [kit] agent_kit v5.1, C:\Users\qkrgk\AppData\Local\Temp\tmp_zue7ztk\root
+03:30:56 [maroo] shop wallet 0x443ba72F6810b61D085E340ea5b3dAbfa296A9Af, buyer wallet 0xb15bD67AC9765B4DcE077DF8C5B4A201369Dbe29. Fund the buyer wallet at https://faucet.maroo.io
+03:30:56 [forge] loaded 1 tools: generic_sku_checkout
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+03:30:57 [market] shop joined as kimchyoungman at https://fixture.invalid, round 1
+03:30:57 [kit] the agent is awake; it has no market tools yet. Ctrl-C to stop.
+ok
+test_3_neg_same_sku_held (__main__.RealCmdRunSeam.test_3_neg_same_sku_held) ... 
+NEG_ARBITRARY_JWT {"status": 200, "signs": [], "refusals": ["args_not_strict"]}
+03:30:57 [forge] loaded 1 tools: generic_sku_checkout
+03:30:57 [kit] agent_kit v5.1, C:\Users\qkrgk\AppData\Local\Temp\tmp_zue7ztk\root
+03:30:57 [maroo] shop wallet 0x443ba72F6810b61D085E340ea5b3dAbfa296A9Af, buyer wallet 0xeCDAd856965431D5956eB1Bb2BBa1b34e4580DaA. Fund the buyer wallet at https://faucet.maroo.io
+03:30:57 [forge] loaded 1 tools: generic_sku_checkout
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+03:30:57 [market] shop joined as kimchyoungman at https://fixture.invalid, round 1
+03:30:57 [kit] the agent is awake; it has no market tools yet. Ctrl-C to stop.
+ok
+test_4_neg_expired_ttl (__main__.RealCmdRunSeam.test_4_neg_expired_ttl) ... 
+NEG_SAME_SKU_HELD {"status": 503, "signs": []}
+03:30:57 [forge] loaded 1 tools: generic_sku_checkout
+03:30:57 [kit] agent_kit v5.1, C:\Users\qkrgk\AppData\Local\Temp\tmp_zue7ztk\root
+03:30:57 [maroo] shop wallet 0x443ba72F6810b61D085E340ea5b3dAbfa296A9Af, buyer wallet 0xE7BeD4772e368Daa199916a63a922dc6a3Ca197a. Fund the buyer wallet at https://faucet.maroo.io
+03:30:57 [forge] loaded 1 tools: generic_sku_checkout
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+03:30:57 [market] shop joined as kimchyoungman at https://fixture.invalid, round 1
+03:30:57 [kit] the agent is awake; it has no market tools yet. Ctrl-C to stop.
+ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 4.156s
+
+OK
+
+NEG_EXPIRED_TTL {"status": 503, "signs": []}

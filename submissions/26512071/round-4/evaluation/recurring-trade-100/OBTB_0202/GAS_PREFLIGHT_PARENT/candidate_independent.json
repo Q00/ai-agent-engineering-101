@@ -1,0 +1,60 @@
+{
+  "candidate_direct_preflight": {
+    "exception_type": "GasPreflightRejected",
+    "message": "gas_bound_above_max_gas_wei",
+    "traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\GAS_PREFLIGHT_parent_verify.py\", line 23, in <module>\n    nt.gas_preflight(maroo,TO,q,LIVE_MAX_GAS_WEI)\n  File \"C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\native_transport.py\", line 127, in gas_preflight\n    raise GasPreflightRejected('gas_bound_above_max_gas_wei', meta)\nnative_transport.GasPreflightRejected: gas_bound_above_max_gas_wei\n"
+  },
+  "calls": [
+    {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "eth_estimateGas",
+      "params": [
+        {
+          "from": "0x1230f5E026d62cA6435D586B10E276d65A937270",
+          "to": "0x1230f5E026d62cA6435D586B10E276d65A937270",
+          "value": "0xc0d16762ed470000",
+          "data": "0x972389afe95dcacc7aa23b4ab442c1c6c8ad7c5d070a494d006396f060ac03e8"
+        }
+      ]
+    },
+    {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "eth_gasPrice",
+      "params": []
+    }
+  ],
+  "runs": [
+    {
+      "label": "candidate_regression45",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-m",
+        "unittest",
+        "test_owner_batch",
+        "test_hold_run_approved_sdk",
+        "-v"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565",
+      "exit_code": 1
+    },
+    {
+      "label": "candidate_exact10",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-m",
+        "unittest",
+        "test_guard_rejected_exact_boundary",
+        "-v"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565",
+      "exit_code": 1
+    }
+  ],
+  "candidate_sha256": {
+    "owner_batch.py": "ee08a6a43a16bb20ce96f8c50a4320da48f4c77da22fd9af44e2959fd2d2ff4d",
+    "native_transport.py": "7dab09f79d1c9eaa58275e0b09e998d529d90ab22cec14a6493201ddc85931d0",
+    "gas_receipts.py": "89716e70bb720e8a5a882b5b1eb036295fbb240625d1e19cdf8cb3ff50ee5c71"
+  }
+}

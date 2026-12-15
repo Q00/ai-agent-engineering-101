@@ -1,0 +1,28 @@
+test_existing_mock_shape_hides_boundary (__main__.Boundary.test_existing_mock_shape_hides_boundary) ... 00:50:35 [maroo] owner_batch_oneoff sent 13.894 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xd5efb2d8c9985cc33dd63f270c1a2ce6d6a30ea37beb15f9d9c3ade1e0c32b21
+ok
+test_green_live_shape_with_adequate_reservation (__main__.Boundary.test_green_live_shape_with_adequate_reservation) ... 00:50:35 [maroo] owner_batch_oneoff sent 13.894 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xc604fa3e18461efe757a0aaefd4ba349cbae78b88472a8297c0b610ccf0b89af
+ok
+test_latent_lowercase_to_fails_after_intent (__main__.Boundary.test_latent_lowercase_to_fails_after_intent) ... ok
+test_neg_cap (__main__.Boundary.test_neg_cap) ... ok
+test_neg_from (__main__.Boundary.test_neg_from) ... ok
+test_neg_gas (__main__.Boundary.test_neg_gas) ... ok
+test_neg_memo (__main__.Boundary.test_neg_memo) ... ok
+test_neg_to (__main__.Boundary.test_neg_to) ... ok
+test_neg_value (__main__.Boundary.test_neg_value) ... ok
+test_red_exact_live_shape_guard_rejected (__main__.Boundary.test_red_exact_live_shape_guard_rejected) ... ERROR
+
+======================================================================
+ERROR: test_red_exact_live_shape_guard_rejected (__main__.Boundary.test_red_exact_live_shape_guard_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_guard_rejected_exact_boundary.py", line 105, in test_red_exact_live_shape_guard_rejected
+    while tb.tb_next:
+          ^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'tb_next'
+
+----------------------------------------------------------------------
+Ran 10 tests in 5.334s
+
+FAILED (errors=1)
+
+RED raise: GuardRejected | batch signer: value + gas x max fee 14915410000000000000 above reserved 13994000000000000000

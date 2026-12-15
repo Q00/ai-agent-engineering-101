@@ -1,0 +1,65 @@
+SCOPE_CANDIDATE_GATE_INSTALLED SCOPE_EXPANSION_1575830041672032368/scope_forge_gate/v1
+{
+ "preflight": true,
+ "mode": "candidate",
+ "candidate_files": {
+  "recurring_trade_runtime": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\candidate\\recurring_trade_runtime.py",
+  "market_runtime": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\candidate\\market_runtime.py",
+  "conditional_restock": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\candidate\\conditional_restock.py",
+  "demand_facts": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\candidate\\demand_facts.py"
+ },
+ "checks": {
+  "toolbox_is_desk": true,
+  "toolbox_subclasses_sdk": true,
+  "candidate_scope_signer": true,
+  "utf8_runner_installed": true,
+  "forge_defined_only_on_sdk": true,
+  "mind_is_guard": true
+ },
+ "read_ok": true,
+ "run_read_ok": true,
+ "read_negatives": [
+  "scope_source_read:not_allowlisted",
+  "scope_source_read:not_allowlisted",
+  "scope_source_read:not_allowlisted",
+  "scope_source_read:not_allowlisted",
+  "scope_source_read:not_allowlisted",
+  "scope_source_read:bounds",
+  "scope_source_read:sha_mismatch"
+ ],
+ "negatives_all_refused": true,
+ "mro": [
+  "scope_launch_candidate.SourceTransport(scope_forge_gate.GatedToolbox(installed.<locals>.DeskToolbox))",
+  "scope_forge_gate.GatedToolbox(installed.<locals>.DeskToolbox)",
+  "installed.<locals>.DeskToolbox",
+  "installed.<locals>.TestIsolatedToolbox"
+ ],
+ "mro_ok": true,
+ "context_positive": true,
+ "context_negatives": {
+  "a2a_copy": false,
+  "customer_text": false,
+  "mixed": false,
+  "altered": false,
+  "raw_sender": false
+ },
+ "world_unchanged": true,
+ "cmd": "run",
+ "restored_after": "Toolbox",
+ "live_gate_status": {
+  "marker": "SCOPE_EXPANSION_1575830041672032368/scope_forge_gate/v1",
+  "kind": "live",
+  "slots": {
+   "original": "COMPLETED",
+   "correction": "OPEN"
+  },
+  "correction_admitted": false,
+  "run_accepted": false,
+  "denied_events": 1
+ },
+ "test_state": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\tmp\\cand-preflight-1795784985405734100",
+ "network": false,
+ "forge": false,
+ "ok": true
+}
+

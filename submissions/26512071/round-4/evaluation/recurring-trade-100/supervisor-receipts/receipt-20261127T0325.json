@@ -1,0 +1,130 @@
+{
+  "at": "2026-11-27T03:27:42.115504+09:00",
+  "classification": "exact_new_lot_sale_verified_and_stock_held_guard_preserved",
+  "sale_proof": [
+    {
+      "seq": 16584,
+      "order": "o-bf5fce8d36aa",
+      "sku": "Gee21123c",
+      "unit": "u-249edf670599",
+      "grade": "A",
+      "amount": 10652,
+      "sealed_commitment_verified": true,
+      "journal_binding_verified": true,
+      "checkout_hash_verified": true,
+      "source_file": "o-bf5fce8d36aa.json"
+    }
+  ],
+  "fresh_public_rows": 16643,
+  "current_status": {
+    "activated": true,
+    "skus": {
+      "Ge7c7a1f6": {
+        "next_cycle": 1,
+        "last_state": null,
+        "prior_sale_order": null
+      },
+      "Gee21123c": {
+        "next_cycle": 2,
+        "last_state": "SETTLED",
+        "prior_sale_order": "o-bf5fce8d36aa"
+      },
+      "Gfb75cab6": {
+        "next_cycle": 1,
+        "last_state": null,
+        "prior_sale_order": null
+      }
+    },
+    "gas_reserve_credits": 1022,
+    "remaining_wei": "89792590000000000000",
+    "unresolved": [],
+    "historical_sales": [
+      [
+        "Gee21123c",
+        "A",
+        10652
+      ],
+      [
+        "Gfb75cab6",
+        "A",
+        8019
+      ],
+      [
+        "Gee21123c",
+        "A",
+        11364
+      ]
+    ]
+  },
+  "release_hash_mismatches": [],
+  "latest_review": {
+    "events": [
+      {
+        "cycle_id": "Ge7c7a1f6.c1",
+        "tool_result": {
+          "cycle_id": null,
+          "ok": false,
+          "opens_at": null,
+          "reason": "stock_held",
+          "state": null,
+          "status": "FAIL_CLOSED",
+          "tx_hash": null
+        }
+      }
+    ],
+    "opens_at": null,
+    "outcome": "executed",
+    "reply_ok": true,
+    "sales": {
+      "new_proofs": [
+        "o-bf5fce8d36aa"
+      ],
+      "public_rows": 16614
+    },
+    "started_at": 1795717374.546417
+  },
+  "latest_consumer_run": {
+    "argv": [
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\recurring_trade_runtime.py",
+      "review",
+      "--root",
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4"
+    ],
+    "exit": 0,
+    "started": 1795717374.10724,
+    "duration_s": 102.512,
+    "stdout": {
+      "outcome": "executed",
+      "opens_at": null
+    },
+    "stderr_present": false
+  },
+  "jobs": [
+    {
+      "id": "749402daf3b4",
+      "enabled": true,
+      "state": "scheduled",
+      "deliver": "local",
+      "failure_deliver": "local",
+      "last_status": "ok",
+      "last_error": null,
+      "last_run_at": "2026-11-27T03:15:02.985756+09:00",
+      "next_run_at": "2026-11-27T03:45:02.985756+09:00"
+    },
+    {
+      "id": "b70bd19b7859",
+      "enabled": true,
+      "state": "scheduled",
+      "deliver": "local",
+      "failure_deliver": "local",
+      "last_status": "ok",
+      "last_error": null,
+      "last_run_at": "2026-11-27T03:25:54.162710+09:00",
+      "next_run_at": "2026-11-27T03:26:54.162710+09:00"
+    }
+  ],
+  "public_card_http": 200,
+  "action": "No implementation, author, payment retry, price selection, scheduler, ledger reset, URL or tunnel change. executed is tool invocation only: latest stock_held FAIL_CLOSED is not purchase success.",
+  "next_gate": "Gee21123c exact new-lot sale now verified; allow only existing market AI/native guards to decide a later authorized cycle2 at existing cadence. UNKNOWN must hold spending; supervise until08."
+}

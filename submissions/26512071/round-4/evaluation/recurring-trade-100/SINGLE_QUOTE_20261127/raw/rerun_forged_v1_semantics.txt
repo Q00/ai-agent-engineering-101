@@ -1,0 +1,13 @@
+RUNTIME_PATH=C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\recurring_trade_runtime.py
+UNIQUE_IDS=3
+V1_RESULT {"status": "VALIDATED", "path": "restock_records/demand_validation_Gee21123c.c1.json", "quote_id": "caller-forged"} RECORD {"quote_id": "caller-forged", "unit": "FORGED", "total": 1, "ticket_sha256": "e9ef18912ae8981c33c3e22d5cfbc309f6e44808f5311904b8c85ca6165715d2", "validated_at": 1795749816} HTTP_CALLS 0 PAID 0
+
+test_caller_dict_trusted_no_official_quote (test_forged_v1_semantics.V1.test_caller_dict_trusted_no_official_quote)
+v1 검증 대상이 공식 quote가 아니라 caller args의 unit/total/quote_id. 공식 POST /api/supply 0회. ... ok
+test_never_execs_archive (test_forged_v1_semantics.V1.test_never_execs_archive) ... ok
+test_wrong_mandate_literal (test_forged_v1_semantics.V1.test_wrong_mandate_literal) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.026s
+
+OK

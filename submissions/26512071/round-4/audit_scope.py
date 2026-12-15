@@ -6,7 +6,7 @@ import socket
 import json
 ROOT=Path(__file__).resolve().parent
 REPO=ROOT.parents[2]
-paths=subprocess.check_output(['git','diff','--name-only','3dd6116ba5ac73ea9a34f31e6afc811389b3cb37','HEAD'],cwd=REPO,text=True).splitlines()
+paths=subprocess.check_output(['git','diff','--name-only','48195af332f3a4d35cc8b43782b993483a627bb0','HEAD'],cwd=REPO,text=True).splitlines()
 assert all(p.startswith('submissions/26512071/round-4/') for p in paths)
 patterns=[r'sk-(?:proj-)?[A-Za-z0-9_-]{24,}',r'-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----',r'gh[pousr]_[A-Za-z0-9]{30,}']
 hits=[]

@@ -1,0 +1,26 @@
+{
+  "schema": "owner-existing-checkout-adoption-v1",
+  "authorization_basis": "Owner asked to make the existing shop sellable; no additional spending or new signature is authorized.",
+  "decision": "Conditionally permit forwarding the exact already-signed orderless q4 checkout to at most one genuine purchaser, without deleting or releasing its original authority and without signing another checkout.",
+  "jwt_sha256": "a6d855531926d154c9bd29b1f0e9ad834ed683fcb242b3979e1d97260c85f3a3",
+  "task_in_immutable_jwt": "q4",
+  "unit": "u-668328692249",
+  "sku": "G0026722f",
+  "price_credits": 4500,
+  "conditions": [
+    "Verify the actual live clearing contract permits buyer-created order binding independently of the original checkout task label; upstream source supports this but is not proof of exact deployed bytes.",
+    "Verify original JWT signature, exact hash, complete payload, original issuance record and real current authenticated inventory, grade, certificate, price and registered URL.",
+    "Inspect issuance and delivery provenance; do not proceed if there is evidence the checkout was promised or delivered to an actual other buyer, or if any payment or settlement is unresolved.",
+    "Preserve original q4 authority unchanged. Store a separate durable exclusive adoption claim before delivering the exact same JWT to the first genuine unambiguous purchase task.",
+    "Do not deliver the JWT in public discovery/card/tests; ordinary inquiries must remain read-only and must not claim the unit.",
+    "Same real purchaser task with identical terms may receive the exact same JWT again; every competing task is rejected. No TTL, cancellation or timeout releases the claim.",
+    "The forwarding gateway must declare no wallet signing/payment permission. Tests use isolated state and cannot access real signing capabilities.",
+    "If current terms or authority provenance do not match, fail closed and report the exact blocker; do not clear the reservation, buy replacement stock, rotate identities or self-purchase."
+  ],
+  "evidence": {
+    "live_contract": "https://market.ourolabs.ai/entities/clearing/.well-known/agent-card.json",
+    "upstream_readonly_source": "evaluation/sales-readiness/authority-protocol-20261125T094536/upstream-server.py:917-1049",
+    "incident": "evaluation/sales-readiness/public-storefront-20261125T090823/live-q4-authority-incident.json"
+  },
+  "prohibited": ["new payment", "new checkout signature", "original authority deletion", "test or self sale", "forum posting", "credential disclosure", "claiming paid settlement without evidence"]
+}

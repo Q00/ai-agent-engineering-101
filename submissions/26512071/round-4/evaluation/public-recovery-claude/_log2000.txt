@@ -1,0 +1,30 @@
+180:20:00:23 [mind] market_read | 기존 읽기 도구를 재사용해 최신 공식 계약과 재고·재정 상태를 확인합니다.
+181:20:00:27 [mind] shop_inventory_read | 기존 재고 및 실제 지갑 잔액을 확인합니다.
+182:20:00:30 [mind] read_tool | 재고가 없고 입고 창도 아직 닫혀 있습니다. 기존 상담 처리기가 안전하게 동작하는지 확인합니�
+183:20:00:35 [mind] run failed: AttributeError: 'NoneType' object has no attribute 'splitlines'
+184:20:01:41 [mind] market_read | 기존 읽기 전용 도구를 재사용해 현재 공식 계약과 상점 상태를 먼저 확인합니다.
+185:20:01:45 [mind] shop_inventory_read | 현재 재고와 인증된 상점 잔액을 확인합니다.
+186:20:01:49 [mind] market_read | 도매 개시와 실제 거래·상태 계약을 살펴보되 재고와 미해결 지출이 없는지 확인하기 전까지 �
+187:20:01:51 [mind] read_tool | 先に既存ツールの実装と権限を読み、再利用可能な既存の状態・取引契約を確認します。
+188:20:01:54 [mind] market_read | 공식 주문·정산 계약은 별도로 읽어 응답 잘림을 방지합니다.
+189:20:01:58 [mind] market_read | 판매와 정산에 필요한 정확한 계약을 확인합니다.
+190:20:02:02 [mind] run failed: AttributeError: 'NoneType' object has no attribute 'splitlines'
+191:20:03:08 [mind] market_read | 기존 도구를 재사용해 현재 공식 계약과 공급·정산 카드부터 확인합니다.
+192:20:03:10 [mind] shop_inventory_read | 출력이 길어 카드와 현재 재고를 개별적으로 확인합니다.
+193:20:03:14 [mind] market_read | 무재고이며 재입고 시간이 임박했습니다. 공급 및 상태 조회 계약을 확인합니다.
+194:20:03:17 [mind] market_read | 도구 출력이 잘려 은행 카드를 별도로 확인합니다.
+195:20:03:22 [mind] market_read | 판매 계약과 실제 정산 상태 및 공급 현황을 파악합니다.
+196:20:03:30 [mind] run failed: AttributeError: 'NoneType' object has no attribute 'splitlines'
+197:20:04:38 [mind] market_read | 기존 도구를 재사용해 최신 공식 규칙, 도매·은행 카드와 상점의 실제 재고·잔액을 확인합니�
+198:20:04:47 [mind] shop_inventory_read | 공식 카드와 기존 도구의 실제 구현 및 상점 상태를 확인합니다.
+199:20:04:55 [mind] market_read | 재고가 없으며 보충 가능 시간이 제한되어 있으므로 도매 카드의 실제 주문·상태 계약을 확인�
+200:20:05:01 [mind] run failed: AttributeError: 'NoneType' object has no attribute 'splitlines'
+201:20:06:11 [mind] market_read | 기존 읽기 도구를 재사용하여 현재 공식 계약과 상점의 실제 상태를 확인합니다.
+202:20:06:19 [mind] shop_inventory_read | 응답이 길어 핵심 계약과 재고를 별도로 확인합니다.
+203:20:06:26 [mind] market_read | 재고가 없고 도매 가능 시간이 임박했지만 안전한 결제·정산 경계가 마련되지 않았으므로 지�
+204:20:06:34 [mind] run failed: AttributeError: 'NoneType' object has no attribute 'splitlines'
+205:20:07:40 [mind] market_read | 기존 읽기 도구를 재사용해 현재 계약과 실제 재고·잔액을 확인합니다.
+206:20:07:46 [mind] shop_inventory_read | 계약 응답이 길어 나머지 상태는 별도로 확인합니다.
+207:20:07:55 [mind] shop_chain_balance | 재고가 없고 도매 발주가 아직 닫혀 있습니다. 독립적인 실제 지갑 잔액과 도매 계약을 확
+208:20:08:00 [mind] market_read | 도매·은행 카드와 현재 라운드 계약을 짧게 분리해 읽습니다.
+209:20:08:09 [mind] run failed: AttributeError: 'NoneType' object has no attribute 'splitlines'

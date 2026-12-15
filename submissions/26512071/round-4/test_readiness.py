@@ -12,9 +12,9 @@ class ReadinessTests(unittest.TestCase):
 
     def test_config(self):
         cfg = json.loads((ROOT/'agent.json').read_text(encoding='utf-8'))
-        self.assertIn('credits', cfg['goal'])
-        self.assertEqual(cfg['llm']['model'], 'gpt-4.1-mini-2025-04-14')
-        self.assertEqual(set(cfg['llm']), {'base', 'model', 'key_env'})
+        self.assertIn('tOKRW', cfg['goal'])
+        self.assertEqual(cfg['bootstrap_profile'], 'strategy_bootstrap_v1.json')
+        self.assertEqual(cfg['llm'], {'base': 'market'})
 
     def test_installable_head_and_sdk(self):
         page = self.client.get('/').text
@@ -78,11 +78,13 @@ class ReadinessTests(unittest.TestCase):
         self.assertEqual(result['value'], expected)
 
     def test_no_wallet_or_forged_evidence(self):
-        self.assertFalse((ROOT/'shop_wallet.key').exists())
-        self.assertFalse((ROOT/'buyer_wallet.key').exists())
-        self.assertFalse((ROOT/'logs'/'forge.jsonl').exists())
-        self.assertFalse((ROOT/'logs'/'react.jsonl').exists())
-        self.assertEqual(list((ROOT/'tools').glob('*/logic.py')),[])
+        # The market is live now: pre-opening 'wallets/tools absent' is obsolete.
+        # Preview construction must neither generate nor replace wallet files.
+        from preview import PreviewMind
+        paths=[ROOT/'shop_wallet.key', ROOT/'buyer_wallet.key']
+        before=[(p.exists(),p.stat().st_mtime_ns if p.exists() else None) for p in paths]
+        PreviewMind()
+        self.assertEqual(before,[(p.exists(),p.stat().st_mtime_ns if p.exists() else None) for p in paths])
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

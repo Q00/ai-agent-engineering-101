@@ -1,0 +1,35 @@
+test_red1_foreign_concurrent_grant_cannot_steal_permit (__main__.Boundary.test_red1_foreign_concurrent_grant_cannot_steal_permit) ... RED1 {"foreign": ["result"], "owner": ["error"]}
+FAIL
+test_red2_wrong_shop_url_refused (__main__.Boundary.test_red2_wrong_shop_url_refused) ... RED2 ["result"] None
+FAIL
+test_red3_two_concurrent_owners_distinct_permits (__main__.Boundary.test_red3_two_concurrent_owners_distinct_permits) ... RED3 {"B": {"open_error": "Refuse('scope_busy')"}, "A": {"open_error": "peer_failed"}}
+FAIL
+
+======================================================================
+FAIL: test_red1_foreign_concurrent_grant_cannot_steal_permit (__main__.Boundary.test_red1_foreign_concurrent_grant_cannot_steal_permit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_boundary_ownership.py", line 81, in test_red1_foreign_concurrent_grant_cannot_steal_permit
+    self.assertIn('error', res['foreign'], 'foreign grant signed with the owner permit')
+AssertionError: 'error' not found in {'result': 'eyJhbGciOiJFSVAxOTEiLCJ0eXAiOiJKV1QifQ.eyJjZXJ0Ijp7ImNlcnQiOnsiZXhwaXJlc19hdCI6bnVsbCwiZ3JhZGUiOiJDIiwia2luZCI6Imdvb2RzIiwic2hvcCI6ImtpbWNoeW91bmdtYW4iLCJza3UiOiJHZTdjN2ExZjYiLCJzdXBwbGllZF9hdCI6MTc5NTYzMzQ2NCwidW5pdCI6InUtZGQ1M2Y0YzQ0OTYwIn0sInNpZyI6InFpSnp6SVQ3ZU9BdW1tNTIrb0dVdk53ZEJlbkFOM0N5SngwMlZPR1IxRXd1ZTFJNGZOczAweVQ1bDZ5V043Z0NySHpjQWUzd0dqSWkvL0JrYWlDV0pocz0ifSwiY2xhaW0iOiJDIiwiY3VycmVuY3kiOiJjcmVkaXRzIiwiaWF0IjoxNzAwMDAwMDAwLCJpZCI6ImtpbWNoeW91bmdtYW4iLCJpdGVtIjoiR2U3YzdhMWY2IiwicHJpY2UiOjk2OTIsInByaXZhdGUiOnRydWUsInNob3AiOiJraW1jaHlvdW5nbWFuIiwic2hvcF91cmwiOiJodHRwczovL2ZpeHR1cmUuaW52YWxpZCIsInRhc2siOiJvd25lci10YXNrLTAwMDEiLCJ1bml0IjoidS1kZDUzZjRjNDQ5NjAiLCJ3YXJyYW50eV9ob3VycyI6MH0.y_ToKY3Bs_kyCIccmk4V4Lr4YplLq5eJXyL3IL9FyO4un72TbDsf3Tyu46LWXFIrYja_pX6AisvsEMocDSbQ1xw'} : foreign grant signed with the owner permit
+
+======================================================================
+FAIL: test_red2_wrong_shop_url_refused (__main__.Boundary.test_red2_wrong_shop_url_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_boundary_ownership.py", line 98, in test_red2_wrong_shop_url_refused
+    self.assertIn('error', out, 'wrong shop_url was signed')
+AssertionError: 'error' not found in {'result': 'eyJhbGciOiJFSVAxOTEiLCJ0eXAiOiJKV1QifQ.eyJjZXJ0Ijp7ImNlcnQiOnsiZXhwaXJlc19hdCI6bnVsbCwiZ3JhZGUiOiJDIiwia2luZCI6Imdvb2RzIiwic2hvcCI6ImtpbWNoeW91bmdtYW4iLCJza3UiOiJHZTdjN2ExZjYiLCJzdXBwbGllZF9hdCI6MTc5NTYzMzQ2NCwidW5pdCI6InUtZGQ1M2Y0YzQ0OTYwIn0sInNpZyI6InFpSnp6SVQ3ZU9BdW1tNTIrb0dVdk53ZEJlbkFOM0N5SngwMlZPR1IxRXd1ZTFJNGZOczAweVQ1bDZ5V043Z0NySHpjQWUzd0dqSWkvL0JrYWlDV0pocz0ifSwiY2xhaW0iOiJDIiwiY3VycmVuY3kiOiJjcmVkaXRzIiwiaWF0IjoxNzAwMDAwMDAwLCJpZCI6ImtpbWNoeW91bmdtYW4iLCJpdGVtIjoiR2U3YzdhMWY2IiwicHJpY2UiOjk2OTIsInByaXZhdGUiOnRydWUsInNob3AiOiJraW1jaHlvdW5nbWFuIiwic2hvcF91cmwiOiJodHRwczovL2F0dGFja2VyLmludmFsaWQiLCJ0YXNrIjoib3duZXItdGFzay0wMDAyIiwidW5pdCI6InUtZGQ1M2Y0YzQ0OTYwIiwid2FycmFudHlfaG91cnMiOjB9.6NXmj1_ZJOwLWN6DFTWw9MfAIqxvzdW_jDK3D4rKJX1b1B-E3CxqeolW7_wk88lgVjrrrRLTvbHw5bhtIgTLyxw'} : wrong shop_url was signed
+
+======================================================================
+FAIL: test_red3_two_concurrent_owners_distinct_permits (__main__.Boundary.test_red3_two_concurrent_owners_distinct_permits)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_boundary_ownership.py", line 122, in test_red3_two_concurrent_owners_distinct_permits
+    self.assertNotIn('open_error', res[tag])
+AssertionError: 'open_error' unexpectedly found in {'open_error': 'peer_failed'}
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.549s
+
+FAILED (failures=3)

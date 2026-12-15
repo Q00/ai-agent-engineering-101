@@ -1,0 +1,53 @@
+{
+  "positive": {
+    "verified": true,
+    "price": 4500,
+    "name": "fixture kitchen holder"
+  },
+  "grade_mismatch": {
+    "verified": false,
+    "price": null,
+    "name": null,
+    "reason": "ValueError:grade_cert_binding"
+  },
+  "price_mismatch": {
+    "verified": false,
+    "price": null,
+    "name": null,
+    "reason": "ValueError:inventory_binding"
+  },
+  "cert_mismatch": {
+    "verified": false,
+    "price": null,
+    "name": null,
+    "reason": "ValueError:grade_cert_binding"
+  },
+  "signature_tamper_hash": {
+    "verified": false,
+    "price": null,
+    "name": null,
+    "reason": "ValueError:jwt_hash"
+  },
+  "signature_tamper_crypto": {
+    "verified": false,
+    "price": null,
+    "name": null,
+    "reason": "ValueError:jwt_signer"
+  },
+  "unknown_reservation_rejected": true,
+  "row_payload_tamper_rejected": true,
+  "testing_no_io": true,
+  "routes": [
+    "/api/inventory",
+    "/api/chain",
+    "/api/inventory",
+    "/api/inventory",
+    "/api/inventory"
+  ],
+  "source_sha256": "8fd74b7a81fb00428885812d46e857be2221e86bacd88b589fedb4df90b2b967",
+  "protected_unchanged": {
+    "checkout_state_v3.json": "e783887ce8c6e9437062b02a26f6bd31e1158d7ac90d97e395cb717d6e18e0ad",
+    "adoption_claim.json": null,
+    ".kit\\gas_budget_guard.sqlite3": "debd1996865a2b96fd6f0579733bef1987591decbad8ba2921ccf51ee54af975"
+  }
+}

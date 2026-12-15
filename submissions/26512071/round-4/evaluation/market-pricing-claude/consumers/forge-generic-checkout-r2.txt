@@ -1,0 +1,4 @@
+Review correction for generic_sku_checkout v5 (msg 1575301022505508996). forge v6, ONE compact canonical JSON action, same permission and tiny test, change ONLY these two defects in P:
+1 Your sha256 literal for price_reader.py is truncated to 63 hex chars (ends ...178ee30). It must be exactly 64: 80e10f388b6aabf673e162541ba27d478f50195a8965267bc5592343178ee30f . As written every new price is None.
+2 The legacy-retry read must be its own try/except: if the journal file at path is missing or unreadable, skip step 1 and continue to the price_reader step (first sale has no journal yet). Only a SIGNED old reservation (dict with jwt and int payload price) short-circuits.
+Everything else in v5 unchanged. Do not run the tool live. Reply with the forge result.

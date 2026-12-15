@@ -1,0 +1,28 @@
+{
+  "sources": {
+    "candidate/demand_facts.py": "f60b3f0dfb593c21fcc8850b1ad382adaae1400a67d6b322eb29fb917072dca8",
+    "candidate/market_runtime.py": "8aac5c6d51cd3ed6a982bfa215a20b79b5af38c60a7d272d172ffa78f750a0df",
+    "candidate/recurring_trade_runtime.py": "8d84d525d013df298f83e04b5e817b1839eb425981bbb04de05972c9d44258d9",
+    "candidate/run_tests.py": "6877c066be53ebaadd53c5e8ff8d7e7e1a68bd28d08363a21df73111728bdd8f",
+    "candidate/test_consumer_bridge.py": "42afbc74cb3245e7e2f00b3f25d3a7607acda38412ab279d8cddf41a1b7fda54",
+    "candidate/test_demand_first.py": "cc5e29f80838a5f0cf644c144bf02abed2b9b5b9dbd9acf043f68221b7077cbf",
+    "apply_release.py": "8c96ace6bb5e2493ef9f2195b25f3160cf3429b0ecd0b1eaf9f56b15528345bc"
+  },
+  "baseline_sha256": "f2fabcf2227c01bfcf110d297879c1240e21f3d5fdbc2ee62062d02cfd4c98b9",
+  "commands": {
+    "cwd": "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/evaluation/recurring-trade-100/DEMAND_FIRST_20261127",
+    "interpreter": "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe (Python 3.12)",
+    "test": "env -u PYTHONPATH C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe -I candidate/run_tests.py",
+    "note": "run_tests.py sets sys.path = [candidate, ROOT, ROOT.parents[2]/scripts/round4] itself and asserts rt.__file__/demand_facts.__file__ are the candidate copies; inherited PYTHONPATH must be unset (-I).",
+    "release_check": "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe -I apply_release.py",
+    "release_apply": "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe -I apply_release.py --apply --approve <MANIFEST sha256>"
+  },
+  "activation_requires": {
+    "demand_facts_sha256": "f60b3f0dfb593c21fcc8850b1ad382adaae1400a67d6b322eb29fb917072dca8",
+    "market_runtime_sha256": "8aac5c6d51cd3ed6a982bfa215a20b79b5af38c60a7d272d172ffa78f750a0df",
+    "runtime_sha256": "8d84d525d013df298f83e04b5e817b1839eb425981bbb04de05972c9d44258d9",
+    "note": "Parent independent activation needed; production SAME-quote bridge still missing."
+  },
+  "written_at": 1795747118.0242918,
+  "written_after": "Parent final-byte verification + disclosed escape/test fixture repairs"
+}

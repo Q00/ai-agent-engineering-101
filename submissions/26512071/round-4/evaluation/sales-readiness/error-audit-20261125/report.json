@@ -1,0 +1,65 @@
+{
+  "diagnostic_only": true,
+  "fixture_only": true,
+  "production_changed_by_this_script": false,
+  "production_file_hashes_before": {
+    "checkout_state_v3.json": "e783887ce8c6e9437062b02a26f6bd31e1158d7ac90d97e395cb717d6e18e0ad",
+    "adoption_claim.json": null,
+    ".kit\\gas_budget_guard.sqlite3": "debd1996865a2b96fd6f0579733bef1987591decbad8ba2921ccf51ee54af975",
+    "card.json": "1c3bc002a4c2c2aaacdeba7634e13bbf763e7dee6845e57d9ed048af30a43da5"
+  },
+  "production_file_hashes_after": {
+    "checkout_state_v3.json": "e783887ce8c6e9437062b02a26f6bd31e1158d7ac90d97e395cb717d6e18e0ad",
+    "adoption_claim.json": null,
+    ".kit\\gas_budget_guard.sqlite3": "debd1996865a2b96fd6f0579733bef1987591decbad8ba2921ccf51ee54af975",
+    "card.json": "1c3bc002a4c2c2aaacdeba7634e13bbf763e7dee6845e57d9ed048af30a43da5"
+  },
+  "source_sha256": {
+    "evaluation\\sales-readiness\\existing-offer-20261125T094841\\failed-source\\shop_checkout_status\\logic.py": "0c08bb52de4c0a80b7c0968b4fb701000d1cd044bf5eb27fad917951fd2b7ac6",
+    "evaluation\\sales-readiness\\existing-offer-20261125T094841\\failed-source\\publish_shop_card\\logic.py": "25bac5aeec3d3ca0cd66cfea9a3d5f4a7c380cf200445bee5bdfefda44f48752",
+    "tools\\existing_offer_validate\\logic.py": "2d5ba2df197cfeb19db0e551f5b7d2af9f0582ff6d6e3bc3ef9905b670831dc2",
+    "tools\\existing_offer_validate\\test.py": "7dfdb1fab24cd3598bd0e7205840f8cdb55bda15bd07e7e4b910d0d3d78fad2d",
+    "tools\\shop_checkout_status\\logic.py": "95dd4b77e7632f3c4586cdb4449d70c9603c1b65d9bcb7e729dcdf2f993b09e8",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\scripts\\round4\\agent_kit.py": "183166a7e4c13b8e77309e9b52f244f35dbeb41d2a0e48166d136a278e7217e8"
+  },
+  "findings": {
+    "historical_v16_schema_mismatch": {
+      "actual_units_schema": "inventory_terms",
+      "items_only_wrong_root": "inventory_terms",
+      "items_plus_invented_price": "accepted"
+    },
+    "historical_v7_publisher_ignores_corrupt_claim": {
+      "result": {
+        "ok": true,
+        "products": 1,
+        "path": "card.json"
+      },
+      "claim_state": "corrupt",
+      "advertised": true
+    },
+    "active_validator_false_positive_test": {
+      "selftest_passed": true,
+      "actual_result": {
+        "verified": false,
+        "reason": "fixture_blocked_route:https://fixture.invalid/api/shops/kimchyoungman/offer"
+      },
+      "routes_attempted": [
+        "https://fixture.invalid/api/shops/kimchyoungman/offer",
+        "https://fixture.invalid/api/shops/kimchyoungman/offer"
+      ],
+      "crypto_verification_implemented": false
+    },
+    "active_v17_is_deliberately_disabled": {
+      "state": "rejected",
+      "reason": "offer_gateway_verification_failed",
+      "reply": "전달 게이트 검증 실패로 구매 요청을 처리할 수 없습니다. 판매가 일시 중지되었습니다."
+    },
+    "official_testing_boundary": {
+      "testing_true_reaches_jwt_signer": true,
+      "testing_true_pay_mocked": true,
+      "real_key_or_signature_used": false,
+      "network_used": false
+    }
+  },
+  "all_reproductions_confirmed": true
+}

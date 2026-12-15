@@ -1,0 +1,31 @@
+{
+  "source_artifact_readback": {
+    "candidate/demand_facts.py": true,
+    "candidate/market_runtime.py": true,
+    "candidate/recurring_trade_runtime.py": true,
+    "candidate/run_tests.py": true,
+    "candidate/test_consumer_bridge.py": true,
+    "candidate/test_demand_first.py": true,
+    "apply_release.py": true
+  },
+  "deployment_accepted": false,
+  "blocking_fact": "Validated quote q-1 differs from native paid quote q-2 in fixture. No production same-quote bridge accepted.",
+  "execution_job_readback": [
+    {
+      "id": "749402daf3b4",
+      "enabled": true,
+      "deliver": "local",
+      "paused_at": null
+    },
+    {
+      "id": "b70bd19b7859",
+      "enabled": false,
+      "deliver": "local",
+      "paused_at": "2026-11-27T11:41:26.596844+09:00"
+    }
+  ],
+  "next_author_consumer": "deleg_3cdab3bf / sa-0-425e1b9a",
+  "next_gate": "Official market-authored same-quote tool plus exact worker/FakeRPC proof, candidate dependency activation tests, independent parent release/deployment before restoring this same execution job.",
+  "no_budget_reset": true,
+  "no_real_purchase_by_this_handoff": true
+}

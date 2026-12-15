@@ -1,0 +1,66 @@
+{"argv": ["C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe", "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\HOLD_EXECUTION_run_tests.py", "MAIN_CERT_PHASE_CHANGED_PATH", "test_owner_hold", "test_hold_run_approved_sdk", "test_hold_maintenance"], "sys_path_prefix": ["C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565", "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4", "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100", "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368", "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\scripts\\round4"], "TMPDIR": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\HOLD_EXECUTION_fixture_tmp", "module_counts": {"test_owner_hold": 23, "test_hold_run_approved_sdk": 10, "test_hold_maintenance": 46}, "unique_count": 79, "ran": 79, "failures": 0, "errors": 0, "ok": true}
+t_hold_maintenance.TestActualSdkSurfaces.test_actual_agent_app_card_and_post) ... ok
+test_actual_toolbox_and_subclasses_blocked (test_hold_maintenance.TestActualSdkSurfaces.test_actual_toolbox_and_subclasses_blocked) ... ok
+test_other_kit_functions_untouched (test_hold_maintenance.TestActualSdkSurfaces.test_other_kit_functions_untouched) ... ok
+test_bad_card_body_fails_closed_without_identity (test_hold_maintenance.TestAgentAppASGI.test_bad_card_body_fails_closed_without_identity) ... ok
+test_card_route_maintenance (test_hold_maintenance.TestAgentAppASGI.test_card_route_maintenance) ... ok
+test_get_non_card_passes_through (test_hold_maintenance.TestAgentAppASGI.test_get_non_card_passes_through)
+GET to other paths should delegate to original app. ... ok
+test_post_no_bypass_with_data_maintenance_false (test_hold_maintenance.TestAgentAppASGI.test_post_no_bypass_with_data_maintenance_false)
+Even if caller sends data.maintenance=false, POST is still blocked. ... ok
+test_post_returns_503_maintenance (test_hold_maintenance.TestAgentAppASGI.test_post_returns_503_maintenance) ... ok
+test_bootstrap_with_false_approval (test_hold_maintenance.TestBootstrapHelper.test_bootstrap_with_false_approval)
+bootstrap_hold with the false approval template should NOT install. ... ok
+test_post_with_maintenance_false_header (test_hold_maintenance.TestCallerBypass.test_post_with_maintenance_false_header)
+Caller cannot bypass by sending maintenance=false. ... ok
+test_approval_tamper_false (test_hold_maintenance.TestCounterexamples.test_approval_tamper_false) ... ok
+test_manual_flag_insufficient (test_hold_maintenance.TestCounterexamples.test_manual_flag_insufficient) ... ok
+test_runtime_hook_tamper_false (test_hold_maintenance.TestCounterexamples.test_runtime_hook_tamper_false) ... ok
+test_source_tamper_false (test_hold_maintenance.TestCounterexamples.test_source_tamper_false) ... ok
+test_wrong_root_verify_false (test_hold_maintenance.TestCounterexamples.test_wrong_root_verify_false) ... ok
+test_decision_manifest_binding (test_hold_maintenance.TestInstallValidation.test_decision_manifest_binding) ... ok
+test_empty_or_traversal_manifest_rejects (test_hold_maintenance.TestInstallValidation.test_empty_or_traversal_manifest_rejects) ... ok
+test_false_approval_template_file (test_hold_maintenance.TestInstallValidation.test_false_approval_template_file)
+The shipped HOLD_MAINTENANCE_APPROVAL_FALSE.json must have parent_accepted=false. ... ok
+test_missing_approval_file (test_hold_maintenance.TestInstallValidation.test_missing_approval_file) ... ok
+test_old_bare_parent_accepted_true_rejected_zero_patch (test_hold_maintenance.TestInstallValidation.test_old_bare_parent_accepted_true_rejected_zero_patch) ... ok
+test_parent_accepted_false_rejects (test_hold_maintenance.TestInstallValidation.test_parent_accepted_false_rejects) ... ok
+test_patch_failure_rolls_back_closed (test_hold_maintenance.TestInstallValidation.test_patch_failure_rolls_back_closed) ... ok
+test_short_or_missing_hashes_reject (test_hold_maintenance.TestInstallValidation.test_short_or_missing_hashes_reject) ... ok
+test_valid_approval_installs (test_hold_maintenance.TestInstallValidation.test_valid_approval_installs) ... ok
+test_wrong_manifest_rejects (test_hold_maintenance.TestInstallValidation.test_wrong_manifest_rejects) ... ok
+test_wrong_owner_amendment_and_scope_reject (test_hold_maintenance.TestInstallValidation.test_wrong_owner_amendment_and_scope_reject) ... ok
+test_wrong_root_and_approval_inside_root_reject (test_hold_maintenance.TestInstallValidation.test_wrong_root_and_approval_inside_root_reject) ... ok
+test_wrong_source_sha_rejects (test_hold_maintenance.TestInstallValidation.test_wrong_source_sha_rejects) ... ok
+test_false_approval_template_function (test_hold_maintenance.TestInterfaceSurface.test_false_approval_template_function) ... ok
+test_install_ready_before_install (test_hold_maintenance.TestInterfaceSurface.test_install_ready_before_install) ... ok
+test_interface_constant (test_hold_maintenance.TestInterfaceSurface.test_interface_constant) ... ok
+test_source_hash_deterministic (test_hold_maintenance.TestInterfaceSurface.test_source_hash_deterministic) ... ok
+test_verify_hold_install (test_hold_maintenance.TestInterfaceSurface.test_verify_hold_install) ... ok
+test_card_products_empty_after_patch (test_hold_maintenance.TestMixedRegistration.test_card_products_empty_after_patch)
+After maintenance patch, card.products=[] regardless of registered SKUs. ... ok
+test_propose_denied (test_hold_maintenance.TestPriceSnapshotWrappers.test_propose_denied) ... ok
+test_served_inventory_denied (test_hold_maintenance.TestPriceSnapshotWrappers.test_served_inventory_denied) ... ok
+test_pay_passthrough (test_hold_maintenance.TestSignerDo.test_pay_passthrough)
+pay op must reach the original do method (which we mock here). ... ok
+test_sign_jwt_rejected (test_hold_maintenance.TestSignerDo.test_sign_jwt_rejected) ... ok
+test_sign_rejected (test_hold_maintenance.TestSignerDo.test_sign_rejected) ... ok
+test_signer_class_identity_preserved (test_hold_maintenance.TestSignerDo.test_signer_class_identity_preserved)
+financial_run_approved uses `k is agent_kit.Signer`. ... ok
+test_call_denied (test_hold_maintenance.TestToolboxInstanceDenial.test_call_denied) ... ok
+test_class_override_does_not_bypass_instance (test_hold_maintenance.TestToolboxInstanceDenial.test_class_override_does_not_bypass_instance)
+Simulate a subclass or mixin overriding run at the class level. ... ok
+test_forge_denied (test_hold_maintenance.TestToolboxInstanceDenial.test_forge_denied) ... ok
+test_handler_denied (test_hold_maintenance.TestToolboxInstanceDenial.test_handler_denied) ... ok
+test_instance_attrs_are_bound_methods (test_hold_maintenance.TestToolboxInstanceDenial.test_instance_attrs_are_bound_methods) ... ok
+test_run_denied (test_hold_maintenance.TestToolboxInstanceDenial.test_run_denied) ... ok
+
+----------------------------------------------------------------------
+Ran 79 tests in 5.062s
+
+OK
+
+
+C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_decision_transport.py:22: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient  # noqa: E402
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality

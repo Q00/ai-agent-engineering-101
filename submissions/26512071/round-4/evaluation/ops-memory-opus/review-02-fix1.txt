@@ -1,0 +1,15 @@
+.....................F.......
+======================================================================
+FAIL: test_public_read_only_tool_nested_summary_and_explicit_absence (evaluation.test_ops_memory.ReviewControls.test_public_read_only_tool_nested_summary_and_explicit_absence)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_ops_memory.py", line 389, in test_public_read_only_tool_nested_summary_and_explicit_absence
+    self.assertIn('shopX', facts); self.assertIn('1200', facts)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '1200' not found in '{"summary": {"cards": [{"name": "shopX", "price": {"mug": "[depth-limit]"}}], "doc": {"title": "Rules"}}, "digest": "4974e0f121ad6f57"}'
+
+----------------------------------------------------------------------
+Ran 29 tests in 2.709s
+
+FAILED (failures=1)
+exit=1

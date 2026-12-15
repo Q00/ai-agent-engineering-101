@@ -1,0 +1,56 @@
+test_actual_main_context_preserves_world_bootstrap_and_shop_only (evaluation.test_market_runtime.MarketRuntimeTests.test_actual_main_context_preserves_world_bootstrap_and_shop_only) ... FAIL
+test_official_model_and_fresh_join_tokens_without_private_key_reads (evaluation.test_market_runtime.MarketRuntimeTests.test_official_model_and_fresh_join_tokens_without_private_key_reads) ... ok
+test_rejection_reasons_sanitized_without_fallback (evaluation.test_market_runtime.MarketRuntimeTests.test_rejection_reasons_sanitized_without_fallback) ... 
+  test_rejection_reasons_sanitized_without_fallback (evaluation.test_market_runtime.MarketRuntimeTests.test_rejection_reasons_sanitized_without_fallback) (reason='not_on_class_list') ... FAIL
+  test_rejection_reasons_sanitized_without_fallback (evaluation.test_market_runtime.MarketRuntimeTests.test_rejection_reasons_sanitized_without_fallback) (reason='agent_not_alive') ... FAIL
+  test_rejection_reasons_sanitized_without_fallback (evaluation.test_market_runtime.MarketRuntimeTests.test_rejection_reasons_sanitized_without_fallback) (reason='not_the_kit') ... FAIL
+test_selected_configuration_and_launcher_check (evaluation.test_market_runtime.MarketRuntimeTests.test_selected_configuration_and_launcher_check) ... FAIL
+
+======================================================================
+FAIL: test_actual_main_context_preserves_world_bootstrap_and_shop_only (evaluation.test_market_runtime.MarketRuntimeTests.test_actual_main_context_preserves_world_bootstrap_and_shop_only)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_market_runtime.py", line 52, in test_actual_main_context_preserves_world_bootstrap_and_shop_only
+    self.assertTrue(hasattr(rt, 'run_official'), 'official entrypoint missing')
+AssertionError: False is not true : official entrypoint missing
+
+======================================================================
+FAIL: test_rejection_reasons_sanitized_without_fallback (evaluation.test_market_runtime.MarketRuntimeTests.test_rejection_reasons_sanitized_without_fallback) (reason='not_on_class_list')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_market_runtime.py", line 107, in test_rejection_reasons_sanitized_without_fallback
+    self.assertNotIn('SECRET-MUST-NOT-LEAK', str(caught.exception))
+AssertionError: 'SECRET-MUST-NOT-LEAK' unexpectedly found in 'HTTP 403: not_on_class_list SECRET-MUST-NOT-LEAK'
+
+======================================================================
+FAIL: test_rejection_reasons_sanitized_without_fallback (evaluation.test_market_runtime.MarketRuntimeTests.test_rejection_reasons_sanitized_without_fallback) (reason='agent_not_alive')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_market_runtime.py", line 107, in test_rejection_reasons_sanitized_without_fallback
+    self.assertNotIn('SECRET-MUST-NOT-LEAK', str(caught.exception))
+AssertionError: 'SECRET-MUST-NOT-LEAK' unexpectedly found in 'HTTP 403: agent_not_alive SECRET-MUST-NOT-LEAK'
+
+======================================================================
+FAIL: test_rejection_reasons_sanitized_without_fallback (evaluation.test_market_runtime.MarketRuntimeTests.test_rejection_reasons_sanitized_without_fallback) (reason='not_the_kit')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_market_runtime.py", line 107, in test_rejection_reasons_sanitized_without_fallback
+    self.assertNotIn('SECRET-MUST-NOT-LEAK', str(caught.exception))
+AssertionError: 'SECRET-MUST-NOT-LEAK' unexpectedly found in 'HTTP 403: not_the_kit SECRET-MUST-NOT-LEAK'
+
+======================================================================
+FAIL: test_selected_configuration_and_launcher_check (evaluation.test_market_runtime.MarketRuntimeTests.test_selected_configuration_and_launcher_check)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_market_runtime.py", line 114, in test_selected_configuration_and_launcher_check
+    self.assertEqual(cfg['llm'], {'base':'market'})
+AssertionError: {'base': 'https://api.openai.com/v1', 'model': 'gpt[36 chars]KEY'} != {'base': 'market'}
++ {'base': 'market'}
+- {'base': 'https://api.openai.com/v1',
+-  'key_env': 'OPENAI_API_KEY',
+-  'model': 'gpt-6.1-terra'}
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.007s
+
+FAILED (failures=5)

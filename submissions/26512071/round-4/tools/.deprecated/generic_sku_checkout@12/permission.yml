@@ -1,0 +1,13 @@
+name: generic_sku_checkout
+description: 보관된 검증된 generic_sku_checkout v6 소스를 SHA256으로 확인한 뒤 RH 해시만 정확히 치환하여 실행하는 활성화 래퍼입니다. 테스트 모드에서는 거절하며 실제 실행은 부모 활성화와 원장 검증을 요구합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [demand_checkout_records/Ge7c7a1f6.json, demand_checkout_records/Ge7c7a1f6.json.tmp, demand_checkout_records/Ge7c7a1f6.json.lock, demand_checkout_records/Gee21123c.json, demand_checkout_records/Gee21123c.json.tmp, demand_checkout_records/Gee21123c.json.lock, demand_checkout_records/Gfb75cab6.json, demand_checkout_records/Gfb75cab6.json.tmp, demand_checkout_records/Gfb75cab6.json.lock, demand_checkout_records]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 12
+replaces: generic_sku_checkout@11

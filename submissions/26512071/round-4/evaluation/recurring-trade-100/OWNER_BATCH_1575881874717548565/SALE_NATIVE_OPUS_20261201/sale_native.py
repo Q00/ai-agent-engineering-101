@@ -100,10 +100,40 @@ def verify_cert(u, sku, shop):
             and b.get('sku') == sku == u.get('sku') and b.get('shop') == shop)
 
 
+_RANK = {'A': 0, 'B': 1, 'C': 2}
+
+
 def cert_grade_consistent(u):
-    """Goods: signed cert grade must equal the inventory grade claimed in the JWT; food: cert grade null (derived)."""
+    """Goods: the JWT claims the CURRENT inventory grade; the signed supply cert grade must be that grade or better
+    (goods lose a grade with time after supply - ROLLING_SALE_20261202), never worse. Food: cert grade null (derived)."""
     b = ((u.get('cert') or {}).get('cert') or {})
-    return b.get('grade') == u.get('grade') if b.get('kind') == 'goods' else b.get('grade') in (None, u.get('grade'))
+    if b.get('kind') == 'goods':
+        return b.get('grade') in _RANK and u.get('grade') in _RANK and _RANK[b['grade']] <= _RANK[u['grade']]
+    return b.get('grade') in (None, u.get('grade'))
+
+
+def issuer_first_unit(root, inv, sku, shop, now):
+    """The unit the IMMUTABLE frozen v9 issuer will pick for sku: the FIRST inventory unit with grade A/B/C, the
+    registry kind's expiry rule (goods: expires_at None; food: expires_at > now) and a cert bound to unit/sku/shop.
+    Same predicate as the native source (frozen-checkout-v9 + v6 EXPIRY patch). None when no unit qualifies."""
+    try:
+        with open(Path(root) / REGISTRY, encoding='utf-8') as f:
+            kind = ((json.load(f).get('checkout_registry') or {}).get(sku) or {}).get('kind')
+    except (OSError, ValueError):
+        return None
+    t = int(now)
+    for x in (inv or {}).get('units') or []:
+        if not (isinstance(x, dict) and x.get('sku') == sku and x.get('grade') in ('A', 'B', 'C')):
+            continue
+        e = x.get('expires_at', 'absent')
+        if x.get('kind') != kind or not ((kind == 'goods' and e is None)
+                                         or (kind == 'food' and type(e) in (int, float) and e > t)):
+            continue
+        c = x.get('cert')
+        if (isinstance(c, dict) and isinstance(c.get('cert'), dict) and isinstance(c.get('sig'), str) and c['sig']
+                and c['cert'].get('unit') == x.get('unit') and c['cert'].get('sku') == sku and c['cert'].get('shop') == shop):
+            return x.get('unit')
+    return None
 
 
 def load_reader(root):
@@ -144,11 +174,32 @@ def _scan_jwt(x):
     return False
 
 
-def gate(root, inv, released, args, shop, now):
-    """Pre-sign gate. Returns {'sku','unit','price'} or raises Refuse(reason). Never signs."""
+WARRANTY_GOODS_H = 6     # r24 owner chat "Yes, 6-hour warranty": goods only; == forge_r24 v12 checkout tool
+
+
+def warranty_for(u):
+    return WARRANTY_GOODS_H      # r42 owner chat "보증 없음 해결하라고 했지": food too == forge_r42 v14 checkout tool
+
+
+LOYALTY_RATE = 0.03      # r25 owner chat "3% for past buyers"
+
+
+def loyalty_price_for(price, floor):
+    """r25: the ONE rule. 3% off (>= 1 credit) if the shop's cash-in still beats the floor, else None."""
+    if type(price) is not int or type(floor) is not int:
+        return None
+    d = price - max(1, int(round(price * LOYALTY_RATE)))
+    return d if d > 0 and d - maroo.fees(d)['shop'] > floor else None
+
+
+def gate(root, inv, released, args, shop, now, clearance=None, held=None, loyalty=False):
+    """Pre-sign gate. Returns {'sku','unit','price'} or raises Refuse(reason). Never signs.
+    clearance (CLEARANCE_KLEENEX_20261201, user-approved owner mandate): {'price','floor','expires_at'} supplied only by
+    the verified SaleRuntime. Then the issuer's ACTUAL price source is the original reader in STAGING mode returning the
+    Parent registry price; the native proposal TTL/cost floor checks are replaced by mandate floor/expiry checks."""
     if not (isinstance(args, dict) and set(args) == {'task_id', 'data'} and isinstance(args['task_id'], str)
             and re.fullmatch(r'[A-Za-z0-9_-]{8,80}', args['task_id']) and isinstance(args['data'], dict)
-            and set(args['data']) <= {'sku', 'qty'} and args['data'].get('qty', 1) == 1):
+            and set(args['data']) <= {'sku', 'qty', 'loyalty_price'} and args['data'].get('qty', 1) == 1):     # r25
         raise Refuse('args_not_strict')
     if _scan_jwt(args):
         raise Refuse('caller_supplied_jwt')
@@ -158,9 +209,11 @@ def gate(root, inv, released, args, shop, now):
     units = [u for u in (inv or {}).get('units') or [] if isinstance(u, dict) and u.get('sku') == sku]
     if not units:
         raise Refuse('inventory_unit_absent')
-    if any(u.get('unit') != released[sku] for u in units):
-        raise Refuse('held_unit_outside_release')       # native would pick the first unit of the SKU
-    u = units[0]
+    # The native issuer picks the FIRST eligible unit of the SKU: sell exactly that one (other units of the same SKU wait
+    # their turn; ROLLING_SALE_20261202 several-units-per-SKU).
+    if issuer_first_unit(root, inv, sku, shop, now) != released[sku]:
+        raise Refuse('held_unit_outside_release')
+    u = next(x for x in units if x.get('unit') == released[sku])
     if not verify_cert(u, sku, shop):
         raise Refuse('cert_crypto_rejected')
     if not cert_grade_consistent(u):
@@ -170,23 +223,183 @@ def gate(root, inv, released, args, shop, now):
     pf = price_facts(root, sku, u['unit'], u['grade'], now)
     if pf['registry_tool'] != TOOL:
         raise Refuse('registry_missing')
+    if held is not None:
+        # ROLLING_SALE_20261202 (owner chat 2026-12-02): a unit bought by the verified owner-buy route and registered
+        # by a Parent-HMAC v2 activation offer. Price = the official Market AI resale decision recorded at purchase;
+        # the issuer's ACTUAL price source is the original reader in STAGING mode returning the Parent registry price.
+        # The native adaptive bounds (another SKU's cost data) do not apply; the floor is the unit's own ledger
+        # acquisition (paid credits + actual gas), checked by SaleRuntime from the ledger and again here.
+        if not (isinstance(held, dict) and type(held.get('price')) is int and type(held.get('floor')) is int
+                and isinstance(held.get('not_after'), (int, float))):
+            raise Refuse('held_terms_invalid')
+        if pf['reader_mode'] != 'staging':
+            raise Refuse('held_reader_not_staging')
+        issued = load_reader(root)['price_for'](str(root), sku, legacy=pf['registry_price'], now=now,
+                                                grades={u['unit']: u['grade']})
+        if type(issued) is not int or issued != pf['registry_price'] or issued != held['price']:
+            raise Refuse('held_issuer_price_mismatch')
+        if not issued - maroo.fees(issued)['shop'] > held['floor']:
+            raise Refuse('held_price_not_above_acquisition')
+        lp = args['data'].get('loyalty_price')                                   # r25: past-buyer price
+        if lp != (loyalty_price_for(issued, held['floor']) if loyalty else None):
+            raise Refuse('loyalty_price_mismatch')
+        if lp is not None:
+            if not lp - maroo.fees(lp)['shop'] > held['floor']:
+                raise Refuse('loyalty_price_not_above_floor')
+            issued = lp
+        if not now < held['not_after']:
+            raise Refuse('held_offer_expired')
+        exp = [held['not_after']] + ([u['expires_at']] if isinstance(u.get('expires_at'), (int, float)) else [])
+        return {'warranty_hours': warranty_for(u), 'sku': sku, 'unit': u['unit'], 'grade': u['grade'], 'price': issued, 'logic_sha256': own,
+                'registry_price': pf['registry_price'], 'task': args['task_id'], 'cert': u['cert'],
+                'deadline': min(exp)}
+    if 'loyalty_price' in args['data']:                                          # r25: held/stock offers only
+        raise Refuse('loyalty_not_supported_for_offer')
     if pf['bound_unit'] != u['unit']:
         raise Refuse('cost_bound_unit_mismatch')
+    if clearance is not None:
+        if not (isinstance(clearance, dict) and type(clearance.get('price')) is int and type(clearance.get('floor')) is int
+                and isinstance(clearance.get('expires_at'), (int, float))):
+            raise Refuse('clearance_terms_invalid')
+        if pf['reader_mode'] != 'staging':
+            raise Refuse('clearance_reader_not_staging')
+        issued = load_reader(root)['price_for'](str(root), sku, legacy=pf['registry_price'], now=now,
+                                                grades={u['unit']: u['grade']})
+        if type(issued) is not int or issued != pf['registry_price'] or issued != clearance['price']:
+            raise Refuse('clearance_issuer_price_mismatch')
+        if issued < clearance['floor'] or not now < clearance['expires_at']:
+            raise Refuse('clearance_mandate_bounds')
+        if issued - maroo.fees(issued)['shop'] <= 0:
+            raise Refuse('clearance_cash_in_not_positive')
+        exp = [clearance['expires_at']] + ([u['expires_at']] if isinstance(u.get('expires_at'), (int, float)) else [])
+        return {'warranty_hours': warranty_for(u), 'sku': sku, 'unit': u['unit'], 'grade': u['grade'], 'price': issued, 'logic_sha256': own,
+                'registry_price': pf['registry_price'], 'task': args['task_id'], 'cert': u['cert'],
+                'deadline': min(exp)}
     if pf['ttl_expired']:
         raise Refuse('price_ttl_expired')
     if pf['reader_mode'] != 'active' or type(pf['reader_price']) is not int:
         raise Refuse('reader_price_unavailable')
     if not (pf['floor'] <= pf['reader_price'] <= pf['ceiling']):
         raise Refuse('price_outside_cost_floor_ceiling')
-    return {'sku': sku, 'unit': u['unit'], 'grade': u['grade'], 'price': pf['reader_price'], 'logic_sha256': own,
-            'registry_price': pf['registry_price']}
+    exp = [pf['ttl_expires_at']] + ([u['expires_at']] if isinstance(u.get('expires_at'), (int, float)) else [])
+    return {'warranty_hours': warranty_for(u), 'sku': sku, 'unit': u['unit'], 'grade': u['grade'], 'price': pf['reader_price'], 'logic_sha256': own,
+            'registry_price': pf['registry_price'], 'task': args['task_id'], 'cert': u['cert'],
+            'deadline': min(exp)}
+
+
+# --- CORRECTION_20261201: signer-thread boundary. The pre-sign gate alone is NOT enough: an allowed
+# generic_sku_checkout capability on the unchanged SDK Signer signs ANY payload (INDEPENDENT_SIGNER_VERDICT.json).
+# The factory subclasses the real SDK Signer (root SDK untouched); grant/do for TOOL are bound to one immutable
+# permit handed over by native_sale through a server-owned, single-use call scope. Other tools delegate unchanged.
+# BOUNDARY_FIX_20261201: the scope is OWNED by the calling thread (SDK Toolbox.run calls signer.grant synchronously
+# in the caller's thread, then the forge subprocess reaches signer.do over HTTP in a ThreadingHTTPServer worker
+# thread). So ownership is resolved ONCE at grant time (caller thread ident + per-scope nonce) and carried to do()
+# only through the capability record - do() never consults thread identity. A concurrent grant of the same tool from
+# any other thread gets a permit-less capability (zero signatures); concurrent owners each hold their own scope.
+# The permit binds shop_url exactly. Buyer: the native v9 issuer payload has no buyer field (only 'task'), and the
+# SDK checkout contract derives the buyer from the AP2 mandates, so 'task' is the only buyer-related claim bound here.
+_GUARDED = set()
+
+
+class Permit(tuple):
+    """Immutable (tuple) exact sale terms; cert kept as its canonical bytes."""
+    FIELDS = ('shop', 'sku', 'unit', 'grade', 'price', 'task', 'cert_canon', 'deadline', 'shop_url', 'warranty_hours')
+
+    def __new__(cls, g, shop, shop_url):
+        if not (isinstance(shop_url, str) and re.fullmatch(r'https?://[^\s/]+(/[^\s]*)?', shop_url)):
+            raise Refuse('permit_shop_url_invalid')
+        return super().__new__(cls, (shop, g['sku'], g['unit'], g['grade'], g['price'], g['task'],
+                                     mk.canon(g['cert']), g['deadline'], shop_url, g.get('warranty_hours', 0)))
+
+    def __getattr__(self, k):
+        return self[Permit.FIELDS.index(k)]
+
+
+def guarded_signer_class(base=None, clock=time.time):
+    """Return a subclass of the real SDK agent_kit.Signer whose grant/do enforce the sale permit for TOOL.
+    clock = the signer HTTP thread's deadline clock (production: time.time; sandbox: the test clock)."""
+    import threading
+    if base is None:
+        import agent_kit
+        base = agent_kit.Signer
+
+    class SaleGuardedSigner(base):
+        def __init__(self, keys, root):
+            super().__init__(keys, root)
+            self._lock, self._scopes, self.obligations, self.refusals = threading.Lock(), {}, [], []
+
+        def open_scope(self, permit):
+            """Open the calling thread's single-use scope; returns its owner nonce."""
+            import secrets
+            if not isinstance(permit, Permit):
+                raise Refuse('permit_not_immutable')
+            me = threading.get_ident()
+            with self._lock:
+                if me in self._scopes:
+                    raise Refuse('scope_busy')
+                nonce = secrets.token_hex(16)
+                self._scopes[me] = [permit, False, nonce]   # [permit, consumed_by_grant, owner nonce]
+            return nonce
+
+        def close_scope(self):
+            with self._lock:
+                self._scopes.pop(threading.get_ident(), None)
+
+        def grant(self, tool, perm, seconds):
+            cap = super().grant(tool, perm, seconds)
+            if cap is not None and tool == TOOL:
+                permit = owner = None
+                with self._lock:
+                    sc = self._scopes.get(threading.get_ident())   # only the scope OWNED by this grant's caller
+                    if sc and not sc[1]:
+                        permit, owner = sc[0], (threading.get_ident(), sc[2])
+                    if sc:
+                        sc[1] = True                   # single-use: one capability per owned scope
+                    self.caps[cap]['sale_permit'] = permit   # None => this capability can never sign
+                    self.caps[cap]['sale_owner'] = owner
+            return cap
+
+        def _refuse(self, why):
+            self.refusals.append(why)
+            raise PermissionError('sale_guard:' + why)
+
+        def do(self, req):
+            c = self.caps.get(req.get('cap'))
+            if c is None or c.get('tool') != TOOL:
+                return super().do(req)                 # normal SDK delegation for every other tool
+            p = c.get('sale_permit')
+            if not isinstance(p, Permit):
+                self._refuse('no_owned_scope')
+            if req.get('op') != 'sign_jwt' or req.get('role') != 'shop':
+                self._refuse('op_not_allowed')
+            if not clock() < p.deadline:
+                self._refuse('deadline_expired')
+            q = req.get('payload')
+            want = {'id': p.shop, 'shop': p.shop, 'shop_url': p.shop_url, 'item': p.sku, 'price': p.price, 'task': p.task, 'currency': 'credits',
+                    'unit': p.unit, 'claim': p.grade, 'warranty_hours': p.warranty_hours, 'private': True}   # r24
+            keys = set(want) | {'iat', 'cert'}
+            if not isinstance(q, dict) or set(q) != keys:
+                self._refuse('payload_shape')
+            if any(q[k] != v or type(q[k]) is not type(v) for k, v in want.items()):
+                self._refuse('payload_terms')
+            if mk.canon(q['cert']) != p.cert_canon:
+                self._refuse('payload_cert')
+            if not (isinstance(q['iat'], (int, float)) and q['iat'] < p.deadline):
+                self._refuse('payload_iat')
+            jwt = super().do(req)
+            self.obligations.append({'task': p.task, 'shop_url': p.shop_url, 'owner_nonce': (c.get('sale_owner') or (0, None))[1], 'sku': p.sku, 'unit': p.unit, 'price': p.price,
+                                     'jwt_sha256': hashlib.sha256(jwt.encode()).hexdigest()})
+            return jwt
+
+    _GUARDED.add(SaleGuardedSigner)
+    return SaleGuardedSigner
 
 
 def post_verify(jwt, shop_address, g, shop):
     q = mk.jwt_payload(jwt, shop_address)
     if not isinstance(q, dict):
         raise Refuse('jwt_signature_invalid')
-    if q.get('unit') != g['unit'] or q.get('item') != g['sku'] or q.get('price') != g['price'] or q.get('claim') != g['grade']:
+    if q.get('unit') != g['unit'] or q.get('item') != g['sku'] or q.get('price') != g['price'] or q.get('claim') != g['grade']             or q.get('warranty_hours') != g.get('warranty_hours', 0):                                  # r24
         raise Refuse('jwt_terms_mismatch')
     if not verify_cert({'cert': q.get('cert'), 'unit': q['unit'], 'sku': q['item'], 'grade': q['claim']}, g['sku'], shop):
         raise Refuse('jwt_cert_rejected')
@@ -194,14 +407,27 @@ def post_verify(jwt, shop_address, g, shop):
             'jwt_sha256': hashlib.sha256(jwt.encode()).hexdigest()}
 
 
-def native_sale(toolbox, root, inv, released, args, shop, shop_address, now):
-    """gate -> UNCHANGED Toolbox.call(generic_sku_checkout) -> post_verify. Returns safe summary only."""
-    g = gate(root, inv, released, args, shop, now)
-    out = toolbox.call(TOOL, args)
+def native_sale(toolbox, root, inv, released, args, shop, shop_address, now, clearance=None, held=None, loyalty=False):
+    """gate -> owned signer scope -> UNCHANGED Toolbox.call(generic_sku_checkout) -> post_verify.
+    Refuses an unguarded signer. On post-sign mismatch NO JWT is returned; the signed obligation stays recorded
+    (signer.obligations + native journal) and is never cleared."""
+    signer = (getattr(toolbox, 'ctx', None) or {}).get('signer')
+    if type(signer) not in _GUARDED:
+        raise Refuse('unguarded_signer')
+    g = gate(root, inv, released, args, shop, now, clearance=clearance, held=held, loyalty=loyalty)
+    signer.open_scope(Permit(g, shop, (getattr(toolbox, 'ctx', None) or {}).get('shop_url')))
+    try:
+        out = toolbox.call(TOOL, args)
+    finally:
+        signer.close_scope()
     res = out.get('result') if out.get('ok') else None
     if not (isinstance(res, dict) and res.get('state') == 'completed'):
         raise Refuse('native_rejected:' + str((res or {}).get('reason') or out.get('error'))[:80])
-    return dict(post_verify(res['data']['checkout_jwt'], shop_address, g, shop), gate=g)
+    try:
+        v = post_verify(res['data']['checkout_jwt'], shop_address, g, shop)
+    except Refuse as e:
+        raise Refuse('post_sign_mismatch_obligation_retained:' + str(e))
+    return dict(v, gate={k: g[k] for k in g if k != 'cert'})
 
 
 def _rel(v):

@@ -1,0 +1,84 @@
+{
+  "receipt": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\runs\\TERRA-REGRESSION-20261124T101709Z-dc03d1f3\\results.json",
+  "label": "OFFLINE PRODUCTION WIRING + REGRESSIONS; NO LIVE STARTUP",
+  "cases": [
+    {
+      "case": "readiness_tuning",
+      "exit_code": 0,
+      "status": "PASS",
+      "unittest_count": 20,
+      "additional_checks": 4,
+      "receipt": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\runs\\20261124T101709Z-9908bbaa\\results.json"
+    },
+    {
+      "case": "evaluator_controls",
+      "exit_code": 0,
+      "status": "PASS",
+      "unittest_count": 6
+    },
+    {
+      "case": "production_wiring",
+      "exit_code": 0,
+      "status": "PASS",
+      "unittest_count": 9
+    },
+    {
+      "case": "kit_v51_controls",
+      "exit_code": 0,
+      "status": "PASS",
+      "unittest_count": 7
+    },
+    {
+      "case": "bootstrap_context",
+      "exit_code": 0,
+      "status": "PASS",
+      "unittest_count": 5,
+      "receipt": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\strategy-runs\\BOOTSTRAP-20261124T101715Z-b3565215\\results.json"
+    },
+    {
+      "case": "config_readback",
+      "exit_code": 0,
+      "status": "PASS"
+    },
+    {
+      "case": "preopening_gate",
+      "exit_code": 0,
+      "status": "PASS"
+    }
+  ],
+  "unittest_count": 47,
+  "additional_checks": 4,
+  "source_sha256": {
+    "submissions\\26512071\\round-4\\strategy_bootstrap.py": "548c9d5d71acf25978a49b73955177b6a7a63d97e09d7fe7a517fc9341067cda",
+    "submissions\\26512071\\round-4\\strategy_bootstrap_v1.json": "3bce661f44d95be11bd6f33112bf7041bb7afca2fe40c61b691ebef9b114d784",
+    "submissions\\26512071\\round-4\\evaluation\\test_strategy_bootstrap.py": "f11606430826224ccaf250d90e2109206c95da4175e4e3915480ead5644f83a4",
+    "submissions\\26512071\\round-4\\evaluation\\prove_strategy_bootstrap.py": "c7e01e23a89976d896a990d9b0d9bad7e318ebe7478cc260a853947383c4bee6",
+    "submissions\\26512071\\round-4\\agent.json": "1fd9e10b1b95132718bfa529097e0504e645dd060282a94d251de2a4f5931c71",
+    "submissions\\26512071\\round-4\\launch_round4.py": "a2c383fa1696ba34d5cce0f932a1e6a5647ed080a5f222a757284e1d421a94a9",
+    "submissions\\26512071\\round-4\\terra_runtime.py": "e296f6589fceb118639d80262a1788b6b86369af630d3d90ccd6346e699719b3",
+    "submissions\\26512071\\round-4\\test_readiness.py": "525ad8e5da661fd45612b10bd18a08a54b6ec5624b6553f3d92253835d7bc55a",
+    "submissions\\26512071\\round-4\\evaluation\\test_model_eval.py": "5b2b0f3c0e28da907c2c5ad368bbb129a8012c2acaae3be1a4f93f289bacd2d0",
+    "submissions\\26512071\\round-4\\evaluation\\test_terra_eval.py": "7a9d95cfdb901ab9a0fbc5f15303c32597e282485cfea167d3803948694d75e5",
+    "submissions\\26512071\\round-4\\evaluation\\test_terra_runtime.py": "b3269664f10731f1174d764bd63e28d0698948089a6f2be56e718ce9f9a4ab94",
+    "submissions\\26512071\\round-4\\evaluation\\test_kit_v51.py": "3e0ec5b58221a09b17572c22b66e4d0390f43edcf44167e4a6c170e93a024f4c",
+    "submissions\\26512071\\round-4\\evaluation\\run_terra_regressions.py": "97a6238f8ac95d687b8b15b3986d773d2f7e3b83131db81c13d9d207f1a07508",
+    "scripts\\round4\\agent_kit.py": "183166a7e4c13b8e77309e9b52f244f35dbeb41d2a0e48166d136a278e7217e8",
+    "scripts\\round4\\forge_runner.py": "63cefea8129cf0f96a18b52dffebe97fd4240f901d690d7c32779fe97cdb4cff"
+  },
+  "baseline_preserved": true,
+  "strategy_unchanged": false,
+  "bootstrap": {
+    "source": "strategy_bootstrap_v1.json",
+    "version": "salim-fit/1.0.0",
+    "schema": "human-strategy-bootstrap-v1",
+    "sha256": "3bce661f44d95be11bd6f33112bf7041bb7afca2fe40c61b691ebef9b114d784",
+    "bytes": 15943,
+    "author": "human-authored Hermes guidance; not model-generated tools or market evidence"
+  },
+  "goal_change": "authorized human bootstrap + live tOKRW correction",
+  "persona_change": "authorized local brand only",
+  "authored_source_secret_scan": "PASS",
+  "model_calls": 0,
+  "market_run": false,
+  "status": "PASS"
+}

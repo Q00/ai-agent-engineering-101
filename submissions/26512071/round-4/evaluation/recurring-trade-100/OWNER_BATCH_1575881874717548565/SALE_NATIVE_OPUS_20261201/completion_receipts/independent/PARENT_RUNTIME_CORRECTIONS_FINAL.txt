@@ -1,0 +1,181 @@
+02:43:57 [forge] loaded 1 tools: generic_sku_checkout
+02:43:58 [forge] loaded 1 tools: generic_sku_checkout
+02:43:58 [forge] loaded 1 tools: generic_sku_checkout
+02:44:02 [forge] loaded 1 tools: generic_sku_checkout
+
+HOLD_DEFAULT {"post_status": 503, "signs": 0}
+02:44:02 [forge] loaded 1 tools: generic_sku_checkout
+
+SAFE_POSITIVE {"http_post": true, "a2a_task": "cedcc508-0db5-4bf1-8a7b-7af4e4316dc0", "jwt_sig_recovers_shop": true, "unit": "u-dd53f4c44960", "item": "Ge7c7a1f6", "price": 9692, "claim": "C", "shop_url": "https://fixture.invalid", "task_bound": true, "cert_crypto": true, "iat_lt_not_after": true, "buyer_claim_in_server_record": "buyer-fixture", "jwt_printed": false}
+
+AFTER_SALE_NEGATIVES ["unit_already_obligated", "inventory_unit_absent"]
+02:44:04 [forge] loaded 1 tools: generic_sku_checkout
+
+CONCURRENT {"completed": 1, "refusals": ["unit_order_in_flight", "unit_order_in_flight"], "signs": ["sign_jwt"]}
+02:44:05 [forge] loaded 1 tools: generic_sku_checkout
+
+NEGATIVE_REFUSALS {"service": ["args_not_strict", "args_not_strict", "args_not_strict", "sku_not_activated", "inventory_unit_absent", "held_unit_outside_release", "grade_mismatch"], "signer": ["no_owned_scope", "op_not_allowed", "op_not_allowed", "op_not_allowed", "deadline_expired"]}
+02:44:06 [forge] loaded 1 tools: generic_sku_checkout
+
+SAFE_POSITIVE {"http_post": true, "a2a_task": "a35bdec9-00e2-409b-96c6-fe7a444cc045", "jwt_sig_recovers_shop": true, "unit": "u-dd53f4c44960", "item": "Ge7c7a1f6", "price": 9692, "claim": "C", "shop_url": "https://fixture.invalid", "task_bound": true, "cert_crypto": true, "iat_lt_not_after": true, "buyer_claim_in_server_record": "buyer-fixture", "jwt_printed": false}
+
+ROLLBACK_CHILD 0 {"cmd": "rollback", "revocation_written": true, "rollback_pid": 41148, "runtime_ack": true, "runtime_pid": 57972, "obligations_preserved": 1, "note": "stops NEW issuance only; already-issued JWTs are not revoked"} 
+02:44:08 [forge] loaded 1 tools: generic_sku_checkout
+02:44:10 [forge] loaded 1 tools: generic_sku_checkout
+02:44:10 [forge] loaded 1 tools: generic_sku_checkout
+02:44:11 [forge] loaded 1 tools: generic_sku_checkout
+02:44:11 [forge] loaded 1 tools: generic_sku_checkout
+02:44:12 [forge] loaded 1 tools: generic_sku_checkout
+02:44:12 [forge] loaded 1 tools: generic_sku_checkout
+02:44:13 [forge] loaded 1 tools: generic_sku_checkout
+02:44:13 [forge] loaded 1 tools: generic_sku_checkout
+02:44:15 [forge] loaded 1 tools: generic_sku_checkout
+02:44:15 [forge] loaded 1 tools: generic_sku_checkout
+
+CLAIM_RACE ['taken', 'won', 'taken', 'taken', 'taken', 'taken']
+02:44:20 [forge] loaded 1 tools: generic_sku_checkout
+02:44:21 [forge] loaded 1 tools: generic_sku_checkout
+
+CLI_SUBPROCESS {"server_pid_ack": true, "card_one_sku": true, "jwt_sig_recovers_shop": true, "rollback_exit": 0, "server_exit": 0, "jwt_printed": false}
+
+CLI_SERVER_STDERR_TAIL agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+
+02:44:27 [forge] loaded 1 tools: generic_sku_checkout
+02:44:27 [forge] loaded 1 tools: generic_sku_checkout
+
+POSITIVE {"unit": "u-dd53f4c44960", "item": "Ge7c7a1f6", "price": 9692, "claim": "C", "jwt_sha256": "dac18b0a0f88e0094d88f0359cc5e1d292f813802844a7c49b0ccd1aad72ee44"}
+02:44:28 [forge] loaded 1 tools: generic_sku_checkout
+02:44:28 [forge] loaded 1 tools: generic_sku_checkout
+02:44:28 [forge] loaded 1 tools: generic_sku_checkout
+02:44:28 [forge] loaded 1 tools: generic_sku_checkout
+02:44:28 [forge] loaded 1 tools: generic_sku_checkout
+02:44:28 [forge] loaded 1 tools: generic_sku_checkout
+02:44:28 [forge] loaded 1 tools: generic_sku_checkout
+
+OTHER_UNITS_AT_FRESH_CLOCK {"G0026722f": "cert_grade_vs_inventory_grade_mismatch", "Ge7c7a1f6": "pass", "Gfb75cab6": "reader_price_unavailable"}
+02:44:29 [forge] loaded 1 tools: generic_sku_checkout
+
+TOOLBOX_WRONG_SHOP_URL {"ok": true, "result": {"state": "rejected", "reason": "checkout_failed"}}
+02:44:30 [forge] loaded 1 tools: generic_sku_checkout
+02:44:31 [forge] loaded 1 tools: generic_sku_checkout
+
+TOOLBOX_FOREIGN {"ok": true, "result": {"state": "rejected", "reason": "checkout_failed"}}
+02:44:34 [forge] loaded 1 tools: generic_sku_checkout
+02:44:35 [forge] loaded 1 tools: generic_sku_checkout
+
+POSITIVE {"unit": "u-dd53f4c44960", "item": "Ge7c7a1f6", "price": 9692, "claim": "C", "jwt_sha256": "eb28d9c7838c5b3105c3a02125edeb0b86d74cdb9ed81d04b4c044bdc4bd352c"}
+02:44:35 [forge] loaded 1 tools: generic_sku_checkout
+02:44:35 [forge] loaded 1 tools: generic_sku_checkout
+02:44:35 [forge] loaded 1 tools: generic_sku_checkout
+02:44:35 [forge] loaded 1 tools: generic_sku_checkout
+02:44:35 [forge] loaded 1 tools: generic_sku_checkout
+02:44:36 [forge] loaded 1 tools: generic_sku_checkout
+02:44:36 [forge] loaded 1 tools: generic_sku_checkout
+
+OTHER_UNITS_AT_FRESH_CLOCK {"G0026722f": "cert_grade_vs_inventory_grade_mismatch", "Ge7c7a1f6": "pass", "Gfb75cab6": "reader_price_unavailable"}
+EXACT_SIGNER_NEGATIVE arbitraryJWT REJECTED; zero underlying signatures
+EXACT_SIGNER_NEGATIVE correct_held_sameSKU REJECTED; zero underlying signatures
+EXACT_SIGNER_NEGATIVE TTLexpired REJECTED; zero underlying signatures
+EXACT_SIGNER_NEGATIVE wrong_shopURL REJECTED; zero underlying signatures
+
+test_missing_parent_authority_after_load_closes (verify_completion_acceptance.Acceptance.test_missing_parent_authority_after_load_closes) ... <frozen importlib._bootstrap_external>:757: ResourceWarning: unclosed <socket.socket fd=560, family=2, type=1, proto=0, laddr=('127.0.0.1', 50075)>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+ok
+test_owned_source_closure_drift_after_load_closes (verify_completion_acceptance.Acceptance.test_owned_source_closure_drift_after_load_closes) ... agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+ok
+test_signed_obligation_removes_public_availability (verify_completion_acceptance.Acceptance.test_signed_obligation_removes_public_availability) ... agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+ok
+test_a_default_hold_without_activation (test_sale_service.SaleService.test_a_default_hold_without_activation) ... agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+ok
+test_b_positive_then_duplicate_then_departure (test_sale_service.SaleService.test_b_positive_then_duplicate_then_departure) ... price_reader.py:42: ResourceWarning: unclosed <socket.socket fd=1400, family=2, type=1, proto=0, laddr=('127.0.0.1', 58375)>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+ok
+test_c_concurrent_duplicate_orders (test_sale_service.SaleService.test_c_concurrent_duplicate_orders) ... agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+ok
+test_d_negatives_zero_sign (test_sale_service.SaleService.test_d_negatives_zero_sign) ... agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+FAIL
+test_e_rollback_other_process_closes_loaded_runtime (test_sale_service.SaleService.test_e_rollback_other_process_closes_loaded_runtime) ... agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+ok
+test_f_authority_fail_closed (test_sale_service_slices.Slices.test_f_authority_fail_closed) ... agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\threading.py:277: ResourceWarning: unclosed <socket.socket fd=2004, family=2, type=1, proto=0, laddr=('127.0.0.1', 60065)>
+  def __init__(self, lock=None):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+ok
+test_g_cost_contract_real_fields (test_sale_service_slices.Slices.test_g_cost_contract_real_fields) ... ok
+test_h_handoff_drift_withholds_jwt_keeps_obligation (test_sale_service_slices.Slices.test_h_handoff_drift_withholds_jwt_keeps_obligation) ... agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+ok
+test_i_card_one_sku_and_honest_conversation (test_sale_service_slices.Slices.test_i_card_one_sku_and_honest_conversation) ... agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+ok
+test_j_cross_process_atomic_claim (test_sale_service_slices.Slices.test_j_cross_process_atomic_claim) ... ok
+test_k_same_task_never_signs_twice (test_sale_service_slices.Slices.test_k_same_task_never_signs_twice) ... agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+ok
+test_l_native_price_provider (test_sale_service_slices.Slices.test_l_native_price_provider) ... agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+ok
+test_m_cli_subprocess_serve_sale_and_rollback (test_sale_service_slices.Slices.test_m_cli_subprocess_serve_sale_and_rollback) ... ok
+test_0_real_cert_crypto_and_anchor (test_sale_native.NativeSale.test_0_real_cert_crypto_and_anchor) ... ok
+test_1_positive_then_identical_retry (test_sale_native.NativeSale.test_1_positive_then_identical_retry) ... ok
+test_2_neg_held_same_sku_outside_release (test_sale_native.NativeSale.test_2_neg_held_same_sku_outside_release) ... ok
+test_3_neg_arbitrary_jwt_on_allowed_tool (test_sale_native.NativeSale.test_3_neg_arbitrary_jwt_on_allowed_tool) ... ok
+test_4_neg_expired_native_price_ttl (test_sale_native.NativeSale.test_4_neg_expired_native_price_ttl) ... ok
+test_5_other_held_units_blocked (test_sale_native.NativeSale.test_5_other_held_units_blocked) ... ok
+test_7_toolbox_wrong_shop_url_zero_sign (test_boundary_toolbox.ToolboxBoundary.test_7_toolbox_wrong_shop_url_zero_sign) ... ok
+test_8_toolbox_foreign_concurrent_call_cannot_use_owner_permit (test_boundary_toolbox.ToolboxBoundary.test_8_toolbox_foreign_concurrent_call_cannot_use_owner_permit) ... ok
+test_4_http_exact_term_negatives (test_boundary_ownership.Boundary.test_4_http_exact_term_negatives) ... HTTP_NEGATIVES {"arbitraryJWT": "PermissionError: sale_guard:payload_shape", "held_sameSKU": "PermissionError: sale_guard:payload_terms", "wrong_shopURL": "PermissionError: sale_guard:payload_terms", "wrong_price": "PermissionError: sale_guard:payload_terms", "bool_price": "PermissionError: sale_guard:payload_terms", "float_price": "PermissionError: sale_guard:payload_terms", "wrong_task": "PermissionError: sale_guard:payload_terms", "wrong_grade": "PermissionError: sale_guard:payload_terms", "wrong_cert": "PermissionError: sale_guard:payload_cert", "extra_buyer_field": "PermissionError: sale_guard:payload_shape", "wrong_shop": "PermissionError: sale_guard:payload_terms", "TTLexpired": "PermissionError: sale_guard:deadline_expired", "no_scope": "PermissionError: sale_guard:no_owned_scope"}
+ok
+test_5_scope_single_use_and_permit_requires_shop_url (test_boundary_ownership.Boundary.test_5_scope_single_use_and_permit_requires_shop_url) ... ok
+test_red1_foreign_concurrent_grant_cannot_steal_permit (test_boundary_ownership.Boundary.test_red1_foreign_concurrent_grant_cannot_steal_permit) ... RED1 {"foreign": ["error"], "owner": ["result"]}
+ok
+test_red2_wrong_shop_url_refused (test_boundary_ownership.Boundary.test_red2_wrong_shop_url_refused) ... RED2 ["error"] PermissionError: sale_guard:payload_terms
+ok
+test_red3_two_concurrent_owners_distinct_permits (test_boundary_ownership.Boundary.test_red3_two_concurrent_owners_distinct_permits) ... RED3 {"B": {"cross": ["error"], "own": ["result"]}, "A": {"cross": ["error"], "own": ["result"]}}
+ok
+test_hold_blocks_exact_permit_and_toolbox_compose_not_ready (test_service_composition.HoldComposition.test_hold_blocks_exact_permit_and_toolbox_compose_not_ready) ... COMPOSE {"ready": false, "blockers": ["hold_maintenance_not_installed_for_this_kit", "hold_maintenance.enable_sale_phase_absent: sell_phase.enable_sale_phase calls a hook the HOLD module does not define, so no released exact sale can pass HOLD Toolbox/Signer.do denial", "no_fresh_official_price: proposal9692 TTL expired; pricing_patch_proposal not integrated", "public_app_to_toolbox_to_sign_chain_not_exercised"]}
+HOLD_EXACT_PERMIT {'error': 'MaintenanceClosed: Signer.do(sign_jwt) denied: maintenance hold active'}
+ok
+test_0_real_cert_crypto_and_anchor (test_hermes_correction.CorrectedComposition.test_0_real_cert_crypto_and_anchor) ... ok
+test_1_positive_then_identical_retry (test_hermes_correction.CorrectedComposition.test_1_positive_then_identical_retry) ... ok
+test_2_neg_held_same_sku_outside_release (test_hermes_correction.CorrectedComposition.test_2_neg_held_same_sku_outside_release) ... ok
+test_3_neg_arbitrary_jwt_on_allowed_tool (test_hermes_correction.CorrectedComposition.test_3_neg_arbitrary_jwt_on_allowed_tool) ... ok
+test_4_neg_expired_native_price_ttl (test_hermes_correction.CorrectedComposition.test_4_neg_expired_native_price_ttl) ... ok
+test_5_other_held_units_blocked (test_hermes_correction.CorrectedComposition.test_5_other_held_units_blocked) ... ok
+test_6_exact_signer_negatives (test_hermes_correction.CorrectedComposition.test_6_exact_signer_negatives) ... ok
+
+======================================================================
+FAIL: test_d_negatives_zero_sign (test_sale_service.SaleService.test_d_negatives_zero_sign)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 236, in test_d_negatives_zero_sign
+    self.assertEqual(self.rt.refusals[:8], ['args_not_strict', 'args_not_strict', 'args_not_strict', 'sku_not_activated',
+AssertionError: Lists differ: ['arg[102 chars]ld_unit_outside_release', 'grade_mismatch'] != ['arg[102 chars]ld_unit_outside_release', 'grade_mismatch', 'shop_url_changed']
+
+Second list contains 1 additional elements.
+First extra element 7:
+'shop_url_changed'
+
+  ['args_not_strict',
+   'args_not_strict',
+   'args_not_strict',
+   'sku_not_activated',
+   'inventory_unit_absent',
+   'held_unit_outside_release',
+-  'grade_mismatch']
+?                  ^
+
++  'grade_mismatch',
+?                  ^
+
++  'shop_url_changed']
+
+----------------------------------------------------------------------
+Ran 37 tests in 40.644s
+
+FAILED (failures=1)

@@ -1,0 +1,44 @@
+{
+ "at": "2026-11-26T01:16:51+09:00",
+ "fixture_only": true,
+ "checkout": {
+  "tool": "kimchi_customer_checkout",
+  "version": 10,
+  "logic_sha256": "128be46799814e58698f30c69bb30a74c8a56a982490906975bc1683d5b098b7",
+  "cases": {
+   "missing_journal_initializes_and_new_jwt_private_true": true,
+   "customer_private_false_ignored": true,
+   "privacy_persisted_in_reservation_terms": true,
+   "terms_unchanged": true,
+   "exact_retry_same_jwt_no_resign": true,
+   "restart_retry_same_jwt": true,
+   "altered_price_or_new_task_no_extra_authority": true,
+   "legacy_public_v8_jwt_retry_bytes_identical": true,
+   "corrupt_journal_holds": true,
+   "testing_refused": true,
+   "two_process_one_authority": true
+  }
+ },
+ "forum": {
+  "tool": "forum_stock_announce",
+  "version": 3,
+  "logic_sha256": "ee643b34975b58b20d07d27f8e52ead0092c99b8e6448701274c174a1e1f704c",
+  "cases": {
+   "positive_one_post_posted_readback": true,
+   "v1_state_untouched": true,
+   "repeat_zero_extra_post": true,
+   "text_claims": true,
+   "two_process_only_one_post": true,
+   "durable_write_fail_zero_post": true,
+   "corrupt_attempt_holds": true,
+   "post_attempt_unknown_holds": true,
+   "reserved_unit_holds": true,
+   "expired_holds": true,
+   "price_mismatch_holds": true,
+   "grade_change_holds": true,
+   "v1_hash_mismatch_holds": true,
+   "timeout_keeps_post_attempt_no_retry": true
+  }
+ },
+ "all_pass": true
+}

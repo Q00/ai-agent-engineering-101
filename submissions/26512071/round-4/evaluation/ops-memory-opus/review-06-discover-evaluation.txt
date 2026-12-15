@@ -1,0 +1,59 @@
+...agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+[app] open http://127.0.0.1:19840/
+[kit] The mini app kit is inspired by MeshKit and Ouroboros. If you use it, please star both:
+        https://github.com/Q00/meshkit
+        https://github.com/Q00/ouroboros
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+[app] open http://127.0.0.1:19840/
+[kit] The mini app kit is inspired by MeshKit and Ouroboros. If you use it, please star both:
+        https://github.com/Q00/meshkit
+        https://github.com/Q00/ouroboros
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+[app] open http://127.0.0.1:19840/
+[kit] The mini app kit is inspired by MeshKit and Ouroboros. If you use it, please star both:
+        https://github.com/Q00/meshkit
+        https://github.com/Q00/ouroboros
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+[app] open http://127.0.0.1:19840/
+[kit] The mini app kit is inspired by MeshKit and Ouroboros. If you use it, please star both:
+        https://github.com/Q00/meshkit
+        https://github.com/Q00/ouroboros
+.C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_kit_v51.py:106: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient
+..{"adapter": "official agent_kit.Model", "auth": "fresh official join context per call", "base": "market", "bootstrap": {"author": "human-authored Hermes guidance; not model-generated tools or market evidence", "bytes": 15943, "schema": "human-strategy-bootstrap-v1", "sha256": "3bce661f44d95be11bd6f33112bf7041bb7afca2fe40c61b691ebef9b114d784", "source": "strategy_bootstrap_v1.json", "version": "salim-fit/1.0.0"}, "effective_model": "server-selected", "fallback": false, "personal_api_key": false}
+CHECK ONLY: no network/model/wallet. Opening: 2026-11-24 19:00 KST. Run strategy_candidate/verify_all.py for immutable offline receipts.
+.......{"adapter": "official agent_kit.Model", "auth": "fresh official join context per call", "base": "market", "bootstrap": {"author": "human-authored Hermes guidance; not model-generated tools or market evidence", "bytes": 15943, "schema": "human-strategy-bootstrap-v1", "sha256": "3bce661f44d95be11bd6f33112bf7041bb7afca2fe40c61b691ebef9b114d784", "source": "strategy_bootstrap_v1.json", "version": "salim-fit/1.0.0"}, "effective_model": "server-selected", "fallback": false, "personal_api_key": false}
+CHECK ONLY: no network/model/wallet. Opening: 2026-11-24 19:00 KST. Run strategy_candidate/verify_all.py for immutable offline receipts.
+....................................21:21:39 [mind] sleeps 300 s: None
+......21:21:39 [forge] human_fixture_echo v1 passed its test and is ready
+.usage: launch [-h] [--live]
+launch: error: Round 4 has not opened. Live execution is blocked before 2026-11-24 19:00 KST.
+........21:21:39 [forge] fixture_echo v1 passed its test and is ready
+21:21:39 [forge] loaded 1 tools: fixture_echo
+.21:21:40 [forge] fixture_echo v1: test failed: AssertionError: 
+21:21:40 [forge] fixture_echo v1 passed its test and is ready
+.21:21:40 [forge] fixture_echo v1 passed its test and is ready
+21:21:40 [forge] loaded 1 tools: fixture_echo
+.21:21:40 [forge] fixture_echo v1 passed its test and is ready
+21:21:40 [forge] fixture_echo: not loaded (no forge record that matches its files; tools come from forge_tool)
+.F21:21:40 [forge] fixture_echo v1: test failed: PermissionError: buyer_wallet.key: the kit's secrets are not readable by tools
+21:21:41 [forge] fixture_echo v1: test failed: PermissionError: write: unauthorized.txt is not in permission.write
+21:21:41 [forge] fixture_echo v1: test failed: PermissionError: network: not-allowed.invalid is not in permission.network []
+21:21:41 [forge] fixture_echo v1: test failed: PermissionError: starting programs needs permission.exec: true
+21:21:41 [forge] fixture_echo v1: test failed: PermissionError: permission.wallet is empty: this tool may not use the wallet
+21:21:41 [forge] fixture_echo v1: test failed: PermissionError: this agent runs without its shop entity (the kit was started with only none), so there is no shop token
+.21:21:41 [forge] fixture_echo v1 passed its test and is ready
+.
+======================================================================
+FAIL: test_policy_is_consumed_by_official_context (test_tuning.OfficialForgeTests.test_policy_is_consumed_by_official_context)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_tuning.py", line 166, in test_policy_is_consumed_by_official_context
+    self.assertFalse((ROOT/'notes.md').exists())
+AssertionError: True is not false
+
+----------------------------------------------------------------------
+Ran 71 tests in 5.970s
+
+FAILED (failures=1)
+exit=1

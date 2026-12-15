@@ -1,0 +1,20 @@
+E
+======================================================================
+ERROR: test_identity_dispatch_and_negatives (test_hold_identity_dispatch.HoldIdentityDispatch.test_identity_dispatch_and_negatives)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_hold_identity_dispatch.py", line 58, in test_identity_dispatch_and_negatives
+    ss._wj(self.sd / 'SALE_SERVICE_ACTIVATION.json', self.activation())
+                                                     ^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 92, in activation
+    price, src = ss.provide_price(self.root, SKU, UNIT, 'C', self.clock, 'fixture')     # REAL native price_reader run
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_service.py", line 366, in provide_price
+    and m.get('quantity') == 1 and type(m.get('min_price_credits')) is int and _num(m.get('expires_at'))):
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sale_native.Refuse: price_reader_not_active
+
+----------------------------------------------------------------------
+Ran 1 test in 1.590s
+
+FAILED (errors=1)

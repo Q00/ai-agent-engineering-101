@@ -1,0 +1,85 @@
+{
+  "schema": "continuous-supervisor-correction-consumption/v1",
+  "observed_at": "2026-12-01T06:33:47.238279+00:00",
+  "owner": {
+    "pid": 68364,
+    "birth": 1796106827.1321776,
+    "owner_id": "cron-consume-fix-20261201T063347238279Z"
+  },
+  "phase": "CORRECTION_INDEPENDENTLY_EXERCISED_NOT_LIVE_AUTHORIZED",
+  "correction_receipt": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\SALE_ACTIVATION_OPUS_20261201\\CLAUDE_CODE_FIX_RESULT_20261201.json",
+  "source_sha256": {
+    "sale_activation.py": "b0e300e9dd53f0601673b908753dd808d08106d3c3ca9c7af2ff342447eb15cb",
+    "test_sale_activation.py": "e73a73d2f729b809500997466923d83e5f85806336c6226f227082de3186f12a",
+    "test_parent_activation_rejection.py": "ea687df4a0780c7dc0edd742c785132643f4c6a863f9eefe130b60aa8500c224",
+    "test_activation_start_positive.py": "9edc5bbb8831bb74c78ed122cdc6c56021556ec5f16ff675293325865fb61c39"
+  },
+  "tests": [
+    {
+      "module": "test_parent_activation_rejection",
+      "exit_code": 0,
+      "log": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SUPERVISOR_CORRECTION_ACCEPTANCE_20261201T063347238279Z\\test_parent_activation_rejection.txt"
+    },
+    {
+      "module": "test_activation_start_positive",
+      "exit_code": 0,
+      "log": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SUPERVISOR_CORRECTION_ACCEPTANCE_20261201T063347238279Z\\test_activation_start_positive.txt"
+    }
+  ],
+  "active_authors": [],
+  "actors": [
+    {
+      "pid": 13896,
+      "birth": 1796095462.6692185,
+      "parent_pid": 53196,
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "entry_files": [
+        "C:/Users/qkrgk/AppData/Local/hermes/operational-approvals/round4_native_offer_v2_economics/run_existing_hold_actor.py"
+      ]
+    },
+    {
+      "pid": 34844,
+      "birth": 1796095462.740506,
+      "parent_pid": 62000,
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "entry_files": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\PARENT_HOLD_LAUNCH.py"
+      ]
+    },
+    {
+      "pid": 48168,
+      "birth": 1796095462.6844375,
+      "parent_pid": 13896,
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "entry_files": [
+        "C:/Users/qkrgk/AppData/Local/hermes/operational-approvals/round4_native_offer_v2_economics/run_existing_hold_actor.py"
+      ]
+    },
+    {
+      "pid": 62000,
+      "birth": 1796095462.7247949,
+      "parent_pid": 48168,
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "entry_files": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\PARENT_HOLD_LAUNCH.py"
+      ]
+    }
+  ],
+  "budget": {
+    "committed_wei": "31082820000000000000",
+    "remaining_wei": "68917180000000000000",
+    "remaining": "68.91718",
+    "unresolved": 1,
+    "confirmed_purchase_intents": 2,
+    "confirmed_batch_purchases": 0,
+    "new_paid_buys_this_tick": 0,
+    "sales_verified_this_tick": null
+  },
+  "protected_unchanged": true,
+  "reason": "Consumed newer exact-source Claude Code correction, superseding historical four-case rejection only for these bytes. Independent suites executed in isolated project Python312; inspect exit codes. No live adoption: persistent sale authority key absent, maintenance approval must bind candidate HMC, outer start_parent end-to-end unverified, and <=600s native TTL requires an explicitly reviewed recurring sale-window lifecycle. Existing UNKNOWN remains all-stop; no reserve release or buy resume. No repeated paid author on the exhausted original request.",
+  "production_transition_taken": false,
+  "financial_action_taken": false,
+  "provider_call_taken": false,
+  "sales_readback_performed": false,
+  "next_action": "Owning integrator must close actual outer start_parent fixture and authority/maintenance/recurring-window lifecycle gates without renewing forge counters or UNKNOWN. Keep original financial DB, paused buy executor and maintenance."
+}

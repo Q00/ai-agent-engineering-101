@@ -1,0 +1,15 @@
+{
+  "schema": "owner-hold-acquisition-amendment-v1",
+  "owner_message_id": "1575912758547845241",
+  "owner_message": "1 ㄱㄱ",
+  "clarification_option_selected": "먼저 매입·보유하고 판매 연결은 병렬 구축",
+  "clarification_risk_disclosed": "신규 품목은 판매 등록 연결이 아직 끝나지 않아 재고를 매입해도 바로 판매하지 못할 위험이 있음. 기존 잔여 한도 안에서 수요·견적·등급·원가를 검증해 먼저 매입하고 판매 등록 완료 전까지 보유.",
+  "supersedes": "The earlier hold-acquisition question timed out; this subsequent explicit user reply now authorizes that first option. It does not retroactively authorize any previous payment.",
+  "acquisition_mode": "hold_pending_registration",
+  "scope": "Finite owner batch; source-bound Market AI chooses SKU, finite proposed quantity and expected resale price. Existing owner quantity-limit relaxation remains in effect.",
+  "lifetime_budget": "Same original 100 tOKRW mandate, same initialization/database/spend/reserves/nonces. Use fresh remaining balance; no new funds and no sales-proceeds reset.",
+  "preserved_conditions": ["UNKNOWN blocks every purchase", "one authenticated quote bound to the exact payment and confirmation", "all-in principal/mandatory fees/max gas/storage within actual remaining cap", "grade/expiry/customer explicit conditions and genuine expected net positive checks", "preserve original certificate/signature and actual unit/cost facts"],
+  "publication_boundary": "A confirmed hold is not sell-ready. Exclude held units from public availability and pricing and refuse checkout signing until separately verified registration/publication activation; never report ready=true merely because payment succeeded.",
+  "execution_accepted": false,
+  "note": "Owner scope approval, not an unverified code activation or automatic transfer. Parent accepts exact tested transport/ledger sources and fresh bound Market decision before live payment."
+}

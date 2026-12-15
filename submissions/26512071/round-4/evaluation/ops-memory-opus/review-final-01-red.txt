@@ -1,0 +1,23 @@
+..................E.F.....
+======================================================================
+ERROR: test_internal_authenticated_snapshot_only_for_later_no_customer_runs (evaluation.test_ops_memory.ReviewControls.test_internal_authenticated_snapshot_only_for_later_no_customer_runs)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_ops_memory.py", line 491, in test_internal_authenticated_snapshot_only_for_later_no_customer_runs
+    internal = {g['tool']: g for g in body['internal_observations']}
+                                      ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'internal_observations'
+
+======================================================================
+FAIL: test_json_encoded_and_quoted_credentials_never_reach_bytes_render_or_cli (evaluation.test_ops_memory.ReviewControls.test_json_encoded_and_quoted_credentials_never_reach_bytes_render_or_cli)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_ops_memory.py", line 459, in test_json_encoded_and_quoted_credentials_never_reach_bytes_render_or_cli
+    self.assertNotIn(sentinels[0], om.sanitize(json.dumps({'api_key': sentinels[0]})))
+AssertionError: 'SENTINEL_JSON_SECRET_749' unexpectedly found in '{"api_key": "SENTINEL_JSON_SECRET_749"}'
+
+----------------------------------------------------------------------
+Ran 26 tests in 2.629s
+
+FAILED (failures=1, errors=1)
+exit=1

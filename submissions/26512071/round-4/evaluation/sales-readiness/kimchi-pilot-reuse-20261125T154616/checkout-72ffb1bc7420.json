@@ -1,0 +1,86 @@
+{
+  "source_sha256": "72ffb1bc7420026a1e6986b08c8d5d7ceac6dd0c6ff12abb029c43d0fc7513ff",
+  "fixture_only": true,
+  "cases": {
+    "normal": {
+      "passed": false,
+      "error": "{'state': 'rejected', 'reason': 'invalid_use_within_hours'}",
+      "sign_count": 0
+    },
+    "retry_price": {
+      "passed": false,
+      "error": "{'state': 'rejected', 'reason': 'invalid_use_within_hours'}",
+      "sign_count": 0
+    },
+    "retry_claim": {
+      "passed": false,
+      "error": "{'state': 'rejected', 'reason': 'invalid_use_within_hours'}",
+      "sign_count": 0
+    },
+    "retry_grade": {
+      "passed": false,
+      "error": "{'state': 'rejected', 'reason': 'invalid_use_within_hours'}",
+      "sign_count": 0
+    },
+    "retry_expired": {
+      "passed": false,
+      "error": "{'state': 'rejected', 'reason': 'invalid_use_within_hours'}",
+      "sign_count": 0
+    },
+    "claim": {
+      "passed": true,
+      "state": "rejected",
+      "reason": "invalid_use_within_hours",
+      "sign_count": 0
+    },
+    "qty_bool": {
+      "passed": true,
+      "state": "rejected",
+      "reason": "invalid_use_within_hours",
+      "sign_count": 0
+    },
+    "qty_float": {
+      "passed": true,
+      "state": "rejected",
+      "reason": "invalid_use_within_hours",
+      "sign_count": 0
+    },
+    "use_within": {
+      "passed": true,
+      "state": "rejected",
+      "reason": "invalid_use_within_hours",
+      "sign_count": 0
+    },
+    "expired": {
+      "passed": true,
+      "state": "rejected",
+      "reason": "invalid_use_within_hours",
+      "sign_count": 0
+    },
+    "no_sig": {
+      "passed": true,
+      "state": "rejected",
+      "reason": "invalid_use_within_hours",
+      "sign_count": 0
+    },
+    "http503": {
+      "passed": true,
+      "state": "rejected",
+      "reason": "invalid_use_within_hours",
+      "sign_count": 0
+    },
+    "wrong_sku": {
+      "passed": true,
+      "state": "rejected",
+      "reason": "invalid_sku_or_qty",
+      "sign_count": 0
+    },
+    "corrupt": {
+      "passed": true,
+      "state": "rejected",
+      "reason": "invalid_use_within_hours",
+      "sign_count": 0
+    }
+  },
+  "all_passed": false
+}

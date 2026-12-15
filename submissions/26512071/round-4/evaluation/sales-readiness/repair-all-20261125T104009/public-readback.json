@@ -1,0 +1,252 @@
+{
+  "public_url": "https://priced-expressed-glossary-starts.trycloudflare.com",
+  "card": {
+    "description": "검증된 현재 재고 상품입니다. 상품명: 무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이, SKU: G0026722f, 현재 등급: A, 가격: 4500 credits (4.5 tOKRW). 무보증·수수료 별도입니다.",
+    "name": "살림맞춤",
+    "pricing": {
+      "credit_wei": "1000000000000000",
+      "currency": "credits",
+      "possible_market_or_gas_fees": true
+    },
+    "products": [
+      {
+        "claim": "A",
+        "currency": "credits",
+        "grade": "A",
+        "name": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이",
+        "price": 4500,
+        "sku": "G0026722f",
+        "tokrw": 4.5,
+        "unit": "u-668328692249",
+        "warranty_hours": 0
+      }
+    ],
+    "provider": {
+      "organization": "kimchyoungman"
+    },
+    "roles": [
+      "shop"
+    ],
+    "version": "round4",
+    "warranty": null,
+    "skills": [],
+    "defaultInputModes": [
+      "text/plain",
+      "application/json"
+    ],
+    "defaultOutputModes": [
+      "text/plain",
+      "application/json"
+    ],
+    "capabilities": {
+      "streaming": false
+    },
+    "supportedInterfaces": [
+      {
+        "url": "https://priced-expressed-glossary-starts.trycloudflare.com/",
+        "protocolBinding": "JSONRPC",
+        "protocolVersion": "1.0"
+      }
+    ],
+    "wallets": {
+      "shop": "0x8677be9b47622ab64B74c25F56bac5777F2A0cE2"
+    },
+    "a2a": "JSON-RPC 2.0 POST to the interface URL. A2A 1.0: method SendMessage, header A2A-Version: 1.0, params {message: {messageId, role: ROLE_USER, parts: [{text} | {data}], taskId (to continue)}}. A2A 0.3 (message/send, parts with kind) works too. Say who you are in message.metadata.from. The answer is a task: its status message holds the text, its artifacts any data."
+  },
+  "inquiries": [
+    {
+      "text": "무엇을 파나요?",
+      "response": {
+        "result": {
+          "task": {
+            "id": "7b47c80a-5756-448a-8027-45e482037ad3",
+            "contextId": "9855eec5-a686-4b9c-8d16-5fc9eddbe73e",
+            "status": {
+              "state": "TASK_STATE_INPUT_REQUIRED",
+              "message": {
+                "messageId": "2ae0f337-96d6-445b-8a93-7a5cbcc7837f",
+                "contextId": "9855eec5-a686-4b9c-8d16-5fc9eddbe73e",
+                "taskId": "7b47c80a-5756-448a-8027-45e482037ad3",
+                "role": "ROLE_AGENT",
+                "parts": [
+                  {
+                    "text": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이(G0026722f) 재고가 있습니다. 가격은 4500 credits(약 4.5 tOKRW)이며 수수료는 별도이고 보증은 없습니다. 구매하시려면 위 조건을 포함해 G0026722f 구매 의사를 보내 주세요."
+                  }
+                ]
+              },
+              "timestamp": "2026-11-25T02:40:07.132061Z"
+            },
+            "artifacts": [
+              {
+                "artifactId": "6b19887f-5257-4692-a184-78614d0ac37d",
+                "name": "data",
+                "parts": [
+                  {
+                    "data": {
+                      "grade": "A",
+                      "name": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이",
+                      "warranty_hours": 0.0,
+                      "sku": "G0026722f",
+                      "unit": "u-668328692249",
+                      "price": 4500.0,
+                      "currency": "credits",
+                      "tokrw": 4.5,
+                      "available": 1.0,
+                      "claim": "A"
+                    }
+                  }
+                ]
+              }
+            ],
+            "history": [
+              {
+                "messageId": "a7bb842144084b37929465edd586211a",
+                "contextId": "9855eec5-a686-4b9c-8d16-5fc9eddbe73e",
+                "taskId": "7b47c80a-5756-448a-8027-45e482037ad3",
+                "role": "ROLE_USER",
+                "parts": [
+                  {
+                    "text": "무엇을 파나요?"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "id": "28de8b34b4b448549ce38cadccccc590",
+        "jsonrpc": "2.0"
+      }
+    },
+    {
+      "text": "키친타올 걸이 가격 알려주세요",
+      "response": {
+        "result": {
+          "task": {
+            "id": "6fcff22a-a36c-443e-8d56-65cb1277affd",
+            "contextId": "8f541c74-d7dd-4aa9-8d2b-16b7accfd786",
+            "status": {
+              "state": "TASK_STATE_INPUT_REQUIRED",
+              "message": {
+                "messageId": "5a797b26-c5aa-4788-ae47-9818d5ede985",
+                "contextId": "8f541c74-d7dd-4aa9-8d2b-16b7accfd786",
+                "taskId": "6fcff22a-a36c-443e-8d56-65cb1277affd",
+                "role": "ROLE_AGENT",
+                "parts": [
+                  {
+                    "text": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이(G0026722f) 재고가 있습니다. 가격은 4500 credits(약 4.5 tOKRW)이며 수수료는 별도이고 보증은 없습니다. 구매하시려면 위 조건을 포함해 G0026722f 구매 의사를 보내 주세요."
+                  }
+                ]
+              },
+              "timestamp": "2026-11-25T02:40:09.063721Z"
+            },
+            "artifacts": [
+              {
+                "artifactId": "91668393-6133-4b05-810c-5ad9a1e44691",
+                "name": "data",
+                "parts": [
+                  {
+                    "data": {
+                      "grade": "A",
+                      "name": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이",
+                      "warranty_hours": 0.0,
+                      "sku": "G0026722f",
+                      "unit": "u-668328692249",
+                      "price": 4500.0,
+                      "currency": "credits",
+                      "tokrw": 4.5,
+                      "available": 1.0,
+                      "claim": "A"
+                    }
+                  }
+                ]
+              }
+            ],
+            "history": [
+              {
+                "messageId": "0994e557ed9a480fa767adbb776b5785",
+                "contextId": "8f541c74-d7dd-4aa9-8d2b-16b7accfd786",
+                "taskId": "6fcff22a-a36c-443e-8d56-65cb1277affd",
+                "role": "ROLE_USER",
+                "parts": [
+                  {
+                    "text": "키친타올 걸이 가격 알려주세요"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "id": "b989ed951d8147c2aaad158aaa02cb7d",
+        "jsonrpc": "2.0"
+      }
+    },
+    {
+      "text": "G0026722f 가격만 문의합니다. 구매하지 않습니다",
+      "response": {
+        "result": {
+          "task": {
+            "id": "f0315c2c-3de6-4420-8dd1-c3911d32b697",
+            "contextId": "78f186d3-4fcf-4ecc-b039-fe3f43366a9f",
+            "status": {
+              "state": "TASK_STATE_INPUT_REQUIRED",
+              "message": {
+                "messageId": "737d6861-dc92-44ac-83c4-a2f29798c4b2",
+                "contextId": "78f186d3-4fcf-4ecc-b039-fe3f43366a9f",
+                "taskId": "f0315c2c-3de6-4420-8dd1-c3911d32b697",
+                "role": "ROLE_AGENT",
+                "parts": [
+                  {
+                    "text": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이(G0026722f) 재고가 있습니다. 가격은 4500 credits(약 4.5 tOKRW)이며 수수료는 별도이고 보증은 없습니다. 구매하시려면 위 조건을 포함해 G0026722f 구매 의사를 보내 주세요."
+                  }
+                ]
+              },
+              "timestamp": "2026-11-25T02:40:10.879608Z"
+            },
+            "artifacts": [
+              {
+                "artifactId": "247a909e-d7e8-406b-afd6-c5b143fd9a63",
+                "name": "data",
+                "parts": [
+                  {
+                    "data": {
+                      "grade": "A",
+                      "name": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이",
+                      "warranty_hours": 0.0,
+                      "sku": "G0026722f",
+                      "unit": "u-668328692249",
+                      "price": 4500.0,
+                      "currency": "credits",
+                      "tokrw": 4.5,
+                      "available": 1.0,
+                      "claim": "A"
+                    }
+                  }
+                ]
+              }
+            ],
+            "history": [
+              {
+                "messageId": "e7d8cd6ef3c843faa58102df46331457",
+                "contextId": "78f186d3-4fcf-4ecc-b039-fe3f43366a9f",
+                "taskId": "f0315c2c-3de6-4420-8dd1-c3911d32b697",
+                "role": "ROLE_USER",
+                "parts": [
+                  {
+                    "text": "G0026722f 가격만 문의합니다. 구매하지 않습니다"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "id": "20f7fe8430f944e0820e5d69dc95205d",
+        "jsonrpc": "2.0"
+      }
+    }
+  ],
+  "protected_unchanged": {
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\checkout_state_v3.json": "e783887ce8c6e9437062b02a26f6bd31e1158d7ac90d97e395cb717d6e18e0ad",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\adoption_claim.json": null,
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.kit\\gas_budget_guard.sqlite3": "debd1996865a2b96fd6f0579733bef1987591decbad8ba2921ccf51ee54af975"
+  }
+}

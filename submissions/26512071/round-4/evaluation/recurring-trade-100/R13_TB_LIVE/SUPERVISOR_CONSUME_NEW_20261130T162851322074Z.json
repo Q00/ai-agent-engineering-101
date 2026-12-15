@@ -1,0 +1,55 @@
+{
+  "observed_at": "2026-11-30T16:28:51.345979+00:00",
+  "active_authors": [],
+  "financial_action_taken": false,
+  "production_transition_taken": false,
+  "financial_candidate": {
+    "receipt": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\GAS_PREFLIGHT_PARENT\\parent_repair\\PARENT_FINAL_ACCEPTANCE.json",
+    "candidate_hash_matches": {
+      "owner_batch.py": true,
+      "native_transport.py": true,
+      "gas_receipts.py": true
+    },
+    "reported_runs": [
+      {
+        "suite": "acceptance5",
+        "exit": 0
+      },
+      {
+        "suite": "regression55",
+        "exit": 0
+      }
+    ],
+    "deployed": false,
+    "production_core_restored": true,
+    "authorship": "Claude candidate plus explicit Hermes module-boundary/receipt/SDK HTTP-fixture corrections",
+    "scope": "offline candidate only; does not reconcile original UNKNOWN"
+  },
+  "cost_test": {
+    "exit_code": 0,
+    "output": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SUPERVISOR_COST_TEST_20261130T162851322074Z.txt",
+    "scope": "local cross-record consistency only; not supplier authenticity or storage-inclusive cost"
+  },
+  "cost_parent_receipt": {
+    "manifest_entries_checked": 20,
+    "matches": 20,
+    "mismatches": [],
+    "test_count": 7,
+    "test_passed": 7,
+    "sale_ready": false,
+    "activation": false,
+    "warning": "checker proves local cross-record consistency, not supplier authenticity or complete storage-inclusive cost; first wrapper invocation ignored intended arguments and ran wrong model; actual cost unavailable for that invalid attempt"
+  },
+  "budget": {
+    "original_lifetime": "100",
+    "committed_wei": "31082820000000000000",
+    "remaining": "68.91718",
+    "unresolved": 1,
+    "confirmed_purchase_intents": 2,
+    "batch_purchase_intents": 1,
+    "confirmed_batch_purchases": 0,
+    "new_paid_buys_this_tick": 0,
+    "sales_verified_this_tick": null
+  },
+  "reason": "New parent-corrected financial candidate and cost evidence consumed. Candidate source hashes checked; independent read-only cost regression executed. Original UNKNOWN remains unresolved, so no financial activation, reserve release or retry. Cost proof is local consistency only, not sale release authority. No duplicate or identical exhausted paid repair admitted."
+}

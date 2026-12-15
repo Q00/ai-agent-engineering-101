@@ -1,0 +1,12 @@
+name: demand_conditional_restock_100
+description: 등록된 수요 티켓과 공식 도매 quote를 검증한 뒤, 일치하는 경우에만 제한된 1회 재입고 실행을 위임합니다. archive SHA 불일치, 티켓 누락/오류, quote 조건 불일치, 중복 검증은 HOLD/거절합니다. args는 safe_restock_100과 동일합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [restock_records]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1

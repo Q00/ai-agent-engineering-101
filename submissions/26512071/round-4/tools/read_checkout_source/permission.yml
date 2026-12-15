@@ -1,0 +1,9 @@
+name: read_checkout_source
+description: 허용된 checkout 및 소유자 승인·검증 소스 파일을 읽고 원본 바이트 SHA256과 최대 4000자 조각을 반환합니다. args: file, offset, limit.
+permission:
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 9
+replaces: read_checkout_source@8

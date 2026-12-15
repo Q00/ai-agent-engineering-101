@@ -1,0 +1,62 @@
+{
+  "at": "2026-12-01T14:39:44.680022",
+  "verdict": "REJECT_NOT_DEPLOYABLE",
+  "author": {
+    "pid": 31260,
+    "elapsed_s": 524.515000000014,
+    "exit": 1,
+    "init_exact": true,
+    "models": [
+      "claude-opus-5-5"
+    ],
+    "results": [
+      {
+        "subtype": "error_max_turns",
+        "is_error": true,
+        "num_turns": 25,
+        "total_cost_usd": 1.8215126,
+        "duration_ms": 523310,
+        "session_id": "b9037d22-16a0-418a-b2ce-4b29bd853d0b"
+      }
+    ],
+    "reason": null,
+    "native_sha256": "f6bc9de38f507c36c9a3bb0085a59a27e32156e2208252bf1707c4e3ef309114",
+    "max_turns": 24,
+    "max_budget_usd": 3.0,
+    "cli_invocations": 1
+  },
+  "author_suite_distinct": 17,
+  "author_suite_exit": 0,
+  "parent_acceptance_cases": [
+    "test_hmc_is_adopted_at_actual_launcher_import_location",
+    "test_recovery_refuses_unexpected_foreign_postimage",
+    "test_other_process_writer_during_apply_is_not_overwritten",
+    "test_empty_authority_key_cannot_authenticate_a_plan"
+  ],
+  "parent_acceptance_failures": 4,
+  "outer_actual_SDK_start_JWT_rollback_positive_exercised": false,
+  "source_sha256": {
+    "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\SALE_ACTIVATION_OPUS_20261201\\sale_activation.py": "656b193307ab977343437145b5a3c67b3d492c6998fbd46cce6c1dada927a324",
+    "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\SALE_ACTIVATION_OPUS_20261201\\test_sale_activation.py": "b05fef12569cf41ce25cba847b8a870c6012bbb378287ca4909ea6ddeed07457",
+    "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\SALE_ACTIVATION_OPUS_20261201\\test_parent_activation_rejection.py": "ea687df4a0780c7dc0edd742c785132643f4c6a863f9eefe130b60aa8500c224"
+  },
+  "live_applied": false,
+  "new_author_relaunched": false,
+  "blockers": [
+    "HMC is copied to round Root while actual launcher imports D/hold_maintenance.py",
+    "recover overwrites a foreign unexpected postimage",
+    "unshared adoption lock does not exclude an actual competing OS-process writer",
+    "empty authority key can authenticate a forged HMAC plan",
+    "start positive is absent; the only start test expects production prerequisites rejection"
+  ],
+  "public_card": {
+    "http": 200,
+    "maintenance": true,
+    "products": 0
+  },
+  "protected_unchanged": {
+    ".kit\\recurring_trade_100_v1.sqlite3": true,
+    "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\hold_maintenance.py": true,
+    "price_reader.py": true
+  }
+}

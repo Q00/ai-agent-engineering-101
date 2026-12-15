@@ -1,0 +1,23 @@
+{
+  "wrong_actual_unit": {
+    "confirmed_unit": "u-close0001aa",
+    "snapshot_unit": "u-wrong0002bb",
+    "result": {
+      "applied": false,
+      "reason": "unit_not_confirmed_purchase",
+      "restored": true
+    },
+    "required_reject": true,
+    "acceptance_pass": true
+  },
+  "caller_without_sku": {
+    "result": {
+      "state": "completed",
+      "data": {
+        "checkout_jwt": "eyJhbGciOiJFSVAxOTEiLCJ0eXAiOiJKV1QifQ.eyJjZXJ0Ijp7ImNlcnQiOnsiZXhwaXJlc19hdCI6bnVsbCwiZ3JhZGUiOiJCIiwia2luZCI6Imdvb2RzIiwic2hvcCI6ImtpbWNoeW91bmdtYW4iLCJza3UiOiJHYWJjMTIzNDUiLCJzdXBwbGllZF9hdCI6MTc5NTc5NDMyMywidW5pdCI6InUtY2xvc2UwMDAxYWEifSwic2lnIjoiemsyT09DcVYzNE8vZDVFSjFUMjVRNW5jNmJUWXJhNXpiSXAzOEIvWFJRbFp5Q2hNdkVkSWc3K1A1N3JiZkhNTElCTHEvTnJkYmNYb0laUitYZTlWQkJ3PSJ9LCJjbGFpbSI6IkIiLCJjdXJyZW5jeSI6ImNyZWRpdHMiLCJpYXQiOjE3OTU3OTQ0MjQsImlkIjoia2ltY2h5b3VuZ21hbiIsIml0ZW0iOiJHYWJjMTIzNDUiLCJwcmljZSI6NzY0OSwicHJpdmF0ZSI6dHJ1ZSwic2hvcCI6ImtpbWNoeW91bmdtYW4iLCJzaG9wX3VybCI6Imh0dHBzOi8vc2hvcC50ZXN0IiwidGFzayI6InBhcmVudC1uby1za3UiLCJ1bml0IjoidS1jbG9zZTAwMDFhYSIsIndhcnJhbnR5X2hvdXJzIjowfQ.ginlqRKi8vzFkBAdNDbMPtNw0ywjKYPAJ-xYCIa3gWhOGgL1R1mdX3HKMzakicB5jXMUzxc8jsznD00xFU5o_Bs"
+      }
+    },
+    "required_completed": true,
+    "acceptance_pass": true
+  }
+}

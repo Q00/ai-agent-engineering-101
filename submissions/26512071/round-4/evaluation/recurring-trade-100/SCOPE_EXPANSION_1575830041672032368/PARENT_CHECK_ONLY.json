@@ -1,0 +1,39 @@
+{
+  "mode": "check-only",
+  "problems": [],
+  "source_drift": {},
+  "dependency_drift": {},
+  "staged_drift": {},
+  "ledger": {
+    "sha256": "c3f666010ef2d0a5c6980aa537de1823b84859e1764acc13cdc81403b2cffccc",
+    "authority": [
+      {
+        "id": 1,
+        "scope": "{\"cap_wei\":\"100000000000000000000\",\"chain_id\":450815,\"credit_wei\":\"1000000000000000\",\"db_name\":\"recurring_trade_100_v1.sqlite3\",\"eligible_skus\":[\"Ge7c7a1f6\",\"Gee21123c\",\"Gfb75cab6\"],\"mandate\":\"recurring-procurement-100-v1\",\"max_per_review\":1,\"max_units\":1,\"review_seconds\":1800,\"role\":\"shop\",\"tool\":\"safe_restock_100\"}",
+        "init_id": "220c8154419839e0ba505ae653543794",
+        "created": 1795692037.8286495
+      }
+    ],
+    "intents": 2,
+    "outcomes": 2,
+    "spent_wei": "17088820000000000000",
+    "remaining_wei": "82911180000000000000",
+    "migrated_tables_present": [],
+    "anchor_present": false,
+    "init_id_marker": "220c8154419839e0ba505ae653543794"
+  },
+  "ledger_unchanged_since_baseline": true,
+  "scope_gate": {
+    "marker": "SCOPE_EXPANSION_1575830041672032368/scope_forge_gate/v1",
+    "kind": "live",
+    "slots": {
+      "original": "OPEN",
+      "correction": "OPEN"
+    },
+    "correction_admitted": false,
+    "run_accepted": false,
+    "denied_events": 0
+  },
+  "record_sha256": "b94492e13946ca09e21f835742a73f6367f13dc8363653916aa16530beda5681",
+  "ok": true
+}

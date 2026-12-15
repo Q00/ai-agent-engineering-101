@@ -1,0 +1,49 @@
+{
+  "execution_accepted": false,
+  "quote_accepted": false,
+  "pay_accepted": false,
+  "commands_not_executed": {
+    "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+    "environment": {
+      "PYTHONPATH": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4;C:\\Users\\qkrgk\\Projects\\agent-course-round4\\scripts\\round4",
+      "PYTHONNOUSERSITE": "1",
+      "unset": [
+        "PYTHONHOME",
+        "PYTHONSTARTUP",
+        "PYTHONUSERBASE",
+        "PYTHONINSPECT"
+      ]
+    },
+    "bootstrap_argv": [
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+      "-s",
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\decision_transport_launch.py",
+      "--run",
+      "--route-approved",
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\DECISION_ROUTE_APPROVAL.json",
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\selftest_fix\\correction_v1\\PARENT_ACCEPTED.json"
+    ],
+    "prepare_argv": [
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\batch_cli.py",
+      "--prepare-decision"
+    ],
+    "decide_argv": [
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\batch_cli.py",
+      "--decide",
+      "--port",
+      "18840"
+    ],
+    "execute_argv_prefix": [
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\batch_cli.py",
+      "--execute",
+      "--port",
+      "18840",
+      "--nonce"
+    ],
+    "execute_nonce_source": "Append exact nonce returned by --decide; parent must separately create DECISION_EXECUTE_APPROVAL.json bound to source/capture/nonce/lease; quote/pay/execute true only after explicit parent approval."
+  },
+  "gate": "FIRST integrate and independently exercise the real maintenance hook, freeze its full source closure; THEN refresh source/capture/nonce/lease approvals through parent. Prior command document source digest is stale; these argv are proposal only."
+}

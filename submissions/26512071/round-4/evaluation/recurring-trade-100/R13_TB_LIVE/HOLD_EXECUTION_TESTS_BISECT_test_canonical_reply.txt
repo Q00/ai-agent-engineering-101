@@ -1,0 +1,60 @@
+{"argv": ["C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe", "HOLD_EXECUTION_run_tests.py", "BISECT_test_canonical_reply", "test_canonical_reply", "test_owner_hold"], "sys_path_prefix": ["C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565", "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4", "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100", "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368", "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\scripts\\round4"], "TMPDIR": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\HOLD_EXECUTION_fixture_tmp", "module_counts": {"test_canonical_reply": 16, "test_owner_hold": 23}, "unique_count": 39, "ran": 39, "failures": 1, "errors": 0, "ok": false}
+test_action_frame_keeps_original_path (test_canonical_reply.TestEnvelopeNegatives.test_action_frame_keeps_original_path) ... ok
+test_all_formats_identical_binding_and_duplicates (test_canonical_reply.TestEnvelopeNegatives.test_all_formats_identical_binding_and_duplicates) ... ok
+test_bare_without_nonce_not_canonicalized (test_canonical_reply.TestEnvelopeNegatives.test_bare_without_nonce_not_canonicalized) ... ok
+test_dict_and_string_data (test_canonical_reply.TestEnvelopeNegatives.test_dict_and_string_data) ... ok
+test_duplicates_every_level (test_canonical_reply.TestEnvelopeNegatives.test_duplicates_every_level) ... ok
+test_extra_or_missing_business_key_rejected (test_canonical_reply.TestEnvelopeNegatives.test_extra_or_missing_business_key_rejected) ... ok
+test_inner_nonce (test_canonical_reply.TestEnvelopeNegatives.test_inner_nonce) ... ok
+test_missing_to_or_state (test_canonical_reply.TestEnvelopeNegatives.test_missing_to_or_state) ... ok
+test_real_capture_legacy_body_verifies_with_canonical (test_canonical_reply.TestRealCapture.test_real_capture_legacy_body_verifies_with_canonical) ... ok
+test_real_capture_legacy_reply_payload_is_whole_envelope (test_canonical_reply.TestRealCapture.test_real_capture_legacy_reply_payload_is_whole_envelope) ... ok
+test_real_capture_three_harmless_formats_exact_business (test_canonical_reply.TestRealCapture.test_real_capture_three_harmless_formats_exact_business) ... ok
+test_real_capture_wrong_source_and_nonce (test_canonical_reply.TestRealCapture.test_real_capture_wrong_source_and_nonce) ... ok
+test_actual_snapshot_all_buyers_and_exact_ready_join (test_canonical_reply.TestSameSnapshotFacts.test_actual_snapshot_all_buyers_and_exact_ready_join) ... FAIL
+test_tampered_canonical_rejected (test_canonical_reply.TestServiceCanonical.test_tampered_canonical_rejected) ... ok
+test_two_complete_calls_dict_and_string_then_verify_and_record (test_canonical_reply.TestServiceCanonical.test_two_complete_calls_dict_and_string_then_verify_and_record) ... ok
+test_wrong_to_envelope_not_available (test_canonical_reply.TestServiceCanonical.test_wrong_to_envelope_not_available) ... ok
+test_catalog_mismatch_zero (test_owner_hold.TestAdmission.test_catalog_mismatch_zero) ... ok
+test_food_kind_admitted (test_owner_hold.TestAdmission.test_food_kind_admitted) ... ok
+test_unsupported_kind_and_duplicate_sku_zero (test_owner_hold.TestAdmission.test_unsupported_kind_and_duplicate_sku_zero) ... ok
+test_forged_fields_denied_zero_quote (test_owner_hold.TestAuthority.test_forged_fields_denied_zero_quote) ... ok
+test_raw_mode_without_approval_denied_zero_quote (test_owner_hold.TestAuthority.test_raw_mode_without_approval_denied_zero_quote) ... ok
+test_valid_source_bound_approval_holds (test_owner_hold.TestAuthority.test_valid_source_bound_approval_holds) ... ok
+test_invalid_cert_zero_intent_pay (test_owner_hold.TestCertificate.test_invalid_cert_zero_intent_pay) ... ok
+test_post_confirm_uncertified_inventory_unknown_allstop (test_owner_hold.TestCertificate.test_post_confirm_uncertified_inventory_unknown_allstop) ... ok
+test_quote_and_confirm_without_cert_unknown_not_verified_hold (test_owner_hold.TestCertificate.test_quote_and_confirm_without_cert_unknown_not_verified_hold) ... ok
+test_quote_preview_without_cert_confirmed_signed_cert_required (test_owner_hold.TestCertificate.test_quote_preview_without_cert_confirmed_signed_cert_required) ... ok
+test_hold_requires_native_kit (test_owner_hold.TestDefaultModeUnchanged.test_hold_requires_native_kit) ... ok
+test_sell_ready_still_strict (test_owner_hold.TestDefaultModeUnchanged.test_sell_ready_still_strict) ... ok
+test_grade_expiry_negative_roi_zero (test_owner_hold.TestGate.test_grade_expiry_negative_roi_zero) ... ok
+test_pay_unknown_allstop (test_owner_hold.TestHoldExecution.test_pay_unknown_allstop) ... ok
+test_qty_above_20_no_arbitrary_cap (test_owner_hold.TestHoldExecution.test_qty_above_20_no_arbitrary_cap) ... ok
+test_two_same_sku_held_real_signer_fakerpc (test_owner_hold.TestHoldExecution.test_two_same_sku_held_real_signer_fakerpc) ... ok
+test_additive_migration_on_existing_batch_db (test_owner_hold.TestMigration.test_additive_migration_on_existing_batch_db) ... ok
+test_hold_mode_refused_without_migration (test_owner_hold.TestMigration.test_hold_mode_refused_without_migration) ... ok
+test_authenticated_cert_grade_mismatch_zero_intent (test_owner_hold.TestParentHardening.test_authenticated_cert_grade_mismatch_zero_intent) ... ok
+test_confirmed_food_life_is_rechecked_at_confirmation_time (test_owner_hold.TestParentHardening.test_confirmed_food_life_is_rechecked_at_confirmation_time) ... ok
+test_fresh_budget_rechecked_each_unit_and_bounds_held_spend (test_owner_hold.TestParentHardening.test_fresh_budget_rechecked_each_unit_and_bounds_held_spend) ... ok
+test_hold_receipt_write_failure_keeps_unknown_liability (test_owner_hold.TestParentHardening.test_hold_receipt_write_failure_keeps_unknown_liability) ... ok
+test_unregistered_held_sku_cannot_enter_existing_publisher (test_owner_hold.TestParentHardening.test_unregistered_held_sku_cannot_enter_existing_publisher) ... ok
+
+======================================================================
+FAIL: test_actual_snapshot_all_buyers_and_exact_ready_join (test_canonical_reply.TestSameSnapshotFacts.test_actual_snapshot_all_buyers_and_exact_ready_join)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_canonical_reply.py", line 155, in test_actual_snapshot_all_buyers_and_exact_ready_join
+    self.assertEqual(json.loads(facts)['known_ready_skus'], expected)
+AssertionError: Lists differ: [] != ['Ge7c7a1f6', 'Gee21123c', 'Gfb75cab6']
+
+Second list contains 3 additional elements.
+First extra element 0:
+'Ge7c7a1f6'
+
+- []
++ ['Ge7c7a1f6', 'Gee21123c', 'Gfb75cab6']
+
+----------------------------------------------------------------------
+Ran 39 tests in 1.348s
+
+FAILED (failures=1)

@@ -1,0 +1,13 @@
+name: safe_supply_one
+description: 공식 도매 단일 SKU 견적을 검증하고 명시적 GO와 mandate가 있을 때만 durable intent 후 1회 결제·confirm합니다. 기본 quote-only. args: {sku, execute:false, mandate_id, max_tokrw:20, go:false}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [supply_intent.json, supply_intent.json.tmp]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 20000
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 6
+replaces: safe_supply_one@5

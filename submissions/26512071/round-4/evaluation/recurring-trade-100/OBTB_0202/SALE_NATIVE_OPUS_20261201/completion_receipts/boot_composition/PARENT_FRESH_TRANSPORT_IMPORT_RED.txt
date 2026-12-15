@@ -1,0 +1,17 @@
+test_fresh_transport_import_has_fixed_helper_path (test_native_candidate_evidence.EvidenceTests.test_fresh_transport_import_has_fixed_helper_path) ... FAIL
+
+======================================================================
+FAIL: test_fresh_transport_import_has_fixed_helper_path (test_native_candidate_evidence.EvidenceTests.test_fresh_transport_import_has_fixed_helper_path)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_candidate_evidence.py", line 168, in test_fresh_transport_import_has_fixed_helper_path
+    self.assertEqual(p.returncode,0,p.stderr.decode('utf-8',errors='replace'))
+AssertionError: 1 != 0 : Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+AssertionError: (409, {'ok': False, 'error': 'native_prepare_failed', 'error_class': 'ModuleNotFoundError'})
+
+
+----------------------------------------------------------------------
+Ran 1 test in 1.005s
+
+FAILED (failures=1)

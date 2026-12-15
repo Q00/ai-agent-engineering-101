@@ -1,0 +1,58 @@
+import json,os,re,httpx,time
+S='checkout-state-v3'
+def fail(r): return {'state':'rejected','reason':r}
+def lock():
+ for _ in range(100):
+  try:
+   f=os.open('checkout_state_v3.lock',os.O_CREAT|os.O_EXCL|os.O_WRONLY);os.close(f);return
+  except FileExistsError: time.sleep(.01)
+ raise RuntimeError('concurrent_lock_unavailable')
+def unlock():
+ try: os.unlink('checkout_state_v3.lock')
+ except FileNotFoundError: pass
+def load():
+ if not os.path.exists('checkout_state_v3.json'): return {'schema':S,'reservations':{}}
+ with open('checkout_state_v3.json',encoding='utf8') as f:x=json.load(f)
+ if x.get('schema')!=S or not isinstance(x.get('reservations'),dict): raise RuntimeError('corrupt checkout state; fail closed')
+ return x
+def save(x):
+ with open('checkout_state_v3.json.tmp','w',encoding='utf8') as f: json.dump(x,f,sort_keys=True,separators=(',',':'));f.flush();os.fsync(f.fileno())
+ os.replace('checkout_state_v3.json.tmp','checkout_state_v3.json')
+def get(k,p):
+ r=httpx.get(k.market+p,headers={'authorization':'Bearer '+k.token('shop')},timeout=10)
+ if r.status_code!=200: raise RuntimeError('http_status_not_200')
+ return r.json()
+def posint(x): return isinstance(x,int) and not isinstance(x,bool) and x>0
+def cert_ok(c,u,sku):
+ return isinstance(c,dict) and isinstance(c.get('cert'),dict) and isinstance(c.get('sig'),str) and bool(c['sig']) and c['cert'].get('unit')==u.get('unit') and c['cert'].get('sku')==sku and c['cert'].get('shop')=='kimchyoungman'
+def run(a,k):
+ d=a.get('data') or {};t=a.get('task_id');text=a.get('text','')
+ if not isinstance(d,dict) or not isinstance(t,str) or not t:return {'state':'input_required','reply':'작업 식별자가 필요합니다.'}
+ sku=d.get('sku')
+ if not isinstance(sku,str) or not sku:
+  h=re.findall(r'(?<![0-9A-Za-z])G[0-9a-f]{8}(?![0-9A-Za-z])',text);sku=h[0] if len(h)==1 else None
+ if not sku:return {'state':'input_required','reply':'상품 SKU를 알려 주세요.'}
+ got=False
+ try:
+  lock();got=True;st=load();old=st['reservations'].get(t)
+  if old and old.get('sku')!=sku:return fail('task_sku_mismatch')
+  if old and old.get('jwt'):
+   p=old['payload']
+   if 'price' in d and (not posint(d['price']) or d['price']!=p.get('price')):return fail('price_mismatch')
+   if 'claim' in d and d['claim']!=p.get('claim'):return fail('claim_mismatch')
+   if 'grade' in d and d['grade']!=p.get('claim'):return fail('grade_mismatch')
+   return {'state':'completed','data':{'checkout_jwt':old['jwt']}}
+  inv=get(k,'/api/inventory');cat=get(k,'/api/catalog');es=cat if isinstance(cat,list) else cat.get('items',cat.get('products',[]));f=next((x for x in es if isinstance(x,dict) and x.get('sku')==sku),None);price=f.get('list_price') if f else None;now=int(time.time())
+  u=next((u for u in inv.get('units',[]) if isinstance(u,dict) and u.get('sku')==sku and u.get('grade') in ('A','B','C') and cert_ok(u.get('cert'),u,sku) and (u.get('expires_at') is None or int(u['expires_at'])>now)),None)
+  if not u or not posint(price):return fail('no_eligible_inventory')
+  if 'price' in d and (not posint(d['price']) or d['price']!=price):return fail('price_mismatch')
+  if 'claim' in d and d['claim']!=u.get('grade'):return fail('claim_mismatch')
+  if 'grade' in d and d['grade']!=u.get('grade'):return fail('grade_mismatch')
+  if any(v.get('unit')==u.get('unit') for v in st['reservations'].values()):return fail('unit_reserved')
+  p={'id':k.name,'shop':'kimchyoungman','shop_url':k.shop_url,'item':sku,'price':price,'task':t,'currency':'credits','iat':now,'unit':u['unit'],'cert':u['cert'],'claim':u['grade'],'warranty_hours':0};st['reservations'][t]={'unit':u['unit'],'sku':sku,'payload':p,'state':'RESERVED'};save(st);jwt=k.sign_jwt(p,'shop')
+  if not isinstance(jwt,str) or not jwt:raise RuntimeError('sign_failed')
+  st['reservations'][t].update({'state':'SIGNED','jwt':jwt});save(st);return {'state':'completed','data':{'checkout_jwt':jwt}}
+ except RuntimeError as e:return fail(str(e))
+ except Exception:return fail('inventory_or_catalog_unavailable')
+ finally:
+  if got:unlock()

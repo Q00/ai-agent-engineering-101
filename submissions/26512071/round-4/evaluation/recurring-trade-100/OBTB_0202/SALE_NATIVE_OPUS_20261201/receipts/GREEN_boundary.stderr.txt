@@ -1,0 +1,11 @@
+test_red1_foreign_concurrent_grant_cannot_steal_permit (__main__.Boundary.test_red1_foreign_concurrent_grant_cannot_steal_permit) ... RED1 {"foreign": ["error"], "owner": ["result"]}
+ok
+test_red2_wrong_shop_url_refused (__main__.Boundary.test_red2_wrong_shop_url_refused) ... RED2 ["error"] PermissionError: sale_guard:payload_terms
+ok
+test_red3_two_concurrent_owners_distinct_permits (__main__.Boundary.test_red3_two_concurrent_owners_distinct_permits) ... RED3 {"B": {"cross": ["error"], "own": ["result"]}, "A": {"cross": ["error"], "own": ["result"]}}
+ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.552s
+
+OK

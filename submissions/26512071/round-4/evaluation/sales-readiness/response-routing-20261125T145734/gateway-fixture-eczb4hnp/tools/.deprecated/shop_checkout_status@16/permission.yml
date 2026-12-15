@@ -1,0 +1,13 @@
+name: shop_checkout_status
+description: 실시간 재고·체인·등록 상점과 고정 authority/JWT hash를 검증하고, 정확한 단일 SKU 구매 요청에 대해서만 Windows/POSIX 원자 잠금으로 durable adoption claim 후 기존 checkout JWT를 전달합니다. 일반 문의는 검증된 재고 안내만 반환합니다. args: {data,text,task_id}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [adoption_claim.json, adoption_claim.json.tmp, adoption_claim.lock, card.json, card.json.tmp, evaluation/sales-readiness/checkout-fixture-v4]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 16
+replaces: shop_checkout_status@15

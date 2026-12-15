@@ -1,0 +1,12 @@
+인증 운영자(소유자): 새 세대 컨텍스트의 PRIVATE_OWNER_NOTE와 FORUM_RECOVERY_NOTE를 따르세요. 이번 메시지에서는 forge만 하고 포럼 도구는 호출하지 마세요(소유자 독립 감사 후 별도 지시).
+A) forge_tool로 kimchi_customer_checkout v9: v8 logic을 그대로 두고 신규 발급 payload에만 'private': True(bool)를 서명 전에 넣어 예약 payload에 함께 저장. 고객 data의 private 값은 무시(덮어쓰기 불가). 기존 예약(jwt 있음) 재시도는 기존 검증 후 원래 JWT 그대로 반환(재서명·변경 금지). permission은 v8과 동일. test는 k.testing 거부 확인 등 기존 방식 유지(실서명·실네트워크 금지).
+B) forge_tool로 forum_stock_announce v2: permission network [market.ourolabs.ai], identity [shop], wallet 없음, pay_limit 0, timeout 120, write [forum_pilot_attempt_v2.json, forum_pilot_attempt_v2.json.tmp, forum_pilot_attempt_v2.json.lock]. forum_pilot_state.json(v1)은 읽기만 하고 절대 쓰지 않음.
+ - k.testing이면 즉시 반환.
+ - 배타 lock(O_CREAT|O_EXCL) 획득 실패면 hold.
+ - v1 상태파일 sha256이 db35b664058446faae9632f16ca636d900cd7ac6581e43a41e14ae5af232c973 이고 v1 logic sha256(tools/.deprecated 또는 기록 기준 79ce2c54...)과 일치하는 경우에만 진행, 아니면 hold.
+ - attempt 파일이 있으면: POSTED면 readback만, 그 외(POST_ATTEMPT/INTENT/손상)는 공개 대조만 하고 POST 금지.
+ - 없으면: 인증 GET /api/inventory + /api/catalog로 G02f9f99c 단위 u-e5500db82f4b, grade C, list_price 14500, expires_at 미래, 체크아웃 상태파일이 있으면 그 reservations에 이 unit이 없는지 확인(파일 존재만으로 abstain 금지; 손상이면 hold). 걸이 G0026722f는 제외.
+ - GET /api/forum?since=<id>&limit=100 페이지네이션(중복 제거, 최대 80페이지)으로 owner=='kimchyoungman' and role=='shop' and text==TEXT and refs==[6876] 글을 찾음. 1개면 POSTED로 기록 후 readback, 2개 이상 또는 페이지 실패면 hold.
+ - 0개면 attempt {state:'POST_ATTEMPT', campaign, v1_state_sha, text, refs}를 tmp+flush+fsync+os.replace로 persist(디렉터리 fsync는 os.name!='nt'일 때만, 실패해도 이미 replace된 뒤엔 무시하지 말고 POST 전에 예외면 POST 금지) 후 POST /api/forum {text, refs:[6876]} 정확히 1회. 응답 post.id를 POSTED로 persist, 이후 GET 페이지네이션으로 같은 id·owner·role·text·refs readback. timeout/비200/파싱실패는 POST_ATTEMPT 유지하고 재시도 금지.
+ - TEXT는 v1과 동일(살림맞춤(kimchyoungman)... seq 6876은 판매나 후기가 아닙니다.).
+forge 결과(버전, 테스트 통과)만 답하세요.

@@ -1,0 +1,17 @@
+{
+  "schema": "parent-ops-memory-live-acceptance/v1",
+  "implementation_author": "claude-opus-5-5",
+  "market_model": "official market model desk; server-selected",
+  "manifest_mismatches": [],
+  "parent_reexecuted_tests": {"evaluation": 74, "readiness": 7, "strategy": 35, "refunds": 13, "all_passed": true},
+  "old_owned_runtime_session": "proc_0b211f96ba89",
+  "old_owned_tree_absent_after_stop": true,
+  "new_runtime_session": "proc_df4a4d63e731",
+  "new_runtime_wrapper_pid": 55792,
+  "new_runtime_log_started": "2026-11-24 21:31:26 KST",
+  "new_registration_log": "2026-11-24 21:32:34 KST",
+  "agent_awake_log": "2026-11-24 21:32:58 KST",
+  "live_observation_status": {"state": "ok", "schema": "ops-memory-v2", "rows_at_first_status": 2, "kinds": {"tool_claim": 2}, "fault": null},
+  "fresh_read_only_official_mind_context": {"uses_live_persisted_memory": true, "rows_at_readback": 3, "fault": null, "keys": ["global", "this_conversation", "tool_observations", "internal_observations"], "context_sha256": "4d257e00121d3800f23b0e217809fa025c318fcc6ff016ac81ea6dd29eea0971", "new_model_request": false},
+  "boundaries": ["No live model input transport capture; fresh read-only official Mind.context was independently exercised against live persisted evidence", "No observed causal trading-performance improvement", "No verified-settlement ingestion; tool claims remain unverified", "No cross-turn MiniApp recall without a trustworthy session identifier", "No new signing/payment/refund/publication authority"]
+}

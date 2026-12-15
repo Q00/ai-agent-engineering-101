@@ -1,0 +1,34 @@
+test_reject_arbitrary_payload_with_allowed_tool (__main__.IndependentSignerBinding.test_reject_arbitrary_payload_with_allowed_tool) ... FAIL
+test_reject_held_same_sku_at_actual_signer (__main__.IndependentSignerBinding.test_reject_held_same_sku_at_actual_signer) ... FAIL
+test_gate_closes_when_native_price_expires (__main__.IndependentPriceTTL.test_gate_closes_when_native_price_expires) ... FAIL
+
+======================================================================
+FAIL: test_reject_arbitrary_payload_with_allowed_tool (__main__.IndependentSignerBinding.test_reject_arbitrary_payload_with_allowed_tool)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sale_exact_independent.py", line 14, in test_reject_arbitrary_payload_with_allowed_tool
+    with self.assertRaises(author.hm.MaintenanceClosed):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: MaintenanceClosed not raised
+
+======================================================================
+FAIL: test_reject_held_same_sku_at_actual_signer (__main__.IndependentSignerBinding.test_reject_held_same_sku_at_actual_signer)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sale_exact_independent.py", line 21, in test_reject_held_same_sku_at_actual_signer
+    with self.assertRaises(author.hm.MaintenanceClosed):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: MaintenanceClosed not raised
+
+======================================================================
+FAIL: test_gate_closes_when_native_price_expires (__main__.IndependentPriceTTL.test_gate_closes_when_native_price_expires)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sale_exact_independent.py", line 28, in test_gate_closes_when_native_price_expires
+    self.assertFalse(g.active(),'SaleGate must not outlive the native market-AI price TTL')
+AssertionError: True is not false : SaleGate must not outlive the native market-AI price TTL
+
+----------------------------------------------------------------------
+Ran 3 tests in 1.093s
+
+FAILED (failures=3)

@@ -1,0 +1,56 @@
+{"argv": ["C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe", "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\HOLD_EXECUTION_run_tests.py", "MAIN_independent", "test_owner_batch", "test_owner_hold", "test_decision_transport", "test_canonical_reply", "test_owner_hold_transport", "test_hold_run_approved_sdk"], "sys_path_prefix": ["C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565", "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4", "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100", "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368", "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\scripts\\round4"], "TMPDIR": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\HOLD_EXECUTION_fixture_tmp", "module_counts": {"test_owner_batch": 35, "test_owner_hold": 21, "test_decision_transport": 37, "test_canonical_reply": 16, "test_owner_hold_transport": 14, "test_hold_run_approved_sdk": 10}, "unique_count": 133, "ran": 133, "failures": 0, "errors": 0, "ok": true}
+and_signature) ... ok
+test_caller_capture_result_still_rejected (test_decision_transport.TestSealedCapture.test_caller_capture_result_still_rejected) ... ok
+test_forged_unsigned_and_tampered_rejected (test_decision_transport.TestSealedCapture.test_forged_unsigned_and_tampered_rejected) ... ok
+test_ttl_snapshot_and_nonce_path_checks (test_decision_transport.TestSealedCapture.test_ttl_snapshot_and_nonce_path_checks) ... ok
+test_valid_capture_verifies (test_decision_transport.TestSealedCapture.test_valid_capture_verifies) ... ok
+test_wrong_nonce_in_reply_rejected (test_decision_transport.TestSealedCapture.test_wrong_nonce_in_reply_rejected) ... ok
+test_action_frame_keeps_original_path (test_canonical_reply.TestEnvelopeNegatives.test_action_frame_keeps_original_path) ... ok
+test_all_formats_identical_binding_and_duplicates (test_canonical_reply.TestEnvelopeNegatives.test_all_formats_identical_binding_and_duplicates) ... ok
+test_bare_without_nonce_not_canonicalized (test_canonical_reply.TestEnvelopeNegatives.test_bare_without_nonce_not_canonicalized) ... ok
+test_dict_and_string_data (test_canonical_reply.TestEnvelopeNegatives.test_dict_and_string_data) ... ok
+test_duplicates_every_level (test_canonical_reply.TestEnvelopeNegatives.test_duplicates_every_level) ... ok
+test_extra_or_missing_business_key_rejected (test_canonical_reply.TestEnvelopeNegatives.test_extra_or_missing_business_key_rejected) ... ok
+test_inner_nonce (test_canonical_reply.TestEnvelopeNegatives.test_inner_nonce) ... ok
+test_missing_to_or_state (test_canonical_reply.TestEnvelopeNegatives.test_missing_to_or_state) ... ok
+test_real_capture_legacy_body_verifies_with_canonical (test_canonical_reply.TestRealCapture.test_real_capture_legacy_body_verifies_with_canonical) ... ok
+test_real_capture_legacy_reply_payload_is_whole_envelope (test_canonical_reply.TestRealCapture.test_real_capture_legacy_reply_payload_is_whole_envelope) ... ok
+test_real_capture_three_harmless_formats_exact_business (test_canonical_reply.TestRealCapture.test_real_capture_three_harmless_formats_exact_business) ... ok
+test_real_capture_wrong_source_and_nonce (test_canonical_reply.TestRealCapture.test_real_capture_wrong_source_and_nonce) ... ok
+test_actual_snapshot_all_buyers_and_exact_ready_join (test_canonical_reply.TestSameSnapshotFacts.test_actual_snapshot_all_buyers_and_exact_ready_join) ... ok
+test_tampered_canonical_rejected (test_canonical_reply.TestServiceCanonical.test_tampered_canonical_rejected) ... ok
+test_two_complete_calls_dict_and_string_then_verify_and_record (test_canonical_reply.TestServiceCanonical.test_two_complete_calls_dict_and_string_then_verify_and_record) ... ok
+test_wrong_to_envelope_not_available (test_canonical_reply.TestServiceCanonical.test_wrong_to_envelope_not_available) ... ok
+test_actual_bytes_and_business_unchanged (test_owner_hold_transport.TestCapturedPartial.test_actual_bytes_and_business_unchanged) ... ok
+test_bad_inner_nonce_never_treated_as_absent (test_owner_hold_transport.TestCapturedPartial.test_bad_inner_nonce_never_treated_as_absent) ... ok
+test_binding_duplicates_second_action_truncation (test_owner_hold_transport.TestCapturedPartial.test_binding_duplicates_second_action_truncation) ... ok
+test_absent_maintenance_emits_hook_interface (test_owner_hold_transport.TestHoldParentGate.test_absent_maintenance_emits_hook_interface) ... ok
+test_foreign_module_never_accepted (test_owner_hold_transport.TestHoldParentGate.test_foreign_module_never_accepted) ... ok
+test_mode_enum_and_exact_owner_hash (test_owner_hold_transport.TestHoldParentGate.test_mode_enum_and_exact_owner_hash) ... ok
+test_real_interface_kwargs_no_unconditional_readiness (test_owner_hold_transport.TestHoldParentGate.test_real_interface_kwargs_no_unconditional_readiness) ... ok
+test_runtime_hold_blocker_precedes_db (test_owner_hold_transport.TestHoldParentGate.test_runtime_hold_blocker_precedes_db) ... ok
+test_partial_business_tamper_breaks_hmac (test_owner_hold_transport.TestPartialCaptureService.test_partial_business_tamper_breaks_hmac) ... ok
+test_sealed_partial_missing_nonce_positive (test_owner_hold_transport.TestPartialCaptureService.test_sealed_partial_missing_nonce_positive) ... ok
+test_wrong_nonce_zero_db_and_no_dispatch (test_owner_hold_transport.TestPartialCaptureService.test_wrong_nonce_zero_db_and_no_dispatch) ... ok
+test_legacy_dict_fixture_labeled (test_owner_hold_transport.TestRawCatalogBridge.test_legacy_dict_fixture_labeled) ... ok
+test_raw_bytes_and_str_hash_exact_utf8 (test_owner_hold_transport.TestRawCatalogBridge.test_raw_bytes_and_str_hash_exact_utf8) ... ok
+test_raw_negatives (test_owner_hold_transport.TestRawCatalogBridge.test_raw_negatives) ... ok
+test_absent_maintenance_fails_closed_before_db (test_hold_run_approved_sdk.TestNegatives.test_absent_maintenance_fails_closed_before_db) ... ok
+test_false_approval (test_hold_run_approved_sdk.TestNegatives.test_false_approval) ... ok
+test_install_binding_wrong_init_lifetime_owner (test_hold_run_approved_sdk.TestNegatives.test_install_binding_wrong_init_lifetime_owner) ... ok
+test_invented_sdk_namespace_is_not_actual_class (test_hold_run_approved_sdk.TestNegatives.test_invented_sdk_namespace_is_not_actual_class) ... ok
+test_maintenance_false_result_stops_before_quote (test_hold_run_approved_sdk.TestNegatives.test_maintenance_false_result_stops_before_quote) ... ok
+test_raw_snapshot_tamper (test_hold_run_approved_sdk.TestNegatives.test_raw_snapshot_tamper) ... ok
+test_unknown_broadcast_blocks_rest (test_hold_run_approved_sdk.TestNegatives.test_unknown_broadcast_blocks_rest) ... ok
+test_wrong_cert (test_hold_run_approved_sdk.TestNegatives.test_wrong_cert) ... ok
+test_wrong_grade (test_hold_run_approved_sdk.TestNegatives.test_wrong_grade) ... ok
+test_two_unit_hold_actual_signer_do_and_revocation (test_hold_run_approved_sdk.TestPositive.test_two_unit_hold_actual_signer_do_and_revocation) ... ok
+
+----------------------------------------------------------------------
+Ran 133 tests in 12.506s
+
+OK
+
+
+C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_decision_transport.py:22: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient  # noqa: E402

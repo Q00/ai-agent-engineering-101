@@ -1,0 +1,15 @@
+== PRE-EDIT desk: evaluation/demand-pilot-50-claude/test_desk_route.py
+ERROR: test_no_activation_or_bad_journal_or_hash_drift_means_g02_only (__main__.DeskRouteTests.test_no_activation_or_bad_journal_or_hash_drift_means_g02_only) [not_accepted]
+ERROR: test_no_activation_or_bad_journal_or_hash_drift_means_g02_only (__main__.DeskRouteTests.test_no_activation_or_bad_journal_or_hash_drift_means_g02_only) [corrupt_journal]
+ERROR: test_no_activation_or_bad_journal_or_hash_drift_means_g02_only (__main__.DeskRouteTests.test_no_activation_or_bad_journal_or_hash_drift_means_g02_only) [journal_id]
+ERROR: test_no_activation_or_bad_journal_or_hash_drift_means_g02_only (__main__.DeskRouteTests.test_no_activation_or_bad_journal_or_hash_drift_means_g02_only) [issuer_drift]
+ERROR: test_routes_from_accepted_registry_and_g02_unchanged (__main__.DeskRouteTests.test_routes_from_accepted_registry_and_g02_unchanged)
+FAIL: test_genuine_buyer_gets_real_jws_from_generic_tool (__main__.DeskRouteTests.test_genuine_buyer_gets_real_jws_from_generic_tool)
+FAIL: test_grade_change_after_sign_holds_delivery (__main__.DeskRouteTests.test_grade_change_after_sign_holds_delivery)
+Ran 5 tests in 2.756s
+FAILED (failures=2, errors=5)
+== PRE-EDIT desk: evaluation/ai-led-design-claude/test_customer_desk.py
+FAIL: test_offer_then_acceptance_signs_once_idempotent_exclusive (__main__.SignedCheckout.test_offer_then_acceptance_signs_once_idempotent_exclusive)
+FAIL: test_structured_confirmed_buy_signs (__main__.SignedCheckout.test_structured_confirmed_buy_signs)
+Ran 16 tests in 1.412s
+FAILED (failures=2)

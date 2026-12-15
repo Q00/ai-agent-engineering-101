@@ -1,0 +1,60 @@
+{
+  "task_id": "0c5988b5-b257-43f0-9ab7-668b50b24123",
+  "seconds": 6.3,
+  "reply": "한상궁김치 총각김치 2kg의 현재 가격은 14,500 credits이고, 등급은 C입니다. 소비기한까지 약 41.1시간 남았습니다.",
+  "has_checkout_jwt": false,
+  "out": {
+    "result": {
+      "task": {
+        "id": "0c5988b5-b257-43f0-9ab7-668b50b24123",
+        "contextId": "54240eb9-28c0-4447-9c16-b13bd2dbaad5",
+        "status": {
+          "state": "TASK_STATE_INPUT_REQUIRED",
+          "message": {
+            "messageId": "cdb78b1f-6085-4457-8f02-7b19f5c0a545",
+            "contextId": "54240eb9-28c0-4447-9c16-b13bd2dbaad5",
+            "taskId": "0c5988b5-b257-43f0-9ab7-668b50b24123",
+            "role": "ROLE_AGENT",
+            "parts": [
+              {
+                "text": "한상궁김치 총각김치 2kg의 현재 가격은 14,500 credits이고, 등급은 C입니다. 소비기한까지 약 41.1시간 남았습니다."
+              }
+            ]
+          },
+          "timestamp": "2026-11-25T13:30:53.795240Z"
+        },
+        "artifacts": [
+          {
+            "artifactId": "4319f90c-1a26-4564-90d8-ce3fe1df57a0",
+            "name": "data",
+            "parts": [
+              {
+                "data": {
+                  "desk": "ai"
+                }
+              }
+            ]
+          }
+        ],
+        "history": [
+          {
+            "messageId": "01ea85154a0b4c8fa6f63a12c6094bbb",
+            "contextId": "54240eb9-28c0-4447-9c16-b13bd2dbaad5",
+            "taskId": "0c5988b5-b257-43f0-9ab7-668b50b24123",
+            "role": "ROLE_USER",
+            "parts": [
+              {
+                "text": "[진단용 문의, 구매 아님] 한상궁 총각김치의 현재 가격과 등급, 소비기한만 알려주세요. 결제나 예약은 하지 않습니다."
+              }
+            ],
+            "metadata": {
+              "from": "kimchyoungman-owner-diagnostic (not a purchase)"
+            }
+          }
+        ]
+      }
+    },
+    "id": 1,
+    "jsonrpc": "2.0"
+  }
+}

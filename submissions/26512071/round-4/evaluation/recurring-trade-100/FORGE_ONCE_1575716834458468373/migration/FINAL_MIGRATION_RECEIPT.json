@@ -1,0 +1,329 @@
+{
+  "schema": "final-migration-receipt-v1",
+  "status": "OFFLINE_RELEASE_PACKET_VERIFIED_PARENT_PRODUCTION_APPLY_PENDING",
+  "completion_consumer": "Parent agent: read source manifest and this receipt, independently accept tests, then execute parent-only release/migration/final-actor-reload/runpin and actual readback; do not re-forge.",
+  "at": 1795755748.1381712,
+  "source_manifest_sha256": "8038f808f079ab99843d88d76d734ea54c1ecf9df96d9bdad853325cd1c12833",
+  "aggregate_source_sha256": "5359e3743a541b2ba81fd04449a57002ab8133d383dd5fc70e4b11ae11830ba3",
+  "legacy_release_manifest_sha256": "51a8472f3ea80cd43f96f0db55b79045c551540dec61e26027c50c4d619f064c",
+  "parent_commands_sha256": "667799c40049c07f81e30bc9b0ffcee60772a9a7b2472a65dee2be0718175274",
+  "verification_file": "../PARENT_MIGRATION_FINAL_VERIFICATION.json",
+  "verification_sha256": "c383c143f815617d35d844c81cf3747e98d094ae9ec753bb414b8a608df3a700",
+  "tests": {
+    "phase_root": {
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-s",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\migration\\test_migration_phase.py"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "environment": {
+        "PYTHONNOUSERSITE": "1",
+        "PYTHONUTF8": "1",
+        "TEMP": "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch",
+        "TMP": "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch"
+      },
+      "MIGRATION_RUNTIME": null,
+      "returncode": 0,
+      "summary": [
+        "Ran 9 tests in 19.032s",
+        "OK"
+      ],
+      "test_ids": [
+        "test_loader_negatives_missing_empty_tamper_crosssource_mismatched_init",
+        "test_migration_refusals",
+        "test_old_producer_superseded_then_migration_activates_same_init_and_cap",
+        "test_original2_rows_only_reproduce_superseded_block",
+        "test_real_proof_path_then_quote_allowed",
+        "test_tampered_sealed_or_unsold_signed_still_blocks",
+        "test_unsold_signed_blocks_even_with_all_real_proofs",
+        "test_frozen_unproven_new_signed_unit_blocks",
+        "test_real_signed_sold_unit_journal_does_not_block_new_stock"
+      ],
+      "stdout_path": "PARENT_MIGRATION_FINAL_phase_root.stdout.txt",
+      "stderr_path": "PARENT_MIGRATION_FINAL_phase_root.stderr.txt"
+    },
+    "phase_candidate": {
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-s",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\migration\\test_migration_phase.py"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "environment": {
+        "PYTHONNOUSERSITE": "1",
+        "PYTHONUTF8": "1",
+        "TEMP": "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch",
+        "TMP": "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch"
+      },
+      "MIGRATION_RUNTIME": "candidate",
+      "returncode": 0,
+      "summary": [
+        "Ran 9 tests in 17.779s",
+        "OK"
+      ],
+      "test_ids": [
+        "test_loader_negatives_missing_empty_tamper_crosssource_mismatched_init",
+        "test_migration_refusals",
+        "test_old_producer_superseded_then_migration_activates_same_init_and_cap",
+        "test_original2_rows_only_reproduce_superseded_block",
+        "test_real_proof_path_then_quote_allowed",
+        "test_tampered_sealed_or_unsold_signed_still_blocks",
+        "test_unsold_signed_blocks_even_with_all_real_proofs",
+        "test_frozen_unproven_new_signed_unit_blocks",
+        "test_real_signed_sold_unit_journal_does_not_block_new_stock"
+      ],
+      "stdout_path": "PARENT_MIGRATION_FINAL_phase_candidate.stdout.txt",
+      "stderr_path": "PARENT_MIGRATION_FINAL_phase_candidate.stderr.txt"
+    },
+    "fullapply": {
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-s",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\migration\\test_migration_full_apply.py"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "environment": {
+        "PYTHONNOUSERSITE": "1",
+        "PYTHONUTF8": "1",
+        "TEMP": "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch",
+        "TMP": "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch"
+      },
+      "MIGRATION_RUNTIME": null,
+      "returncode": 0,
+      "summary": [
+        "Ran 2 tests in 2.991s",
+        "OK"
+      ],
+      "test_ids": [
+        "test_full_release_then_migration_then_run_pin",
+        "test_zz_production_mutation_zero"
+      ],
+      "stdout_path": "PARENT_MIGRATION_FINAL_fullapply.stdout.txt",
+      "stderr_path": "PARENT_MIGRATION_FINAL_fullapply.stderr.txt"
+    },
+    "postforge7": {
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-s",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\migration\\test_apply_release_postforge.py"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "environment": {
+        "PYTHONNOUSERSITE": "1",
+        "PYTHONUTF8": "1",
+        "TEMP": "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch",
+        "TMP": "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch"
+      },
+      "MIGRATION_RUNTIME": null,
+      "returncode": 0,
+      "summary": [
+        "Ran 7 tests in 13.002s",
+        "OK"
+      ],
+      "test_ids": [
+        "test_actual_frozen_equality_then_only_wrapper_blocker",
+        "test_checkonly_process_is_inert",
+        "test_every_protected_and_frozen_file_tamper_or_missing_refused",
+        "test_frozen_snapshot_file_tamper_refused",
+        "test_generation_json_is_the_only_live_exclusion",
+        "test_live_before_snapshot_file_tamper_refused",
+        "test_protected_list_must_be_covered_by_snapshot"
+      ],
+      "stdout_path": "PARENT_MIGRATION_FINAL_postforge7.stdout.txt",
+      "stderr_path": "PARENT_MIGRATION_FINAL_postforge7.stderr.txt"
+    },
+    "reload": {
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-s",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\migration\\test_parent_reload.py"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "environment": {
+        "PYTHONNOUSERSITE": "1",
+        "PYTHONUTF8": "1",
+        "TEMP": "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch",
+        "TMP": "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch"
+      },
+      "MIGRATION_RUNTIME": null,
+      "returncode": 0,
+      "summary": [
+        "Ran 20 tests in 0.293s",
+        "OK"
+      ],
+      "test_ids": [
+        "test_actor_cmd_tokens",
+        "test_apply_direct_and_intermediate_launcher_reloaded",
+        "test_apply_migration_failure_does_not_start",
+        "test_apply_order_stop_then_migrate_then_one_start",
+        "test_apply_refuses_unaccepted_mismatch_and_reuse",
+        "test_apply_status_unverified",
+        "test_apply_stop_incomplete_does_not_migrate_or_start",
+        "test_approve_cli_requires_exact_confirm",
+        "test_drycheck_blockers",
+        "test_drycheck_clean",
+        "test_drycheck_migration_states",
+        "test_drycheck_source_hash_missing_fails_closed",
+        "test_drycheck_unquoted_positive_foreign_negative",
+        "test_loader_only_proof_is_not_actor_proof",
+        "test_migration_approval_checked_before_any_kill",
+        "test_run_pin_after_reload_is_unverified",
+        "test_after_activation_constructs_recurring",
+        "test_before_activation_constructs_fallback",
+        "test_correct_order_stop_activation_one_start",
+        "test_wrong_order_reload_then_activation_keeps_fallback"
+      ],
+      "stdout_path": "PARENT_MIGRATION_FINAL_reload.stdout.txt",
+      "stderr_path": "PARENT_MIGRATION_FINAL_reload.stderr.txt"
+    }
+  },
+  "frozen_after": {
+    "frozen_ok": true,
+    "checked": 89,
+    "drift": {},
+    "blockers": []
+  },
+  "fullapply_proof": {
+    "fixture_release_files": {
+      "conditional_restock.py": "54f3c228bdb92f76314dd4df91f02bf5fa5b2b786f3e4c70af1cb2b0d1beb97a",
+      "recurring_trade_runtime.py": "9133500ebe0621598872f08fe3c9b323218edf10792ba348335b25cdee371764",
+      "demand_facts.py": "f60b3f0dfb593c21fcc8850b1ad382adaae1400a67d6b322eb29fb917072dca8",
+      "market_runtime.py": "8a21dc7a7dc204824bda0ab31ff97ee7c4cc48cb570e4852de79813f8f1ed7ef"
+    },
+    "activation_sha256": "da8067bc376ca079a207de0fcd3efe90ba1d80d6f119c0bbaa5a555b47760425",
+    "probe": {
+      "runtime_file": "C:\\Users\\qkrgk\\AppData\\Local\\Temp\\mig-2h8esttu\\recurring_trade_runtime.py",
+      "loader_ok": true,
+      "activated": true,
+      "remaining_wei": "82911180000000000000",
+      "unresolved": [],
+      "ledger_error": null
+    },
+    "init_id": "220c8154419839e0ba505ae653543794",
+    "ledger": {
+      "intents": 2,
+      "spent_wei": "17088820000000000000",
+      "remaining_wei": "82911180000000000000",
+      "unresolved": []
+    },
+    "run_pin": {
+      "pin": "c6f3e58c7044668d6792ca376cbe2a3373a616d2863434463b899397dad98976",
+      "refusal": null
+    }
+  },
+  "original_baseline35_preserved": {
+    "source": "../SUITES.json",
+    "baseline": "33/35; original two mutable sold fixtures fail",
+    "candidate": "32/35; plus obsolete ACTIVATE_URGENT producer",
+    "phase_equivalents": "9/9 ROOT and candidate; original tests/assertions unchanged"
+  },
+  "original_release7_boundary": "5/7 current; two pre-forge blocker assertions superseded by explicit postforge7 passing, original file preserved",
+  "authors": [
+    {
+      "stream": "migration.stream.jsonl",
+      "stream_sha256": "9aed58f856c4b397ffc3b9eab78f6e899d7ad30e91eafc23f01d2f79c04d56ed",
+      "models": [
+        "claude-opus-5-5"
+      ],
+      "subtype": "error_max_turns",
+      "turns": 37,
+      "cost_usd": 2.7285909999999998,
+      "session_id": "67427af4-0e82-443c-be72-013847be64cc"
+    },
+    {
+      "stream": "migration_correction.stream.jsonl",
+      "stream_sha256": "fe6dcee5043943da3e03306ffb59070ec7834900241c283a7c5aeab0db7280ba",
+      "models": [
+        "claude-opus-5-5"
+      ],
+      "subtype": "error_max_turns",
+      "turns": 9,
+      "cost_usd": 0.625162,
+      "session_id": "a836f21b-1c06-46f5-b87e-cd6537928e3b"
+    },
+    {
+      "stream": "migration_finalfix.stream.jsonl",
+      "stream_sha256": "367ce3cbf86f7eb553d8b043b81ac1961ab0edc4f8a9a626d9b3cac4e22d1c41",
+      "models": [
+        "claude-opus-5-5"
+      ],
+      "subtype": "error_max_turns",
+      "turns": 11,
+      "cost_usd": 1.0263076,
+      "session_id": "5359ecdc-bfab-470a-b2fb-4daa11d3095d"
+    },
+    {
+      "stream": "migration_ppid.stream.jsonl",
+      "stream_sha256": "014b01444b382138086892b805da4778728a5e7e1fae85fd1be498d17cb3a465",
+      "models": [
+        "claude-opus-5-5"
+      ],
+      "subtype": "error_max_turns",
+      "turns": 5,
+      "cost_usd": 0.1988146,
+      "session_id": "7b640986-15a2-40c5-919d-80d80bda808b"
+    },
+    {
+      "stream": "migration_fixture.stream.jsonl",
+      "stream_sha256": "1213fe435ba6ebe4bd5096a260c5c2960aa646dced08cdbe32466149aaaf8c6f",
+      "models": [
+        "claude-opus-5-5"
+      ],
+      "subtype": "error_max_turns",
+      "turns": 4,
+      "cost_usd": 0.052960600000000004,
+      "session_id": "978fcef8-89de-45b4-af96-ab6cdaf76f7b"
+    },
+    {
+      "stream": "migration_leaf.stream.jsonl",
+      "stream_sha256": "9a4b5c133044b35cbe615db792da732fcf7df3178e82589e12055c02a64149a6",
+      "models": [
+        "claude-opus-5-5"
+      ],
+      "subtype": "success",
+      "turns": 1,
+      "cost_usd": 0.0343258,
+      "session_id": "5790ad75-ee1f-4a43-95cb-a81eaebc104c"
+    }
+  ],
+  "authorship_boundary": "All substantive producer/reload/test code exact claude-opus-5-5. Hermes transport recovered authored PPID patch and applied exact tool-free leaf JSON patch; Hermes independently ran tests and wrote mechanical manifests/commands/receipt/report corrections. Capped workers are not successful author receipts.",
+  "production": {
+    "applied": false,
+    "activation_updated": false,
+    "run_pin_written": false,
+    "actor_reloaded": false,
+    "cron_touched": false,
+    "owner_approval_changed": false,
+    "financial_ledger_changed": false,
+    "new_generation_or_forge": false,
+    "protected89_drift": 0,
+    "observed_actor_pid": 43704,
+    "observed_actor_birth": 1795753323.085732,
+    "tunnel_pid": 51876,
+    "tunnel_url": "https://reconstruction-hundreds-nicholas-pickup.trycloudflare.com"
+  },
+  "live_prerelease_drycheck": {
+    "argv": [".venv/Scripts/python.exe", "-I", "evaluation/recurring-trade-100/FORGE_ONCE_1575716834458468373/migration/parent_reload.py", "drycheck"],
+    "returncode": 2,
+    "blockers": ["migration_blocked"],
+    "meaning": "Expected: production source release has not been applied. Actor PID/birth, command parsing, tunnel, workers, gate and unresolved checks did not add any blocker.",
+    "stdout": "../PARENT_MIGRATION_RELOAD_DRYCHECK.stdout.txt",
+    "stdout_sha256": "98225ad4fc206ebfc69d2264769d8549f57de0c95ed223a1d24aa7432da6a0ab"
+  },
+  "remaining_parent_gates": [
+    "Review exact source+test SHA and approvals",
+    "Source release via acceptedtrue PARENT_APPROVAL only after parent approval",
+    "Parent reload bridge STOP -> activation migration -> ONE START; no repeat generation replacement",
+    "Actual fresh actor/public/auth readback and existing properSigner routing acceptance",
+    "Parent final exact runpin creation",
+    "Existing cron restoration parent only if separately approved"
+  ],
+  "issues": [
+    "Initial launcher failed under .venv because psutil unavailable; used existing global Python for orchestration, project Python for tests; no installs.",
+    "Multiple author max-turn exits retained; artifact acceptance established by independent tests, not CLI exit.",
+    "PPID author wrote a patch to /tmp (outside requested task scope) and Windows native Python resolved wrong C:/tmp; no source patch then. Exact authored payload recovered task-locally and executed.",
+    "Initial reload ordering and Windows redirector assumptions corrected with positive/negative counterexamples.",
+    "No live final actor reload performed; cannot claim deployed runtime."
+  ]
+}

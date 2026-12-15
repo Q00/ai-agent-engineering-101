@@ -1,0 +1,43 @@
+{
+ "kind": "DB_READONLY_FRESH",
+ "uri": "file:.kit/recurring_trade_100_v1.sqlite3?mode=ro",
+ "pragma": "query_only=ON",
+ "observed_at_unix": 1796044906,
+ "init_id": "220c8154419839e0ba505ae653543794",
+ "cap_wei": "100000000000000000000",
+ "intents": [
+  {
+   "id": 1,
+   "sku": "Gee21123c",
+   "intent_status": "signed",
+   "total_wei": "10207410000000000000",
+   "value_wei": "9186000000000000000",
+   "outcome": "confirmed",
+   "has_tx": true
+  },
+  {
+   "id": 2,
+   "sku": "Gfb75cab6",
+   "intent_status": "signed",
+   "total_wei": "6881410000000000000",
+   "value_wei": "5860000000000000000",
+   "outcome": "confirmed",
+   "has_tx": true
+  }
+ ],
+ "confirmed_total_wei": "17088820000000000000",
+ "remaining_wei": "82911180000000000000",
+ "batch": {
+  "leases": 2,
+  "max_units": 1,
+  "latest_lease_expires": 1795801798.6582007,
+  "lease_expired_now": true,
+  "units": 0,
+  "outcomes": 0,
+  "pay_bindings": 0,
+  "tx_intents": 0,
+  "hold_receipts": 0,
+  "unknown_outcomes": 0
+ },
+ "note": "no WAL/checkpoint/write performed; no personal data selected (addresses/preimages excluded)"
+}

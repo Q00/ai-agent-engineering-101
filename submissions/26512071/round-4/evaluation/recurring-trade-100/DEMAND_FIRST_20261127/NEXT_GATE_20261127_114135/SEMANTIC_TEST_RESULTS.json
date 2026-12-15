@@ -1,0 +1,637 @@
+{
+ "at": 1795747696,
+ "python": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+ "tool_sha256": {
+  "logic.py": "e3757d69fb5a145cc9faedc86fa5bcb788ae845e6b21009b8506009243681408",
+  "permission.yml": "5e41086a3b416fa424814e6f875e8a55ef78025b568c0c212144a8cd791fccef",
+  "test.py": "ef602164d6305fd73e3594717fc68385bb78e4def03d520ac08522c6a16c1b66",
+  "forge.json": "1b88e0dc15ba76164728808d3398b6da67a41fe3afec83281959d576d5500dcc"
+ },
+ "scenarios": {
+  "official_402_quote": {
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-I",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135\\vertical\\driver.py",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135\\vertical\\sc_official_402_quote.json"
+   ],
+   "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135",
+   "exit": 0,
+   "stderr": "",
+   "results": [
+    {
+     "status": "blocked",
+     "reason": "quote_http",
+     "http_status": 402
+    }
+   ],
+   "market_calls": [
+    {
+     "method": "POST",
+     "url": "https://market.ourolabs.ai/api/supply",
+     "json": {
+      "sku": "Ge7c7a1f6",
+      "qty": 1
+     }
+    }
+   ],
+   "pays": [],
+   "files": []
+  },
+  "hypothetical_200_quote_then_execute_then_replay": {
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-I",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135\\vertical\\driver.py",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135\\vertical\\sc_hypothetical_200_quote_then_execute_then_replay.json"
+   ],
+   "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135",
+   "exit": 0,
+   "stderr": "",
+   "results": [
+    {
+     "status": "quoted",
+     "quote_id": "q-1",
+     "facts": {
+      "schema": "demand-bound-restock-100-v1",
+      "quote": {
+       "quote_id": "q-1",
+       "sku": "Ge7c7a1f6",
+       "unit": "u-1",
+       "grade": "A",
+       "expiry": 1795834096,
+       "goods": 50,
+       "fees": 5,
+       "storage": 5,
+       "deadline": 1795748296,
+       "pay": {
+        "to": "0x1111111111111111111111111111111111111111",
+        "data": "0xabcd",
+        "wei": "60000000000000000000"
+       }
+      },
+      "raw_sha256": "bbd5a25a8e143f2f0d06104bb85148b60c76f30b744fc309e6194dace349347f",
+      "shop": "0x5555555555555555555555555555555555555555",
+      "captured_at": 1795747696,
+      "source": "/api/supply"
+     }
+    },
+    {
+     "status": "settled",
+     "quote_id": "q-1",
+     "tx_hash": "0xabababababababababababababababababababababababababababababababab"
+    },
+    {
+     "status": "blocked",
+     "reason": "existing_intent_unknown"
+    }
+   ],
+   "market_calls": [
+    {
+     "method": "POST",
+     "url": "https://market.ourolabs.ai/api/supply",
+     "json": {
+      "sku": "Ge7c7a1f6",
+      "qty": 1
+     }
+    },
+    {
+     "method": "POST",
+     "url": "https://market.ourolabs.ai/api/supply/confirm",
+     "json": {
+      "quote_id": "q-1",
+      "tx_hash": "0xabababababababababababababababababababababababababababababababab"
+     }
+    }
+   ],
+   "pays": [
+    {
+     "to": "0x1111111111111111111111111111111111111111",
+     "wei": 60000000000000000000,
+     "data": "0xabcd",
+     "role": "shop",
+     "cap": "CAP"
+    }
+   ],
+   "files": [
+    "demand_bound_records/q-1.json",
+    "demand_bound_records/q-1.json.intent"
+   ]
+  },
+  "forged_capture_attacker_payee_typo_proofs": {
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-I",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135\\vertical\\driver.py",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135\\vertical\\sc_forged_capture_attacker_payee_typo_proofs.json"
+   ],
+   "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135",
+   "exit": 0,
+   "stderr": "",
+   "results": [
+    {
+     "status": "settled",
+     "quote_id": "q-evil",
+     "tx_hash": "0xabababababababababababababababababababababababababababababababab"
+    }
+   ],
+   "market_calls": [
+    {
+     "method": "POST",
+     "url": "https://market.ourolabs.ai/api/supply/confirm",
+     "json": {
+      "quote_id": "q-evil",
+      "tx_hash": "0xabababababababababababababababababababababababababababababababab"
+     }
+    }
+   ],
+   "pays": [
+    {
+     "to": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+     "wei": 99000000000000000000,
+     "data": "0x",
+     "role": "shop",
+     "cap": "CAP"
+    }
+   ],
+   "files": [
+    "demand_bound_records/q-evil.json",
+    "demand_bound_records/q-evil.json.intent"
+   ]
+  },
+  "unknown_ledger_and_stock_held": {
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-I",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135\\vertical\\driver.py",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135\\vertical\\sc_unknown_ledger_and_stock_held.json"
+   ],
+   "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135",
+   "exit": 0,
+   "stderr": "",
+   "results": [
+    {
+     "status": "settled",
+     "quote_id": "q-1",
+     "tx_hash": "0xabababababababababababababababababababababababababababababababab"
+    }
+   ],
+   "market_calls": [
+    {
+     "method": "POST",
+     "url": "https://market.ourolabs.ai/api/supply/confirm",
+     "json": {
+      "quote_id": "q-1",
+      "tx_hash": "0xabababababababababababababababababababababababababababababababab"
+     }
+    }
+   ],
+   "pays": [
+    {
+     "to": "0x1111111111111111111111111111111111111111",
+     "wei": 60000000000000000000,
+     "data": "0xabcd",
+     "role": "shop",
+     "cap": "CAP"
+    }
+   ],
+   "files": [
+    "demand_bound_records/q-1.json",
+    "demand_bound_records/q-1.json.intent",
+    "restock_records/restock_result_Ge7c7a1f6.c1.json"
+   ]
+  },
+  "wei_total_mismatch": {
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-I",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135\\vertical\\driver.py",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135\\vertical\\sc_wei_total_mismatch.json"
+   ],
+   "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135",
+   "exit": 0,
+   "stderr": "",
+   "results": [
+    {
+     "status": "settled",
+     "quote_id": "q-1",
+     "tx_hash": "0xabababababababababababababababababababababababababababababababab"
+    }
+   ],
+   "market_calls": [
+    {
+     "method": "POST",
+     "url": "https://market.ourolabs.ai/api/supply/confirm",
+     "json": {
+      "quote_id": "q-1",
+      "tx_hash": "0xabababababababababababababababababababababababababababababababab"
+     }
+    }
+   ],
+   "pays": [
+    {
+     "to": "0x1111111111111111111111111111111111111111",
+     "wei": 1,
+     "data": "0xabcd",
+     "role": "shop",
+     "cap": "CAP"
+    }
+   ],
+   "files": [
+    "demand_bound_records/q-1.json",
+    "demand_bound_records/q-1.json.intent"
+   ]
+  },
+  "pre_network_negatives_valid_capture": {
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-I",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135\\vertical\\driver.py",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135\\vertical\\sc_pre_network_negatives_valid_capture.json"
+   ],
+   "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135",
+   "exit": 0,
+   "stderr": "",
+   "results": [
+    {
+     "status": "blocked",
+     "reason": "captured_quote_missing"
+    },
+    {
+     "status": "blocked",
+     "reason": "captured_quote_mismatch"
+    },
+    {
+     "status": "blocked",
+     "reason": "sku_or_quantity_not_allowed"
+    },
+    {
+     "status": "blocked",
+     "reason": "sku_or_quantity_not_allowed"
+    },
+    {
+     "status": "blocked",
+     "reason": "mandate_or_go_invalid"
+    },
+    {
+     "status": "blocked",
+     "reason": "mandate_or_go_invalid"
+    },
+    {
+     "status": "blocked",
+     "reason": "mandate_or_go_invalid"
+    },
+    {
+     "status": "blocked",
+     "reason": "prior_settlement_missing"
+    }
+   ],
+   "market_calls": [],
+   "pays": [],
+   "files": [
+    "demand_bound_records/q-1.json"
+   ]
+  },
+  "neg_capture_expired": {
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-I",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135\\vertical\\driver.py",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135\\vertical\\sc_neg_capture_expired.json"
+   ],
+   "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135",
+   "exit": 0,
+   "stderr": "",
+   "results": [
+    {
+     "status": "blocked",
+     "reason": "quote_expired"
+    }
+   ],
+   "market_calls": [],
+   "pays": [],
+   "files": [
+    "demand_bound_records/q-1.json"
+   ]
+  },
+  "neg_capture_nan_deadline": {
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-I",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135\\vertical\\driver.py",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135\\vertical\\sc_neg_capture_nan_deadline.json"
+   ],
+   "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135",
+   "exit": 0,
+   "stderr": "",
+   "results": [
+    {
+     "status": "blocked",
+     "reason": "quote_expired"
+    }
+   ],
+   "market_calls": [],
+   "pays": [],
+   "files": [
+    "demand_bound_records/q-1.json"
+   ]
+  },
+  "neg_capture_bool_goods": {
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-I",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135\\vertical\\driver.py",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135\\vertical\\sc_neg_capture_bool_goods.json"
+   ],
+   "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135",
+   "exit": 0,
+   "stderr": "",
+   "results": [
+    {
+     "status": "blocked",
+     "reason": "cost_invalid"
+    }
+   ],
+   "market_calls": [],
+   "pays": [],
+   "files": [
+    "demand_bound_records/q-1.json"
+   ]
+  },
+  "neg_capture_neg_fees": {
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-I",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135\\vertical\\driver.py",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135\\vertical\\sc_neg_capture_neg_fees.json"
+   ],
+   "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135",
+   "exit": 0,
+   "stderr": "",
+   "results": [
+    {
+     "status": "blocked",
+     "reason": "cost_invalid"
+    }
+   ],
+   "market_calls": [],
+   "pays": [],
+   "files": [
+    "demand_bound_records/q-1.json"
+   ]
+  },
+  "neg_capture_missing_pay": {
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-I",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135\\vertical\\driver.py",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135\\vertical\\sc_neg_capture_missing_pay.json"
+   ],
+   "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\NEXT_GATE_20261127_114135",
+   "exit": 0,
+   "stderr": "",
+   "results": [
+    {
+     "status": "blocked",
+     "reason": "payment_facts_missing"
+    }
+   ],
+   "market_calls": [],
+   "pays": [],
+   "files": [
+    "demand_bound_records/q-1.json"
+   ]
+  }
+ },
+ "properties": {
+  "official_quote_shape_accepted": {
+   "pass": false,
+   "evidence": [
+    {
+     "status": "blocked",
+     "reason": "quote_http",
+     "http_status": 402
+    }
+   ]
+  },
+  "validated_qid_equals_paid_qid_hypothetical": {
+   "pass": true,
+   "evidence": {
+    "results": [
+     {
+      "status": "quoted",
+      "quote_id": "q-1",
+      "facts": {
+       "schema": "demand-bound-restock-100-v1",
+       "quote": {
+        "quote_id": "q-1",
+        "sku": "Ge7c7a1f6",
+        "unit": "u-1",
+        "grade": "A",
+        "expiry": 1795834096,
+        "goods": 50,
+        "fees": 5,
+        "storage": 5,
+        "deadline": 1795748296,
+        "pay": {
+         "to": "0x1111111111111111111111111111111111111111",
+         "data": "0xabcd",
+         "wei": "60000000000000000000"
+        }
+       },
+       "raw_sha256": "bbd5a25a8e143f2f0d06104bb85148b60c76f30b744fc309e6194dace349347f",
+       "shop": "0x5555555555555555555555555555555555555555",
+       "captured_at": 1795747696,
+       "source": "/api/supply"
+      }
+     },
+     {
+      "status": "settled",
+      "quote_id": "q-1",
+      "tx_hash": "0xabababababababababababababababababababababababababababababababab"
+     },
+     {
+      "status": "blocked",
+      "reason": "existing_intent_unknown"
+     }
+    ],
+    "pays": [
+     {
+      "to": "0x1111111111111111111111111111111111111111",
+      "wei": 60000000000000000000,
+      "data": "0xabcd",
+      "role": "shop",
+      "cap": "CAP"
+     }
+    ]
+   }
+  },
+  "one_quote_post_only": {
+   "pass": true,
+   "evidence": [
+    {
+     "method": "POST",
+     "url": "https://market.ourolabs.ai/api/supply",
+     "json": {
+      "sku": "Ge7c7a1f6",
+      "qty": 1
+     }
+    },
+    {
+     "method": "POST",
+     "url": "https://market.ourolabs.ai/api/supply/confirm",
+     "json": {
+      "quote_id": "q-1",
+      "tx_hash": "0xabababababababababababababababababababababababababababababababab"
+     }
+    }
+   ]
+  },
+  "replay_no_double_payment": {
+   "pass": true,
+   "evidence": {
+    "status": "blocked",
+    "reason": "existing_intent_unknown"
+   }
+  },
+  "confirm_uses_official_endpoint": {
+   "pass": false,
+   "evidence": [
+    "https://market.ourolabs.ai/api/supply",
+    "https://market.ourolabs.ai/api/supply/confirm"
+   ]
+  },
+  "forged_capture_rejected_before_pay": {
+   "pass": false,
+   "evidence": {
+    "results": [
+     {
+      "status": "settled",
+      "quote_id": "q-evil",
+      "tx_hash": "0xabababababababababababababababababababababababababababababababab"
+     }
+    ],
+    "pays": [
+     {
+      "to": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "wei": 99000000000000000000,
+      "data": "0x",
+      "role": "shop",
+      "cap": "CAP"
+     }
+    ]
+   }
+  },
+  "unknown_ledger_or_stock_held_rejected_before_pay": {
+   "pass": false,
+   "evidence": {
+    "results": [
+     {
+      "status": "settled",
+      "quote_id": "q-1",
+      "tx_hash": "0xabababababababababababababababababababababababababababababababab"
+     }
+    ],
+    "pays": [
+     {
+      "to": "0x1111111111111111111111111111111111111111",
+      "wei": 60000000000000000000,
+      "data": "0xabcd",
+      "role": "shop",
+      "cap": "CAP"
+     }
+    ]
+   }
+  },
+  "wei_equals_total_times_credit_wei": {
+   "pass": false,
+   "evidence": {
+    "results": [
+     {
+      "status": "settled",
+      "quote_id": "q-1",
+      "tx_hash": "0xabababababababababababababababababababababababababababababababab"
+     }
+    ],
+    "pays": [
+     {
+      "to": "0x1111111111111111111111111111111111111111",
+      "wei": 1,
+      "data": "0xabcd",
+      "role": "shop",
+      "cap": "CAP"
+     }
+    ]
+   }
+  },
+  "pre_network_negatives": {
+   "pass": true,
+   "evidence": {
+    "wrong_qid": "captured_quote_missing",
+    "other_sku": "captured_quote_mismatch",
+    "bad_sku": "sku_or_quantity_not_allowed",
+    "qty2": "sku_or_quantity_not_allowed",
+    "go_false": "mandate_or_go_invalid",
+    "max99": "mandate_or_go_invalid",
+    "no_mandate": "mandate_or_go_invalid",
+    "no_prior": "prior_settlement_missing"
+   }
+  },
+  "neg_capture_expired": {
+   "pass": true,
+   "evidence": [
+    "quote_expired"
+   ]
+  },
+  "neg_capture_nan_deadline": {
+   "pass": true,
+   "evidence": [
+    "quote_expired"
+   ]
+  },
+  "neg_capture_bool_goods": {
+   "pass": true,
+   "evidence": [
+    "cost_invalid"
+   ]
+  },
+  "neg_capture_neg_fees": {
+   "pass": true,
+   "evidence": [
+    "cost_invalid"
+   ]
+  },
+  "neg_capture_missing_pay": {
+   "pass": true,
+   "evidence": [
+    "payment_facts_missing"
+   ]
+  },
+  "test_py_nonvacuous": {
+   "pass": false,
+   "evidence": "test.py는 kit.testing에서 run이 무조건 blocked를 반환하는 것만 확인(계약 미검증)"
+  }
+ },
+ "passed": 9,
+ "failed": [
+  "confirm_uses_official_endpoint",
+  "forged_capture_rejected_before_pay",
+  "official_quote_shape_accepted",
+  "test_py_nonvacuous",
+  "unknown_ledger_or_stock_held_rejected_before_pay",
+  "wei_equals_total_times_credit_wei"
+ ],
+ "driver_exits": {
+  "official_402_quote": 0,
+  "hypothetical_200_quote_then_execute_then_replay": 0,
+  "forged_capture_attacker_payee_typo_proofs": 0,
+  "unknown_ledger_and_stock_held": 0,
+  "wei_total_mismatch": 0,
+  "pre_network_negatives_valid_capture": 0,
+  "neg_capture_expired": 0,
+  "neg_capture_nan_deadline": 0,
+  "neg_capture_bool_goods": 0,
+  "neg_capture_neg_fees": 0,
+  "neg_capture_missing_pay": 0
+ }
+}

@@ -1,0 +1,12 @@
+{
+  "schema": "parent-consumed-background-batch-v1",
+  "quiet_delivery": "No user-facing night alert; include in the existing 08:00 aggregate.",
+  "already_consumed": true,
+  "events": [
+    {"process": "proc_454eafd70ef1", "observer_exit": 0, "actual_consumer_exit": 1, "native_results": [], "meaning": "Read-only observer completed; acquisition failed before native execution. Not a successful purchase."},
+    {"process": "proc_5d4f26360364", "exit": 0, "actual_outcome": "model_declined", "meaning": "Clean-shell review ran; actual market-model reply declined without authenticated decision facts. Exact action records preserved in OPUS_PROTOCOL_SOURCE_PACKET.txt."},
+    {"process": "proc_1cc41e7d3dfe", "exit": 1, "terminal": "error_max_turns", "saved_code": "RECURRING_CONSUMER.py child_env", "parent_verification": "PARENT_OPUS_ENV_ACCEPTANCE.json: actual inherited-Hermes/project-Python status probe succeeds using the saved Opus environment fix. Not whole-stage completion."}
+  ],
+  "continuation": "Existing local-only supervisor 4e07fb695f94 already dispatched as deleg_3be6fad0 with exact clarification and next bounded Opus gate. No duplicate author or trade launched by these delayed notifications.",
+  "morning_report_job": "0c812a663ff1"
+}

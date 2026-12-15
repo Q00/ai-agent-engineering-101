@@ -1,0 +1,49 @@
+..............................E...E
+======================================================================
+ERROR: test_actual_entry_context_consumes_human_marketing_contract (evaluation.test_strategy_bootstrap.BootstrapTests.test_actual_entry_context_consumes_human_marketing_contract)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_strategy_bootstrap.py", line 58, in test_actual_entry_context_consumes_human_marketing_contract
+    self.startup(inspect)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_strategy_bootstrap.py", line 46, in startup
+    with self.assertRaises(Boundary): rt.run_official(ROOT,'offline-owner')
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\market_runtime.py", line 88, in run_official
+    with installed(agent_kit, bootstrap), forge_utf8_runtime.installed(agent_kit):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\contextlib.py", line 137, in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\market_runtime.py", line 62, in installed
+    kit.Mind, kit.Signer = GuardMind, gas_budget_guard.guarded_signer(original_signer)
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\gas_budget_guard.py", line 274, in guarded_signer
+    class Signer(base):
+TypeError: function() argument 'code' must be code, not str
+
+======================================================================
+ERROR: test_official_context_and_subsequent_turns_keep_exact_profile_once (evaluation.test_strategy_bootstrap.DeliveryAndValidationTests.test_official_context_and_subsequent_turns_keep_exact_profile_once)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_strategy_bootstrap.py", line 94, in test_official_context_and_subsequent_turns_keep_exact_profile_once
+    self.startup(inspect)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_strategy_bootstrap.py", line 46, in startup
+    with self.assertRaises(Boundary): rt.run_official(ROOT,'offline-owner')
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\market_runtime.py", line 88, in run_official
+    with installed(agent_kit, bootstrap), forge_utf8_runtime.installed(agent_kit):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\contextlib.py", line 137, in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\market_runtime.py", line 62, in installed
+    kit.Mind, kit.Signer = GuardMind, gas_budget_guard.guarded_signer(original_signer)
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\gas_budget_guard.py", line 274, in guarded_signer
+    class Signer(base):
+TypeError: function() argument 'code' must be code, not str
+
+----------------------------------------------------------------------
+Ran 35 tests in 3.541s
+
+FAILED (errors=2)

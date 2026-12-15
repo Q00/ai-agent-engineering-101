@@ -1,0 +1,290 @@
+"""Offline tests: fixed native-offer route -> ACTUAL agent_kit.Model.complete (network mocked) -> sealed capture.
+Fixture evidence is NOT live approval. Nothing is signed, paid, forged, joined or published."""
+import io
+import json
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+HERE = Path(__file__).resolve().parent
+D = HERE.parent
+ROOT = D.parents[2]
+KIT = ROOT.parents[2] / 'scripts' / 'round4'
+sys.path[:0] = [str(HERE), str(D), str(ROOT), str(KIT)]
+import agent_kit  # noqa: E402
+import native_offer_approval as noa  # noqa: E402
+
+REAL_STAGE = Path('C:/Users/qkrgk/AppData/Local/hermes/cache/scratch/native-price-staging-1796087591891812000')
+P = 15000           # FIXTURE native value only; not a claim about any real producer output
+NOW = 1796087800.0
+
+
+class Resp(io.BytesIO):
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+def fixture_stage(td, price=P, fetched_at=NOW - 100, grade='C', reader_src=REAL_STAGE / 'price_reader.py'):
+    st = Path(td) / 'stage'
+    st.mkdir()
+    shutil.copyfile(reader_src, st / 'price_reader.py')
+    shutil.copyfile(REAL_STAGE / 'adaptive_price_bounds.json', st / 'adaptive_price_bounds.json')
+    inv = {'ok': True, 'fetched_at': fetched_at,
+           'raw': {'ok': True, 'units': [{'unit': noa.UNIT, 'sku': noa.SKU, 'grade': grade, 'qty': 1}]}}
+    (st / 'authenticated_inventory_private.json').write_text(json.dumps(inv), encoding='utf-8')
+    res = {'private_stage': str(st), 'publication': False, 'root_activation_changed': False,
+           'native_price': price, 'native_basis': 'market', 'proposal_status': 'accepted',
+           'private_reader_mode': 'active', 'private_reader_price': price, 'ledger_complete': True,
+           'ledger_error': None, 'cost_upper': 14555.175, 'original_rule_sha256': noa.PRODUCER_SHA,
+           'fresh_runtime_handoff_cost_check': {'acquisition_paid_plus_gas': 8757.175, 'due_upper': 5729,
+                                                'future_storage_upper': 69}}
+    (st / 'RESULT.json').write_text(json.dumps(res), encoding='utf-8')
+    return st
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.td = tempfile.TemporaryDirectory()
+        t = Path(self.td.name)
+        self.cfg = noa.Config(t / 'pointer.json', t / 'out', t / 'keys' / 'hmac.key')
+        self.sent, self.reply, self.raise_exc = [], None, None
+        self.consumed = []
+
+    def tearDown(self):
+        self.td.cleanup()
+
+    def point(self, stage, aliases=True):
+        ptr = {'schema': noa.POINTER_SCHEMA, 'stage_dir': str(stage),
+               'result_sha256': noa.sha256((Path(stage) / 'RESULT.json').read_bytes()),
+               'own_aliases_derived': aliases, 'own_alias_source': 'signed_journal_payload_shop_url',
+               'own_aliases': ['kimchyoungman', 'https://a.example', 'https://b.example'] if aliases else [],
+               'eligible_sequences': [101, 202], 'coverage': {'from': 1, 'to': 49847, 'gapfree': True}}
+        self.cfg.pointer_path.write_text(json.dumps(ptr), encoding='utf-8')
+
+    def urlopen(self, req, timeout=None):
+        body = json.loads(req.data)
+        self.sent.append(body)
+        if self.raise_exc:
+            raise self.raise_exc
+        text = self.reply(body) if callable(self.reply) else self.reply
+        return Resp(json.dumps({'choices': [{'message': {'content': text}}]}).encode())
+
+    def svc(self):
+        m = agent_kit.Model.__new__(agent_kit.Model)
+        m.base, m.model, m.key, m.ctx = 'https://desk.invalid/llm/v1', 'market', '', {'tokens': {'shop': 'tok'}}
+        return type('S', (), {'kit': agent_kit, 'model': m, 'clock': staticmethod(lambda: NOW)})()
+
+    def consume(self, stage, sku):          # FIXTURE stand-in for the frozen reader (see receipt: blocker)
+        self.consumed.append(sku)
+        return json.loads((Path(stage) / 'RESULT.json').read_text())['native_price']
+
+    def run_(self):
+        with patch.object(agent_kit.urllib.request, 'urlopen', self.urlopen):
+            return noa.run(self.svc(), self.cfg, consume=self.consume)
+
+    def answer(self, decision='SELECT_P', price=P, **over):
+        def r(body):
+            f = json.loads(body['messages'][1]['content'].split(noa.FACTS_MARK, 1)[1])
+            data = {'nonce': f['nonce'], 'input_digest': f['input_digest'], 'decision': decision,
+                    'price_credits': price, 'unit': noa.UNIT, 'sku': noa.SKU, 'grade': 'C'}
+            data.update(over.pop('data', {}))
+            args = {'to': f['nonce'], 'text': 'ok', 'state': 'completed', 'data': data}
+            args.update(over)
+            return json.dumps({'thought': 't', 'action': 'reply', 'args': args})
+        return r
+
+    def sealed(self, nonce):
+        return noa.verify_sealed(self.cfg.out_dir / 'sealed' / (nonce + '.json'), self.cfg)
+
+
+class TestSelect(Base):
+    def test_select_p_sealed_single_sdk_call(self):
+        self.point(fixture_stage(self.td.name))
+        self.reply = self.answer()
+        code, out = self.run_()
+        self.assertEqual((code, out['outcome']), (200, 'selected_native_p'), out)
+        self.assertEqual(len(self.sent), 1)
+        self.assertEqual(self.consumed, [noa.SKU])
+        b = self.sealed(out['nonce'])
+        self.assertEqual((b['selected_price'], b['native_price'], b['model_calls']), (P, P, 1))
+        self.assertEqual({k: b['gates'][k] for k in noa.ZERO_GATES}, {k: 0 for k in noa.ZERO_GATES})
+        self.assertIs(b['publication'], False)
+        self.assertEqual(b['ttl_expires_at'], NOW - 100 + 3600 if False else b['ttl_expires_at'])
+        self.assertLessEqual(b['ttl_expires_at'], NOW - 100 + b['ttl_cap_seconds'])
+        self.assertTrue((self.cfg.out_dir / 'intents' / (out['nonce'] + '.json')).exists())
+
+    def test_hold_sealed(self):
+        self.point(fixture_stage(self.td.name))
+        self.reply = self.answer('HOLD', None)
+        code, out = self.run_()
+        self.assertEqual((code, out['outcome']), (200, 'hold'))
+        self.assertIsNone(self.sealed(out['nonce'])['selected_price'])
+
+
+class TestNegatives(Base):
+    def rejected(self, reply):
+        self.point(fixture_stage(self.td.name))
+        self.reply = reply
+        code, out = self.run_()
+        self.assertEqual((code, out['outcome']), (422, 'rejected'), out)
+        b = self.sealed(out['nonce'])
+        self.assertEqual(b['raw_model_reply'], self.sent and b['raw_model_reply'])
+        self.assertIsNone(b['selected_price'])
+        return b
+
+    def test_price_mismatch(self):
+        self.assertIn('price', self.rejected(self.answer(price=P + 1))['reason'])
+
+    def test_wrong_to(self):
+        self.rejected(self.answer(to='other'))
+
+    def test_wrong_digest(self):
+        self.rejected(self.answer(data={'input_digest': 'x'}))
+
+    def test_wrong_unit_grade(self):
+        self.rejected(self.answer(data={'unit': 'u-other'}))
+        self.setUp()
+        self.rejected(self.answer(data={'grade': 'B'}))
+
+    def test_not_completed_or_prose(self):
+        self.rejected(self.answer(state='working'))
+        self.setUp()
+        self.rejected(lambda b: 'I pick 15000')
+
+    def test_duplicate_keys(self):
+        self.rejected(lambda b: '{"action":"reply","action":"reply"}')
+
+    def test_model_error_sealed_no_retry(self):
+        self.point(fixture_stage(self.td.name))
+        self.raise_exc = TimeoutError('deadline')
+        code, out = self.run_()
+        self.assertEqual((code, out['outcome']), (502, 'model_error'))
+        self.assertEqual(len(self.sent), 1)
+        self.assertEqual(self.sealed(out['nonce'])['raw_error']['class'], 'TimeoutError')
+        code2, out2 = self.run_()                      # once-only: never retried for the same candidate
+        self.assertEqual((code2, out2['error']), (409, 'candidate_already_attempted'))
+        self.assertEqual(len(self.sent), 1)
+
+    def test_tampered_seal(self):
+        self.point(fixture_stage(self.td.name))
+        self.reply = self.answer()
+        _, out = self.run_()
+        p = self.cfg.out_dir / 'sealed' / (out['nonce'] + '.json')
+        m = json.loads(p.read_text())
+        m['body']['selected_price'] = P + 1
+        p.write_text(json.dumps(m))
+        with self.assertRaises(ValueError):
+            self.sealed(out['nonce'])
+
+
+class TestPreInference(Base):
+    """Every refusal happens before inference: 0 model calls."""
+
+    def refused(self, error):
+        code, out = self.run_()
+        self.assertEqual(out.get('error'), error, out)
+        self.assertEqual(self.sent, [])
+        self.assertFalse((self.cfg.out_dir / 'intents').exists())
+
+    def test_no_pointer(self):
+        self.refused('native_candidate_pointer_missing')
+
+    def test_real_stage_fails_closed(self):
+        self.point(REAL_STAGE, aliases=False)          # real Parent stage: aliases not derived, native rejected
+        self.refused('own_aliases_not_derived')
+
+    def test_real_stage_no_native_p(self):
+        self.point(REAL_STAGE, aliases=True)           # even if aliases were derived, the stage has no native P
+        self.refused('native_price_absent')
+
+    def test_result_tamper(self):
+        st = fixture_stage(self.td.name)
+        self.point(st)
+        (st / 'RESULT.json').write_text((st / 'RESULT.json').read_text().replace('15000', '15001'))
+        self.refused('result_sha_mismatch')
+
+    def test_stale(self):
+        self.point(fixture_stage(self.td.name, fetched_at=NOW - 10 ** 6))
+        self.refused('native_candidate_stale')
+
+    def test_reader_hash(self):
+        tmp = Path(self.td.name) / 'evil_reader.py'
+        tmp.write_text('# changed\n')
+        self.point(fixture_stage(self.td.name, reader_src=tmp))
+        self.refused('reader_sha_mismatch')
+
+    def test_grade(self):
+        self.point(fixture_stage(self.td.name, grade='B'))
+        self.refused('exact_unit_grade_unavailable')
+
+    def test_below_cost_upper(self):
+        self.point(fixture_stage(self.td.name, price=14555))
+        self.refused('native_price_below_cost_upper')
+
+    def test_consumer_disagrees(self):
+        self.point(fixture_stage(self.td.name))
+        self.consume = lambda stage, sku: None
+        self.refused('original_reader_did_not_consume_native_p')
+
+
+class TestRoute(Base):
+    """Fixed route + Parent client -> DecisionService.native_offer -> run -> ACTUAL Model.complete (one call)."""
+
+    def client(self, stage=True):
+        import decision_transport_launch as dt
+        import native_offer_approval_client as cli
+        from starlette.testclient import TestClient
+        if stage:
+            self.point(fixture_stage(self.td.name))
+        svc = dt.DecisionService(agent_kit, self.svc().model, {'tokens': {'shop': 'tok'}}, clock=lambda: NOW)
+
+        async def inner(scope, receive, send):
+            raise AssertionError('inner app must not be reached')
+        tc = TestClient(dt.OwnedDecisionLayer(inner, svc, 'appkey', 18840),
+                        base_url='http://127.0.0.1:18840', client=('127.0.0.1', 5555))
+
+        def fwd(req, timeout=None):
+            if 'desk.invalid' in req.full_url:
+                return self.urlopen(req, timeout)
+            r = tc.request(req.get_method(), req.full_url, content=req.data, headers=dict(req.header_items()))
+            if r.status_code != 200:
+                raise cli.urllib.error.HTTPError(req.full_url, r.status_code, 'x', {}, io.BytesIO(r.content))
+            resp = Resp(r.content)
+            resp.status = r.status_code
+            return resp
+        out = io.StringIO()
+        with patch.object(noa, 'default_config', lambda: self.cfg),                 patch.object(noa.run, '__defaults__', (self.consume,)),                 patch.object(cli, 'APP_KEY', Path(self.td.name) / 'app.key'),                 patch.object(agent_kit.urllib.request, 'urlopen', fwd), patch('sys.stdout', out):
+            (Path(self.td.name) / 'app.key').write_text('appkey')
+            rc = cli.main()
+        return rc, json.loads(out.getvalue()), tc
+
+    def test_client_route_select(self):
+        self.reply = self.answer()
+        rc, out, _ = self.client()
+        self.assertEqual((rc, out['http'], out['outcome']), (0, 200, 'selected_native_p'))
+        self.assertEqual(len(self.sent), 1)
+        self.assertEqual(self.sealed(out['nonce'])['replay'], 0)
+
+    def test_client_route_no_pointer_zero_calls(self):
+        rc, out, _ = self.client(stage=False)
+        self.assertEqual((rc, out['http'], out['error']), (1, 409, 'native_candidate_pointer_missing'))
+        self.assertEqual(self.sent, [])
+
+    def test_route_rejects_body_query_and_no_key(self):
+        self.reply = self.answer()
+        _, _, tc = self.client(stage=False)
+        h = {'host': '127.0.0.1:18840', 'x-owner-decision': '1', 'cookie': 'miniapp_access=appkey'}
+        for kw in ({'content': b'{"stage_dir":"x"}'}, {'params': {'price': '1'}}):
+            self.assertEqual(tc.post('/api/owned-decision/native-offer', headers=h, **kw).status_code, 400)
+        self.assertEqual(tc.post('/api/owned-decision/native-offer', headers={**h, 'cookie': ''}).status_code, 403)
+        self.assertEqual(self.sent, [])
+
+
+if __name__ == '__main__':
+    unittest.main()

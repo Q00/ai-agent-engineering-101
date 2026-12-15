@@ -1,0 +1,4 @@
+def test(run,kit):
+ r=run({'text':'가격 문의','data':{},'task':'t'},kit); assert r['state'] in ('input_required','rejected','completed')
+ r=run({'text':'G0026722f 구매합니다','data':{'sku':'G0026722f','unit':'u-668328692249','price':4500,'currency':'credits','grade':'A','claim':'A','warranty_hours':0,'intent':'buy'},'task':'t'},kit); assert r['state'] in ('input_required','rejected','completed')
+ r=run({'text':'G0026722f 구매합니다','data':{'sku':'G0026722f','unit':'u-668328692249','price':4499,'currency':'credits','grade':'A','claim':'A','warranty_hours':0,'intent':'buy'},'task':'t'},kit); assert r['state']=='rejected' or r['state']=='input_required'

@@ -1,0 +1,52 @@
+{
+ "schema": "final-correction-notes-v1",
+ "model": "claude-opus-5-5",
+ "executed_tests": false,
+ "note": "saved only; parent reruns: .venv/Scripts/python.exe -I test_automation_parallel.py ; -I test_final_safety.py",
+ "write_auto_parallel_receipt_run": false,
+ "write_auto_parallel_receipt_caveat": "rerunning it overwrites AUTO_PARALLEL_RECEIPT/PARENT_COMMANDS/FOLLOWUP/FORUM request files (would drop official_doc_captures refs); its mutant anchors were kept",
+ "patch_failures": [],
+ "patch_applied": 23,
+ "modified_or_created_sha256": {
+  "automation_parallel.py": "c4e86a80833ecbd578554555cb3c042138cdaefa23410b26f980b16e951c2610",
+  "forum_facts_adapter.py": "eddb0201609b96757cdc3990ffe2510214a4ad44f4f9d0a0b5640e4766de6b52",
+  "test_automation_parallel.py": "d90fb5c4dbb1d370025cd4c0e611e010e4fed6b27e2d146384214bc820507d9f",
+  "test_final_safety.py": "be83cd305194921e93db40d641fe95ce5285b6f865e2efe3eef906b9ffaa39b6",
+  "FOLLOWUP_REQUEST_scope_restock_100b.json": "9572c3a9e0d061173bedeb369313b8df65e992ad64d74cce864a2d9608ff0c04",
+  "FORUM_FACTS_CORRECTION_REQUEST.json": "866b89ca437e3f85892f098107db16087bab11358fa16eff1c372a57b77e470c"
+ },
+ "official_doc_captures": {
+  "OFFICIAL_CURRENT_DOCS_CAPTURE.json": {
+   "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\OFFICIAL_CURRENT_DOCS_CAPTURE.json",
+   "sha256": "4489219685fc88bec02c4f92e75d74f5f389d1fe07480977cc6f748982241d67"
+  },
+  "OFFICIAL_ENTITY_CARDS_CAPTURE.json": {
+   "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\OFFICIAL_ENTITY_CARDS_CAPTURE.json",
+   "sha256": "ee5fa3442777d095bc092103cfaece0be0b73fce9daad8e3561ea953acdac32b"
+  },
+  "FORUM_EXISTING_FACTS_CAPTURE.json": {
+   "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\FORUM_EXISTING_FACTS_CAPTURE.json",
+   "sha256": "4ce9d9fb894576617ccea9eb6e8de9acfeaf2ad73ecffbe9347c204fc93270df"
+  },
+  "FORUM_EFFECTIVE_SOURCE_CHAIN.json": {
+   "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\FORUM_EFFECTIVE_SOURCE_CHAIN.json",
+   "sha256": "045706e17e7784b41a2df416fb071043e1acee26afb2a95e8d2767ed22542da9"
+  }
+ },
+ "fixes": [
+  "adapter: kind food|goods == catalog kind, food expiry mandatory finite, grade A|B|C, dup catalog -> complete False",
+  "KNOWN_TABLES += scope_amendment, snapshots only; snapshot sums each intent once (no JOIN), dup/non-confirmed outcome -> UNKNOWN",
+  "admission_tx/fixture_executor_run labelled FIXTURE INTERFACE ONLY; ADMISSION_STATUS constant",
+  "advisory_candidate_readiness (alias newsku_readiness): authorization_verified=False, execution_allowed=False always",
+  "fee-inclusive all-in quote required; net rc*99//100-210 > all_in; lifetime cap uses all_in_wei; missing -> HOLD",
+  "permission: record+.tmp+.lock, identity shop, sign_jwt, no pay; yaml.safe_load else tiny parser, unparseable -> HOLD"
+ ],
+ "limitations": [
+  "real root permission.yml format compatibility with permission_problems NOT verified here; may HOLD",
+  "outcome tables for oneoff/owner-batch are fixture-shaped; real owner-batch schema not accepted",
+  "ROUND4 fee 210 constant taken from parent instruction, not re-read from official docs this turn",
+  "storage cost inclusion relies on quote-provided all_in_includes assertion",
+  "no production shared admission; no official market AI artifact; no deployment; business_success False"
+ ],
+ "parent_migration_explicit_approval": false
+}

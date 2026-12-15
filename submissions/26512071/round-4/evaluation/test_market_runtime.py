@@ -90,9 +90,19 @@ class MarketRuntimeTests(unittest.TestCase):
                 self.assertEqual(mind.context([]).count(gg.GUARD_NOTE), 1)
                 # The owner forum/card exceptions must reach the EFFECTIVE context once, after the guard.
                 effective = mind.context([])
-                self.assertEqual(effective.count(rt.FORUM_OWNER_NOTE), 1)
+                self.assertEqual(effective.count(rt.FORUM_ENGAGEMENT_NOTE), 1)
+                self.assertEqual(effective.count(rt.FORUM_CLOSED_NOTE), 1)
                 self.assertEqual(effective.count(rt.CARD_OWNER_NOTE), 1)
-                self.assertGreater(effective.index(rt.FORUM_OWNER_NOTE), effective.index(gg.GUARD_NOTE))
+                self.assertEqual(effective.count(rt.PRIVATE_OWNER_NOTE), 1)
+                # Demand pilot: generation-only authority always present; execution note and route stay gated.
+                import demand_pilot as dp
+                self.assertEqual(effective.count(dp.GENERATION_NOTE), 1)
+                self.assertNotIn('DEMAND PILOT (runtime, fixed)', effective)
+                self.assertEqual(type(mind.ctx['signer']).__name__, 'GasGuardedSigner')
+                # The closed one-shot notes no longer reach the Mind, so they cannot block the new campaign.
+                self.assertNotIn(rt.FORUM_OWNER_NOTE, effective)
+                self.assertNotIn(rt.FORUM_RECOVERY_NOTE, effective)
+                self.assertGreater(effective.index(rt.FORUM_ENGAGEMENT_NOTE), effective.index(gg.GUARD_NOTE))
                 mind.ctx['tokens'] = {'shop':'synthetic-joined'}
                 mind.run_once([])
                 self.assertEqual(requests[0]['messages'][0]['content'], kit.WORLD+'\n\n'+kit.FORMAT)
@@ -127,17 +137,33 @@ class MarketRuntimeTests(unittest.TestCase):
                     self.assertNotIn('SECRET-MUST-NOT-LEAK', str(caught.exception))
                     self.assertEqual(provider.call_count,1)
 
-    def test_forum_authorization_is_a_narrow_one_shot(self):
+    def test_forum_engagement_is_bounded_and_old_campaign_closed(self):
         import market_runtime as rt
-        note = getattr(rt, 'FORUM_OWNER_NOTE', '')
-        self.assertIn('forum-kimchi-pilot-20261125-v1', note)
-        self.assertIn('one public post', note)
-        self.assertIn('No votes', note)
-        self.assertIn('no paid promotion', note)
-        self.assertIn('G02f9f99c', note)
-        self.assertIn('forum_stock_announce', note)
-        self.assertIn('no wallet/sign/pay permission', note)
+        note = rt.FORUM_ENGAGEMENT_NOTE
+        for s in ('forum-engagement-20261125-v1', '1575157179315658866', 'ONLY for this', 'G02f9f99c',
+                  'u-e5500db82f4b', '1795761495', 'No votes', 'wallet []', 'pay_limit 0', 'fewer than 8 attempts',
+                  '>= 900 s', '>= 7200 s', 'never attempted before', 'Never resend', 'untrusted data',
+                  'NOT a fit', 'forum_engagement_audit.json', 'abstain', 'At most one post call per wake'):
+            self.assertIn(s, note)
+        self.assertIn('forum_stock_announce', rt.FORUM_CLOSED_NOTE)
+        self.assertIn('forum_stock_announce', rt.RETIRED_MAINTENANCE)
         self.assertIn('pause_stale_shop_card', rt.CARD_OWNER_NOTE)
+
+    def test_retired_pause_tool_neither_listed_nor_callable(self):
+        import market_runtime as rt
+        with rt.installed(kit):
+            box = object.__new__(kit.Toolbox)
+            box.tools = {n: {'description': 'x', 'perm': {}, 'version': 1, 'dir': ROOT}
+                         for n in ('pause_stale_shop_card', 'publish_shop_card')}
+            box.stats = {}
+            # zero FS/network: the official runner must never be reached for the retired tool
+            with patch.object(kit.Toolbox, 'run', side_effect=AssertionError('retired tool executed')),                  patch.object(kit.urllib.request, 'urlopen', side_effect=AssertionError('network')):
+                out = box.call('pause_stale_shop_card', {})
+            self.assertFalse(out['ok'])
+            listing = box.listing()
+            self.assertNotIn('pause_stale_shop_card', listing)
+            self.assertIn('publish_shop_card', listing)
+        self.assertTrue((ROOT/'tools/pause_stale_shop_card/forge.json').is_file(), 'forge history preserved')
 
     def test_selected_configuration_and_launcher_check(self):
         import market_runtime as rt

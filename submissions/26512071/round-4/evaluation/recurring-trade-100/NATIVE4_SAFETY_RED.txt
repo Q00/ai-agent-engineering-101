@@ -1,0 +1,32 @@
+FFF
+======================================================================
+FAIL: test_deadline_normalized_to_integer_at_most_120_seconds (__main__.NativeSafety.test_deadline_normalized_to_integer_at_most_120_seconds)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_parent_native_financial_safety.py", line 36, in test_deadline_normalized_to_integer_at_most_120_seconds
+    out,paid,intent,now=self.exercise();self.assertEqual(out.get('state'),'SETTLED',out);self.assertEqual(len(paid),1);self.assertIs(type(intent['quote_expires_at']),int);self.assertLessEqual(intent['quote_expires_at'],int(now)+120)
+                                                                                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: <class 'float'> is not <class 'int'>
+
+======================================================================
+FAIL: test_expired_food_rejected_before_any_intent_or_pay (__main__.NativeSafety.test_expired_food_rejected_before_any_intent_or_pay)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_parent_native_financial_safety.py", line 34, in test_expired_food_rejected_before_any_intent_or_pay
+    out,paid,intent,_=self.exercise(expiry=time.time()-1);self.assertFalse(out.get('ok'));self.assertFalse(paid);self.assertIsNone(intent)
+                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_nonpositive_net_rejected_before_any_intent_or_pay (__main__.NativeSafety.test_nonpositive_net_rejected_before_any_intent_or_pay)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_parent_native_financial_safety.py", line 32, in test_nonpositive_net_rejected_before_any_intent_or_pay
+    out,paid,intent,_=self.exercise(resale=1);self.assertEqual(out.get('reason'),'nonpositive_expected_net');self.assertFalse(paid);self.assertIsNone(intent)
+                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != 'nonpositive_expected_net'
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.109s
+
+FAILED (failures=3)

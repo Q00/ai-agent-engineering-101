@@ -1,0 +1,132 @@
+{
+  "at": "2026-11-27T01:33:53.697346+09:00",
+  "classification": "first_actual_cycle_chain_receipt_and_B1_independently_verified",
+  "cycle_id": "Gee21123c.c1",
+  "fresh_chain_evidence": {
+    "schema": "confirmed-acquisition-v1",
+    "confirmed": true,
+    "sku": "Gee21123c",
+    "unit": "u-249edf670599",
+    "shop": "kimchyoungman",
+    "kind": "food",
+    "tx_hash": "0x58cf2813465a82b31ff886a593a06599d0bc310666521f15b342a3eb7823756e",
+    "quote": {
+      "quote_id": "q-aad17bd2dcc766fc",
+      "sku": "Gee21123c",
+      "unit": "u-249edf670599",
+      "value_wei": 9186000000000000000
+    },
+    "receipt": {
+      "tx_hash": "0x58cf2813465a82b31ff886a593a06599d0bc310666521f15b342a3eb7823756e",
+      "status": 1,
+      "block_number": 24323782,
+      "gas_used": 94575,
+      "effective_gas_price_wei": 9000000000000
+    },
+    "value_wei": 9186000000000000000,
+    "max_gas_wei": 1021410000000000000,
+    "all_in_wei": 10037175000000000000,
+    "all_in_upper_wei": 10207410000000000000
+  },
+  "saved_B1": {
+    "all_in_cost_credits": 10038,
+    "bounds_sha256": "391499b835292d7ba86c372bbfdac15fd4d584f70ca545c5b823593ab114ef72",
+    "cost_upper_bound_credits": 10208,
+    "floor": 10524,
+    "grade": "A",
+    "price": 10652,
+    "proposal_status": "accepted",
+    "published": "ok",
+    "resumed": false,
+    "sku": "Gee21123c",
+    "status": "published",
+    "unit": "u-249edf670599"
+  },
+  "current_price_reader": 10652,
+  "status": {
+    "activated": true,
+    "skus": {
+      "Ge7c7a1f6": {
+        "next_cycle": 1,
+        "last_state": null,
+        "prior_sale_order": null
+      },
+      "Gee21123c": {
+        "next_cycle": 2,
+        "last_state": "SETTLED",
+        "prior_sale_order": null
+      },
+      "Gfb75cab6": {
+        "next_cycle": 1,
+        "last_state": null,
+        "prior_sale_order": null
+      }
+    },
+    "gas_reserve_credits": 1022,
+    "remaining_wei": "89792590000000000000",
+    "unresolved": [],
+    "historical_sales": [
+      [
+        "Gfb75cab6",
+        "A",
+        8019
+      ],
+      [
+        "Gee21123c",
+        "A",
+        11364
+      ]
+    ]
+  },
+  "guard_snapshot": {
+    "intents": [
+      {
+        "id": 1,
+        "cycle_id": "Gee21123c.c1",
+        "sku": "Gee21123c",
+        "cycle_seq": 1,
+        "quote_id": "q-aad17bd2dcc766fc",
+        "total_wei": "10207410000000000000",
+        "status": "signed",
+        "signed_hash": "0x58cf2813465a82b31ff886a593a06599d0bc310666521f15b342a3eb7823756e",
+        "outcome": "confirmed"
+      }
+    ],
+    "spent_wei": 10207410000000000000,
+    "remaining_wei": 89792590000000000000,
+    "unresolved": []
+  },
+  "release_hash_mismatches": [],
+  "public_card_http": 200,
+  "public_card_contains_sku": true,
+  "public_card_contains_unit": true,
+  "public_card_contains_price": true,
+  "author_pid_61648_absent": true,
+  "jobs": [
+    {
+      "id": "749402daf3b4",
+      "enabled": true,
+      "state": "scheduled",
+      "deliver": "local",
+      "failure_deliver": "local",
+      "last_status": "ok",
+      "last_error": null,
+      "last_run_at": "2026-11-27T01:11:06.372437+09:00",
+      "next_run_at": "2026-11-27T01:41:06.372437+09:00"
+    },
+    {
+      "id": "b70bd19b7859",
+      "enabled": true,
+      "state": "scheduled",
+      "deliver": "local",
+      "failure_deliver": "local",
+      "last_status": "ok",
+      "last_error": null,
+      "last_run_at": "2026-11-27T01:32:54.250800+09:00",
+      "next_run_at": "2026-11-27T01:33:54.250800+09:00"
+    }
+  ],
+  "reply_transport": "review reply_ok true only means HTTP completed; saved state chat busy timeout and late reply observed. Exact native receipt proves purchase independently; no replay.",
+  "next_gate": "Observe actual sale proof for new unit before same-SKU cycle2. Preserve cadence, UNKNOWN hold and lifetime100. No code change or new author warranted for already completed financial action.",
+  "action": "Read-only verification; no code, scheduler, payment, JWT, ledger reset, price choice or tunnel change."
+}

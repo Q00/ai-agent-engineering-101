@@ -1,0 +1,416 @@
+{
+  "schema": "owner-batch-ledger-closure-receipt-v1",
+  "brief": "LEDGER_CLOSURE_BRIEF.txt",
+  "model_attribution": "claude-opus-5-5 (Claude Code agent session); author of owner_batch.py/native_transport.py/test_owner_batch.py edits in this run",
+  "author_process_status": "CLI exit 0, subtype success, cost USD 2.1787544000000003. Invoked --max-turns 28 --max-budget-usd 4; runtime nevertheless reports num_turns 30. No additional author run. Not a capped failure; production acceptance remains false.",
+  "production_execution": {
+    "accepted": false,
+    "note": "no live ROOT writes, no DB writes, no quote/pay/JWT/actor/cron/price changes; production DB opened only sqlite mode=ro"
+  },
+  "blocks_closed": {
+    "1_install": "install() validates authority==(original SCOPE, init_id), exact original RecurringLedger schema (sqlite_master vs in-memory rg.SCHEMA), immutable anchor (init.json scope/init_id/db), rejects record.accepted not True; nt.ensure_schema(con) inside the SAME begin-immediate migration; original rows/counters snapshot compared before commit; returns proof.",
+    "2_signer": "_admit never trusts caller identity for native quotes (server placeholder native:shop/0/presign:qid); NativeKit no longer emits placeholder identity; BatchLedger.sign (gbg.normalize actual tx) inserts batch_tx_intents and binds account.address/chain/nonce into batch_units in one tx; trigger cross-checks (case-insensitive address) original intents, amend_intents, batch_units, batch_tx_intents; old-route triggers check batch_units + batch_tx_intents; IntegrityError -> GuardRejected before any sign_transaction; run_batch verifies unit identity == signed intent row.",
+    "3_qty": "MAX_UNITS_PER_LEASE=20 removed; MAX_FINITE_UNITS = CAP_WEI // CREDIT_WEI (cap-derived, every unit >= 1 credit); per-unit all-in budget halts the batch; explicit customer qty only when supplied; null stays eligible; demand source duplicate checked in ledger (run_batch Halt demand_source_already_consumed before any quote + SQL trigger)."
+  },
+  "record_decision_unchanged": true,
+  "other_child_files_untouched": [
+    "batch_capture.py",
+    "batch_cli.py",
+    "checkout bridge"
+  ],
+  "executions": [
+    {
+      "argv": [
+        ".venv/Scripts/python.exe (PATH prepended with ROOT/.venv/Scripts)",
+        "test_owner_batch.py"
+      ],
+      "cwd": "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565",
+      "exit": 0,
+      "log": "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/ledger_closure_owner_batch_tests.txt",
+      "result": "Ran 35 OK (25 original assertions kept + 10 new ledger-closure tests)"
+    },
+    {
+      "argv": [
+        ".venv/Scripts/python.exe (PATH prepended with ROOT/.venv/Scripts)",
+        "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/parent_sdk_component_probe.py"
+      ],
+      "cwd": "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4",
+      "exit": 1,
+      "log": "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/ledger_closure_sdk_probe_unmodified.txt",
+      "result": "expected refusal: probe fixture calls install() without anchor/accepted -> Halt original immutable init anchor missing (then WinError32 on tempdir cleanup). Probe not edited."
+    },
+    {
+      "argv": [
+        ".venv/Scripts/python.exe (PATH prepended with ROOT/.venv/Scripts)",
+        "-c",
+        "inline shim: wraps ob.install adding accepted=True + fixture ANCHOR, then runpy parent_sdk_component_probe.py"
+      ],
+      "cwd": "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4",
+      "exit": 0,
+      "log": "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/ledger_closure_sdk_probe_fixture_anchor.txt",
+      "result": "component_positive true: real agent_kit.Signer.do -> maroo.pay, FakeRPC, two same-SKU units, 2 broadcasts; probe rewrote PARENT_SDK_COMPONENT_RESULT.json; prior copy saved ledger_closure_sdk_probe_prior_result.json"
+    },
+    {
+      "argv": [
+        ".venv/Scripts/python.exe (PATH prepended with ROOT/.venv/Scripts)",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "evaluation/recurring-trade-100",
+        "-p",
+        "test_recurring_trade_guard.py"
+      ],
+      "cwd": "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4",
+      "exit": 0,
+      "log": "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/ledger_closure_regress_original_guard.txt",
+      "result": "Ran 27 OK"
+    },
+    {
+      "argv": [
+        ".venv/Scripts/python.exe (PATH prepended with ROOT/.venv/Scripts)",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368",
+        "-p",
+        "test_scope_amendment.py"
+      ],
+      "cwd": "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4",
+      "exit": 0,
+      "log": "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/ledger_closure_regress_scope_amendment.txt",
+      "result": "Ran 31 OK"
+    },
+    {
+      "argv": [
+        ".venv/Scripts/python.exe (PATH prepended with ROOT/.venv/Scripts)",
+        "-c",
+        "inline migration copy proof: sqlite mode=ro + backup API -> TEMP scratch copy, install on copy, scratch removed"
+      ],
+      "cwd": "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4",
+      "exit": 0,
+      "log": "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/ledger_closure_migration_copy_proof.json"
+    }
+  ],
+  "preserved_failure_logs": {
+    "final_original25.txt": "1c584e8954550ab3c8d64c769f99ca741287aeba8af739ddbca489b4d74c6255",
+    "final_fixture_compat.txt": "82e81720ea0da174d261d7aef48c72792b0b18e0147571a7cad27167ed4f767d",
+    "note": "prior 11 fail/5 error and compat 1 fail logs kept unmodified"
+  },
+  "migration_copy_proof": {
+    "production_sha256_before": "40b3a95c9f7e5ae17a67c089ab45eb8c737d777b00edfb983bf47dfe6e864874",
+    "production_sha256_after": "40b3a95c9f7e5ae17a67c089ab45eb8c737d777b00edfb983bf47dfe6e864874",
+    "marker_sha256": "81b896a38be8aef34779e6d8b2a24a915746c9a4c38828a270a24f886be3fc77",
+    "anchor": {
+      "scope": "{\"cap_wei\":\"100000000000000000000\",\"chain_id\":450815,\"credit_wei\":\"1000000000000000\",\"db_name\":\"recurring_trade_100_v1.sqlite3\",\"eligible_skus\":[\"Ge7c7a1f6\",\"Gee21123c\",\"Gfb75cab6\"],\"mandate\":\"recurring-procurement-100-v1\",\"max_per_review\":1,\"max_units\":1,\"review_seconds\":1800,\"role\":\"shop\",\"tool\":\"safe_restock_100\"}",
+      "init_id": "220c8154419839e0ba505ae653543794",
+      "db": "recurring_trade_100_v1.sqlite3"
+    },
+    "actual_columns": {
+      "authority": [
+        "id",
+        "scope",
+        "init_id",
+        "created"
+      ],
+      "intents": [
+        "id",
+        "cycle_id",
+        "sku",
+        "cycle_seq",
+        "quote_id",
+        "review_slot",
+        "prior_settlement",
+        "preintent_sha256",
+        "credits",
+        "address",
+        "chain_id",
+        "nonce",
+        "to_addr",
+        "value",
+        "gas",
+        "fee_kind",
+        "max_fee",
+        "priority_fee",
+        "data_hex",
+        "total_wei",
+        "preimage",
+        "preimage_sha256",
+        "tool_sha256",
+        "status",
+        "signed_hash",
+        "created",
+        "signed_at"
+      ],
+      "outcomes": [
+        "intent_id",
+        "status",
+        "tx_hash",
+        "recorded"
+      ]
+    },
+    "original_nonce_fields": [
+      "address",
+      "chain_id",
+      "nonce"
+    ],
+    "original_intent_identity_rows": [
+      [
+        1,
+        "0x8677be9b47622ab64B74c25F56bac5777F2A0cE2",
+        450815,
+        "6",
+        "signed",
+        "10207410000000000000"
+      ],
+      [
+        2,
+        "0x8677be9b47622ab64B74c25F56bac5777F2A0cE2",
+        450815,
+        "7",
+        "signed",
+        "6881410000000000000"
+      ]
+    ],
+    "rejections_on_copy": {
+      "accepted_false": "rejected:install_record_not_accepted",
+      "no_anchor": "rejected:original immutable init anchor missing or mismatched"
+    },
+    "install_proof": {
+      "original_rows_sha256_before": "f19eec81355e0241fbab2a2559b2811ff8bd5e0aa982d58688b29ff1aea472b8",
+      "original_rows_sha256_after": "f19eec81355e0241fbab2a2559b2811ff8bd5e0aa982d58688b29ff1aea472b8",
+      "original_counts": {
+        "authority": 1,
+        "intents": 2,
+        "outcomes": 2
+      },
+      "native_schema_in_same_tx": true
+    },
+    "original_rows_identical": true,
+    "counters_before": {
+      "intents": 2,
+      "outcomes": 2,
+      "committed_wei": "17088820000000000000"
+    },
+    "counters_after": {
+      "intents": 2,
+      "outcomes": 2,
+      "committed_wei": "17088820000000000000"
+    },
+    "ensure_schema_tables_present": true
+  },
+  "fixture_adjustments": [
+    "FakeKit.fixture=True (explicit fixture marker)",
+    "Base install record accepted=True + ANCHOR fixture",
+    "old_intent address/chain_id kwargs (defaults unchanged)",
+    "source message checkout_prepay_readiness_missing:<reason> matches original assertion readiness_missing:no_native"
+  ],
+  "sha256_before": {
+    "owner_batch.py": "e7a6f2f6f380f86c6e494ce04be17b7504e9c8e80b5d56e41ea988f3ec1f508a",
+    "native_transport.py": "79ffed0673157a0e3020be512be984ebe536ccf99f50a8e37424824d43299a42",
+    "test_owner_batch.py": "d703cd34a5f8ecd90b72bf4c15084e0869bdb7d8ff4ac02eade16775f14b1593"
+  },
+  "sha256_final": {
+    "owner_batch.py": "29e37f28c0b9bf110275779559033a8dd7eea66e382a643c5c22e3347db73890",
+    "native_transport.py": "602813c3f01ed6343b0171eccdd4d8ef3f15146f627831deb96249969ae51c05",
+    "test_owner_batch.py": "a6d1ffe5c216648255f36eb218fcfe1c8f2d4bcef16493e1da8a3de3dec1dddb",
+    "APPROVAL_TEMPLATE.json": "86ffe0e7e47156dbfd7205d613faf21df0943ac7d14a6eee7689ae00f23d9712",
+    "parent_sdk_component_probe.py": "f8f60749d8e097a785f813b74c2fb158043f595d45c58b77c6240ffe150fce9b",
+    "PARENT_SDK_COMPONENT_RESULT.json": "bb17492c7b82c0d79597a0a080d149463e563a26839ac42d5a2cc409b1579bb5",
+    "ledger_closure_owner_batch_tests.txt": "c7714e0e2089bec98c2bf44222b698ea18f156d4cbd264ccfb343e1f5a1d58bc",
+    "ledger_closure_regress_original_guard.txt": "a0dd03b7493b84ce4711ff7953f61c8ade3493983982b17cd0d3e3996cd27445",
+    "ledger_closure_regress_scope_amendment.txt": "90e9ebdec7398962d40d547067f6d26bdf5ba22699f6060ae7206e1019534e3e",
+    "ledger_closure_sdk_probe_unmodified.txt": "f2e254ebcabe39383581f09b3333844e340523e70d1fa2de22b8f76a4f99dfbe",
+    "ledger_closure_sdk_probe_fixture_anchor.txt": "bb17492c7b82c0d79597a0a080d149463e563a26839ac42d5a2cc409b1579bb5",
+    "ledger_closure_sdk_probe_prior_result.json": "7264e88e6a22baef6cc3d687d957264fd874d2842a7646589af62bf57fb011a1",
+    "ledger_closure_migration_copy_proof.json": "0989bc1d7bf2ebff45dec892501cb61376aba6c8cbe4bff76bc6d5d7aa640f6e"
+  },
+  "parent_independent_verification": {
+    "parent_independent": true,
+    "executions": [
+      {
+        "argv": [
+          "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+          "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\test_owner_batch.py"
+        ],
+        "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+        "exit": 0,
+        "log": "ledger_parent_tests.txt"
+      },
+      {
+        "argv": [
+          "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "evaluation/recurring-trade-100",
+          "-p",
+          "test_recurring_trade_guard.py"
+        ],
+        "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+        "exit": 0,
+        "log": "ledger_parent_guard27.txt"
+      },
+      {
+        "argv": [
+          "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368",
+          "-p",
+          "test_scope_amendment.py"
+        ],
+        "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+        "exit": 0,
+        "log": "ledger_parent_scope31.txt"
+      }
+    ],
+    "actual_original_copy_nonce_proof": {
+      "install": {
+        "original_rows_sha256_before": "f19eec81355e0241fbab2a2559b2811ff8bd5e0aa982d58688b29ff1aea472b8",
+        "original_rows_sha256_after": "f19eec81355e0241fbab2a2559b2811ff8bd5e0aa982d58688b29ff1aea472b8",
+        "original_counts": {
+          "authority": 1,
+          "intents": 2,
+          "outcomes": 2
+        },
+        "native_schema_in_same_tx": true
+      },
+      "actual_nonce_columns": [
+        "address",
+        "chain_id",
+        "nonce"
+      ],
+      "refusals": [
+        {
+          "address": "0x8677be9b47622ab64B74c25F56bac5777F2A0cE2",
+          "chain_id": 450815,
+          "nonce": "6",
+          "rejected": "batch signer: global: actual nonce already used by another route"
+        },
+        {
+          "address": "0x8677be9b47622ab64B74c25F56bac5777F2A0cE2",
+          "chain_id": 450815,
+          "nonce": "7",
+          "rejected": "batch signer: global: actual nonce already used by another route"
+        }
+      ],
+      "private_key_calls": 0,
+      "payment_calls": 0,
+      "original_rows_identical": true
+    },
+    "production_db_sha256_unchanged": "40b3a95c9f7e5ae17a67c089ab45eb8c737d777b00edfb983bf47dfe6e864874",
+    "actual_sdk_positive": {
+      "component_positive": true,
+      "sdk": "actual agent_kit.Signer.do -> maroo.pay -> ephemeral real signatures / FakeRPC",
+      "receipts": [
+        {
+          "unit_index": 1,
+          "qid": "q1",
+          "unit": "u-1",
+          "tx": "0xee6511faf3c36f9f46284416222b88260a295ee950151494b01a058753e9df64",
+          "cost": 1000,
+          "ready": true
+        },
+        {
+          "unit_index": 2,
+          "qid": "q2",
+          "unit": "u-2",
+          "tx": "0x2bbb63669b491fb54366e82711ad3ee0f57c4700b79992ad9e92e1f482cee2d3",
+          "cost": 1000,
+          "ready": true
+        }
+      ],
+      "status": {
+        "committed_wei": 2002000000000000000,
+        "remaining_wei": 97998000000000000000,
+        "unresolved": 0
+      },
+      "caveats": [
+        "Supplementary nt.ensure_schema fixture call required; production install omits it",
+        "readiness callback fixture=True, NOT real checkout producer proof",
+        "decision writer accepts caller text; no source-authenticity proof",
+        "No production execution or readiness claimed"
+      ]
+    },
+    "source_sha256": {
+      "owner_batch.py": "29e37f28c0b9bf110275779559033a8dd7eea66e382a643c5c22e3347db73890",
+      "native_transport.py": "602813c3f01ed6343b0171eccdd4d8ef3f15146f627831deb96249969ae51c05",
+      "test_owner_batch.py": "a6d1ffe5c216648255f36eb218fcfe1c8f2d4bcef16493e1da8a3de3dec1dddb",
+      "APPROVAL_TEMPLATE.json": "86ffe0e7e47156dbfd7205d613faf21df0943ac7d14a6eee7689ae00f23d9712"
+    }
+  },
+  "parent_independent_negative_proof": {
+    "cases": [
+      {
+        "case": "amend_nonce",
+        "rejection": "batch signer: global: actual nonce already used by another route",
+        "sign_calls": 0,
+        "payment_calls": 0,
+        "intent_rows": 0,
+        "unresolved": 1
+      },
+      {
+        "case": "key_failure",
+        "rejection": "fixture_sign_failure",
+        "sign_calls": 1,
+        "payment_calls": 0,
+        "intent_rows": 1,
+        "unresolved": 1
+      },
+      {
+        "case": "wrong_signer",
+        "rejection": "signed transaction does not match the signer; do not broadcast",
+        "sign_calls": 1,
+        "payment_calls": 0,
+        "intent_rows": 1,
+        "unresolved": 1
+      }
+    ],
+    "all_original_assertions_retained": true,
+    "record_decision_exact_source_unchanged": true
+  },
+  "author_actual_result": {
+    "subtype": "success",
+    "is_error": false,
+    "num_turns": 30,
+    "total_cost_usd": 2.1787544000000003,
+    "session_id": "b9eee8d7-764a-44f8-8cbe-9c88416e0933",
+    "terminal_reason": "completed"
+  },
+  "author_policy_deviations": [
+    "Author invoked one read-only git status despite no-git command instruction; no git add/commit/stash observed.",
+    "Author used LOCALAPPDATA/Temp and /tmp scratch rather than Hermes scratch; substantive destination changes stayed in BATCH. Runtime turn report 30 exceeds requested 28 despite --max-turns 28 invocation."
+  ],
+  "parent_verification_argv": [
+    {
+      "argv": [
+        "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe",
+        "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch/ledger_closure_parent_verify.py"
+      ],
+      "cwd": "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4",
+      "exit": 0
+    },
+    {
+      "argv": [
+        "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe",
+        "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch/ledger_closure_negative_verify.py"
+      ],
+      "cwd": "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4",
+      "exit": 0
+    }
+  ],
+  "parent_negative_harness_initial_failures": "Three initial fixture setup runs exited 1 (missing amendment record, missing required amendment snapshot FK ids, snapshot placeholder count); corrected only scratch harness. No production source changes. Associated WinError32 temporary cleanup errors were process-exit released; failures retained in conversation tool output.",
+  "acceptance_scope": "Three ledger source blocks fixture-verified; no production activation. Unmodified parent SDK probe requires explicit fixture install contract adaptation; actual SDK positive rerun via parent verification script.",
+  "remaining_blockers": [
+    "owner approval: APPROVAL_TEMPLATE accepted=false; production install not performed",
+    "parent_sdk_component_probe.py calls install() without anchor/accepted; parent must update the probe (child forbidden) or keep the inline shim",
+    "RESOLVED by parent: actual original DB copy nonces 6/7 both rejected before private key or payment; see parent_independent_verification",
+    "checkout readiness/bridge owned by other child; real Market AI decision capture + real kit not exercised",
+    "OS-process old/new race is deterministic here: the admitted presign batch unit already blocks the old route as unresolved; a nonce-only race without an unresolved unit is not separately exercised"
+  ]
+}

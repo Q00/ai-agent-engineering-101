@@ -1,0 +1,43 @@
+test_two_os_processes_one_admission (test_owner_batch.TestConcurrency.test_two_os_processes_one_admission) ... ok
+test_actual_cost_mismatch (test_owner_batch.TestNegative.test_actual_cost_mismatch) ... ok
+test_cap_enforced_in_sql_too (test_owner_batch.TestNegative.test_cap_enforced_in_sql_too) ... ok
+test_confirm_unknown (test_owner_batch.TestNegative.test_confirm_unknown) ... ok
+test_customer_budget (test_owner_batch.TestNegative.test_customer_budget) ... ok
+test_duplicate_source_and_nonce_replay (test_owner_batch.TestNegative.test_duplicate_source_and_nonce_replay) ... ok
+test_explicit_qty_overrun (test_owner_batch.TestNegative.test_explicit_qty_overrun) ... ok
+test_explicit_qty_sql_bound (test_owner_batch.TestNegative.test_explicit_qty_sql_bound) ... ok
+test_fresh_budget_unknown (test_owner_batch.TestNegative.test_fresh_budget_unknown) ... ok
+test_immutable_and_no_old_object_changed (test_owner_batch.TestNegative.test_immutable_and_no_old_object_changed) ... ok
+test_infinite_qty_refused (test_owner_batch.TestNegative.test_infinite_qty_refused) ... ok
+test_install_refuses_foreign_init (test_owner_batch.TestNegative.test_install_refuses_foreign_init) ... ok
+test_insufficient_budget (test_owner_batch.TestNegative.test_insufficient_budget) ... ok
+test_life_unverifiable (test_owner_batch.TestNegative.test_life_unverifiable) ... ok
+test_non_demand_refused (test_owner_batch.TestNegative.test_non_demand_refused) ... ok
+test_nonce_expired_and_binding (test_owner_batch.TestNegative.test_nonce_expired_and_binding) ... ok
+test_old_route_counts_batch_cap (test_owner_batch.TestNegative.test_old_route_counts_batch_cap) ... ok
+test_old_routes_spaced_after_batch_and_quote_reuse (test_owner_batch.TestNegative.test_old_routes_spaced_after_batch_and_quote_reuse) ... ok
+test_pay_unknown_halts_and_blocks_all_routes (test_owner_batch.TestNegative.test_pay_unknown_halts_and_blocks_all_routes) ... ok
+test_quote_mismatch_grade (test_owner_batch.TestNegative.test_quote_mismatch_grade) ... ok
+test_readiness_missing_halts (test_owner_batch.TestNegative.test_readiness_missing_halts) ... FAIL
+test_spacing_vs_original_route_preserved (test_owner_batch.TestNegative.test_spacing_vs_original_route_preserved) ... ok
+test_positive_without_scope_amendment (test_owner_batch.TestNoAmendTables.test_positive_without_scope_amendment) ... ok
+test_null_customer_qty_stays_null (test_owner_batch.TestPositive.test_null_customer_qty_stays_null) ... ok
+test_two_sequential_same_sku_units (test_owner_batch.TestPositive.test_two_sequential_same_sku_units) ... ok
+
+======================================================================
+FAIL: test_readiness_missing_halts (test_owner_batch.TestNegative.test_readiness_missing_halts)
+----------------------------------------------------------------------
+owner_batch.Halt: checkout_readiness_missing_prepay:no_native_price_floor_for_Gnew1
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_owner_batch.py", line 211, in test_readiness_missing_halts
+    with self.assertRaisesRegex(ob.Halt, 'readiness_missing:no_native'):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "readiness_missing:no_native" does not match "checkout_readiness_missing_prepay:no_native_price_floor_for_Gnew1"
+
+----------------------------------------------------------------------
+Ran 25 tests in 2.822s
+
+FAILED (failures=1)

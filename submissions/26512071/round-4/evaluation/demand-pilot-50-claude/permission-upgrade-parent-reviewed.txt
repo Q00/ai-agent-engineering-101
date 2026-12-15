@@ -1,0 +1,4 @@
+부모가 현재 safe_supply_demand v3 및 generic_sku_checkout v3와 Desk의 실제 정상·거절·암호 검증 21개를 독립 재실행해 통과했습니다. 공식 forge로 두 도구의 권한만 갱신하세요. logic.py 본문 바이트는 그대로 복사하고 재작성·리팩터링하지 마세요.
+safe_supply_demand: wallet=[pay], pay_limit=50000. 현재 logic SHA aac93bf268c9b86a895ab774a9cc036de656efe6cdcab82f1636ff1ce7a4aea6.
+generic_sku_checkout: wallet=[sign_jwt], pay_limit=0. 현재 logic SHA 8646abc77848b0627dbc58e635a63e6494a6fae901046fa508d3ff4dbba1598a.
+정확 activation 파일은 evaluation/demand-pilot-50-claude/PARENT_ACTIVATION.json이고 accepted=false를 유지합니다. 이제 두 본문 모두 그 상태에서 실 실행을 거절합니다. 공유50tOKRW 실제 서명가드는 부모의 별도활성화 후에만 허용합니다. 지금은 forge/selftest의 testing 첫 거절만 허용하며 실제 도구 호출·quote·재고·sign_jwt·pay·예약·게시 금지입니다. 부모가 두 SHA가 그대로인지와 permission.yml을 읽어 확인한 뒤에만 활성화합니다. 새 버전/각 SHA/권한 변경만 보고하세요.

@@ -1,0 +1,83 @@
+{
+ "schema": "ready-producer-receipt-v1",
+ "parent_independent_acceptance": {
+  "accepted": false,
+  "status": "BLOCKED_NOT_LIVE_READY",
+  "independent_tests": {"argv": ["../../../.venv/Scripts/python.exe", "-B", "-m", "unittest", "test_checkout_bridge", "-v"], "exit_code": 0, "passed": 21},
+  "exact_author": {"model": "claude-opus-5-5", "actual_assistant_models": ["claude-opus-5-5"], "turns": 23, "cost_usd": 1.7233790000000002, "session_id": "b7cf7cbc-2af8-4954-bffe-097d86b22500"},
+  "native_pricing_independent_probe": {
+   "scope": "copied ROOT + fixture unit + empty ledger only; NOT live quote or live pricing publication",
+   "inspect_ready": true, "copy_registered": true,
+   "unchanged_native_v4_proposal_status": "accepted",
+   "unchanged_native_v4_price": 8732,
+   "unchanged_native_v4_basis": "fallback",
+   "active_reader_price": 8732,
+   "batch_decision_and_checkout_registry_price": 12000,
+   "exact_price_alignment_verified": false,
+   "network": "only isolated snapshot-sandbox.invalid FakeRPC inventory route; no real network",
+   "production_hashes_unchanged": true
+  },
+  "unmet_acceptance": [
+   "Permission allowlist was inspected but NOT enforced by the positive direct-exec FakeKit test. New-SKU completed JWT is NOT production sandbox admission proof.",
+   "Positive author test sets snapshot activation to STAGING and therefore signs legacy registry price 12000, not an active native-produced price. Independent ACTIVE run returns native 8732, not 12000; exact price registry alignment remains incomplete.",
+   "No existing-four live-data ready=true verified: saved inventory stale, two generic SKUs absent, kimchi excluded, production batch amendment not installed.",
+   "No real market cert authentication implemented in CLI: nonempty signature presence is not cryptographic authenticity.",
+   "Real owner_batch.batch_ddl lifecycle integration not executed; fixture tables cover only reader columns.",
+   "apply_after_confirm uses per-file os.replace with exception rollback, not a cross-file crash-atomic transaction or concurrency lock. Do not run live against active checkout writers.",
+   "inspect_ready itself requires an already-confirmed batch purchase; pre-purchase BOOTSTRAP readiness is not provided."
+  ],
+  "live_write_command_status": "BLOCKED_TEMPLATE_ONLY_DO_NOT_EXECUTE until exact native-price alignment, cert verification, permission admission, real DB integration and write concurrency/activation safety are resolved; --ack-snapshot-repin does not resolve these gaps"
+ },
+ "batch_id": "owner-batch-1575881874717548565",
+ "author_model": "claude-opus-5-5",
+ "written_at": "2026-11-28",
+ "production_executed": false,
+ "live_writes_executed": 0,
+ "network_calls": 0,
+ "jwt_or_wallet_calls": 0,
+ "metadata_applied": false,
+ "metadata_applied_note": "No registry/bounds/journal entry was written to ROOT. All applies ran on tempdir copies only.",
+ "producer_status": {
+  "readiness_vs_registration": "inspect_ready = advisory (registered:false). apply_after_confirm = actual producer registration (registered:true), only after a CONFIRMED owner-batch purchase row for the same SKU.",
+  "proven_on_copy": "new SKU Gabc12345: inspect -> apply -> (simulated parent re-pin, copy only) -> ACTUAL generic_sku_checkout wrapper -> @6 -> frozen v9 signed EdDSA JWT with price=Market-AI resale 12000, unit, cert, claim; retry returned same JWT; second task rejected unit_reserved; re-apply idempotent and signed hold unchanged",
+  "live_read_only_check_2026-11-28": "inspect Ge7c7a1f6 against ROOT DB -> ready:false reason owner_batch_amendment_not_installed (prod DB tables: authority, intents, outcomes)"
+ },
+ "authority": "SKU admission requires batch_amendment(version owner-finite-batch-amendment-v1) installed and not revoked, batch_decisions row with this sku + resale_credits, batch_units signed row, batch_outcomes confirmed with tx_hash == signed_hash, and no unknown/unresolved unit for the SKU. No caller-SKU allow path.",
+ "fail_closed_reasons": ["source_mismatch:*", "invalid_sku", "owner_batch_amendment_not_installed|version|revoked", "no_confirmed_owner_batch_purchase_for_sku", "outcome_tx_mismatch", "unresolved_purchase_same_sku", "snapshot_stale_or_undated", "unit_unknown", "unit_ambiguous", "cert_missing", "cert_binding_mismatch", "cert_signature_rejected", "grade_rejected", "grade_changed_since_cert", "grade_not_customer_condition", "kind_mismatch", "expired", "expiry_mismatch", "name_mismatch", "cost_mismatch", "below_cost:*", "register_mismatch:cost|price|journal", "checkout_activation_not_accepted", "changed_since_inspect:*", "register_plan_changed"],
+ "pricing": "resale = recorded Market-AI decision.resale_credits; floor check = pinned price_reader.floor_price(max(all_in, upper), bounds.seller_fee); ceiling_credits = resale (same convention as existing Gee21123c/Gfb75cab6 entries). Native producer frozen/adaptive_price_refresh@4 unchanged; no invented price.",
+ "structural_blocker": {
+  "label": "시장AI 공식수정 없이는 구조적으로 막힘",
+  "items": [
+   {"file": "tools/generic_sku_checkout/permission.yml", "line": 5, "what": "write allowlist only Ge7c7a1f6/Gee21123c/Gfb75cab6 journal(+.tmp,.lock). frozen v9 run() writes path+'.tmp' and lock for a new SKU -> sandbox denial -> checkout_failed. Needs official generic_sku_checkout@10 forge (prohibited for this child)."},
+   {"file": "price_reader.py", "function": "activation", "lines": "20-21,76", "what": "SNAPSHOT_ACTIVATION pins sha(adaptive_price_bounds.json). Writing the cost register closes pricing for ALL SKUs until the parent re-pins evaluation/market-pricing-claude/SNAPSHOT_ACTIVATION.json and the unchanged native producer regenerates adaptive_price_proposal.json."},
+   {"file": "price_reader.py", "function": "_proposal_prices", "line": 110, "what": "one bounds unit per SKU: additional units of an already-registered SKU cannot be priced; bridge fails closed (register_mismatch:cost)."},
+   {"file": "tools/.deprecated/generic_sku_checkout@6/logic.py", "function": "run", "line": 38, "what": "G02f9f99c excluded (kimchi route)."}
+  ]
+ },
+ "old4_read_only_plan": {
+  "data_label": "captured inventory = evaluation/demand-pilot-50-claude/FINAL-AUTH-INVENTORY-READ-response.json, STALE (mtime 1795633565), not a current quote",
+  "G02f9f99c": "cost register yes; not on generic route (line 38) -> kimchi checkout; captured cert grade null != current C -> this bridge would refuse grade_changed_since_cert",
+  "Ge7c7a1f6": "cost+price register+journal present; captured unit u-dd53f4c44960 grade C, cert grade C",
+  "Gee21123c": "cost+price register+journal present; no unit in captured inventory",
+  "Gfb75cab6": "cost+price register+journal present; no unit in captured inventory",
+  "action": "none needed for registered SKUs; registration producer only targets new SKUs bought by the owner batch"
+ },
+ "parent_argv": {
+  "cwd": "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565",
+  "env": "PYTHONDONTWRITEBYTECODE=1",
+  "prereq": "fresh authenticated /api/inventory read saved as <SNAP>.json with top-level fetched_at (epoch s, <600 s old); purchase confirmed in owner batch DB",
+  "dry_run_inspect": ["../../../.venv/Scripts/python.exe", "-B", "checkout_bridge.py", "inspect", "--sku", "<SKU>", "--snapshot", "<SNAP>.json", "--shop", "kimchyoungman"],
+  "copy_rehearsal_apply": ["../../../.venv/Scripts/python.exe", "-B", "checkout_bridge.py", "apply", "--sku", "<SKU>", "--snapshot", "<FRESH_SNAP>.json", "--inspected", "<INSPECT_OUT>.json", "--shop", "kimchyoungman", "--db", "<COPY_DB>", "--target-root", "<COPY_ROOT>"],
+  "live_after_confirm_write_NOT_EXECUTED": ["../../../.venv/Scripts/python.exe", "-B", "checkout_bridge.py", "apply", "--sku", "<SKU>", "--snapshot", "<FRESH_SNAP>.json", "--inspected", "<INSPECT_OUT>.json", "--shop", "kimchyoungman", "--live", "--ack-snapshot-repin"],
+  "optional": "--expected-name <supplier quote name> when confirmed facts carry no name",
+  "exit_codes": "0 ready/applied, 2 refused (JSON reason on stdout)",
+  "after_live_apply_parent_must": ["re-pin SNAPSHOT_ACTIVATION.original_bounds_sha256 and rerun unchanged native price producer", "official generic_sku_checkout@10 forge adding the new journal paths to permission.write (structural blocker)"]
+ },
+ "remaining_gaps": [
+  "Real market cert signature scheme/public key unknown: the CLI has no market-pubkey option and records cert_signature=presence_only_no_market_pubkey (same level as frozen v9); verified only in tests with temp key.",
+  "Fixture DB uses only the columns the bridge reads; not built via owner_batch.batch_ddl (owner_batch.py is owned by another child).",
+  "batch_outcomes.facts must carry 'name' (or parent passes --expected-name) and 'unit' when several same-SKU units exist; owner_batch.run_batch facts content not verified here.",
+  "Production checkout for a new SKU remains blocked by permission.yml line 5 until an official forge."
+ ],
+ "tests": {"file": "test_checkout_bridge.py", "result": "21/21 OK", "log": "RUN_test_checkout_bridge.txt", "production_hash_guard": "tearDownClass asserts copied ROOT files unchanged"}
+}

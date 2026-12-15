@@ -1,0 +1,72 @@
+{
+  "observed_at": "2026-11-24T10:26:07.485855+00:00",
+  "rpc": "https://rpc-testnet.maroo.io",
+  "ledger_source": "https://market.ourolabs.ai/api/ledger?after=-20",
+  "ledger_sha256": "752ebafbc57c8ae638acc53e64249e7b16aaaac5e8d3b2ca24f09de12e385bd9",
+  "public_example_not_own_trade": true,
+  "ledger_seq": 202,
+  "tx_hash": "0x55b049eceaa57779eac6def0332ca8d1791eaed053ab1d249e42bc18566bd808",
+  "results": [
+    {
+      "method": "eth_chainId",
+      "params": [],
+      "status": 200,
+      "file": "rpc-eth_chainId.raw",
+      "sha256": "dbb5dd2866f9ee2840d22515606a45e59702121d1a29e7b8149c3f068e04269d"
+    },
+    {
+      "method": "eth_getTransactionByHash",
+      "params": [
+        "0x55b049eceaa57779eac6def0332ca8d1791eaed053ab1d249e42bc18566bd808"
+      ],
+      "status": 200,
+      "file": "rpc-eth_getTransactionByHash.raw",
+      "sha256": "6b7d4394ae295dbaa2a3b229e13fb4d35e9315afb00f690f390b4055502b75cb"
+    },
+    {
+      "method": "eth_getTransactionReceipt",
+      "params": [
+        "0x55b049eceaa57779eac6def0332ca8d1791eaed053ab1d249e42bc18566bd808"
+      ],
+      "status": 200,
+      "file": "rpc-eth_getTransactionReceipt.raw",
+      "sha256": "fa71c3ef337adb4bf1d70064b5527c058a8e01ec33b92150f274cc0bc9949798"
+    },
+    {
+      "method": "eth_getRawTransactionByHash",
+      "params": [
+        "0x55b049eceaa57779eac6def0332ca8d1791eaed053ab1d249e42bc18566bd808"
+      ],
+      "status": 200,
+      "file": "rpc-eth_getRawTransactionByHash.raw",
+      "sha256": "7ec0d61d488188c77222516908dc0bca1e0e3380b7132063f00c53cf491b76dd"
+    },
+    {
+      "method": "eth_blockNumber",
+      "params": [],
+      "status": 200,
+      "file": "rpc-eth_blockNumber.raw",
+      "sha256": "b6e6344aa23a84d49321b8a11adcc3004366abb40db899850c29516cd353a858"
+    },
+    {
+      "method": "eth_getBlockByHash",
+      "params": [
+        "0x9f3278f035e78ff942e52a02e3dd20b7a503bdf93d1ab16011004829f99ebea2",
+        false
+      ],
+      "status": 200,
+      "file": "rpc-eth_getBlockByHash.raw",
+      "sha256": "befbbf97a582cae9224ebd6b9be66e766810e60ed30766a22c804e00c513bbf6"
+    },
+    {
+      "method": "eth_getBlockByNumber",
+      "params": [
+        "finalized",
+        false
+      ],
+      "status": 200,
+      "file": "rpc-eth_getBlockByNumber.raw",
+      "sha256": "92a5f1efc543121355cc150d30424520e9ad9d3272f0654fb416755dc4caf846"
+    }
+  ]
+}

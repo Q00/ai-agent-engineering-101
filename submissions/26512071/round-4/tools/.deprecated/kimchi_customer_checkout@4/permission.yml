@@ -1,0 +1,13 @@
+name: kimchi_customer_checkout
+description: 인증 재고에서 김치 SKU G02f9f99c 1개만 검증하고 durable reservation 후 shop JWT checkout을 발급합니다. 구매·결제·도매 호출은 하지 않습니다. args: text, data, task_id.
+permission:
+  network: [market.ourolabs.ai]
+  write: [kimchi_checkout_state_v1.json, kimchi_checkout_state_v1.json.tmp, kimchi_checkout_state_v1.lock, evaluation/sales-readiness/kimchi-fixtures]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 4
+replaces: kimchi_customer_checkout@3

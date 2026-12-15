@@ -1,0 +1,90 @@
+02:43:33 [forge] loaded 1 tools: generic_sku_checkout
+02:43:34 [forge] loaded 1 tools: generic_sku_checkout
+
+POSITIVE {"unit": "u-dd53f4c44960", "item": "Ge7c7a1f6", "price": 9692, "claim": "C", "jwt_sha256": "a10b5ba2ee8fc13051781ab392aaf30f1829d3b1a83f4c6948cf52019a26f794"}
+02:43:35 [forge] loaded 1 tools: generic_sku_checkout
+02:43:35 [forge] loaded 1 tools: generic_sku_checkout
+02:43:35 [forge] loaded 1 tools: generic_sku_checkout
+02:43:35 [forge] loaded 1 tools: generic_sku_checkout
+02:43:35 [forge] loaded 1 tools: generic_sku_checkout
+02:43:35 [forge] loaded 1 tools: generic_sku_checkout
+02:43:35 [forge] loaded 1 tools: generic_sku_checkout
+
+OTHER_UNITS_AT_FRESH_CLOCK {"G0026722f": "cert_grade_vs_inventory_grade_mismatch", "Ge7c7a1f6": "pass", "Gfb75cab6": "reader_price_unavailable"}
+02:43:37 [forge] loaded 1 tools: generic_sku_checkout
+
+TOOLBOX_WRONG_SHOP_URL {"ok": true, "result": {"state": "rejected", "reason": "checkout_failed"}}
+02:43:37 [forge] loaded 1 tools: generic_sku_checkout
+02:43:38 [forge] loaded 1 tools: generic_sku_checkout
+
+TOOLBOX_FOREIGN {"ok": true, "result": {"state": "rejected", "reason": "checkout_failed"}}
+02:43:40 [forge] loaded 1 tools: generic_sku_checkout
+02:43:41 [forge] loaded 1 tools: generic_sku_checkout
+
+POSITIVE {"unit": "u-dd53f4c44960", "item": "Ge7c7a1f6", "price": 9692, "claim": "C", "jwt_sha256": "4cb848acfc6e4e3a7961114f7c106307676709b17ace3f272a1b539d82be0e3b"}
+02:43:41 [forge] loaded 1 tools: generic_sku_checkout
+02:43:41 [forge] loaded 1 tools: generic_sku_checkout
+02:43:41 [forge] loaded 1 tools: generic_sku_checkout
+02:43:41 [forge] loaded 1 tools: generic_sku_checkout
+02:43:41 [forge] loaded 1 tools: generic_sku_checkout
+02:43:41 [forge] loaded 1 tools: generic_sku_checkout
+02:43:41 [forge] loaded 1 tools: generic_sku_checkout
+
+OTHER_UNITS_AT_FRESH_CLOCK {"G0026722f": "cert_grade_vs_inventory_grade_mismatch", "Ge7c7a1f6": "pass", "Gfb75cab6": "reader_price_unavailable"}
+EXACT_SIGNER_NEGATIVE arbitraryJWT REJECTED; zero underlying signatures
+EXACT_SIGNER_NEGATIVE correct_held_sameSKU REJECTED; zero underlying signatures
+EXACT_SIGNER_NEGATIVE TTLexpired REJECTED; zero underlying signatures
+EXACT_SIGNER_NEGATIVE wrong_shopURL REJECTED; zero underlying signatures
+02:43:44 [forge] loaded 1 tools: generic_sku_checkout
+
+HOLD_DEFAULT {"post_status": 503, "signs": 0}
+02:43:45 [forge] loaded 1 tools: generic_sku_checkout
+
+SAFE_POSITIVE {"http_post": true, "a2a_task": "265142c1-a996-41bb-bf19-ec192f846c87", "jwt_sig_recovers_shop": true, "unit": "u-dd53f4c44960", "item": "Ge7c7a1f6", "price": 9692, "claim": "C", "shop_url": "https://fixture.invalid", "task_bound": true, "cert_crypto": true, "iat_lt_not_after": true, "buyer_claim_in_server_record": "buyer-fixture", "jwt_printed": false}
+
+AFTER_SALE_NEGATIVES ["unit_already_obligated", "inventory_unit_absent"]
+02:43:46 [forge] loaded 1 tools: generic_sku_checkout
+
+CONCURRENT {"completed": 1, "refusals": ["unit_order_in_flight", "unit_order_in_flight"], "signs": ["sign_jwt"]}
+02:43:48 [forge] loaded 1 tools: generic_sku_checkout
+
+NEGATIVE_REFUSALS {"service": ["args_not_strict", "args_not_strict", "args_not_strict", "sku_not_activated", "inventory_unit_absent", "held_unit_outside_release", "grade_mismatch"], "signer": ["no_owned_scope", "op_not_allowed", "op_not_allowed", "op_not_allowed", "deadline_expired"]}
+02:43:48 [forge] loaded 1 tools: generic_sku_checkout
+
+SAFE_POSITIVE {"http_post": true, "a2a_task": "6c0e6509-48ef-419e-ae8c-a853bfc17cc0", "jwt_sig_recovers_shop": true, "unit": "u-dd53f4c44960", "item": "Ge7c7a1f6", "price": 9692, "claim": "C", "shop_url": "https://fixture.invalid", "task_bound": true, "cert_crypto": true, "iat_lt_not_after": true, "buyer_claim_in_server_record": "buyer-fixture", "jwt_printed": false}
+
+ROLLBACK_CHILD 0 {"cmd": "rollback", "revocation_written": true, "rollback_pid": 49880, "runtime_ack": true, "runtime_pid": 52460, "obligations_preserved": 1, "note": "stops NEW issuance only; already-issued JWTs are not revoked"} 
+02:43:51 [forge] loaded 1 tools: generic_sku_checkout
+02:43:52 [forge] loaded 1 tools: generic_sku_checkout
+02:43:53 [forge] loaded 1 tools: generic_sku_checkout
+02:43:53 [forge] loaded 1 tools: generic_sku_checkout
+02:43:54 [forge] loaded 1 tools: generic_sku_checkout
+02:43:54 [forge] loaded 1 tools: generic_sku_checkout
+02:43:55 [forge] loaded 1 tools: generic_sku_checkout
+02:43:55 [forge] loaded 1 tools: generic_sku_checkout
+02:43:56 [forge] loaded 1 tools: generic_sku_checkout
+02:43:57 [forge] loaded 1 tools: generic_sku_checkout
+02:43:58 [forge] loaded 1 tools: generic_sku_checkout
+
+CLAIM_RACE ['won', 'taken', 'taken', 'taken', 'taken', 'taken']
+02:44:03 [forge] loaded 1 tools: generic_sku_checkout
+02:44:04 [forge] loaded 1 tools: generic_sku_checkout
+
+CLI_SUBPROCESS {"server_pid_ack": true, "card_one_sku": true, "jwt_sig_recovers_shop": true, "rollback_exit": 0, "server_exit": 0, "jwt_printed": false}
+
+CLI_SERVER_STDERR_TAIL agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+
+02:44:10 [forge] loaded 1 tools: generic_sku_checkout
+02:44:10 [forge] loaded 1 tools: generic_sku_checkout
+02:44:10 [forge] loaded 1 tools: generic_sku_checkout
+02:44:10 [forge] loaded 1 tools: generic_sku_checkout
+02:44:10 [forge] loaded 1 tools: generic_sku_checkout
+02:44:10 [forge] loaded 1 tools: generic_sku_checkout
+02:44:10 [forge] loaded 1 tools: generic_sku_checkout
+02:44:10 [forge] loaded 1 tools: generic_sku_checkout
+02:44:10 [forge] loaded 1 tools: generic_sku_checkout
+
+SAFE_POSITIVE {"http_post": true, "a2a_task": "377811cf-a143-47b3-a44e-a629feb6be9b", "jwt_sig_recovers_shop": true, "unit": "u-dd53f4c44960", "item": "Ge7c7a1f6", "price": 9692, "claim": "C", "shop_url": "https://fixture.invalid", "task_bound": true, "cert_crypto": true, "iat_lt_not_after": true, "buyer_claim_in_server_record": "buyer-fixture", "jwt_printed": false}
+
+ADAPTER_POSITIVE {"composed": true, "parent_served": true, "one_sign_jwt": true, "duplicate_refused": true, "rollback_hold": true}
+02:44:11 [forge] loaded 1 tools: generic_sku_checkout

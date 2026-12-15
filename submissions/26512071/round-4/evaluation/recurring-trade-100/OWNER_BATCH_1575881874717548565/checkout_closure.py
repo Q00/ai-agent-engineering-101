@@ -266,13 +266,18 @@ def _live_root(root):
     return Path(root).resolve() == ROOT.resolve()
 
 
-def _require_barrier(root, barrier):
+def _require_barrier(root, barrier, action="confirmed_apply", db_path=None):
     """Actual Root: only a sealed parent maintenance barrier (checkout_barrier.Barrier) bound to this root."""
     if barrier is None and not _live_root(root):
         return None                                    # fixture roots without a barrier: original behaviour
     import checkout_barrier as cbar
     if not isinstance(barrier, cbar.Barrier) or not barrier.sealed_for(root):
         raise Refuse('live_root_requires_parent_maintenance_barrier')
+    if action not in barrier.approval.get('actions', []):
+        raise Refuse('barrier_action_not_approved:' + action)
+    if db_path is not None and Path(db_path).resolve() != Path(barrier.approval['db_path']).resolve():
+        raise Refuse('barrier_db_path_mismatch')
+    barrier.recheck('entry:' + action)
     return barrier.recheck
 
 
@@ -281,7 +286,7 @@ def reader_gate(root, *, barrier=None):
     lock is held. None when clean, else the refusal reason. On the actual Root it only runs under the parent
     maintenance barrier (state verification, NOT a check-release concurrency fix)."""
     try:
-        _require_barrier(root, barrier)
+        _require_barrier(root, barrier, "reader_gate")
     except Refuse as e:
         return str(e)
     st = txn_state(root)
@@ -319,6 +324,9 @@ def _verify_staged(root, d):
             raise Refuse('closure_txn_staged_corrupt:' + rel)
         if rel.startswith(cb.JOURNAL_DIR + '/') and e.get('old_sha256') is not None:
             raise Refuse('closure_txn_would_overwrite_signed_journal:' + rel)
+        current = _sha_file(Path(root) / rel) if (Path(root) / rel).exists() else None
+        if current not in (e.get('old_sha256'), e['new_sha256']):
+            raise Refuse('closure_txn_current_preimage_mismatch:' + rel)
         raws[rel] = raw
     return m, raws
 
@@ -359,7 +367,7 @@ def _recover_locked(root, _barrier_check=None):
 
 def recover(root, *, barrier=None):
     try:
-        chk = _require_barrier(root, barrier)
+        chk = _require_barrier(root, barrier, "recover")
     except Refuse as e:
         return {'recovered': None, 'reason': str(e)}
     lk = _OsLock(root)
@@ -384,6 +392,7 @@ def _publish_locked(root, new_files, *, _crash_after=None, _barrier_check=None):
         raise Refuse('closure_txn_incomplete:' + txn_state(root))
     files = {}
     for rel, raw in new_files.items():
+        _safe_rel(root, rel)
         pre = root / rel
         files[rel] = {'old_sha256': _sha_file(pre) if pre.exists() else None, 'new_sha256': cb.sha(raw)}
         _write_durable(d / 'gen' / rel, raw)
@@ -502,7 +511,7 @@ def confirmed_apply(sku, snapshot, *, root, db_path, now, market_address, shop=S
     if root == ROOT.resolve() and barrier is None:
         return {'applied': False, 'reason': 'live_root_refused_owner_run'}
     try:
-        chk = _require_barrier(root, barrier)
+        chk = _require_barrier(root, barrier, 'confirmed_apply', db_path)
     except Refuse as e:
         return {'applied': False, 'reason': str(e)}
     lk = _OsLock(root)

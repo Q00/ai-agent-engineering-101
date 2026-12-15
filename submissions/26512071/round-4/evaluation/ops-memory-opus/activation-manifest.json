@@ -1,0 +1,350 @@
+{
+  "schema": "ops-memory-activation-manifest/v1",
+  "sealed_at": "2026-11-24T12:29:32.802685+00:00",
+  "status": "SOURCE_REVIEWED_OFFLINE_PASS_LIVE_ACTIVATION_PENDING",
+  "implementation_author": "Claude Opus 5.5 via Claude Code, actual claude-opus-5-5",
+  "hermes_role": "scope/orchestration, independent source review, requested corrections, test execution and sealing; no substantive production implementation",
+  "files": {
+    "submissions/26512071/round-4/ops_memory.py": {
+      "sha256": "b2db02b385453328ae6df5db1e7b418ce9e55a0304ef0f839b4cef46fe0c2a08",
+      "bytes": 26726
+    },
+    "submissions/26512071/round-4/memory_status.py": {
+      "sha256": "ae968d6c194bc321352e5a7c42f5ec7600ad6bbe966a46a8a10a220a44965c73",
+      "bytes": 1703
+    },
+    "submissions/26512071/round-4/market_runtime.py": {
+      "sha256": "a79b11518a49c93a6959c9c4e84ddbf8c6afa5a27771866610e4c1d0f3b47699",
+      "bytes": 3926
+    },
+    "submissions/26512071/round-4/OPS_MEMORY.md": {
+      "sha256": "2fba521e153aceff0cad0f3955633f7224c28e0d1aa043ae2646114180063112",
+      "bytes": 12293
+    },
+    "submissions/26512071/round-4/evaluation/test_ops_memory.py": {
+      "sha256": "8aa4370d2cb08020fd6a62ae4e16f8c1c5a20565c184bd5c32d4e59cb8792f24",
+      "bytes": 31327
+    },
+    "submissions/26512071/round-4/evaluation/test_market_runtime.py": {
+      "sha256": "8ce8cae9e71b8bd236e18a27c35dd544289c30d6312a0a4b15dc2528f330f31e",
+      "bytes": 7480
+    },
+    "submissions/26512071/round-4/evaluation/test_strategy_bootstrap.py": {
+      "sha256": "def79d3cf9502fca086b5a681eee8f7a9a9af6dfacd653a758d267556d8fe549",
+      "bytes": 9098
+    },
+    "submissions/26512071/round-4/evaluation/test_tuning.py": {
+      "sha256": "69dcc1bcff678e336dfeb4cf2640a59eadf764ffb6aa28c3812f5aea8ac379bc",
+      "bytes": 9676
+    },
+    "submissions/26512071/round-4/agent.json": {
+      "sha256": "fbbebcac12314180972fb3b15fb0c17db8dc6b6db9d4ed25dc8a8b9680e0b198",
+      "bytes": 1192
+    },
+    "submissions/26512071/round-4/strategy_bootstrap.py": {
+      "sha256": "548c9d5d71acf25978a49b73955177b6a7a63d97e09d7fe7a517fc9341067cda",
+      "bytes": 2957
+    },
+    "submissions/26512071/round-4/strategy_bootstrap_v1.json": {
+      "sha256": "3bce661f44d95be11bd6f33112bf7041bb7afca2fe40c61b691ebef9b114d784",
+      "bytes": 15943
+    },
+    "submissions/26512071/round-4/forge_utf8_runtime.py": {
+      "sha256": "17dca451a23bb7f656a2573955182c67d25dbab7a864126afafb09b32db5588c",
+      "bytes": 1115
+    },
+    "scripts/round4/agent_kit.py": {
+      "sha256": "183166a7e4c13b8e77309e9b52f244f35dbeb41d2a0e48166d136a278e7217e8",
+      "bytes": 53193
+    },
+    "scripts/round4/forge_runner.py": {
+      "sha256": "63cefea8129cf0f96a18b52dffebe97fd4240f901d690d7c32779fe97cdb4cff",
+      "bytes": 9368
+    },
+    "scripts/round4/miniapp.py": {
+      "sha256": "dc13817dca604a6cd1143df9cd831b1738d4c66d965544ead22ae968f2f656ae",
+      "bytes": 42808
+    },
+    "scripts/round4/market_kit.py": {
+      "sha256": "948e9a1a65a7f1b7baa022765945059e1816c07b060c3e690b4ba6b1efb9d2e4",
+      "bytes": 62838
+    }
+  },
+  "authorship": [
+    {
+      "stage": "probe",
+      "stream": "probe.raw.jsonl",
+      "stream_sha256": "38c5c4c1c496e3a1a6341b8a6f9a7ef8570ef987825e09ecc70126ad6a27b0d0",
+      "session_id": "bac69609-bc1f-4967-8563-4b73dafd6bbe",
+      "actual_assistant_models": [
+        "claude-opus-5-5"
+      ],
+      "init_model": "claude-opus-5-5",
+      "tools": [
+        "Bash",
+        "Edit",
+        "Read",
+        "Write"
+      ],
+      "result_subtype": "success",
+      "modelUsage": {
+        "claude-opus-5-5": {
+          "inputTokens": 2,
+          "outputTokens": 34,
+          "cacheReadInputTokens": 3577,
+          "cacheCreationInputTokens": 3506,
+          "webSearchRequests": 0,
+          "costUSD": 0.0294514,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 0,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "cumulative_session_cost_usd": 0.0294514
+    },
+    {
+      "stage": "implement",
+      "stream": "implement.raw.jsonl",
+      "stream_sha256": "97df2b3780af3e68325cf5f8cae4a515209614231e43ca48be2d66fb11e58554",
+      "session_id": "3161006e-8cee-4d34-a56e-df27782eca11",
+      "actual_assistant_models": [
+        "claude-opus-5-5"
+      ],
+      "init_model": "claude-opus-5-5",
+      "tools": [
+        "Bash",
+        "Edit",
+        "Read",
+        "Write"
+      ],
+      "result_subtype": "success",
+      "modelUsage": {
+        "claude-opus-5-5": {
+          "inputTokens": 40,
+          "outputTokens": 55816,
+          "cacheReadInputTokens": 797538,
+          "cacheCreationInputTokens": 86356,
+          "webSearchRequests": 0,
+          "costUSD": 1.9668356,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 19129,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "cumulative_session_cost_usd": 1.9668356
+    },
+    {
+      "stage": "correction",
+      "stream": "correction.raw.jsonl",
+      "stream_sha256": "edf10dace4c28b632d37758473b128b696b3eab455ab98341284d67ab2f6d312",
+      "session_id": "3161006e-8cee-4d34-a56e-df27782eca11",
+      "actual_assistant_models": [
+        "claude-opus-5-5"
+      ],
+      "init_model": "claude-opus-5-5",
+      "tools": [
+        "Bash",
+        "Edit",
+        "Read",
+        "Write"
+      ],
+      "result_subtype": "success",
+      "modelUsage": {
+        "claude-opus-5-5": {
+          "inputTokens": 80,
+          "outputTokens": 99394,
+          "thinkingTokens": 31196,
+          "cacheReadInputTokens": 3279750,
+          "cacheCreationInputTokens": 145153,
+          "webSearchRequests": 0,
+          "costUSD": 3.8053740000000005,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "cumulative_session_cost_usd": 3.8053740000000005
+    },
+    {
+      "stage": "final",
+      "stream": "final.raw.jsonl",
+      "stream_sha256": "1a41be6ace7de5348ff7214bf7f3af20dd8ce350017604efb3310bdd8d269d2e",
+      "session_id": "3161006e-8cee-4d34-a56e-df27782eca11",
+      "actual_assistant_models": [
+        "claude-opus-5-5"
+      ],
+      "init_model": "claude-opus-5-5",
+      "tools": [
+        "Bash",
+        "Edit",
+        "Read",
+        "Write"
+      ],
+      "result_subtype": "success",
+      "modelUsage": {
+        "claude-opus-5-5": {
+          "inputTokens": 96,
+          "outputTokens": 115002,
+          "thinkingTokens": 34812,
+          "cacheReadInputTokens": 4557063,
+          "cacheCreationInputTokens": 168199,
+          "webSearchRequests": 0,
+          "costUSD": 4.557428600000001,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "cumulative_session_cost_usd": 4.557428600000001
+    },
+    {
+      "stage": "payment",
+      "stream": "payment.raw.jsonl",
+      "stream_sha256": "7acc4ef63704223a5b105adc5a28206e690de586096f9394c63680e8ffce4365",
+      "session_id": "3161006e-8cee-4d34-a56e-df27782eca11",
+      "actual_assistant_models": [
+        "claude-opus-5-5"
+      ],
+      "init_model": "claude-opus-5-5",
+      "tools": [
+        "Bash",
+        "Edit",
+        "Read",
+        "Write"
+      ],
+      "result_subtype": "success",
+      "modelUsage": {
+        "claude-opus-5-5": {
+          "inputTokens": 102,
+          "outputTokens": 117646,
+          "thinkingTokens": 34812,
+          "cacheReadInputTokens": 5079315,
+          "cacheCreationInputTokens": 173733,
+          "webSearchRequests": 0,
+          "costUSD": 4.759055,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "cumulative_session_cost_usd": 4.759055
+    }
+  ],
+  "unchanged_dependencies": {
+    "agent.json": true,
+    "strategy_bootstrap.py": true,
+    "strategy_bootstrap_v1.json": true
+  },
+  "source_secret_pattern_matches": {
+    "ops_memory.py": false,
+    "memory_status.py": false,
+    "market_runtime.py": false,
+    "OPS_MEMORY.md": false,
+    "evaluation/test_ops_memory.py": true,
+    "evaluation/test_market_runtime.py": false,
+    "evaluation/test_strategy_bootstrap.py": false,
+    "evaluation/test_tuning.py": false
+  },
+  "synthetic_regression_marker_exceptions": [
+    {
+      "line": 163,
+      "sha256": "dd1484c4682cc3132dbd3803da14c94339dfb38e9ba0997134735e7fb4aab34b",
+      "bytes": 24
+    },
+    {
+      "line": 167,
+      "sha256": "3021d90eb9437b2d8f30e8363695c4418b5e5f1870801b5c317e9398ee0f572d",
+      "bytes": 27
+    },
+    {
+      "line": 173,
+      "sha256": "d29196bae51f5ae273ad6131faffc995d3495a6d1091e305d181c49380a9c311",
+      "bytes": 26
+    }
+  ],
+  "tests": {
+    "suites": [
+      {
+        "suite": "evaluation74",
+        "command": [
+          "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "evaluation",
+          "-p",
+          "test_*.py"
+        ],
+        "exit_code": 0,
+        "tests": 74
+      },
+      {
+        "suite": "readiness7",
+        "command": [
+          "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+          "-m",
+          "unittest",
+          "test_readiness"
+        ],
+        "exit_code": 0,
+        "tests": 7
+      },
+      {
+        "suite": "strategy35",
+        "command": [
+          "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "strategy_candidate",
+          "-p",
+          "test_*.py"
+        ],
+        "exit_code": 0,
+        "tests": 35
+      },
+      {
+        "suite": "refund13",
+        "command": [
+          "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "strategy_candidate/refunds",
+          "-p",
+          "test_*.py"
+        ],
+        "exit_code": 0,
+        "tests": 13
+      }
+    ],
+    "total_tests": 129,
+    "all_passed": true
+  },
+  "production_memory_exists_before_activation": false,
+  "activation": "Parent must verify exact owned process/generation, compare every manifest hash, then perform authorized restart and live ingest->persist->next-model-context readback. No live process touched by this child.",
+  "limitations": [
+    "No cryptographic payment/chain verifier; every tool payment claim remains unverified.",
+    "MiniApp has no trusted conversation/session id; private cross-turn recall intentionally withheld.",
+    "Redaction is pattern-based, not a guarantee for arbitrary secrets in unlabeled prose.",
+    "Official agent-authored notes remain globally included by official kit; sidecar does not privatize them.",
+    "No anchored anti-rollback head; local row hashes detect corruption, not a malicious whole-store rollback/deletion.",
+    "Store historical scan is O(rows); no compaction; hot rendered context bounded to 6000 characters.",
+    "Decision-change proof uses a scripted fixture, not a measured improvement of the live professor model."
+  ]
+}

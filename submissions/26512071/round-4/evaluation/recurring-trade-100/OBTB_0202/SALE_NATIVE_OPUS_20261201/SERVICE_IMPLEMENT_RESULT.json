@@ -1,0 +1,73 @@
+{
+  "overall": "PARTIAL_OFFLINE_SEAM_VERIFIED_NOT_READY_FOR_PRODUCTION",
+  "deployed": false,
+  "live_calls": 0,
+  "model": "claude-opus-5-5",
+  "configured_turn_cap": 30,
+  "configured_usd_cap": 3,
+  "observed_assistant_message_ids": 13,
+  "first_source_write_assistant_message": 7,
+  "author_terminal_timeout_seconds": 420,
+  "author_exit_code": null,
+  "author_total_cost_usd": null,
+  "author_final_event": false,
+  "no_additional_call_or_fallback": true,
+  "parent_checks": [
+    {
+      "name": "regression",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-m",
+        "unittest",
+        "test_sale_native",
+        "test_boundary_toolbox",
+        "test_boundary_ownership",
+        "test_service_composition",
+        "test_hermes_correction"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201",
+      "exit_code": 0
+    },
+    {
+      "name": "start_hold",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\sale_service.py",
+        "start",
+        "--state-dir",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\parent_cli_probe"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "exit_code": 4
+    },
+    {
+      "name": "status",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\sale_service.py",
+        "status",
+        "--state-dir",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\parent_cli_probe"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "exit_code": 0
+    }
+  ],
+  "fresh_price_provider_complete": false,
+  "start_cli_starts_service": false,
+  "post_sign_inventory_recheck": false,
+  "buyer_authenticated_or_jwt_bound": false,
+  "sdk_install_full_bootstrap_tested": false,
+  "cost_blocked": true,
+  "old_due_is_not_current": true,
+  "fixture9692_net_after_known_cost_shopfee_and_historical5238": "-4609.175",
+  "operational_missing": [
+    "Parent activation provenance/source hash/owner grant validation (opened_by=parent string alone is not authority)",
+    "Actual production launcher/bootstrap and CLI service start; current start only installs activation",
+    "Executable parent fresh official price artifact provider and consumer integration; historical fixture only",
+    "Authenticated buyer binding, not merely claimed_from in a server record",
+    "Fresh post-sign/pre-delivery inventory+storage bound verification",
+    "Cross-process duplicate-order exclusion; current runtime uses threading lock only",
+    "Cost due contract and conservative short-time delivery upper bound; intentionally blocked"
+  ]
+}

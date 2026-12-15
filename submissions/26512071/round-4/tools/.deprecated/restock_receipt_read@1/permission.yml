@@ -1,0 +1,11 @@
+name: restock_receipt_read
+description: 지정된 두 주문의 인증 sealed 원장을 GET하여 JSON 원본을 지정된 파일에 저장하고 상태, 경로, 최상위 키만 반환합니다. 인자는 사용하지 않습니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [evaluation/recurring-trade-100/facts]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 45
+logic: logic.py
+test: test.py
+version: 1

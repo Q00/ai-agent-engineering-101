@@ -1,0 +1,172 @@
+test_all_units_reserved (__main__.Publisher.test_all_units_reserved) ... ok
+test_neg_absent_stock_removes_old_sku (__main__.Publisher.test_neg_absent_stock_removes_old_sku) ... ok
+test_neg_activation_not_accepted (__main__.Publisher.test_neg_activation_not_accepted) ... ok
+test_neg_active_lock (__main__.Publisher.test_neg_active_lock) ... ok
+test_neg_bad_grade (__main__.Publisher.test_neg_bad_grade) ... ok
+test_neg_catalog_duplicate (__main__.Publisher.test_neg_catalog_duplicate) ... ok
+test_neg_catalog_name_missing (__main__.Publisher.test_neg_catalog_name_missing) ... ok
+test_neg_cert_absent (__main__.Publisher.test_neg_cert_absent) ... ok
+test_neg_cert_body_not_dict (__main__.Publisher.test_neg_cert_body_not_dict) ... ok
+test_neg_cert_malformed_sig (__main__.Publisher.test_neg_cert_malformed_sig) ... ok
+test_neg_cert_other_shop (__main__.Publisher.test_neg_cert_other_shop) ... ok
+test_neg_cert_other_sku (__main__.Publisher.test_neg_cert_other_sku) ... ok
+test_neg_cert_other_unit (__main__.Publisher.test_neg_cert_other_unit) ... ok
+test_neg_delegate_source_mismatch_publishes_nothing_new (__main__.Publisher.test_neg_delegate_source_mismatch_publishes_nothing_new) ... ok
+test_neg_expiry_key_absent (__main__.Publisher.test_neg_expiry_key_absent) ... ok
+test_neg_food_expired (__main__.Publisher.test_neg_food_expired) ... ok
+test_neg_food_journal_missing (__main__.Publisher.test_neg_food_journal_missing) ... FAIL
+test_neg_food_unit_reserved (__main__.Publisher.test_neg_food_unit_reserved) ... FAIL
+test_neg_frozen_source_mismatch (__main__.Publisher.test_neg_frozen_source_mismatch) ... ok
+test_neg_g02_policy_missing_drops_only_g02 (__main__.Publisher.test_neg_g02_policy_missing_drops_only_g02) ... ok
+test_neg_gateway_sha_required_even_without_g02 (__main__.Publisher.test_neg_gateway_sha_required_even_without_g02) ... ok
+test_neg_goods_with_expiry (__main__.Publisher.test_neg_goods_with_expiry) ... FAIL
+test_neg_journal_corrupt (__main__.Publisher.test_neg_journal_corrupt) ... ok
+test_neg_journal_duplicate_key (__main__.Publisher.test_neg_journal_duplicate_key) ... ok
+test_neg_journal_extra_key (__main__.Publisher.test_neg_journal_extra_key) ... ok
+test_neg_journal_id_mismatch (__main__.Publisher.test_neg_journal_id_mismatch) ... ok
+test_neg_journal_missing (__main__.Publisher.test_neg_journal_missing) ... ok
+test_neg_journal_other_sku (__main__.Publisher.test_neg_journal_other_sku) ... ok
+test_neg_kind_mismatch (__main__.Publisher.test_neg_kind_mismatch) ... FAIL
+test_neg_registry_bad_kind (__main__.Publisher.test_neg_registry_bad_kind) ... ok
+test_neg_registry_bad_sku_key (__main__.Publisher.test_neg_registry_bad_sku_key) ... ok
+test_neg_registry_bool_price (__main__.Publisher.test_neg_registry_bool_price) ... ok
+test_neg_registry_cannot_reprice_g02 (__main__.Publisher.test_neg_registry_cannot_reprice_g02) ... ok
+test_neg_registry_extra_key (__main__.Publisher.test_neg_registry_extra_key) ... ok
+test_neg_registry_short_journal_id (__main__.Publisher.test_neg_registry_short_journal_id) ... ok
+test_neg_registry_wrong_issuer_hash (__main__.Publisher.test_neg_registry_wrong_issuer_hash) ... ok
+test_neg_registry_wrong_tool (__main__.Publisher.test_neg_registry_wrong_tool) ... ok
+test_neg_registry_zero_price (__main__.Publisher.test_neg_registry_zero_price) ... ok
+test_neg_reservation_payload_item_mismatch (__main__.Publisher.test_neg_reservation_payload_item_mismatch) ... ok
+test_neg_reservation_without_top_sku (__main__.Publisher.test_neg_reservation_without_top_sku) ... ok
+test_neg_reserved_with_jwt (__main__.Publisher.test_neg_reserved_with_jwt) ... ok
+test_neg_signed_without_jwt (__main__.Publisher.test_neg_signed_without_jwt) ... ok
+test_neg_unit_duplicate (__main__.Publisher.test_neg_unit_duplicate) ... ok
+test_neg_unit_missing (__main__.Publisher.test_neg_unit_missing) ... ok
+test_pos_g02_plus_goods_null_registry_price (__main__.Publisher.test_pos_g02_plus_goods_null_registry_price) ... ok
+test_pos_new_food_finite (__main__.Publisher.test_pos_new_food_finite) ... FAIL
+test_pos_only_new_without_g02 (__main__.Publisher.test_pos_only_new_without_g02) ... ok
+test_reserved_unit_hidden (__main__.Publisher.test_reserved_unit_hidden) ... ok
+test_signed_unit_hidden (__main__.Publisher.test_signed_unit_hidden) ... ok
+test_testing_mode_is_not_a_positive (__main__.Publisher.test_testing_mode_is_not_a_positive) ... ok
+
+======================================================================
+FAIL: test_neg_food_journal_missing (__main__.Publisher.test_neg_food_journal_missing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\demand-pilot-50-claude\test_publisher.py", line 266, in test_neg_food_journal_missing
+    ps = self.ok(); self.assertEqual(self.by(ps, FOOD), [])
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [{'expires_at': 1795889937.3979387, 'grade[130 chars]: 0}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'expires_at': 1795889937.3979387, 'grade': 'A', 'list_price': 14000, 'name': '깍두기', 'remaining_hours': 71.99985372828112, 'sku': 'G0000f00d', 'stock': 1, 'warranty_hours': 0}
+
++ []
+- [{'expires_at': 1795889937.3979387,
+-   'grade': 'A',
+-   'list_price': 14000,
+-   'name': '깍두기',
+-   'remaining_hours': 71.99985372828112,
+-   'sku': 'G0000f00d',
+-   'stock': 1,
+-   'warranty_hours': 0}]
+
+======================================================================
+FAIL: test_neg_food_unit_reserved (__main__.Publisher.test_neg_food_unit_reserved)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\demand-pilot-50-claude\test_publisher.py", line 269, in test_neg_food_unit_reserved
+    ps = self.ok(); self.assertEqual(self.by(ps, FOOD), [])
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [{'expires_at': 1795889937.3979387, 'grade[129 chars]: 0}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'expires_at': 1795889937.3979387, 'grade': 'A', 'list_price': 14000, 'name': '깍두기', 'remaining_hours': 71.9998448622889, 'sku': 'G0000f00d', 'stock': 1, 'warranty_hours': 0}
+
++ []
+- [{'expires_at': 1795889937.3979387,
+-   'grade': 'A',
+-   'list_price': 14000,
+-   'name': '깍두기',
+-   'remaining_hours': 71.9998448622889,
+-   'sku': 'G0000f00d',
+-   'stock': 1,
+-   'warranty_hours': 0}]
+
+======================================================================
+FAIL: test_neg_goods_with_expiry (__main__.Publisher.test_neg_goods_with_expiry)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\demand-pilot-50-claude\test_publisher.py", line 203, in test_neg_goods_with_expiry
+    def test_neg_goods_with_expiry(self): self._new_units(unit(NEW, 'u-new1', 'goods', FUTURE)); self.assert_no_new()
+                                                                                                 ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\demand-pilot-50-claude\test_publisher.py", line 160, in assert_no_new
+    ps = self.ok(); self.assert_base(ps); self.assertEqual(self.by(ps, NEW), []); return ps
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [{'expires_at': 1795889937.3979387, 'grade[130 chars]: 0}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'expires_at': 1795889937.3979387, 'grade': 'A', 'list_price': 5000, 'name': '키친타월', 'remaining_hours': 71.99981648544471, 'sku': 'G0000bee1', 'stock': 1, 'warranty_hours': 0}
+
++ []
+- [{'expires_at': 1795889937.3979387,
+-   'grade': 'A',
+-   'list_price': 5000,
+-   'name': '키친타월',
+-   'remaining_hours': 71.99981648544471,
+-   'sku': 'G0000bee1',
+-   'stock': 1,
+-   'warranty_hours': 0}]
+
+======================================================================
+FAIL: test_neg_kind_mismatch (__main__.Publisher.test_neg_kind_mismatch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\demand-pilot-50-claude\test_publisher.py", line 201, in test_neg_kind_mismatch
+    def test_neg_kind_mismatch(self): self._new_units(unit(NEW, 'u-new1', 'food', FUTURE)); self.assert_no_new()
+                                                                                            ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\demand-pilot-50-claude\test_publisher.py", line 160, in assert_no_new
+    ps = self.ok(); self.assert_base(ps); self.assertEqual(self.by(ps, NEW), []); return ps
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [{'expires_at': 1795889937.3979387, 'grade[130 chars]: 0}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'expires_at': 1795889937.3979387, 'grade': 'A', 'list_price': 5000, 'name': '키친타월', 'remaining_hours': 71.99975712796052, 'sku': 'G0000bee1', 'stock': 1, 'warranty_hours': 0}
+
++ []
+- [{'expires_at': 1795889937.3979387,
+-   'grade': 'A',
+-   'list_price': 5000,
+-   'name': '키친타월',
+-   'remaining_hours': 71.99975712796052,
+-   'sku': 'G0000bee1',
+-   'stock': 1,
+-   'warranty_hours': 0}]
+
+======================================================================
+FAIL: test_pos_new_food_finite (__main__.Publisher.test_pos_new_food_finite)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\demand-pilot-50-claude\test_publisher.py", line 183, in test_pos_new_food_finite
+    self.assertEqual([(p.get('unit'), p.get('price'), p.get('expires_at')) for p in self.by(ps, FOOD)], [('u-f1', 8000, FUTURE)])
+AssertionError: Lists differ: [(None, None, 1795889937.3979387), ('u-f1', 8000, 1795889937.3979387)] != [('u-f1', 8000, 1795889937.3979387)]
+
+First differing element 0:
+(None, None, 1795889937.3979387)
+('u-f1', 8000, 1795889937.3979387)
+
+First list contains 1 additional elements.
+First extra element 1:
+('u-f1', 8000, 1795889937.3979387)
+
+- [(None, None, 1795889937.3979387), ('u-f1', 8000, 1795889937.3979387)]
++ [('u-f1', 8000, 1795889937.3979387)]
+
+----------------------------------------------------------------------
+Ran 50 tests in 1.513s
+
+FAILED (failures=5)

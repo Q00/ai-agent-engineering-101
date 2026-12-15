@@ -1,0 +1,16 @@
+
+test_foreign_certificate_and_expiry_never_admit (__main__.ParentForgery.test_foreign_certificate_and_expiry_never_admit) ... FAIL
+
+======================================================================
+FAIL: test_foreign_certificate_and_expiry_never_admit (__main__.ParentForgery.test_foreign_certificate_and_expiry_never_admit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_offer_rejection.py", line 18, in test_foreign_certificate_and_expiry_never_admit
+    with self.assertRaises(n.Refuse):n.load_candidate(cfg,old.NOW,lambda *args:old.P)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Refuse not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.024s
+
+FAILED (failures=1)

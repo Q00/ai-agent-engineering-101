@@ -1,0 +1,24 @@
+{
+  "status": "BLOCKED_OFFICIAL_CORRECTION_SELFTEST_FAILED",
+  "official_tool": "scope_restock_100a",
+  "original_completion_sha256": "104245f9d9b6c3528e21acba218ae03fc260c39fd208a1718753f19b8cb5e9d7",
+  "correction_completion_sha256": "5c9487b38880c824a5738e6b2ceecf9e05b6c047d0e68305bf352ede2b0f72b0",
+  "actual_failure": {
+    "runner": "official forge_runner.py",
+    "test_line": 5,
+    "assertion": "assert run({},kit)[\"reason\"]==\"invalid_args\"",
+    "error": "AssertionError",
+    "actual_return_reason": "Not captured in official failure output; do not infer the value or root cause"
+  },
+  "verified_gate_status": {
+    "original": "COMPLETED",
+    "correction": "COMPLETED",
+    "run_accepted": false
+  },
+  "installed_tool_directory_exists": false,
+  "expanded_procurement_enabled": false,
+  "production_db_migration_performed": false,
+  "storefront_http_status": 200,
+  "next_boundary": "Do not reset either counter, admit another generation, install a stub, relax failed assertions, or label dummy plumbing tests a native positive. Preserve this failure and existing authority/DB. A further official generation requires a separately authorized bounded follow-up; the two-attempt scope is exhausted.",
+  "parent_admission_omission": "The earlier malformed parent approval omitted tool; repaired with exact actual-gate marker/tool/completion hash and read-back acceptance before the admitted correction. This repair did not consume or reset a generation slot."
+}

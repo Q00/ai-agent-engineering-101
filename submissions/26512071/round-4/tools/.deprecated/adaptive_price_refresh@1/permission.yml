@@ -1,0 +1,11 @@
+name: adaptive_price_refresh
+description: 인증 재고와 공개 정산 원장을 읽어 SKU별 실거래 기반 가격 정책을 원자적으로 갱신합니다. 입력은 bounds_file, recent_seconds, page_limit, max_pages_per_refresh, min_samples, min_sellers, percent_ceil, fixed_fee, margin_bps, ceiling_credits, cost_upper_bound, now이며 결제나 게시를 수행하지 않습니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [adaptive_price_policy.json, adaptive_price_policy.json.tmp, adaptive_price_policy.json.lock, adaptive_price_cache.json, adaptive_price_cache.json.tmp]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1

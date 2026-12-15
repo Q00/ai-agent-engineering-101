@@ -1,0 +1,82 @@
+{
+  "schema": "continuous-supervisor-readonly/v1",
+  "observed_at": "2026-12-01T03:11:12.759311+00:00",
+  "owner": {
+    "pid": 64220,
+    "birth": 1796094672.6583529,
+    "owner_id": "cron-readonly-refresh-20261201T031112759311Z"
+  },
+  "phase": "CONTEXTFIX_LIVE_PREPARE_RECEIPT_CONSUMED_UNKNOWN_STOP",
+  "actors": [
+    {
+      "pid": 3336,
+      "birth": 1796094543.5951016,
+      "parent_pid": 32400,
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "entry_files": [
+        "C:/Users/qkrgk/AppData/Local/hermes/operational-approvals/round4_native_offer_v2_contextfix/run_existing_hold_actor.py"
+      ]
+    },
+    {
+      "pid": 32400,
+      "birth": 1796094543.5791454,
+      "parent_pid": 18188,
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "entry_files": [
+        "C:/Users/qkrgk/AppData/Local/hermes/operational-approvals/round4_native_offer_v2_contextfix/run_existing_hold_actor.py"
+      ]
+    },
+    {
+      "pid": 47988,
+      "birth": 1796094543.662004,
+      "parent_pid": 51920,
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "entry_files": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\PARENT_HOLD_LAUNCH.py"
+      ]
+    },
+    {
+      "pid": 51920,
+      "birth": 1796094543.6451724,
+      "parent_pid": 3336,
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "entry_files": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\PARENT_HOLD_LAUNCH.py"
+      ]
+    }
+  ],
+  "owning_parent": {
+    "pid": 40420,
+    "birth": 1796084030.557053,
+    "cwd": "C:\\Users\\qkrgk"
+  },
+  "evidence": {
+    "SALE_NATIVE_OPUS_20261201\\completion_receipts\\boot_composition\\PARENT_CONTEXT_FINAL_COUNTS.json": {
+      "sha256": "de809814fb49c099cffcdef8ab8367239122c7e617d7c3f5d2452c84fa899f15",
+      "mtime": 1796094467.5756829
+    },
+    "SALE_NATIVE_OPUS_20261201\\completion_receipts\\boot_composition\\PARENT_LIVE_NATIVE_PREPARE_CONTEXTFIX.txt": {
+      "sha256": "719d67046067317aaf2a301e224201de7cea9650456263cf920cfd6c8be6f9c6",
+      "mtime": 1796094555.8666914
+    }
+  },
+  "tests": {
+    "distinct": 157,
+    "all_group_exit_zero": true,
+    "saved_receipt_green": true
+  },
+  "budget": {
+    "committed_wei": "31082820000000000000",
+    "remaining_wei": "68917180000000000000",
+    "remaining": "68.91718",
+    "unresolved": 1,
+    "confirmed_purchase_intents": 2,
+    "confirmed_batch_purchases": 0,
+    "new_paid_buys_this_tick": 0,
+    "sales_verified_this_tick": null
+  },
+  "reason": "Owning parent recently activated contextfix actor and exact live native prepare readback is HTTP200/ok=true. Consumed its final acceptance receipt; no competing replacement or paid author is eligible. Existing UNKNOWN remains an all-stop; specific reconciliation release was not authorized. Read-only prepare success is not sale activation, official model selection, checkout or settlement.",
+  "next_action": "Owning parent retains source/adoption ownership. Consume its native selection/sale transition verdict or explicit handoff; no duplicate author and no exhausted-cap relaunch. Keep buy cron paused, UNKNOWN reserve and public maintenance.",
+  "financial_action_taken": false,
+  "production_transition_taken": false
+}

@@ -1,0 +1,11 @@
+운영자 지시(구매·결제·서명·예약 금지). 실제 고객 2건이 잘못 응답됨:
+19:07 "집에서 먹을 김치… 조건이 맞지 않으면 구매하지 않을게요"(data 없음) → @34가 '구매' 부분문자열로 buy 판정, 거절.
+19:57 "상품 목록과 가격을 알려주세요" → info(sku=None)가 무관한 카탈로그 첫 상품(커튼 136900)과 김치 유닛 SKU/등급/유통기한을 섞음.
+
+1) shop_checkout_status 동일 이름 교체 forge. 기존 @34 해시 고정 위임과 SKU 대소문자 패치 유지. @34 호출 전에 선처리:
+- buy는 data.intent=='buy' 이고 task_id 있을 때만. 그 외 '구매하지/않을게요/조건이 맞으면/부탁' 등 상담·조건부는 비구매.
+- SKU 없는 일반 문의(상품 목록, 김치/반찬/총각김치 등): 인증 inventory의 각 재고 유닛을 카탈로그에 unit.sku 정확 일치로 결합해 상품명·가격·등급·expires_at(숫자 그대로)을 답하고, 구매 원하면 SKU와 data.intent='buy', task_id로 요청하라고 안내(state input_required 또는 completed). 거절 금지, 커튼 등 미보유 상품 대체 금지, 등급 하드코딩 금지.
+- G0026722f(홀더): 기존 서명 offer가 이전 공개 URL에 묶여 새 URL에서 결제 payee 불일치 위험 → 판매 일시중지, available 0, stock 0 반환. checkout_state_v3.json 수정·재서명 금지.
+test.py는 testing 즉시반환이 아니라 가짜 kit(inventory·catalog 주입, 네트워크·서명 없음)으로 실제 run 경로를 검사: 위 두 원문 data None → 총각김치 14500 C 포함, 'rejected'·checkout_jwt·커튼 없음; 홀더 → 0.
+2) publish_shop_card는 GATEWAY_SHA만 새 해시로 교체 forge 후 실행, public_readback 확인. 홀더는 목록에서 빠져야 함.
+결과(새 sha·버전·products)를 이 메시지에 한국어로 보고.

@@ -1,0 +1,42 @@
+{
+  "at": "2026-11-25T16:00:03.225117+09:00",
+  "completed": false,
+  "official_forge_progress": [
+    "read_checkout_source v2 reads exact own @8 and safe_supply_one sources",
+    "kimchi_customer_checkout v4 minimal adaptation generated"
+  ],
+  "fixture_passed": 5,
+  "fixture_total": 14,
+  "failed_cases": [
+    "retry_price",
+    "retry_claim",
+    "retry_grade",
+    "retry_expired",
+    "claim",
+    "qty_bool",
+    "qty_float",
+    "use_within",
+    "no_sig"
+  ],
+  "procurement": "safe_supply_kimchi v1 has no reachable kit.pay; q.quote string parsed as dict incorrectly",
+  "purchase_executed": false,
+  "food_publication_executed": false,
+  "containment_requested": true,
+  "containment_verified": false,
+  "model_blocker": "six consecutive model_desk_request_failed errors15:55-16:00 after repair instruction; at16:01:19 containment still unexecuted and v4 sign_jwt permission remains",
+  "hashes": {
+    "tools/read_checkout_source/logic.py": "be52dd9849478fa832ccad8734f03c6c50c5e1c62912271c58278ba50f72be6c",
+    "tools/read_checkout_source/permission.yml": "d5528dc3b513afa7f50733cf754ef6db007ebfbd6bd0b663dfa0ec32ea0b13f1",
+    "tools/kimchi_customer_checkout/logic.py": "b6ca327f47e3c42f5ee140c47bbaa7fe07508f387820c4f315ae91d1996919d0",
+    "tools/kimchi_customer_checkout/test.py": "56eaa5df9797a6fe16498aad3e25c983e8bf57d81c81ed6841738761084ab061",
+    "tools/kimchi_customer_checkout/permission.yml": "c43bd28171c8579856680db29424f98af0210bd3dbad59ef6c4049db9b5cff1d",
+    "tools/safe_supply_kimchi/logic.py": "a63ffe025f9a298a7b3da504ca6caa70ff1cd41091bc4ef7e3df9f50d5dbf904"
+  },
+  "existing_synthetic_state": "kimchi_checkout_state_v1.json mtime15:19:07 q1 validated quote fixture; lacks schema, no JWT/reservations; preserved",
+  "new_guard_db_exists": false,
+  "frozen_hashes": {
+    "checkout_state_v3.json": "e783887ce8c6e9437062b02a26f6bd31e1158d7ac90d97e395cb717d6e18e0ad",
+    "supply_intent.json": "819388a1f06902005b35c8accbf10bf0d79a16e862fab37904becfc2195520cf",
+    ".kit/gas_budget_guard.sqlite3": "debd1996865a2b96fd6f0579733bef1987591decbad8ba2921ccf51ee54af975"
+  }
+}

@@ -1,0 +1,128 @@
+{
+ "generated_at": 1795654564,
+ "hashes": {
+  "adapter_sha256": "694a3d73c375bd0f41d9a2dda9d8ba24f8d6bfedaae2d794f8a36695c1e26bd0",
+  "child_sha256": "36867ab5ecbad72741b87ea9c45b9347a5bb28481e2968400f0d71eed986f448",
+  "input_inventory_raw_sha256": "39b7daf8c85301056bd61164109a4ec04630e4c8569945f443819afd78533ea0",
+  "input_ledger_rows_sha256": "71026bcfc26e985294228d23e9f00d243c057eb2f103b643335fe83573608ece",
+  "native_args_sha256": "3585938d91baeb01b811cccf72c611853c0661f5591cc2db9d6bdee17f35e7c8",
+  "original_bounds_sha256": "b19835bfff836763d0d11038966bb2949409be8cb1205aec56b5f5489246e59f",
+  "producer_source_sha256": "0ee41d16dd9832e3ed2186f00a5067a5f557a735a8d633362366bdc3cdfa071b",
+  "raw_native_cache_sha256": "fe3ed47b09033d196c48bffa2b69edb869e8a97e8d514d2180c178df8cc4dab5",
+  "raw_native_output_sha256": "fddfb64ff798a2c718d9b3b17d23b7a94b5a1a0605fa2724ffb89740b38faba1",
+  "served_inventory_sha256": "9568b8d1f13827d59a39e14f676e0a5e7d364af8724d22bea985af6c39ad5b50"
+ },
+ "inventory_status": {
+  "error": null,
+  "fetched_at": 1795654564.7594645,
+  "ok": true
+ },
+ "ledger_hash_linked_not_independently_authenticated": true,
+ "ledger_status": {
+  "complete": true,
+  "conflicts": [],
+  "cursor": 11830,
+  "error": null,
+  "gaps": [],
+  "head_hash": "00d62a2c6d6107d780ee6b4735c00748a77a377ca2a5ef785d73c4612a9db363",
+  "link_breaks": [],
+  "pages": 2,
+  "state": "ok"
+ },
+ "native_network_calls": [
+  "http://snapshot-sandbox.invalid/api/inventory"
+ ],
+ "owned_provenance_corrections": {
+  "integer_view": "v4 sees ts=ceil(exact ts) and integral expiries as int after exact-float firewall",
+  "native_bounds_sha256": "v4 hashes the flattened args view; authoritative is hashes.original_bounds_sha256",
+  "native_fresh_flag": "v4 sets fresh=bool(rows); freshness here = ledger_status + inventory_status",
+  "native_remaining_hours": "v4 reports seconds under this name; not authoritative",
+  "parameters": "v4 native defaults (params={}); agent/model-selected experimental, not owner-picked"
+ },
+ "prices": {
+  "G02f9f99c": {
+   "basis": "fallback",
+   "basis_label": "cost_fee_floor_fallback_not_settlement_evidence",
+   "ceiling": 14500,
+   "firewall_excluded": {},
+   "firewall_passed_seqs": [],
+   "grade": "C",
+   "native_entry_unchanged": {
+    "basis": "fallback",
+    "evidence_fetched_at": 1795654564,
+    "floor": 5215,
+    "grade": "C",
+    "price": 5476,
+    "remaining_hours": 106931,
+    "sample_n": 0,
+    "sample_seqs": [],
+    "unit": "u-e5500db82f4b",
+    "warranty_hours": 0
+   },
+   "native_sample_seqs": [],
+   "owned_floor": 5216,
+   "price": 5476,
+   "unit": "u-e5500db82f4b",
+   "warranty_hours": 0
+  },
+  "Ge7c7a1f6": {
+   "basis": "fallback",
+   "basis_label": "cost_fee_floor_fallback_not_settlement_evidence",
+   "ceiling": 20000,
+   "firewall_excluded": {},
+   "firewall_passed_seqs": [],
+   "grade": "C",
+   "native_entry_unchanged": {
+    "basis": "fallback",
+    "evidence_fetched_at": 1795654564,
+    "floor": 9230,
+    "grade": "C",
+    "price": 9692,
+    "remaining_hours": null,
+    "sample_n": 0,
+    "sample_seqs": [],
+    "unit": "u-dd53f4c44960",
+    "warranty_hours": 0
+   },
+   "native_sample_seqs": [],
+   "owned_floor": 9231,
+   "price": 9692,
+   "unit": "u-dd53f4c44960",
+   "warranty_hours": 0
+  }
+ },
+ "raw_native_output": {
+  "cache": "adaptive_price_policy.json",
+  "fresh": false,
+  "prices": {
+   "G02f9f99c": {
+    "basis": "fallback",
+    "evidence_fetched_at": 1795654564,
+    "floor": 5215,
+    "grade": "C",
+    "price": 5476,
+    "remaining_hours": 106931,
+    "sample_n": 0,
+    "sample_seqs": [],
+    "unit": "u-e5500db82f4b",
+    "warranty_hours": 0
+   },
+   "Ge7c7a1f6": {
+    "basis": "fallback",
+    "evidence_fetched_at": 1795654564,
+    "floor": 9230,
+    "grade": "C",
+    "price": 9692,
+    "remaining_hours": null,
+    "sample_n": 0,
+    "sample_seqs": [],
+    "unit": "u-dd53f4c44960",
+    "warranty_hours": 0
+   }
+  },
+  "state": "ok"
+ },
+ "rejected": {},
+ "schema": "adaptive-price-proposal-v1",
+ "status": "accepted"
+}

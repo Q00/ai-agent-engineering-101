@@ -1,0 +1,26 @@
+{
+  "issued_at": "2026-11-27T00:00:00Z",
+  "parent_request": "Read BOOTSTRAP_CAPTURE_BRIEF.md and implement within its exact owned scope. Early save exact parent request command/request text first. Actual read-only probes only, no market financial writes. Complete code/tests/receipts.",
+  "command_type": "bootstrap_capture_implementation",
+  "scope": "OWNER_BATCH_1575881874717548565",
+  "constraints": {
+    "read_only": true,
+    "no_market_writes": true,
+    "no_jwt_mint": true,
+    "no_payment": true,
+    "no_purchase": true
+  },
+  "status": "implemented_read_only",
+  "execution_gate": "requires_explicit_parent_approval",
+  "cli_commands": {
+    "check": "python batch_cli.py --check",
+    "facts": "python batch_cli.py --facts",
+    "status": "python batch_cli.py --status",
+    "request": "python batch_cli.py --request  (requires live server on 127.0.0.1:18840)",
+    "capture": "python batch_cli.py --capture  (polls for operator Mind response)",
+    "execute": "python batch_cli.py --execute  (FAIL CLOSED, needs parent approval)"
+  },
+  "test_command": "python -m pytest test_batch_capture.py test_batch_cli.py -v",
+  "test_result": "31 passed",
+  "receipt": "BOOTSTRAP_CAPTURE_RECEIPT.json"
+}

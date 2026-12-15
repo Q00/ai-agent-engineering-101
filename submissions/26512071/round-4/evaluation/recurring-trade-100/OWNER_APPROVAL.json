@@ -4,12 +4,21 @@
   "owner_request": "주기적으로 매입하고 판매해라",
   "clarification_response": "추가 누적 100 tOKRW",
   "additional_lifetime_cap_tokrw": 100,
-  "all_in_includes": ["purchase principal", "mandatory transaction fees", "maximum gas reservation", "storage fees and arrears"],
+  "all_in_includes": [
+    "purchase principal",
+    "mandatory transaction fees",
+    "maximum gas reservation",
+    "storage fees and arrears"
+  ],
   "resale_replenishes_budget": false,
   "loan_allowed": false,
   "wallet_role": "shop",
   "review_interval_minutes": 30,
-  "initial_eligible_skus": ["Ge7c7a1f6", "Gee21123c", "Gfb75cab6"],
+  "initial_eligible_skus": [
+    "Ge7c7a1f6",
+    "Gee21123c",
+    "Gfb75cab6"
+  ],
   "initial_scope_note": "Agent-selected conservative initial scope: existing verified selling paths only; do not expand SKU universe without accepted checkout and price integration.",
   "max_units_per_purchase": 1,
   "max_own_unsold_or_unresolved_units_per_sku": 1,
@@ -17,7 +26,7 @@
   "unknown_payment_policy": "Hold all new procurement, reconcile the exact admitted intent; never repay or release lifetime reservation on timeout.",
   "decision_author": "Actual official market model; Claude engineering and owned factual/safety transport only",
   "existing_authority_policy": "Preserve all old 20/50 mandates, initialization markers, signed contracts, reservations, receipts and ledgers; never reset or reuse their capacity.",
-  "guard_provisioned": false,
-  "execution_accepted": false,
+  "guard_provisioned": true,
+  "execution_accepted": true,
   "schedule_accepted": false
 }

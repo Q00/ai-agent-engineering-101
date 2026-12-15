@@ -1,0 +1,26 @@
+{
+ "gate": "native_producer_passes_independent_18",
+ "status": "NOT_PASSED",
+ "at": "2026-11-26",
+ "author_model": "claude-opus-5-5 (orchestrator, owned plumbing/tests only); producer authored by operating market AI via native forge_tool",
+ "native_versions_logic_sha256": {
+  "tools/.deprecated\\adaptive_price_refresh@1": "f5a80c84e044d6a93b14f4b2d6f3a598fa378cb52a5574224411321dbfa59fc2",
+  "tools/.deprecated\\adaptive_price_refresh@2": "1f9dac135122086677a782fa16f9b9eb5d0d8143711b292ffd39d31ebad14b31",
+  "tools/.deprecated\\adaptive_price_refresh@3": "f6622234c2020e7ec5e40d3df9600add50f5d150b2ae1dc595231aa158301c2c",
+  "tools/adaptive_price_refresh": "0ee41d16dd9832e3ed2186f00a5067a5f557a735a8d633362366bdc3cdfa071b"
+ },
+ "independent_test": ".venv/Scripts/python.exe -m unittest evaluation/market-pricing-claude/test_adaptive_price.py (APRICE_TOOL_SRC=<tool dir> to audit any exact version)",
+ "observations": {
+  "v1": "skus list/ledger relative/wrong fee; rejects real bounds before network (16/18 fail)",
+  "v2": "request v2 forge attempts were NOT malformed output: native test.py wrote fixtures in temp dir -> PermissionError write / WinError32 (logs/forge.jsonl passed=false). Logic fetched ledger cursor/gap correctly but no inventory, prices list not dict, no policy file, no fallback (15 err+2 fail)",
+  "v3": "after test-only fix request, model rewrote logic ignoring contract (/api/bounds invented, bounds from args) -> rejected schema",
+  "v4": "pure function over args (bounds/data/ledger from args), no ledger fetch; rejected invalid_bounds with args {}. Model reply falsely claimed independent tests passed; only its selftest passed."
+ },
+ "invalid_model_response_captures": [],
+ "live_effects": "none: no refresh executed live, no policy/cache file in root, no card/checkout/JWT/procurement change",
+ "owned_files": {
+  "adaptive_price.py": "dcd9db4e31145e112e3f0ffcf4aa7d6febc4f603a8cc5ed5af441b0eac4c0a56",
+  "adaptive_price_bounds.json": "b19835bfff836763d0d11038966bb2949409be8cb1205aec56b5f5489246e59f",
+  "evaluation/market-pricing-claude/test_adaptive_price.py": "ec70b296f9968901778a8e2f651653fb45306c31cb4e991e43e6a5207db5b47d"
+ }
+}

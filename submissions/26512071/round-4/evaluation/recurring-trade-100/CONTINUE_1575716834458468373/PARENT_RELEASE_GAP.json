@@ -1,0 +1,9 @@
+{
+  "scope": "No file mutations; imported real apply_release.check with hash read double for wrapper present and protected guard drift",
+  "observed_blockers": [
+    "official_wrapper_demand_quote_guard_100_not_forged"
+  ],
+  "protected_guard_sha_returned": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "problem": "apply_release only reports protected hashes, never compares to frozen checkpoint. Do not treat check-only exit0 as protected-state acceptance. Parent must independently verify protected closure before apply.",
+  "actual_live_wrapper_exists": false
+}

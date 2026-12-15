@@ -1,0 +1,8 @@
+adaptive_price_refresh v3는 계약을 무시(/api/bounds 발명, args로 bounds)해 독립테스트 전부 실패. 당신 v2(.deprecated/adaptive_price_refresh@2: 원장 cursor·seq/prev gap·캐시 부분은 정상)를 기반으로 v4를 forge하세요. 독립 FakeKit에서 v2 관측 결함:
+1 args 무시. 수수료·원가·상한은 bounds만: seller_fee{percent_ceil,fixed}, 원가=max(all_in_cost_credits,cost_upper_bound_credits 없으면0), floor=그 원가를 넘는 최소정수p(p-ceil(p*pct/100)-fixed>=원가).
+2 bounds에 grade 없음. GET kit.market+'/api/inventory'(Bearer kit.token('shop')) {'units':[..]}에서 bounds unit 정확일치 행의 현재 grade·expires_at 사용, 없으면 SKU 생략. 보증=offered_warranty_hours.
+3 표본 0이면 SKU가 사라짐 → fallback=ceil(floor*(1+작은 마진)), basis 'fallback'. 표본 충분(최소수·판매자수는 당신 기본값)하면 하위사분위~중앙값, 마진 추가 금지, 고가 이상치 무시, basis 'market'. 결과는 floor~ceiling_credits.
+4 amount type int>0, ts 미래/창 밖 제외, food는 정산시 (expires_at-ts) 남은수명이 우리 남은수명 구간과 맞는 행만, grade None 제외.
+5 실패 시 캐시 사용 fresh=false, evidence_fetched_at=마지막 성공; now-그것>max_policy_age_seconds면 market 대신 fallback.
+6 adaptive_price_policy.json에 원자저장(먼저 .lock O_EXCL; 있으면 정책 불변 {'state':'busy'}; tmp+os.replace; finally lock 삭제): {schema:'adaptive-price-policy-v1',generated_at,bounds_sha256,tool_sha256(자기 logic.py),ledger{cursor,head_hash,fetched_at,fresh,gap,error},params,prices:{sku:{price,floor,basis,unit,grade,warranty_hours,remaining_hours,sample_n,sample_seqs,evidence_fetched_at}}}. 캐시 손상시 처음부터.
+7 kit.testing이면 즉시 rejected; test.py는 그것만 확인. 응답은 JSON 하나 action forge_tool, 생성만.

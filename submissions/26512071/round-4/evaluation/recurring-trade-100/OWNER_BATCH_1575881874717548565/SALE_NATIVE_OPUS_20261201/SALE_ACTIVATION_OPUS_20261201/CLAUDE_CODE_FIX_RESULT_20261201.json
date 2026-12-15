@@ -1,0 +1,68 @@
+{
+ "at": "2026-12-01T15:28:58",
+ "by": "Claude Code claude-opus-5-5 (side session, integrator)",
+ "verdict": "FOUR_REGRESSIONS_CLOSED_FIXTURE_START_POSITIVE_PASS_NOT_LIVE_APPLIED",
+ "fixes": {
+  "D_import_location": "HMC_INSTALLED=D_REL/hold_maintenance.py; production requires existing D preimage; author test corrected to assert D and no Root copy",
+  "recover_foreign": "journal authenticated vs signed plan, own interrupted lock required, every target pre|post else refuse untouched, backups verified before first replace, CAS per file",
+  "other_writer": "per-file CAS before/after replace + postimage recheck before commit; conflict keeps lock+journal(conflict_preserved); production apply/recover require production_barrier (D/checkout_barrier os_census+classify, approval-bound actor pid/birth/cmdline/cwd, restart_disabled, expiry, rechecked per stage)",
+  "weak_key": "_check_key (bytes, >=32, >=8 distinct) in prepare/load_plan(apply,recover); load_plan also binds schema/root/mode/activation HMAC+bind.root/file set"
+ },
+ "tests": {
+  "test_sale_activation": "20 OK (17 original kept, 2 corrected to the actual D location, 3 added)",
+  "parent_4_cases": "4 OK (file unchanged sha ea687df4...)",
+  "test_parent_activation_rejection_full": "24 OK",
+  "test_activation_start_positive": "1 OK",
+  "regression": "hold_http8 sdk_boot2 scope_boot1 scope_neg3 start_entry3 native_candidate_evidence36 all OK"
+ },
+ "start_positive_scope": "real producer->original reader->SDK Model.complete(fake HTTP) seal->prepare->apply(fixture Root, HMC at Root/D)->fresh-process launcher import->real HOLD install->real Scope hook+runtime wrappers->original cmd_run->card 1 product @15000->A2A->forge_runner->HTTP signer->ephemeral JWT->duplicate 0 sign->sale_activation rollback CLI ACK obligations 1->503, journals intact",
+ "not_exercised": [
+  "sale_bootstrap.start_parent outer wrapper (production-hardwired: real Root/ports/route/decision_transport.run live join)",
+  "any live card/registration card with sale"
+ ],
+ "sources": {
+  "sale_activation.py": "b0e300e9dd53f0601673b908753dd808d08106d3c3ca9c7af2ff342447eb15cb",
+  "test_sale_activation.py": "e73a73d2f729b809500997466923d83e5f85806336c6226f227082de3186f12a",
+  "test_parent_activation_rejection.py": "ea687df4a0780c7dc0edd742c785132643f4c6a863f9eefe130b60aa8500c224",
+  "test_activation_start_positive.py": "9edc5bbb8831bb74c78ed122cdc6c56021556ec5f16ff675293325865fb61c39"
+ },
+ "rejected_author_preserved": {
+  "sale_activation.py": "656b193307ab977343437145b5a3c67b3d492c6998fbd46cce6c1dada927a324",
+  "test_sale_activation.py": "b05fef12569cf41ce25cba847b8a870c6012bbb378287ca4909ea6ddeed07457"
+ },
+ "protected_unchanged": {
+  ".kit/recurring_trade_100_v1.sqlite3": true,
+  "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\hold_maintenance.py": true,
+  "price_reader.py": true,
+  "frozen/adaptive_price_refresh@4.logic.py": true
+ },
+ "live": {
+  "actor": {
+   "pid": 34844,
+   "birth": 1796095462.740506,
+   "parent_shim": 62000,
+   "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+   "cmd": "PARENT_HOLD_LAUNCH.py maintenance/route/scope approvals",
+   "listeners": [
+    18840,
+    18940
+   ]
+  },
+  "public_card": {
+   "http": 200,
+   "maintenance": true,
+   "products": 0
+  },
+  "applied": false,
+  "fresh_marketai_selection_requested": false,
+  "actor_stopped": false,
+  "new_purchase": false,
+  "new_sale_settlement": false
+ },
+ "live_blockers": [
+  "seal/activation TTL <=600s from native stage (native_candidate_evidence.py:187); runtime close is sticky -> each sale window needs 1 official inference + actor stop + apply + restart inside 10 min, renewal needs repeat; no approved policy for that loop",
+  "no persistent Parent sale authority key exists (sale_service has no service_state/key); creating one is new authority minting",
+  "D/hold_maintenance.py replacement invalidates maintenance.parent-accepted.json manifest (REQUIRED_SOURCES); new source-bound maintenance approval needed (route manifest unaffected: sale_service/sale_bootstrap unchanged)",
+  "start_parent outer wrapper never exercised end-to-end even in fixture"
+ ]
+}

@@ -1,0 +1,36 @@
+{
+  "maintenance_composition": {
+    "status": 503,
+    "inner_hit_count": 0
+  },
+  "invalid_cert_missing_cost_fixture_admitted": {
+    "active": true,
+    "admitted_skus": [
+      "Ge7c7a1f6",
+      "Gfb75cab6"
+    ]
+  },
+  "verdict": "REJECT_DEPLOYMENT: HTTP echo test is not real SDK checkout; maintenance composition still 503; cert signature not verified and actual cost optional; no exact deployment implementation",
+  "claude_run": {
+    "exit_code": 0,
+    "model": "claude-opus-5-5",
+    "turns": 24,
+    "cost_usd": 1.4915252
+  },
+  "independent_regressions": {
+    "sell_phase": {
+      "tests": 19,
+      "exit": 0
+    },
+    "hold_maintenance": {
+      "tests": 46,
+      "exit": 0
+    },
+    "parent_next_window_check": {
+      "exit": 0,
+      "public_closed": true,
+      "source_manifest": "69f168a8b2848789cf523453d8f4380ad0bd213f8d13508386e2b5144d0b3a14"
+    }
+  },
+  "correction": "Author script_sha_stale claim is not established by current --check; parent already updated pin per task and current --check exits0. Do not repin control based on author stale claim."
+}

@@ -1,0 +1,5 @@
+부모가 레거시 두 파일을 직접 읽어 검증한 스키마입니다(비밀값 없음, 읽기전용, 쓰기금지):
+1) forum_pilot_state.json = {"refs":[6876],"schema":"forum-kimchi-pilot-v1","state":"INTENT","text":"..."} (sha 불필요, ts 필드 없음)
+2) forum_pilot_attempt_v2.json = {"campaign":"forum-kimchi-pilot-20261125-v1","refs":[6876],"state":"POST_ATTEMPT","text":"...","v1_state_sha":"db35b664..."} (ts 필드 없음)
+보수적 합산 규칙: 각 파일이 존재하고 state가 INTENT/POST_ATTEMPT/UNKNOWN/POSTED 중 하나면 1건으로 계산하고, ts가 없으므로 os.stat(파일).st_mtime을 ts로 사용해 24h 8회·15분·광고2시간 간격에 포함하세요. 파일 파싱 실패·예상외 구조면 POST0으로 거부. 두 파일은 permission write에 넣지 마세요.
+이 스키마로 직전 메시지의 restock_notice_once 계약 그대로 생성만 하세요(실행·POST·매입·서명·재시작 금지). 끝에 실제 forge 버전과 logic.py sha256만 보고. 또 막히면 구체적 파일오류만 반환하고 재시도하지 마세요.

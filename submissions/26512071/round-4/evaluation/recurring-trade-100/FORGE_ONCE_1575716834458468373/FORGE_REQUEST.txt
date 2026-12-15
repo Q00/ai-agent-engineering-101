@@ -1,0 +1,9 @@
+ONE forge only. First read_tool safe_restock_100 (v8), then exactly one forge_tool demand_quote_guard_100; no other forge/retry/reforge; do not run/call it or safe_restock_100. If its test fails, reply the error and stop.
+logic.py = the v8 logic unchanged (same ARCHIVE tools/.deprecated/safe_restock_100@5/logic.py, EXPECTED bcb86da03c15512ea1fbb8a24606963bc428d6b05e9f94c9f496b04d6953bc8c raw-bytes SHA check, real CRLF->LF raw.decode('utf-8').replace('\r\n','\n'), same OLD/NEW deadline strings), plus only:
+1 HELPER='conditional_restock.py'; HELPER_SHA='54f3c228bdb92f76314dd4df91f02bf5fa5b2b786f3e4c70af1cb2b0d1beb97a'; read raw bytes, sha mismatch -> HOLD helper_hash_mismatch; exec them in own namespace; pass native_quote_gate into the native exec namespace as _gate.
+2 A=" if a.get('mandate_id')!=M or a.get('max_tokrw')!=100 or a.get('go') is not True:return fail('authorization')\n"; HOLD preintent_anchor_mismatch unless normalized source contains A exactly once.
+3 B=" w=_gate(sku,N,prior,er,u,total,qid,deadline)\n if w:return fail(w)\n"; compile src.replace(OLD,NEW,1).replace(A,A+B,1). Native prior stays native.
+All else (quote/cost/stock/proof/unknown/fees/pay/confirm) unchanged.
+permission exactly: network [market.ourolabs.ai], write [restock_records], identity [shop], wallet [pay], pay_limit 100000, timeout 120.
+run() line1 before any file/network: if kit.testing:return {'ok':True,'state':'TEST_ONLY','side_effects':[]}
+test.py: assert run({},kit)['state']=='TEST_ONLY'

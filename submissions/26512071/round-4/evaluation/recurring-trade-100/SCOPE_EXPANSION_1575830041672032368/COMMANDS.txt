@@ -1,0 +1,21 @@
+# Exact commands. ROOT = C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4
+# STAGE = ROOT/evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368 ; KIT = C:/Users/qkrgk/Projects/agent-course-round4/scripts/round4
+# PY = ROOT/.venv/Scripts/python.exe ; cwd = ROOT
+## executed by engineering (claude-opus-5-5); saved results (last real runs, correction stage)
+.venv/Scripts/python.exe evaluation/recurring-trade-100/test_recurring_trade_guard.py > evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/RUN_original27.txt 2>&1          (27 OK, test file unmodified)
+.venv/Scripts/python.exe evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/test_scope_amendment.py -v > evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/RUN_scope_amendment.txt 2>&1   (31 OK)
+.venv/Scripts/python.exe evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/test_scope_routing.py -v > evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/RUN_scope_routing.txt 2>&1       (12 OK)
+.venv/Scripts/python.exe evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/test_scope_forge_gate.py -v > evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/RUN_scope_forge_gate.txt 2>&1 (6 OK)
+## parent-owned evidence (not run by finalize): RUN_parent_probes.txt from parent_boundary_probes.py (all independent negatives rejected)
+## finalize (this stage; no suite reruns)
+.venv/Scripts/python.exe -I evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/write_receipt.py      -> ENGINEERING_RECEIPT.json + CORRECTION_RECEIPT.json
+.venv/Scripts/python.exe evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/scope_apply.py --check > evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/CHECK_RESULT.json   (read-only, mode=ro)
+## NOT executed: parent only, in PLAN order (scope_apply.py --plan). Generation launch does NOT need the migration.
+set PYTHONPATH=C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4;C:/Users/qkrgk/Projects/agent-course-round4/scripts/round4
+.venv/Scripts/python.exe -s evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/scope_launch_gated.py --preflight
+.venv/Scripts/python.exe -s evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/scope_launch_gated.py --run --parent-accepted evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/PARENT_LAUNCH_ACCEPTANCE.json
+#   PARENT_LAUNCH_ACCEPTANCE.json: schema scope-generation-launch-v1, accepted true, marker SCOPE_EXPANSION_1575830041672032368/scope_forge_gate/v1, launcher_sha256 + gate_sha256 (see ENGINEERING_RECEIPT staged_files)
+## only after generation acceptance AND owned integration acceptance (NEXT_OWNED_INTEGRATION_BRIEF.md):
+copy evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/APPROVAL_TEMPLATE.json evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/PARENT_MIGRATION_APPROVAL.json   (template stays accepted=false; parent edits the copy)
+.venv/Scripts/python.exe evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/scope_apply.py --migrate --parent-accepted evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/PARENT_MIGRATION_APPROVAL.json
+## PARENT_COMMAND_PACKET.json is parent-created separately (not by engineering).

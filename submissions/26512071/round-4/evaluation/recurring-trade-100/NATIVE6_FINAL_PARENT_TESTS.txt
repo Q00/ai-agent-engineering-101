@@ -1,0 +1,120 @@
+test_deadline_normalized_to_integer_at_most_120_seconds (evaluation.recurring-trade-100.test_parent_native_financial_safety.NativeSafety.test_deadline_normalized_to_integer_at_most_120_seconds) ... FAIL
+test_expired_food_rejected_before_any_intent_or_pay (evaluation.recurring-trade-100.test_parent_native_financial_safety.NativeSafety.test_expired_food_rejected_before_any_intent_or_pay) ... ok
+test_expired_quote_rejected_even_if_food_expiry_is_far_future (evaluation.recurring-trade-100.test_parent_native_financial_safety.NativeSafety.test_expired_quote_rejected_even_if_food_expiry_is_far_future) ... ok
+test_fractional_quote_deadline_uses_actual_quote_not_food (evaluation.recurring-trade-100.test_parent_native_financial_safety.NativeSafety.test_fractional_quote_deadline_uses_actual_quote_not_food) ... FAIL
+test_nonpositive_net_rejected_before_any_intent_or_pay (evaluation.recurring-trade-100.test_parent_native_financial_safety.NativeSafety.test_nonpositive_net_rejected_before_any_intent_or_pay) ... FAIL
+test_verified_sold_permanent_signed_record_allows_unpaid_quote (evaluation.recurring-trade-100.test_parent_sold_journal_quote.SoldJournal.test_verified_sold_permanent_signed_record_allows_unpaid_quote) ... FAIL
+test_closed_window_429_before_intent_no_liability (evaluation.recurring-trade-100.test_c2_vertical.Vertical.test_closed_window_429_before_intent_no_liability) ... FAIL
+test_first_cycle_quote_pay_confirm_inventory_guard_evidence_then_same_cycle_no_double_pay (evaluation.recurring-trade-100.test_c2_vertical.Vertical.test_first_cycle_quote_pay_confirm_inventory_guard_evidence_then_same_cycle_no_double_pay) ... FAIL
+test_prompt_fits_1500_with_every_mandatory_label_under_long_facts (evaluation.recurring-trade-100.test_c2_vertical.Vertical.test_prompt_fits_1500_with_every_mandatory_label_under_long_facts) ... ok
+test_real_signed_sold_unit_journal_does_not_block_new_stock (evaluation.recurring-trade-100.test_c2_vertical.Vertical.test_real_signed_sold_unit_journal_does_not_block_new_stock)
+Gee21123c's REAL journal keeps an uppercase SIGNED record for u-74c7fead8d43, an exactly verified sale ... FAIL
+test_refresh_discovers_new_own_settlement_and_caches_per_order_immutably (evaluation.recurring-trade-100.test_c2_vertical.Vertical.test_refresh_discovers_new_own_settlement_and_caches_per_order_immutably) ... ok
+test_unproven_signed_or_reserved_blocks_before_any_preintent (evaluation.recurring-trade-100.test_c2_vertical.Vertical.test_unproven_signed_or_reserved_blocks_before_any_preintent) ... ok
+test_worker_acl_denies_writes_outside_restock_records_and_other_roles (evaluation.recurring-trade-100.test_c2_vertical.Vertical.test_worker_acl_denies_writes_outside_restock_records_and_other_roles) ... FAIL
+test_mid_write_failure_fails_closed_then_resumes (evaluation.recurring-trade-100.test_b1_restock_price.B1.test_mid_write_failure_fails_closed_then_resumes) ... ok
+test_old_proposal_rejected_after_transition_and_stale_racer (evaluation.recurring-trade-100.test_b1_restock_price.B1.test_old_proposal_rejected_after_transition_and_stale_racer) ... C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_b1_restock_price.py:119: ResourceWarning: unclosed file <_io.BufferedReader name='C:\\Users\\qkrgk\\AppData\\Local\\Temp\\snapshot-root-zjix6g65\\adaptive_price_proposal.json'>
+  old_bounds, old_prop = ps.load_bounds(self.root), open(os.path.join(self.root, ps.PROPOSAL), 'rb').read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_positive_new_unit_greater_cost_genuine_native_price (evaluation.recurring-trade-100.test_b1_restock_price.B1.test_positive_new_unit_greater_cost_genuine_native_price) ... ok
+test_refresh_failure_or_unaccepted_never_prices (evaluation.recurring-trade-100.test_b1_restock_price.B1.test_refresh_failure_or_unaccepted_never_prices) ... ok
+test_rejections_write_nothing (evaluation.recurring-trade-100.test_b1_restock_price.B1.test_rejections_write_nothing) ... ok
+test_new_inventory_unit_cannot_consume_old_unit_cost_and_proposal (evaluation.recurring-trade-100.test_parent_new_lot_price_gate.NewLotGate.test_new_inventory_unit_cannot_consume_old_unit_cost_and_proposal) ... ok
+test_activation_missing_release_does_not_write (evaluation.recurring-trade-100.test_parent_operational_scripts.OperationalScripts.test_activation_missing_release_does_not_write) ... ok
+test_closed_window_is_silent_and_never_calls_subprocess (evaluation.recurring-trade-100.test_parent_operational_scripts.OperationalScripts.test_closed_window_is_silent_and_never_calls_subprocess) ... ok
+test_exact_release_activation_uses_existing_init_and_preserves_cap (evaluation.recurring-trade-100.test_parent_operational_scripts.OperationalScripts.test_exact_release_activation_uses_existing_init_and_preserves_cap) ... ok
+test_not_activated_is_silent_and_never_calls_subprocess (evaluation.recurring-trade-100.test_parent_operational_scripts.OperationalScripts.test_not_activated_is_silent_and_never_calls_subprocess) ... ok
+test_open_dryrun_and_live_lock_do_not_call_model (evaluation.recurring-trade-100.test_parent_operational_scripts.OperationalScripts.test_open_dryrun_and_live_lock_do_not_call_model) ... ok
+
+======================================================================
+FAIL: test_deadline_normalized_to_integer_at_most_120_seconds (evaluation.recurring-trade-100.test_parent_native_financial_safety.NativeSafety.test_deadline_normalized_to_integer_at_most_120_seconds)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_parent_native_financial_safety.py", line 46, in test_deadline_normalized_to_integer_at_most_120_seconds
+    out,paid,intent,now=self.exercise();self.assertEqual(out.get('state'),'SETTLED',out);self.assertEqual(len(paid),1);self.assertIs(type(intent['quote_expires_at']),int);self.assertLessEqual(intent['quote_expires_at'],int(now)+120)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'HOLD' != 'SETTLED'
+- HOLD
++ SETTLED
+ : {'ok': False, 'state': 'HOLD', 'reason': 'deadline_anchor_mismatch'}
+
+======================================================================
+FAIL: test_fractional_quote_deadline_uses_actual_quote_not_food (evaluation.recurring-trade-100.test_parent_native_financial_safety.NativeSafety.test_fractional_quote_deadline_uses_actual_quote_not_food)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_parent_native_financial_safety.py", line 44, in test_fractional_quote_deadline_uses_actual_quote_not_food
+    deadline=time.time()+60.5;out,paid,intent,_=self.exercise(deadline=deadline);self.assertEqual(out.get('state'),'SETTLED',out);self.assertIs(type(intent['quote_expires_at']),int);self.assertLessEqual(intent['quote_expires_at'],int(deadline))
+                                                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'HOLD' != 'SETTLED'
+- HOLD
++ SETTLED
+ : {'ok': False, 'state': 'HOLD', 'reason': 'deadline_anchor_mismatch'}
+
+======================================================================
+FAIL: test_nonpositive_net_rejected_before_any_intent_or_pay (evaluation.recurring-trade-100.test_parent_native_financial_safety.NativeSafety.test_nonpositive_net_rejected_before_any_intent_or_pay)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_parent_native_financial_safety.py", line 38, in test_nonpositive_net_rejected_before_any_intent_or_pay
+    out,paid,intent,_=self.exercise(resale=1);self.assertIn(out.get('reason'),('nonpositive_expected_net','fee_mismatch'));self.assertFalse(paid);self.assertIsNone(intent)
+                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'deadline_anchor_mismatch' not found in ('nonpositive_expected_net', 'fee_mismatch')
+
+======================================================================
+FAIL: test_verified_sold_permanent_signed_record_allows_unpaid_quote (evaluation.recurring-trade-100.test_parent_sold_journal_quote.SoldJournal.test_verified_sold_permanent_signed_record_allows_unpaid_quote)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_parent_sold_journal_quote.py", line 36, in test_verified_sold_permanent_signed_record_allows_unpaid_quote
+    self.assertTrue(out.get('ok'),out)
+AssertionError: False is not true : {'ok': False, 'state': 'HOLD', 'reason': 'deadline_anchor_mismatch'}
+
+======================================================================
+FAIL: test_closed_window_429_before_intent_no_liability (evaluation.recurring-trade-100.test_c2_vertical.Vertical.test_closed_window_429_before_intent_no_liability)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_c2_vertical.py", line 128, in test_closed_window_429_before_intent_no_liability
+    self.assertEqual(r.get('status'), 'CLOSED', r)
+AssertionError: None != 'CLOSED' : {'ok': False, 'state': 'HOLD', 'reason': 'deadline_anchor_mismatch'}
+
+======================================================================
+FAIL: test_first_cycle_quote_pay_confirm_inventory_guard_evidence_then_same_cycle_no_double_pay (evaluation.recurring-trade-100.test_c2_vertical.Vertical.test_first_cycle_quote_pay_confirm_inventory_guard_evidence_then_same_cycle_no_double_pay)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_c2_vertical.py", line 106, in test_first_cycle_quote_pay_confirm_inventory_guard_evidence_then_same_cycle_no_double_pay
+    self.assertEqual((q.get('ok'), q.get('state'), q.get('quote_id'), q.get('credits')), (True, 'QUOTED', 'q-1', 6000), q)
+AssertionError: Tuples differ: (False, 'HOLD', None, None) != (True, 'QUOTED', 'q-1', 6000)
+
+First differing element 0:
+False
+True
+
+- (False, 'HOLD', None, None)
++ (True, 'QUOTED', 'q-1', 6000) : {'ok': False, 'state': 'HOLD', 'reason': 'deadline_anchor_mismatch'}
+
+======================================================================
+FAIL: test_real_signed_sold_unit_journal_does_not_block_new_stock (evaluation.recurring-trade-100.test_c2_vertical.Vertical.test_real_signed_sold_unit_journal_does_not_block_new_stock)
+Gee21123c's REAL journal keeps an uppercase SIGNED record for u-74c7fead8d43, an exactly verified sale
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_c2_vertical.py", line 155, in test_real_signed_sold_unit_journal_does_not_block_new_stock
+    self.assertEqual(r.get('state'), 'SETTLED', r)
+AssertionError: 'HOLD' != 'SETTLED'
+- HOLD
++ SETTLED
+ : {'ok': False, 'state': 'HOLD', 'reason': 'deadline_anchor_mismatch'}
+
+======================================================================
+FAIL: test_worker_acl_denies_writes_outside_restock_records_and_other_roles (evaluation.recurring-trade-100.test_c2_vertical.Vertical.test_worker_acl_denies_writes_outside_restock_records_and_other_roles)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_c2_vertical.py", line 142, in test_worker_acl_denies_writes_outside_restock_records_and_other_roles
+    self.assertEqual(out.get('rr'), 'ALLOWED', out)
+AssertionError: 'PermissionError' != 'ALLOWED'
+- PermissionError
++ ALLOWED
+ : {'journal': 'PermissionError', 'buyer_pay': 'PermissionError', 'rr': 'PermissionError'}
+
+----------------------------------------------------------------------
+Ran 24 tests in 5.930s
+
+FAILED (failures=8)

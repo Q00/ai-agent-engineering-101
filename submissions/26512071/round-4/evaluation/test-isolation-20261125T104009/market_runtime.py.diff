@@ -1,0 +1,16 @@
+--- before/market_runtime.py
++++ after/market_runtime.py
+@@ -49,7 +49,12 @@
+                 status = re.match(r'HTTP (\d{3}):', text)
+                 prefix = 'HTTP '+status[1]+': ' if status else ''
+                 raise OSError(prefix+reason+'; no provider fallback') from None
+-    kit.Model, kit.Mind, kit.Toolbox = MarketModel, memory_mind, memory_toolbox
++    class TestIsolatedToolbox(memory_toolbox):
++        def run(self, name, mode, args=None, d=None):
++            with self.ctx['signer'].test_capabilities(mode == 'test'):
++                return super().run(name, mode, args, d)
++
++    kit.Model, kit.Mind, kit.Toolbox = MarketModel, memory_mind, TestIsolatedToolbox
+     if bootstrap is not None:
+         class ProfileMind(memory_mind):
+             def __init__(self, root, agent, model, toolbox, ctx, roles):

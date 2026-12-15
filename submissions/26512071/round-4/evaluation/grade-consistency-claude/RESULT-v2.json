@@ -1,0 +1,39 @@
+{
+  "stage": "v2 repair of parent counterexamples (parent-counterexamples.json); RESULT.json kept as the historical, incomplete v1 acceptance",
+  "v1_rejected_because": "v1 forwarded AI grade prose whenever its letters were in a stock/declared set ('이 김치는 A등급입니다' + C note; 'C등급 재고는 없습니다' + C line). Letter-set membership cannot tell which product a grade sentence describes.",
+  "customer_desk.py_sha256": "d55a57ed8e196030419b82e1b7a97783d3d128b0dc07c80a1d0a038f10f4a5e5 (v1 81d44bf9..., original 39fce910...)",
+  "fix": {
+    "grade_projection": "project(): the AI reply is split into sentences; EVERY grade-bearing sentence is withheld, true or false. Customer-visible grade facts come only from code: the [확인된 조건] line for the target unit, one line per unit the AI put in refs (from fresh offers), all offer lines if grade prose was withheld with no target/refs, and '[확인된 사실] 현재 X등급 재고는 없습니다.' only when X is really absent from offers. refs / unavailable_grades only SELECT code-verified facts; they never license prose. Non-grade sentences pass unchanged. No second LLM, no negation parsing, no customer-text keyword gating.",
+    "checkout_on_grade_prose": "a checkout turn whose withheld sentences name any grade other than the target's (or a grade word with no letter) does not check out; it re-offers the canonical terms",
+    "privacy": "the journal entry is captured BEFORE the checkout call; a JWT without private is delivered only if it is byte-identical (jwt and payload) to that pre-existing entry. A newly minted JWT must carry private=true, otherwise it is withheld; its SIGNED journal entry and unit encumbrance stay. Production record() returns None for an absent journal (valid empty).",
+    "checkout_tool": "not re-forged; kimchi_customer_checkout@9 f6df69c7... unchanged"
+  },
+  "detection_coverage_formal": "A sentence counts as grade-bearing if, after NFKC, it contains a standalone capital A/B/C, 'grade'/'grades' in any case, '등급', '<a-c|A-C>급', or 특급/최상급/상급/중급/하급. Sentences are split on . ! ? 。 and newlines. Grade claims made without any of these tokens (e.g. other synonyms, '최고 품질') are NOT detected; that is the bounded coverage, not semantic proof. Over-detection fails closed (sentence withheld, facts shown).",
+  "known_cost_seen_live": "sentence-level withholding also drops non-grade content in the same sentence: live probe 685dd7e0 (cabbage) lost the AI's cabbage-absence clause because the AI joined it with a grade remark; the customer got only code facts plus '구매 요청은 진행하지 않겠습니다.' The fixture with separate sentences (test_non_grade_reasoning_is_kept) keeps it. A prompt change telling the AI not to write grades in text would reduce this; not done in this stage.",
+  "red_then_green": {
+    "red": "red-v2.txt: test_grade_projection_v2.py against v1 bytes 81d44bf9 -> 13 run, 9 failed (both parent counterexamples, mixed-unit swap x2, non-grade kept, lowercase/full-width/특급, true grade sentence, fresh missing-private, foreign public JWT)",
+    "green": "regressions-v2.txt after the last source edit"
+  },
+  "tests": {
+    "prior_98": "every file in evaluation/rules-and-traffic-claude/regressions-v2.txt: 98 OK (test_ledger_view from its own folder)",
+    "grade": "test_grade_consistency.py 9 OK (still-valid v1 subset) + test_grade_projection_v2.py 13 OK = 22; the 9 superseded v1 tests (letter-licensing, legacy without proof) are preserved unchanged in historical/test_grade_consistency_v1.py (sha 9e2940d8..., same as the v1 file) and are not expected to pass",
+    "audit": "audit_tools.py all_pass true (HMAC mock control flow, not crypto) -> audit-tools-v2.txt",
+    "eip191": "parent_eip191_verify.py 5/5 real eth_account checks incl. legacy public retry -> eip191-v2.txt",
+    "test_customer_desk.py": "16 OK"
+  },
+  "activation": {
+    "stopped": "launcher 30696, actors 28088/67000 (PID+birth verified before kill)",
+    "running": "launcher 29792 birth 1795615331.0204; actors 47344 birth 1795615331.2575, 18844 birth 1795615331.2671; customer_desk.py d55a57ed... recorded at restart",
+    "tunnel": "51876 birth 1795607309.4915 unchanged",
+    "receipt": "stop-and-start-v2.json; runtime.log 23:02:15 shop joined round 4"
+  },
+  "live_probe_v2": {
+    "label": "[진단] non-purchase, no confirmation, no buy data",
+    "task_ids": ["3fa79829-a941-4ee9-b9c5-d193e1ba6fb1", "685dd7e0-2522-4c7f-b04c-57a2a68f503d"],
+    "result": "desk=ai; runtime trace 'grade_prose_withheld 3' and '1'; customer saw code-rendered per-unit lines (holder A 예약됨, 총각김치 C); has_checkout_jwt false; kimchi journal still absent",
+    "traffic_exclusion": "probe_ids.py + evaluation/grade-consistency-claude/live-probe-v2.json"
+  },
+  "settlement": "unchanged: pre-delivery prevention only; settlement_review.py stays SOURCE-READY, not wired; no guarantee against a buyer's late settlement of an already delivered JWT",
+  "protected": "hashes-final-v2.json protected_all_unchanged=true (q4 checkout e783887c, gas DB debd1996, kimchi DB eeb3e1ca, SDK 183166a7, forum db35b664/ef0c5f4c, market_runtime 4862cbbc, tool@9 f6df69c7/c4d8dcab)",
+  "other_files": "patch_v2.py is the patch script as run (its heredoc lost escapes; the breakage was fixed by direct edits before any test, compile and activation)"
+}

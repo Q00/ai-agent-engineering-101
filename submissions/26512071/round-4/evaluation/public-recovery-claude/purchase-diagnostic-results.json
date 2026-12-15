@@ -1,0 +1,72 @@
+[
+  {
+    "case": "natural_buy",
+    "handler_sha256": "8ca32b7b1468421adb360e8e2faf291250fe98e9c338de92c66058a4c89b7c45",
+    "state": "completed",
+    "reply": "현재 FIXTURE unrelated curtain 재고는 1개이며, 가격은 136900 credits입니다. 현재 등급은 C, 유통기한은 1795644358.2270927, 남은 시간은 10.0시간이며 보증은 0시간입니다.",
+    "reason": null,
+    "data_without_jwt": {
+      "stock": 1,
+      "name": "FIXTURE unrelated curtain",
+      "sku": "G02f9f99c",
+      "grade": "C",
+      "list_price": 136900,
+      "expires_at": 1795644358.2270927,
+      "remaining_hours": 9.999921812083986,
+      "warranty_hours": 0
+    },
+    "ephemeral_signature_count": 0,
+    "valid_ephemeral_checkout": false,
+    "real_payment": false,
+    "real_stock_reserved": false
+  },
+  {
+    "case": "conditional_customer",
+    "handler_sha256": "8ca32b7b1468421adb360e8e2faf291250fe98e9c338de92c66058a4c89b7c45",
+    "state": "rejected",
+    "reply": "요청 조건 또는 기존 구매 상태를 확인할 수 없어 거절합니다.",
+    "reason": "buy_requires_data_task",
+    "data_without_jwt": {
+      "state": "rejected",
+      "reason": "buy_requires_data_task",
+      "reply": "요청 조건 또는 기존 구매 상태를 확인할 수 없어 거절합니다."
+    },
+    "ephemeral_signature_count": 0,
+    "valid_ephemeral_checkout": false,
+    "real_payment": false,
+    "real_stock_reserved": false
+  },
+  {
+    "case": "product_list",
+    "handler_sha256": "8ca32b7b1468421adb360e8e2faf291250fe98e9c338de92c66058a4c89b7c45",
+    "state": "completed",
+    "reply": "현재 FIXTURE unrelated curtain 재고는 1개이며, 가격은 136900 credits입니다. 현재 등급은 C, 유통기한은 1795644359.0400157, 남은 시간은 10.0시간이며 보증은 0시간입니다.",
+    "reason": null,
+    "data_without_jwt": {
+      "stock": 1,
+      "name": "FIXTURE unrelated curtain",
+      "sku": "G02f9f99c",
+      "grade": "C",
+      "list_price": 136900,
+      "expires_at": 1795644359.0400157,
+      "remaining_hours": 9.999934029049344,
+      "warranty_hours": 0
+    },
+    "ephemeral_signature_count": 0,
+    "valid_ephemeral_checkout": false,
+    "real_payment": false,
+    "real_stock_reserved": false
+  },
+  {
+    "case": "structured_buy",
+    "handler_sha256": "8ca32b7b1468421adb360e8e2faf291250fe98e9c338de92c66058a4c89b7c45",
+    "state": "completed",
+    "reply": null,
+    "reason": null,
+    "data_without_jwt": {},
+    "ephemeral_signature_count": 1,
+    "valid_ephemeral_checkout": true,
+    "real_payment": false,
+    "real_stock_reserved": false
+  }
+]

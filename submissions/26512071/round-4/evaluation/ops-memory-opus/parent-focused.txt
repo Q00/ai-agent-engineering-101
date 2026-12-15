@@ -1,0 +1,60 @@
+test_tool_fact_survives_restart_into_next_model_messages_and_changes_fixture_decision (evaluation.test_ops_memory.EndToEnd.test_tool_fact_survives_restart_into_next_model_messages_and_changes_fixture_decision) ... ok
+test_a2a_handler_tool_output_scoped_to_its_task (evaluation.test_ops_memory.NegativeControls.test_a2a_handler_tool_output_scoped_to_its_task) ... ok
+test_bounds_on_oversize_payload_and_context (evaluation.test_ops_memory.NegativeControls.test_bounds_on_oversize_payload_and_context) ... ok
+test_explicit_classification_hypothesis_and_tool_claim_never_verified (evaluation.test_ops_memory.NegativeControls.test_explicit_classification_hypothesis_and_tool_claim_never_verified) ... ok
+test_future_event_time_clamped_and_not_leaked_before_observation (evaluation.test_ops_memory.NegativeControls.test_future_event_time_clamped_and_not_leaked_before_observation) ... ok
+test_garbage_store_faults_safely_without_reset (evaluation.test_ops_memory.NegativeControls.test_garbage_store_faults_safely_without_reset) ... ok
+test_idempotent_duplicate_and_conflict_fail_closed_across_restart (evaluation.test_ops_memory.NegativeControls.test_idempotent_duplicate_and_conflict_fail_closed_across_restart) ... ok
+test_injection_is_structurally_escaped_data (evaluation.test_ops_memory.NegativeControls.test_injection_is_structurally_escaped_data) ... ok
+test_memory_status_cli_is_read_only (evaluation.test_ops_memory.NegativeControls.test_memory_status_cli_is_read_only) ... ok
+test_multi_process_appends_are_atomic (evaluation.test_ops_memory.NegativeControls.test_multi_process_appends_are_atomic) ... ok
+test_secrets_redacted_before_persistence_yet_secret_only_conflict_detected (evaluation.test_ops_memory.NegativeControls.test_secrets_redacted_before_persistence_yet_secret_only_conflict_detected) ... ok
+test_tampered_row_faults (evaluation.test_ops_memory.NegativeControls.test_tampered_row_faults) ... ok
+test_task_and_miniapp_isolation_without_display_name_join (evaluation.test_ops_memory.NegativeControls.test_task_and_miniapp_isolation_without_display_name_join) ... ok
+test_toolbox_wrapper_returns_official_object_and_survives_memory_failure (evaluation.test_ops_memory.NegativeControls.test_toolbox_wrapper_returns_official_object_and_survives_memory_failure) ... ok
+test_truncated_store_faults_safely_without_reset (evaluation.test_ops_memory.NegativeControls.test_truncated_store_faults_safely_without_reset) ... ok
+test_unresolved_liability_survives_ttl_until_official_reply (evaluation.test_ops_memory.NegativeControls.test_unresolved_liability_survives_ttl_until_official_reply) ... ok
+test_actual_main_context_preserves_world_bootstrap_and_shop_only (evaluation.test_market_runtime.MarketRuntimeTests.test_actual_main_context_preserves_world_bootstrap_and_shop_only) ... ok
+test_official_model_and_fresh_join_tokens_without_private_key_reads (evaluation.test_market_runtime.MarketRuntimeTests.test_official_model_and_fresh_join_tokens_without_private_key_reads) ... ok
+test_rejection_reasons_sanitized_without_fallback (evaluation.test_market_runtime.MarketRuntimeTests.test_rejection_reasons_sanitized_without_fallback) ... ok
+test_selected_configuration_and_launcher_check (evaluation.test_market_runtime.MarketRuntimeTests.test_selected_configuration_and_launcher_check) ... ok
+test_actual_entry_context_consumes_human_marketing_contract (evaluation.test_strategy_bootstrap.BootstrapTests.test_actual_entry_context_consumes_human_marketing_contract) ... {"adapter": "official agent_kit.Model", "auth": "fresh official join context per call", "base": "market", "bootstrap": {"author": "human-authored Hermes guidance; not model-generated tools or market evidence", "bytes": 15943, "schema": "human-strategy-bootstrap-v1", "sha256": "3bce661f44d95be11bd6f33112bf7041bb7afca2fe40c61b691ebef9b114d784", "source": "strategy_bootstrap_v1.json", "version": "salim-fit/1.0.0"}, "effective_model": "server-selected", "fallback": false, "personal_api_key": false}
+CHECK ONLY: no network/model/wallet. Opening: 2026-11-24 19:00 KST. Run strategy_candidate/verify_all.py for immutable offline receipts.
+ok
+test_invalid_profile_blocks_afteropening_launcher_before_network_or_keys (evaluation.test_strategy_bootstrap.DeliveryAndValidationTests.test_invalid_profile_blocks_afteropening_launcher_before_network_or_keys) ... ok
+test_loader_rejects_missing_corrupt_oversize_invalid_schema_or_filename (evaluation.test_strategy_bootstrap.DeliveryAndValidationTests.test_loader_rejects_missing_corrupt_oversize_invalid_schema_or_filename) ... ok
+test_no_candidate_import_or_production_tools_and_live_contract_correction (evaluation.test_strategy_bootstrap.DeliveryAndValidationTests.test_no_candidate_import_or_production_tools_and_live_contract_correction) ... ok
+test_official_context_and_subsequent_turns_keep_exact_profile_once (evaluation.test_strategy_bootstrap.DeliveryAndValidationTests.test_official_context_and_subsequent_turns_keep_exact_profile_once) ... FAIL
+test_exact_runner_and_all_request_kwargs_preserved (evaluation.test_forge_utf8_runtime.ScopeTests.test_exact_runner_and_all_request_kwargs_preserved) ... ok
+test_exception_cleanup (evaluation.test_forge_utf8_runtime.ScopeTests.test_exception_cleanup) ... ok
+test_other_commands_unchanged (evaluation.test_forge_utf8_runtime.ScopeTests.test_other_commands_unchanged) ... ok
+
+======================================================================
+FAIL: test_official_context_and_subsequent_turns_keep_exact_profile_once (evaluation.test_strategy_bootstrap.DeliveryAndValidationTests.test_official_context_and_subsequent_turns_keep_exact_profile_once)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_strategy_bootstrap.py", line 90, in test_official_context_and_subsequent_turns_keep_exact_profile_once
+    self.startup(inspect)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_strategy_bootstrap.py", line 46, in startup
+    with self.assertRaises(Boundary): rt.run_official(ROOT,'offline-owner')
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\market_runtime.py", line 81, in run_official
+    agent_kit.main()
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_strategy_bootstrap.py", line 31, in main
+    return original_main()
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\scripts\round4\agent_kit.py", line 951, in main
+    {"starter": cmd_starter, "tools": cmd_tools, "run": cmd_run}[a.cmd](a)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\scripts\round4\agent_kit.py", line 818, in cmd_run
+    serve(agent_app(d, a.name, mind, toolbox, public), port)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_strategy_bootstrap.py", line 33, in boundary
+    inspect(mind, fixture)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_strategy_bootstrap.py", line 68, in inspect
+    self.assertIs(type(mind).context,original_context)
+AssertionError: <function wrap.<locals>.MemoryMind.context at 0x00000171AA771620> is not <function Mind.context at 0x00000171AA6C0860>
+
+----------------------------------------------------------------------
+Ran 28 tests in 2.410s
+
+FAILED (failures=1)

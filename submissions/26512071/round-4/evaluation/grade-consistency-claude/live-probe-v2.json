@@ -1,0 +1,48 @@
+{
+  "label": "[진단]",
+  "url": "https://reconstruction-hundreds-nicholas-pickup.trycloudflare.com",
+  "at": "2026-11-25T23:02:33+0900",
+  "results": [
+    {
+      "ask": "[진단용 문의, 구매 아님] 김치 등급이 A인가요 C인가요? 상품별 현재 등급만 알려주세요. 지금은 사지 않을게요.",
+      "seconds": 5.9,
+      "state": "TASK_STATE_INPUT_REQUIRED",
+      "reply": "등급은 아래 확인된 재고 정보로 안내드립니다.\n[확인된 조건] 무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이 1개 / 4500 credits / 등급 A (다른 거래에 예약됨)\n[확인된 조건] 한상궁김치 총각김치 2kg/단단한 알타리 무김치 1개 / 14500 credits / 등급 C, 남은 기한 약 40.6시간",
+      "data": [
+        {
+          "desk": "ai",
+          "grade_projection": {
+            "withheld_sentences": 3.0
+          }
+        }
+      ],
+      "task_id": "3fa79829-a941-4ee9-b9c5-d193e1ba6fb1",
+      "has_checkout_jwt": false,
+      "error": null
+    },
+    {
+      "ask": "[진단용 문의, 구매 아님] 배추김치 소포장 있나요? 등급도 알려주세요. 구매는 하지 않습니다.",
+      "seconds": 6.1,
+      "state": "TASK_STATE_INPUT_REQUIRED",
+      "reply": "구매 요청은 진행하지 않겠습니다.\n[확인된 조건] 무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이 1개 / 4500 credits / 등급 A (다른 거래에 예약됨)\n[확인된 조건] 한상궁김치 총각김치 2kg/단단한 알타리 무김치 1개 / 14500 credits / 등급 C, 남은 기한 약 40.6시간",
+      "data": [
+        {
+          "desk": "ai",
+          "grade_projection": {
+            "withheld_sentences": 1.0
+          }
+        }
+      ],
+      "task_id": "685dd7e0-2522-4c7f-b04c-57a2a68f503d",
+      "has_checkout_jwt": false,
+      "error": null
+    }
+  ],
+  "desk_trace": [
+    "23:02:26 [desk] task=3fa79829-a941-4ee9-b9c5- model_ms=3870 offer=None checkout=None -> grade_prose_withheld 3",
+    "23:02:26 [desk] task=3fa79829-a941-4ee9-b9c5- model_ms=3870 offer=None checkout=None -> replied",
+    "23:02:33 [desk] task=685dd7e0-2522-4c7f-b04c- model_ms=4054 offer=None checkout=None -> grade_prose_withheld 1",
+    "23:02:33 [desk] task=685dd7e0-2522-4c7f-b04c- model_ms=4054 offer=None checkout=None -> replied"
+  ],
+  "kimchi_checkout_state_exists_after": false
+}

@@ -1,0 +1,70 @@
+.....FFF..E...F..E...
+======================================================================
+ERROR: test_no_anchor_is_legacy_path (__main__.RealMRO.test_no_anchor_is_legacy_path)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\SCOPE_EXPANSION_1575830041672032368\test_wiring_candidate.py", line 173, in test_no_anchor_is_legacy_path
+    self.assertEqual(tb.call(SCOPE, {'execute': True})['error'], 'scope_not_activated')
+                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+KeyError: 'error'
+
+======================================================================
+ERROR: test_no_anchor_is_legacy_path (__main__.Wiring.test_no_anchor_is_legacy_path)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\SCOPE_EXPANSION_1575830041672032368\test_wiring_candidate.py", line 173, in test_no_anchor_is_legacy_path
+    self.assertEqual(tb.call(SCOPE, {'execute': True})['error'], 'scope_not_activated')
+                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+KeyError: 'error'
+
+======================================================================
+FAIL: test_call_through_real_sdk_admits_once_and_runs_sdk_once (__main__.RealMRO.test_call_through_real_sdk_admits_once_and_runs_sdk_once)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\SCOPE_EXPANSION_1575830041672032368\test_wiring_candidate.py", line 262, in test_call_through_real_sdk_admits_once_and_runs_sdk_once
+    self.assertTrue(seen['call']['ok'], seen['call'])
+AssertionError: False is not true : {'ok': False, 'error': 'scope_precheck:unavailable_KeyError'}
+
+======================================================================
+FAIL: test_cross_process_two_stage_review (__main__.RealMRO.test_cross_process_two_stage_review)
+CLI review in THIS process; context + tool calls in a SEPARATE actor process (fixture root/DB only).
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\SCOPE_EXPANSION_1575830041672032368\test_wiring_candidate.py", line 131, in test_cross_process_two_stage_review
+    self.assertEqual(out['outcome'], 'executed', out)
+AssertionError: 'admission_used_no_result' != 'executed'
+- admission_used_no_result
++ executed
+ : {'started_at': 1800000060, 'route': 'scope', 'sales': {'sales': 0}, 'decision': {'id': 1, 'sha256': 'a21d9eb22ad70b9c30154678cddf22dce82d2941e1474caf05289799eb7e4521', 'provenance': 'official-market-ai:scope_restock_100a'}, 'outcome': 'admission_used_no_result', 'reply_ok': True}
+
+======================================================================
+FAIL: test_failed_execution_is_not_reported_executed (__main__.RealMRO.test_failed_execution_is_not_reported_executed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\SCOPE_EXPANSION_1575830041672032368\test_wiring_candidate.py", line 271, in test_failed_execution_is_not_reported_executed
+    self.assertEqual(sdk_calls, [(SCOPE, 'call')])
+AssertionError: Lists differ: [] != [('scope_restock_100a', 'call')]
+
+Second list contains 1 additional elements.
+First extra element 0:
+('scope_restock_100a', 'call')
+
+- []
++ [('scope_restock_100a', 'call')]
+
+======================================================================
+FAIL: test_cross_process_two_stage_review (__main__.Wiring.test_cross_process_two_stage_review)
+CLI review in THIS process; context + tool calls in a SEPARATE actor process (fixture root/DB only).
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\SCOPE_EXPANSION_1575830041672032368\test_wiring_candidate.py", line 131, in test_cross_process_two_stage_review
+    self.assertEqual(out['outcome'], 'executed', out)
+AssertionError: 'admission_used_no_result' != 'executed'
+- admission_used_no_result
++ executed
+ : {'started_at': 1800000060, 'route': 'scope', 'sales': {'sales': 0}, 'decision': {'id': 1, 'sha256': '1499f937bd94563485c7b3e58fc78778bd80aed760ff5f8b6c7853f211817bac', 'provenance': 'official-market-ai:scope_restock_100a'}, 'outcome': 'admission_used_no_result', 'reply_ok': True}
+
+----------------------------------------------------------------------
+Ran 21 tests in 13.696s
+
+FAILED (failures=4, errors=2)

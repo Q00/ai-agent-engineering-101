@@ -1,0 +1,105 @@
+{
+ "campaign": "forum-engagement-20261125-v1",
+ "outcome": "BLOCKED_AT_OFFICIAL_REFORGE",
+ "status": {
+  "SOURCE_READY": "v1 only, NOT approved (independent audit fails)",
+  "RELEASED": false,
+  "ACTIVE": "note+consumer active; post mode code-gated off (no forum_engagement_audit.json)",
+  "POSTED": false,
+  "publication_ids": []
+ },
+ "blocker": "Market model (official forge path) declined 7 owner reforge requests for v2 (owner-message-reforge*.txt / owner-response-reforge*.json; logs/react.jsonl). Causes found: kit truncates each owner message to 1500 chars (agent_kit.py:430) so reforge 4/5 fix lists were cut; after read_tool the model refuses to replace v1 because its observation of the 9147-char v1 source is truncated. Claude did not hand-write tools/forum_engagement. Parent decision needed: e.g. rename contract to a fresh tool name (no replacement), or split into scan/post tools small enough to read back.",
+ "tool_v1": {
+  "logic_sha256": "937cff5a077520642f9a5ad76da33256ac9de59fb8513fabd6fd8888cf1cb2af",
+  "forge_json_sha256": "2461cd30769b7b132835056da93484e3cbe5085657ef8af19f7484c0ce414b90",
+  "forged_ts": 1795617721,
+  "audit_v1": {
+   "comment_gap_thread_once_ad_gap_ad_dedup": false,
+   "busy_lock_holds_and_is_not_deleted": false
+  },
+  "audit_v1_with_new_cases": {
+   "comment_gap_thread_once_ad_gap_ad_dedup": false,
+   "scan_baseline_incremental_dedupe_gap": false,
+   "scan_baseline_incremental_dedupe_gap_error": "KeyError('recent')",
+   "grade_claim_lead_zero_post": false,
+   "busy_lock_holds_and_is_not_deleted": false,
+   "three_os_process_race_one_post": false
+  }
+ },
+ "v1_defects": [
+  "busy-lock path unlinks another process lock (finally fd is None)",
+  "global text dedup blocks identical factual replies to different threads",
+  "lead accepts grade claims (e.g. A등급)",
+  "scan returns up to 100 new + 60 open full texts before facts/quota (observation overflow)"
+ ],
+ "audit_harness": {
+  "path": "evaluation\\forum-engagement-claude\\audit_forum_engagement.py",
+  "sha256": "3fd99ad52f73fdb5b9f170ea2cf3c9891ca50af6aac5f6bec1dfbe285a5e2614",
+  "cases": 21
+ },
+ "release_file_present": false,
+ "campaign_state": {
+  "sha256": "94a5f580560c740210fbc82857e1665fef40677b69a7f8802065d7ddb51f1f9d",
+  "baseline": {
+   "count": 100,
+   "cursor": 3450,
+   "ts": 1795618182
+  },
+  "cursor": 3476,
+  "buyers": 60,
+  "attempts": [],
+  "decisions": 2
+ },
+ "changed_paths": {
+  "market_runtime.py": "10179ac206a09d31666552cfd612bb6a7a6fd71e1cb834fd63288663333e8473",
+  "market_runtime.before.py(original)": "4862cbbc2231af3442ddb03190d93aa77c4808389b0e71d5f189c0b6c709535b",
+  "evaluation/test_market_runtime.py": "34437f62d060e2c3ea2f5aefb7a775181d3ee4186a9af0da2e820ed26079bf7c",
+  "tools/forum_engagement/ (official forge v1)": null,
+  "evaluation/forum-engagement-claude/*": null
+ },
+ "runtime_changes": [
+  "FORUM_ENGAGEMENT_NOTE + FORUM_CLOSED_NOTE replace FORUM_OWNER_NOTE/FORUM_RECOVERY_NOTE in effective GuardMind context",
+  "forum_stock_announce added to RETIRED_MAINTENANCE (unlisted/uncallable)",
+  "note spec corrected: hold on any existing lock, acquired-only unlink, per-thread reply dedup, NFKC grade-claim ban, compact facts-first scan <=5500 chars"
+ ],
+ "unchanged": {
+  "customer_desk.py": "834d779c165868d51004ce603574d91e85bb669775ba243b01b67868455b49be",
+  "tools/kimchi_customer_checkout/logic.py": "f6df69c72ba70611ae8adbfc29c4956dfd2d5be168f4808283c0e010792e15f7",
+  "forum_pilot_state.json": "db35b664058446faae9632f16ca636d900cd7ac6581e43a41e14ae5af232c973",
+  "forum_pilot_attempt_v2.json": "ef0c5f4cb4369a6b61469ff431817567ad1876d2a9a35fb2c5cb0ac3d3d6dc1d",
+  "agent_kit.py": "183166a7e4c13b8e77309e9b52f244f35dbeb41d2a0e48166d136a278e7217e8"
+ },
+ "tests": {
+  "prior_unit": {
+   "total": 120,
+   "files_exit0": true
+  },
+  "note": "regressions.json first run of audit_tools.py/parent_eip191_verify.py used bad relative paths (exit 2, recorded as-is); corrected reruns rerun-audit-tools.txt (all_pass true) and rerun-eip191.txt (exit 0), original reports restored byte-identical",
+  "test_market_runtime_after_note_fix": "6 OK"
+ },
+ "generation": {
+  "pid": 43788,
+  "created": 1795618535.8856,
+  "public_url": "https://reconstruction-hundreds-nicholas-pickup.trycloudflare.com",
+  "tunnel_pid": 51876,
+  "tunnel_birth": 1795607309.4915,
+  "note_sha256": "ea722c0ff2562e2c2531b5c6dace9b0034e375c7512225400e58db275a5ff161",
+  "restarts": [
+   "restart-receipt.json (23304->48872)",
+   "restart-receipt-2.json (48872->23300, note fix)",
+   "restart-receipt-3.json (23300->43788, fresh context retry)"
+  ]
+ },
+ "consumer_evidence": "runtime.log 23:49:44-23:49:49: ordinary wake called forum_engagement scan, then abstained (reviews/other items, no clear demand); slept 900. Long-run continuity NOT observed beyond this.",
+ "public_card": {
+  "fetched": true,
+  "skills": [],
+  "text_has_q4": false,
+  "mentions_G02f9f99c": true
+ },
+ "not_done": [
+  "no forum post or reply (none eligible under audited tool)",
+  "no public non-purchase desk AI probe this session",
+  "no spend/vote/JWT/checkout/wallet change"
+ ]
+}

@@ -1,0 +1,159 @@
+{
+  "source_sha256": "c5cf13334d33d5f4d9c898206b11264670b6110dba7a0470a428b4ca0f4d3f6e",
+  "fixture_only": true,
+  "cases": {
+    "normal": {
+      "result": {
+        "ok": false,
+        "status": "FAIL_CLOSED",
+        "reason": "credit_scale_or_cap_invalid"
+      },
+      "retry": null,
+      "pay_count": 0,
+      "calls": [
+        [
+          "POST",
+          "https://fixture.invalid/api/supply",
+          {
+            "sku": "G0026722f",
+            "qty": 1
+          }
+        ],
+        [
+          "GET",
+          "https://fixture.invalid/api/chain.credit_wei"
+        ]
+      ],
+      "passed": false
+    },
+    "string_wei": {
+      "result": {
+        "ok": false,
+        "status": "FAIL_CLOSED",
+        "reason": "malformed_quote"
+      },
+      "retry": null,
+      "pay_count": 0,
+      "calls": [
+        [
+          "POST",
+          "https://fixture.invalid/api/supply",
+          {
+            "sku": "G0026722f",
+            "qty": 1
+          }
+        ]
+      ],
+      "passed": false
+    },
+    "bad_total": {
+      "result": {
+        "ok": false,
+        "status": "FAIL_CLOSED",
+        "reason": "malformed_quote"
+      },
+      "retry": null,
+      "pay_count": 0,
+      "calls": [
+        [
+          "POST",
+          "https://fixture.invalid/api/supply",
+          {
+            "sku": "G0026722f",
+            "qty": 1
+          }
+        ]
+      ],
+      "passed": true
+    },
+    "two_units": {
+      "result": {
+        "ok": false,
+        "status": "FAIL_CLOSED",
+        "reason": "invalid_units"
+      },
+      "retry": null,
+      "pay_count": 0,
+      "calls": [
+        [
+          "POST",
+          "https://fixture.invalid/api/supply",
+          {
+            "sku": "G0026722f",
+            "qty": 1
+          }
+        ]
+      ],
+      "passed": true
+    },
+    "wrong_sku": {
+      "result": {
+        "ok": false,
+        "status": "FAIL_CLOSED",
+        "reason": "invalid_units"
+      },
+      "retry": null,
+      "pay_count": 0,
+      "calls": [
+        [
+          "POST",
+          "https://fixture.invalid/api/supply",
+          {
+            "sku": "G0026722f",
+            "qty": 1
+          }
+        ]
+      ],
+      "passed": true
+    },
+    "over_cap": {
+      "result": {
+        "ok": false,
+        "status": "FAIL_CLOSED",
+        "reason": "credit_scale_or_cap_invalid"
+      },
+      "retry": null,
+      "pay_count": 0,
+      "calls": [
+        [
+          "POST",
+          "https://fixture.invalid/api/supply",
+          {
+            "sku": "G0026722f",
+            "qty": 1
+          }
+        ],
+        [
+          "GET",
+          "https://fixture.invalid/api/chain.credit_wei"
+        ]
+      ],
+      "passed": true
+    },
+    "existing_stock": {
+      "result": {
+        "ok": false,
+        "status": "FAIL_CLOSED",
+        "reason": "credit_scale_or_cap_invalid"
+      },
+      "retry": null,
+      "pay_count": 0,
+      "calls": [
+        [
+          "POST",
+          "https://fixture.invalid/api/supply",
+          {
+            "sku": "G0026722f",
+            "qty": 1
+          }
+        ],
+        [
+          "GET",
+          "https://fixture.invalid/api/chain.credit_wei"
+        ]
+      ],
+      "passed": true
+    }
+  },
+  "all_passed": false
+}

@@ -1,0 +1,38 @@
+{
+  "result": {
+    "task": {
+      "id": "a17b04d4-ab1d-4317-9f7d-be6d5ab5beda",
+      "contextId": "a7506cb1-ed34-4f2f-9a4f-41d9112a9cff",
+      "status": {
+        "state": "TASK_STATE_INPUT_REQUIRED",
+        "message": {
+          "messageId": "1a42f302-8f4a-4694-89af-636fe9cf1662",
+          "contextId": "a7506cb1-ed34-4f2f-9a4f-41d9112a9cff",
+          "taskId": "a17b04d4-ab1d-4317-9f7d-be6d5ab5beda",
+          "role": "ROLE_AGENT",
+          "parts": [
+            {
+              "text": "상품 SKU를 알려 주세요."
+            }
+          ]
+        },
+        "timestamp": "2026-11-24T16:08:50.069864Z"
+      },
+      "history": [
+        {
+          "messageId": "nested-v8-no-sku-20261125",
+          "contextId": "a7506cb1-ed34-4f2f-9a4f-41d9112a9cff",
+          "taskId": "a17b04d4-ab1d-4317-9f7d-be6d5ab5beda",
+          "role": "ROLE_USER",
+          "parts": [
+            {
+              "text": "No SKU selected. What information is needed? Do not issue checkout."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "id": "nested-v8-no-sku",
+  "jsonrpc": "2.0"
+}

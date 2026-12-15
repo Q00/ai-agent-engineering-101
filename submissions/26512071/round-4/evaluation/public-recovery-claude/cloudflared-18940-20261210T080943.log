@@ -1,0 +1,341 @@
+{"level":"info","time":"2026-12-09T23:09:44Z","message":"Thank you for trying Cloudflare Tunnel. Doing so, without a Cloudflare account, is a quick way to experiment and try it out. However, be aware that these account-less Tunnels have no uptime guarantee, are subject to the Cloudflare Online Services Terms of Use (https://www.cloudflare.com/website-terms/), and Cloudflare reserves the right to investigate your use of Tunnels for violations of such terms. If you intend to use Tunnels in production you should use a pre-created named tunnel by following: https://developers.cloudflare.com/cloudflare-one/connections/connect-apps"}
+{"level":"info","time":"2026-12-09T23:09:44Z","message":"Requesting new quick Tunnel on trycloudflare.com..."}
+{"level":"info","time":"2026-12-09T23:09:48Z","message":"+--------------------------------------------------------------------------------------------+"}
+{"level":"info","time":"2026-12-09T23:09:48Z","message":"|  Your quick Tunnel has been created! Visit it at (it may take some time to be reachable):  |"}
+{"level":"info","time":"2026-12-09T23:09:48Z","message":"|  https://manually-minerals-websites-compound.trycloudflare.com                             |"}
+{"level":"info","time":"2026-12-09T23:09:48Z","message":"+--------------------------------------------------------------------------------------------+"}
+{"level":"info","time":"2026-12-09T23:09:48Z","message":"Cannot determine default configuration path. No file [config.yml config.yaml] in [~/.cloudflared ~/.cloudflare-warp ~/cloudflare-warp]"}
+{"level":"info","time":"2026-12-09T23:09:48Z","message":"Version 2026.10.2 (Checksum 12c7c887f8aaab779aef1dfa9b60673530a5adb88ecc55dd6df8f56e0b70f199)"}
+{"level":"info","time":"2026-12-09T23:09:48Z","message":"GOOS: windows, GOVersion: go1.27.3, GoArch: amd64"}
+{"level":"info","time":"2026-12-09T23:09:48Z","message":"Settings: map[ha-connections:1 logfile:C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\public-recovery-claude\\cloudflared-18940-20261210T080943.log metrics:127.0.0.1:20250 no-autoupdate:true protocol:quic url:http://127.0.0.1:18940]"}
+{"level":"info","time":"2026-12-09T23:09:48Z","message":"cloudflared will not automatically update on Windows systems."}
+{"level":"info","time":"2026-12-09T23:09:48Z","message":"Generated Connector ID: 1c6d5123-c7ee-46fb-9942-1d1296521289"}
+{"level":"info","time":"2026-12-09T23:09:48Z","message":"Initial protocol quic"}
+{"level":"info","time":"2026-12-09T23:09:48Z","message":"ICMP proxy will use 192.168.50.169 as source for IPv4"}
+{"level":"info","time":"2026-12-09T23:09:48Z","message":"ICMP proxy will use fe80::176a:ffb2:1b10:cb7 in zone Wi-Fi 3 as source for IPv6"}
+{"level":"info","time":"2026-12-09T23:09:48Z","message":"cloudflared does not support loading the system root certificate pool on Windows. Please use --origin-ca-pool <PATH> to specify the path to the certificate pool"}
+{"level":"info","time":"2026-12-09T23:09:48Z","message":"ICMP proxy will use 192.168.50.169 as source for IPv4"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":0,"time":"2026-12-09T23:09:48Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","time":"2026-12-09T23:09:48Z","message":"ICMP proxy will use fe80::176a:ffb2:1b10:cb7 in zone Wi-Fi 3 as source for IPv6"}
+{"level":"info","time":"2026-12-09T23:09:48Z","message":"Starting metrics server on 127.0.0.1:20250/metrics"}
+{"level":"info","time":"2026-12-09T23:09:48Z","message":"+-------------------------------------------------------------------------------------+"}
+{"level":"info","time":"2026-12-09T23:09:48Z","message":"|                               CONNECTIVITY PRE-CHECKS                               |"}
+{"level":"info","time":"2026-12-09T23:09:48Z","message":"+-------------------------------------------------------------------------------------+"}
+{"level":"info","time":"2026-12-09T23:09:48Z","message":"|  COMPONENT         TARGET                     STATUS  DETAILS                       |"}
+{"level":"info","time":"2026-12-09T23:09:48Z","message":"|  DNS Resolution    region1.v2.argotunnel.com  PASS    DNS Resolved successfully     |"}
+{"level":"info","time":"2026-12-09T23:09:48Z","message":"|  DNS Resolution    region2.v2.argotunnel.com  PASS    DNS Resolved successfully     |"}
+{"level":"info","time":"2026-12-09T23:09:48Z","message":"|  UDP Connectivity  region1.v2.argotunnel.com  PASS    QUIC connection successful    |"}
+{"level":"info","time":"2026-12-09T23:09:48Z","message":"|  UDP Connectivity  region2.v2.argotunnel.com  PASS    QUIC connection successful    |"}
+{"level":"info","time":"2026-12-09T23:09:48Z","message":"|  TCP Connectivity  region1.v2.argotunnel.com  PASS    HTTP/2 connection successful  |"}
+{"level":"info","time":"2026-12-09T23:09:48Z","message":"|  TCP Connectivity  region2.v2.argotunnel.com  PASS    HTTP/2 connection successful  |"}
+{"level":"info","time":"2026-12-09T23:09:48Z","message":"|  Cloudflare API    api.cloudflare.com:443     PASS    API is reachable              |"}
+{"level":"info","time":"2026-12-09T23:09:48Z","message":"|                                                                                     |"}
+{"level":"info","time":"2026-12-09T23:09:48Z","message":"|  SUMMARY: Environment is healthy. cloudflared will use 'quic' as primary protocol.  |"}
+{"level":"info","time":"2026-12-09T23:09:48Z","message":"+-------------------------------------------------------------------------------------+"}
+{"level":"info","run_id":"846ac3ac-94ae-4739-8275-2550c8420ef6","component":"DNS Resolution","target":"region1.v2.argotunnel.com","status":"pass","details":"DNS Resolved successfully","time":"2026-12-09T23:09:48Z","message":"precheck"}
+{"level":"info","run_id":"846ac3ac-94ae-4739-8275-2550c8420ef6","component":"DNS Resolution","target":"region2.v2.argotunnel.com","status":"pass","details":"DNS Resolved successfully","time":"2026-12-09T23:09:48Z","message":"precheck"}
+{"level":"info","run_id":"846ac3ac-94ae-4739-8275-2550c8420ef6","component":"UDP Connectivity","target":"region1.v2.argotunnel.com","status":"pass","details":"QUIC connection successful","time":"2026-12-09T23:09:48Z","message":"precheck"}
+{"level":"info","run_id":"846ac3ac-94ae-4739-8275-2550c8420ef6","component":"UDP Connectivity","target":"region2.v2.argotunnel.com","status":"pass","details":"QUIC connection successful","time":"2026-12-09T23:09:48Z","message":"precheck"}
+{"level":"info","run_id":"846ac3ac-94ae-4739-8275-2550c8420ef6","component":"TCP Connectivity","target":"region1.v2.argotunnel.com","status":"pass","details":"HTTP/2 connection successful","time":"2026-12-09T23:09:48Z","message":"precheck"}
+{"level":"info","run_id":"846ac3ac-94ae-4739-8275-2550c8420ef6","component":"TCP Connectivity","target":"region2.v2.argotunnel.com","status":"pass","details":"HTTP/2 connection successful","time":"2026-12-09T23:09:48Z","message":"precheck"}
+{"level":"info","run_id":"846ac3ac-94ae-4739-8275-2550c8420ef6","component":"Cloudflare API","target":"api.cloudflare.com:443","status":"pass","details":"API is reachable","time":"2026-12-09T23:09:48Z","message":"precheck"}
+{"level":"info","run_id":"846ac3ac-94ae-4739-8275-2550c8420ef6","hard_fail":false,"suggested_protocol":"quic","time":"2026-12-09T23:09:48Z","message":"precheck complete"}
+{"level":"info","event":0,"connection":"a56f44d6-1d34-4d66-9e31-793c6ec99c33","connIndex":0,"location":"icn06","ip":"198.41.192.57","protocol":"quic","time":"2026-12-09T23:09:49Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.192.57","connIndex":0,"error":"datagram manager error: timeout: no recent network activity","time":"2026-12-09T23:12:24Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":0,"time":"2026-12-09T23:12:24Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.200.233","connIndex":0,"time":"2026-12-09T23:12:24Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"4c17a965-7809-49c0-be4e-ab3ba38449cb","connIndex":0,"location":"icn05","ip":"198.41.200.233","protocol":"quic","time":"2026-12-09T23:12:27Z","message":"Registered tunnel connection"}
+{"level":"error","event":1,"connIndex":0,"originService":"http://127.0.0.1:18940","ingressRule":0,"error":"Unable to reach the origin service. The service may be down or it may not be responding to traffic from cloudflared: dial tcp 127.0.0.1:18940: connectex: No connection could be made because the target machine actively refused it.","time":"2026-12-09T23:16:46Z"}
+{"level":"error","event":0,"ip":"198.41.200.233","connIndex":0,"error":"Unable to reach the origin service. The service may be down or it may not be responding to traffic from cloudflared: dial tcp 127.0.0.1:18940: connectex: No connection could be made because the target machine actively refused it.","type":"http","dest":"https://manually-minerals-websites-compound.trycloudflare.com/.well-known/agent-card.json","time":"2026-12-09T23:16:46Z","message":"Request failed"}
+{"level":"error","event":0,"ip":"198.41.200.233","connIndex":0,"error":"accept stream listener error: failed to accept QUIC stream: timeout: no recent network activity","time":"2026-12-09T23:18:03Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.200.233","connIndex":0,"time":"2026-12-09T23:18:03Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.200.63","connIndex":0,"time":"2026-12-09T23:18:03Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.200.63","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-09T23:18:08Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.200.63","connIndex":0,"time":"2026-12-09T23:18:08Z","message":"Retrying connection in up to 4s"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":0,"time":"2026-12-09T23:18:08Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"b7201c79-29bc-4cc0-80da-12239c47acac","connIndex":0,"location":"icn06","ip":"198.41.192.57","protocol":"quic","time":"2026-12-09T23:18:13Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.192.57","connIndex":0,"error":"accept stream listener error: failed to accept QUIC stream: timeout: no recent network activity","time":"2026-12-09T23:22:23Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":0,"time":"2026-12-09T23:22:23Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.192.77","connIndex":0,"time":"2026-12-09T23:22:23Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.192.77","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-09T23:22:28Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.192.77","connIndex":0,"time":"2026-12-09T23:22:28Z","message":"Retrying connection in up to 4s"}
+{"level":"info","event":0,"ip":"198.41.192.37","connIndex":0,"time":"2026-12-09T23:22:32Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.192.37","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-09T23:22:37Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.192.37","connIndex":0,"time":"2026-12-09T23:22:37Z","message":"Retrying connection in up to 8s"}
+{"level":"info","event":0,"ip":"198.41.192.167","connIndex":0,"time":"2026-12-09T23:22:39Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.192.167","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-09T23:22:44Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.192.167","connIndex":0,"time":"2026-12-09T23:22:44Z","message":"Retrying connection in up to 16s"}
+{"level":"info","event":0,"ip":"198.41.192.77","connIndex":0,"time":"2026-12-09T23:22:59Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"22a1bba7-1de3-47dd-ad52-75af4ae19288","connIndex":0,"location":"icn06","ip":"198.41.192.77","protocol":"quic","time":"2026-12-09T23:23:00Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.192.77","connIndex":0,"error":"accept stream listener error: failed to accept QUIC stream: timeout: no recent network activity","time":"2026-12-09T23:56:04Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.192.77","connIndex":0,"time":"2026-12-09T23:56:04Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":0,"time":"2026-12-09T23:56:06Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"ba0625fd-ad7a-4e87-a2de-4e13e29c9596","connIndex":0,"location":"icn06","ip":"198.41.192.57","protocol":"quic","time":"2026-12-09T23:56:08Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.192.57","connIndex":0,"error":"accept stream listener error: failed to accept QUIC stream: timeout: no recent network activity","time":"2026-12-10T00:16:04Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":0,"time":"2026-12-10T00:16:04Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.200.113","connIndex":0,"time":"2026-12-10T00:16:04Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.200.113","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-10T00:16:09Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.200.113","connIndex":0,"time":"2026-12-10T00:16:09Z","message":"Retrying connection in up to 4s"}
+{"level":"info","event":0,"ip":"198.41.200.193","connIndex":0,"time":"2026-12-10T00:16:10Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.200.193","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-10T00:16:15Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.200.193","connIndex":0,"time":"2026-12-10T00:16:15Z","message":"Retrying connection in up to 8s"}
+{"level":"info","event":0,"ip":"198.41.192.167","connIndex":0,"time":"2026-12-10T00:16:17Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.192.167","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-10T00:16:22Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.192.167","connIndex":0,"time":"2026-12-10T00:16:22Z","message":"Retrying connection in up to 16s"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":0,"time":"2026-12-10T00:16:35Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"e522dc03-1fa7-4f80-a443-c5c49dbee5d6","connIndex":0,"location":"icn06","ip":"198.41.192.57","protocol":"quic","time":"2026-12-10T00:16:35Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.192.57","connIndex":0,"error":"datagram manager error: timeout: no recent network activity","time":"2026-12-10T00:22:04Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":0,"time":"2026-12-10T00:22:04Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.200.233","connIndex":0,"time":"2026-12-10T00:22:05Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.200.233","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-10T00:22:10Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.200.233","connIndex":0,"time":"2026-12-10T00:22:10Z","message":"Retrying connection in up to 4s"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":0,"time":"2026-12-10T00:22:14Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.192.57","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-10T00:22:19Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":0,"time":"2026-12-10T00:22:19Z","message":"Retrying connection in up to 8s"}
+{"level":"info","event":0,"ip":"198.41.192.37","connIndex":0,"time":"2026-12-10T00:22:24Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.192.37","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-10T00:22:29Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.192.37","connIndex":0,"time":"2026-12-10T00:22:29Z","message":"Retrying connection in up to 16s"}
+{"level":"info","event":0,"ip":"198.41.200.23","connIndex":0,"time":"2026-12-10T00:22:34Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.200.23","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-10T00:22:39Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.200.23","connIndex":0,"time":"2026-12-10T00:22:39Z","message":"Retrying connection in up to 32s"}
+{"level":"info","event":0,"ip":"198.41.200.73","connIndex":0,"time":"2026-12-10T00:22:48Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"95596089-6aa1-475c-bb19-29f17f6d80c1","connIndex":0,"location":"icn01","ip":"198.41.200.73","protocol":"quic","time":"2026-12-10T00:22:48Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.200.73","connIndex":0,"error":"accept stream listener error: failed to accept QUIC stream: timeout: no recent network activity","time":"2026-12-10T00:31:44Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.200.73","connIndex":0,"time":"2026-12-10T00:31:44Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.200.43","connIndex":0,"time":"2026-12-10T00:31:44Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.200.43","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-10T00:31:49Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.200.43","connIndex":0,"time":"2026-12-10T00:31:49Z","message":"Retrying connection in up to 4s"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":0,"time":"2026-12-10T00:31:51Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"ed4c3166-d440-4ee7-aad4-dc1a89e2fe31","connIndex":0,"location":"icn06","ip":"198.41.192.57","protocol":"quic","time":"2026-12-10T00:31:52Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.192.57","connIndex":0,"error":"accept stream listener error: failed to accept QUIC stream: timeout: no recent network activity","time":"2026-12-10T00:44:04Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":0,"time":"2026-12-10T00:44:04Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.192.7","connIndex":0,"time":"2026-12-10T00:44:06Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.192.7","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-10T00:44:11Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.192.7","connIndex":0,"time":"2026-12-10T00:44:11Z","message":"Retrying connection in up to 4s"}
+{"level":"info","event":0,"ip":"198.41.192.47","connIndex":0,"time":"2026-12-10T00:44:11Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"886ab91d-129d-4576-97eb-e343f20374c9","connIndex":0,"location":"icn06","ip":"198.41.192.47","protocol":"quic","time":"2026-12-10T00:44:12Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.192.47","connIndex":0,"error":"accept stream listener error: failed to accept QUIC stream: timeout: no recent network activity","time":"2026-12-10T01:18:45Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.192.47","connIndex":0,"time":"2026-12-10T01:18:45Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.192.77","connIndex":0,"time":"2026-12-10T01:18:46Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.192.77","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-10T01:18:51Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.192.77","connIndex":0,"time":"2026-12-10T01:18:51Z","message":"Retrying connection in up to 4s"}
+{"level":"info","event":0,"ip":"198.41.192.67","connIndex":0,"time":"2026-12-10T01:18:54Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"fe3338a2-4e7c-4bd4-b10a-68e0173ccd4c","connIndex":0,"location":"icn06","ip":"198.41.192.67","protocol":"quic","time":"2026-12-10T01:18:56Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.192.67","connIndex":0,"error":"accept stream listener error: failed to accept QUIC stream: timeout: no recent network activity","time":"2026-12-10T01:19:45Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.192.67","connIndex":0,"time":"2026-12-10T01:19:45Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.200.73","connIndex":0,"time":"2026-12-10T01:19:46Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"9af515dd-38c3-4dc9-adac-d7e07906fb43","connIndex":0,"location":"icn05","ip":"198.41.200.73","protocol":"quic","time":"2026-12-10T01:19:50Z","message":"Registered tunnel connection"}
+{"level":"error","error":"lookup region1.v2.argotunnel.com: i/o timeout","time":"2026-12-10T01:19:53Z","message":"Failed to refresh DNS local resolver"}
+{"level":"error","event":0,"ip":"198.41.200.73","connIndex":0,"error":"datagram manager error: timeout: no recent network activity","time":"2026-12-10T01:57:05Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.200.73","connIndex":0,"time":"2026-12-10T01:57:05Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.200.23","connIndex":0,"time":"2026-12-10T01:57:07Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"743aa0ed-febf-457d-a831-563b9f1d9076","connIndex":0,"location":"icn07","ip":"198.41.200.23","protocol":"quic","time":"2026-12-10T01:57:08Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.200.23","connIndex":0,"error":"accept stream listener error: failed to accept QUIC stream: timeout: no recent network activity","time":"2026-12-10T02:03:00Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.200.23","connIndex":0,"time":"2026-12-10T02:03:00Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.200.113","connIndex":0,"time":"2026-12-10T02:03:02Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.200.113","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-10T02:03:07Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.200.113","connIndex":0,"time":"2026-12-10T02:03:07Z","message":"Retrying connection in up to 4s"}
+{"level":"info","event":0,"ip":"198.41.200.53","connIndex":0,"time":"2026-12-10T02:03:10Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"d9118f96-4bc6-48db-8758-430e0868b20e","connIndex":0,"location":"icn01","ip":"198.41.200.53","protocol":"quic","time":"2026-12-10T02:03:11Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.200.53","connIndex":0,"error":"accept stream listener error: failed to accept QUIC stream: timeout: no recent network activity","time":"2026-12-10T05:55:46Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.200.53","connIndex":0,"time":"2026-12-10T05:55:46Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":0,"time":"2026-12-10T05:55:47Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"a93939f8-d703-44c0-a1bc-dc407bac9953","connIndex":0,"location":"icn06","ip":"198.41.192.57","protocol":"quic","time":"2026-12-10T05:55:49Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.192.57","connIndex":0,"error":"datagram manager error: timeout: no recent network activity","time":"2026-12-10T06:48:26Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":0,"time":"2026-12-10T06:48:26Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.192.167","connIndex":0,"time":"2026-12-10T06:48:28Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.192.167","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-10T06:48:33Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.192.167","connIndex":0,"time":"2026-12-10T06:48:33Z","message":"Retrying connection in up to 4s"}
+{"level":"info","event":0,"ip":"198.41.192.77","connIndex":0,"time":"2026-12-10T06:48:34Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"3b82106f-fbbe-442b-97f2-86a70cad23ee","connIndex":0,"location":"icn06","ip":"198.41.192.77","protocol":"quic","time":"2026-12-10T06:48:35Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.192.77","connIndex":0,"error":"datagram manager error: Application error 0x0 (remote)","time":"2026-12-10T07:00:32Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.192.77","connIndex":0,"time":"2026-12-10T07:00:32Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.192.77","connIndex":0,"time":"2026-12-10T07:00:33Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"2de943b6-742d-42bb-809f-3c809d9c50c0","connIndex":0,"location":"icn06","ip":"198.41.192.77","protocol":"quic","time":"2026-12-10T07:00:36Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.192.77","connIndex":0,"error":"datagram manager error: timeout: no recent network activity","time":"2026-12-10T07:23:01Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.192.77","connIndex":0,"time":"2026-12-10T07:23:01Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.192.167","connIndex":0,"time":"2026-12-10T07:23:01Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"62c9cc9e-378c-4a95-b21e-28211d0cdf50","connIndex":0,"location":"icn06","ip":"198.41.192.167","protocol":"quic","time":"2026-12-10T07:23:02Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.192.167","connIndex":0,"error":"datagram manager error: timeout: no recent network activity","time":"2026-12-10T07:39:27Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.192.167","connIndex":0,"time":"2026-12-10T07:39:27Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.192.67","connIndex":0,"time":"2026-12-10T07:39:29Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.192.67","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-10T07:39:34Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.192.67","connIndex":0,"time":"2026-12-10T07:39:34Z","message":"Retrying connection in up to 4s"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":0,"time":"2026-12-10T07:39:36Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.192.57","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-10T07:39:41Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":0,"time":"2026-12-10T07:39:41Z","message":"Retrying connection in up to 8s"}
+{"level":"info","event":0,"ip":"198.41.192.167","connIndex":0,"time":"2026-12-10T07:39:43Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"70aed186-3089-4dcb-a441-35dcfaf7aeba","connIndex":0,"location":"icn06","ip":"198.41.192.167","protocol":"quic","time":"2026-12-10T07:39:43Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.192.167","connIndex":0,"error":"accept stream listener error: failed to accept QUIC stream: Application error 0x0 (remote)","time":"2026-12-10T10:26:52Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.192.167","connIndex":0,"time":"2026-12-10T10:26:52Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.192.167","connIndex":0,"time":"2026-12-10T10:26:53Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"714c860b-dd97-4f11-90df-c6e8a19df2bc","connIndex":0,"location":"icn06","ip":"198.41.192.167","protocol":"quic","time":"2026-12-10T10:26:56Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.192.167","connIndex":0,"error":"datagram manager error: timeout: no recent network activity","time":"2026-12-10T13:13:02Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.192.167","connIndex":0,"time":"2026-12-10T13:13:02Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.200.23","connIndex":0,"time":"2026-12-10T13:13:04Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"7ab2605f-d281-4d8f-9cfd-d1dd2a323f15","connIndex":0,"location":"icn01","ip":"198.41.200.23","protocol":"quic","time":"2026-12-10T13:13:05Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.200.23","connIndex":0,"error":"accept stream listener error: failed to accept QUIC stream: timeout: no recent network activity","time":"2026-12-10T19:02:32Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.200.23","connIndex":0,"time":"2026-12-10T19:02:32Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.200.43","connIndex":0,"time":"2026-12-10T19:02:33Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"4994a98b-d2f5-4464-adf9-8dafeb9fd497","connIndex":0,"location":"icn05","ip":"198.41.200.43","protocol":"quic","time":"2026-12-10T19:02:35Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.200.43","connIndex":0,"error":"accept stream listener error: failed to accept QUIC stream: timeout: no recent network activity","time":"2026-12-10T21:21:53Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.200.43","connIndex":0,"time":"2026-12-10T21:21:53Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.192.47","connIndex":0,"time":"2026-12-10T21:21:55Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"60237d49-6b94-473c-89af-dd79b9300b2b","connIndex":0,"location":"icn06","ip":"198.41.192.47","protocol":"quic","time":"2026-12-10T21:21:57Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.192.47","connIndex":0,"error":"datagram manager error: timeout: no recent network activity","time":"2026-12-10T21:36:54Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.192.47","connIndex":0,"time":"2026-12-10T21:36:54Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":0,"time":"2026-12-10T21:36:55Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"6f97285a-e100-4bc2-8461-d34e854cd7d4","connIndex":0,"location":"icn06","ip":"198.41.192.57","protocol":"quic","time":"2026-12-10T21:36:56Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.192.57","connIndex":0,"error":"accept stream listener error: failed to accept QUIC stream: timeout: no recent network activity","time":"2026-12-10T21:38:53Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":0,"time":"2026-12-10T21:38:53Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.192.7","connIndex":0,"time":"2026-12-10T21:38:54Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.192.7","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-10T21:38:59Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.192.7","connIndex":0,"time":"2026-12-10T21:38:59Z","message":"Retrying connection in up to 4s"}
+{"level":"info","event":0,"ip":"198.41.192.47","connIndex":0,"time":"2026-12-10T21:39:01Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"b3be9942-b4ab-419f-b05c-37f3594aee1c","connIndex":0,"location":"icn06","ip":"198.41.192.47","protocol":"quic","time":"2026-12-10T21:39:01Z","message":"Registered tunnel connection"}
+{"level":"warn","event":0,"ip":"198.41.192.47","connIndex":0,"error":"accept stream listener error: failed to accept QUIC stream: timeout: no recent network activity","time":"2026-12-10T21:57:14Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.192.47","connIndex":0,"time":"2026-12-10T21:57:14Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.192.27","connIndex":0,"time":"2026-12-10T21:57:14Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.192.27","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-10T21:57:19Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.192.27","connIndex":0,"time":"2026-12-10T21:57:19Z","message":"Retrying connection in up to 4s"}
+{"level":"info","event":0,"ip":"198.41.192.47","connIndex":0,"time":"2026-12-10T21:57:22Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"93196972-6115-49c2-b1bd-5b8042d50b49","connIndex":0,"location":"icn06","ip":"198.41.192.47","protocol":"quic","time":"2026-12-10T21:57:22Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.192.47","connIndex":0,"error":"datagram manager error: timeout: no recent network activity","time":"2026-12-10T22:07:14Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.192.47","connIndex":0,"time":"2026-12-10T22:07:14Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.200.63","connIndex":0,"time":"2026-12-10T22:07:16Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"ebb88019-6e2b-491b-8e8b-f493e42c8ae8","connIndex":0,"location":"icn05","ip":"198.41.200.63","protocol":"quic","time":"2026-12-10T22:07:16Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.200.63","connIndex":0,"error":"accept stream listener error: failed to accept QUIC stream: timeout: no recent network activity","time":"2026-12-10T22:09:53Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.200.63","connIndex":0,"time":"2026-12-10T22:09:53Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.200.13","connIndex":0,"time":"2026-12-10T22:09:54Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"852cc7bc-85f8-40a3-bda4-6db3787df26b","connIndex":0,"location":"icn05","ip":"198.41.200.13","protocol":"quic","time":"2026-12-10T22:09:57Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.200.13","connIndex":0,"error":"accept stream listener error: failed to accept QUIC stream: timeout: no recent network activity","time":"2026-12-10T22:41:54Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.200.13","connIndex":0,"time":"2026-12-10T22:41:54Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.192.77","connIndex":0,"time":"2026-12-10T22:41:55Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"e6e9f9b9-3d64-47f5-9c7f-854ff13b6e1d","connIndex":0,"location":"icn06","ip":"198.41.192.77","protocol":"quic","time":"2026-12-10T22:42:00Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.192.77","connIndex":0,"error":"accept stream listener error: failed to accept QUIC stream: timeout: no recent network activity","time":"2026-12-10T22:49:54Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.192.77","connIndex":0,"time":"2026-12-10T22:49:54Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.200.73","connIndex":0,"time":"2026-12-10T22:49:55Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.200.73","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-10T22:50:00Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.200.73","connIndex":0,"time":"2026-12-10T22:50:00Z","message":"Retrying connection in up to 4s"}
+{"level":"info","event":0,"ip":"198.41.192.27","connIndex":0,"time":"2026-12-10T22:50:03Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"1ffc8828-5f99-4f68-983d-aa01ddbdf2cb","connIndex":0,"location":"icn06","ip":"198.41.192.27","protocol":"quic","time":"2026-12-10T22:50:04Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.192.27","connIndex":0,"error":"accept stream listener error: failed to accept QUIC stream: timeout: no recent network activity","time":"2026-12-10T23:01:54Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.192.27","connIndex":0,"time":"2026-12-10T23:01:54Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":0,"time":"2026-12-10T23:01:54Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.192.57","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-10T23:01:59Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":0,"time":"2026-12-10T23:01:59Z","message":"Retrying connection in up to 4s"}
+{"level":"info","event":0,"ip":"198.41.200.63","connIndex":0,"time":"2026-12-10T23:02:00Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"205a9672-f184-43ed-89e3-0d74930ce9e0","connIndex":0,"location":"icn05","ip":"198.41.200.63","protocol":"quic","time":"2026-12-10T23:02:01Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.200.63","connIndex":0,"error":"accept stream listener error: failed to accept QUIC stream: timeout: no recent network activity","time":"2026-12-10T23:03:14Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.200.63","connIndex":0,"time":"2026-12-10T23:03:14Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.200.73","connIndex":0,"time":"2026-12-10T23:03:15Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.200.73","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-10T23:03:20Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.200.73","connIndex":0,"time":"2026-12-10T23:03:20Z","message":"Retrying connection in up to 4s"}
+{"level":"info","event":0,"ip":"198.41.200.33","connIndex":0,"time":"2026-12-10T23:03:21Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"ea7fff03-6097-4fd8-8bd2-41a46f589776","connIndex":0,"location":"icn07","ip":"198.41.200.33","protocol":"quic","time":"2026-12-10T23:03:22Z","message":"Registered tunnel connection"}
+{"level":"warn","time":"2026-12-10T23:09:48Z","message":"Your version 2026.10.2 is outdated. We recommend upgrading it to 2026.12.0"}
+{"level":"error","event":0,"ip":"198.41.200.33","connIndex":0,"error":"accept stream listener error: failed to accept QUIC stream: timeout: no recent network activity","time":"2026-12-10T23:12:54Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.200.33","connIndex":0,"time":"2026-12-10T23:12:54Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.192.27","connIndex":0,"time":"2026-12-10T23:12:56Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"50dd8257-fcfb-4416-adda-580543939fb8","connIndex":0,"location":"icn06","ip":"198.41.192.27","protocol":"quic","time":"2026-12-10T23:13:00Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.192.27","connIndex":0,"error":"datagram manager error: timeout: no recent network activity","time":"2026-12-10T23:18:54Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.192.27","connIndex":0,"time":"2026-12-10T23:18:54Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.200.73","connIndex":0,"time":"2026-12-10T23:18:55Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"4eacd30e-59b5-43cc-a44f-d50dfab330cd","connIndex":0,"location":"icn07","ip":"198.41.200.73","protocol":"quic","time":"2026-12-10T23:18:56Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.200.73","connIndex":0,"error":"accept stream listener error: failed to accept QUIC stream: timeout: no recent network activity","time":"2026-12-10T23:23:54Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.200.73","connIndex":0,"time":"2026-12-10T23:23:54Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.200.33","connIndex":0,"time":"2026-12-10T23:23:55Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.200.33","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-10T23:24:00Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.200.33","connIndex":0,"time":"2026-12-10T23:24:00Z","message":"Retrying connection in up to 4s"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":0,"time":"2026-12-10T23:24:04Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"3fbf52a5-c91b-4dec-9c0a-baccd218d8da","connIndex":0,"location":"icn06","ip":"198.41.192.57","protocol":"quic","time":"2026-12-10T23:24:04Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.192.57","connIndex":0,"error":"datagram manager error: timeout: no recent network activity","time":"2026-12-10T23:24:54Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":0,"time":"2026-12-10T23:24:54Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.200.73","connIndex":0,"time":"2026-12-10T23:24:55Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.200.73","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-10T23:25:00Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.200.73","connIndex":0,"time":"2026-12-10T23:25:00Z","message":"Retrying connection in up to 4s"}
+{"level":"info","event":0,"ip":"198.41.200.33","connIndex":0,"time":"2026-12-10T23:25:01Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"dba41628-37bd-40f5-b756-39df9e8ded90","connIndex":0,"location":"icn01","ip":"198.41.200.33","protocol":"quic","time":"2026-12-10T23:25:02Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.200.33","connIndex":0,"error":"accept stream listener error: failed to accept QUIC stream: timeout: no recent network activity","time":"2026-12-10T23:34:14Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.200.33","connIndex":0,"time":"2026-12-10T23:34:14Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.192.77","connIndex":0,"time":"2026-12-10T23:34:15Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"d1bb9f5e-2c07-4dd7-ae80-e2ea85b7a549","connIndex":0,"location":"icn06","ip":"198.41.192.77","protocol":"quic","time":"2026-12-10T23:34:17Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.192.77","connIndex":0,"error":"datagram manager error: timeout: no recent network activity","time":"2026-12-10T23:47:14Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.192.77","connIndex":0,"time":"2026-12-10T23:47:14Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":0,"time":"2026-12-10T23:47:14Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.192.57","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-10T23:47:19Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":0,"time":"2026-12-10T23:47:19Z","message":"Retrying connection in up to 4s"}
+{"level":"info","event":0,"ip":"198.41.192.7","connIndex":0,"time":"2026-12-10T23:47:21Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"3b768361-2478-4d2c-9ebf-6891fb34ecda","connIndex":0,"location":"icn06","ip":"198.41.192.7","protocol":"quic","time":"2026-12-10T23:47:23Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.192.7","connIndex":0,"error":"accept stream listener error: failed to accept QUIC stream: timeout: no recent network activity","time":"2026-12-10T23:48:14Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.192.7","connIndex":0,"time":"2026-12-10T23:48:14Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.200.113","connIndex":0,"time":"2026-12-10T23:48:15Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.200.113","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-10T23:48:20Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.200.113","connIndex":0,"time":"2026-12-10T23:48:20Z","message":"Retrying connection in up to 4s"}
+{"level":"info","event":0,"ip":"198.41.200.73","connIndex":0,"time":"2026-12-10T23:48:23Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"0b4a4b69-1537-47b7-85e3-b33cff512af2","connIndex":0,"location":"icn07","ip":"198.41.200.73","protocol":"quic","time":"2026-12-10T23:48:26Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.200.73","connIndex":0,"error":"accept stream listener error: failed to accept QUIC stream: timeout: no recent network activity","time":"2026-12-10T23:58:55Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.200.73","connIndex":0,"time":"2026-12-10T23:58:55Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.200.33","connIndex":0,"time":"2026-12-10T23:58:55Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.200.33","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-10T23:59:00Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.200.33","connIndex":0,"time":"2026-12-10T23:59:00Z","message":"Retrying connection in up to 4s"}
+{"level":"info","event":0,"ip":"198.41.192.77","connIndex":0,"time":"2026-12-10T23:59:01Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"49f0aa59-3ec0-4cea-b7c6-6a0910d0b0f2","connIndex":0,"location":"icn06","ip":"198.41.192.77","protocol":"quic","time":"2026-12-10T23:59:04Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.192.77","connIndex":0,"error":"datagram manager error: timeout: no recent network activity","time":"2026-12-11T00:10:54Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.192.77","connIndex":0,"time":"2026-12-11T00:10:54Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":0,"time":"2026-12-11T00:10:55Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"529dbc96-97d2-4baa-94e5-e437e5454f53","connIndex":0,"location":"icn06","ip":"198.41.192.57","protocol":"quic","time":"2026-12-11T00:10:56Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.192.57","connIndex":0,"error":"accept stream listener error: failed to accept QUIC stream: timeout: no recent network activity","time":"2026-12-11T00:40:55Z","message":"Serve tunnel error"}
+{"level":"error","event":1,"connIndex":0,"originService":"http://127.0.0.1:18940","ingressRule":0,"error":"Incoming request ended abruptly: context canceled","time":"2026-12-11T00:40:55Z"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":0,"time":"2026-12-11T00:40:55Z","message":"Retrying connection in up to 2s"}
+{"level":"error","event":0,"ip":"198.41.192.57","connIndex":0,"error":"Incoming request ended abruptly: context canceled","type":"http","dest":"https://manually-minerals-websites-compound.trycloudflare.com/","time":"2026-12-11T00:40:55Z","message":"Request failed"}
+{"level":"info","event":0,"ip":"198.41.200.23","connIndex":0,"time":"2026-12-11T00:40:56Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.200.23","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-11T00:41:01Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.200.23","connIndex":0,"time":"2026-12-11T00:41:01Z","message":"Retrying connection in up to 4s"}
+{"level":"info","event":0,"ip":"198.41.192.67","connIndex":0,"time":"2026-12-11T00:41:04Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"acd1bdc6-23e5-4925-937f-2ca8b65f9481","connIndex":0,"location":"icn06","ip":"198.41.192.67","protocol":"quic","time":"2026-12-11T00:41:04Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.192.67","connIndex":0,"error":"accept stream listener error: failed to accept QUIC stream: timeout: no recent network activity","time":"2026-12-11T00:44:55Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.192.67","connIndex":0,"time":"2026-12-11T00:44:55Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.200.73","connIndex":0,"time":"2026-12-11T00:44:56Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.200.73","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-11T00:45:01Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.200.73","connIndex":0,"time":"2026-12-11T00:45:01Z","message":"Retrying connection in up to 4s"}
+{"level":"info","event":0,"ip":"198.41.200.23","connIndex":0,"time":"2026-12-11T00:45:03Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"3ed0bec5-83a0-470a-9b27-2723d5fb2ac1","connIndex":0,"location":"icn07","ip":"198.41.200.23","protocol":"quic","time":"2026-12-11T00:45:03Z","message":"Registered tunnel connection"}
+{"level":"error","error":"lookup region1.v2.argotunnel.com: i/o timeout","time":"2026-12-11T00:45:06Z","message":"Failed to refresh DNS local resolver"}
+{"level":"error","event":0,"ip":"198.41.200.23","connIndex":0,"error":"accept stream listener error: failed to accept QUIC stream: timeout: no recent network activity","time":"2026-12-11T00:52:55Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.200.23","connIndex":0,"time":"2026-12-11T00:52:55Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":0,"time":"2026-12-11T00:52:56Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.192.57","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-11T00:53:01Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":0,"time":"2026-12-11T00:53:01Z","message":"Retrying connection in up to 4s"}
+{"level":"info","event":0,"ip":"198.41.200.73","connIndex":0,"time":"2026-12-11T00:53:03Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"17e2ba92-0fd9-4d2a-a34d-5dc250f4e491","connIndex":0,"location":"icn07","ip":"198.41.200.73","protocol":"quic","time":"2026-12-11T00:53:04Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.200.73","connIndex":0,"error":"accept stream listener error: failed to accept QUIC stream: timeout: no recent network activity","time":"2026-12-11T00:56:58Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.200.73","connIndex":0,"time":"2026-12-11T00:56:58Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":0,"time":"2026-12-11T00:56:59Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.192.57","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-11T00:57:04Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":0,"time":"2026-12-11T00:57:04Z","message":"Retrying connection in up to 4s"}
+{"level":"info","event":0,"ip":"198.41.192.7","connIndex":0,"time":"2026-12-11T00:57:08Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"0028c219-f2f6-4d27-9320-29093e03a893","connIndex":0,"location":"icn06","ip":"198.41.192.7","protocol":"quic","time":"2026-12-11T00:57:08Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.192.7","connIndex":0,"error":"datagram manager error: timeout: no recent network activity","time":"2026-12-11T01:15:15Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.192.7","connIndex":0,"time":"2026-12-11T01:15:15Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.192.167","connIndex":0,"time":"2026-12-11T01:15:16Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.192.167","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-11T01:15:21Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.192.167","connIndex":0,"time":"2026-12-11T01:15:21Z","message":"Retrying connection in up to 4s"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":0,"time":"2026-12-11T01:15:23Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"51a5eabe-8f36-443b-8979-c155bae2064c","connIndex":0,"location":"icn06","ip":"198.41.192.57","protocol":"quic","time":"2026-12-11T01:15:24Z","message":"Registered tunnel connection"}
+{"level":"error","event":0,"ip":"198.41.192.57","connIndex":0,"error":"accept stream listener error: failed to accept QUIC stream: timeout: no recent network activity","time":"2026-12-11T01:40:16Z","message":"Serve tunnel error"}
+{"level":"info","event":0,"ip":"198.41.192.57","connIndex":0,"time":"2026-12-11T01:40:16Z","message":"Retrying connection in up to 2s"}
+{"level":"info","event":0,"ip":"198.41.200.73","connIndex":0,"time":"2026-12-11T01:40:16Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.200.73","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-11T01:40:21Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.200.73","connIndex":0,"time":"2026-12-11T01:40:21Z","message":"Retrying connection in up to 4s"}
+{"level":"info","event":0,"ip":"198.41.200.33","connIndex":0,"time":"2026-12-11T01:40:21Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"error","event":0,"ip":"198.41.200.33","connIndex":0,"error":"failed to dial to edge with quic: timeout: no recent network activity","time":"2026-12-11T01:40:26Z","message":"Failed to dial a quic connection"}
+{"level":"info","event":0,"ip":"198.41.200.33","connIndex":0,"time":"2026-12-11T01:40:26Z","message":"Retrying connection in up to 8s"}
+{"level":"info","event":0,"ip":"198.41.192.7","connIndex":0,"time":"2026-12-11T01:40:27Z","message":"Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256]"}
+{"level":"info","event":0,"connection":"b24490c8-971b-4faf-8346-c4f76891f48e","connIndex":0,"location":"icn06","ip":"198.41.192.7","protocol":"quic","time":"2026-12-11T01:40:27Z","message":"Registered tunnel connection"}
+{"level":"info","time":"2026-12-11T01:53:13Z","message":"Initiating graceful shutdown due to signal terminated ..."}
+{"level":"info","event":0,"ip":"198.41.192.7","connIndex":0,"time":"2026-12-11T01:53:13Z","message":"Retrying connection in up to 2s"}
+{"level":"error","connIndex":0,"time":"2026-12-11T01:53:13Z","message":"Connection terminated"}
+{"level":"error","time":"2026-12-11T01:53:13Z","message":"no more connections active and exiting"}
+{"level":"info","time":"2026-12-11T01:53:13Z","message":"Tunnel server stopped"}
+{"level":"info","time":"2026-12-11T01:53:13Z","message":"Metrics server stopped"}

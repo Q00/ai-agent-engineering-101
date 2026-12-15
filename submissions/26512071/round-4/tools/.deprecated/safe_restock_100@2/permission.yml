@@ -1,0 +1,13 @@
+name: safe_restock_100
+description: recurring-procurement-100-v2 계약에 따라 지정된 세 SKU 중 하나를 quote-only 또는 명시적 실행으로 재입고합니다. 정확한 quote 필드, 예약 충돌, 명시 fees, 판매자 수수료를 검증합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [restock_records]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 2
+replaces: safe_restock_100@1

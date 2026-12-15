@@ -95,7 +95,7 @@ class Barriered(FinalDefects):
 
         def flip():
             calls.append(1)
-            return census(writer)() if len(calls) > 2 else census(self.gone())()
+            return census(writer)() if len(calls) > 3 else census(self.gone())()
         b = cbar.establish(self.root, self.approval(), 'confirmed_apply', census_fn=flip)
         before = tree_hashes(self.root)
         r = cc.confirmed_apply(SKU, self.snap(u), root=self.root, db_path=self.dbp, now=time.time(),
@@ -108,7 +108,7 @@ class Barriered(FinalDefects):
         r = cc.confirmed_apply(SKU, self.snap(u), root=self.root, db_path=self.dbp, now=time.time(),
                                market_address=self.market.address, barrier=b)
         self.assertIs(r['applied'], True, r)
-        self.assertEqual([p['stage'] for p in b.proofs], ['establish', 'pre_stage', 'commit'])
+        self.assertEqual([p['stage'] for p in b.proofs], ['establish', 'entry:confirmed_apply', 'pre_stage', 'commit'])
 
     def test_unapproved_unrelated_root_and_binding_rejected(self):
         c = census(self.gone())

@@ -1,0 +1,37 @@
+{
+  "state": "execution_returned_verify_receipts",
+  "nonce": "od-e8e9175756f23c62d6f45198f4b4c5fe",
+  "market_decision": {
+    "catalog_snapshot_sha256": "11b1b80d0f595db3371e5172b4a664021c537db98f0d83532734f19cb5131f84",
+    "customer_conditions": {
+      "grade": null,
+      "max_credits": null,
+      "min_life_s": null
+    },
+    "customer_explicit_qty": null,
+    "demand_kind": "customer_request",
+    "demand_source_id": "23020",
+    "demand_source_sha256": "0e58d7e1ce79e36f3eefe7c956e28e501be3eeda38264dcb3058177f1c4944f7",
+    "lease_id": "od-lease-903df6fe21c7824c",
+    "proposed_purchase_qty": 1,
+    "proposed_purchase_qty_label": "inventory_estimate_not_customer_order",
+    "rationale": "구매자가 동일한 폴트 딸기타르트 150g 5개입의 재고 부족을 보고했다. 한 단위는 주문 확정이 아닌 보수적 재고 추정이며, 재판매가는 카탈로그 표시가 기준이다.",
+    "resale_credits": 10980,
+    "schema": "owner-batch-market-decision-v1",
+    "server_nonce": "od-e8e9175756f23c62d6f45198f4b4c5fe",
+    "sku": "G59595330"
+  },
+  "execution": {
+    "ok": false,
+    "executed": "halted_see_ledger",
+    "error": "Halt",
+    "detail": "quote_gate:non_positive_net_or_below_cost",
+    "http_status": 500
+  },
+  "held_receipt_readback": [],
+  "ledger_after": {
+    "committed_wei": 17088820000000000000,
+    "remaining_wei": 82911180000000000000,
+    "unresolved": 0
+  }
+}

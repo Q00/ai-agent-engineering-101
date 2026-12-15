@@ -1,0 +1,377 @@
+{
+  "fixture_only": true,
+  "source_raw_sha256": "fd4b11ac984c815ecd8636ea5b08097908fd0e0e19824eb9ae6f0278f178e6b2",
+  "cases": {
+    "purchase": {
+      "passed": true,
+      "signs": 1,
+      "result": {
+        "crypto_verified": true
+      }
+    },
+    "general": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "completed",
+        "reply": "실제 인증 재고만 안내하는 한국어 상점입니다. 현재 판매 가능 상품: 무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이 (SKU G0026722f, 등급 B, 판매가능 1개, 4500 credits = 4.5 tOKRW). 보증은 약속하지 않습니다. G0026722f 구매합니다 → checkout_jwt → 구매자가 자신의 주문·결제·정산, 별도 가스비 가능, 무보증.",
+        "data": {
+          "products": [
+            {
+              "category": "주방용품>주방용품>주방수납정리/음식보관용품",
+              "certificate": {
+                "cert": {
+                  "expires_at": null,
+                  "grade": "A",
+                  "kind": "goods",
+                  "shop": "kimchyoungman",
+                  "sku": "G0026722f",
+                  "supplied_at": 1795535046,
+                  "unit": "u-668328692249"
+                },
+                "sig": "noiVWnCgCkut2h4TqdAc+T8o8kZTz+1EGCgeGoFWEH9IrXKuDLp9mQIr2sbi5iRuvvQbRGIikHvgVWUI9wxNnhw="
+              },
+              "expires_at": null,
+              "grade": "B",
+              "list_price_credits": 4500,
+              "name": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이",
+              "price_tokrw": "4.5",
+              "quantity": 1,
+              "sku": "G0026722f"
+            }
+          ]
+        }
+      }
+    },
+    "product": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "completed",
+        "reply": "실제 인증 재고만 안내하는 한국어 상점입니다. 현재 판매 가능 상품: 무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이 (SKU G0026722f, 등급 B, 판매가능 1개, 4500 credits = 4.5 tOKRW). 보증은 약속하지 않습니다. G0026722f 구매합니다 → checkout_jwt → 구매자가 자신의 주문·결제·정산, 별도 가스비 가능, 무보증.",
+        "data": {
+          "products": [
+            {
+              "category": "주방용품>주방용품>주방수납정리/음식보관용품",
+              "certificate": {
+                "cert": {
+                  "expires_at": null,
+                  "grade": "A",
+                  "kind": "goods",
+                  "shop": "kimchyoungman",
+                  "sku": "G0026722f",
+                  "supplied_at": 1795535046,
+                  "unit": "u-668328692249"
+                },
+                "sig": "noiVWnCgCkut2h4TqdAc+T8o8kZTz+1EGCgeGoFWEH9IrXKuDLp9mQIr2sbi5iRuvvQbRGIikHvgVWUI9wxNnhw="
+              },
+              "expires_at": null,
+              "grade": "B",
+              "list_price_credits": 4500,
+              "name": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이",
+              "price_tokrw": "4.5",
+              "quantity": 1,
+              "sku": "G0026722f"
+            }
+          ]
+        }
+      }
+    },
+    "sku_price": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "completed",
+        "reply": "실제 인증 재고만 안내하는 한국어 상점입니다. 현재 판매 가능 상품: 무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이 (SKU G0026722f, 등급 B, 판매가능 1개, 4500 credits = 4.5 tOKRW). 보증은 약속하지 않습니다. G0026722f 구매합니다 → checkout_jwt → 구매자가 자신의 주문·결제·정산, 별도 가스비 가능, 무보증.",
+        "data": {
+          "products": [
+            {
+              "category": "주방용품>주방용품>주방수납정리/음식보관용품",
+              "certificate": {
+                "cert": {
+                  "expires_at": null,
+                  "grade": "A",
+                  "kind": "goods",
+                  "shop": "kimchyoungman",
+                  "sku": "G0026722f",
+                  "supplied_at": 1795535046,
+                  "unit": "u-668328692249"
+                },
+                "sig": "noiVWnCgCkut2h4TqdAc+T8o8kZTz+1EGCgeGoFWEH9IrXKuDLp9mQIr2sbi5iRuvvQbRGIikHvgVWUI9wxNnhw="
+              },
+              "expires_at": null,
+              "grade": "B",
+              "list_price_credits": 4500,
+              "name": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이",
+              "price_tokrw": "4.5",
+              "quantity": 1,
+              "sku": "G0026722f"
+            }
+          ]
+        }
+      }
+    },
+    "sku_alone": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "completed",
+        "reply": "실제 인증 재고만 안내하는 한국어 상점입니다. 현재 판매 가능 상품: 무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이 (SKU G0026722f, 등급 B, 판매가능 1개, 4500 credits = 4.5 tOKRW). 보증은 약속하지 않습니다. G0026722f 구매합니다 → checkout_jwt → 구매자가 자신의 주문·결제·정산, 별도 가스비 가능, 무보증.",
+        "data": {
+          "products": [
+            {
+              "category": "주방용품>주방용품>주방수납정리/음식보관용품",
+              "certificate": {
+                "cert": {
+                  "expires_at": null,
+                  "grade": "A",
+                  "kind": "goods",
+                  "shop": "kimchyoungman",
+                  "sku": "G0026722f",
+                  "supplied_at": 1795535046,
+                  "unit": "u-668328692249"
+                },
+                "sig": "noiVWnCgCkut2h4TqdAc+T8o8kZTz+1EGCgeGoFWEH9IrXKuDLp9mQIr2sbi5iRuvvQbRGIikHvgVWUI9wxNnhw="
+              },
+              "expires_at": null,
+              "grade": "B",
+              "list_price_credits": 4500,
+              "name": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이",
+              "price_tokrw": "4.5",
+              "quantity": 1,
+              "sku": "G0026722f"
+            }
+          ]
+        }
+      }
+    },
+    "how_checkout": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "completed",
+        "reply": "실제 인증 재고만 안내하는 한국어 상점입니다. 현재 판매 가능 상품: 무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이 (SKU G0026722f, 등급 B, 판매가능 1개, 4500 credits = 4.5 tOKRW). 보증은 약속하지 않습니다. G0026722f 구매합니다 → checkout_jwt → 구매자가 자신의 주문·결제·정산, 별도 가스비 가능, 무보증.",
+        "data": {
+          "products": [
+            {
+              "category": "주방용품>주방용품>주방수납정리/음식보관용품",
+              "certificate": {
+                "cert": {
+                  "expires_at": null,
+                  "grade": "A",
+                  "kind": "goods",
+                  "shop": "kimchyoungman",
+                  "sku": "G0026722f",
+                  "supplied_at": 1795535046,
+                  "unit": "u-668328692249"
+                },
+                "sig": "noiVWnCgCkut2h4TqdAc+T8o8kZTz+1EGCgeGoFWEH9IrXKuDLp9mQIr2sbi5iRuvvQbRGIikHvgVWUI9wxNnhw="
+              },
+              "expires_at": null,
+              "grade": "B",
+              "list_price_credits": 4500,
+              "name": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이",
+              "price_tokrw": "4.5",
+              "quantity": 1,
+              "sku": "G0026722f"
+            }
+          ]
+        }
+      }
+    },
+    "negated": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "completed",
+        "reply": "실제 인증 재고만 안내하는 한국어 상점입니다. 현재 판매 가능 상품: 무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이 (SKU G0026722f, 등급 B, 판매가능 1개, 4500 credits = 4.5 tOKRW). 보증은 약속하지 않습니다. G0026722f 구매합니다 → checkout_jwt → 구매자가 자신의 주문·결제·정산, 별도 가스비 가능, 무보증.",
+        "data": {
+          "products": [
+            {
+              "category": "주방용품>주방용품>주방수납정리/음식보관용품",
+              "certificate": {
+                "cert": {
+                  "expires_at": null,
+                  "grade": "A",
+                  "kind": "goods",
+                  "shop": "kimchyoungman",
+                  "sku": "G0026722f",
+                  "supplied_at": 1795535046,
+                  "unit": "u-668328692249"
+                },
+                "sig": "noiVWnCgCkut2h4TqdAc+T8o8kZTz+1EGCgeGoFWEH9IrXKuDLp9mQIr2sbi5iRuvvQbRGIikHvgVWUI9wxNnhw="
+              },
+              "expires_at": null,
+              "grade": "B",
+              "list_price_credits": 4500,
+              "name": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이",
+              "price_tokrw": "4.5",
+              "quantity": 1,
+              "sku": "G0026722f"
+            }
+          ]
+        }
+      }
+    },
+    "conditional": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "completed",
+        "reply": "실제 인증 재고만 안내하는 한국어 상점입니다. 현재 판매 가능 상품: 무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이 (SKU G0026722f, 등급 B, 판매가능 1개, 4500 credits = 4.5 tOKRW). 보증은 약속하지 않습니다. G0026722f 구매합니다 → checkout_jwt → 구매자가 자신의 주문·결제·정산, 별도 가스비 가능, 무보증.",
+        "data": {
+          "products": [
+            {
+              "category": "주방용품>주방용품>주방수납정리/음식보관용품",
+              "certificate": {
+                "cert": {
+                  "expires_at": null,
+                  "grade": "A",
+                  "kind": "goods",
+                  "shop": "kimchyoungman",
+                  "sku": "G0026722f",
+                  "supplied_at": 1795535046,
+                  "unit": "u-668328692249"
+                },
+                "sig": "noiVWnCgCkut2h4TqdAc+T8o8kZTz+1EGCgeGoFWEH9IrXKuDLp9mQIr2sbi5iRuvvQbRGIikHvgVWUI9wxNnhw="
+              },
+              "expires_at": null,
+              "grade": "B",
+              "list_price_credits": 4500,
+              "name": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이",
+              "price_tokrw": "4.5",
+              "quantity": 1,
+              "sku": "G0026722f"
+            }
+          ]
+        }
+      }
+    },
+    "multi": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "completed",
+        "reply": "실제 인증 재고만 안내하는 한국어 상점입니다. 현재 판매 가능 상품: 무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이 (SKU G0026722f, 등급 B, 판매가능 1개, 4500 credits = 4.5 tOKRW). 보증은 약속하지 않습니다. G0026722f 구매합니다 → checkout_jwt → 구매자가 자신의 주문·결제·정산, 별도 가스비 가능, 무보증.",
+        "data": {
+          "products": [
+            {
+              "category": "주방용품>주방용품>주방수납정리/음식보관용품",
+              "certificate": {
+                "cert": {
+                  "expires_at": null,
+                  "grade": "A",
+                  "kind": "goods",
+                  "shop": "kimchyoungman",
+                  "sku": "G0026722f",
+                  "supplied_at": 1795535046,
+                  "unit": "u-668328692249"
+                },
+                "sig": "noiVWnCgCkut2h4TqdAc+T8o8kZTz+1EGCgeGoFWEH9IrXKuDLp9mQIr2sbi5iRuvvQbRGIikHvgVWUI9wxNnhw="
+              },
+              "expires_at": null,
+              "grade": "B",
+              "list_price_credits": 4500,
+              "name": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이",
+              "price_tokrw": "4.5",
+              "quantity": 1,
+              "sku": "G0026722f"
+            }
+          ]
+        }
+      }
+    },
+    "initial_grade": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "rejected",
+        "reason": "grade_mismatch"
+      }
+    },
+    "initial_claim": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "rejected",
+        "reason": "claim_mismatch"
+      }
+    },
+    "initial_price": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "rejected",
+        "reason": "price_mismatch"
+      }
+    },
+    "empty": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "rejected",
+        "reason": "no_eligible_inventory"
+      }
+    },
+    "expired": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "rejected",
+        "reason": "no_eligible_inventory"
+      }
+    },
+    "cert_string": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "rejected",
+        "reason": "no_eligible_inventory"
+      }
+    },
+    "cert_flat": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "rejected",
+        "reason": "no_eligible_inventory"
+      }
+    },
+    "cert_wrong": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "rejected",
+        "reason": "no_eligible_inventory"
+      }
+    },
+    "reserved": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "rejected",
+        "reason": "unit_reserved"
+      }
+    },
+    "reserved_inquiry": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "completed",
+        "reply": "실제 인증 재고만 안내하는 한국어 상점입니다. 현재 판매 가능 상품: 없음. 보증은 약속하지 않습니다. G0026722f 구매합니다 → checkout_jwt → 구매자가 자신의 주문·결제·정산, 별도 가스비 가능, 무보증.",
+        "data": {
+          "products": []
+        }
+      }
+    },
+    "corrupt_inquiry": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "completed",
+        "reply": "현재 인증된 재고 정보를 확인할 수 없습니다. 잠시 후 다시 문의해 주세요."
+      }
+    }
+  },
+  "passed": true
+}

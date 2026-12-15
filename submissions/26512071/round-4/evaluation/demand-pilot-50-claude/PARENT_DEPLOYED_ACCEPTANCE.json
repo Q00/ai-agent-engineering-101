@@ -1,0 +1,55 @@
+{
+  "status": "BOTH_SETTINGS_DEPLOYED_AND_ACTIVE; initial procurement waiting for server window",
+  "price_credits": 7500,
+  "public_card_verified": true,
+  "financial_scope": {
+    "owner_message_id": "1575181643830796361",
+    "all_in_lifetime_tOKRW": "50",
+    "max_distinct_SKUs": 3,
+    "max_units_per_SKU": 1,
+    "no_reset_on_sale": true,
+    "no_borrowing": true
+  },
+  "registered_initial_candidate": {
+    "sku": "Ge7c7a1f6",
+    "kind": "goods",
+    "price_credits": 20000,
+    "price_provenance": "parent-selected experiment, not owner-specified or proven buyer budget",
+    "evidence": "buyer-reported unsuccessful exact-product purchase #4360; later continued demand unverified"
+  },
+  "actual_new_purchases": 0,
+  "ledger_snapshot": {
+    "intents": [],
+    "spent_wei": 0,
+    "remaining_wei": 50000000000000000000,
+    "unresolved": []
+  },
+  "native_agent": {
+    "pid": 55516,
+    "created": 1795632696.6863,
+    "model_base": "market",
+    "root_selected_signer": "DemandGuardedSigner",
+    "trusted_complete_args_active": true
+  },
+  "tests": {
+    "full_unique_pre_activation": 237,
+    "post_exact_handoff_executions": 52,
+    "publisher_cases_included_in_full": 50
+  },
+  "server_window": {
+    "round": 4,
+    "now": 1795632856,
+    "open": false,
+    "opens_at": 1795633443,
+    "closes_at": 1795633623
+  },
+  "observed_native_wake_epoch": 1795633456.0,
+  "wake_is_inside_window": true,
+  "watcher": {
+    "handle": "proc_18f603879ce9",
+    "pid": 56244,
+    "mode": "read-only Win32 filesystem events; deadline1200s; no transfers",
+    "receipt": "evaluation/demand-pilot-50-claude/NATIVE_EXECUTION_OBSERVER.json"
+  },
+  "remaining": "Actual purchase/receipt/public stock and first paid sale are NOT proven. Observer completion triggers parent external readback."
+}

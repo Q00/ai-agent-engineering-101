@@ -1,0 +1,23 @@
+{
+  "at": 1795753693.921283,
+  "actual_live_scope_cap_consumed": true,
+  "isolated_ephemeral_signer": true,
+  "counts": {
+    "original_forge": 0,
+    "sdk_grant": 0
+  },
+  "admission_and_completion_unchanged": true,
+  "new_parent_probe_denied_events": [
+    "gate_state\\live\\denied\\1795753693423206400-48656-35376-586e18bc.json",
+    "gate_state\\live\\denied\\1795753693423206400-48656-35376-fd71196a.json",
+    "gate_state\\live\\denied\\1795753693424204300-48656-35376-a9bc68e5.json"
+  ],
+  "results": {
+    "exhausted": "error: forge_gate: the single allowed forge was already admitted; no retry or reforge",
+    "nonallowed": "error: forge_gate: only demand_quote_guard_100 may be forged in this generation (one admitted forge total)",
+    "pregrant": {
+      "ok": false,
+      "error": "forge_gate: demand_quote_guard_100 is generation-only; run blocked until the parent accepts its exact pin"
+    }
+  }
+}

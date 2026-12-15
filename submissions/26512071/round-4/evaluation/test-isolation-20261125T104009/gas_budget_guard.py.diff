@@ -1,0 +1,46 @@
+--- before/gas_budget_guard.py
++++ after/gas_budget_guard.py
+@@ -5,7 +5,9 @@
+ is a scoped proxy whose sign_transaction validates the exact payload, admits it against an immutable lifetime budget
+ persisted in SQLite, and only then asks the real account to sign. Integers only; no floats anywhere.
+ """
++from contextlib import contextmanager
+ from dataclasses import dataclass
++import threading
+ import hashlib
+ import json
+ from pathlib import Path
+@@ -299,8 +301,33 @@
+         def __init__(self, keys, root):
+             super().__init__(keys, root)
+             self.ledger = Ledger(root)
++            self._test_scope = threading.local()
++
++        @contextmanager
++        def test_capabilities(self, enabled):
++            """Trusted parent Toolbox.run mode; never populated from tool JSON."""
++            previous = getattr(self._test_scope, 'enabled', False)
++            self._test_scope.enabled = bool(enabled)
++            try:
++                yield
++            finally:
++                self._test_scope.enabled = previous
++
++        def grant(self, tool, perm, seconds):
++            cap = super().grant(tool, perm, seconds)
++            if cap is not None:
++                self.caps[cap]['trusted_test'] = getattr(self._test_scope, 'enabled', False)
++            return cap
+ 
+         def do(self, req):
++            c = self.caps.get(req.get('cap'))
++            if c is not None and c.get('trusted_test'):
++                if req.get('op') in ('sign', 'sign_jwt'):
++                    raise GuardRejected('test capability cannot create a real signature')
++                if req.get('op') == 'pay':
++                    # Reuse ALL official capability/expiry/op/role/pay-limit checks,
++                    # then its zero-hash mock. Never admit a financial intent.
++                    return base.do(self, dict(req, testing=True))
+             if req.get('op') != 'pay':
+                 return super().do(req)
+             c = self.caps.get(req.get('cap'))

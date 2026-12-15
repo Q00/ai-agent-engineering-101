@@ -1,0 +1,73 @@
+{
+  "schema": "continuous-supervisor-readonly/v1",
+  "observed_at": "2026-12-01T02:07:01.149713+00:00",
+  "phase": "PARENT_COMBINED_ACCEPTANCE_RUNNING_NO_DUPLICATE",
+  "owner": {
+    "pid": 44464,
+    "birth": 1796090821.062515,
+    "owner_id": "cron-parent-acceptance-custody-20261201T020701149713Z"
+  },
+  "active_authors": [],
+  "actors": [
+    {
+      "pid": 9444,
+      "birth": 1796059190.9662127,
+      "parent_pid": 54680,
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "entrypoint": "PARENT_HOLD_LAUNCH.py"
+    },
+    {
+      "pid": 54680,
+      "birth": 1796059190.9520197,
+      "parent_pid": 45912,
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "entrypoint": "PARENT_HOLD_LAUNCH.py"
+    }
+  ],
+  "source_custody_evidence": [
+    {
+      "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\native_offer_approval.py",
+      "sha256": "598f9df09901843e84e8ba55b6833dfed7caf9c07ee097e57840f775d80a147f",
+      "modified_at": "2026-12-01T02:03:05.729818+00:00"
+    },
+    {
+      "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\native_offer_approval_client.py",
+      "sha256": "eb31e0ebee76961df8fb5b06226b33ec2f5602c35026811f1b35d8f1f6eaf9ed",
+      "modified_at": "2026-12-01T02:03:59.319192+00:00"
+    },
+    {
+      "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\test_native_candidate_evidence.py",
+      "sha256": "a59fd41b5c02836c2218a1bdaa095d26a0c449a3be79e68ef07782acd2735f45",
+      "modified_at": "2026-12-01T02:03:42.115811+00:00"
+    },
+    {
+      "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\test_native_offer_approval.py",
+      "sha256": "7a849485f3e1ffcd049980ce6889b32a306f674cf099e7387223fdaa0b914790",
+      "modified_at": "2026-12-01T02:01:25.280406+00:00"
+    },
+    {
+      "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\completion_receipts\\boot_composition\\PARENT_CLIENT_PREPARE_RED.txt",
+      "sha256": "e0559d938d6bd58ba803d00010576d64c5716bd46f4ada108225b6555d4b6a55",
+      "modified_at": "2026-12-01T02:03:48.020235+00:00"
+    },
+    {
+      "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\completion_receipts\\boot_composition\\PARENT_DURABLE_ROOT_RED.txt",
+      "sha256": "75ed0c976dc8cff36e0b2747d303f0441c410a9b88b22859b5d695c9bf1cce63",
+      "modified_at": "2026-12-01T02:02:53.307453+00:00"
+    }
+  ],
+  "budget": {
+    "committed_wei": "31082820000000000000",
+    "remaining_wei": "68917180000000000000",
+    "remaining": "68.91718",
+    "unresolved": 1,
+    "confirmed_purchase_intents": 2,
+    "confirmed_batch_purchases": 0,
+    "new_paid_buys_this_tick": 0,
+    "sales_verified_this_tick": null
+  },
+  "reason": "Parent-owned combined acceptance is executing, independently observed native PID37808 birth1796090756.9724126 cwd SALE_NATIVE_OPUS_20261201, venv wrapper21052, parent40420. Exact unittest argv covers real hold HTTP, identity dispatch, real admission, service/native/boundary/start/SDK boot. Concurrent fresh PARENT_V2_COMBINED_OFFER/TRANSPORT/SCOPE receipts confirm an unfinished parent acceptance handoff, not idle repair. Do not duplicate authors/tests or activate unstable source. Read-only same-ledger budget refreshed; preserve UNKNOWN all-stop, paused buy, maintenance and all authorities.",
+  "production_transition_taken": false,
+  "financial_action_taken": false,
+  "provider_call_taken": false
+}

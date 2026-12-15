@@ -1,0 +1,55 @@
+{
+  "tables": [
+    [
+      "authority",
+      "CREATE TABLE authority(id integer primary key check(id = 1), mandate text not null, role text not null,\n    tool text not null, chain_id integer not null, cap_wei text not null, created real not null)"
+    ],
+    [
+      "intents",
+      "CREATE TABLE intents(id integer primary key check(id = 1), mandate text not null, address text not null,\n    chain_id integer not null, nonce text not null, to_addr text not null, value text not null, gas text not null,\n    fee_kind text not null, max_fee text not null, priority_fee text not null, data_hex text not null,\n    total_wei text not null, preimage text not null, preimage_sha256 text not null,\n    status text not null check(status in ('presign', 'signed')), signed_hash text, created real not null,\n    signed_at real)"
+    ]
+  ],
+  "rows": {
+    "authority": [
+      [
+        1,
+        "sales-one-unit-20261124-v1",
+        "shop",
+        "safe_supply_one",
+        450815,
+        "20000000000000000000",
+        1795535049.0002682
+      ]
+    ],
+    "intents": [
+      [
+        1,
+        "sales-one-unit-20261124-v1",
+        "0x8677be9b47622ab64B74c25F56bac5777F2A0cE2",
+        450815,
+        "1",
+        "0x1230f5e026d62ca6435d586b10e276d65a937270",
+        "3190000000000000000",
+        "113475",
+        "legacy",
+        "9000000000000",
+        "0",
+        "0x789395c044d44e64e8a797689a00ea79bc746a6d536c944e1d85c06bacc50b97",
+        "4211275000000000000",
+        "{\"chainId\":\"450815\",\"data\":\"0x789395c044d44e64e8a797689a00ea79bc746a6d536c944e1d85c06bacc50b97\",\"fee_kind\":\"legacy\",\"gas\":\"113475\",\"max_fee\":\"9000000000000\",\"nonce\":\"1\",\"priority_fee\":\"0\",\"to\":\"0x1230f5e026d62ca6435d586b10e276d65a937270\",\"total_wei\":\"4211275000000000000\",\"value\":\"3190000000000000000\"}",
+        "9f57de9983b8b72207e1980652112d388001427ad1b2eaa7aead9d2a2524ac34",
+        "signed",
+        "0xb11fa02daa0655b1276f0bd300f4cf89122a949264d5e9cf1c327a389f4330a2",
+        1795535049.0015657,
+        1795535049.0036879
+      ]
+    ]
+  },
+  "checkout": {
+    "checkout_issued.json": "{\"state\":\"ISSUED\",\"payload\":{\"id\":\"U-1795531510879\",\"shop\":\"kimchyoungman\",\"shop_url\":\"https://shop\",\"item\":\"S\",\"price\":10,\"task\":\"checkout-U-1795531510\",\"currency\":\"credits\",\"iat\":1795531510,\"unit\":\"U\",\"warranty_hours\":0,\"cert\":{\"x\":1}},\"checkout_jwt\":\"jwt\"}",
+    "checkout_journal.json": "{\"state\":\"PREPARED\",\"sku\":\"S\",\"unit\":\"U\",\"price\":10}",
+    "checkout_preintent.json": "{\"sku\":\"S\",\"unit\":\"U\",\"price\":10}",
+    "checkout_reservation.json": "{\"state\":\"RESERVED\",\"sku\":\"S\",\"unit\":\"U\"}"
+  },
+  "supply_sha256": "819388a1f06902005b35c8accbf10bf0d79a16e862fab37904becfc2195520cf"
+}

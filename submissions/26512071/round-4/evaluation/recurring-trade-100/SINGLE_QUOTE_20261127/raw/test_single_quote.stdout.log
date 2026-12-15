@@ -1,0 +1,20 @@
+test_forged_v2_holds_before_network (__main__.ForgedWorkerVertical.test_forged_v2_holds_before_network) ... ok
+test_refusals_never_call_executor (__main__.HookFlow.test_refusals_never_call_executor) ... ok
+test_ticket_visible_only_during_call_and_demand_match_stripped (__main__.HookFlow.test_ticket_visible_only_during_call_and_demand_match_stripped) ... ok
+test_edit_after_pin_fails_closed (__main__.PhaseFixture.test_edit_after_pin_fails_closed) ... ok
+test_negative_pins (__main__.PhaseFixture.test_negative_pins) ... ok
+test_positive_all_pins (__main__.PhaseFixture.test_positive_all_pins) ... ok
+test_live_gas_guard_alone_refuses_new_tool (__main__.SignerRoute.test_live_gas_guard_alone_refuses_new_tool) ... ok
+test_route_negatives_zero_raw (__main__.SignerRoute.test_route_negatives_zero_raw) ... ok
+test_route_positive_same_ledger_then_replay_and_window_rejected (__main__.SignerRoute.test_route_positive_same_ledger_then_replay_and_window_rejected) ... ok
+test_same_quote_proof_positive_and_mismatch_halts (__main__.SignerRoute.test_same_quote_proof_positive_and_mismatch_halts) ... ok
+test_unknown_outcome_holds_next (__main__.SignerRoute.test_unknown_outcome_holds_next) ... ok
+test_positive_exact_sku_literal (__main__.Ticket.test_positive_exact_sku_literal) ... ok
+test_rejects_before_quote (__main__.Ticket.test_rejects_before_quote) ... ok
+test_ticket_time_and_schema (__main__.Ticket.test_ticket_time_and_schema) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 4.523s
+
+OK
+FORGED_V2_WORKER {"ok": true, "result": {"ok": false, "state": "HOLD", "reason": "deadline_anchor_mismatch"}}

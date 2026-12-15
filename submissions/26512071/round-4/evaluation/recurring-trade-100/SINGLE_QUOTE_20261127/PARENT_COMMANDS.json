@@ -1,0 +1,17 @@
+{
+ "cwd_task": "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/evaluation/recurring-trade-100/SINGLE_QUOTE_20261127",
+ "interpreter_venv": "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe",
+ "commands": [
+  {"purpose": "모든 스위트 재실행(baseline35, candidate35, guard27, owned14, forged v1/v2 의미) → RERUN_EXISTING.json, raw/rerun_*.txt", "cwd": "TASK", "argv": ["python", "-I", "tools/rerun_existing.py"], "note": "내부적으로 venv python -c 로 각 스위트를 ROOT cwd에서 실행"},
+  {"purpose": "owned 단일 테스트 직접 실행", "cwd": "TASK", "argv": [".venv python", "-I", "tests/test_single_quote.py"]},
+  {"purpose": "forged 의미 재현", "cwd": "TASK", "argv": ["python", "-I", "tests/test_forged_v1_semantics.py"]},
+  {"purpose": "forged v2 의미 재현", "cwd": "TASK", "argv": ["python", "-I", "tests/test_forged_v2_semantics.py"]},
+  {"purpose": "보호 상태 스냅샷", "cwd": "TASK", "argv": ["python", "-I", "tools/state_snapshot.py", "raw/PARENT_RECHECK_STATE.json"]},
+  {"purpose": "매니페스트 재생성", "cwd": "TASK", "argv": ["python", "-I", "tools/write_manifest.py"]},
+  {"purpose": "release check-only (쓰기 없음; 현재 exit 2 = 실행기 미승인)", "cwd": "TASK", "argv": ["python", "-I", "apply_release.py", "--check-only"]},
+  {"purpose": "release apply (부모 전용, 실행하지 않음). 승인 JSON {manifest_sha256, accepted_executor_logic_sha256} 필수; 4개 파일만 root로 복사, activation/tools/ledger/init/cron 불변", "cwd": "TASK", "argv": ["python", "-I", "apply_release.py", "--apply", "--approval", "<PARENT_APPROVAL.json>"], "invoked": false}
+ ],
+ "apply_targets": {"candidate/recurring_trade_runtime.py": "ROOT/recurring_trade_runtime.py", "candidate/demand_facts.py": "ROOT/demand_facts.py (신규)", "candidate/market_runtime.py": "ROOT/market_runtime.py", "candidate/conditional_restock.py": "ROOT/conditional_restock.py (신규)"},
+ "checkonly_targets": "위 4개 + 보호 파일(guard, v8, archive5, OWNER_APPROVAL, ledger sqlite) 해시 + 설치된 tools/demand_conditional_restock_100/logic.py 승인 여부",
+ "parent_only": ["tools/demand_conditional_restock_100 격리(v2: 항상 HOLD, _dc가 티켓 미검사) 여부 결정", "activation 작성/actor reload/cron 복구"]
+}

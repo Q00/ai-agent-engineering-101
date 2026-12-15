@@ -1,0 +1,30 @@
+test_customer_text_never_reads (__main__.DispatchTest.test_customer_text_never_reads) ... ok
+test_negatives_same_dispatch (__main__.DispatchTest.test_negatives_same_dispatch) ... ok
+test_positive_exact_chunk (__main__.DispatchTest.test_positive_exact_chunk) ... ok
+test_read_tool_through_sdk_is_virtual (__main__.DispatchTest.test_read_tool_through_sdk_is_virtual) ... ok
+test_unknown_and_other_names_never_reader (__main__.DispatchTest.test_unknown_and_other_names_never_reader) ... ok
+test_desk_gated_chain_dispatch (__main__.FullChainTest.test_desk_gated_chain_dispatch) ... FAIL
+test_metadata_single_listing_virtual (__main__.RegistryTest.test_metadata_single_listing_virtual) ... ok
+test_nonreader_exact_mro_delegation (__main__.RegistryTest.test_nonreader_exact_mro_delegation) ... ok
+test_registration_after_super_init_overrides (__main__.RegistryTest.test_registration_after_super_init_overrides) ... ok
+
+======================================================================
+FAIL: test_desk_gated_chain_dispatch (__main__.FullChainTest.test_desk_gated_chain_dispatch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\SCOPE_EXPANSION_1575830041672032368\test_source_reader_dispatch.py", line 240, in test_desk_gated_chain_dispatch
+    self.assertEqual([c.__qualname__ for c in Cls.__mro__[1:3]],
+AssertionError: Lists differ: ['scope_forge_gate.GatedToolbox(installed.<[51 chars]box'] != ['gated_toolbox.<locals>.GatedToolbox', 'in[25 chars]box']
+
+First differing element 0:
+'scope_forge_gate.GatedToolbox(installed.<locals>.DeskToolbox)'
+'gated_toolbox.<locals>.GatedToolbox'
+
++ ['gated_toolbox.<locals>.GatedToolbox', 'installed.<locals>.DeskToolbox']
+- ['scope_forge_gate.GatedToolbox(installed.<locals>.DeskToolbox)',
+-  'installed.<locals>.DeskToolbox']
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.101s
+
+FAILED (failures=1)

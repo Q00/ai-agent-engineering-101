@@ -1,0 +1,20 @@
+test_existing_mock_shape_hides_boundary (__main__.Boundary.test_existing_mock_shape_hides_boundary) ... 00:51:23 [maroo] owner_batch_oneoff sent 13.894 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xccaa671ae769bef4bb990b829f18f8264b2e27b635e59a2729026c89a20e7ae4
+ok
+test_green_live_shape_with_adequate_reservation (__main__.Boundary.test_green_live_shape_with_adequate_reservation) ... 00:51:23 [maroo] owner_batch_oneoff sent 13.894 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xdb310bd98c5c7b2aad6b643d51e6f8c4d404d8fb84e069ceb4b2866a5a81f934
+ok
+test_latent_lowercase_to_fails_after_intent (__main__.Boundary.test_latent_lowercase_to_fails_after_intent) ... ok
+test_neg_cap (__main__.Boundary.test_neg_cap) ... ok
+test_neg_from (__main__.Boundary.test_neg_from) ... ok
+test_neg_gas (__main__.Boundary.test_neg_gas) ... ok
+test_neg_memo (__main__.Boundary.test_neg_memo) ... ok
+test_neg_to (__main__.Boundary.test_neg_to) ... ok
+test_neg_value (__main__.Boundary.test_neg_value) ... ok
+test_red_exact_live_shape_guard_rejected (__main__.Boundary.test_red_exact_live_shape_guard_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 5.306s
+
+OK
+
+RED raise: GuardRejected | batch signer: value + gas x max fee 14915410000000000000 above reserved 13994000000000000000
+RED raise site: native_transport.py BatchLedger.sign reservation guard

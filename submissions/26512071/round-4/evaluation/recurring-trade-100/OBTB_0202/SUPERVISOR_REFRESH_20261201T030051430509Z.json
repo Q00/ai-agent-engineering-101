@@ -1,0 +1,91 @@
+{
+  "schema": "continuous-supervisor-readonly/v1",
+  "observed_at": "2026-12-01T03:00:51.430509+00:00",
+  "owner": {
+    "pid": 50684,
+    "birth": 1796094051.2972093,
+    "owner_id": "cron-readonly-refresh-20261201T030051430509Z"
+  },
+  "phase": "FRESH_IMPORT_GREEN_PARENT_OWNS_RUNTIME_ADOPTION_UNKNOWN_STOP",
+  "actors": [
+    {
+      "pid": 41260,
+      "birth": 1796094037.8514676,
+      "parent_pid": 48184,
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "entry_files": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\PARENT_HOLD_LAUNCH.py"
+      ]
+    },
+    {
+      "pid": 48184,
+      "birth": 1796094037.799798,
+      "parent_pid": 67732,
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "entry_files": [
+        "C:/Users/qkrgk/AppData/Local/hermes/operational-approvals/round4_native_offer_v2_importfix/run_existing_hold_actor.py"
+      ]
+    },
+    {
+      "pid": 57852,
+      "birth": 1796094037.8678336,
+      "parent_pid": 41260,
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "entry_files": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\PARENT_HOLD_LAUNCH.py"
+      ]
+    },
+    {
+      "pid": 67732,
+      "birth": 1796094037.7841947,
+      "parent_pid": 25140,
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "entry_files": [
+        "C:/Users/qkrgk/AppData/Local/hermes/operational-approvals/round4_native_offer_v2_importfix/run_existing_hold_actor.py"
+      ]
+    }
+  ],
+  "active_authors": [],
+  "evidence": {
+    "CONTINUOUS_OPERATIONS.md": {
+      "sha256": "37369b8a8385ba2ba592d7878962d1cacbb09bb970730dbfaf93db93c827e5b2",
+      "mtime": 1796093017.4863527
+    },
+    "SALE_NATIVE_OPUS_20261201/completion_receipts/boot_composition/PARENT_READONLY_REFRESH_BEFORE.json": {
+      "sha256": "9f17dd24047ab2303b3871fb729be39d0800ac223611f2b2bf28df29635e4e05",
+      "mtime": 1796093519.4742694
+    },
+    "SALE_NATIVE_OPUS_20261201/completion_receipts/boot_composition/PARENT_READONLY_APPROVED_PREFLIGHT.txt": {
+      "sha256": "72edf529d3a8b696fb5467f25a6800dbde0acba3ea43603391d4a95d20541962",
+      "mtime": 1796093519.459605
+    },
+    "SALE_NATIVE_OPUS_20261201/completion_receipts/boot_composition/PARENT_FRESH_IMPORT_FINAL_COUNTS.json": {
+      "sha256": "09124fee79dcfe6924bdd040ba9749a15e7fa6d0efceb19a565ed0717740b12f",
+      "mtime": 1796093947.6439629
+    },
+    "SALE_NATIVE_OPUS_20261201/native_candidate_evidence.py": {
+      "sha256": "4051a170c238364cde69665c85c9dd7f6b154381c4efdec5aae25d17309e04f5",
+      "mtime": 1796093831.7906404
+    },
+    "decision_transport_launch.py": {
+      "sha256": "aa07d0c269e00d147a20f3dbe4dc9fe56a87f34ace1c052fb07b77222b336128",
+      "mtime": 1796093801.6956666
+    }
+  },
+  "budget": {
+    "committed_wei": "31082820000000000000",
+    "remaining_wei": "68917180000000000000",
+    "remaining": "68.91718",
+    "unresolved": 1,
+    "confirmed_purchase_intents": 2,
+    "confirmed_batch_purchases": 0,
+    "new_paid_buys_this_tick": 0,
+    "sales_verified_this_tick": null
+  },
+  "reason": "Consumed new parent PARENT_FRESH_IMPORT_FINAL_COUNTS.json: all six groups exit0, 155 programmatically distinct cases. This consumer independently executed the exact fresh-import regression under isolated project Python: PASS, one case, no model or financial call. The earlier ModuleNotFoundError blocker is now corrected on disk; existing actor generation predates those edits, so runtime correction is NOT established. Parent owns ongoing readonly actor/source adoption and has supplied no ownership handoff. Do not race that transition or relaunch the already capped HMC author. Financial UNKNOWN remains unresolved; no purchases, reserve release or cron resume. Sale publication remains blocked until genuine native prepare, official choose-P-or-HOLD and exact sale-gate acceptance. No safe production transition currently admitted to this consumer.",
+  "financial_db_sha256": "1b7aa9e20fca33984067286154d33f14ae9269264a6bb43a9092c6369e16a808",
+  "financial_action_taken": false,
+  "production_transition_taken": false,
+  "provider_call_taken": false,
+  "sales_readback_performed": false
+}

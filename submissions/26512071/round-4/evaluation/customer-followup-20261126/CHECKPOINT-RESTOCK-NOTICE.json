@@ -1,0 +1,55 @@
+{
+ "stage": "BLOCKED_NOT_READY_FOR_PARENT_POST",
+ "reader": {
+  "forge": {
+   "tool": "read_checkout_source",
+   "version": 7,
+   "forged_at": 1795670056,
+   "kit": "v5.1",
+   "sha256": {
+    "permission.yml": "264c002a4357f7b74cd1bccefb492cec45b92cbf48db7c6da7128fd7a38bc113",
+    "logic.py": "b36e1e46b3f47d84ad1a0a2594f8c956c93151d60aa8df988c4a5b7ba1278aaf",
+    "test.py": "53f139dcc7b4c815516a8f8897007aba6235a42ba0ac9ab9676707c44e37246d"
+   }
+  },
+  "logic_sha": "b36e1e46b3f47d84ad1a0a2594f8c956c93151d60aa8df988c4a5b7ba1278aaf",
+  "v6_logic_backup": "evaluation\\customer-followup-20261126\\read_checkout_source-v6-logic.before.py",
+  "diff": "ALLOWED += frozen-forum3.py, frozen-v1-source.py only"
+ },
+ "price_reader_sha": "80e10f388b6aabf673e162541ba27d478f50195a8965267bc5592343178ee30f",
+ "forum_state_sha": "e90e5b7b4a671b53f774df1fe0e9f603cb21cd1b6d52eead6200900ce2b0da4c",
+ "native_requests": [
+  {
+   "request": "evaluation\\customer-followup-20261126\\FORGE-SOURCE-READER-V7.txt",
+   "response": "evaluation\\customer-followup-20261126\\FORGE-SOURCE-READER-V7-response.json",
+   "gate": "transport gate attempt 1",
+   "outcome": "read_checkout_source@7 forged; diff = ALLOWED + exactly 2 paths"
+  },
+  {
+   "request": "evaluation\\customer-followup-20261126\\FORGE-RESTOCK-NOTICE-V7READER.txt",
+   "response": "evaluation\\customer-followup-20261126\\FORGE-RESTOCK-NOTICE-V7READER-response.json",
+   "gate": "notice gate attempt 1",
+   "outcome": "refused: cannot read legacy forum_pilot_state.json"
+  },
+  {
+   "request": "evaluation\\customer-followup-20261126\\FORGE-RESTOCK-NOTICE-LEGACY-SCHEMA.txt",
+   "response": "evaluation\\customer-followup-20261126\\FORGE-RESTOCK-NOTICE-LEGACY-SCHEMA-response.json",
+   "gate": "notice gate repair 1",
+   "outcome": "refused: native chat has no memory of prior contract (message referenced it)"
+  },
+  {
+   "request": "evaluation\\customer-followup-20261126\\FORGE-RESTOCK-NOTICE-FINAL.txt",
+   "response": "evaluation\\customer-followup-20261126\\FORGE-RESTOCK-NOTICE-FINAL-response.json",
+   "gate": "notice gate repair 2",
+   "outcome": "refused: file not allowed — request abbreviated paths to bare filenames; v7 rejects bare names (reproduced locally)"
+  }
+ ],
+ "live_actions": "none",
+ "next_request_for_parent": {
+  "file": "evaluation\\customer-followup-20261126\\FORGE-RESTOCK-NOTICE-NEXT-FULLPATH.txt",
+  "sha256": "2fac82f18ea1bd728f078db806cac389abf2f82108b1ab112faa5f1725df0840",
+  "chars": 1474,
+  "command": ".venv/Scripts/python.exe evaluation/sales-readiness/operator_client.py evaluation/customer-followup-20261126/FORGE-RESTOCK-NOTICE-NEXT-FULLPATH.txt evaluation/customer-followup-20261126/FORGE-RESTOCK-NOTICE-NEXT-FULLPATH-response.json",
+  "note": "generate-only request; self-contained (contract + legacy schema), since native chat does not retain prior messages"
+ }
+}

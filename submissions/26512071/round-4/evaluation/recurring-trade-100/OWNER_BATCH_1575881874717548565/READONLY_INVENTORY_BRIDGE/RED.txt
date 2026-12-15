@@ -1,0 +1,14 @@
+F
+======================================================================
+FAIL: test_boundary (READONLY_INVENTORY_BRIDGE.test_inventory_boundary.T.test_boundary)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\READONLY_INVENTORY_BRIDGE\test_inventory_boundary.py", line 18, in test_boundary
+    self.assertEqual((Svc.calls, bad), (0, [400, 400, 400, 400, 403, 403])); self.assertEqual(call(), 200); self.assertEqual(Svc.calls, 1)
+                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 400 != 200
+
+----------------------------------------------------------------------
+Ran 1 test in 0.068s
+
+FAILED (failures=1)

@@ -1,0 +1,36 @@
+{
+  "verdict": "REJECTED_INCOMPLETE_READONLY_STAGE__DO_NOT_RESTART_OR_ACTIVATE",
+  "actual_author_model": "claude-opus-5-5",
+  "author_exit_code": 1,
+  "author_subtype": "error_max_turns",
+  "configured_max_turns": 14,
+  "reported_num_turns": 15,
+  "cost_usd": 1.8175906,
+  "fallback_or_additional_author_launched": false,
+  "source_saved_by_turn8": false,
+  "first_test_write_turn": 7,
+  "first_implementation_write_turn": 9,
+  "independent_tests": {"readonly_sdk_fixture": "22 tests PASS", "decision_transport_regression": "exit0; PARENT_REGRESSION.txt", "py_compile": "exit0"},
+  "actual_official_model_price_obtained": false,
+  "restart_performed": false,
+  "sales_deployment_claimed": false,
+  "blockers": [
+    "PARENT_COUNTEREXAMPLES.json: replacing mutable bounds cost with 1 while leaving ledger unchanged is accepted as confirmed_ledger; exact authentic unit-and-amount cost evidence is not proven.",
+    "PARENT_COUNTEREXAMPLES.json: completed reply to foreign-recipient is accepted HTTP200.",
+    "readonly_prices.py computes floor_price from bounds and feeds it to model/rejects below it; this task explicitly prohibited introducing local floor policy.",
+    "Native integration is native_shape dictionary only. Actual price_snapshot/native proposal validator consumer was not exercised; author explicitly acknowledges gap.",
+    "Source snapshots retain raw hashes only, not reconstructible full inventory/catalog/forum input snapshots or original cost receipt bodies.",
+    "Parent handoff start_argv_prefix still contains placeholders; exact approval closure omits some runtime dependencies including market_kit.py. Not a complete approved restart argv/manifest.",
+    "Installed real Model/Market were exercised against synthetic local network fixtures only. Real catalog/forum shapes remain unverified.",
+    "Source saving and CLI observed turn requirements were not met: implementation first saved at unique assistant message9; CLI configured14 but reported15 and exited error_max_turns. No additional author run authorized."
+  ],
+  "source_scope": {
+    "existing_core_modified": "decision_transport_launch.py",
+    "new_directory": "READONLY_PRICES_OPUS_20261201",
+    "concurrent_change_observed": "test_guard_rejected_exact_boundary.py changed since baseline; not present in Claude Write/Edit events, not reverted because separate financial owner may be editing it"
+  },
+  "parent_next_step": "Keep HOLD/UNKNOWN and financial caps unchanged. Do not approve restart or call live prices client on this candidate. Requires separately authorized bounded repair of reproduced defects and missing native-consumer proof, then complete exact hash approval and parent-only restart before a real official inference.",
+  "path_discovery": "User literal round-4 D evaluation path was absent. Actual verdict discovered under round-4/evaluation; source operations used discovered existing directory, not assumed malformed path.",
+  "raw_author_receipt": "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch/market_readonly_prices_stream.jsonl",
+  "raw_author_stderr": "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch/market_readonly_prices_stderr.txt"
+}

@@ -1,0 +1,13 @@
+name: safe_supply_kimchi
+description: 김치 SKU G02f9f99c 1개 공식 quote를 엄격 검증하며 기본 quote-only입니다. 정확한 mandate와 GO 조건에서만 별도 durable intent 후 1회 결제·confirm·재고 확인을 수행합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [kimchi_supply_intent.json, kimchi_supply_intent.json.tmp, evaluation/sales-readiness/kimchi-fixtures/kimchi_supply_intent.json, evaluation/sales-readiness/kimchi-fixtures/kimchi_supply_intent.json.tmp]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 20000
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: safe_supply_kimchi@2

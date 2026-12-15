@@ -1,0 +1,198 @@
+FEEEEEEEEE.EEEEEEE
+======================================================================
+ERROR: test_D2_old_bogus_fixture_refused (test_sell_phase.Admission.test_D2_old_bogus_fixture_refused)
+Exact repro of the rejection: '0xsig' certs and no cost admitted Ge7c7a1f6/Gfb75cab6.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sell_phase.py", line 128, in test_D2_old_bogus_fixture_refused
+    r = self.admit(s=self.snap(*bogus))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sell_phase.py", line 105, in admit
+    return sp.admit(self.root, a or self.approval(), s or self.snap(), self.now, reader=self.reader, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: admit() got an unexpected keyword argument 'market_address'
+
+======================================================================
+ERROR: test_D2_wrong_key_missing_cost_and_cost_mismatch (test_sell_phase.Admission.test_D2_wrong_key_missing_cost_and_cost_mismatch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sell_phase.py", line 142, in test_D2_wrong_key_missing_cost_and_cost_mismatch
+    r = self.admit(self.approval(skus=[s]), self.snap(u))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sell_phase.py", line 105, in admit
+    return sp.admit(self.root, a or self.approval(), s or self.snap(), self.now, reader=self.reader, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: admit() got an unexpected keyword argument 'market_address'
+
+======================================================================
+ERROR: test_D4_real_registry_drift_refused (test_sell_phase.Admission.test_D4_real_registry_drift_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sell_phase.py", line 162, in test_D4_real_registry_drift_refused
+    r = sp.admit(tmp, a, self.snap(), self.now, reader=self.reader, market_address=self.market.address)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: admit() got an unexpected keyword argument 'market_address'
+
+======================================================================
+ERROR: test_D4_ttl_expiry_refused (test_sell_phase.Admission.test_D4_ttl_expiry_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sell_phase.py", line 174, in test_D4_ttl_expiry_refused
+    r = sp.admit(self.root, a, dict(self.snap(), fetched_at=later), later, reader=self.reader,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: admit() got an unexpected keyword argument 'market_address'
+
+======================================================================
+ERROR: test_below_cost (test_sell_phase.Admission.test_below_cost)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sell_phase.py", line 222, in test_below_cost
+    r = sp.admit(self.root, self.approval(skus=[s]), self.snap(), self.now, reader=low,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: admit() got an unexpected keyword argument 'market_address'
+
+======================================================================
+ERROR: test_maintenance_without_approval (test_sell_phase.Admission.test_maintenance_without_approval)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sell_phase.py", line 187, in test_maintenance_without_approval
+    self.assertFalse(self.admit(a=a or {'x': 1})['active'])
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sell_phase.py", line 105, in admit
+    return sp.admit(self.root, a or self.approval(), s or self.snap(), self.now, reader=self.reader, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: admit() got an unexpected keyword argument 'market_address'
+
+======================================================================
+ERROR: test_nonce_reuse_and_persistence (test_sell_phase.Admission.test_nonce_reuse_and_persistence)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sell_phase.py", line 193, in test_nonce_reuse_and_persistence
+    self.assertIn('nonce_reused', self.admit(a, consumed=led.consumed())['problems'])
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sell_phase.py", line 105, in admit
+    return sp.admit(self.root, a or self.approval(), s or self.snap(), self.now, reader=self.reader, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: admit() got an unexpected keyword argument 'market_address'
+
+======================================================================
+ERROR: test_positive_real_reader_genuine_cert (test_sell_phase.Admission.test_positive_real_reader_genuine_cert)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sell_phase.py", line 110, in test_positive_real_reader_genuine_cert
+    r = self.admit()
+        ^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sell_phase.py", line 105, in admit
+    return sp.admit(self.root, a or self.approval(), s or self.snap(), self.now, reader=self.reader, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: admit() got an unexpected keyword argument 'market_address'
+
+======================================================================
+ERROR: test_post_allowed (test_sell_phase.Admission.test_post_allowed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sell_phase.py", line 227, in test_post_allowed
+    adm = self.admit()['admitted']
+          ^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sell_phase.py", line 105, in admit
+    return sp.admit(self.root, a or self.approval(), s or self.snap(), self.now, reader=self.reader, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: admit() got an unexpected keyword argument 'market_address'
+
+======================================================================
+ERROR: test_unit_negatives (test_sell_phase.Admission.test_unit_negatives)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sell_phase.py", line 216, in test_unit_negatives
+    r = self.admit(self.approval(skus=[s]), self.snap(u))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sell_phase.py", line 105, in admit
+    return sp.admit(self.root, a or self.approval(), s or self.snap(), self.now, reader=self.reader, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: admit() got an unexpected keyword argument 'market_address'
+
+======================================================================
+ERROR: test_window_budget_pins (test_sell_phase.Admission.test_window_budget_pins)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sell_phase.py", line 200, in test_window_budget_pins
+    self.assertTrue(self.admit(self.approval(expires_at=self.now - 1))['problems'])
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sell_phase.py", line 105, in admit
+    return sp.admit(self.root, a or self.approval(), s or self.snap(), self.now, reader=self.reader, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: admit() got an unexpected keyword argument 'market_address'
+
+======================================================================
+ERROR: test_D1_admitted_post_reaches_inner_others_503 (test_sell_phase.MaintenanceComposition.test_D1_admitted_post_reaches_inner_others_503)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sell_phase.py", line 266, in setUp
+    adm = self.admit()['admitted']
+          ^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sell_phase.py", line 105, in admit
+    return sp.admit(self.root, a or self.approval(), s or self.snap(), self.now, reader=self.reader, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: admit() got an unexpected keyword argument 'market_address'
+
+======================================================================
+ERROR: test_D1_before_repair_shape_still_503_without_sale_phase (test_sell_phase.MaintenanceComposition.test_D1_before_repair_shape_still_503_without_sale_phase)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sell_phase.py", line 266, in setUp
+    adm = self.admit()['admitted']
+          ^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sell_phase.py", line 105, in admit
+    return sp.admit(self.root, a or self.approval(), s or self.snap(), self.now, reader=self.reader, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: admit() got an unexpected keyword argument 'market_address'
+
+======================================================================
+ERROR: test_D1_empty_or_expired_gate_refuses_enable (test_sell_phase.MaintenanceComposition.test_D1_empty_or_expired_gate_refuses_enable)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sell_phase.py", line 266, in setUp
+    adm = self.admit()['admitted']
+          ^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sell_phase.py", line 105, in admit
+    return sp.admit(self.root, a or self.approval(), s or self.snap(), self.now, reader=self.reader, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: admit() got an unexpected keyword argument 'market_address'
+
+======================================================================
+ERROR: test_D1_foreign_hook_disables_sale_phase (test_sell_phase.MaintenanceComposition.test_D1_foreign_hook_disables_sale_phase)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sell_phase.py", line 266, in setUp
+    adm = self.admit()['admitted']
+          ^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sell_phase.py", line 105, in admit
+    return sp.admit(self.root, a or self.approval(), s or self.snap(), self.now, reader=self.reader, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: admit() got an unexpected keyword argument 'market_address'
+
+======================================================================
+ERROR: test_D1_signer_boundary (test_sell_phase.MaintenanceComposition.test_D1_signer_boundary)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sell_phase.py", line 266, in setUp
+    adm = self.admit()['admitted']
+          ^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sell_phase.py", line 105, in admit
+    return sp.admit(self.root, a or self.approval(), s or self.snap(), self.now, reader=self.reader, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: admit() got an unexpected keyword argument 'market_address'
+
+======================================================================
+FAIL: test_D2_market_address_unavailable_fails_closed (test_sell_phase.Admission.test_D2_market_address_unavailable_fails_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_sell_phase.py", line 148, in test_D2_market_address_unavailable_fails_closed
+    self.assertFalse(r['active'])
+AssertionError: True is not false
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.116s
+
+FAILED (failures=1, errors=16)
+exit=1

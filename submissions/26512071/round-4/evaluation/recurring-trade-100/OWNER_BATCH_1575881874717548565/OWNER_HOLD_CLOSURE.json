@@ -1,0 +1,185 @@
+{
+  "schema": "owner-hold-closure-v1",
+  "status": "STAGED_VERIFIED_PARENT_MIGRATION_AND_INTEGRATION_PENDING",
+  "language": "ko",
+  "summary": "최신 1번 승인에 한해 선매입·보유 허용. 판매 준비 미완성을 매입 금지로 취급하지 않는 별도 프로토콜 적격성 경로 구현. 기본 판매-ready 경로는 유지.",
+  "approval": {
+    "owner_message_id": "1575912758547845241",
+    "text": "1 ㄱㄱ",
+    "parent_message_id": "1575881874717548565",
+    "option": 1,
+    "interpretation": "먼저 매입·보유하고 판매 연결은 병렬 구축",
+    "provenance": "parent_verified_owner_scope"
+  },
+  "source_sha256": {
+    "owner_batch.py": "f28a2d478f869d449538dfa8c93070b496a405bd22802a7c06318538740454cc",
+    "native_transport.py": "602813c3f01ed6343b0171eccdd4d8ef3f15146f627831deb96249969ae51c05",
+    "test_owner_hold.py": "50f488b0eb53fd4d0712f22c19cd078c18f8767319f4437f0f51ecd09da8410d"
+  },
+  "source_authorship": {
+    "opus": "owner_batch hold 경로 및 테스트 초기 구현",
+    "hermes": "재현 RED→GREEN 후 인증서 grade 결합, confirm 시 수명 재검사, outcome+hold receipt 원자 커밋 하드닝 및 독립 검증",
+    "native_transport.py": "변경 없음"
+  },
+  "author_process": {
+    "argv": [
+      "claude",
+      "-p",
+      "Read OWNER_HOLD_OPUS_BRIEF.txt and implement now. Write source early.",
+      "--model",
+      "claude-opus-5-5",
+      "--effort",
+      "medium",
+      "--max-turns",
+      "16",
+      "--max-budget-usd",
+      "2.5",
+      "--permission-mode",
+      "acceptEdits",
+      "--allowedTools",
+      "Read,Write,Edit,Glob,Grep,Bash",
+      "--output-format",
+      "stream-json",
+      "--verbose"
+    ],
+    "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565",
+    "exit_code": 1,
+    "actual_model": "claude-opus-5-5",
+    "session_id": "ccdf9a74-83b2-449e-b4d3-6cb023217796",
+    "subtype": "error_max_turns",
+    "num_turns": 17,
+    "total_cost_usd": 1.5102550000000001,
+    "note": "16턴 한도 종료 실패 영수증 보존. 저장 소스는 별도 독립 검증 통과. 추가 Opus 재실행/한도 증액 없음.",
+    "stream": "owner-hold-opus.stream.jsonl",
+    "stderr": "owner-hold-opus.stderr.log"
+  },
+  "verification": {
+    "argv": [
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+      "-c",
+      "import sys,unittest,json;sys.path[:0]=['C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\OWNER_BATCH_1575881874717548565', 'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4', 'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100', 'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\SCOPE_EXPANSION_1575830041672032368', 'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\scripts\\\\round4'];mods=['test_owner_hold', 'test_owner_batch', 'test_recurring_trade_guard', 'test_scope_amendment'];flatten=lambda s:[s] if isinstance(s,unittest.TestCase) else [t for c in s for t in flatten(c)];groups={m:flatten(unittest.defaultTestLoader.loadTestsFromName(m)) for m in mods}; tests={t.id():t for ts in groups.values() for t in ts};print(json.dumps({'module_counts':{m:len(ts) for m,ts in groups.items()},'unique_count':len(tests)},sort_keys=True)); r=unittest.TextTestRunner(verbosity=2).run(unittest.TestSuite(tests.values()));sys.exit(not r.wasSuccessful())"
+    ],
+    "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565",
+    "exit_code": 0,
+    "module_counts": {
+      "test_owner_batch": 35,
+      "test_owner_hold": 21,
+      "test_recurring_trade_guard": 27,
+      "test_scope_amendment": 31
+    },
+    "unique_count": 114,
+    "result": "Ran 114 tests; OK",
+    "full_receipt": "OWNER_HOLD_FINAL_VERIFICATION.json",
+    "compile": {
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-m",
+        "py_compile",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\owner_batch.py",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\native_transport.py",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\test_owner_hold.py"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  },
+  "fresh_read_only_ledger": {
+    "argv": [
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+      "-c",
+      "import sqlite3,json,time;from pathlib import Path;p=Path('C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\.kit\\\\recurring_trade_100_v1.sqlite3');c=sqlite3.connect(p.as_uri()+'?mode=ro',uri=True);tabs={r[0] for r in c.execute(\"select name from sqlite_master where type='table'\")};pairs=[('intents','outcomes'),('amend_intents','amend_outcomes'),('batch_units','batch_outcomes')];spent=sum(int(r[0]) for t,o in pairs if t in tabs for r in c.execute('select total_wei from '+t));un=sum(c.execute(\"select count(*) from \"+t+\" x where not exists(select 1 from \"+o+\" y where y.intent_id=x.id and y.status='confirmed')\").fetchone()[0] for t,o in pairs if t in tabs);print(json.dumps({'observed_at_unix':time.time(),'mode':'ro','init_id':c.execute('select init_id from authority').fetchone()[0],'tables':sorted(tabs),'committed_wei':str(spent),'remaining_wei':str(100*10**18-spent),'unresolved':un}));c.close()"
+    ],
+    "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565",
+    "exit_code": 0,
+    "stdout": "{\"observed_at_unix\": 1795797983.247324, \"mode\": \"ro\", \"init_id\": \"220c8154419839e0ba505ae653543794\", \"tables\": [\"authority\", \"intents\", \"outcomes\"], \"committed_wei\": \"17088820000000000000\", \"remaining_wei\": \"82911180000000000000\", \"unresolved\": 0}\n",
+    "stderr": ""
+  },
+  "financial_invariants": {
+    "lifetime_cap_wei": "100000000000000000000",
+    "fresh_readback_remaining_wei": "82911180000000000000",
+    "remaining_tOKRW_readback": "82.91118",
+    "init_id_unchanged": "220c8154419839e0ba505ae653543794",
+    "hardcoded_remaining": false,
+    "fresh_budget_each_unit": true,
+    "same_global_db": true,
+    "nonce_and_tx_immutability_unchanged": true,
+    "unknown_all_routes_stop": true,
+    "customer_explicit_qty_nullable": true,
+    "arbitrary_20_unit_cap": false,
+    "actual_signer_FakeRPC_two_units": true,
+    "actual_signer_FakeRPC_21_units": true
+  },
+  "hold_receipt": {
+    "ready": false,
+    "state": "held_pending_registration",
+    "certificate_verified": true,
+    "storage": "append-only batch_hold_receipts; original immutable batch_units status remains presign/signed"
+  },
+  "parent_migration": {
+    "required": true,
+    "performed_by_child": false,
+    "current_live_tables": [
+      "authority",
+      "intents",
+      "outcomes"
+    ],
+    "steps": [
+      "부모가 기존 owner_batch.install을 원본 DB/immutable anchor/accepted source로 적용 (batch가 아직 없음). 기존 scope install을 임의 신설할 필요는 없음.",
+      "같은 con에 owner_batch.install_hold(con, accepted parent record, now)를 한 번 적용. root live install은 이 child가 실행하지 않음.",
+      "부모 CLI verifiedOwnerScope에서 최신 메시지·옵션·provenance와 accepted manifest를 검증한 뒤 HOLD_MODE_INTERFACE.json 정확한 kwargs로 실행. raw mode alone 금지.",
+      "부모가 최신 전체 source manifest를 다시 계산하고 동시 수정된 CLI 통합 테스트 후 accept할 것."
+    ],
+    "additive_tables": [
+      "batch_hold_install",
+      "batch_hold_receipts"
+    ],
+    "new_enum_constraints": {
+      "batch_hold_receipts.state": [
+        "held_pending_registration"
+      ],
+      "batch_hold_receipts.ready": [
+        0
+      ],
+      "batch_hold_receipts.acquisition_mode": [
+        "hold_pending_registration"
+      ]
+    },
+    "existing_enums_changed": false,
+    "existing_authority_or_transaction_rows_changed_by_migration": false,
+    "atomic_outcome_and_hold_receipt": true,
+    "migration_proof": "기존 batch DB fixture의 모든 schema/원Authority/batch rows 동일 및 해시 before=after 테스트 통과"
+  },
+  "publication": {
+    "root_publisher_inputs_written": false,
+    "bounds_written": false,
+    "checkout_registry_written": false,
+    "JWT_issued": false,
+    "verified_negative": "새 Gbadc0ffe가 실제 ROOT price_reader/checkout_readiness 및 frozen publisher extras에서 거절되는 오프라인 fake HTTP 테스트 통과. 루트 파일 수정/네트워크 없음.",
+    "existing_ready_routes": "sell_ready 기본 모드의 기존 readiness 콜백 경로 그대로 사용 가능"
+  },
+  "protocol": {
+    "catalog": "exact snapshot dict with catalog:list; canon SHA bound to decision; selected sku once/legal goods-food. freshness parent capture/lease 검증 책임",
+    "quote": "기존 scope_quote_gate 그대로, authentic NativeKit same quote/pay object/SDK signer 결합 유지",
+    "certificate": "SDK maroo.verify over market_kit.canon(cert), 신뢰 market_address는 checkout_closure.market_address(ROOT) 읽기. shop/sku/unit/kind/grade/expiry 결합. quote preintent와 received inventory 둘 다 검증.",
+    "confirm": "actual facts quote 일치 + certificate 일치/재검증 + 현재 expiry/min_life 재검사; 모호하면 unknown",
+    "authority_boundary": "hold_approval dict는 암호학적 권한이 아님. verifiedOwnerScope 부모 launch 코드의 검증 경계 + source hashes 재검사. raw CLI kwargs만으로 승인 생성하면 안 됨."
+  },
+  "issues": [
+    "첫 system Python 실행은 eth_account 미설치로 실패; 설치 없이 기존 ROOT .venv Python으로 복구/검증.",
+    "Opus는 max_turns로 exit1; 소스 checkpoint는 복구했고 저자 성공으로 표기하지 않음.",
+    "전체 실제 CLI 통합/parent migration/실결제는 이 child 범위 밖, 미실행.",
+    "기존 OWNER_HOLD_VERIFICATION.json은 113회 중간 검증; 최종은 OWNER_HOLD_FINAL_VERIFICATION.json 114 unique tests."
+  ],
+  "prohibited_actions_performed": {
+    "root_live_install": false,
+    "real_quote": false,
+    "real_pay": false,
+    "JWT": false,
+    "actor_or_cron": false,
+    "forge": false,
+    "git": false
+  },
+  "created_at_unix": 1795798142.1284869
+}

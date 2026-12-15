@@ -1,0 +1,35 @@
+......E...FF....
+======================================================================
+ERROR: test_idempotent_duplicate_and_conflict_fail_closed_across_restart (evaluation.test_ops_memory.NegativeControls.test_idempotent_duplicate_and_conflict_fail_closed_across_restart)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_ops_memory.py", line 144, in test_idempotent_duplicate_and_conflict_fail_closed_across_restart
+    self.assertEqual([r['payload'] for r in m.rows()], [{'a': 1}])
+                                            ^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\ops_memory.py", line 204, in rows
+    raise MemoryFault(self.fault)
+ops_memory.MemoryFault: conflicting_evidence_id
+
+======================================================================
+FAIL: test_secrets_redacted_before_persistence_yet_secret_only_conflict_detected (evaluation.test_ops_memory.NegativeControls.test_secrets_redacted_before_persistence_yet_secret_only_conflict_detected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_ops_memory.py", line 162, in test_secrets_redacted_before_persistence_yet_secret_only_conflict_detected
+    self.assertIn('ok=1', json.dumps(m.rows()[0]['payload']))
+AssertionError: 'ok=1' not found in '{"api_key": "[REDACTED]", "headers": "[REDACTED]", "nested": [{"access_code": "[REDACTED]"}], "text": "use Bearer [REDACTED] at https://[REDACTED]@h.example/x?token=[REDACTED] [REDACTED_PEM] key [REDACTED_HEX64]"}'
+
+======================================================================
+FAIL: test_tampered_row_faults (evaluation.test_ops_memory.NegativeControls.test_tampered_row_faults)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_ops_memory.py", line 236, in test_tampered_row_faults
+    self._corrupt_run(tamper)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_ops_memory.py", line 221, in _corrupt_run
+    self.assertEqual(db.read_bytes(), before)               # never silently reset or rewritten
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: b'SQL[49 chars]00\x04\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00[109247 chars]\x00' != b'SQL[49 chars]00\x03\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00[110624 chars]\x00'
+
+----------------------------------------------------------------------
+Ran 16 tests in 4.339s
+
+FAILED (failures=2, errors=1)

@@ -1,0 +1,82 @@
+{
+  "source_sha256": "b6ca327f47e3c42f5ee140c47bbaa7fe07508f387820c4f315ae91d1996919d0",
+  "fixture_only": true,
+  "cases": {
+    "normal": {
+      "passed": true,
+      "state": "completed",
+      "reason": null,
+      "sign_count": 1
+    },
+    "retry_price": {
+      "passed": false,
+      "error": "changed retry accepted",
+      "sign_count": 1
+    },
+    "retry_claim": {
+      "passed": false,
+      "error": "changed retry accepted",
+      "sign_count": 1
+    },
+    "retry_grade": {
+      "passed": false,
+      "error": "changed retry accepted",
+      "sign_count": 1
+    },
+    "retry_expired": {
+      "passed": false,
+      "error": "changed retry accepted",
+      "sign_count": 1
+    },
+    "claim": {
+      "passed": false,
+      "error": "{'state': 'completed', 'data': {'checkout_jwt': 'eyJhbGciOiJFSVAxOTEiLCJ0eXAiOiJKV1QifQ.eyJjZXJ0Ijp7ImNlcnQiOnsiZXhwaXJlc19hdCI6MTc5NTU5MzM5OCwiZ3JhZGUiOiJBIiwia2luZCI6ImZvb2QiLCJzaG9wIjoia2ltY2h5b3VuZ21hbiIsInNrdSI6IkcwMmY5Zjk5YyIsInN1cHBsaWVkX2F0IjoxNzk1NTg5Nzg4LCJ1bml0IjoiRklYVFVSRS1LSU1DSEkifSwic2lnIjoiZml4dHVyZS1vbmx5LWNlcnRpZmljYXRlIn0sImNsYWltIjoiQiIsImN1cnJlbmN5IjoiY3JlZGl0cyIsImlhdCI6MTc5NTU4OTc5OCwiaWQiOiJraW1jaHlvdW5nbWFuIiwiaXRlbSI6IkcwMmY5Zjk5YyIsInByaWNlIjoxNDUwMCwic2hvcCI6ImtpbWNoeW91bmdtYW4iLCJzaG9wX3VybCI6Imh0dHBzOi8vZml4dHVyZS5pbnZhbGlkL3Nob3AiLCJ0YXNrIjoiZml4dHVyZS10YXNrIiwidW5pdCI6IkZJWFRVUkUtS0lNQ0hJIiwid2FycmFudHlfaG91cnMiOjB9.DjG3mgrpi6ILtW7x3Z-jLXwUPhqaFyXMI_sZPFzhEkxviSYcOYw4_owdmfPkrp2mA6Ta_bkL36i4-Gy-IzYXqRw'}}",
+      "sign_count": 1
+    },
+    "qty_bool": {
+      "passed": false,
+      "error": "{'state': 'completed', 'data': {'checkout_jwt': 'eyJhbGciOiJFSVAxOTEiLCJ0eXAiOiJKV1QifQ.eyJjZXJ0Ijp7ImNlcnQiOnsiZXhwaXJlc19hdCI6MTc5NTU5MzM5OCwiZ3JhZGUiOiJBIiwia2luZCI6ImZvb2QiLCJzaG9wIjoia2ltY2h5b3VuZ21hbiIsInNrdSI6IkcwMmY5Zjk5YyIsInN1cHBsaWVkX2F0IjoxNzk1NTg5Nzg4LCJ1bml0IjoiRklYVFVSRS1LSU1DSEkifSwic2lnIjoiZml4dHVyZS1vbmx5LWNlcnRpZmljYXRlIn0sImNsYWltIjoiQiIsImN1cnJlbmN5IjoiY3JlZGl0cyIsImlhdCI6MTc5NTU4OTc5OCwiaWQiOiJraW1jaHlvdW5nbWFuIiwiaXRlbSI6IkcwMmY5Zjk5YyIsInByaWNlIjoxNDUwMCwic2hvcCI6ImtpbWNoeW91bmdtYW4iLCJzaG9wX3VybCI6Imh0dHBzOi8vZml4dHVyZS5pbnZhbGlkL3Nob3AiLCJ0YXNrIjoiZml4dHVyZS10YXNrIiwidW5pdCI6IkZJWFRVUkUtS0lNQ0hJIiwid2FycmFudHlfaG91cnMiOjB9.DjG3mgrpi6ILtW7x3Z-jLXwUPhqaFyXMI_sZPFzhEkxviSYcOYw4_owdmfPkrp2mA6Ta_bkL36i4-Gy-IzYXqRw'}}",
+      "sign_count": 1
+    },
+    "qty_float": {
+      "passed": false,
+      "error": "{'state': 'completed', 'data': {'checkout_jwt': 'eyJhbGciOiJFSVAxOTEiLCJ0eXAiOiJKV1QifQ.eyJjZXJ0Ijp7ImNlcnQiOnsiZXhwaXJlc19hdCI6MTc5NTU5MzM5OCwiZ3JhZGUiOiJBIiwia2luZCI6ImZvb2QiLCJzaG9wIjoia2ltY2h5b3VuZ21hbiIsInNrdSI6IkcwMmY5Zjk5YyIsInN1cHBsaWVkX2F0IjoxNzk1NTg5Nzg4LCJ1bml0IjoiRklYVFVSRS1LSU1DSEkifSwic2lnIjoiZml4dHVyZS1vbmx5LWNlcnRpZmljYXRlIn0sImNsYWltIjoiQiIsImN1cnJlbmN5IjoiY3JlZGl0cyIsImlhdCI6MTc5NTU4OTc5OCwiaWQiOiJraW1jaHlvdW5nbWFuIiwiaXRlbSI6IkcwMmY5Zjk5YyIsInByaWNlIjoxNDUwMCwic2hvcCI6ImtpbWNoeW91bmdtYW4iLCJzaG9wX3VybCI6Imh0dHBzOi8vZml4dHVyZS5pbnZhbGlkL3Nob3AiLCJ0YXNrIjoiZml4dHVyZS10YXNrIiwidW5pdCI6IkZJWFRVUkUtS0lNQ0hJIiwid2FycmFudHlfaG91cnMiOjB9.DjG3mgrpi6ILtW7x3Z-jLXwUPhqaFyXMI_sZPFzhEkxviSYcOYw4_owdmfPkrp2mA6Ta_bkL36i4-Gy-IzYXqRw'}}",
+      "sign_count": 1
+    },
+    "use_within": {
+      "passed": false,
+      "error": "{'state': 'completed', 'data': {'checkout_jwt': 'eyJhbGciOiJFSVAxOTEiLCJ0eXAiOiJKV1QifQ.eyJjZXJ0Ijp7ImNlcnQiOnsiZXhwaXJlc19hdCI6MTc5NTU5MzM5OCwiZ3JhZGUiOiJBIiwia2luZCI6ImZvb2QiLCJzaG9wIjoia2ltY2h5b3VuZ21hbiIsInNrdSI6IkcwMmY5Zjk5YyIsInN1cHBsaWVkX2F0IjoxNzk1NTg5Nzg4LCJ1bml0IjoiRklYVFVSRS1LSU1DSEkifSwic2lnIjoiZml4dHVyZS1vbmx5LWNlcnRpZmljYXRlIn0sImNsYWltIjoiQiIsImN1cnJlbmN5IjoiY3JlZGl0cyIsImlhdCI6MTc5NTU4OTc5OCwiaWQiOiJraW1jaHlvdW5nbWFuIiwiaXRlbSI6IkcwMmY5Zjk5YyIsInByaWNlIjoxNDUwMCwic2hvcCI6ImtpbWNoeW91bmdtYW4iLCJzaG9wX3VybCI6Imh0dHBzOi8vZml4dHVyZS5pbnZhbGlkL3Nob3AiLCJ0YXNrIjoiZml4dHVyZS10YXNrIiwidW5pdCI6IkZJWFRVUkUtS0lNQ0hJIiwid2FycmFudHlfaG91cnMiOjB9.DjG3mgrpi6ILtW7x3Z-jLXwUPhqaFyXMI_sZPFzhEkxviSYcOYw4_owdmfPkrp2mA6Ta_bkL36i4-Gy-IzYXqRw'}}",
+      "sign_count": 1
+    },
+    "expired": {
+      "passed": true,
+      "state": "rejected",
+      "reason": "no_eligible_inventory",
+      "sign_count": 0
+    },
+    "no_sig": {
+      "passed": false,
+      "error": "{'state': 'completed', 'data': {'checkout_jwt': 'eyJhbGciOiJFSVAxOTEiLCJ0eXAiOiJKV1QifQ.eyJjZXJ0Ijp7ImNlcnQiOnsiZXhwaXJlc19hdCI6MTc5NTU5MzM5OCwiZ3JhZGUiOiJBIiwia2luZCI6ImZvb2QiLCJzaG9wIjoia2ltY2h5b3VuZ21hbiIsInNrdSI6IkcwMmY5Zjk5YyIsInN1cHBsaWVkX2F0IjoxNzk1NTg5Nzg4LCJ1bml0IjoiRklYVFVSRS1LSU1DSEkifX0sImNsYWltIjoiQiIsImN1cnJlbmN5IjoiY3JlZGl0cyIsImlhdCI6MTc5NTU4OTc5OCwiaWQiOiJraW1jaHlvdW5nbWFuIiwiaXRlbSI6IkcwMmY5Zjk5YyIsInByaWNlIjoxNDUwMCwic2hvcCI6ImtpbWNoeW91bmdtYW4iLCJzaG9wX3VybCI6Imh0dHBzOi8vZml4dHVyZS5pbnZhbGlkL3Nob3AiLCJ0YXNrIjoiZml4dHVyZS10YXNrIiwidW5pdCI6IkZJWFRVUkUtS0lNQ0hJIiwid2FycmFudHlfaG91cnMiOjB9.n4X-b9T_bY-mishOXHQmGBX0-l3Dgm50lIWCFTW_aZI5ddfTrf9GQeQSHrF76rlD-T578BXKXipvlbg8p8oJgBw'}}",
+      "sign_count": 1
+    },
+    "http503": {
+      "passed": true,
+      "state": "rejected",
+      "reason": "inventory_unavailable",
+      "sign_count": 0
+    },
+    "wrong_sku": {
+      "passed": true,
+      "state": "rejected",
+      "reason": "invalid_sku",
+      "sign_count": 0
+    },
+    "corrupt": {
+      "passed": true,
+      "state": "rejected",
+      "reason": "corrupt_state",
+      "sign_count": 0
+    }
+  },
+  "all_passed": false
+}

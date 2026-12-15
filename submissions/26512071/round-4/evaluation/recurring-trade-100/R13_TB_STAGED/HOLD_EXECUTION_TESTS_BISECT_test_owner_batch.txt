@@ -1,0 +1,64 @@
+{"argv": ["C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe", "HOLD_EXECUTION_run_tests.py", "BISECT_test_owner_batch", "test_owner_batch", "test_owner_hold"], "sys_path_prefix": ["C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565", "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4", "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100", "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368", "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\scripts\\round4"], "TMPDIR": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\HOLD_EXECUTION_fixture_tmp", "module_counts": {"test_owner_batch": 35, "test_owner_hold": 23}, "unique_count": 58, "ran": 58, "failures": 0, "errors": 0, "ok": true}
+test_two_os_processes_one_admission (test_owner_batch.TestConcurrency.test_two_os_processes_one_admission) ... ok
+test_native_schema_in_same_migration_and_rows_unchanged (test_owner_batch.TestLedgerClosureInstall.test_native_schema_in_same_migration_and_rows_unchanged) ... ok
+test_rejects_accepted_false_and_missing_anchor (test_owner_batch.TestLedgerClosureInstall.test_rejects_accepted_false_and_missing_anchor) ... ok
+test_rejects_altered_original_initialization (test_owner_batch.TestLedgerClosureInstall.test_rejects_altered_original_initialization) ... ok
+test_no_arbitrary_20_cap (test_owner_batch.TestLedgerClosureQty.test_no_arbitrary_20_cap) ... ok
+test_source_duplicate_ledger_checked_before_reuse (test_owner_batch.TestLedgerClosureQty.test_source_duplicate_ledger_checked_before_reuse) ... ok
+test_unit_all_in_budget_bounds_the_batch (test_owner_batch.TestLedgerClosureQty.test_unit_all_in_budget_bounds_the_batch) ... ok
+test_two_os_processes_old_and_new_route_same_nonce (test_owner_batch.TestLedgerClosureRace.test_two_os_processes_old_and_new_route_same_nonce) ... ok
+test_actual_nonce_cross_unique_vs_original_and_bound (test_owner_batch.TestLedgerClosureSigner.test_actual_nonce_cross_unique_vs_original_and_bound) ... ok
+test_bad_value_or_tx_mismatch_signs_nothing (test_owner_batch.TestLedgerClosureSigner.test_bad_value_or_tx_mismatch_signs_nothing) ... ok
+test_caller_placeholder_never_trusted (test_owner_batch.TestLedgerClosureSigner.test_caller_placeholder_never_trusted) ... ok
+test_actual_cost_mismatch (test_owner_batch.TestNegative.test_actual_cost_mismatch) ... ok
+test_cap_enforced_in_sql_too (test_owner_batch.TestNegative.test_cap_enforced_in_sql_too) ... ok
+test_confirm_unknown (test_owner_batch.TestNegative.test_confirm_unknown) ... ok
+test_customer_budget (test_owner_batch.TestNegative.test_customer_budget) ... ok
+test_duplicate_source_and_nonce_replay (test_owner_batch.TestNegative.test_duplicate_source_and_nonce_replay) ... ok
+test_explicit_qty_overrun (test_owner_batch.TestNegative.test_explicit_qty_overrun) ... ok
+test_explicit_qty_sql_bound (test_owner_batch.TestNegative.test_explicit_qty_sql_bound) ... ok
+test_fresh_budget_unknown (test_owner_batch.TestNegative.test_fresh_budget_unknown) ... ok
+test_immutable_and_no_old_object_changed (test_owner_batch.TestNegative.test_immutable_and_no_old_object_changed) ... ok
+test_infinite_qty_refused (test_owner_batch.TestNegative.test_infinite_qty_refused) ... ok
+test_install_refuses_foreign_init (test_owner_batch.TestNegative.test_install_refuses_foreign_init) ... ok
+test_insufficient_budget (test_owner_batch.TestNegative.test_insufficient_budget) ... ok
+test_life_unverifiable (test_owner_batch.TestNegative.test_life_unverifiable) ... ok
+test_non_demand_refused (test_owner_batch.TestNegative.test_non_demand_refused) ... ok
+test_nonce_expired_and_binding (test_owner_batch.TestNegative.test_nonce_expired_and_binding) ... ok
+test_old_route_counts_batch_cap (test_owner_batch.TestNegative.test_old_route_counts_batch_cap) ... ok
+test_old_routes_spaced_after_batch_and_quote_reuse (test_owner_batch.TestNegative.test_old_routes_spaced_after_batch_and_quote_reuse) ... ok
+test_pay_unknown_halts_and_blocks_all_routes (test_owner_batch.TestNegative.test_pay_unknown_halts_and_blocks_all_routes) ... ok
+test_quote_mismatch_grade (test_owner_batch.TestNegative.test_quote_mismatch_grade) ... ok
+test_readiness_missing_halts (test_owner_batch.TestNegative.test_readiness_missing_halts) ... ok
+test_spacing_vs_original_route_preserved (test_owner_batch.TestNegative.test_spacing_vs_original_route_preserved) ... ok
+test_positive_without_scope_amendment (test_owner_batch.TestNoAmendTables.test_positive_without_scope_amendment) ... ok
+test_null_customer_qty_stays_null (test_owner_batch.TestPositive.test_null_customer_qty_stays_null) ... ok
+test_two_sequential_same_sku_units (test_owner_batch.TestPositive.test_two_sequential_same_sku_units) ... ok
+test_catalog_mismatch_zero (test_owner_hold.TestAdmission.test_catalog_mismatch_zero) ... ok
+test_food_kind_admitted (test_owner_hold.TestAdmission.test_food_kind_admitted) ... ok
+test_unsupported_kind_and_duplicate_sku_zero (test_owner_hold.TestAdmission.test_unsupported_kind_and_duplicate_sku_zero) ... ok
+test_forged_fields_denied_zero_quote (test_owner_hold.TestAuthority.test_forged_fields_denied_zero_quote) ... ok
+test_raw_mode_without_approval_denied_zero_quote (test_owner_hold.TestAuthority.test_raw_mode_without_approval_denied_zero_quote) ... ok
+test_valid_source_bound_approval_holds (test_owner_hold.TestAuthority.test_valid_source_bound_approval_holds) ... ok
+test_invalid_cert_zero_intent_pay (test_owner_hold.TestCertificate.test_invalid_cert_zero_intent_pay) ... ok
+test_post_confirm_uncertified_inventory_unknown_allstop (test_owner_hold.TestCertificate.test_post_confirm_uncertified_inventory_unknown_allstop) ... ok
+test_quote_and_confirm_without_cert_unknown_not_verified_hold (test_owner_hold.TestCertificate.test_quote_and_confirm_without_cert_unknown_not_verified_hold) ... ok
+test_quote_preview_without_cert_confirmed_signed_cert_required (test_owner_hold.TestCertificate.test_quote_preview_without_cert_confirmed_signed_cert_required) ... ok
+test_hold_requires_native_kit (test_owner_hold.TestDefaultModeUnchanged.test_hold_requires_native_kit) ... ok
+test_sell_ready_still_strict (test_owner_hold.TestDefaultModeUnchanged.test_sell_ready_still_strict) ... ok
+test_grade_expiry_negative_roi_zero (test_owner_hold.TestGate.test_grade_expiry_negative_roi_zero) ... ok
+test_pay_unknown_allstop (test_owner_hold.TestHoldExecution.test_pay_unknown_allstop) ... ok
+test_qty_above_20_no_arbitrary_cap (test_owner_hold.TestHoldExecution.test_qty_above_20_no_arbitrary_cap) ... ok
+test_two_same_sku_held_real_signer_fakerpc (test_owner_hold.TestHoldExecution.test_two_same_sku_held_real_signer_fakerpc) ... ok
+test_additive_migration_on_existing_batch_db (test_owner_hold.TestMigration.test_additive_migration_on_existing_batch_db) ... ok
+test_hold_mode_refused_without_migration (test_owner_hold.TestMigration.test_hold_mode_refused_without_migration) ... ok
+test_authenticated_cert_grade_mismatch_zero_intent (test_owner_hold.TestParentHardening.test_authenticated_cert_grade_mismatch_zero_intent) ... ok
+test_confirmed_food_life_is_rechecked_at_confirmation_time (test_owner_hold.TestParentHardening.test_confirmed_food_life_is_rechecked_at_confirmation_time) ... ok
+test_fresh_budget_rechecked_each_unit_and_bounds_held_spend (test_owner_hold.TestParentHardening.test_fresh_budget_rechecked_each_unit_and_bounds_held_spend) ... ok
+test_hold_receipt_write_failure_keeps_unknown_liability (test_owner_hold.TestParentHardening.test_hold_receipt_write_failure_keeps_unknown_liability) ... ok
+test_unregistered_held_sku_cannot_enter_existing_publisher (test_owner_hold.TestParentHardening.test_unregistered_held_sku_cannot_enter_existing_publisher) ... ok
+
+----------------------------------------------------------------------
+Ran 58 tests in 6.683s
+
+OK

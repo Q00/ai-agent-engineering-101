@@ -1,0 +1,80 @@
+{
+  "at": "2026-11-27T11:08:39.369711+00:00",
+  "files": {
+    "recurring_trade_guard.py": {
+      "sha256": "51ed97fb1b3f83e2beb1a1c333fc83a6eaec5e43c7c4dd32024696f3354e931f",
+      "bytes": 26998
+    },
+    "recurring_trade_runtime.py": {
+      "sha256": "9133500ebe0621598872f08fe3c9b323218edf10792ba348335b25cdee371764",
+      "bytes": 40311
+    },
+    "demand_facts.py": {
+      "sha256": "f60b3f0dfb593c21fcc8850b1ad382adaae1400a67d6b322eb29fb917072dca8",
+      "bytes": 16492
+    },
+    "conditional_restock.py": {
+      "sha256": "54f3c228bdb92f76314dd4df91f02bf5fa5b2b786f3e4c70af1cb2b0d1beb97a",
+      "bytes": 16663
+    },
+    "market_runtime.py": {
+      "sha256": "8a21dc7a7dc204824bda0ab31ff97ee7c4cc48cb570e4852de79813f8f1ed7ef",
+      "bytes": 33134
+    },
+    "restock_price_integration.py": {
+      "sha256": "f641aef09e781335754bd69eccd7297fed43ee9836304e034648614f345cfe53",
+      "bytes": 13020
+    },
+    "demand_pilot.py": {
+      "sha256": "992d8197b731001097644ced7dda3dd5934cfcce0335f3b63936bd2d12da5a41",
+      "bytes": 9850
+    },
+    "tools/safe_restock_100/logic.py": {
+      "sha256": "56a5c0b0823f9931c9d384b9802f7874af3acda4e6961e9dda8910e719cf10aa",
+      "bytes": 1714
+    },
+    "tools/safe_restock_100/permission.yml": {
+      "sha256": "df80c3d3633677a62a43d2b92a19a519ad21e3b645c308ace62a343a27fac1cf",
+      "bytes": 483
+    },
+    "tools/demand_quote_guard_100/logic.py": {
+      "sha256": "c6f3e58c7044668d6792ca376cbe2a3373a616d2863434463b899397dad98976",
+      "bytes": 2880
+    },
+    "tools/demand_quote_guard_100/permission.yml": {
+      "sha256": "5a5bc75377787ecf443d4a6387fb7ee5c9aab6ead205da94704fde2681e3877c",
+      "bytes": 457
+    },
+    "tools/generic_sku_checkout/logic.py": {
+      "sha256": "3f20f986172550245477499b1b270117efb6103c1b2cacfa86781d6d301d8579",
+      "bytes": 1047
+    },
+    "tools/generic_sku_checkout/permission.yml": {
+      "sha256": "3efffaff74b058a6e2cf7919669eaf826087b112f68ad4238ef74a09ed5c4cbc",
+      "bytes": 905
+    },
+    "evaluation/recurring-trade-100/PARENT_ACTIVATION_C.json": {
+      "sha256": "da8067bc376ca079a207de0fcd3efe90ba1d80d6f119c0bbaa5a555b47760425",
+      "bytes": 1435
+    },
+    ".kit/recurring_trade_100_v1.sqlite3.init.json": {
+      "sha256": "81b896a38be8aef34779e6d8b2a24a915746c9a4c38828a270a24f886be3fc77",
+      "bytes": 458
+    }
+  },
+  "authority": [
+    {
+      "id": 1,
+      "scope": "{\"cap_wei\":\"100000000000000000000\",\"chain_id\":450815,\"credit_wei\":\"1000000000000000\",\"db_name\":\"recurring_trade_100_v1.sqlite3\",\"eligible_skus\":[\"Ge7c7a1f6\",\"Gee21123c\",\"Gfb75cab6\"],\"mandate\":\"recurring-procurement-100-v1\",\"max_per_review\":1,\"max_units\":1,\"review_seconds\":1800,\"role\":\"shop\",\"tool\":\"safe_restock_100\"}",
+      "init_id": "220c8154419839e0ba505ae653543794",
+      "created": 1795692037.8286495
+    }
+  ],
+  "intent_count": 2,
+  "outcome_count": 2,
+  "committed_all_in_wei": "17088820000000000000",
+  "remaining_wei": "82911180000000000000",
+  "snapshot_canonical_sha256": "c3f666010ef2d0a5c6980aa537de1823b84859e1764acc13cdc81403b2cffccc",
+  "parent_previous_remaining_wei": "82911180000000000000",
+  "read_only": true
+}

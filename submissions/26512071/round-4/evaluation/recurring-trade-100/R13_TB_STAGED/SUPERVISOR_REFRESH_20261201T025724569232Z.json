@@ -1,0 +1,91 @@
+{
+  "schema": "continuous-supervisor-readonly/v1",
+  "observed_at": "2026-12-01T02:57:24.569232+00:00",
+  "owner": {
+    "pid": 1168,
+    "birth": 1796093844.4642713,
+    "owner_id": "cron-readonly-refresh-20261201T025724569232Z"
+  },
+  "phase": "PARENT_FRESH_IMPORT_REPAIR_FINANCE_UNKNOWN_STOP",
+  "actors": [
+    {
+      "pid": 41564,
+      "birth": 1796093619.9283664,
+      "parent_pid": 61432,
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "entry_files": [
+        "C:/Users/qkrgk/AppData/Local/hermes/operational-approvals/round4_native_offer_v2/run_existing_hold_actor.py"
+      ]
+    },
+    {
+      "pid": 52484,
+      "birth": 1796093619.995614,
+      "parent_pid": 62476,
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "entry_files": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\PARENT_HOLD_LAUNCH.py"
+      ]
+    },
+    {
+      "pid": 53516,
+      "birth": 1796093619.9424207,
+      "parent_pid": 41564,
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "entry_files": [
+        "C:/Users/qkrgk/AppData/Local/hermes/operational-approvals/round4_native_offer_v2/run_existing_hold_actor.py"
+      ]
+    },
+    {
+      "pid": 62476,
+      "birth": 1796093619.981249,
+      "parent_pid": 53516,
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "entry_files": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\PARENT_HOLD_LAUNCH.py"
+      ]
+    }
+  ],
+  "active_authors": [],
+  "evidence": {
+    "CONTINUOUS_OPERATIONS.md": {
+      "sha256": "37369b8a8385ba2ba592d7878962d1cacbb09bb970730dbfaf93db93c827e5b2",
+      "mtime": 1796093017.4863527
+    },
+    "SALE_NATIVE_OPUS_20261201/completion_receipts/boot_composition/PARENT_READONLY_REFRESH_BEFORE.json": {
+      "sha256": "9f17dd24047ab2303b3871fb729be39d0800ac223611f2b2bf28df29635e4e05",
+      "mtime": 1796093519.4742694
+    },
+    "SALE_NATIVE_OPUS_20261201/completion_receipts/boot_composition/PARENT_READONLY_APPROVED_PREFLIGHT.txt": {
+      "sha256": "72edf529d3a8b696fb5467f25a6800dbde0acba3ea43603391d4a95d20541962",
+      "mtime": 1796093519.459605
+    },
+    "SALE_NATIVE_OPUS_20261201/completion_receipts/boot_composition/PARENT_LIVE_NATIVE_PREPARE.txt": {
+      "sha256": "aef468f92c508714c864c2c5f5f64336017364fd12380c19ccc40ebbf5c94f21",
+      "mtime": 1796093680.4212675
+    },
+    "SALE_NATIVE_OPUS_20261201/completion_receipts/boot_composition/PARENT_FRESH_TRANSPORT_IMPORT_RED.txt": {
+      "sha256": "7749582e2f93d757450b70ebe745f9243cc1845b6cd62475380ff464718e1a92",
+      "mtime": 1796093782.8139834
+    },
+    "SALE_NATIVE_OPUS_20261201/test_native_candidate_evidence.py": {
+      "sha256": "d9837272d8e714473e7b34b88cb49b9dc4da06ae248d6f3919dcc276ec77a40f",
+      "mtime": 1796093774.3985238
+    }
+  },
+  "budget": {
+    "committed_wei": "31082820000000000000",
+    "remaining_wei": "68917180000000000000",
+    "remaining": "68.91718",
+    "unresolved": 1,
+    "confirmed_purchase_intents": 2,
+    "confirmed_batch_purchases": 0,
+    "new_paid_buys_this_tick": 0,
+    "sales_verified_this_tick": null
+  },
+  "reason": "Parent readonly adoption created a fresh HOLD actor generation, but exact live native prepare returned HTTP409 native_prepare_failed/ModuleNotFoundError. Parent independently reproduced the same fresh-import defect in PARENT_FRESH_TRANSPORT_IMPORT_RED.txt; test source was updated immediately before that receipt. This source remains separately parent-owned with no handoff to this consumer. Do not race parent edits or relaunch the already capped HMC correction. Financial UNKNOWN remains unresolved; purchases, reserve release and cron resume remain prohibited. Sale publication remains blocked; no quote or settlement success is inferred.",
+  "financial_db_sha256": "1b7aa9e20fca33984067286154d33f14ae9269264a6bb43a9092c6369e16a808",
+  "financial_action_taken": false,
+  "production_transition_taken": false,
+  "provider_call_taken": false,
+  "sales_readback_performed": false
+}

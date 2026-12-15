@@ -1,0 +1,50 @@
+{
+ "backup": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOBUY_FOODRECON_20261202\\ledger_backup_1796190932.sqlite3",
+ "backup_sha256": "f89f6daac1daf3df56c83ede5c1517f2bcdad08a14093f80695fe999284a4841",
+ "db_pre_sha256": "d68bb2a6115700d0d5abb8faf7e2300b66402b60e91cab7d79d29c833dc76706",
+ "db_post_sha256": "c096d01f8b259badaefc925875ce2ef027150df9acf444a37a1b01b6931a68d6",
+ "before": {
+  "committed_wei": 36626820000000000000,
+  "remaining_wei": 63373180000000000000,
+  "unresolved": 1
+ },
+ "install": {
+  "rows_sha256_before": "d53abef25a4798f8a52c2a7387db9009f0e95c30592cdbacfbb9ecfd6434b445",
+  "replaced_triggers": [
+   "batch_guard",
+   "batch_liability_intents"
+  ],
+  "added": [
+   "batch_recon_install",
+   "batch_recon_install_no_delete",
+   "batch_recon_install_no_update",
+   "batch_reconcile_guard",
+   "batch_reconciles",
+   "batch_reconciles_no_delete",
+   "batch_reconciles_no_update"
+  ]
+ },
+ "evidence": {
+  "chain_id": 450815,
+  "shop_address": "0x8677be9b47622ab64B74c25F56bac5777F2A0cE2",
+  "tx_hash": "0x9a2ec255bfd6333134a9fbdd2eea22ff8581e2fba4ecebb586d6c7db4a7bf7f6",
+  "receipt_status": 1,
+  "block_number": 24781306,
+  "tx_nonce": 9,
+  "tx_from": "0x8677be9b47622ab64b74c25f56bac5777f2a0ce2",
+  "tx_value_wei": "5639000000000000000",
+  "inventory_unit": "u-e83fc9e9837f",
+  "inventory_sku": "Gfb75cab6",
+  "observed_at": 1796190874.4989922,
+  "rpc_url": "https://rpc-testnet.maroo.io",
+  "cause": "confirmed_facts_mismatch: market food certificate grade is null (grade derived from expires_at, official market_kit.check_accept); local hold_cert_problem required a string grade",
+  "note": "window r4_1796181873 12:22 KST; market confirm returned the unit; outcome row stays unknown (append-only)"
+ },
+ "evidence_sha256": "e31d20c2a5c7c1b916183f689719d323a1f669cb6768273db38fcd25b324ef5d",
+ "after": {
+  "committed_wei": 36626820000000000000,
+  "remaining_wei": 63373180000000000000,
+  "unresolved": 0
+ },
+ "integrity": "ok"
+}

@@ -1,0 +1,39 @@
+{
+  "accepted": true,
+  "budget_increase": {
+    "owner_chat": "2026-12-02 \"더 공격적으로\" -> \"+100 (총 200)\"; 2026-12-03 \"예산 300으로 올려줘\"; 2026-12-06 \"500까지 하자\"; 2026-12-06 \"예산 1000까지 올려\"; 2026-12-08 \"한도 올려\" -> \"2,000 tOKRW\"",
+    "from_wei": "100000000000000000000",
+    "to_wei": "2000000000000000000000"
+  },
+  "owner_message_id": "1576978634256818258",
+  "previous_owner_message_id": "1575912758547845241",
+  "continuous_script_sha256": "ce6a2a9e5b0f3f731aadd2d586bb1b86e95318644943b00e38bb001cde15c908",
+  "launcher_script_sha256": "1ec2ad881c584f10f1b01ebd8ead996b5939c88696ec6567aab11eefe7d52110",
+  "runner_script": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\PARENT_NEXT_WINDOW_RUN.py",
+  "runner_script_sha256": "2f3bdf79271cd602c0d2da3964106f0b31f5dba31e6d71854ef49b9556faa547",
+  "source_manifest_sha256": "7ffeb87501a8a68acaafb71b5ddce6bc02a9939a7fcd76409d1740d4b6e8812e",
+  "sdk_market_kit": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\scripts\\round4\\market_kit.py",
+  "sdk_market_kit_sha256": "948e9a1a65a7f1b7baa022765945059e1816c07b060c3e690b4ba6b1efb9d2e4",
+  "db_path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.kit\\recurring_trade_100_v1.sqlite3",
+  "init_id": "220c8154419839e0ba505ae653543794",
+  "lifetime_cap_wei": "2000000000000000000000",
+  "gas_reserve_credits": 1200,
+  "state_dir": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\CONTINUOUS_BUY_STATE",
+  "schedule": "* * * * *",
+  "approval_path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\CONTINUOUS_BUY_APPROVAL.json",
+  "delegation": "Parent-only acceptance. Each open window gets a per-window PARENT_NEXT_WINDOW_CONTROL.json under state_dir/windows/<id>/ carrying the runner-validated previous owner_message_id, current source manifest and original runner script hash. Root control/claim untouched.",
+  "cap": "Owner-raised lifetime all-in cap 100 -> 200 -> 300 -> 500 -> 1000 -> 2000 tOKRW (same DB, install_cap + install_cap2 + install_cap3 + install_cap4 + install_cap5 trigger swaps); no other increase.",
+  "launcher": {
+    "argv": [
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+      "-I",
+      "CONTINUOUS_BUY_LAUNCH.py"
+    ],
+    "workdir": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565",
+    "schedule": "* * * * *",
+    "no_agent": true,
+    "max_runtime_s": 540
+  },
+  "approved_by": "owner chat 2026-12-08 \"한도 올려\" -> chose \"2,000 tOKRW\" (after 2026-12-06 \"예산 1000까지 올려\")",
+  "change": "lifetime all-in auto-buy cap 1000 -> 2000 tOKRW (owner_batch.install_cap5); goods-only, cost floor, Market AI decisions unchanged"
+}

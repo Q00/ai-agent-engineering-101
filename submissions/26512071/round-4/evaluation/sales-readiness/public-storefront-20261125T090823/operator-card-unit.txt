@@ -1,0 +1,1 @@
+publish_shop_card v4 소스 line43 여전히 uid=str(u.get('unit_id',u.get('id',''))) 이라 실제 unit='u-668328692249' 놓칩니다. 공식 forge로 오직 이 uid를 u.get('unit')로 수정하고 테스트 재고에는 실제 {'unit':'U',...} + reservations {'T':{'unit':'U','state':'SIGNED'}} 넣어 products==0 assert하세요. unit_id/id는 실제schema 아님. positive 재고1도 mock으로 검증하세요. 나머지 코드 생략/guard삭제 금지. 수정 후 실제 publish 실행. 아직 미완료라 보고만하고 sleep하지 마세요.

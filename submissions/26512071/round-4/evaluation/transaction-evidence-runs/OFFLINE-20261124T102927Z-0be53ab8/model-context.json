@@ -1,0 +1,63 @@
+{
+  "schema": "internal-transaction-context/v1",
+  "journal_head": "d94dfaaeb2f2ce8e7a298347c7769e96dc3765d193b0ad094830b3ae474b4acc",
+  "record_count": 1,
+  "events": [
+    {
+      "append_seq": 1,
+      "source_ref": "https://market.ourolabs.ai/api/ledger#seq=202",
+      "source_sha256": "752ebafbc57c8ae638acc53e64249e7b16aaaac5e8d3b2ca24f09de12e385bd9",
+      "record_hash": "d94dfaaeb2f2ce8e7a298347c7769e96dc3765d193b0ad094830b3ae474b4acc",
+      "kind": "unknown_observation",
+      "unit": "UNMAPPED",
+      "status": "UNKNOWN",
+      "reason": "Public other-party checkout payment observed; original canonical contract/wrapper unavailable. No new contract_id invented."
+    }
+  ],
+  "event_rows_omitted": 0,
+  "chains": [
+    {
+      "source_ref": "evaluation\\transaction-evidence-sources\\rpc-with-useragent",
+      "source_sha256": "cf8c628cc5d8959d56146c7db8c1fc2dcc12739ce0fbdffa60f3ba30306a44bd",
+      "expected_binding_sha256": "ba6701ed3d4264f462705eb2ac7896e6cf86cc69c7d50ec0968ed8bed6f16be9",
+      "status": "VERIFIED_NATIVE_TRANSFER_CHECKOUT_ANCHOR",
+      "missing": [],
+      "signature_authority_verified": true,
+      "transaction_hash": "0x55b049eceaa57779eac6def0332ca8d1791eaed053ab1d249e42bc18566bd808",
+      "predicates": {
+        "chain_id": true,
+        "transaction_hash": true,
+        "recipient": true,
+        "value_wei": true,
+        "data": true,
+        "trusted_rpc_source": true,
+        "fresh_snapshot": true,
+        "receipt_transaction": true,
+        "receipt_success": true,
+        "receipt_sender": true,
+        "receipt_recipient": true,
+        "canonical_block": true,
+        "confirmations": true,
+        "finality": true,
+        "checkout_anchor": true
+      }
+    }
+  ],
+  "chain_rows_omitted": 0,
+  "payment_status": "UNKNOWN",
+  "next_action": "READ_ONLY_RECONCILE",
+  "spend_authorized": false,
+  "missing_proofs": [
+    "complete_official_contract_schema",
+    "authentic_market_contract_checkout_mapping",
+    "authenticated_exact_market_settlement_result",
+    "trusted_live_chain_receipt_finality_readback"
+  ],
+  "limitations": [
+    "Local hash chain is integrity, not nonrepudiation.",
+    "HMAC is shared-key authentication, not third-party nonrepudiation.",
+    "A chain signature binds a key, not a human identity or truth/delivery/defect.",
+    "No chain snapshot has been fetched or independently consensus-verified here."
+  ],
+  "context_sha256": "4c52575c956379e28c706bd8a6bddda004c45d417b738b1129a283f5cb27e38d"
+}

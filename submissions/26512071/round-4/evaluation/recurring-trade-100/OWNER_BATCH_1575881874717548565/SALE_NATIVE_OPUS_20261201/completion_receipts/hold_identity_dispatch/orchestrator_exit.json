@@ -1,0 +1,164 @@
+{
+  "argv": [
+    "C:\\Users\\qkrgk\\AppData\\Local\\hermes\\node\\node_modules\\@anthropic-ai\\claude-code\\bin\\claude.exe",
+    "-p",
+    "Read the full task on stdin; execute the bounded task.",
+    "--model",
+    "claude-opus-5-5",
+    "--max-turns",
+    "18",
+    "--max-budget-usd",
+    "2",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--permission-mode",
+    "bypassPermissions",
+    "--allowedTools",
+    "Read,Edit,Write,Bash,Glob,Grep",
+    "--disallowedTools",
+    "Agent,Task"
+  ],
+  "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+  "exe_sha256": "f6bc9de38f507c36c9a3bb0085a59a27e32156e2208252bf1707c4e3ef309114",
+  "version": "2.1.306",
+  "started": 1796061454.313928,
+  "exit_code": 0,
+  "finished": 1796061736.529536,
+  "protected_equal": true,
+  "changed_protected": [],
+  "init_model": "claude-opus-5-5",
+  "tools": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "Monitor",
+    "NotebookEdit",
+    "PowerShell",
+    "PublishPlugin",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "ShareOnboardingGuide",
+    "Skill",
+    "TaskStop",
+    "ToolSearch",
+    "WebFetch",
+    "WebSearch",
+    "Workflow",
+    "Write"
+  ],
+  "result": {
+    "duration_api_ms": 188407,
+    "stop_reason": "end_turn",
+    "session_id": "0dbb2c0e-1adc-4180-bd73-e6dff48b4f1f",
+    "total_cost_usd": 1.0311264,
+    "usage": {
+      "input_tokens": 36,
+      "cache_creation_input_tokens": 52428,
+      "cache_read_input_tokens": 898492,
+      "output_tokens": 21593,
+      "output_tokens_details": {
+        "thinking_tokens": 5743
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 52428,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1751,
+          "cache_read_input_tokens": 68756,
+          "cache_creation_input_tokens": 552,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 552
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "modelUsage": {
+      "claude-opus-5-5": {
+        "inputTokens": 36,
+        "outputTokens": 21593,
+        "cacheReadInputTokens": 898492,
+        "cacheCreationInputTokens": 52428,
+        "webSearchRequests": 0,
+        "costUSD": 1.0311264,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 5743,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subagent_stats": {
+      "spawned": 0,
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "started_in_background": 0,
+      "max_depth": 0,
+      "spawned_by_subagents": 0,
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "user": 0,
+        "system": 0
+      },
+      "refused": {
+        "depth_limit": 0,
+        "concurrency_limit": 0,
+        "budget": 0
+      },
+      "by_type": {}
+    },
+    "safety_stops": 0,
+    "is_error": false,
+    "num_turns": 18,
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "This is **incomplete**. Installing the real HOLD and then loading the sale runtime no longer breaks the install, and that has an offline proof. But I did not run the full HTTP POST \u2192 forge_runner \u2192 HTTP Signer \u2192 ephemeral JWT chain under the actual install, so the end-to-end goal is not proven.\n\n**RED, then GREEN**\n- **RED:** I changed `probe_real_hold_admission.py` to expect `install_ready` to be true after `SaleRuntime.load`. It failed with an `AssertionError` (False is not true), not an import error. Exit 1, saved with argv in `RED_raw.txt`.\n- **GREEN:** I pointed the probe at the candidate and passed `hold_ext=chm`. The probe now passes (exit 0), and the new `test_hold_identity_dispatch.py` also passes (exit 0).\n- **Existing tests:** 8 suites, 40 tests, all OK with no assertions changed. That is more than the 37 the brief mentioned; I ran every sale/boundary suite in the folder. Each has its own `REGRESSION_*.txt` with argv and exit code.\n\n**What changed**\n- **`candidate_hold_maintenance.py`** (new file in `SALE_NATIVE_OPUS_20261201`): a copy of `../hold_maintenance.py`, generated by `apply_candidate.py`. It has its own module name, so it doesn't shadow `hold_maintenance`. It reads the required sources and owner amendment from the HOLD folder, and `source_hash()` hashes the candidate file. Additions:\n  - The existing HOLD `call` and `handler` functions now check a registry for a registered sale phase. Nothing on the box is replaced, so the exact `_BOX_GUARDS` functions and `rec['refs']` stay in place.\n  - `register_phase(box, runtime)` takes no callbacks. It only accepts:\n    - a runtime of the exact `SaleRuntime` class from the known `sale_service.py` file;\n    - a box listed in `_BOX_GUARDS` with its guard functions intact;\n    - an install that is still ready;\n    - a selected unit that is not in `batch_hold_receipts` (read-only query; an unreadable DB counts as held);\n    - a runtime whose `is_open()` passes, which reuses the existing Parent HMAC, root, wallet, URL, source and generation checks.\n  - The phase is re-checked on every dispatch.\n  - `original_sdk_do()` returns the exact original `Signer.do` stored in `hm._INSTALL['originals']`.\n- **`sale_service.py`**, with an opt-in `hold_ext` argument (behaviour without it is unchanged):\n  - `load()` registers the phase instead of overwriting the box's methods.\n  - `close()` unregisters it.\n  - The signer bridge calls the original SDK `do` only after the existing permit checks pass and the phase is confirmed again.\n  - I added `phase_handler` and `phase_call`.\n\n**Offline checks that pass (real install, temp fixture):**\n- `install_ready` is true before load, during the phase and after close.\n- The box's guard functions are exactly the originals, and `Signer.do` and `agent_app` are the installed versions.\n- The original-pointer lookup returns exactly the stored original, and rollback puts it back.\n- These are all refused or stay in HOLD:\n  - the default state;\n  - a wrong authority key;\n  - other tools, plus `run`;\n  - `sign_jwt` without a permit;\n  - a deleted approval;\n  - after close and after rollback.\n\n**Not met or not verified:**\n- The full HTTP \u2192 JWT chain under the actual install was not run. That includes zero new signatures for source drift, foreign grant and held same SKU in this mode; those are only covered by the older fake-subclass suites.\n- The held-unit refusal was tested by swapping the check function in the test, not by inserting a real held row into the fixture DB.\n- I did not check that prior JWT obligations, claims, journal and nonce are kept in this mode.\n- Production start, a fresh provider and shared state are out of scope and not done.\n\n**Root and live state**\n- `../hold_maintenance.py` has the same hash before and after (`0f6b12ee\u2026`), and I made no Root edits.\n- Root DB no-change is **not proven**: I only recorded its hash afterwards (`1b7aa9e2\u2026`). Nothing I ran opens it for writing (the tests use temp copies, and the new check opens the DB read-only), but there is no before hash to compare against.\n- Live model, JWT, sign, pay, quote, settle and join calls: all zero. I started nothing in production and did not touch NativeBootstrap.\n- No git commands, per the brief.\n\nEverything is in `SALE_NATIVE_OPUS_20261201/completion_receipts/hold_identity_dispatch/`; open `HOLD_IDENTITY_DISPATCH_REPORT.json` first for acceptance per requirement and source hashes.",
+    "ttft_ms": 1814,
+    "type": "result",
+    "duration_ms": 279978,
+    "uuid": "2bf1e5cb-63f0-4f72-9a91-89da3a9689ec",
+    "ttft_stream_ms": 1186,
+    "time_to_request_ms": 279,
+    "first_content_frame_ms": 1186,
+    "queued_turn_count": 0,
+    "result_index": 0
+  },
+  "generated_models": [
+    "claude-opus-5-5"
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "observed_at": "2026-11-24T10:29:29.773799+00:00",
+  "checks": [
+    {
+      "name": "focused",
+      "command": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\strategy_candidate",
+        "-p",
+        "test_transaction_evidence.py",
+        "-v"
+      ],
+      "returncode": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "all-strategy",
+      "command": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\strategy_candidate",
+        "-p",
+        "test*.py",
+        "-v"
+      ],
+      "returncode": 0,
+      "status": "PASS"
+    }
+  ],
+  "source_hashes": {
+    "strategy_candidate\\transaction_evidence.py": "2989de2b1589b4649b2cca026dd627f12f11a953d543cb5389793fabf2ae3ed2",
+    "strategy_candidate\\transaction_replay.py": "cdf3ac78b773799e0da8357e720cee68fe2a831aa0ee4d544c31933d4429267d",
+    "strategy_candidate\\chain_evidence.py": "136ac8aa78351265354f604a8939e4809e071735b0e5892c059f09afd1acfc0a",
+    "strategy_candidate\\transaction_context.py": "408bbd0345bb521e95dbedfd64473e379a83fcb969f4c81076774426b9203022",
+    "strategy_candidate\\test_transaction_evidence.py": "49c4329ca776939a0876bfc027d685f7ca147c72dd31f96e1e3e7874c71432ae",
+    "strategy_candidate\\verify_transaction_evidence.py": "a81243dd5a6a3954946d474b15e7aee3db611f3809befbb15bd479af02af84c9"
+  },
+  "real_public_example_not_own_trade": true,
+  "chain_status": "VERIFIED_NATIVE_TRANSFER_CHECKOUT_ANCHOR",
+  "payment_status": "UNKNOWN",
+  "restart_replay_byte_identical": true,
+  "journal_head": "d94dfaaeb2f2ce8e7a298347c7769e96dc3765d193b0ad094830b3ae474b4acc",
+  "market_wire_changed": false,
+  "live_state_changed": false,
+  "complete_contract_schema_available": false,
+  "official_event_shape_available": true,
+  "remaining": [
+    "Complete canonical contract schema/wrapper missing",
+    "No authentic prior contract-to-checkout binding",
+    "Fee transaction not independently verified",
+    "No own settlement attested",
+    "No full consensus/inclusion proof",
+    "No generated observability tool or runtime context installation"
+  ]
+}

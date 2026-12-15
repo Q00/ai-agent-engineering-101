@@ -1,0 +1,26 @@
+{
+  "success": true,
+  "requested_model": "claude-fable-5",
+  "model": "claude-fable-5",
+  "advice": "## 핵심 판단: BLOCK 결함 없음 — 조건부 승인 (범위: Ge7c7a1f6 goods 1개, ask 20,000)\n\n제시된 소스 범위 내에서 차단급 결함은 발견하지 못했습니다. 아래 조건과 잔존 위험을 전제로 초기 1 SKU 활성화에 동의합니다.\n\n### 검증된 사실 (코드 명시 기준)\n\n- **B1(서명키 노출 테스트 경로)**: `do()`의 testing 분기는 `_deny`로 서명이 항상 예외를 던지는 스코프 지갑을 official에 넘기므로 실키 도달 불가. 두 도구 자체도 `kit.testing`이면 FAIL_CLOSED — 지시대로 누락 의존성으로 보지 않았습니다.\n- **B2(재초기화)**: `initialize()`는 DB·마커 중 하나라도 존재하면 거부, 마커는 `'x'` 배타 생성, `connect()`는 생성·복구를 하지 않고 `expect_init_id`와 마커·authority 행 삼중 일치를 요구합니다. 삭제 후 재생성 시 hold로 수렴합니다.\n- **C1**: `patched()`가 정확한 pre/post SHA 외 전부 거부. 적절합니다.\n- **동시성/UNKNOWN**: `_admit`은 `begin immediate` 트랜잭션 안에서 미확정 intent·SKU/quote 중복·잔여 cap을 검사하고, outcome 없는 intent는 UNKNOWN으로 모든 신규 admission을 차단합니다. maroo.pay는 receipt status 1에서만 반환하므로 `record_confirmed`는 성공 후에만 도달합니다.\n- **서명 정확성**: 서명 후 `keccak(raw)`와 `recover_transaction` 재검증, 실패 시 \"do not broadcast\"로 fail-closed. 단 슬롯은 이미 소모됨(설계 의도로 판단).\n- **q2 재평가**: `sign()`이 실제 서명 payload 기준으로 intent(신선한 q2, TTL 120초, `exp ≤ req+120` 강제)와 ask·수수료·패딩 gas를 재계산해 net ≤ 0이면 거부합니다. 요구사항 충족.\n- **부모 활성화 계약**: `load_activation`이 guard/pilot/executor/issuer 해시·init_id·registry를 전부 검증하고, 하나라도 어긋나면 기존 거버넌스로 폴백. `accept()`는 재수락·기존 저널·G02f9f99c를 거부합니다.\n\n### 경제성 (판매 보장 아님 — 해당가 판매 시 spread)\n\n관측 quote 18,224 기준: 판매수수료 ceil(1%)+210 = 410, gas 전 spread = 20,000 − 410 − 18,224 = **1,366 credits**. 서명 가드는 q2 + gas_credits < 19,590일 때만 승인하므로 최악 승인 지출도 cap 내입니다. 단 이는 20,000에 실제 팔렸을 때의 비용후 spread이며, 미판매 시 약 18.2+ tOKRW 전액이 매몰됩니다(50 cap 내 손실 상한으로 수용 가능).\n\n### 문제·반론 (비차단, 수용된 잔존 위험)\n\n1. UNKNOWN(수신 타임아웃, 확정 전 크래시)을 해소할 조정 경로가 코드에 없어 파일럿이 영구 정지될 수 있음 — fail-closed 설계로 수용하되 인지 필요.\n2. `initialize()` 중 DB 생성과 마커 쓰기 사이 크래시, 또는 `accept()` 중 저널 생성과 활성화 파일 쓰기 사이 크래시 시 수동 개입 없이는 영구 hold.\n3. 서명 시점 이후 공급자 측 quote 만료로 지불이 미반영될 소액 잔존 위험(TTL 재확인으로 최소화됨).\n4. `trusted_test` cap 플래그의 설정 주체가 소스에 없음 — 미설정이면 사문, 설정되더라도 deny 지갑 경로라 키 위험은 없음.\n\n### 확인 필요 사항 (승인 조건 — 가정임을 명시)\n\n1. **고정원장 출처**: frozen-safe-supply-kimchi-v4.py(1d2a6b40…)와 frozen-checkout-v9.py(f6df69c7…)의 **원본 바이트는 이번 자료에 미포함**입니다. 본 승인은 패치·가드 로직에 한하며, 해당 SHA가 부모가 이전에 실제 검토한 바이트와 일치함을 부모가 대조 확인해야 합니다.\n2. 부모가 `REVIEWED_TOOL_SHA`에 현재 도구 해시(c46bbf76…, cb2afeb3…)를 직접 기입하고 --init/--apply/--accept를 본인이 실행할 것.\n3. accept 엔트리는 **`Ge7c7a1f6:goods:20000` 단일**로 한정, 식품 SKU 미등록(사용자 계획과 일치).\n4. tools/·마커·활성화 JSON에 대한 파일 쓰기가 소유자 외 불가하다는 SDK 경로 제한은 여기서 검증 불가한 전제입니다.\n\n### 결론\n\n범위 제한(단일 goods SKU, qty 1, lifetime 50 tOKRW, UNKNOWN 시 전면 정지) 하에 **조건부 승인**합니다. 위 1·2번 확인 외 추가 기능이나 재검토 라운드는 불필요합니다.",
+  "read_only": true,
+  "cli_session_id": "70b56a74-8d1a-454e-b2b8-1657c3610756",
+  "cost_usd_reported": 1.074675,
+  "model_usage": {
+    "claude-fable-5": {
+      "inputTokens": 2,
+      "outputTokens": 9732,
+      "cacheReadInputTokens": 535,
+      "cacheCreationInputTokens": 29376,
+      "webSearchRequests": 0,
+      "costUSD": 1.074675,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 64000,
+      "thinkingTokens": 7702,
+      "canonicalModel": "claude-fable-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_ms": 138163
+}

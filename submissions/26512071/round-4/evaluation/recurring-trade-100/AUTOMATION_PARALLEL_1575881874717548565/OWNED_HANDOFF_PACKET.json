@@ -1,0 +1,24 @@
+{
+ "brief_sha256": "9777e455e2e763ab6dc142146f1ddf2ffcc8bd44b7f5cc5edca08f9983f5d748",
+ "decision_contract": {
+  "conditions": [
+   "grade",
+   "max_credits",
+   "min_life_s"
+  ],
+  "final_reply_key": "scope_decision",
+  "model_keys": [
+   "conditions",
+   "obs",
+   "resale_credits",
+   "sku"
+  ],
+  "two_stage": "decision_then_execute"
+ },
+ "schema": "scope-generation-handoff-v1",
+ "sources": {
+  "evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/scope_quote_gate.py": "5aa00a2921fe211e46226e19978b9148c60a007d0daf54adc503844c1c0cb355",
+  "tools/.deprecated/safe_restock_100@5/logic.py": "bcb86da03c15512ea1fbb8a24606963bc428d6b05e9f94c9f496b04d6953bc8c"
+ },
+ "tool": "scope_restock_100a"
+}

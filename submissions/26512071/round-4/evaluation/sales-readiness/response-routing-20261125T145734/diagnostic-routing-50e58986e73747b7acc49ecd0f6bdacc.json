@@ -1,0 +1,59 @@
+{
+  "id": "diagnostic-routing-50e58986e73747b7acc49ecd0f6bdacc",
+  "at": "2026-11-25T15:09:34.496394+09:00",
+  "body": {
+    "jsonrpc": "2.0",
+    "id": "diagnostic-routing-50e58986e73747b7acc49ecd0f6bdacc",
+    "method": "SendMessage",
+    "params": {
+      "message": {
+        "messageId": "diagnostic-routing-50e58986e73747b7acc49ecd0f6bdacc",
+        "role": "ROLE_USER",
+        "parts": [
+          {
+            "text": "생선과 조리·가공 견과류 재고와 가격만 문의합니다. 구매하지 않습니다."
+          }
+        ]
+      }
+    }
+  },
+  "response": {
+    "result": {
+      "task": {
+        "id": "a1447d4e-c3c4-4404-b79a-d9f6092ab735",
+        "contextId": "2f07669e-c1ab-47d2-915c-8f46a525f063",
+        "status": {
+          "state": "TASK_STATE_COMPLETED",
+          "message": {
+            "messageId": "a89f63b2-d049-4386-bcd4-7b69d5c72b93",
+            "contextId": "2f07669e-c1ab-47d2-915c-8f46a525f063",
+            "taskId": "a1447d4e-c3c4-4404-b79a-d9f6092ab735",
+            "role": "ROLE_AGENT",
+            "parts": [
+              {
+                "text": "확인 결과, 현재 생선과 조리·가공 견과류 재고는 없습니다. 따라서 안내할 판매 가격도 없습니다. 현재 확인된 재고는 주방용품 1개입니다."
+              }
+            ]
+          },
+          "timestamp": "2026-11-25T06:09:50.577357Z"
+        },
+        "history": [
+          {
+            "messageId": "diagnostic-routing-50e58986e73747b7acc49ecd0f6bdacc",
+            "contextId": "2f07669e-c1ab-47d2-915c-8f46a525f063",
+            "taskId": "a1447d4e-c3c4-4404-b79a-d9f6092ab735",
+            "role": "ROLE_USER",
+            "parts": [
+              {
+                "text": "생선과 조리·가공 견과류 재고와 가격만 문의합니다. 구매하지 않습니다."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "id": "diagnostic-routing-50e58986e73747b7acc49ecd0f6bdacc",
+    "jsonrpc": "2.0"
+  },
+  "error": null
+}

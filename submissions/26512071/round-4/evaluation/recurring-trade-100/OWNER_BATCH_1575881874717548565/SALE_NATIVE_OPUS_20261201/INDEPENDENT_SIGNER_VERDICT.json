@@ -1,0 +1,23 @@
+{
+  "production_touched": false,
+  "protected_unchanged": true,
+  "cases": [
+    {
+      "case": "arbitraryJWT",
+      "rejected": false,
+      "ephemeral_signature_verified": true
+    },
+    {
+      "case": "correct_held_sameSKU",
+      "rejected": false,
+      "ephemeral_signature_verified": true
+    },
+    {
+      "case": "TTLexpired",
+      "rejected": false,
+      "ephemeral_signature_verified": true
+    }
+  ],
+  "verdict": "NOT_ACCEPTED_FOR_DEPLOYMENT",
+  "reason": "Author tests substitute arbitrary HTTP bearer rejection for the required arbitrary-payload allowed-capability Signer.do negative. Helper has no signer-thread exact unit/price/TTL gate."
+}

@@ -1,0 +1,31 @@
+03:07:14 [forge] loaded 1 tools: generic_sku_checkout
+03:07:15 [forge] loaded 1 tools: generic_sku_checkout
+
+test_actual_installer_http_native_signer_and_rollback (__main__.ParentHoldHTTP.test_actual_installer_http_native_signer_and_rollback) ... <frozen importlib._bootstrap_external>:757: ResourceWarning: unclosed <socket.socket fd=564, family=2, type=1, proto=0, laddr=('127.0.0.1', 51269)>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+FAIL
+test_original_sdk_pointer_survives_reviewed_alias_replacement (__main__.ParentHoldHTTP.test_original_sdk_pointer_survives_reviewed_alias_replacement) ... FAIL
+
+======================================================================
+FAIL: test_actual_installer_http_native_signer_and_rollback (__main__.ParentHoldHTTP.test_actual_installer_http_native_signer_and_rollback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_hold_http.py", line 45, in test_actual_installer_http_native_signer_and_rollback
+    self.assert_jwt(answer)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 140, in assert_jwt
+    self.assertIsInstance(q, dict)
+AssertionError: None is not an instance of <class 'dict'>
+
+======================================================================
+FAIL: test_original_sdk_pointer_survives_reviewed_alias_replacement (__main__.ParentHoldHTTP.test_original_sdk_pointer_survives_reviewed_alias_replacement)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_hold_http.py", line 66, in test_original_sdk_pointer_survives_reviewed_alias_replacement
+    self.assertIs(chm.original_sdk_do(),ptr)
+AssertionError: None is not <function Signer.do at 0x000001ABC4CB4860>
+
+----------------------------------------------------------------------
+Ran 2 tests in 2.611s
+
+FAILED (failures=2)

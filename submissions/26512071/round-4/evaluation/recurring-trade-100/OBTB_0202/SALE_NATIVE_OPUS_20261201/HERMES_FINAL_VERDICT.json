@@ -1,0 +1,80 @@
+{
+  "observed_at": 1796052742.305075,
+  "production_deployed": false,
+  "real_sales_added": 0,
+  "live_signatures_added": 0,
+  "model_actual": [
+    "claude-opus-5-5",
+    "claude-opus-5-5"
+  ],
+  "model_exit_codes": [
+    0,
+    1
+  ],
+  "model_subtypes": [
+    "success",
+    "error_max_turns"
+  ],
+  "model_reported_turns": [
+    15,
+    10
+  ],
+  "model_cost_usd": 2.8643166,
+  "executed": [
+    {
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/SALE_NATIVE_OPUS_20261201/test_hermes_correction.py"
+      ],
+      "exit_code": 0,
+      "receipt": "HERMES_FINAL_EXEC_0.txt"
+    },
+    {
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/SALE_NATIVE_OPUS_20261201/sale_native.py",
+        "readback",
+        "--release",
+        "Ge7c7a1f6:u-dd53f4c44960"
+      ],
+      "exit_code": 0,
+      "receipt": "HERMES_FINAL_EXEC_1.txt"
+    },
+    {
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/SALE_NATIVE_OPUS_20261201/sale_native.py",
+        "start",
+        "--release",
+        "Ge7c7a1f6:u-dd53f4c44960",
+        "--task",
+        "parent-sale-0001"
+      ],
+      "exit_code": 2,
+      "receipt": "HERMES_FINAL_EXEC_2.txt"
+    },
+    {
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/SALE_NATIVE_OPUS_20261201/sale_native.py",
+        "rollback"
+      ],
+      "exit_code": 0,
+      "receipt": "HERMES_FINAL_EXEC_3.txt"
+    }
+  ],
+  "hashes": {
+    "sale_native.py": "23cbf3f4fae6e51d42df60d0d2c20562dc7105d09018b74e9bcc4301f81d8991",
+    "test_sale_native.py": "4d882fb9226af052df927b618d4e271e6b1ead88b176530ceb77fcfda55bfe0d",
+    "test_hermes_correction.py": "631a68b52301c6ad6828f25266507208cdad3eef9a5e4a0e96b5d34f23733f57"
+  },
+  "verdict": "SANDBOX_NATIVE_TISSUE_PATH_VERIFIED; LIVE_BLOCKED_BY_PRICE_TTL_AND_PARENT_INTEGRATION",
+  "caveats": [
+    "Original six-test author report is superseded: exact signer negatives absent; original bare Signer signed all 3 forbidden ephemeral payloads.",
+    "Correction exited error_max_turns; independent harness supplies intended guarded-signer factory composition, seven cases PASS. Unadapted original test suite fails after correction because it constructs bare SDK Signer.",
+    "Correction factory has process-global scope; parent review must bind call owner/thread to avoid concurrent unrelated grant consuming sale permit; shop_url is not permit-bound. Not production deployment approval.",
+    "No new official MarketAI price was generated; positive uses original native proposal9692 at historical test clock; real current start refuses expired TTL.",
+    "Historical certificate grade differs from current inventory for holder/food but all3 authentic cryptographic signatures verified; do not manufacture or rewrite certs.",
+    "Original author created commit8880a5d and staged five extra task artifacts. Correction not committed; do not broad-add staged files."
+  ]
+}

@@ -1,0 +1,54 @@
+{
+ "schema": "readonly-prices-parent-handoff-v1",
+ "author_model": "claude-opus-5-5",
+ "status": "STAGED_OFFLINE_GREEN__NOT_DEPLOYED__RESTART_NOT_PERFORMED__NO_OFFICIAL_PRICE_OBTAINED",
+ "accepted_automatically": false,
+ "restart_performed": false,
+ "live_model_calls": 0,
+ "network_calls": 0,
+ "quote_pay_sign_dispatch": 0,
+ "route": "POST /api/owned-decision/prices (empty body, no query; same loopback + x-owner-decision + miniapp_access app-key boundary as /inventory)",
+ "approval_source_sha256_closure": {
+  "decision_transport_launch.py": {"before": "5ad778d0de698fc2e2274a75004e7093edc2332f6239e3acfc8477fadca6251e",
+                                   "after": "b4ced1b37d34bdc942afa224aa822eea2e5dcbe14938ac59c341a5b5cd22b458",
+                                   "diff": "READONLY_PRICES_OPUS_20261201/decision_transport_launch.diff"},
+  "READONLY_PRICES_OPUS_20261201/readonly_prices.py": "7bc4213f5ee2e24cecf4b541312b79e53a3096d9f529599fd02e3db9d5f58ec3",
+  "READONLY_PRICES_OPUS_20261201/test_readonly_prices.py": "88c6b8495df070e763cf9a80c3afc553e86e954caa9200a205162bd6fe5b5707",
+  "READONLY_PRICES_OPUS_20261201/prices_client.py": "fb2113fe2c9b88f69022b118b9d810bed59022e1bbbcfcb5b6a663c5eef9a153",
+  "round-4/price_reader.py (read only, unchanged)": "80e10f388b6aabf673e162541ba27d478f50195a8965267bc5592343178ee30f",
+  "SALE_NATIVE_OPUS_20261201/sale_native.py (read only helper, unchanged by this child)": "62cab622c471752f27745b62c803b7030bd6735ebd330524c98728330069d8fd",
+  "new_source_manifest_sha256_PROPOSED": "abdc9e839e827f286387d7edb0abd16591ca45126ebdd15a9c793c2c68c11397",
+  "manifest_note": "MANIFEST_SOURCES now also covers readonly_prices.py. DECISION_ROUTE_APPROVAL.json and any sealed decide snapshot pin the OLD manifest and will refuse until the parent re-approves this new hash. Not written into any approval file by this child."
+ },
+ "start_argv_source": {
+  "file": "HOLD_EXECUTION_PARENT_COMMANDS.json",
+  "json_path": "commands_not_executed.bootstrap_argv",
+  "interpreter": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+  "argv_prefix": ["<interpreter>", "-s", "<OWNER_BATCH>\\decision_transport_launch.py", "--run", "--route-approved", "<OWNER_BATCH>\\DECISION_ROUTE_APPROVAL.json", "<scope PARENT_ACCEPTED.json per saved argv>"],
+  "hold_variant": "PARENT_HOLD_LAUNCH.py <maintenance-approval> <route-approval> <scope-approval> (imports decision_transport_launch; route is present in either start path)",
+  "env_unset": ["PYTHONHOME", "PYTHONSTARTUP", "PYTHONUSERBASE", "PYTHONINSPECT"],
+  "port_env": "OWNED_DECISION_APP_PORT (default 18840)",
+  "executed": false
+ },
+ "client_command_after_parent_restart": ["C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe", "-I", "READONLY_PRICES_OPUS_20261201\\prices_client.py"],
+ "client_secret_source": "ROOT/.kit/app.key read at run time, sent only as cookie miniapp_access; never printed. Actor JWT/tokens stay inside the server ctx dict; responses carry only nonce/file/sha256/status.",
+ "outputs": {
+  "sealed_proposal": "READONLY_PRICES_OPUS_20261201/private/<nonce>.json (HMAC key ROOT/.kit/owner_readonly_prices/hmac.key, write-once)",
+  "rejected_reply_receipt": "READONLY_PRICES_OPUS_20261201/private/rejected/<nonce>.json",
+  "verify": "readonly_prices.verify_sealed(path, readonly_prices.default_config(), now) -> seal/schema/stale(TTL)/raw-reply sha"
+ },
+ "tests": {
+  "interpreter": ".venv/Scripts/python.exe -I",
+  "RED": "READONLY_PRICES_OPUS_20261201/RED.txt (ModuleNotFoundError readonly_prices; first run with system python failed earlier on missing eth_account, overwritten)",
+  "GREEN": "READONLY_PRICES_OPUS_20261201/GREEN.txt (22 tests OK)",
+  "regression": "READONLY_PRICES_OPUS_20261201/REGRESSION_test_decision_transport.txt (37 tests OK)"
+ },
+ "gaps": [
+  "No official MarketAI price obtained; expired 9692s-old 7523 price is recorded as ttl_expired evidence only, never reused or refreshed.",
+  "Native consumer link is SHAPE-ONLY: native_shape.prices[sku]={price,unit,grade} matches adaptive_price_proposal.json read keys, but price_reader._proposal_prices was NOT executed (it requires parent activation/publication). Strict rejection happens before any consumer.",
+  "HTTP is exercised at the ASGI layer (OwnedDecisionLayer with loopback scope), not through a real uvicorn socket; market and LLM desk are a real local HTTP fixture reached by the actual SDK Market and agent_kit.Model.",
+  "Real /api/catalog and /api/forum response shapes assumed from market_kit usage ({catalog:[...]}/list, {posts:[...]}/list, limit=100); unverified against live market.",
+  "Cost join: confirmed_ledger only when adaptive_price_bounds.skus[sku].unit == inventory unit and its acquisition tx_hash is a confirmed ledger/batch_hold_receipts tx; bounds-only match is legacy_bounds_receipt; everything else unknown (no floor). releasable=false for all units.",
+  "Requires parent re-approval of the new manifest and a restart; HOLD/financial child sources untouched."
+ ]
+}

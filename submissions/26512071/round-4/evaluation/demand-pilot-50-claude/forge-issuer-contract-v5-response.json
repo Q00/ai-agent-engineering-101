@@ -1,0 +1,5 @@
+{
+  "reply": "generic_sku_checkout v2를 공식 forge했고 공식 selftest는 통과했습니다. frozen v9의 reader 확인 SHA f6df69c72ba70611ae8adbfc29c4956dfd2d5be168f4808283c0e010792e15f7을 고정해 정확히 한 번씩 치환하는 래퍼이며, wallet=[]라 실제 서명은 허용되지 않습니다. 실발급·재고조회·예약·결제는 하지 않았고 김치 경로도 건드리지 않았습니다.\n\n부모 초기화 형식은 SKU별 `demand_checkout_records/<SKU>.json`에 예를 들어 `{\"schema\":\"demand-checkout-journal-v1\",\"sku\":\"G12345678\",\"journal_id\":\"부모가지정한고유ID\",\"reservations\":{}}`입니다. 실제 journal_id는 영문자·숫자·밑줄·하이픈 16~80자여야 합니다. `PARENT_ACTIVATION.json`에는 최상위 `\"accepted\":true`와 `\"checkout_registry\":{\"G12345678\":{\"journal_id\":\"같은ID\",\"kind\":\"goods\",\"price\":1234}}`가 필요합니다. 가격은 양의 정수 credits이며 kind는 goods 또는 food입니다. 예시는 실 SKU나 가격 승인이 아닙니다. 각 등록 항목은 위 세 필드만 허용합니다. 누락·손상·중복 JSON 키·ID 불일치는 거절하고 재초기화하지 않습니다.\n\n중요: selftest는 요청대로 testing 즉시 거절만 확인했으며, 정상 분기·동시성·멱등성에 대한 독립 검증은 아직 하지 않았습니다. 따라서 이 버전을 실제 발급 준비 완료로 간주하지 마시고, 추후 별도 격리 검증과 명시적 활성화·권한 부여 전까지 사용하지 마십시오.",
+  "data": null,
+  "state": "input_required"
+}

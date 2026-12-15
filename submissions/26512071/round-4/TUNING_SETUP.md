@@ -1,5 +1,13 @@
 # Round4 튜닝 준비 — 검증 범위
 
+> **2026-11-24 kit v5.1:** 공식 upstream `48195af332f3a4d35cc8b43782b993483a627bb0`를 history 보존 merge했습니다. 현재 전체 **66 unittest + 추가4 checks PASS** (기존59 유지 + v5.1 controls7). 실제 공식 main/cmd_run/Model/Toolbox/Mind 및 MiniApp startup을 무능력 fixture로 검증했습니다. 기본 kit는 shop-only이며 학생 launcher는 `--with-buyer`로 기존 dual-role 의도를 명시합니다. Terra API/model/토큰 상한/개장 gate는 유지하며 market model desk/CLI 전환은 없습니다. 현재 integrity/scope 비교는 새 공식 pin을 사용하고 과거 v5 receipt는 수정하지 않았습니다.
+>
+> 전체 재현: `.venv/Scripts/python.exe strategy_candidate/verify_all.py`. 오프라인 회귀의 과거 실제 `--live` subprocess는 고정 시각의 unittest로 대체되어 개장 후에도 live를 시작하지 않습니다. 이번 API 요청0·wallet0·등록0·송금0. [마이그레이션 증거](evaluation/kit-v51-migration/README.md) 참조. 아래 날짜별 기록은 역사적 baseline입니다.
+
+> **현재 운영 설정(2026-11-20):** `gpt-6.1-terra` + 학생 소유 production adapter를 launcher의 실제 공식 main/cmd_run/Mind 경로에 연결했습니다. persona/goal은 유지했습니다. [Terra 통합 검증](evaluation/TERRA_INTEGRATION.md): 오프라인35 unittest + 추가4 checks PASS, 새 어댑터를 통한 실제 API1회 PASS. 이는 production 시장 도구 생성이나 등록/정산 완료가 아닙니다.
+>
+> 아래 20/no-model/PENDING/GPT-4.1-mini 문구는 최초 준비와 baseline의 **역사적 기록**입니다. 별도 [Terra 평가](evaluation/TERRA_EVALUATION.md)의 fixture forge/repair/reuse와 이번 연결 proof를 구별합니다. 현재 check는 `.venv/Scripts/python.exe launch_round4.py`, 전체 무과금 회귀는 `.venv/Scripts/python.exe evaluation/run_terra_regressions.py`입니다. 과거 로그를 덮어쓰는 `verify_offline.py`는 반복 검증에 사용하지 마세요.
+
 > 후속 실제 API 평가 완료: [evaluation/MODEL_EVALUATION.md](evaluation/MODEL_EVALUATION.md).
 > 아래 no-model/PENDING은 최초 준비 시점 기록이며 현재 결과가 아닙니다. 실제 모델 24회 호출, baseline 3 PASS / 1 FAIL / 2 NOT_TESTED; 수정판 독립 검증 0/7 PASS. 운영 승인 아님.
 

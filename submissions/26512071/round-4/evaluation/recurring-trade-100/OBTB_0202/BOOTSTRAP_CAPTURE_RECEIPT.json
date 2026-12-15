@@ -1,0 +1,87 @@
+{
+  "schema": "bootstrap-capture-parent-verdict-v2",
+  "status": "INCOMPLETE_NOT_ACCEPTED",
+  "observed_at_utc": "2026-11-27T15:10:01.103119+00:00",
+  "author": {
+    "model": "claude-opus-4-6",
+    "cli_max_turns_flag": 30,
+    "reported_num_turns": 38,
+    "cost_usd": 2.72292425,
+    "turn_cap_issue": "CLI spawned fork and reported 38 turns despite --max-turns 30; no second author run"
+  },
+  "parent_safety_corrections": [
+    "Reject every self-authored CaptureResult until actual trusted bridge exists",
+    "Remove resend-based --capture and broken underscore import",
+    "Do not promote poisoned request cache to captured state",
+    "Return exit2 for blocked check/request/capture/execute",
+    "Actual SDK wallet and batch Signer constructor read-only bootstrap added"
+  ],
+  "read_only_bootstrap": {
+    "ok": false,
+    "authenticated_ctx_loaded": false,
+    "observed_at": 1795792160.616587,
+    "identity_exists": true,
+    "actual_signer_initialized": true,
+    "signer_capability_count": 0,
+    "signer_ledger_matches": true,
+    "wallet_balance_wei": "4971292118000000000000",
+    "wallet_balance_observed_at": 1795792161.6462889,
+    "sdk_has_Identity": false,
+    "sdk_has_APIClient": false,
+    "blocker": "SDK_ctx_tokens_only_live_Market.join; no_saved_ctx_loader; rejoin_not_authorized"
+  },
+  "ledger": {
+    "ok": true,
+    "init_id": "220c8154419839e0ba505ae653543794",
+    "authority_created": 1795692037.8286495,
+    "committed_wei": 17088820000000000000,
+    "remaining_wei": 82911180000000000000,
+    "remaining_tokrw": 82.91118,
+    "intent_counts": {
+      "intents": 2
+    },
+    "batch_installed": false
+  },
+  "catalog": {
+    "fresh_public_get": true,
+    "sku_count": 5629
+  },
+  "demand": {
+    "saved_parent_snapshot_count": 188,
+    "fresh_recollection": false
+  },
+  "inventory": {
+    "authenticated": false,
+    "blocker": "Miniapp /api/inventory is not a real endpoint (404). SDK ctx tokens only populated in live Market.join; no saved loader found."
+  },
+  "verification": {
+    "initial_author_suite_passed": 31,
+    "independent_forgery_probe_initially_failed": true,
+    "final_suite_run": 36,
+    "final_suite_failures": 1,
+    "failure": "Author test_valid expects caller-constructed capture trusted; retained failing instead of weakening provenance acceptance",
+    "parent_adversarial_cases_passed": 5,
+    "check_exit": 2,
+    "request_exit": 2,
+    "capture_exit": 2
+  },
+  "original_guard_sha256": "51ed97fb1b3f83e2beb1a1c333fc83a6eaec5e43c7c4dd32024696f3354e931f",
+  "purchase": false,
+  "quote": false,
+  "jwt": false,
+  "db_writer_called": false,
+  "shared_sources_edited": false,
+  "unresolved": [
+    "Actual trusted existing-Mind capture bridge and recoverable queue",
+    "Authenticated inventory/ctx bootstrap",
+    "decision_problem/source-binding/writer integration",
+    "Executable paid transport with real approval/readiness",
+    "SDK positive FakeRPC issuance contract test"
+  ],
+  "sdk_evidence": [
+    "scripts/round4/miniapp.py:287-301 post_chat marks ev.done at timeout and returns reply:null",
+    "scripts/round4/agent_kit.py:499-509 Mind.reply rejects already done events",
+    "scripts/round4/miniapp.py:345-347 exposes state/chat not an operator-event polling queue",
+    "scripts/round4/agent_kit.py:801-838 constructs wallet/Signer/ctx and fills tokens by Market.join; no Identity/APIClient classes"
+  ]
+}

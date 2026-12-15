@@ -1,0 +1,311 @@
+EEEEEEEEEEEEFEF.EE
+======================================================================
+ERROR: test_high_outlier_does_not_drag_price_and_ceiling_clamps (evaluation.market-pricing-claude.test_adaptive_price.TestEstimator.test_high_outlier_does_not_drag_price_and_ceiling_clamps)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 188, in test_high_outlier_does_not_drag_price_and_ceiling_clamps
+    self.assertLessEqual(self.entry(G02)['price'], 7700)
+                         ^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 126, in entry
+    return self.policy()['prices'][sku]
+           ^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 123, in policy
+    return json.loads((self.tmp / ap.POLICY).read_text(encoding='utf-8'))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1027, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\market-pricing-claude\\aprice-2m3utr71\\adaptive_price_policy.json'
+
+======================================================================
+ERROR: test_kimchi_market_price_from_exact_eligible_rows_and_shared_reader_accepts (evaluation.market-pricing-claude.test_adaptive_price.TestEstimator.test_kimchi_market_price_from_exact_eligible_rows_and_shared_reader_accepts)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 140, in test_kimchi_market_price_from_exact_eligible_rows_and_shared_reader_accepts
+    e = self.entry(G02)
+        ^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 126, in entry
+    return self.policy()['prices'][sku]
+           ^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 123, in policy
+    return json.loads((self.tmp / ap.POLICY).read_text(encoding='utf-8'))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1027, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\market-pricing-claude\\aprice-e1mahwix\\adaptive_price_policy.json'
+
+======================================================================
+ERROR: test_low_outliers_never_price_below_cost_floor (evaluation.market-pricing-claude.test_adaptive_price.TestEstimator.test_low_outliers_never_price_below_cost_floor)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 182, in test_low_outliers_never_price_below_cost_floor
+    self.assertGreaterEqual(self.entry(G02)['price'], ap.sku_floor(ap.bounds(self.tmp), G02))
+                            ^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 126, in entry
+    return self.policy()['prices'][sku]
+           ^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 123, in policy
+    return json.loads((self.tmp / ap.POLICY).read_text(encoding='utf-8'))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1027, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\market-pricing-claude\\aprice-2qol9jh3\\adaptive_price_policy.json'
+
+======================================================================
+ERROR: test_malformed_and_out_of_window_rows_are_excluded (evaluation.market-pricing-claude.test_adaptive_price.TestEstimator.test_malformed_and_out_of_window_rows_are_excluded)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 154, in test_malformed_and_out_of_window_rows_are_excluded
+    e = self.entry(G02)
+        ^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 126, in entry
+    return self.policy()['prices'][sku]
+           ^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 123, in policy
+    return json.loads((self.tmp / ap.POLICY).read_text(encoding='utf-8'))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1027, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\market-pricing-claude\\aprice-ylln9qj6\\adaptive_price_policy.json'
+
+======================================================================
+ERROR: test_tissue_c_without_comparables_uses_transparent_cost_fallback (evaluation.market-pricing-claude.test_adaptive_price.TestEstimator.test_tissue_c_without_comparables_uses_transparent_cost_fallback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 163, in test_tissue_c_without_comparables_uses_transparent_cost_fallback
+    e = self.entry(TIS)
+        ^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 126, in entry
+    return self.policy()['prices'][sku]
+           ^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 123, in policy
+    return json.loads((self.tmp / ap.POLICY).read_text(encoding='utf-8'))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1027, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\market-pricing-claude\\aprice-gjienxbh\\adaptive_price_policy.json'
+
+======================================================================
+ERROR: test_too_few_samples_fall_back_never_below_floor (evaluation.market-pricing-claude.test_adaptive_price.TestEstimator.test_too_few_samples_fall_back_never_below_floor)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 174, in test_too_few_samples_fall_back_never_below_floor
+    e = self.entry(G02)
+        ^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 126, in entry
+    return self.policy()['prices'][sku]
+           ^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 123, in policy
+    return json.loads((self.tmp / ap.POLICY).read_text(encoding='utf-8'))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1027, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\market-pricing-claude\\aprice-9i75pfto\\adaptive_price_policy.json'
+
+======================================================================
+ERROR: test_unit_sold_omits_sku (evaluation.market-pricing-claude.test_adaptive_price.TestEstimator.test_unit_sold_omits_sku)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 194, in test_unit_sold_omits_sku
+    self.assertNotIn(G02, self.policy()['prices'])
+                          ^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 123, in policy
+    return json.loads((self.tmp / ap.POLICY).read_text(encoding='utf-8'))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1027, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\market-pricing-claude\\aprice-d85z_b_k\\adaptive_price_policy.json'
+
+======================================================================
+ERROR: test_corrupt_cache_does_not_crash_or_poison (evaluation.market-pricing-claude.test_adaptive_price.TestLedgerState.test_corrupt_cache_does_not_crash_or_poison)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 239, in test_corrupt_cache_does_not_crash_or_poison
+    self.assertEqual(self.entry(G02)['basis'], 'market')
+                     ^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 126, in entry
+    return self.policy()['prices'][sku]
+           ^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 123, in policy
+    return json.loads((self.tmp / ap.POLICY).read_text(encoding='utf-8'))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1027, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\market-pricing-claude\\aprice-cq2ddzlj\\adaptive_price_policy.json'
+
+======================================================================
+ERROR: test_cursor_new_data_triggers_second_update (evaluation.market-pricing-claude.test_adaptive_price.TestLedgerState.test_cursor_new_data_triggers_second_update)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 201, in test_cursor_new_data_triggers_second_update
+    first, cur = self.entry(G02), self.policy()['ledger']['cursor']
+                 ^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 126, in entry
+    return self.policy()['prices'][sku]
+           ^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 123, in policy
+    return json.loads((self.tmp / ap.POLICY).read_text(encoding='utf-8'))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1027, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\market-pricing-claude\\aprice-0v2mr5ku\\adaptive_price_policy.json'
+
+======================================================================
+ERROR: test_gap_is_reported_and_rows_after_gap_untrusted (evaluation.market-pricing-claude.test_adaptive_price.TestLedgerState.test_gap_is_reported_and_rows_after_gap_untrusted)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 219, in test_gap_is_reported_and_rows_after_gap_untrusted
+    pol = self.policy()
+          ^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 123, in policy
+    return json.loads((self.tmp / ap.POLICY).read_text(encoding='utf-8'))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1027, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\market-pricing-claude\\aprice-cb2131jd\\adaptive_price_policy.json'
+
+======================================================================
+ERROR: test_held_lock_returns_busy_and_keeps_last_good (evaluation.market-pricing-claude.test_adaptive_price.TestLedgerState.test_held_lock_returns_busy_and_keeps_last_good)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 244, in test_held_lock_returns_busy_and_keeps_last_good
+    good = (self.tmp / ap.POLICY).read_bytes()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1019, in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\market-pricing-claude\\aprice-u9lcls9i\\adaptive_price_policy.json'
+
+======================================================================
+ERROR: test_network_failure_reuses_cache_without_claiming_fresh (evaluation.market-pricing-claude.test_adaptive_price.TestLedgerState.test_network_failure_reuses_cache_without_claiming_fresh)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 227, in test_network_failure_reuses_cache_without_claiming_fresh
+    first = self.entry(G02)
+            ^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 126, in entry
+    return self.policy()['prices'][sku]
+           ^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 123, in policy
+    return json.loads((self.tmp / ap.POLICY).read_text(encoding='utf-8'))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1027, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\market-pricing-claude\\aprice-ancy0qem\\adaptive_price_policy.json'
+
+======================================================================
+ERROR: test_below_floor_or_above_ceiling_entry_dropped (evaluation.market-pricing-claude.test_adaptive_price.TestSharedReader.test_below_floor_or_above_ceiling_entry_dropped)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 277, in test_below_floor_or_above_ceiling_entry_dropped
+    self.rewrite(lambda p: p['prices'][G02].update(price=5000))
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 272, in rewrite
+    p = self.policy()
+        ^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 123, in policy
+    return json.loads((self.tmp / ap.POLICY).read_text(encoding='utf-8'))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1027, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\market-pricing-claude\\aprice-_j2nlon2\\adaptive_price_policy.json'
+
+======================================================================
+ERROR: test_lazy_refresh_runs_once_then_throttles (evaluation.market-pricing-claude.test_adaptive_price.TestSharedReader.test_lazy_refresh_runs_once_then_throttles)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 306, in test_lazy_refresh_runs_once_then_throttles
+    (self.tmp / ap.POLICY).unlink()
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1342, in unlink
+    os.unlink(self)
+FileNotFoundError: [WinError 2] 지정된 파일을 찾을 수 없습니다: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\market-pricing-claude\\aprice-sqdx6zp6\\adaptive_price_policy.json'
+
+======================================================================
+ERROR: test_stale_future_foreign_bounds_or_tool_policy_rejected (evaluation.market-pricing-claude.test_adaptive_price.TestSharedReader.test_stale_future_foreign_bounds_or_tool_policy_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 287, in test_stale_future_foreign_bounds_or_tool_policy_rejected
+    self.rewrite(lambda p: p.update(generated_at=self.now + 3600))
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 272, in rewrite
+    p = self.policy()
+        ^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 123, in policy
+    return json.loads((self.tmp / ap.POLICY).read_text(encoding='utf-8'))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1027, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\market-pricing-claude\\aprice-5t7grahb\\adaptive_price_policy.json'
+
+======================================================================
+FAIL: test_repeated_concurrent_refresh_leaves_valid_policy (evaluation.market-pricing-claude.test_adaptive_price.TestLedgerState.test_repeated_concurrent_refresh_leaves_valid_policy)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 262, in test_repeated_concurrent_refresh_leaves_valid_policy
+    self.assertIn(G02, ap.prices(self.tmp))
+AssertionError: 'G02f9f99c' not found in {}
+
+======================================================================
+FAIL: test_due_after_refresh_window (evaluation.market-pricing-claude.test_adaptive_price.TestSharedReader.test_due_after_refresh_window)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_adaptive_price.py", line 294, in test_due_after_refresh_window
+    self.assertFalse(ap.due(self.tmp, self.now + 1))
+AssertionError: True is not false
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.160s
+
+FAILED (failures=2, errors=15)

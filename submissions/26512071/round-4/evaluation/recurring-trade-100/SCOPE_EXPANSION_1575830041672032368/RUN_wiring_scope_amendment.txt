@@ -1,0 +1,40 @@
+
+--- stderr ---
+test_admitted_amend_preintent_tamper_holds (__main__.Amendment.test_admitted_amend_preintent_tamper_holds) ... ok
+test_caller_arbitrary_sku_and_original_sku_refused (__main__.Amendment.test_caller_arbitrary_sku_and_original_sku_refused) ... ok
+test_empty_or_unaccepted_amendment_migration_refused (__main__.Amendment.test_empty_or_unaccepted_amendment_migration_refused) ... ok
+test_fake_catalog_provenance_refused_by_production_reader (__main__.Amendment.test_fake_catalog_provenance_refused_by_production_reader) ... ok
+test_inert_template_cannot_migrate (__main__.Amendment.test_inert_template_cannot_migrate) ... ok
+test_malformed_conditions_and_preintent_refused (__main__.Amendment.test_malformed_conditions_and_preintent_refused) ... ok
+test_remigrate_and_missing_corrupt_db_refused (__main__.Amendment.test_remigrate_and_missing_corrupt_db_refused) ... ok
+test_revoked_amendment_closes_new_route_only (__main__.Amendment.test_revoked_amendment_closes_new_route_only) ... ok
+test_snapshot_tamper_and_stale_refused (__main__.Amendment.test_snapshot_tamper_and_stale_refused) ... ok
+test_clock_regression_refused_both_routes (__main__.CorrectionElapsedSpacing.test_clock_regression_refused_both_routes) ... ok
+test_new_then_old_across_slot_boundary_2s_refused_exact_1800_ok (__main__.CorrectionElapsedSpacing.test_new_then_old_across_slot_boundary_2s_refused_exact_1800_ok) ... ok
+test_old_then_new_across_slot_boundary_2s_refused_exact_1800_ok (__main__.CorrectionElapsedSpacing.test_old_then_new_across_slot_boundary_2s_refused_exact_1800_ok) ... ok
+test_sql_trigger_spacing_without_python_both_tables (__main__.CorrectionElapsedSpacing.test_sql_trigger_spacing_without_python_both_tables) ... ok
+test_two_old_originals_obey_elapsed_bound_after_migration (__main__.CorrectionElapsedSpacing.test_two_old_originals_obey_elapsed_bound_after_migration) ... ok
+test_changed_conditions_obs_price_snapshot_refused (__main__.CorrectionMarketDecisionBinding.test_changed_conditions_obs_price_snapshot_refused) ... ok
+test_decision_reuse_tamper_and_unknown_refused (__main__.CorrectionMarketDecisionBinding.test_decision_reuse_tamper_and_unknown_refused) ... ok
+test_fake_or_caller_official_decision_provenance_refused (__main__.CorrectionMarketDecisionBinding.test_fake_or_caller_official_decision_provenance_refused) ... ok
+test_missing_decision_refused_parent_probe_case (__main__.CorrectionMarketDecisionBinding.test_missing_decision_refused_parent_probe_case) ... ok
+test_valid_catalog_sku_not_selected_by_decision_refused (__main__.CorrectionMarketDecisionBinding.test_valid_catalog_sku_not_selected_by_decision_refused) ... ok
+test_precheck_binding_spacing_and_regression (__main__.CorrectionPrecheck.test_precheck_binding_spacing_and_regression) ... ok
+test_all_in_global_cap_negative_both_directions (__main__.GlobalInvariants.test_all_in_global_cap_negative_both_directions) ... ok
+test_exact_boundary_and_sql_trigger_cap_without_python (__main__.GlobalInvariants.test_exact_boundary_and_sql_trigger_cap_without_python) ... ok
+test_old_unresolved_holds_new_and_new_unresolved_holds_old (__main__.GlobalInvariants.test_old_unresolved_holds_new_and_new_unresolved_holds_old) ... ok
+test_review_slot_shared_across_routes (__main__.GlobalInvariants.test_review_slot_shared_across_routes) ... ok
+test_sql_decimal_arithmetic_matches_python (__main__.GlobalInvariants.test_sql_decimal_arithmetic_matches_python) ... ok
+test_two_os_processes_old_and_new_route_cannot_exceed_100 (__main__.GlobalInvariants.test_two_os_processes_old_and_new_route_cannot_exceed_100) ... 
+[two-process] ['OK old', 'REFUSED new an earlier intent (either route) has no confirmed outcome (UNKNOWN); hold']
+ok
+test_copy_migrate_preserves_authority_spent_remaining (__main__.MigrationOnRealLedgerCopy.test_copy_migrate_preserves_authority_spent_remaining) ... ok
+test_fixture_new_route_signs_confirms_global_count (__main__.SeamPositivesNotOfficial.test_fixture_new_route_signs_confirms_global_count) ... ok
+test_null_conditions_preserved_not_fabricated (__main__.SeamPositivesNotOfficial.test_null_conditions_preserved_not_fabricated) ... ok
+test_old_route_keeps_working_with_original_guard_after_migration (__main__.SeamPositivesNotOfficial.test_old_route_keeps_working_with_original_guard_after_migration) ... ok
+test_same_sku_rebuy_needs_settlement (__main__.SeamPositivesNotOfficial.test_same_sku_rebuy_needs_settlement) ... ok
+
+----------------------------------------------------------------------
+Ran 31 tests in 19.639s
+
+OK

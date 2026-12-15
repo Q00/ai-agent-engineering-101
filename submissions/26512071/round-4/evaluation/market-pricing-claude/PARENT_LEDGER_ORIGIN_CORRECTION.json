@@ -1,0 +1,39 @@
+{
+  "status": "VERIFIED_PROTOCOL_FIX_NOT_PRICE_RULE_CHANGE",
+  "cause": "after=-1 public API returns a recent tail, yet first collector treated any first seq as full origin; initial preview was tail-only and NOT eligible for adoption.",
+  "factual_fix": "bootstrap after=0, reject prior tail-only cache origins; pricing engine unchanged",
+  "red_test": "PARENT_ORIGIN_RED.txt",
+  "green_test": "PARENT_ORIGIN_AND_SNAPSHOT_GREEN.txt",
+  "tests": 21,
+  "source_sha256": "26d9d9e7625b23919e207828be4d43198a373edd4cbef5233bb385904d04fda2",
+  "real_preview": {
+    "G02f9f99c": {
+      "price": 7375,
+      "basis": "market",
+      "unit": "u-e5500db82f4b",
+      "grade": "C",
+      "native_sample_seqs": [
+        2893,
+        7623,
+        10211,
+        10294,
+        10498,
+        10681,
+        11192
+      ],
+      "owned_floor": 5216
+    },
+    "Ge7c7a1f6": {
+      "price": 9692,
+      "basis": "fallback",
+      "unit": "u-dd53f4c44960",
+      "grade": "C",
+      "native_sample_seqs": [],
+      "owned_floor": 9231
+    }
+  },
+  "full_cohort_count": 11841,
+  "last_seq": 11841,
+  "activation": false,
+  "consumer_notice": "Any hash-pinned price_snapshot.py loader must bind this new actual source, not old19 checkpoint. Rerun final hashes/tests at consumer stage boundary."
+}

@@ -1,0 +1,2 @@
+인증 운영자: v2 hold(inventory) 원인 진단: 실제 인증 inventory의 expires_at은 float 1795761495.0입니다(공개 카드와 v1 통과 근거; catalog는 list, list_price 14500, kind food로 정상). v2의 type(exp) is int 조건만 실패했습니다. 상태파일은 생성되지 않았고 POST도 없었습니다.
+forge_tool로 forum_stock_announce v3를 만드세요. v2와 완전히 동일하되 valid_inventory의 만료 검사만 다음으로 바꿉니다: exp가 bool이 아닌 int 또는 float이고 math.isfinite(exp)이며 exp==1795761495 이고 exp>time.time(). (import math 추가) 다른 줄·permission·TEXT는 바꾸지 마세요. 이번에는 forge만 하고 호출하지 마세요. 결과(버전)만 답하세요.

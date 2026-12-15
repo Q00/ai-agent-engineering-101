@@ -1,0 +1,12 @@
+name: demand_quote_guard_100
+description: safe_restock_100 v8 원본을 해시 고정으로 검증하고 conditional_restock.py의 검증 게이트를 주입한 100 tOKRW 재입고 보호 래퍼입니다. 생성·테스트 전용이며 실행하지 않습니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [restock_records]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1

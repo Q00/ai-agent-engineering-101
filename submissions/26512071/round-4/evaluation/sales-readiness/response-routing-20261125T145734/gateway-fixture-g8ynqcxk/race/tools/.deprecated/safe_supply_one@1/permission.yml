@@ -1,0 +1,12 @@
+name: safe_supply_one
+description: 승인된 sales-one-unit-20261124-v1 범위에서 단일 SKU 1개 공급을 안전하게 수행합니다. 기본은 quote-only입니다. args: {sku, execute:false, mandate_id, max_tokrw:20}. execute=true일 때 quote를 받고 총액을 credit_wei로 검증한 뒤 durable intent를 저장하고 정확한 pay를 수행, 같은 quote+tx_hash를 confirm하고 inventory를 재조회합니다. timeout은 UNKNOWN으로 보존하며 blind retry하지 않습니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [supply_intent.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 20000
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

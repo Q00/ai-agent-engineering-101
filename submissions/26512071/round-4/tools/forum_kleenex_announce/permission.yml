@@ -1,0 +1,11 @@
+name: forum_kleenex_announce
+description: 주어진 판매 활성화에 대해 재고와 판매 시간을 확인하고 한국어 포럼 공지를 최대 한 번 게시한 뒤 읽어서 확인합니다. 인자: sku, unit, grade, price, shop_url, activation_id, not_after.
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_kleenex_state.json, forum_kleenex_state.json.tmp, forum_kleenex_state.json.lock]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1

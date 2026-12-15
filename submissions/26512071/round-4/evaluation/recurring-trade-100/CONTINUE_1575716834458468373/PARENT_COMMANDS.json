@@ -1,0 +1,12 @@
+{
+ "cwd_task": "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/evaluation/recurring-trade-100/CONTINUE_1575716834458468373",
+ "interpreter_venv": "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe",
+ "commands": [
+  {"purpose": "owned suite (temp roots, FakeRpc, worker)", "argv": ["<venv python>", "-I", "tests/test_quote_guard.py"], "env": "TEMP=TMP=<TASK>/tmp"},
+  {"purpose": "mutation check -> raw/MUTATION.json", "argv": ["<venv python>", "-I", "tools/mutate_gate.py"]},
+  {"purpose": "baseline35/candidate35/guard27 x2/owned -> SUITES.json, raw/suite_*.txt (optional subset names as args)", "argv": ["<venv python>", "-I", "tools/rerun_suites.py"]},
+  {"purpose": "manifest regenerate", "argv": ["<venv python>", "-I", "tools/write_manifest.py"]},
+  {"purpose": "check-only (read-only; exit 2 until official wrapper installed)", "argv": ["<venv python>", "-I", "apply_release.py", "--check-only"]},
+  {"purpose": "PARENT ONLY, not invoked: copy 4 candidate files to ROOT", "argv": ["<venv python>", "-I", "apply_release.py", "--apply", "--approval", "<PARENT_APPROVAL.json {manifest_sha256, accepted_wrapper_logic_sha256}>"], "invoked": false}
+ ]
+}

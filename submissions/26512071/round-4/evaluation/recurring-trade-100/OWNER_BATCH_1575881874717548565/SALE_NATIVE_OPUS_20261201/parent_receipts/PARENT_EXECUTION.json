@@ -1,0 +1,130 @@
+{
+  "executions": [
+    {
+      "label": "RED_original",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "test_boundary_ownership.py",
+        "Boundary.test_red1_foreign_concurrent_grant_cannot_steal_permit",
+        "Boundary.test_red2_wrong_shop_url_refused",
+        "Boundary.test_red3_two_concurrent_owners_distinct_permits"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201",
+      "exit_code": 1,
+      "seconds": 1.1817834377288818
+    },
+    {
+      "label": "test_boundary_ownership",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "test_boundary_ownership.py"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201",
+      "exit_code": 0,
+      "seconds": 1.147062063217163
+    },
+    {
+      "label": "test_sale_native",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "test_sale_native.py"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201",
+      "exit_code": 0,
+      "seconds": 3.528968095779419
+    },
+    {
+      "label": "test_hermes_correction",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "test_hermes_correction.py"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201",
+      "exit_code": 0,
+      "seconds": 4.597036123275757
+    },
+    {
+      "label": "test_boundary_toolbox",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "test_boundary_toolbox.py"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201",
+      "exit_code": 0,
+      "seconds": 3.274543523788452
+    },
+    {
+      "label": "test_service_composition",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "test_service_composition.py"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201",
+      "exit_code": 0,
+      "seconds": 1.1770944595336914
+    },
+    {
+      "label": "test_pricing_patch_proposal",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "pricing_patch_proposal/test_pricing_patch_proposal.py"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201",
+      "exit_code": 0,
+      "seconds": 0.6539692878723145
+    },
+    {
+      "label": "plan",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "sale_service_compose.py",
+        "plan"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201",
+      "exit_code": 4,
+      "seconds": 0.6452910900115967
+    },
+    {
+      "label": "rollback",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "sale_native.py",
+        "rollback"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201",
+      "exit_code": 0,
+      "seconds": 0.6072630882263184
+    }
+  ],
+  "protected_launch_hold_unchanged": {
+    "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\decision_transport_launch.py": true,
+    "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\hold_maintenance.py": true
+  },
+  "actual_model": [
+    "claude-opus-5-5"
+  ],
+  "cost_usd": 2.122796,
+  "reported_turns": 24,
+  "configured_max_turns": 20,
+  "runtime_turn_cap_discrepancy": true,
+  "author_subtype": "success",
+  "source_hashes": {
+    "independent_signer_probe.py": "012a89adde260f56fbf382d1c99b3da4609c320ac43a05e3d4077ddce0967844",
+    "make_report.py": "d77f18458bb0b700133270f35cfbb7010907f1060cdfd43a1d71b0039846ac0f",
+    "run_boundary_author.py": "855651b658a11b37c6905721ee09d04f23398a4ed81a69bee8e0ea7935409a4b",
+    "sale_native.py": "62cab622c471752f27745b62c803b7030bd6735ebd330524c98728330069d8fd",
+    "sale_service_compose.py": "373cc57879d9dcb774796fcfd4382cc1521ffa8aba4ccf261c5d008d080abc28",
+    "test_boundary_ownership.py": "8dfb43ff52c8b636cdba2097939dc4d1f5d74a1eb7ba084774bec66b1bfcc75a",
+    "test_boundary_toolbox.py": "54ed1d76befb6f5992ab9a15a2eaf2684c05340accf79fce0dadd1b6e993bc92",
+    "test_hermes_correction.py": "8f1a7f18a5bfd90e78d9868482b1cbe501ef2a399dc5c92ad4454c33888107f5",
+    "test_sale_native.py": "fa4e37917fc8ffd0521c38b4d9b95ac68dfed94aebe60ada4f1a674056616f01",
+    "test_service_composition.py": "e35003556d3559537b444149058fd37f5d36db129064e4457617eaacd9145848",
+    "verify_boundary_parent.py": "7ff827589341900b5b9ad84d20777c66dc74127d8a899ae6fa8fe16480315a17",
+    "CORRECTION_20261201\\preimage\\sale_native.py": "3800cbb744cbd50a27f6c0f773101d08e51fb385f8b922cf022e3ced711674c6",
+    "CORRECTION_20261201\\preimage\\test_sale_native.py": "4d882fb9226af052df927b618d4e271e6b1ead88b176530ceb77fcfda55bfe0d",
+    "pricing_patch_proposal\\pricing_patch_proposal.py": "253677c641b38d1518d712d40c1b65e280b441fdd25a4c0c1c03d776cefd7d22",
+    "pricing_patch_proposal\\test_pricing_patch_proposal.py": "74c7c38e7b35eb97b44879569ae6659b3dda80b838a3b66dc51514f67fb448c0"
+  },
+  "production_deployed": false,
+  "ready": false
+}

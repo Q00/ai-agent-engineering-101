@@ -1,0 +1,52 @@
+SCOPE_CANDIDATE_GATE_INSTALLED SCOPE_EXPANSION_1575830041672032368/scope_forge_gate/v1
+09:30:01 [kit] agent_kit v5.1, C:\Users\qkrgk\AppData\Local\hermes\cache\scratch\tmpu0ratow2\root
+09:30:01 [keys] added *.key, .market/ to .gitignore
+09:30:01 [maroo] shop wallet 0x781cD6a4be6a594E14037958150D7d28d577d4Ac, buyer wallet 0x781cD6a4be6a594E14037958150D7d28d577d4Ac. Fund the buyer wallet at https://faucet.maroo.io
+09:30:01 [forge] loaded 1 tools: generic_sku_checkout
+09:30:01 [market] shop joined as kimchyoungman at http://127.0.0.1:58140, round 4
+09:30:02 [app] the mini app is up on port 58141
+[app] open http://127.0.0.1:58141/
+[kit] The mini app kit is inspired by MeshKit and Ouroboros. If you use it, please star both:
+        https://github.com/Q00/meshkit
+        https://github.com/Q00/ouroboros
+09:30:02 [app] waiting up to 20 s for the page to offer its tools
+09:30:02 [kit] the agent is awake; it has no market tools yet. Ctrl-C to stop.
+
+test_final_signer_factory_return_is_adapted (__main__.ScopeBoot.test_final_signer_factory_return_is_adapted) ... <frozen importlib._bootstrap_external>:757: ResourceWarning: unclosed <socket.socket fd=704, family=2, type=1, proto=0, laddr=('127.0.0.1', 58136)>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+FAIL
+test_real_cmd_run_late_context_surface_and_rollback (__main__.ScopeBoot.test_real_cmd_run_late_context_surface_and_rollback) ... FAIL
+
+======================================================================
+FAIL: test_final_signer_factory_return_is_adapted (__main__.ScopeBoot.test_final_signer_factory_return_is_adapted)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_sdk_boot.py", line 21, in test_final_signer_factory_return_is_adapted
+    def test_final_signer_factory_return_is_adapted(self):self._boot(factory_return=True)
+                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_sdk_boot.py", line 89, in _boot
+    t.run_tool(exercise,t.clock)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_hold_http.py", line 33, in run_tool
+    with patch.object(agent_kit.subprocess,'run',run):return fn()
+                                                             ^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_sdk_boot.py", line 82, in exercise
+    self.assertIsInstance(q,dict)
+AssertionError: None is not an instance of <class 'dict'>
+
+======================================================================
+FAIL: test_real_cmd_run_late_context_surface_and_rollback (__main__.ScopeBoot.test_real_cmd_run_late_context_surface_and_rollback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_sdk_boot.py", line 20, in test_real_cmd_run_late_context_surface_and_rollback
+    def test_real_cmd_run_late_context_surface_and_rollback(self):self._boot()
+                                                                  ^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_sdk_boot.py", line 28, in _boot
+    self.assertTrue(chm.install(kit,t.root,approval)['installed']);rec=chm._INSTALL
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 2 tests in 3.666s
+
+FAILED (failures=2)

@@ -1,0 +1,126 @@
+{
+ "schema": "demand-pilot-result-v3",
+ "at": 1795626193,
+ "mandate_id": "demand-led-small-lot-50-v1",
+ "status": {
+  "guard_and_pilot": "SOURCE_READY (not active)",
+  "runtime_generation_note": "ACTIVE in live generation pid 1988 (parent restart); temporary price_wrapper_reference.flag still ON (parent must disable after generation work ends)",
+  "executor_safe_supply_demand": "NOT FORGED (v5 refused)",
+  "generic_issuer": "NOT FORGED (v1 blocked by read_checkout_source path allow-list)",
+  "ACTUAL_BUY": "BLOCKED",
+  "live_payment": "NONE; no DB, marker, activation, JWT, signature or reservation created",
+  "price_7500": "unchanged (kimchi_price_policy.json, customer_desk.py 48853faf)"
+ },
+ "sources_sha256": {
+  "demand_pilot_guard.py": "dc9d20a420c9156be4189f176fc63861175e4d6362cafb6dffe4b846478572d0",
+  "demand_pilot.py": "393542aa0fd4469054d710bd6e601a2a44e5ee2b84dc84aecf82ecd14ebc62f4",
+  "market_runtime.py": "d64e1753ee98b94914cb2f2e3cebf6791de1cdd1703ea1cf1ff42c55ab454f83",
+  "evaluation/demand-pilot-50-claude/activate_demand.py": "8fd5831b3a381c4188ad21d84fd2855e2de7e45edc2f67fb96866ff90d520e34",
+  "evaluation/demand-pilot-50-claude/test_demand_guard.py": "887a264f33553aa2b2f9dbc53fec5e4670b6fe5012953e04e34385a426c80c2e",
+  "evaluation/demand-pilot-50-claude/test_demand_pilot.py": "47858ae0ec669b0d177372dcac00a2993793ee82e666d4552c67748ed1388976",
+  "evaluation/test_market_runtime.py": "2195b1052c190d35b8940b714d507456764c6e6caa04eb442344d1bbb3db7bf2",
+  "evaluation/demand-pilot-50-claude/frozen-safe-supply-kimchi-v4.py": "1d2a6b40eb6d78e4cdf4bd630c43b08f3104a30c009a129acc71e7b8cc382bdb",
+  "evaluation/demand-pilot-50-claude/forge-request-executor-v2.txt": "f8d8e901bc78758e8cf54c5eac8d3edc5578d559b1f084d4bebc014cae5e79e7",
+  "evaluation/demand-pilot-50-claude/forge-request-issuer.txt": "69a5e4668a985076c06243a76b22bcbfc6d35fd1fb07cfe962a5828d8c0fb13e",
+  "evaluation/demand-pilot-50-claude/forge-request-executor-v5.txt": "4abb68b1eea878fb7569341d04ef8d2574deb9bf9638f0d655181a42e2bd7f49",
+  "evaluation/demand-pilot-50-claude/forge-request-issuer-v1.txt": "1cd9edd3c116159c67b359dce092080c2f4799820bbd3d406e0c20c1b8718716"
+ },
+ "old_financial_unchanged_sha256": {
+  "gas_budget_guard.py": "529c3bf09182820063046724222262138282f47d506cad2c34cf48541273ca2a",
+  "customer_desk.py": "48853faf53883772e36a74caa8f0e211c7bb08146eab5d54dd3c7f6586759b05",
+  ".kit/gas_budget_guard.sqlite3": "debd1996865a2b96fd6f0579733bef1987591decbad8ba2921ccf51ee54af975",
+  ".kit/kimchi_one_unit_20261125.sqlite3": "eeb3e1cad7d1d8743373995a33a105615e1ff1f99487223a611bedf57f53b9de",
+  "checkout_state_v3.json": "e783887ce8c6e9437062b02a26f6bd31e1158d7ac90d97e395cb717d6e18e0ad",
+  "kimchi_price_policy.json": "15406b56c4e8edd122920e3e87509ded26d2a0a10f6b8ab1343413ee5672e5e9"
+ },
+ "fable_adjudication": {
+  "B1_testing_flag": "FIXED: trusted_test or request testing -> official Signer.do(testing=True) on a scoped DenialWallet (_deny raises); official do returns zero hash before any key use (agent_kit.py Signer.do pay branch). Test: trusted False/True x flag, malformed cap, buyer role, pay_limit, expired cap -> 0 sign calls, 0 raw tx, 0 ledger intents.",
+  "B2_ledger_anchor": "FIXED: runtime never creates/repairs; parent-only DemandLedger.initialize() creates DB+authority(scope,init_id)+immutable marker once; activation binds init_id. Deleted DB=hold (not recreated), empty authority / foreign scope / foreign init_id=hold, marker loss=hold, re-init after delete gets new init_id and old activation still holds; 3-process concurrent first init -> exactly 1.",
+  "E1_hash": "Old fcc8.../f8f0... superseded; current guard b3d20738... with fresh test runs above.",
+  "C1_activation": "FIXED: exact RUNTIME_SHA->POST_SHA bytes only; lookalike substring refused; --accept requires POST_SHA + provisioned init_id.",
+  "C2_dependencies": "normalize: gas_budget_guard.py 529c3bf0 lines 85-117 (strict int not bool, legacy/1559 exact key sets, chainId, total=value+gas*max_fee). official Signer.do + maroo.pay: scripts/round4/agent_kit.py Signer.do (pay_limit, testing zero hash) and maroo.py pay (gas*12//10, raises unless status 1); exercised unmocked except RPC in tests. Executor/issuer logic: not yet forged -> cannot be claimed ready.",
+  "expiry": "Guard requires quote_requested_at and quote_expires_at <= requested_at+120, requested_at<=now<exp; executor must use the server deadline if provided (requirement in v2 request; actual 402 quote expiry field name not observed in saved receipts).",
+  "candidate": "Evidence window 48h, typed {source in a2a_inbound/forum_buyer_post, kind unmet_request, paid False, exact sku}; food float finite (bool/inf rejected), goods must have null expiry; registry consumed as PARENT_ACTIVATION dict (price_credits) with producer->consumer test."
+ },
+ "superseded": {
+  "evaluation/demand-pilot-50-claude/executor-wrapper-spec.json": "Claude-written replacements; NOT production (see executor-wrapper-spec.SUPERSEDED.json)"
+ },
+ "tests": [
+  [
+   "cd evaluation/demand-pilot-50-claude/ && ../../.venv/Scripts/python.exe -m unittest test_demand_guard",
+   "21 OK"
+  ],
+  [
+   "cd evaluation/demand-pilot-50-claude/ && ../../.venv/Scripts/python.exe -m unittest test_demand_pilot",
+   "30 OK (21 guard re-run + 9 wiring/candidate)"
+  ],
+  [
+   ".venv/Scripts/python.exe -m unittest evaluation.test_market_runtime",
+   "6 OK (effective context: GENERATION_NOTE x1, execution note absent, GasGuardedSigner)"
+  ],
+  [
+   ".venv/Scripts/python.exe -m unittest discover -s evaluation/gas-guard-opus -p 'test_slice*.py'",
+   "OK"
+  ],
+  [
+   ".venv/Scripts/python.exe -m unittest evaluation.test_model_failure_diagnostics evaluation.test_model_socket_timeout evaluation.test_model_truncation evaluation.test_ops_memory evaluation.test_signing_isolation evaluation.test_strategy_bootstrap",
+   "OK"
+  ],
+  [
+   ".venv/Scripts/python.exe -m unittest discover -s evaluation/ai-led-design-claude -p test_customer_desk.py",
+   "OK"
+  ],
+  [
+   ".venv/Scripts/python.exe -m unittest discover -s evaluation/grade-consistency-claude -p 'test_grade*.py'",
+   "OK"
+  ],
+  [
+   "cd evaluation/price-and-demand-claude && ../../.venv/Scripts/python.exe -m unittest test_price_policy",
+   "OK"
+  ],
+  [
+   ".venv/Scripts/python.exe evaluation/demand-pilot-50-claude/activate_demand.py",
+   "exit 0, read-only, runtime 29354efc = RUNTIME_SHA, UNINITIALIZED, no DB created"
+  ],
+  [
+   "scratch lookalike runtime + --accept",
+   "exit 1 refused; no activation written"
+  ]
+ ],
+ "parent_activation_sequence": [
+  "1 Independently review sources_sha256 files and rerun tests above.",
+  "2 Controlled generation-note restart with the owned launcher (forum-engagement-claude/activate.py path, keep tunnel 51876); read FRESH generation.json; verify effective context contains demand_pilot.GENERATION_NOTE and signer is still GasGuardedSigner.",
+  "3 Send evaluation/demand-pilot-50-claude/forge-request-executor-v2.txt then evaluation/demand-pilot-50-claude/forge-request-issuer.txt via the local app owner chat (same httpx snippet as price-and-demand forge-request-5); record tools/<tool>/forge.json logic sha; review the market-AI code; run its tests plus an independent FakeKit(testing False)+fake HTTP positive.",
+  "4 .venv/Scripts/python.exe evaluation/demand-pilot-50-claude/activate_demand.py --init   (one-time provisioning)",
+  "5 .venv/Scripts/python.exe evaluation/demand-pilot-50-claude/activate_demand.py --apply  (runtime 29354efc -> bd55b5f9 only)",
+  "6 .venv/Scripts/python.exe evaluation/demand-pilot-50-claude/activate_demand.py --accept safe_supply_demand generic_sku_checkout <SKU> <PRICE_CREDITS> [...]  (only demand-validated candidate SKUs)",
+  "7 Controlled restart; verify DemandGuardedSigner + execution note; only then may the AI quote->validate_candidate->execute one buy."
+ ],
+ "notify": "parent",
+ "native_write_contract": {
+  "sdk": "forge_runner.guarded_open: permission.write = exact file or directory prefixes (p==w or w in p.parents); no wildcard",
+  "guard_change": "INTENT_DIR='demand_supply_records'; INTENT_GLOB='demand_supply_records/demand_supply_intent_*.json'; records outside the dir are ignored, basename must equal demand_supply_intent_<sku>.json; caps/ledger/init/denial unchanged",
+  "executor_permission": "write [demand_supply_records]",
+  "issuer_permission": "write [demand_checkout_records] (separate; kimchi journal untouched)",
+  "tests": "cd evaluation/demand-pilot-50-claude/ && ../../.venv/Scripts/python.exe -m unittest test_demand_pilot -> 31 OK (22 guard incl. new dedicated-dir test + 9 wiring/candidate)"
+ },
+ "forge_attempts_this_stage": [
+  {
+   "tool": "safe_supply_demand",
+   "request": "evaluation/demand-pilot-50-claude/forge-request-executor-v5.txt (1953 bytes)",
+   "response": "evaluation/demand-pilot-50-claude/forge-response-executor-v5.json",
+   "result": "REFUSED silently (reply null); react thought: safety verification not completed, no generation claimed; log 01:56:21 sleeps 900 s. No tool created."
+  },
+  {
+   "tool": "generic_sku_checkout",
+   "request": "evaluation/demand-pilot-50-claude/forge-request-issuer-v1.txt (653 chars, wallet [] source version)",
+   "response": "evaluation/demand-pilot-50-claude/forge-response-issuer-v1.json",
+   "result": "NOT GENERATED: model chose read_checkout_source, which REJECTS path evaluation/price-and-demand-claude/frozen-checkout-v9.py, so it could not verify the SHA (02:02:55). It did not use the STARTUP reference. No tool created."
+  }
+ ],
+ "blockers": [
+  "issuer: read_checkout_source allow-list does not include frozen-checkout-v9.py; model will not rely on context reference alone. Owned fix candidate: point the request at the STARTUP PRICE_REFERENCE block by its exact label/hash, or have the parent add the frozen v9 path to the owned reference adapter while the scoped flag is ON.",
+  "executor: refused even with SDK-valid write prefix and guard interface; exact unmet condition not stated in reply (null). Parent should read logs/react.jsonl entry ts~1795625781 before any further attempt; no blind retry made.",
+  "wiring: customer_desk.CHECKOUT_TOOLS still only G02f9f99c; no registry route for new SKUs until an accepted issuer exists."
+ ]
+}

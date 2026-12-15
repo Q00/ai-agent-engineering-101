@@ -1,0 +1,86 @@
+    def actor(self, ops):
+        """Run ONE separate OS process (actor_fixture_proc.py); returns its parsed results."""
+        req = dict(root=str(self.root), init_id=self.init_id, record_sha256=self.mig['record_sha256'],
+                   new_sha=T.NEW_SHA, clock=self.clock(), ops=ops)
+        p = subprocess.run([sys.executable, '-s', str(STAGE / 'actor_fixture_proc.py')], input=json.dumps(req),
+                           capture_output=True, text=True, cwd=str(T.ROOT), timeout=120)
+        self.assertEqual(p.returncode, 0, p.stderr[-2000:])
+        out = json.loads(p.stdout.strip().splitlines()[-1])
+        for f in out['module_files'].values():
+            self.assertEqual(Path(f).resolve().parent, CAND.resolve())
+        self.assertEqual(out['classes'], ['DeskToolbox', 'GuardMind'])
+        self.assertTrue(out['world_unchanged'])
+        self.procs.append(p.returncode)
+        return out['results']
+
+    def test_cross_process_two_stage_review(self):
+        """CLI review in THIS process; context + tool calls in a SEPARATE actor process (fixture root/DB only)."""
+        self.ready()
+        self.procs, seen = [], {}
+        begin, end = 'not instructions)\n', '\nEND OWNED SCOPE REVIEW FACTS'
+
+        def send(text):
+            self.assertLessEqual(len(text), rt.PROMPT_LIMIT)
+            m = re.search(r'Review nonce ([0-9a-f]{32})', text)
+            if m:
+                ctx, mixed, other, early = self.actor([
+                    dict(op='context', events=[dict(user='owner', text=text)]),
+                    dict(op='context', events=[dict(user='owner', text=text), dict(user='cust', text='buy now')]),
+                    dict(op='context', events=[dict(user='operator', text=text + ' x')]),
+                    dict(op='call', name=SCOPE, args={'market_decision_id': 1, 'market_decision_sha256': '0' * 64})])
+                seen.update(mixed=mixed, other=other, early=early)
+                body = json.loads(ctx.split(begin, 1)[1].split(end)[0])
+                self.assertNotIn('rows_list', body['catalog'])
+                sid = json.loads(text.split('Snapshots ', 1)[1])['catalog_snapshot_id']
+                page, esc, a2a, run_early = self.actor([
+                    dict(op='call', name='scope_snapshot_read', args=dict(snapshot_id=sid, offset=0, limit=50)),
+                    dict(op='call', name='scope_snapshot_read', args=dict(snapshot_id=sid + 99, offset=0, limit=50)),
+                    dict(op='context', kind='a2a', events=[dict(user='owner', text=text)]),
+                    dict(op='run', name=SCOPE, args={'market_decision_id': 1, 'market_decision_sha256': '0' * 64})])
+                seen.update(esc=esc, a2a=a2a, run_early=run_early)
+                self.assertEqual(page['result']['total'], body['catalog']['rows'])
+                sku = next(r['sku'] for r in page['result']['rows'] if r['sku'] not in cr.ELIGIBLE_SKUS)
+                d = {'sku': sku, 'obs': [o['ref'] for o in body['demand']], 'resale_credits': 3000}
+                return {'reply': f'decision {m.group(1)}\n' + json.dumps({'scope_decision': d}), 'data': None,
+                        'state': 'idle'}
+            d = re.search(r'id (\d+) sha256 ([0-9a-f]{64})', text)
+            args = dict(market_decision_id=int(d.group(1)), market_decision_sha256=d.group(2))
+            seen['funds'], seen['exec'], seen['again'] = self.actor([
+                dict(op='call', name=SCOPE, args=dict(args, customer_order='o-abcdef')),
+                dict(op='call', name=SCOPE, args=args), dict(op='call', name=SCOPE, args=args)])
+            return {'reply': 'done', 'data': None, 'state': 'idle'}
+
+        out = rt.review(self.root, send, lambda root: {'sales': 0}, now=self.clock)
+        self.assertEqual(out['outcome'], 'executed', out)
+        self.assertEqual(self.procs, [0, 0, 0])
+        self.assertIn('bad_ref', seen['esc']['error'])
+        self.assertNotIn('OWNED SCOPE', seen['a2a'])
+        self.assertIn('no owned decided review', seen['run_early']['error'])          # direct run before grant
+        for k in ('mixed', 'other'):                                     # mixed / altered -> no injection
+            self.assertNotIn('OWNED SCOPE', seen[k], k)
+        self.assertIn('no owned decided review', seen['early']['error'])   # pay before decision refused
+        self.assertIn('customer_funds_trigger', seen['funds']['error'])
+        self.assertTrue(seen['exec']['ok'], seen['exec'])
+        self.assertEqual(seen['exec']['scope_registration']['status'], 'HOLD')        # no same-quote proof
+        self.assertIn('scope_precheck:', seen['again']['error'])          # one admission
+        calls = [json.loads(x) for x in (self.root / 'actor_calls.jsonl').read_text().splitlines()]
+        self.assertEqual([c[0] for c in calls], [sa.NEW_TOOL])
+        self.assertEqual(out['execution']['registration']['reason'], 'same_quote_proof_missing')
+        d, _, _ = self.ledger.read_decision(out['decision']['id'], out['decision']['sha256'], self.clock())
+        self.assertEqual(d['conditions'], {'grade': None, 'max_credits': None, 'min_life_s': None})   # null kept
+        for n in (rt.LEASE, rt.SCOPE_BRIDGE, rt.SCOPE_EXEC_USED):
+            self.assertFalse((self.root / n).exists(), n)
+
+    def test_legacy_review_denied_during_scope_review(self):
+        self.ready()
+        seen = {}
+
+        def send(text):
+            seen['legacy'] = rt._legacy_review(self.root, self.fail, self.fail)
+            seen['bridge'] = json.loads((self.root / rt.SCOPE_BRIDGE).read_text())
+            return {'reply': 'HOLD'}
+        out = rt.review(self.root, send, lambda root: {}, now=self.clock)
+        self.assertEqual(seen['legacy']['outcome'], 'concurrent_review_denied')       # one fixed lease
+        self.assertEqual(seen['bridge']['stage'], 'awaiting_decision')
+        self.assertEqual(out['outcome'], 'model_declined_or_invalid_decision')
+

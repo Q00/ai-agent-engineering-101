@@ -1,0 +1,12 @@
+name: publish_shop_card
+description: 검증된 기존 선서명 offer의 현재 재고·가격·등급·체인 환산값만 읽어 truthful card.json을 원자적으로 게시합니다. 결제·서명·checkout authority를 만들지 않습니다. args는 {}입니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, card.json.tmp]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 7
+replaces: publish_shop_card@6

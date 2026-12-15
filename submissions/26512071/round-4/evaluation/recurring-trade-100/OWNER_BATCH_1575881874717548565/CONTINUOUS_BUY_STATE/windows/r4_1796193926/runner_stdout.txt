@@ -1,0 +1,40 @@
+{
+ "schema": "owned-decision-snapshot-v1",
+ "prepared_at": 1796193822.3290792,
+ "files": {
+  "facts.json": "3dc72571904bedd6091a4dbbaf9adbbd3b05341f07ffedc46cafbf981c9d42a0",
+  "catalog_raw.json": "1d0e1a1d74e2be1644c38c18b7f87aadc39d16b360cfbfd4a1e831e74450240f",
+  "demand_observations.json": "1bf9f7928b69c15889c87e748d4845e205567463cbfe6550aa676c5a25f9ad4a"
+ },
+ "catalog_snapshot_sha256": "1d0e1a1d74e2be1644c38c18b7f87aadc39d16b360cfbfd4a1e831e74450240f",
+ "catalog_count": 5629,
+ "demand_source_sha256": "1bf9f7928b69c15889c87e748d4845e205567463cbfe6550aa676c5a25f9ad4a",
+ "demand_source_count": 100,
+ "lease_id": "od-lease-6aa9b2716c4c4d8f",
+ "source_manifest_sha256": "fb197097648778c60e83c0919139ed2750f93583ded2b4847b3dce5ad1267267",
+ "prepared": true,
+ "snapshot_sha256": "09159cd28ebba91386c8b7ffe65eca215cc1d7507e0add368a85efcdb7a25607"
+}
+{
+ "ok": true,
+ "nonce": "od-16480c51962b8afd706cb7ac51fc7058",
+ "capture_sha256": "0adfa14eb417d5ea164897441475bb73297b50fbe10bb4f32fd6ed90d5aff965",
+ "decision_available": true,
+ "query_error": null,
+ "stage2_frame_error": null,
+ "response_sha256": "4a20e9081a0a7c7a441ecfc6dee050dbea11254b8b6cf98cdebf3caa48ace54a",
+ "snapshot_sha256": "09159cd28ebba91386c8b7ffe65eca215cc1d7507e0add368a85efcdb7a25607",
+ "queries": 12,
+ "rejected_queries": 1,
+ "candidates": 63,
+ "decision_parse_problem": null,
+ "http_status": 200
+}
+{
+ "ok": false,
+ "executed": "halted_see_ledger",
+ "error": "Halt",
+ "detail": "pay_outcome_UNKNOWN:RuntimeError",
+ "http_status": 500
+}
+{"state": "UNKNOWN_allstop", "nonce": "od-16480c51962b8afd706cb7ac51fc7058", "market_decision": {"catalog_snapshot_sha256": "1d0e1a1d74e2be1644c38c18b7f87aadc39d16b360cfbfd4a1e831e74450240f", "customer_conditions": {"grade": null, "max_credits": null, "min_life_s": null}, "customer_explicit_qty": null, "demand_kind": "customer_request", "demand_source_id": "24000", "demand_source_sha256": "1bf9f7928b69c15889c87e748d4845e205567463cbfe6550aa676c5a25f9ad4a", "lease_id": "od-lease-6aa9b2716c4c4d8f", "proposed_purchase_qty": 1, "proposed_purchase_qty_label": "inventory_estimate_not_customer_order", "rationale": "유기농 허브차를 찾았으나 결제 가능한 재고가 없었다는 최근 게시글에 부합하며, 수량은 명시되지 않아 1개만 추정한다.", "resale_credits": 3980, "schema": "owner-batch-market-decision-v1", "server_nonce": "od-16480c51962b8afd706cb7ac51fc7058", "sku": "G11a4a7fe"}, "execution": {"ok": false, "executed": "halted_see_ledger", "error": "Halt", "detail": "pay_outcome_UNKNOWN:RuntimeError", "http_status": 500}, "held_receipt_readback": [["G51cdde1a", "q-b3c3acc1b9888541", "0xe3afdc406adde8894aef7fe8fb8fb728720698d097a045a2e424611e4883e558", "held_pending_registration", 0], ["G2f0cd216", "q-a05245ff9ea91015", "0x5f4d703f52c1f39d9615510401acad85cb55779b52b6ef27634f02bd52e92c80", "held_pending_registration", 0]], "ledger_after": {"committed_wei": 51129820000000000000, "remaining_wei": 48870180000000000000, "unresolved": 1}}

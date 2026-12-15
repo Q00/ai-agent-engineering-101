@@ -1,0 +1,40 @@
+{
+ "schema": "owned-decision-snapshot-v1",
+ "prepared_at": 1796204638.2237954,
+ "files": {
+  "facts.json": "afc17b6f578ad4188efe9423d29c960bf346f773b12437e14e871d08b4602821",
+  "catalog_raw.json": "a7ec68503b8de5d68ceeb06159e1d1aa70f4163f9d2b47924d146189e213f58c",
+  "demand_observations.json": "a7a5e8b6497404bff76c8f980a321e9d5e897ca56a5483e2e3bbc5b740201a8f"
+ },
+ "catalog_snapshot_sha256": "a7ec68503b8de5d68ceeb06159e1d1aa70f4163f9d2b47924d146189e213f58c",
+ "catalog_count": 5629,
+ "demand_source_sha256": "a7a5e8b6497404bff76c8f980a321e9d5e897ca56a5483e2e3bbc5b740201a8f",
+ "demand_source_count": 100,
+ "lease_id": "od-lease-68fa3daa06190f16",
+ "source_manifest_sha256": "d20cbef2389947e48269ef2904d78a0dba3283872146d9c99d7905377293adfc",
+ "prepared": true,
+ "snapshot_sha256": "53b96ce2fc21036d84974366058675c2083015d7922cfa2d8aa14cf323f08b74"
+}
+{
+ "ok": true,
+ "nonce": "od-62155db67fc366455e9a5e49db7a7441",
+ "capture_sha256": "29c6630bfff50e903b6e3989e84288615326d85c7890a72807588129400fd57a",
+ "decision_available": true,
+ "query_error": null,
+ "stage2_frame_error": null,
+ "response_sha256": "5ae71f9d3307b113ad4a98eface83cfe33dce3347aca0df84beb12cf2f5b049b",
+ "snapshot_sha256": "53b96ce2fc21036d84974366058675c2083015d7922cfa2d8aa14cf323f08b74",
+ "queries": 12,
+ "rejected_queries": 4,
+ "candidates": 3,
+ "decision_parse_problem": null,
+ "http_status": 200
+}
+{
+ "ok": false,
+ "executed": "halted_see_ledger",
+ "error": "Halt",
+ "detail": "insufficient_remaining_budget",
+ "http_status": 500
+}
+{"state": "execution_returned_verify_receipts", "nonce": "od-62155db67fc366455e9a5e49db7a7441", "market_decision": {"catalog_snapshot_sha256": "a7ec68503b8de5d68ceeb06159e1d1aa70f4163f9d2b47924d146189e213f58c", "customer_conditions": {"grade": null, "max_credits": null, "min_life_s": null}, "customer_explicit_qty": null, "demand_kind": "customer_request", "demand_source_id": "24972", "demand_source_sha256": "a7a5e8b6497404bff76c8f980a321e9d5e897ca56a5483e2e3bbc5b740201a8f", "lease_id": "od-lease-68fa3daa06190f16", "proposed_purchase_qty": 1, "proposed_purchase_qty_label": "inventory_estimate_not_customer_order", "rationale": "구매자가 크리넥스 24롤의 품절을 언급했으며 후보가 브랜드와 규격에 부합한다. 수량은 명시되지 않아 1개로 추정한다.", "resale_credits": 26500, "schema": "owner-batch-market-decision-v1", "server_nonce": "od-62155db67fc366455e9a5e49db7a7441", "sku": "Ge7c7a1f6"}, "execution": {"ok": false, "executed": "halted_see_ledger", "error": "Halt", "detail": "insufficient_remaining_budget", "http_status": 500}, "held_receipt_readback": [["G51cdde1a", "q-b3c3acc1b9888541", "0xe3afdc406adde8894aef7fe8fb8fb728720698d097a045a2e424611e4883e558", "held_pending_registration", 0], ["G2f0cd216", "q-a05245ff9ea91015", "0x5f4d703f52c1f39d9615510401acad85cb55779b52b6ef27634f02bd52e92c80", "held_pending_registration", 0], ["G02f9f99c", "q-e9a6308187dc409e", "0x054253500a645b8b287021076521f609a4470ecb439eb5aa05a3a7453b1afa4d", "held_pending_registration", 0], ["G02f9f99c", "q-33dafa8f60a05a95", "0x075d520d9678fe2c8226a550ed5d5cf46d774c3d5207e4284b9dc428961848de", "held_pending_registration", 0], ["G180066f2", "q-f1660eb5e5b70e33", "0x8e4cf560c1d6db51f1a15226a594bfcfe147d957fac6023fb4659cf2faf36ecb", "held_pending_registration", 0], ["Ge7c7a1f6", "q-3c74a8b6c9d2608b", "0xa42c16e7f8fe0a342315565abf4ff9d65211ce480aaf116349003d7ada2e1306", "held_pending_registration", 0]], "ledger_after": {"committed_wei": 81719820000000000000, "remaining_wei": 18280180000000000000, "unresolved": 0}}

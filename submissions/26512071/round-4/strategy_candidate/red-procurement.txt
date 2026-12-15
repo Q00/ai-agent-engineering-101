@@ -1,0 +1,30 @@
+test_explicit_path_fee_rounding_and_units (test_strategy.EconomicsTests.test_explicit_path_fee_rounding_and_units) ... ok
+test_nonincreasing_bounded_ask_and_exact_cost (test_strategy.EconomicsTests.test_nonincreasing_bounded_ask_and_exact_cost) ... ok
+test_unknown_preserved_and_conflict_corrupt_failclosed (test_strategy.LiabilityTests.test_unknown_preserved_and_conflict_corrupt_failclosed) ... ok
+test_exact_settlement_dedupe_and_restart (test_strategy.MemoryTests.test_exact_settlement_dedupe_and_restart) ... ok
+test_independent_compatible_all_in_quote_selection (test_strategy.ProcurementTests.test_independent_compatible_all_in_quote_selection) ... ERROR
+test_paid_rate_held_pending_inquiry_and_exploration (test_strategy.ProcurementTests.test_paid_rate_held_pending_inquiry_and_exploration) ... FAIL
+
+======================================================================
+ERROR: test_independent_compatible_all_in_quote_selection (test_strategy.ProcurementTests.test_independent_compatible_all_in_quote_selection)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\strategy_candidate\test_strategy.py", line 170, in test_independent_compatible_all_in_quote_selection
+    p=procurement_api()
+      ^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\strategy_candidate\test_strategy.py", line 121, in procurement_api
+    import procurement
+ModuleNotFoundError: No module named 'procurement'
+
+======================================================================
+FAIL: test_paid_rate_held_pending_inquiry_and_exploration (test_strategy.ProcurementTests.test_paid_rate_held_pending_inquiry_and_exploration)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\strategy_candidate\test_strategy.py", line 138, in test_paid_rate_held_pending_inquiry_and_exploration
+    self.assertTrue((HERE/'procurement.py').exists(),'missing restock policy')
+AssertionError: False is not true : missing restock policy
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.017s
+
+FAILED (failures=1, errors=1)

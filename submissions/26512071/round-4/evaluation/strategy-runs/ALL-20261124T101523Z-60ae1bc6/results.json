@@ -1,0 +1,91 @@
+{
+  "status": "FAIL",
+  "authored_source_secret_scan": "PASS",
+  "label": "OFFLINE HUMAN STRATEGY CANDIDATE; NO MODEL/MARKET ACTIVATION",
+  "cases": [
+    {
+      "case": "strategy",
+      "status": "PASS",
+      "exit_code": 0,
+      "command": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "strategy_candidate",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "unittest_count": 24
+    },
+    {
+      "case": "replay",
+      "status": "PASS",
+      "exit_code": 0,
+      "command": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "strategy_candidate/verify_replay.py"
+      ],
+      "receipt": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\strategy-runs\\REPLAY-20261124T101524Z-4d782847\\results.json"
+    },
+    {
+      "case": "marketing_replay",
+      "status": "PASS",
+      "exit_code": 0,
+      "command": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "strategy_candidate/verify_marketing.py"
+      ],
+      "receipt": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\strategy-runs\\MARKETING-REPLAY-20261124T101524Z-a13f03ed\\results.json"
+    },
+    {
+      "case": "terra",
+      "status": "FAIL",
+      "exit_code": 1,
+      "command": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "evaluation/run_terra_regressions.py"
+      ]
+    }
+  ],
+  "unittest_count": 24,
+  "additional_checks": 0,
+  "source_sha256": {
+    "agent.json": "1fd9e10b1b95132718bfa529097e0504e645dd060282a94d251de2a4f5931c71",
+    "app\\index.html": "677aa659cbf6f01d9218573bbdb0fbe228914f7c860839071360fce3d09ac1ff",
+    "MARKETING_CANDIDATE.md": "7dafb8a12a1a4ffe5c03e3c7db06b3a602906ff7e38a095d9b6f32a4fbd1fd86",
+    "preview.py": "641b7f2fd88926dd9b0c98e1dbf0d40f8af6a4ef200c119015e6b7170bf0c58d",
+    "SETUP.md": "dbab93562c9c59517dcb43bbe1f476d4e827eaa025d1308f227d3697671663d9",
+    "STRATEGY_BOOTSTRAP.md": "ba10241c7cfa5c1077bbccab41947aef5285cf4fd0d925fddbc117492dbaeedf",
+    "strategy_bootstrap.py": "548c9d5d71acf25978a49b73955177b6a7a63d97e09d7fe7a517fc9341067cda",
+    "strategy_bootstrap_v1.json": "3bce661f44d95be11bd6f33112bf7041bb7afca2fe40c61b691ebef9b114d784",
+    "strategy_candidate\\CARD_DRAFT.md": "6d6b731c7dfbf94e5735bef16782f5a3d8ac104961ff53626a93aab38474af7b",
+    "strategy_candidate\\cli.py": "43e5aa96861936bcd247291a38c0eff4d7b0d5ddb3f13177eced67afd2e21162",
+    "strategy_candidate\\economics.py": "ae9a9a22744ae70d822ca111c589cd4a9ada58c33bf048777de5ecc00e2c27de",
+    "strategy_candidate\\fixtures\\before.json": "0dfd40d68d51a6c8e4e3471afdd4fb8294f417a5e456dc8256b8a6ddf2c0a2a8",
+    "strategy_candidate\\fixtures\\marketing_before.json": "ecf4b0a7dd8311df204419fb13e1779b2162674b35cf69e19c435deb45cb7656",
+    "strategy_candidate\\fixtures\\marketing_new_event.json": "13da107cb96b00fa9a947f6efeb4380107ba4f94f56635640b1871238de883e0",
+    "strategy_candidate\\fixtures\\marketing_oracle.json": "d20c0df19d1438fb0d026d45bad65814d7b137c1d05902c303ee8eef19092575",
+    "strategy_candidate\\fixtures\\new_paid_events.json": "8d64dd1eb89fcaf6a625e06963c53253465986a319b5c45526fbe3e79895a52a",
+    "strategy_candidate\\fixtures\\oracle.json": "b83c7bebc09bce76d3bd5c6b9f2b3eae1479bf472657ce90372408a53a8bfbf6",
+    "strategy_candidate\\FORGE_HANDOFF.md": "6c4279bacbfcc66cd330a6eeff88a3fe63d7bad188f833a076138c357456ddd5",
+    "strategy_candidate\\marketing.py": "3cc3734ea0e2b2d2368f27a8b16425826611d636470c2c4552b0849f17192863",
+    "strategy_candidate\\marketing_memory.py": "df973e403a749021e593d6b7ccc66b93476afebb58992ff270dc449be250ed30",
+    "strategy_candidate\\marketing_outbox.py": "d9fe4c3cca1432a5dd31f9e5bc11230bd6bf369a0ff1db3fc60b853735e02c85",
+    "strategy_candidate\\memory.py": "c9294c561459ad5045a86ed8a92b30a725abca9b400ef64d7b40b17337c73332",
+    "strategy_candidate\\orchestrator.py": "695f795d230390caa9b8ce9cbfd9d42b81d108a3027bc4532957a6979224fdd0",
+    "strategy_candidate\\procurement.py": "3a3d938ff9e18de601639e09033db357173d1cbcb4428462bad48deffba340a0",
+    "strategy_candidate\\test_marketing.py": "3bd523d4182fae46f6a64348a159eebc8a65ef32a5f7ca3a4fcb574ec82e971f",
+    "strategy_candidate\\test_strategy.py": "e6ee7545dc8e23bc48524e397525838ccccd1e6fb885e149447d7b478538ad34",
+    "strategy_candidate\\verify_all.py": "475d492e486ea298da3215c4a0273d386aa69269bb72e5d2c6b349a66ca54c3d",
+    "strategy_candidate\\verify_marketing.py": "0daafb6c1a9ef2b7385394dfc57614aadfe706fca1929cd3f7308e62c17a3921",
+    "strategy_candidate\\verify_replay.py": "5448ddca5cc2b431181d936b3462392026b4268f46a82a2b1bf0bc0057ab78e8",
+    "STRATEGY_CANDIDATE.md": "3beb1bdc166cc4aaafadc79277705befafbbbdad0ace03db785e98affa1d8e81",
+    "terra_runtime.py": "e296f6589fceb118639d80262a1788b6b86369af630d3d90ccd6346e699719b3"
+  },
+  "model_calls": 0,
+  "market_calls": 0,
+  "purchase_authorized": false
+}

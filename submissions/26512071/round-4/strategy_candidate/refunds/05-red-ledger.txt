@@ -1,0 +1,13 @@
+.F.
+======================================================================
+FAIL: test_durable_partial_replay_unknown_and_signed_intent (__main__.RefundTests.test_durable_partial_replay_unknown_and_signed_intent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\strategy_candidate\refunds\test_refunds.py", line 65, in test_durable_partial_replay_unknown_and_signed_intent
+    self.assertIsNotNone(importlib.util.find_spec('refund_ledger'), 'durable offline ledger missing')
+AssertionError: unexpectedly None : durable offline ledger missing
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.010s
+
+FAILED (failures=1)

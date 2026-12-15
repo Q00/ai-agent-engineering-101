@@ -1,0 +1,48 @@
+test_apply_migration_failure_does_not_start (__main__.Bridge.test_apply_migration_failure_does_not_start) ... ok
+test_apply_order_stop_then_migrate_then_one_start (__main__.Bridge.test_apply_order_stop_then_migrate_then_one_start) ... ok
+test_apply_refuses_unaccepted_mismatch_and_reuse (__main__.Bridge.test_apply_refuses_unaccepted_mismatch_and_reuse) ... ok
+test_apply_status_unverified (__main__.Bridge.test_apply_status_unverified) ... ok
+test_apply_stop_incomplete_does_not_migrate_or_start (__main__.Bridge.test_apply_stop_incomplete_does_not_migrate_or_start) ... ok
+test_approve_cli_requires_exact_confirm (__main__.Bridge.test_approve_cli_requires_exact_confirm) ... ok
+test_drycheck_blockers (__main__.Bridge.test_drycheck_blockers) ... ok
+test_drycheck_clean (__main__.Bridge.test_drycheck_clean) ... ok
+test_drycheck_migration_states (__main__.Bridge.test_drycheck_migration_states) ... ok
+test_after_activation_constructs_recurring (__main__.SignerOrdering.test_after_activation_constructs_recurring) ... ERROR
+test_before_activation_constructs_fallback (__main__.SignerOrdering.test_before_activation_constructs_fallback) ... ok
+test_correct_order_stop_activation_one_start (__main__.SignerOrdering.test_correct_order_stop_activation_one_start) ... ERROR
+test_wrong_order_reload_then_activation_keeps_fallback (__main__.SignerOrdering.test_wrong_order_reload_then_activation_keeps_fallback) ... ok
+
+======================================================================
+ERROR: test_after_activation_constructs_recurring (__main__.SignerOrdering.test_after_activation_constructs_recurring)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\migration\test_parent_reload.py", line 61, in test_after_activation_constructs_recurring
+    self.assertEqual(self.start_actor(), 'RECURRING')
+                     ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\migration\test_parent_reload.py", line 54, in start_actor
+    return self.cls('keys', 'root')
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\candidate\recurring_trade_runtime.py", line 98, in __new__
+    return cr.conditional_signer(base, official, frozenset(act['conditional_logic_sha256']), us)(keys, root)
+                                                           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'conditional_logic_sha256'
+
+======================================================================
+ERROR: test_correct_order_stop_activation_one_start (__main__.SignerOrdering.test_correct_order_stop_activation_one_start)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\migration\test_parent_reload.py", line 70, in test_correct_order_stop_activation_one_start
+    self.assertEqual(self.start_actor(), 'RECURRING')
+                     ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\migration\test_parent_reload.py", line 54, in start_actor
+    return self.cls('keys', 'root')
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\candidate\recurring_trade_runtime.py", line 98, in __new__
+    return cr.conditional_signer(base, official, frozenset(act['conditional_logic_sha256']), us)(keys, root)
+                                                           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'conditional_logic_sha256'
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.097s
+
+FAILED (errors=2)

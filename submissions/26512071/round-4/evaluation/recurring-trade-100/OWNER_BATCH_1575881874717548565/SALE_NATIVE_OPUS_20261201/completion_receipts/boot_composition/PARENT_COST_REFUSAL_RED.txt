@@ -1,0 +1,32 @@
+test_missing_current_cost_is_refused_not_raised (test_native_candidate_evidence.EvidenceTests.test_missing_current_cost_is_refused_not_raised) ... ERROR
+
+======================================================================
+ERROR: test_missing_current_cost_is_refused_not_raised (test_native_candidate_evidence.EvidenceTests.test_missing_current_cost_is_refused_not_raised)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_candidate_evidence.py", line 116, in test_missing_current_cost_is_refused_not_raised
+    self.inv.pop('storage_due_with_next_lot');self.refused()
+                                              ^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_candidate_evidence.py", line 58, in refused
+    self.assertEqual(self.run_model()[0],409);self.assertEqual(self.calls,0)
+                     ^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_candidate_evidence.py", line 55, in run_model
+    answer=n.run(self.svc,self.cfg)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\native_offer_approval.py", line 252, in run
+    cand = load_candidate(cfg, now, context, inventory)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\native_offer_approval.py", line 144, in load_candidate
+    return evidence.verify(cfg, now, expected, inventory)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\native_candidate_evidence.py", line 152, in verify
+    current=ss.cost_check(current_inventory,price,ss.UNIT)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_service.py", line 124, in cost_check
+    raise sn.Refuse('cost_fresh_due_absent')
+sale_native.Refuse: cost_fresh_due_absent
+
+----------------------------------------------------------------------
+Ran 1 test in 0.500s
+
+FAILED (errors=1)

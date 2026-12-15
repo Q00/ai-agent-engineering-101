@@ -1,0 +1,12 @@
+name: demand_bound_restock_100
+description: 승인된 세 SKU에 대해 mode=quote로 공식 공급 quote를 1회 캡처하거나, mode=execute에서 저장된 동일 quote의 검증된 결제 정보만 사용해 단일 재입고를 실행합니다. 기본적으로 모든 불완전한 증거와 미해결 원장은 HOLD합니다. 인자: {mode:'quote'|'execute', sku, qty, quote_id, demand_proof_sha256, prior_settlement, mandate_id, max_tokrw, go}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [demand_bound_records]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1

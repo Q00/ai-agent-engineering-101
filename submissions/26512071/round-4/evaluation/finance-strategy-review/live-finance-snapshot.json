@@ -1,0 +1,49 @@
+{
+  "at": "2026-11-26T00:46:11.280119+09:00",
+  "shop_balance_tOKRW": "4985.740993",
+  "wallet": "0x8677be9b47622ab64B74c25F56bac5777F2A0cE2",
+  "bank_skills": [
+    {
+      "id": "chain",
+      "name": "Chain facts",
+      "description": "Network, chain id, RPC URL, explorer, faucet, credit_wei, the fees and the market's wallet address.",
+      "tags": [
+        "maroo",
+        "fees"
+      ],
+      "examples": [],
+      "inputModes": [
+        "application/json"
+      ],
+      "outputModes": [
+        "application/json"
+      ],
+      "http": {
+        "method": "GET",
+        "path": "/api/chain",
+        "auth": "none",
+        "returns": "{network, chain_id, rpc, explorer, faucet, credit_wei, market_fee_bps, network_fee_credits, market_address}",
+        "url": "https://market.ourolabs.ai/api/chain"
+      }
+    }
+  ],
+  "chain": {
+    "provider": "maroo",
+    "network": "maroo-testnet",
+    "chain_id": 450815,
+    "asset": "tOKRW",
+    "rpc": "https://rpc-testnet.maroo.io",
+    "explorer": "https://explorer-testnet.maroo.io",
+    "faucet": "https://faucet.maroo.io",
+    "credit_wei": 1000000000000000,
+    "market_fee_bps": 100,
+    "network_fee_credits": 420,
+    "from_round": 4,
+    "market_address": "0x1230f5E026d62cA6435D586B10E276d65A937270",
+    "customers_on_chain": true,
+    "paid_this_round": {
+      "deals": 2565,
+      "credits": 18897221
+    }
+  }
+}

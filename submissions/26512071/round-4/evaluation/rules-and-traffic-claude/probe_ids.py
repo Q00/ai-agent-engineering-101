@@ -13,6 +13,16 @@ PROBE_FILES = [
     'evaluation/ai-led-design-claude/live-probe-parent.json',
     'evaluation/ai-led-design-claude/parent-natural-customer-probes.json',
     'evaluation/rules-and-traffic-claude/final-probe*.json',
+    'evaluation/grade-consistency-claude/live-probe.json',
+    'evaluation/grade-consistency-claude/live-probe-v2.json',
+    'evaluation/grade-consistency-claude/live-probe-final.json',
+    'evaluation/forum-engagement-claude/parent-probe.json',
+    'evaluation/price-and-demand-claude/parent-price-probe.json',
+    'evaluation/demand-pilot-50-claude/parent-live-tissue-probe.json',
+    'evaluation/discount-g02-claude/PARENT_PUBLIC_DISCOUNT_NONPURCHASE.json',
+    'evaluation/market-pricing-claude/connectivity-restored-probe.json',
+    'evaluation/market-pricing-claude/temporary-prices-*/public-ai-readback.json',
+    'evaluation/market-pricing-claude/parent-automatic-release-*/public-ai-readback.json',
 ]
 def probe_task_ids():
     out = {}

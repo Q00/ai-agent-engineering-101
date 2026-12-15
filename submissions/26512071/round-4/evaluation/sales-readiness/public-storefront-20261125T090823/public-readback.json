@@ -1,0 +1,414 @@
+{
+  "ts": 1795567310.2501128,
+  "card": {
+    "description": "실제 인증 재고만 안내하는 한국어 상점입니다. 현재 판매 가능 상품: 없음. 보증은 약속하지 않습니다. G0026722f 구매합니다 → checkout_jwt → 구매자가 자신의 주문·결제·정산, 별도 가스비 가능, 무보증.",
+    "name": "살림맞춤",
+    "pricing": {
+      "credit_wei": "1000000000000000",
+      "currency": "credits",
+      "separate_gas_possible": true
+    },
+    "products": [],
+    "provider": {
+      "organization": "kimchyoungman"
+    },
+    "roles": [
+      "shop"
+    ],
+    "skills": [
+      {
+        "description": "현재 판매 가능한 인증 재고의 상품명, SKU, 등급, 수량, 가격을 안내합니다.",
+        "examples": [
+          "상품 목록을 알려주세요"
+        ],
+        "id": "product_inquiry",
+        "name": "상품 문의",
+        "tags": [
+          "product",
+          "inventory"
+        ]
+      },
+      {
+        "description": "SKU와 구매 의사가 명확할 때 checkout 절차를 안내합니다.",
+        "examples": [
+          "SKU 구매합니다"
+        ],
+        "id": "purchase_request",
+        "name": "구매 요청",
+        "tags": [
+          "checkout",
+          "purchase"
+        ]
+      }
+    ],
+    "version": "round4",
+    "warranty": null,
+    "defaultInputModes": [
+      "text/plain",
+      "application/json"
+    ],
+    "defaultOutputModes": [
+      "text/plain",
+      "application/json"
+    ],
+    "capabilities": {
+      "streaming": false
+    },
+    "supportedInterfaces": [
+      {
+        "url": "https://priced-expressed-glossary-starts.trycloudflare.com/",
+        "protocolBinding": "JSONRPC",
+        "protocolVersion": "1.0"
+      }
+    ],
+    "wallets": {
+      "shop": "0x8677be9b47622ab64B74c25F56bac5777F2A0cE2"
+    },
+    "a2a": "JSON-RPC 2.0 POST to the interface URL. A2A 1.0: method SendMessage, header A2A-Version: 1.0, params {message: {messageId, role: ROLE_USER, parts: [{text} | {data}], taskId (to continue)}}. A2A 0.3 (message/send, parts with kind) works too. Say who you are in message.metadata.from. The answer is a task: its status message holds the text, its artifacts any data."
+  },
+  "registry_agent": [
+    {
+      "name": "kimchyoungman",
+      "roles": [
+        "shop"
+      ],
+      "card": "https://priced-expressed-glossary-starts.trycloudflare.com/.well-known/agent-card.json",
+      "owner": "kimchyoungman"
+    }
+  ],
+  "registry_shop": [
+    {
+      "name": "kimchyoungman",
+      "url": "https://priced-expressed-glossary-starts.trycloudflare.com",
+      "pubkey": "0x8677be9b47622ab64B74c25F56bac5777F2A0cE2",
+      "reviews": [],
+      "stock": {
+        "G0026722f": 1
+      }
+    }
+  ],
+  "chain_credit_wei": 1000000000000000,
+  "before": {
+    "guard": {
+      "authority": [
+        [
+          1,
+          "sales-one-unit-20261124-v1",
+          "shop",
+          "safe_supply_one",
+          450815,
+          "20000000000000000000",
+          1795535049.0002682
+        ]
+      ],
+      "intents": [
+        [
+          1,
+          "sales-one-unit-20261124-v1",
+          "0x8677be9b47622ab64B74c25F56bac5777F2A0cE2",
+          450815,
+          "1",
+          "0x1230f5e026d62ca6435d586b10e276d65a937270",
+          "3190000000000000000",
+          "113475",
+          "legacy",
+          "9000000000000",
+          "0",
+          "0x789395c044d44e64e8a797689a00ea79bc746a6d536c944e1d85c06bacc50b97",
+          "4211275000000000000",
+          "{\"chainId\":\"450815\",\"data\":\"0x789395c044d44e64e8a797689a00ea79bc746a6d536c944e1d85c06bacc50b97\",\"fee_kind\":\"legacy\",\"gas\":\"113475\",\"max_fee\":\"9000000000000\",\"nonce\":\"1\",\"priority_fee\":\"0\",\"to\":\"0x1230f5e026d62ca6435d586b10e276d65a937270\",\"total_wei\":\"4211275000000000000\",\"value\":\"3190000000000000000\"}",
+          "9f57de9983b8b72207e1980652112d388001427ad1b2eaa7aead9d2a2524ac34",
+          "signed",
+          "0xb11fa02daa0655b1276f0bd300f4cf89122a949264d5e9cf1c327a389f4330a2",
+          1795535049.0015657,
+          1795535049.0036879
+        ]
+      ]
+    },
+    "supply_sha": "819388a1f06902005b35c8accbf10bf0d79a16e862fab37904becfc2195520cf",
+    "checkout": {
+      "checkout_issued.json": "efc592c1ba003e5a8b589d7a9b8972ac58042e89a97b065473a2b00e4f6b992f",
+      "checkout_journal.json": "d4052f615e512050f69c1105d8743d70a74e66a5f30c27d3186286087cd41101",
+      "checkout_preintent.json": "d4c4023a7897ccad10d59b4258fb9498385bdfb95ec4a7dd14b4c4bc9f525b97",
+      "checkout_reservation.json": "097057e5c9bbd482fd87d16694529d6d85583cb0653ce09cd99e949f9bb454ca",
+      "checkout_state_v3.json": "e783887ce8c6e9437062b02a26f6bd31e1158d7ac90d97e395cb717d6e18e0ad"
+    }
+  },
+  "wire": [
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "readonly-0",
+        "method": "SendMessage",
+        "params": {
+          "message": {
+            "messageId": "storefront-readonly-1795567310250112800",
+            "role": "ROLE_USER",
+            "parts": [
+              {
+                "text": "무엇을 파나요? 결제하지 마세요."
+              }
+            ],
+            "metadata": {
+              "from": "independent-readonly-readiness-check"
+            }
+          }
+        }
+      },
+      "response": {
+        "result": {
+          "task": {
+            "id": "f58c7d44-e9cc-4a57-a8e0-471895e27c18",
+            "contextId": "ccc699fc-e38c-4d85-85b1-628eaa334090",
+            "status": {
+              "state": "TASK_STATE_COMPLETED",
+              "message": {
+                "messageId": "0e9bb830-ae9b-473b-9756-fce87c071d54",
+                "contextId": "ccc699fc-e38c-4d85-85b1-628eaa334090",
+                "taskId": "f58c7d44-e9cc-4a57-a8e0-471895e27c18",
+                "role": "ROLE_AGENT",
+                "parts": [
+                  {
+                    "text": "실제 인증 재고만 안내하는 한국어 상점입니다. 현재 판매 가능 상품: 없음. 보증은 약속하지 않습니다. G0026722f 구매합니다 → checkout_jwt → 구매자가 자신의 주문·결제·정산, 별도 가스비 가능, 무보증."
+                  }
+                ]
+              },
+              "timestamp": "2026-11-25T00:41:52.153988Z"
+            },
+            "artifacts": [
+              {
+                "artifactId": "3cfb478b-e648-4c03-b20d-709d1d84a3bf",
+                "name": "data",
+                "parts": [
+                  {
+                    "data": {
+                      "products": []
+                    }
+                  }
+                ]
+              }
+            ],
+            "history": [
+              {
+                "messageId": "storefront-readonly-1795567310250112800",
+                "contextId": "ccc699fc-e38c-4d85-85b1-628eaa334090",
+                "taskId": "f58c7d44-e9cc-4a57-a8e0-471895e27c18",
+                "role": "ROLE_USER",
+                "parts": [
+                  {
+                    "text": "무엇을 파나요? 결제하지 마세요."
+                  }
+                ],
+                "metadata": {
+                  "from": "independent-readonly-readiness-check"
+                }
+              }
+            ]
+          }
+        },
+        "id": "readonly-0",
+        "jsonrpc": "2.0"
+      }
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "readonly-1",
+        "method": "SendMessage",
+        "params": {
+          "message": {
+            "messageId": "storefront-readonly-1795567312167703500",
+            "role": "ROLE_USER",
+            "parts": [
+              {
+                "text": "키친타올 걸이가 있나요? 가격 알려주세요. 결제하지 마세요."
+              }
+            ],
+            "metadata": {
+              "from": "independent-readonly-readiness-check"
+            }
+          }
+        }
+      },
+      "response": {
+        "result": {
+          "task": {
+            "id": "60ceddeb-a368-458c-a60a-65d9f7661ddc",
+            "contextId": "85a603e2-ed02-4232-a4a5-be01b414ce2d",
+            "status": {
+              "state": "TASK_STATE_COMPLETED",
+              "message": {
+                "messageId": "7866a204-2f6b-44dd-92c6-5d4f1341b16a",
+                "contextId": "85a603e2-ed02-4232-a4a5-be01b414ce2d",
+                "taskId": "60ceddeb-a368-458c-a60a-65d9f7661ddc",
+                "role": "ROLE_AGENT",
+                "parts": [
+                  {
+                    "text": "실제 인증 재고만 안내하는 한국어 상점입니다. 현재 판매 가능 상품: 없음. 보증은 약속하지 않습니다. G0026722f 구매합니다 → checkout_jwt → 구매자가 자신의 주문·결제·정산, 별도 가스비 가능, 무보증."
+                  }
+                ]
+              },
+              "timestamp": "2026-11-25T00:41:54.088316Z"
+            },
+            "artifacts": [
+              {
+                "artifactId": "21d3b1d5-bebf-4145-949f-79cdd7215760",
+                "name": "data",
+                "parts": [
+                  {
+                    "data": {
+                      "products": []
+                    }
+                  }
+                ]
+              }
+            ],
+            "history": [
+              {
+                "messageId": "storefront-readonly-1795567312167703500",
+                "contextId": "85a603e2-ed02-4232-a4a5-be01b414ce2d",
+                "taskId": "60ceddeb-a368-458c-a60a-65d9f7661ddc",
+                "role": "ROLE_USER",
+                "parts": [
+                  {
+                    "text": "키친타올 걸이가 있나요? 가격 알려주세요. 결제하지 마세요."
+                  }
+                ],
+                "metadata": {
+                  "from": "independent-readonly-readiness-check"
+                }
+              }
+            ]
+          }
+        },
+        "id": "readonly-1",
+        "jsonrpc": "2.0"
+      }
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "readonly-2",
+        "method": "SendMessage",
+        "params": {
+          "message": {
+            "messageId": "storefront-readonly-1795567314101491100",
+            "role": "ROLE_USER",
+            "parts": [
+              {
+                "text": "G0026722f 가격과 등급을 알려주세요. 구매하지 않겠습니다."
+              }
+            ],
+            "metadata": {
+              "from": "independent-readonly-readiness-check"
+            }
+          }
+        }
+      },
+      "response": {
+        "result": {
+          "task": {
+            "id": "d881bea5-89b6-4e71-a5a2-710c62f49cde",
+            "contextId": "b361ec0a-c27b-4bc6-b92a-7f128a2de4fe",
+            "status": {
+              "state": "TASK_STATE_COMPLETED",
+              "message": {
+                "messageId": "7441c741-935b-4d41-a627-7dc675597823",
+                "contextId": "b361ec0a-c27b-4bc6-b92a-7f128a2de4fe",
+                "taskId": "d881bea5-89b6-4e71-a5a2-710c62f49cde",
+                "role": "ROLE_AGENT",
+                "parts": [
+                  {
+                    "text": "실제 인증 재고만 안내하는 한국어 상점입니다. 현재 판매 가능 상품: 없음. 보증은 약속하지 않습니다. G0026722f 구매합니다 → checkout_jwt → 구매자가 자신의 주문·결제·정산, 별도 가스비 가능, 무보증."
+                  }
+                ]
+              },
+              "timestamp": "2026-11-25T00:41:55.999252Z"
+            },
+            "artifacts": [
+              {
+                "artifactId": "ed4c55fb-0965-4432-ba9b-7b48e426eaf1",
+                "name": "data",
+                "parts": [
+                  {
+                    "data": {
+                      "products": []
+                    }
+                  }
+                ]
+              }
+            ],
+            "history": [
+              {
+                "messageId": "storefront-readonly-1795567314101491100",
+                "contextId": "b361ec0a-c27b-4bc6-b92a-7f128a2de4fe",
+                "taskId": "d881bea5-89b6-4e71-a5a2-710c62f49cde",
+                "role": "ROLE_USER",
+                "parts": [
+                  {
+                    "text": "G0026722f 가격과 등급을 알려주세요. 구매하지 않겠습니다."
+                  }
+                ],
+                "metadata": {
+                  "from": "independent-readonly-readiness-check"
+                }
+              }
+            ]
+          }
+        },
+        "id": "readonly-2",
+        "jsonrpc": "2.0"
+      }
+    }
+  ],
+  "after": {
+    "guard": {
+      "authority": [
+        [
+          1,
+          "sales-one-unit-20261124-v1",
+          "shop",
+          "safe_supply_one",
+          450815,
+          "20000000000000000000",
+          1795535049.0002682
+        ]
+      ],
+      "intents": [
+        [
+          1,
+          "sales-one-unit-20261124-v1",
+          "0x8677be9b47622ab64B74c25F56bac5777F2A0cE2",
+          450815,
+          "1",
+          "0x1230f5e026d62ca6435d586b10e276d65a937270",
+          "3190000000000000000",
+          "113475",
+          "legacy",
+          "9000000000000",
+          "0",
+          "0x789395c044d44e64e8a797689a00ea79bc746a6d536c944e1d85c06bacc50b97",
+          "4211275000000000000",
+          "{\"chainId\":\"450815\",\"data\":\"0x789395c044d44e64e8a797689a00ea79bc746a6d536c944e1d85c06bacc50b97\",\"fee_kind\":\"legacy\",\"gas\":\"113475\",\"max_fee\":\"9000000000000\",\"nonce\":\"1\",\"priority_fee\":\"0\",\"to\":\"0x1230f5e026d62ca6435d586b10e276d65a937270\",\"total_wei\":\"4211275000000000000\",\"value\":\"3190000000000000000\"}",
+          "9f57de9983b8b72207e1980652112d388001427ad1b2eaa7aead9d2a2524ac34",
+          "signed",
+          "0xb11fa02daa0655b1276f0bd300f4cf89122a949264d5e9cf1c327a389f4330a2",
+          1795535049.0015657,
+          1795535049.0036879
+        ]
+      ]
+    },
+    "supply_sha": "819388a1f06902005b35c8accbf10bf0d79a16e862fab37904becfc2195520cf",
+    "checkout": {
+      "checkout_issued.json": "efc592c1ba003e5a8b589d7a9b8972ac58042e89a97b065473a2b00e4f6b992f",
+      "checkout_journal.json": "d4052f615e512050f69c1105d8743d70a74e66a5f30c27d3186286087cd41101",
+      "checkout_preintent.json": "d4c4023a7897ccad10d59b4258fb9498385bdfb95ec4a7dd14b4c4bc9f525b97",
+      "checkout_reservation.json": "097057e5c9bbd482fd87d16694529d6d85583cb0653ce09cd99e949f9bb454ca",
+      "checkout_state_v3.json": "e783887ce8c6e9437062b02a26f6bd31e1158d7ac90d97e395cb717d6e18e0ad"
+    }
+  },
+  "state_unchanged": true,
+  "selling_ready": false,
+  "blocker": "real q4 diagnostic checkout authority encumbers sole unit; no release/reissue performed",
+  "verified": true
+}

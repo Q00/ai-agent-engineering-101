@@ -1,0 +1,44 @@
+{
+  "readonly": true,
+  "tables": {
+    "batch_units": [
+      {
+        "id": 1,
+        "lease_id": "od-lease-29f0efd7082c9417",
+        "decision_id": 3,
+        "unit_index": 1,
+        "sku": "Gb008b883",
+        "quote_id": "q-345dbe2c10622bae",
+        "credits": "13894",
+        "address": "native:shop",
+        "chain_id": 0,
+        "nonce": "presign:q-345dbe2c10622bae",
+        "max_gas_wei": "100000000000000000",
+        "total_wei": "13994000000000000000",
+        "status": "presign",
+        "signed_hash": null,
+        "created": 1796053499.8867419,
+        "signed_at": null
+      }
+    ],
+    "batch_pay_bindings": [
+      {
+        "unit_id": 1,
+        "quote_id": "q-345dbe2c10622bae",
+        "to_addr": "0x1230f5e026d62ca6435d586b10e276d65a937270",
+        "wei": "13894000000000000000",
+        "data_hex": "0x972389afe95dcacc7aa23b4ab442c1c6c8ad7c5d070a494d006396f060ac03e8",
+        "native_source_sha256": "bcb86da03c15512ea1fbb8a24606963bc428d6b05e9f94c9f496b04d6953bc8c",
+        "created": 1796053499.8867419
+      }
+    ],
+    "batch_tx_intents": [],
+    "batch_outcomes": []
+  },
+  "protected_sha256": {
+    "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\native_transport.py": "602813c3f01ed6343b0171eccdd4d8ef3f15146f627831deb96249969ae51c05",
+    "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\owner_batch.py": "f9787ab6993d14cea00db1df6d833496b4ba850c651d4f8981435604ebc45b24",
+    "recurring_trade_guard.py": "51ed97fb1b3f83e2beb1a1c333fc83a6eaec5e43c7c4dd32024696f3354e931f",
+    "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\CONTINUOUS_BUY_STATE\\windows\\r4_1796053593\\MAIN_NEXT_WINDOW_RESULT.json": "64cae3cc4e8f852e9c808973d75ba2d0e953269ec093f29d4d019c47f059670f"
+  }
+}

@@ -1,0 +1,17 @@
+{
+ "schema": "adaptive-price-bounds-v1",
+ "approved_by_message": "1575301022505508996",
+ "approved_text": "고정등록가가 아니라 실거래에 따라 조절하는방식 도입",
+ "currency": "credits",
+ "refresh_seconds": 900,
+ "max_policy_age_seconds": 3600,
+ "seller_fee": {"percent_ceil": 1, "fixed": 210},
+ "ledger": {"url": "https://market.ourolabs.ai/api/ledger", "round": 4, "page_limit": 500, "max_pages_per_refresh": 30},
+ "exclude_shops": [],
+ "exclude_buyers": [],
+ "below_cost_liquidation": false,
+ "skus": {
+  "G02f9f99c": {"unit": "u-e5500db82f4b", "kind": "food", "offered_warranty_hours": 0, "all_in_cost_credits": 4952.067, "ceiling_credits": 14500},
+  "Ge7c7a1f6": {"unit": "u-dd53f4c44960", "kind": "goods", "offered_warranty_hours": 0, "all_in_cost_credits": 8757.175, "cost_upper_bound_credits": 8927.41, "ceiling_credits": 20000}
+ }
+}

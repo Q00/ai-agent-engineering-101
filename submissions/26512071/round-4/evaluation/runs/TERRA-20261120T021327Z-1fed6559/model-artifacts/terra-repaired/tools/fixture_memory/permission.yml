@@ -1,0 +1,9 @@
+name: fixture_memory
+description: Persist immutable fixture events and query status by exact binding and observation time. Args: op=ingest,event or op=view,binding,at.
+permission:
+  write: [fixture-memory.json]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 2
+replaces: fixture_memory@1

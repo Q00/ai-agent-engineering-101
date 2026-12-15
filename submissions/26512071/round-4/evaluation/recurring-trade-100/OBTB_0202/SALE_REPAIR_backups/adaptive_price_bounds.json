@@ -1,0 +1,78 @@
+{
+ "approved_by_message": "1575301022505508996",
+ "approved_text": "고정등록가가 아니라 실거래에 따라 조절하는방식 도입",
+ "below_cost_liquidation": false,
+ "currency": "credits",
+ "exclude_buyers": [],
+ "exclude_shops": [],
+ "ledger": {
+  "max_pages_per_refresh": 30,
+  "page_limit": 500,
+  "round": 4,
+  "url": "https://market.ourolabs.ai/api/ledger"
+ },
+ "max_policy_age_seconds": 3600,
+ "refresh_seconds": 900,
+ "schema": "adaptive-price-bounds-v1",
+ "seller_fee": {
+  "fixed": 210,
+  "percent_ceil": 1
+ },
+ "skus": {
+  "G02f9f99c": {
+   "all_in_cost_credits": 4952.067,
+   "ceiling_credits": 14500,
+   "kind": "food",
+   "offered_warranty_hours": 0,
+   "unit": "u-e5500db82f4b"
+  },
+  "Ge7c7a1f6": {
+   "all_in_cost_credits": 8757.175,
+   "ceiling_credits": 20000,
+   "cost_upper_bound_credits": 8927.41,
+   "kind": "goods",
+   "offered_warranty_hours": 0,
+   "unit": "u-dd53f4c44960"
+  },
+  "Gee21123c": {
+   "acquisition_wei": {
+    "all_in_upper_wei": 10207410000000000000,
+    "all_in_wei": 10037175000000000000,
+    "block_number": 24323782,
+    "credit_wei": 1000000000000000,
+    "effective_gas_price_wei": 9000000000000,
+    "gas_used": 94575,
+    "max_gas_wei": 1021410000000000000,
+    "quote_id": "q-aad17bd2dcc766fc",
+    "tx_hash": "0x58cf2813465a82b31ff886a593a06599d0bc310666521f15b342a3eb7823756e",
+    "value_wei": 9186000000000000000
+   },
+   "all_in_cost_credits": 10038,
+   "ceiling_credits": 13210,
+   "cost_upper_bound_credits": 10208,
+   "kind": "food",
+   "offered_warranty_hours": 0,
+   "unit": "u-249edf670599"
+  },
+  "Gfb75cab6": {
+   "acquisition_wei": {
+    "all_in_upper_wei": 6881410000000000000,
+    "all_in_wei": 6711175000000000000,
+    "block_number": 24358937,
+    "credit_wei": 1000000000000000,
+    "effective_gas_price_wei": 9000000000000,
+    "gas_used": 94575,
+    "max_gas_wei": 1021410000000000000,
+    "quote_id": "q-6eb8b5b424d93924",
+    "tx_hash": "0x5d380587d54eba2368a555a12e24842298b26ca3d114dd438ce3c9d91d117880",
+    "value_wei": 5860000000000000000
+   },
+   "all_in_cost_credits": 6712,
+   "ceiling_credits": 9900,
+   "cost_upper_bound_credits": 6882,
+   "kind": "food",
+   "offered_warranty_hours": 0,
+   "unit": "u-01bc1130a878"
+  }
+ }
+}

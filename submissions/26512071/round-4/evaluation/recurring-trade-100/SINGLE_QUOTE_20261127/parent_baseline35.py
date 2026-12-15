@@ -1,0 +1,8 @@
+from pathlib import Path
+import os,subprocess,json,time
+T=Path(__file__).resolve().parent; R=T.parents[2]; E=T.parent
+mods=['test_parent_native_financial_safety','test_parent_sold_journal_quote','test_c2_vertical','test_b1_restock_price','test_parent_new_lot_price_gate','test_parent_operational_scripts','test_c3_refresh_caller','test_opus_facts_01']
+env={k:v for k,v in os.environ.items() if k.upper() not in ('PYTHONPATH','PYTHONHOME','PYTHONUSERBASE','__PYVENV_LAUNCHER__')};env.update(PYTHONNOUSERSITE='1',PYTHONUTF8='1')
+code='import sys,unittest; sys.path[:0]='+repr([str(R),str(E),str(R.parents[2]/'scripts/round4')])+"; import recurring_trade_runtime as rt; print('RUNTIME_PATH='+rt.__file__); s=unittest.defaultTestLoader.loadTestsFromNames("+repr(mods)+"); flatten=lambda x: [x] if isinstance(x,unittest.TestCase) else [t for c in x for t in flatten(c)]; ids=[x.id() for x in flatten(s)]; print('EXECUTIONS='+str(len(ids))+' UNIQUE='+str(len(set(ids)))); r=unittest.TextTestRunner(verbosity=2).run(s); sys.exit(not r.wasSuccessful())"
+a=[str(R/'.venv/Scripts/python.exe'),'-c',code];p=subprocess.run(a,cwd=R,env=env,stdin=subprocess.DEVNULL,capture_output=True,text=True,encoding='utf-8',timeout=300)
+(T/'PARENT_BASELINE35.stdout.txt').write_text(p.stdout,encoding='utf-8');(T/'PARENT_BASELINE35.stderr.txt').write_text(p.stderr,encoding='utf-8');o={'at':time.time(),'argv':a,'cwd':str(R),'returncode':p.returncode,'summary':[l for l in (p.stdout+p.stderr).splitlines() if l.startswith(('Ran ','OK','FAILED','FAIL:','ERROR:','EXECUTIONS=','RUNTIME_PATH='))]};(T/'PARENT_BASELINE35.json').write_text(json.dumps(o,indent=2));print(json.dumps(o))

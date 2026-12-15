@@ -1,0 +1,26 @@
+FF
+======================================================================
+FAIL: test_foreign_reply_to_rejected_despite_valid_inner (__main__.ReadonlyPrices.test_foreign_reply_to_rejected_despite_valid_inner)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\READONLY_PRICES_OPUS_20261201\test_readonly_prices.py", line 317, in test_foreign_reply_to_rejected_despite_valid_inner
+    self.reject(wrong_to, 'reply_to_mismatch')
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\READONLY_PRICES_OPUS_20261201\test_readonly_prices.py", line 235, in reject
+    self.assertEqual(code, 422, out)
+AssertionError: 200 != 422 : {'ok': True, 'status': 'proposed_readonly_not_published', 'nonce': 'rp-4fd125e77084eeb9b0ff12d1ad5cfbd0', 'proposal_file': 'rp-4fd125e77084eeb9b0ff12d1ad5cfbd0.json', 'proposal_sha256': '044b24902aebd7afea22b317848484e2351cab7d1454799d711279b8ae79fc35', 'units': 3, 'ttl_expires_at': 1796063600}
+
+======================================================================
+FAIL: test_tampered_bounds_cost_with_confirmed_tx_stays_unknown (__main__.ReadonlyPrices.test_tampered_bounds_cost_with_confirmed_tx_stays_unknown)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\READONLY_PRICES_OPUS_20261201\test_readonly_prices.py", line 305, in test_tampered_bounds_cost_with_confirmed_tx_stays_unknown
+    self.assertEqual(c['status'], 'unknown', c)
+AssertionError: 'confirmed_ledger' != 'unknown'
+- confirmed_ledger
++ unknown
+ : {'unit': 'u-aaa', 'sku': 'Gaaa', 'status': 'confirmed_ledger', 'all_in_cost_credits': 1, 'cost_upper_bound_credits': None, 'floor_credits': 214, 'acquisition_tx': '0xaaa', 'bounds_unit': 'u-aaa'}
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.945s
+
+FAILED (failures=2)

@@ -1,0 +1,122 @@
+{
+  "at": 1795750058.3405077,
+  "status": "REJECTED_NOT_COMPLETE",
+  "manifest_mismatches": [],
+  "protected_drift": [],
+  "state_drift": {},
+  "compiled": [
+    "candidate\\conditional_restock.py",
+    "candidate\\demand_facts.py",
+    "candidate\\market_runtime.py",
+    "candidate\\recurring_trade_runtime.py"
+  ],
+  "suites": {
+    "baseline": {
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-c",
+        "import sys,unittest; sys.path[:0]=['C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4', 'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100', 'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\scripts\\\\round4']; import recurring_trade_runtime as rt; print('RUNTIME_PATH='+rt.__file__,flush=True); s=unittest.defaultTestLoader.loadTestsFromNames(['test_parent_native_financial_safety', 'test_parent_sold_journal_quote', 'test_c2_vertical', 'test_b1_restock_price', 'test_parent_new_lot_price_gate', 'test_parent_operational_scripts', 'test_c3_refresh_caller', 'test_opus_facts_01']); ids=[]; f=lambda x: [f(y) for y in x] if isinstance(x,unittest.TestSuite) else ids.append(x.id()); f(s); print('UNIQUE_IDS=%d'%len(set(ids)),flush=True); r=unittest.TextTestRunner(verbosity=2).run(s); sys.exit(not r.wasSuccessful())"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "returncode": 1,
+      "summary": [
+        "UNIQUE_IDS=35",
+        "FAIL: test_verified_sold_permanent_signed_record_allows_unpaid_quote (test_parent_sold_journal_quote.SoldJournal.test_verified_sold_permanent_signed_record_allows_unpaid_quote)",
+        "FAIL: test_real_signed_sold_unit_journal_does_not_block_new_stock (test_c2_vertical.Vertical.test_real_signed_sold_unit_journal_does_not_block_new_stock)",
+        "Ran 35 tests in 16.609s",
+        "FAILED (failures=2)"
+      ]
+    },
+    "candidate": {
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-c",
+        "import sys,unittest; sys.path[:0]=['C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\SINGLE_QUOTE_20261127\\\\candidate', 'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4', 'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100', 'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\scripts\\\\round4']; import recurring_trade_runtime as rt; print('RUNTIME_PATH='+rt.__file__,flush=True); s=unittest.defaultTestLoader.loadTestsFromNames(['test_parent_native_financial_safety', 'test_parent_sold_journal_quote', 'test_c2_vertical', 'test_b1_restock_price', 'test_parent_new_lot_price_gate', 'test_parent_operational_scripts', 'test_c3_refresh_caller', 'test_opus_facts_01']); ids=[]; f=lambda x: [f(y) for y in x] if isinstance(x,unittest.TestSuite) else ids.append(x.id()); f(s); print('UNIQUE_IDS=%d'%len(set(ids)),flush=True); r=unittest.TextTestRunner(verbosity=2).run(s); sys.exit(not r.wasSuccessful())"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "returncode": 1,
+      "summary": [
+        "UNIQUE_IDS=35",
+        "FAIL: test_verified_sold_permanent_signed_record_allows_unpaid_quote (test_parent_sold_journal_quote.SoldJournal.test_verified_sold_permanent_signed_record_allows_unpaid_quote)",
+        "FAIL: test_real_signed_sold_unit_journal_does_not_block_new_stock (test_c2_vertical.Vertical.test_real_signed_sold_unit_journal_does_not_block_new_stock)",
+        "FAIL: test_exact_release_activation_uses_existing_init_and_preserves_cap (test_parent_operational_scripts.OperationalScripts.test_exact_release_activation_uses_existing_init_and_preserves_cap)",
+        "Ran 35 tests in 7.055s",
+        "FAILED (failures=3)"
+      ]
+    },
+    "guard27": {
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-c",
+        "import sys,unittest; sys.path[:0]=['C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4', 'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100', 'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\scripts\\\\round4']; import recurring_trade_runtime as rt; print('RUNTIME_PATH='+rt.__file__,flush=True); s=unittest.defaultTestLoader.loadTestsFromNames(['test_recurring_trade_guard']); ids=[]; f=lambda x: [f(y) for y in x] if isinstance(x,unittest.TestSuite) else ids.append(x.id()); f(s); print('UNIQUE_IDS=%d'%len(set(ids)),flush=True); r=unittest.TextTestRunner(verbosity=2).run(s); sys.exit(not r.wasSuccessful())"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "returncode": 0,
+      "summary": [
+        "UNIQUE_IDS=27",
+        "Ran 27 tests in 36.615s",
+        "OK"
+      ]
+    },
+    "owned_single_quote": {
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-c",
+        "import sys,unittest; sys.path[:0]=['C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\SINGLE_QUOTE_20261127\\\\candidate', 'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\SINGLE_QUOTE_20261127\\\\tests', 'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4', 'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100', 'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\scripts\\\\round4']; import recurring_trade_runtime as rt; print('RUNTIME_PATH='+rt.__file__,flush=True); s=unittest.defaultTestLoader.loadTestsFromNames(['test_single_quote']); ids=[]; f=lambda x: [f(y) for y in x] if isinstance(x,unittest.TestSuite) else ids.append(x.id()); f(s); print('UNIQUE_IDS=%d'%len(set(ids)),flush=True); r=unittest.TextTestRunner(verbosity=2).run(s); sys.exit(not r.wasSuccessful())"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "returncode": 0,
+      "summary": [
+        "UNIQUE_IDS=14",
+        "FORGED_V2_WORKER {\"ok\": true, \"result\": {\"ok\": false, \"state\": \"HOLD\", \"reason\": \"deadline_anchor_mismatch\"}}",
+        "Ran 14 tests in 13.800s",
+        "OK"
+      ]
+    },
+    "forged_v1_semantics": {
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-c",
+        "import sys,unittest; sys.path[:0]=['C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\SINGLE_QUOTE_20261127\\\\tests', 'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4', 'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100', 'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\scripts\\\\round4']; import recurring_trade_runtime as rt; print('RUNTIME_PATH='+rt.__file__,flush=True); s=unittest.defaultTestLoader.loadTestsFromNames(['test_forged_v1_semantics']); ids=[]; f=lambda x: [f(y) for y in x] if isinstance(x,unittest.TestSuite) else ids.append(x.id()); f(s); print('UNIQUE_IDS=%d'%len(set(ids)),flush=True); r=unittest.TextTestRunner(verbosity=2).run(s); sys.exit(not r.wasSuccessful())"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "returncode": 0,
+      "summary": [
+        "UNIQUE_IDS=3",
+        "Ran 3 tests in 0.028s",
+        "OK"
+      ]
+    },
+    "forged_v2_semantics": {
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-c",
+        "import sys,unittest; sys.path[:0]=['C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\SINGLE_QUOTE_20261127\\\\tests', 'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4', 'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100', 'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\scripts\\\\round4']; import recurring_trade_runtime as rt; print('RUNTIME_PATH='+rt.__file__,flush=True); s=unittest.defaultTestLoader.loadTestsFromNames(['test_forged_v2_semantics']); ids=[]; f=lambda x: [f(y) for y in x] if isinstance(x,unittest.TestSuite) else ids.append(x.id()); f(s); print('UNIQUE_IDS=%d'%len(set(ids)),flush=True); r=unittest.TextTestRunner(verbosity=2).run(s); sys.exit(not r.wasSuccessful())"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "returncode": 0,
+      "summary": [
+        "UNIQUE_IDS=4",
+        "Ran 4 tests in 0.001s",
+        "OK"
+      ]
+    }
+  },
+  "checkonly": {
+    "argv": [
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+      "-I",
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SINGLE_QUOTE_20261127\\apply_release.py",
+      "--check-only",
+      "--receipt",
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SINGLE_QUOTE_20261127\\PARENT_CHECK_ONLY.json"
+    ],
+    "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SINGLE_QUOTE_20261127",
+    "returncode": 2,
+    "stdout": "{\"exit\": 2, \"problems\": [], \"blockers\": [\"official forged executor not accepted (v1/v2 semantic rejection; see RESULT.json)\"]}\n",
+    "stderr": ""
+  },
+  "actual_samequote_positive": false,
+  "real_finance": false,
+  "source_handoff_only": true
+}

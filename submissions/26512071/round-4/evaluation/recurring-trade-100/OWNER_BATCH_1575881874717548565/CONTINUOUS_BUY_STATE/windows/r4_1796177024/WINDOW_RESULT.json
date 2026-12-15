@@ -1,0 +1,60 @@
+{
+  "window_id": "r4_1796177024",
+  "kind": "blocked",
+  "reason": "no_admission:execution_returned_verify_receipts",
+  "runner_state": "execution_returned_verify_receipts",
+  "total": {
+    "paid_units": 0,
+    "hold_receipts": 0,
+    "ready_false": 0
+  },
+  "new": {
+    "paid_units": 0,
+    "hold_receipts": 0,
+    "ready_false": 0
+  },
+  "new_receipts": [],
+  "remaining_wei": 82911180000000000000,
+  "market_decision": {
+    "sku": "G072229cb",
+    "proposed_purchase_qty": 1,
+    "expected_resale_credits": null
+  },
+  "runner_out": {
+    "state": "execution_returned_verify_receipts",
+    "nonce": "od-985503b327c1d8741a4709465e8f1b00",
+    "market_decision": {
+      "catalog_snapshot_sha256": "e1c121e5e8937d1cb027b9b71b5ff4ad4b599290a2aab0eb265aedf32a0d467c",
+      "customer_conditions": {
+        "grade": null,
+        "max_credits": null,
+        "min_life_s": null
+      },
+      "customer_explicit_qty": null,
+      "demand_kind": "customer_request",
+      "demand_source_id": "23229",
+      "demand_source_sha256": "fdf44d1b8238db8d7be72e9aec720defb673bb57e8aac239a4bfa7f8685afcbe",
+      "lease_id": "od-lease-d51a8cb0628e31eb",
+      "proposed_purchase_qty": 1,
+      "proposed_purchase_qty_label": "inventory_estimate_not_customer_order",
+      "rationale": "\uc7ac\uace0 \ubd80\uc871\uc73c\ub85c \uad6c\ub9e4\ud558\uc9c0 \ubabb\ud55c \uc721\uc2dd\ud1a0\ub07c \ub2ed\uac00\uc2b4\uc0b4 10\ud329 \uc694\uccad\uacfc \uc0c1\ud488\uc774 \uc77c\uce58\ud55c\ub2e4. 10\ud329\uc740 \uc0c1\ud488 \uad6c\uc131\uc774\uc9c0 \uc8fc\ubb38 \uc218\ub7c9\uc774 \uc544\ub2c8\ub2e4.",
+      "resale_credits": 1190,
+      "schema": "owner-batch-market-decision-v1",
+      "server_nonce": "od-985503b327c1d8741a4709465e8f1b00",
+      "sku": "G072229cb"
+    },
+    "execution": {
+      "ok": false,
+      "executed": "halted_see_ledger",
+      "error": "Halt",
+      "detail": "quote_gate:non_positive_net_or_below_cost",
+      "http_status": 500
+    },
+    "held_receipt_readback": [],
+    "ledger_after": {
+      "committed_wei": 17088820000000000000,
+      "remaining_wei": 82911180000000000000,
+      "unresolved": 0
+    }
+  }
+}

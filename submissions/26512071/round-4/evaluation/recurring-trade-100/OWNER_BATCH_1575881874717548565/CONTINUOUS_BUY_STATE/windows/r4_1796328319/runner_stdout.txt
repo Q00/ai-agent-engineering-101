@@ -1,0 +1,40 @@
+{
+ "schema": "owned-decision-snapshot-v1",
+ "prepared_at": 1796328225.9595108,
+ "files": {
+  "facts.json": "dab8c11550b5d4bb614460737d315511b86b89967a8b74cdcdfa46d4eb3fb723",
+  "catalog_raw.json": "14e1071f3b1bdb85f86e4ecc1e6ea51929ea781446a40aa0e8ac663dc1b4c355",
+  "demand_observations.json": "95ec14cc848b932a6d0f5b0829764c88de2955f7813223752cc46096973e0963"
+ },
+ "catalog_snapshot_sha256": "14e1071f3b1bdb85f86e4ecc1e6ea51929ea781446a40aa0e8ac663dc1b4c355",
+ "catalog_count": 5629,
+ "demand_source_sha256": "95ec14cc848b932a6d0f5b0829764c88de2955f7813223752cc46096973e0963",
+ "demand_source_count": 100,
+ "lease_id": "od-lease-5348519807839b56",
+ "source_manifest_sha256": "6d2038d63bc795008b9252239f73632abd2426c87c184a32099381578b646e65",
+ "prepared": true,
+ "snapshot_sha256": "ac57937282be019352c6dcea8403f3b3b20a5b5bdfa41f167103323f7222b006"
+}
+{
+ "ok": true,
+ "nonce": "od-cf0c9dcd4d0b7e5d667be1ef5acf8a0c",
+ "capture_sha256": "ab2881ca8ffc5c948e98a0e95100c74bbc6708c8ef188cefff1438e97ae15fe4",
+ "decision_available": true,
+ "query_error": null,
+ "stage2_frame_error": null,
+ "response_sha256": "3ca61c708d84bcf927be4d81ebe1312650d8171906b8104b13621713ea06a0a0",
+ "snapshot_sha256": "ac57937282be019352c6dcea8403f3b3b20a5b5bdfa41f167103323f7222b006",
+ "queries": 12,
+ "rejected_queries": 5,
+ "candidates": 18,
+ "decision_parse_problem": null,
+ "http_status": 200
+}
+{
+ "ok": false,
+ "executed": "halted_see_ledger",
+ "error": "Halt",
+ "detail": "insufficient_remaining_budget",
+ "http_status": 500
+}
+{"state": "execution_returned_verify_receipts", "nonce": "od-cf0c9dcd4d0b7e5d667be1ef5acf8a0c", "market_decision": {"catalog_snapshot_sha256": "14e1071f3b1bdb85f86e4ecc1e6ea51929ea781446a40aa0e8ac663dc1b4c355", "customer_conditions": {"grade": null, "max_credits": null, "min_life_s": null}, "customer_explicit_qty": null, "demand_kind": "customer_request", "demand_source_id": "33393", "demand_source_sha256": "95ec14cc848b932a6d0f5b0829764c88de2955f7813223752cc46096973e0963", "lease_id": "od-lease-5348519807839b56", "proposed_purchase_qty": 1, "proposed_purchase_qty_label": "inventory_estimate_not_customer_order", "rationale": "고객이 고구마스틱을 찾았으나 재고가 없었다고 명시했고, 후보 중 요청 품목과 정확히 일치하는 상품입니다. 반복 수요 근거가 없어 1개만 제안합니다.", "resale_credits": 8000, "schema": "owner-batch-market-decision-v1", "server_nonce": "od-cf0c9dcd4d0b7e5d667be1ef5acf8a0c", "sku": "G010b96aa"}, "execution": {"ok": false, "executed": "halted_see_ledger", "error": "Halt", "detail": "insufficient_remaining_budget", "http_status": 500}, "held_receipt_readback": [["G51cdde1a", "q-b3c3acc1b9888541", "0xe3afdc406adde8894aef7fe8fb8fb728720698d097a045a2e424611e4883e558", "held_pending_registration", 0], ["G2f0cd216", "q-a05245ff9ea91015", "0x5f4d703f52c1f39d9615510401acad85cb55779b52b6ef27634f02bd52e92c80", "held_pending_registration", 0], ["G02f9f99c", "q-e9a6308187dc409e", "0x054253500a645b8b287021076521f609a4470ecb439eb5aa05a3a7453b1afa4d", "held_pending_registration", 0], ["G02f9f99c", "q-33dafa8f60a05a95", "0x075d520d9678fe2c8226a550ed5d5cf46d774c3d5207e4284b9dc428961848de", "held_pending_registration", 0], ["G180066f2", "q-f1660eb5e5b70e33", "0x8e4cf560c1d6db51f1a15226a594bfcfe147d957fac6023fb4659cf2faf36ecb", "held_pending_registration", 0], ["Ge7c7a1f6", "q-3c74a8b6c9d2608b", "0xa42c16e7f8fe0a342315565abf4ff9d65211ce480aaf116349003d7ada2e1306", "held_pending_registration", 0], ["Ge7c7a1f6", "q-f49d58631ec60483", "0xba1c064c4309bfc2a95efa6738a96abc24b0acb3f517e412ac254d11f61ebac7", "held_pending_registration", 0], ["G02a83f63", "q-5312cc9ff15c4e21", "0xa2635dbbdec7c2b32a17c494fe7a01fa4c3a73df752b9fa6b8f5b7daaa3d750a", "held_pending_registration", 0], ["G9cb0dff4", "q-081dff7617dc9542", "0x505af77d79b414d8c00b0affd3cc2b24ca6bcabea81e352359e52f53f331bd19", "held_pending_registration", 0], ["Ge4f2abc0", "q-03fbed0a69f01125", "0xa3788df160743e21da379fa5ae2d1fb8483f15cc14fc7ff4813439efc88ec53f", "held_pending_registration", 0], ["Ge7c7a1f6", "q-4dd4cf3deba98da1", "0x8566b445c337de7286b6a451be3efd3345b3e8d2ecfd5b0450553d4c248add3f", "held_pending_registration", 0], ["G51cdde1a", "q-58bdf88e85872c2e", "0x42ed9d5b30864298f9abab174de524b6da009a505604bf9c55e9ccf3fb5c43f5", "held_pending_registration", 0], ["G14707899", "q-0ad8c792f07efcf0", "0x3c968477538f97bbce9b4468fc46883235546cac991cf8a9a6b1612e30483371", "held_pending_registration", 0], ["G0746760c", "q-dd9a698b8cdf34e8", "0x9680fd7da2f7da72e41692faebafe6d10753f992dd44e5bea0b922e3713cc8ec", "held_pending_registration", 0], ["G9cb0dff4", "q-ef182e7601ab6aa4", "0xa03ba08300e666b849aa765ef84715baaf7304763388379111dd6fea9aea57cc", "held_pending_registration", 0], ["G51cdde1a", "q-10f1a3c72bb5b5e2", "0xb352203c19d19db5a6fe6e07f199eaf670e35ac00715385489509d12eb81a723", "held_pending_registration", 0], ["G6ccdd589", "q-3747eb4da727574c", "0x267a25ac1b29dcb334de2129ffdbce2b88d8904289e3fbea98fee7abf9aa6be5", "held_pending_registration", 0], ["Ge7c7a1f6", "q-c9b8fb05c2fe8598", "0x35b158efc6946ccc673cefc4d288547294da21d45b7fb0d21b95045cdf8abe17", "held_pending_registration", 0], ["G0746760c", "q-27fe8b1b7cc9afbc", "0x8776276f0f06f52b365b78a516077fcdf98fb0f176290b47c5c7f6c1a4fec3d8", "held_pending_registration", 0], ["G00b8acf0", "q-ec1a4bc66202c231", "0xb36cac19364e1a2499174d7166d0998d2464bd1f001b1e0f3ea381d951f48a90", "held_pending_registration", 0]], "ledger_after": {"committed_wei": 295111820000000000000, "remaining_wei": 4888180000000000000, "unresolved": 0}}

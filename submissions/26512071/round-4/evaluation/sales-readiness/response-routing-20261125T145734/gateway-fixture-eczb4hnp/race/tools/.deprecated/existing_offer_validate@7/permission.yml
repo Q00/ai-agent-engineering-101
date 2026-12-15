@@ -1,0 +1,11 @@
+name: existing_offer_validate
+description: q4 로컬 선서명 JWT와 인증 재고·체인 credit_wei를 읽기 전용으로 검증합니다. 결제·서명 권한 없이 verified, payload, jwt, 상품명과 환산 단위를 반환합니다. args는 {}입니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 7
+replaces: existing_offer_validate@6

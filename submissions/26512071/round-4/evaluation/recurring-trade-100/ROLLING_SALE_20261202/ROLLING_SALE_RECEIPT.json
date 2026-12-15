@@ -1,0 +1,44 @@
+{
+ "schema": "round4-rolling-sale/v1",
+ "approved_by": "owner chat 2026-12-02 '판매 코드 수정해라' (after 'Yes, design it')",
+ "design": "ONE Parent-HMAC v2 activation (sale-service-activation-v2) lists offers: clearance (owner-mandate Kleenex, sealed Market AI selection) + held (units bought by the verified owner-buy route; price = official Market AI resale decision at purchase; floor = ledger acquisition credits + signed gas bound). Running runtime adopts a newer valid v2 with the same binding (no restart); older doc => sticky close; revocation sticky. Empty offer list keeps the phase open. HOLD rule: held offers must be in batch_hold_receipts, all others must not.",
+ "code": {
+  "sale_service.py": "2e550915 -> 33256655 -> 48288558",
+  "sale_native.py": "ecc59172 -> dbea6607 (gate held branch)",
+  "hold_maintenance.py (D + candidate)": "452376c3 -> 31b18981 -> 3f8e77aa (phase_unit_problem)",
+  "test_clearance_start.py": "offers-list expectation"
+ },
+ "renewer": "operational-approvals/round4_rolling_sale_v1/renew.py; Hermes cron 'every 10m' (script round4_rolling_sale_renew_tick.py, no-agent). Renews when offer set changes or <1h remain; writes registry entries (CAS, history kept) + new journals + activation.",
+ "tests": "test_rolling_start 9/9 (two-offer sale with real certs, successor adoption, empty->relist, NL buy of named offer, 3 zero-sign negatives, validation, HOLD rule); existing sale regressions identical live vs staged (pre-existing env-drift failures unchanged); clearance 9/9",
+ "live": "actor listener 72036, v2 activation roll-94f95abf..., offers [Kleenex 10000]; approvals_v6; buyer approval re-pinned (manifest changed)",
+ "limits": "held units of a SKU with >1 unit in inventory are skipped (native issuer picks the first unit); legacy stock G0026722f/Gfb75cab6 not listed (no held receipt / no Market AI resale); Kleenex offer stops 15 min before mandate expiry 19:04",
+ "round3": {
+  "approved_by": "owner chat 2026-12-02 '두개여도 그냥 두개씩 보여주면 되잖아? ... 원래 있던 재고는 왜 없지'",
+  "stock": "existing NON-held units priced by ONE sealed official Market AI stock selection per SKU (new owned RPC stock-select, rolling_select.py); floor = ledger intent credits+gas or inventory cost+1022 gas; cash-in must exceed floor",
+  "multi_unit": "several units per SKU listed; gate sells exactly the unit the immutable v9 issuer picks first; next unit after the previous one is cleared",
+  "grade": "goods cert grade may be better than current inventory grade (claim = current grade); never worse",
+  "code": {
+   "sale_service.py": "48288558 -> b7dcd1ed",
+   "sale_native.py": "dbea6607 -> c9224ee1",
+   "decision_transport_launch.py": "a193dfbf -> 6baaa8c0 (stock-select op, manifest + rolling_select.py)",
+   "test_sale_native.py": "test_2 now binds the decoy cert to its own unit"
+  },
+  "tests": "test_rolling_start 13/13; sale regressions unchanged except test_2 (expectation corrected, passes); clearance 9/9",
+  "live": "actor 45664, approvals_v7; renewer added G0026722f 4467 and Gfb75cab6 7164 (Market AI selections) without restart; dry-run gate OK for all 3 offers; buyer approval re-pinned"
+ },
+ "round4_autobuy_sunk_and_promo": {
+  "approved_by": "owner chat 2026-12-02 'Yes, sunk cost' / '잘팔기 위한 좋은 홍보 방법 찾아줘 그리고 적용까지'",
+  "autobuy": "profit gate excludes storage backlog (quote breakdown verified); full total still binds budget/reservation/payment; card rule = units of current Parent activation; first real buy 11:42 G51cdde1a (청소포) total 11,499 incl. backlog, remaining 70.212 tOKRW",
+  "sale_floor": "held floor = inventory goods cost + signed gas (storage sunk); G51cdde1a listed at Market AI resale 7,290",
+  "promo": "survey of forum: best sellers post compact stock lists (name grade price expiry, ask by name, first answer = signed checkout, buy=<shop>) and name-addressed answers to customers needing an item; posting is free, 1 per 300 s. Owned RPC promo-post (SDK Market.call POST /api/forum, text only from the open sale phase) + Hermes cron every 5 min (stock list every 30 min, else reply to matching village/buyer need). First post: reply to 이영민-ac3a (돼지갈비)",
+  "code": {
+   "sale_service.py": "b7dcd1ed -> c4e3d134",
+   "decision_transport_launch.py": "6baaa8c0 -> f8c6b968",
+   "owner_batch.py": "167d0b85 -> bdb71491",
+   "native_transport.py": "f133be78 -> 2d2cad7d",
+   "PARENT_NEXT_WINDOW_RUN.py": "826d8f10 -> cba20143"
+  },
+  "tests": "test_promo 4/4, test_rolling_start 13/13, buy suites 184 (only testbed path pin + flaky timing test), sunk-storage RED->GREEN",
+  "live": "actor 48668, approvals_v9, 4 offers on card, dry-run gate OK all 4, buyer approval re-pinned"
+ }
+}

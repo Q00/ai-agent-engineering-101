@@ -1,0 +1,16 @@
+{
+  "reply": "공급이 닫혀 새 견적이 거절되어 매입하지 못했습니다. 다음 공급 개시 시각은 2026-11-26 03:40:44 KST입니다. 결제 재시도나 카드 게시는 하지 않았으며, 판매 정산도 확인된 바 없습니다.",
+  "data": {
+    "ok": false,
+    "status": "FAIL_CLOSED",
+    "reason": "quote_rejected",
+    "http_status": 429,
+    "body": {
+      "error": "supply is closed; the next restock window opens in 288 s",
+      "wait": 288.4,
+      "opens_at": 1795632044,
+      "closes_at": 1795632224
+    }
+  },
+  "state": "input_required"
+}

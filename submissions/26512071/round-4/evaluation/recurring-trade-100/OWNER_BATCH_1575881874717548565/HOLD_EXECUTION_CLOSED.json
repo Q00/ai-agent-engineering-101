@@ -1,0 +1,85 @@
+{
+  "schema": "hold-execution-offline-closure-v1",
+  "status": "SDK_TWO_UNIT_POSITIVE_REAL_MAINTENANCE_HOOK_PENDING",
+  "source_closure": false,
+  "execution_accepted": false,
+  "quote_accepted": false,
+  "pay_accepted": false,
+  "production_trades_performed": 0,
+  "raw_catalog_bridge_verified": true,
+  "decision_hash_rewritten": false,
+  "raw_format": "exact UTF-8 bytes SHA256; strict duplicate/nonfinite/overflow rejection; exact SKU membership",
+  "legacy_format": "explicit legacy_fixture_canonical_dict; never represented as raw digest",
+  "same_db_batch_and_hold_migration_verified": true,
+  "original_init_id": "220c8154419839e0ba505ae653543794",
+  "fixture_full_run_approved_two_units_verified": true,
+  "positive_path": "actual agent_kit.Model stage1+stage2 -> HMAC sealed capture -> fixed approval -> same DB batch/hold install + nonce/lease -> NativeKit -> actual imported agent_kit.Signer.do -> maroo.pay -> fake RPC real ephemeral transaction signatures -> authenticated fake quote/confirm q1,q2 -> authentic ephemeral market certs + actual inventory facts -> HELD ready=false -> capability revoke",
+  "positive_maintenance_limitation": "FixtureMaintenance explicitly injected at dt.hold_maintenance. Production pre/post maintenance verification was NOT completed or claimed.",
+  "positive_evidence": "HOLD_EXECUTION_POSITIVE_EVIDENCE.json",
+  "verified_module_counts": {
+    "test_owner_batch": 35,
+    "test_owner_hold": 21,
+    "test_decision_transport": 37,
+    "test_canonical_reply": 16,
+    "test_owner_hold_transport": 14,
+    "test_hold_run_approved_sdk": 10
+  },
+  "final_test_count": 133,
+  "legacy_test_count": 58,
+  "failures": 0,
+  "errors": 0,
+  "negative_coverage": [
+    "false money approvals",
+    "raw SHA mismatch",
+    "strict JSON and SKU case",
+    "wrong cert",
+    "wrong grade",
+    "UNKNOWN after first confirmed unit",
+    "nonce replay",
+    "wrong install owner/init/lifetime/source",
+    "missing maintenance pre-DB",
+    "maintenance exclusion false",
+    "invented class with agent_kit.Signer namespace rejected by actual class identity"
+  ],
+  "maintenance_hook": {
+    "module": "hold_maintenance.py (same directory as decision_transport_launch.py)",
+    "constant": "HOLD_MAINTENANCE_INTERFACE == 'hold-maintenance-install-v1'",
+    "pre_db": "install_ready(root: pathlib.Path) -> dict  # must return {\"ready\": True, ...}; no DB/network",
+    "post_install": "verify_hold_install(con: sqlite3.Connection, root: pathlib.Path) -> dict  # must return {\"verified\": True, \"signing_excluded\": True, \"publication_excluded\": True, ...} for the SAME DB after owner_batch.bind_hold_install and BEFORE any quote",
+    "semantics": "held units excluded from public availability, pricing, checkout signing and JWT paths",
+    "pre_db_consumer": "decision_transport_launch.py:840",
+    "post_install_consumer": "decision_transport_launch.py:868 verify_hold_install(con, ROOT)"
+  },
+  "remaining_parent_action": "Integrate actual maintenance interface and pinned installed closure; rerun positive without FixtureMaintenance. Do not remove fail-closed gate solely for an approval boolean.",
+  "author": {
+    "model": "claude-opus-5-5",
+    "max_turns": 22,
+    "worker_subtype": "error_max_turns",
+    "reported_num_turns": 23,
+    "total_cost_usd": 1.6205316,
+    "hermes_followup": "schema column correction; install-before-nonce ordering; strict float overflow; actual SDK class-identity guard; isolated negatives and independent runtime verification"
+  },
+  "boundary_incidents": [
+    "Initial broad baseline accidentally ran existing test_batch_cli read-only live DB/status/balance/catalog/inventory GET probes. It was not fixture-only; no production quote/pay or trading activation was performed. The suite had 218 tests and 2 pre-existing failures (legacy verify_capture expectation and stale CLI fail-closed reason). Do not rerun that suite for offline acceptance.",
+    "Legacy guard suite includes MigrationOnRealLedgerCopy, which reads/copies the live ledger before migrating the fixture copy; no original ledger mutation was requested.",
+    "Initial focused runner inherited system TMPDIR; subsequently corrected to an explicit task-local fixture directory."
+  ],
+  "files_modified": [
+    "owner_batch.py",
+    "decision_transport_launch.py",
+    "test_owner_hold_transport.py"
+  ],
+  "files_not_modified": [
+    "hold_maintenance.py",
+    "batch_capture.py",
+    "PARENT_HOLD_OWNER_AMENDMENT.json"
+  ],
+  "receipts": [
+    "HOLD_EXECUTION_SOURCE_CLOSURE.json",
+    "HOLD_EXECUTION_TEST_ARGV.json",
+    "HOLD_EXECUTION_PARENT_COMMANDS.json",
+    "HOLD_EXECUTION_APPROVAL_TEMPLATE.false.json",
+    "HOLD_EXECUTION_TESTS_final2.txt",
+    "HOLD_EXECUTION_TESTS_legacy.txt"
+  ]
+}

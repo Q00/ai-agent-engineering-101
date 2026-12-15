@@ -1,0 +1,26 @@
+test_adapter_through_real_mind (test_terra_runtime.RuntimeTests.test_adapter_through_real_mind) ... ERROR
+test_launcher_selects_owned_entry_and_terra_config (test_terra_runtime.RuntimeTests.test_launcher_selects_owned_entry_and_terra_config) ... FAIL
+
+======================================================================
+ERROR: test_adapter_through_real_mind (test_terra_runtime.RuntimeTests.test_adapter_through_real_mind)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_terra_runtime.py", line 22, in test_adapter_through_real_mind
+    import terra_runtime as rt
+ModuleNotFoundError: No module named 'terra_runtime'
+
+======================================================================
+FAIL: test_launcher_selects_owned_entry_and_terra_config (test_terra_runtime.RuntimeTests.test_launcher_selects_owned_entry_and_terra_config)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_terra_runtime.py", line 16, in test_launcher_selects_owned_entry_and_terra_config
+    self.assertEqual(cfg['llm']['model'], 'gpt-6.1-terra')
+AssertionError: 'gpt-4.1-mini-2025-04-14' != 'gpt-6.1-terra'
+- gpt-4.1-mini-2025-04-14
++ gpt-6.1-terra
+
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.001s
+
+FAILED (failures=1, errors=1)

@@ -1,0 +1,20 @@
+test_crash_after_admission_consumes_slot (test_forum_forge_gate.GateTests.test_crash_after_admission_consumes_slot) ... ok
+test_cross_process_single_admission (test_forum_forge_gate.GateTests.test_cross_process_single_admission) ... FAIL
+test_never_aliases_live_or_exhausted_states (test_forum_forge_gate.GateTests.test_never_aliases_live_or_exhausted_states) ... ok
+test_run_blocked_until_exact_pin (test_forum_forge_gate.GateTests.test_run_blocked_until_exact_pin) ... ok
+test_signer_grant_only_on_gated_path_with_exact_permission (test_forum_forge_gate.GateTests.test_signer_grant_only_on_gated_path_with_exact_permission) ... ok
+test_single_forge_then_exhausted_no_reset (test_forum_forge_gate.GateTests.test_single_forge_then_exhausted_no_reset) ... ok
+test_wrong_name_or_permission_never_reaches_original (test_forum_forge_gate.GateTests.test_wrong_name_or_permission_never_reaches_original) ... ok
+
+======================================================================
+FAIL: test_cross_process_single_admission (test_forum_forge_gate.GateTests.test_cross_process_single_admission)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORUM_FORGE_KLEENEX_20261201\test_forum_forge_gate.py", line 115, in test_cross_process_single_admission
+    self.assertEqual(sum(o == 'FORGED' for o in outs), 1, outs)
+AssertionError: 0 != 1 : ['', '', '', '']
+
+----------------------------------------------------------------------
+Ran 7 tests in 1.149s
+
+FAILED (failures=1)

@@ -1,0 +1,118 @@
+{
+  "parent_independent": true,
+  "executions": [
+    {
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\test_owner_batch.py"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "exit": 0,
+      "log": "ledger_parent_tests.txt"
+    },
+    {
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "evaluation/recurring-trade-100",
+        "-p",
+        "test_recurring_trade_guard.py"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "exit": 0,
+      "log": "ledger_parent_guard27.txt"
+    },
+    {
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368",
+        "-p",
+        "test_scope_amendment.py"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "exit": 0,
+      "log": "ledger_parent_scope31.txt"
+    }
+  ],
+  "actual_original_copy_nonce_proof": {
+    "install": {
+      "original_rows_sha256_before": "f19eec81355e0241fbab2a2559b2811ff8bd5e0aa982d58688b29ff1aea472b8",
+      "original_rows_sha256_after": "f19eec81355e0241fbab2a2559b2811ff8bd5e0aa982d58688b29ff1aea472b8",
+      "original_counts": {
+        "authority": 1,
+        "intents": 2,
+        "outcomes": 2
+      },
+      "native_schema_in_same_tx": true
+    },
+    "actual_nonce_columns": [
+      "address",
+      "chain_id",
+      "nonce"
+    ],
+    "refusals": [
+      {
+        "address": "0x8677be9b47622ab64B74c25F56bac5777F2A0cE2",
+        "chain_id": 450815,
+        "nonce": "6",
+        "rejected": "batch signer: global: actual nonce already used by another route"
+      },
+      {
+        "address": "0x8677be9b47622ab64B74c25F56bac5777F2A0cE2",
+        "chain_id": 450815,
+        "nonce": "7",
+        "rejected": "batch signer: global: actual nonce already used by another route"
+      }
+    ],
+    "private_key_calls": 0,
+    "payment_calls": 0,
+    "original_rows_identical": true
+  },
+  "production_db_sha256_unchanged": "40b3a95c9f7e5ae17a67c089ab45eb8c737d777b00edfb983bf47dfe6e864874",
+  "actual_sdk_positive": {
+    "component_positive": true,
+    "sdk": "actual agent_kit.Signer.do -> maroo.pay -> ephemeral real signatures / FakeRPC",
+    "receipts": [
+      {
+        "unit_index": 1,
+        "qid": "q1",
+        "unit": "u-1",
+        "tx": "0xee6511faf3c36f9f46284416222b88260a295ee950151494b01a058753e9df64",
+        "cost": 1000,
+        "ready": true
+      },
+      {
+        "unit_index": 2,
+        "qid": "q2",
+        "unit": "u-2",
+        "tx": "0x2bbb63669b491fb54366e82711ad3ee0f57c4700b79992ad9e92e1f482cee2d3",
+        "cost": 1000,
+        "ready": true
+      }
+    ],
+    "status": {
+      "committed_wei": 2002000000000000000,
+      "remaining_wei": 97998000000000000000,
+      "unresolved": 0
+    },
+    "caveats": [
+      "Supplementary nt.ensure_schema fixture call required; production install omits it",
+      "readiness callback fixture=True, NOT real checkout producer proof",
+      "decision writer accepts caller text; no source-authenticity proof",
+      "No production execution or readiness claimed"
+    ]
+  },
+  "source_sha256": {
+    "owner_batch.py": "29e37f28c0b9bf110275779559033a8dd7eea66e382a643c5c22e3347db73890",
+    "native_transport.py": "602813c3f01ed6343b0171eccdd4d8ef3f15146f627831deb96249969ae51c05",
+    "test_owner_batch.py": "a6d1ffe5c216648255f36eb218fcfe1c8f2d4bcef16493e1da8a3de3dec1dddb",
+    "APPROVAL_TEMPLATE.json": "86ffe0e7e47156dbfd7205d613faf21df0943ac7d14a6eee7689ae00f23d9712"
+  }
+}

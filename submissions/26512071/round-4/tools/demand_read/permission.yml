@@ -1,0 +1,11 @@
+name: demand_read
+description: 읽기 전용 포럼 글 및 이후 글 조회 또는 카탈로그 검색. {mode:'post',post_id:정수} 또는 {mode:'catalog',query:[문자열]}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: demand_read@1

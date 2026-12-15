@@ -1,0 +1,26 @@
+{
+  "observed_at": "2026-11-30T17:22:31.103562+00:00",
+  "owner": {
+    "owner_id": "storage-consume-20261130T172231103562Z",
+    "pid": 28404,
+    "birth": 1796059351.018787
+  },
+  "source": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\READONLY_INVENTORY_BRIDGE\\PARENT_STORAGE_LIVE_VERIFIED.json",
+  "source_sha256": "3ac49f2045fbecfc4dd9c6e707ab5fc99f0d608d1cfc36fd3d7e167fc66077a7",
+  "result": "READONLY_STORAGE_PROJECTION_CONSUMED",
+  "independent_test": {
+    "command": ".venv/Scripts/python.exe evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\READONLY_INVENTORY_BRIDGE\\test_storage_contract.py",
+    "exit": 0,
+    "tests": 1
+  },
+  "inventory_observed_unix": 1796059204.9789376,
+  "storage_due_with_next_lot_credits": 5296,
+  "physical_units": 3,
+  "financial_action_taken": false,
+  "production_transition_taken": false,
+  "limitations": [
+    "Authenticated projection now exposes cost and aggregate storage facts; not per-unit all-in allocation or current sale acceptance.",
+    "UNKNOWN remains; no reserve release, payment or repeated exhausted paid repair.",
+    "Fresh native price, production service activation and post-sign inventory checks remain unaccepted."
+  ]
+}

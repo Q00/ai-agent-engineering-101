@@ -1,0 +1,75 @@
+{
+  "window_id": "r4_1796193926",
+  "kind": "latch",
+  "reason": "UNKNOWN_after_window",
+  "runner_state": "UNKNOWN_allstop",
+  "total": {
+    "paid_units": 2,
+    "hold_receipts": 2,
+    "ready_false": 2
+  },
+  "new": {
+    "paid_units": 0,
+    "hold_receipts": 0,
+    "ready_false": 0
+  },
+  "new_receipts": [],
+  "remaining_wei": 48870180000000000000,
+  "market_decision": {
+    "sku": "G11a4a7fe",
+    "proposed_purchase_qty": 1,
+    "expected_resale_credits": null
+  },
+  "runner_out": {
+    "state": "UNKNOWN_allstop",
+    "nonce": "od-16480c51962b8afd706cb7ac51fc7058",
+    "market_decision": {
+      "catalog_snapshot_sha256": "1d0e1a1d74e2be1644c38c18b7f87aadc39d16b360cfbfd4a1e831e74450240f",
+      "customer_conditions": {
+        "grade": null,
+        "max_credits": null,
+        "min_life_s": null
+      },
+      "customer_explicit_qty": null,
+      "demand_kind": "customer_request",
+      "demand_source_id": "24000",
+      "demand_source_sha256": "1bf9f7928b69c15889c87e748d4845e205567463cbfe6550aa676c5a25f9ad4a",
+      "lease_id": "od-lease-6aa9b2716c4c4d8f",
+      "proposed_purchase_qty": 1,
+      "proposed_purchase_qty_label": "inventory_estimate_not_customer_order",
+      "rationale": "\uc720\uae30\ub18d \ud5c8\ube0c\ucc28\ub97c \ucc3e\uc558\uc73c\ub098 \uacb0\uc81c \uac00\ub2a5\ud55c \uc7ac\uace0\uac00 \uc5c6\uc5c8\ub2e4\ub294 \ucd5c\uadfc \uac8c\uc2dc\uae00\uc5d0 \ubd80\ud569\ud558\uba70, \uc218\ub7c9\uc740 \uba85\uc2dc\ub418\uc9c0 \uc54a\uc544 1\uac1c\ub9cc \ucd94\uc815\ud55c\ub2e4.",
+      "resale_credits": 3980,
+      "schema": "owner-batch-market-decision-v1",
+      "server_nonce": "od-16480c51962b8afd706cb7ac51fc7058",
+      "sku": "G11a4a7fe"
+    },
+    "execution": {
+      "ok": false,
+      "executed": "halted_see_ledger",
+      "error": "Halt",
+      "detail": "pay_outcome_UNKNOWN:RuntimeError",
+      "http_status": 500
+    },
+    "held_receipt_readback": [
+      [
+        "G51cdde1a",
+        "q-b3c3acc1b9888541",
+        "0xe3afdc406adde8894aef7fe8fb8fb728720698d097a045a2e424611e4883e558",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G2f0cd216",
+        "q-a05245ff9ea91015",
+        "0x5f4d703f52c1f39d9615510401acad85cb55779b52b6ef27634f02bd52e92c80",
+        "held_pending_registration",
+        0
+      ]
+    ],
+    "ledger_after": {
+      "committed_wei": 51129820000000000000,
+      "remaining_wei": 48870180000000000000,
+      "unresolved": 1
+    }
+  }
+}

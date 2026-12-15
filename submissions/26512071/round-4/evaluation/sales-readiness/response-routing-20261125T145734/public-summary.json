@@ -1,0 +1,275 @@
+{
+  "card": {
+    "description": "검증된 현재 재고 상품입니다. 상품명: 무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이, SKU: G0026722f, 현재 등급: A, 가격: 4500 credits (4.5 tOKRW). 무보증·수수료 별도입니다.",
+    "name": "살림맞춤",
+    "pricing": {
+      "credit_wei": "1000000000000000",
+      "currency": "credits",
+      "possible_market_or_gas_fees": true
+    },
+    "products": [
+      {
+        "claim": "A",
+        "currency": "credits",
+        "grade": "A",
+        "name": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이",
+        "price": 4500,
+        "sku": "G0026722f",
+        "tokrw": 4.5,
+        "unit": "u-668328692249",
+        "warranty_hours": 0
+      }
+    ],
+    "provider": {
+      "organization": "kimchyoungman"
+    },
+    "roles": [
+      "shop"
+    ],
+    "version": "round4",
+    "warranty": null,
+    "skills": [],
+    "defaultInputModes": [
+      "text/plain",
+      "application/json"
+    ],
+    "defaultOutputModes": [
+      "text/plain",
+      "application/json"
+    ],
+    "capabilities": {
+      "streaming": false
+    },
+    "supportedInterfaces": [
+      {
+        "url": "https://priced-expressed-glossary-starts.trycloudflare.com/",
+        "protocolBinding": "JSONRPC",
+        "protocolVersion": "1.0"
+      }
+    ],
+    "wallets": {
+      "shop": "0x8677be9b47622ab64B74c25F56bac5777F2A0cE2"
+    },
+    "a2a": "JSON-RPC 2.0 POST to the interface URL. A2A 1.0: method SendMessage, header A2A-Version: 1.0, params {message: {messageId, role: ROLE_USER, parts: [{text} | {data}], taskId (to continue)}}. A2A 0.3 (message/send, parts with kind) works too. Say who you are in message.metadata.from. The answer is a task: its status message holds the text, its artifacts any data."
+  },
+  "before": {
+    "checkout_state_v3.json": "e783887ce8c6e9437062b02a26f6bd31e1158d7ac90d97e395cb717d6e18e0ad",
+    "checkout_issued.json": "efc592c1ba003e5a8b589d7a9b8972ac58042e89a97b065473a2b00e4f6b992f",
+    "checkout_journal.json": "d4052f615e512050f69c1105d8743d70a74e66a5f30c27d3186286087cd41101",
+    "checkout_preintent.json": "d4c4023a7897ccad10d59b4258fb9498385bdfb95ec4a7dd14b4c4bc9f525b97",
+    "checkout_reservation.json": "097057e5c9bbd482fd87d16694529d6d85583cb0653ce09cd99e949f9bb454ca",
+    "adoption_claim.json": null,
+    ".kit/gas_budget_guard.sqlite3": "debd1996865a2b96fd6f0579733bef1987591decbad8ba2921ccf51ee54af975"
+  },
+  "after": {
+    "checkout_state_v3.json": "e783887ce8c6e9437062b02a26f6bd31e1158d7ac90d97e395cb717d6e18e0ad",
+    "checkout_issued.json": "efc592c1ba003e5a8b589d7a9b8972ac58042e89a97b065473a2b00e4f6b992f",
+    "checkout_journal.json": "d4052f615e512050f69c1105d8743d70a74e66a5f30c27d3186286087cd41101",
+    "checkout_preintent.json": "d4c4023a7897ccad10d59b4258fb9498385bdfb95ec4a7dd14b4c4bc9f525b97",
+    "checkout_reservation.json": "097057e5c9bbd482fd87d16694529d6d85583cb0653ce09cd99e949f9bb454ca",
+    "adoption_claim.json": null,
+    ".kit/gas_budget_guard.sqlite3": "debd1996865a2b96fd6f0579733bef1987591decbad8ba2921ccf51ee54af975"
+  },
+  "protected_unchanged": true,
+  "results": [
+    {
+      "id": "diagnostic-routing-fa872bf2dd154f00a1b1edd07806a959",
+      "at": "2026-11-25T15:08:14.250975+09:00",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": "diagnostic-routing-fa872bf2dd154f00a1b1edd07806a959",
+        "method": "SendMessage",
+        "params": {
+          "message": {
+            "messageId": "diagnostic-routing-fa872bf2dd154f00a1b1edd07806a959",
+            "role": "ROLE_USER",
+            "parts": [
+              {
+                "text": "총각김치 2kg 재고와 가격만 알려주세요. 구매하지 않습니다."
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "result": {
+          "task": {
+            "id": "e180262a-2f01-4ca7-9e55-2359c3be0abe",
+            "contextId": "2cb0127f-f838-4ac8-8e8a-1230ad130fc3",
+            "status": {
+              "state": "TASK_STATE_INPUT_REQUIRED",
+              "message": {
+                "messageId": "530b4bb0-5dc3-4c52-8e0a-7f26cba8da8b",
+                "contextId": "2cb0127f-f838-4ac8-8e8a-1230ad130fc3",
+                "taskId": "e180262a-2f01-4ca7-9e55-2359c3be0abe",
+                "role": "ROLE_AGENT",
+                "parts": [
+                  {
+                    "text": "잠시 바빠서 답을 못 했어요. 같은 대화로 다시 말씀해 주세요."
+                  }
+                ]
+              },
+              "timestamp": "2026-11-25T06:09:34.480347Z"
+            },
+            "history": [
+              {
+                "messageId": "diagnostic-routing-fa872bf2dd154f00a1b1edd07806a959",
+                "contextId": "2cb0127f-f838-4ac8-8e8a-1230ad130fc3",
+                "taskId": "e180262a-2f01-4ca7-9e55-2359c3be0abe",
+                "role": "ROLE_USER",
+                "parts": [
+                  {
+                    "text": "총각김치 2kg 재고와 가격만 알려주세요. 구매하지 않습니다."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "id": "diagnostic-routing-fa872bf2dd154f00a1b1edd07806a959",
+        "jsonrpc": "2.0"
+      },
+      "error": null
+    },
+    {
+      "id": "diagnostic-routing-50e58986e73747b7acc49ecd0f6bdacc",
+      "at": "2026-11-25T15:09:34.496394+09:00",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": "diagnostic-routing-50e58986e73747b7acc49ecd0f6bdacc",
+        "method": "SendMessage",
+        "params": {
+          "message": {
+            "messageId": "diagnostic-routing-50e58986e73747b7acc49ecd0f6bdacc",
+            "role": "ROLE_USER",
+            "parts": [
+              {
+                "text": "생선과 조리·가공 견과류 재고와 가격만 문의합니다. 구매하지 않습니다."
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "result": {
+          "task": {
+            "id": "a1447d4e-c3c4-4404-b79a-d9f6092ab735",
+            "contextId": "2f07669e-c1ab-47d2-915c-8f46a525f063",
+            "status": {
+              "state": "TASK_STATE_COMPLETED",
+              "message": {
+                "messageId": "a89f63b2-d049-4386-bcd4-7b69d5c72b93",
+                "contextId": "2f07669e-c1ab-47d2-915c-8f46a525f063",
+                "taskId": "a1447d4e-c3c4-4404-b79a-d9f6092ab735",
+                "role": "ROLE_AGENT",
+                "parts": [
+                  {
+                    "text": "확인 결과, 현재 생선과 조리·가공 견과류 재고는 없습니다. 따라서 안내할 판매 가격도 없습니다. 현재 확인된 재고는 주방용품 1개입니다."
+                  }
+                ]
+              },
+              "timestamp": "2026-11-25T06:09:50.577357Z"
+            },
+            "history": [
+              {
+                "messageId": "diagnostic-routing-50e58986e73747b7acc49ecd0f6bdacc",
+                "contextId": "2f07669e-c1ab-47d2-915c-8f46a525f063",
+                "taskId": "a1447d4e-c3c4-4404-b79a-d9f6092ab735",
+                "role": "ROLE_USER",
+                "parts": [
+                  {
+                    "text": "생선과 조리·가공 견과류 재고와 가격만 문의합니다. 구매하지 않습니다."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "id": "diagnostic-routing-50e58986e73747b7acc49ecd0f6bdacc",
+        "jsonrpc": "2.0"
+      },
+      "error": null
+    },
+    {
+      "id": "diagnostic-routing-eb80bd6f0b4a49a196de5287beb79c4f",
+      "at": "2026-11-25T15:09:50.581550+09:00",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": "diagnostic-routing-eb80bd6f0b4a49a196de5287beb79c4f",
+        "method": "SendMessage",
+        "params": {
+          "message": {
+            "messageId": "diagnostic-routing-eb80bd6f0b4a49a196de5287beb79c4f",
+            "role": "ROLE_USER",
+            "parts": [
+              {
+                "text": "G0026722f 가격만 문의합니다. 구매하지 않습니다."
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "result": {
+          "task": {
+            "id": "6d4c3e4a-8fee-4292-96b4-87e9fcca4515",
+            "contextId": "f85c82ba-6cd3-4435-938f-c83cb1a12cb4",
+            "status": {
+              "state": "TASK_STATE_INPUT_REQUIRED",
+              "message": {
+                "messageId": "b19614d3-adf5-47f9-a78f-65f0d9a05e26",
+                "contextId": "f85c82ba-6cd3-4435-938f-c83cb1a12cb4",
+                "taskId": "6d4c3e4a-8fee-4292-96b4-87e9fcca4515",
+                "role": "ROLE_AGENT",
+                "parts": [
+                  {
+                    "text": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이(G0026722f) 재고가 있습니다. 가격은 4500 credits(약 4.5 tOKRW)이며 수수료는 별도이고 보증은 없습니다. 구매하시려면 위 조건을 포함해 G0026722f 구매 의사를 보내 주세요."
+                  }
+                ]
+              },
+              "timestamp": "2026-11-25T06:09:52.400917Z"
+            },
+            "artifacts": [
+              {
+                "artifactId": "cee00363-38ec-469f-b035-69a279891e37",
+                "name": "data",
+                "parts": [
+                  {
+                    "data": {
+                      "grade": "A",
+                      "name": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이",
+                      "warranty_hours": 0.0,
+                      "sku": "G0026722f",
+                      "unit": "u-668328692249",
+                      "price": 4500.0,
+                      "currency": "credits",
+                      "tokrw": 4.5,
+                      "available": 1.0,
+                      "claim": "A"
+                    }
+                  }
+                ]
+              }
+            ],
+            "history": [
+              {
+                "messageId": "diagnostic-routing-eb80bd6f0b4a49a196de5287beb79c4f",
+                "contextId": "f85c82ba-6cd3-4435-938f-c83cb1a12cb4",
+                "taskId": "6d4c3e4a-8fee-4292-96b4-87e9fcca4515",
+                "role": "ROLE_USER",
+                "parts": [
+                  {
+                    "text": "G0026722f 가격만 문의합니다. 구매하지 않습니다."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "id": "diagnostic-routing-eb80bd6f0b4a49a196de5287beb79c4f",
+        "jsonrpc": "2.0"
+      },
+      "error": null
+    }
+  ]
+}

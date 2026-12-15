@@ -84,7 +84,30 @@ class IntegrationTests(unittest.TestCase):
 
     def test_subclass_of_official_signer(self):
         self.assertTrue(issubclass(self.Signer, kit.Signer))
-        self.assertIs(self.Signer.grant, kit.Signer.grant)
+        # Trusted test-capability tagging now wraps, rather than replaces, the
+        # official grant contract. Check actual delegation and official fields.
+        original_grant = kit.Signer.grant
+        calls = []
+        def recorded_grant(instance, tool, perm, seconds):
+            calls.append((instance, tool, perm, seconds))
+            return original_grant(instance, tool, perm, seconds)
+        with patch.object(kit.Signer, 'grant', recorded_grant):
+            live_cap = self.signer.grant('delegation-live', PERM, 10)
+            with self.signer.test_capabilities(True):
+                test_cap = self.signer.grant('delegation-test', PERM, 10)
+        self.assertEqual(len(calls), 2)
+        for index, (cap, tool, is_test) in enumerate(((live_cap, 'delegation-live', False), (test_cap, 'delegation-test', True))):
+            self.assertEqual(calls[index], (self.signer, tool, PERM, 10))
+            self.assertIs(calls[index][2], PERM)
+            record = self.signer.caps[cap]
+            self.assertEqual(record['tool'], tool)
+            self.assertEqual(record['ops'], set(PERM['wallet']))
+            self.assertEqual(record['roles'], set(PERM['identity']))
+            self.assertEqual(record['pay_limit'], PERM['pay_limit'])
+            self.assertGreater(record['until'], __import__('time').time())
+            self.assertEqual(record['sent'], [])
+            self.assertEqual(record['trusted_test'], is_test)
+        self.assertNotEqual(live_cap, test_cap)
         self.assertIs(self.Signer.revoke, kit.Signer.revoke)
 
     def test_exact_cap_pay_through_standard_kit_pay_and_official_maroo_pay(self):

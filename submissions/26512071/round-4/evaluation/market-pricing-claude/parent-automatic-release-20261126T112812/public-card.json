@@ -1,0 +1,68 @@
+{
+  "description": "검증된 현재 재고 상품입니다. 가격·등급·유통기한·수수료를 별도 표시하며 무보증입니다.",
+  "name": "살림맞춤",
+  "pricing": {
+    "credit_wei": "1000000000000000",
+    "currency": "credits",
+    "possible_market_or_gas_fees": true
+  },
+  "products": [
+    {
+      "currency": "credits",
+      "expires_at": 1795761495.0,
+      "fees_separate": true,
+      "grade": "C",
+      "name": "한상궁김치 총각김치 2kg/단단한 알타리 무김치",
+      "price": 7375,
+      "remaining_hours": 28.15794357438882,
+      "sku": "G02f9f99c",
+      "stock": 1,
+      "tokrw": 7.375,
+      "warranty_hours": 0
+    },
+    {
+      "currency": "credits",
+      "expires_at": null,
+      "fees_separate": true,
+      "grade": "C",
+      "kind": "goods",
+      "name": "크리넥스 3겹 데코&소프트 와이드 35mX24롤",
+      "price": 9692,
+      "sku": "Ge7c7a1f6",
+      "stock": 1,
+      "tokrw": 9.692,
+      "unit": "u-dd53f4c44960"
+    }
+  ],
+  "provider": {
+    "organization": "kimchyoungman"
+  },
+  "roles": [
+    "shop"
+  ],
+  "version": "round4",
+  "warranty": null,
+  "skills": [],
+  "defaultInputModes": [
+    "text/plain",
+    "application/json"
+  ],
+  "defaultOutputModes": [
+    "text/plain",
+    "application/json"
+  ],
+  "capabilities": {
+    "streaming": false
+  },
+  "supportedInterfaces": [
+    {
+      "url": "https://reconstruction-hundreds-nicholas-pickup.trycloudflare.com/",
+      "protocolBinding": "JSONRPC",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "wallets": {
+    "shop": "0x8677be9b47622ab64B74c25F56bac5777F2A0cE2"
+  },
+  "a2a": "JSON-RPC 2.0 POST to the interface URL. A2A 1.0: method SendMessage, header A2A-Version: 1.0, params {message: {messageId, role: ROLE_USER, parts: [{text} | {data}], taskId (to continue)}}. A2A 0.3 (message/send, parts with kind) works too. Say who you are in message.metadata.from. The answer is a task: its status message holds the text, its artifacts any data."
+}

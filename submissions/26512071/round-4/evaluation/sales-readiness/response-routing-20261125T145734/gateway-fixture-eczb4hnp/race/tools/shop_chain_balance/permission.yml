@@ -1,0 +1,9 @@
+name: shop_chain_balance
+description: Maroo RPC에서 본 상점의 최신 온체인 wei 잔액을 확인합니다. args는 빈 객체입니다.
+permission:
+  network: [rpc-testnet.maroo.io]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

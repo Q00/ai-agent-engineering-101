@@ -1,0 +1,18 @@
+{
+  "schema": "demand-pilot-parent-activation-v1",
+  "mandate_id": "demand-led-small-lot-50-v1",
+  "accepted": false,
+  "guard_sha256": "dc9d20a420c9156be4189f176fc63861175e4d6362cafb6dffe4b846478572d0",
+  "pilot_sha256": "393542aa0fd4469054d710bd6e601a2a44e5ee2b84dc84aecf82ecd14ebc62f4",
+  "executor_logic_sha256": [],
+  "init_id": null,
+  "checkout_registry": {},
+  "_status": "SCHEMA_ONLY_PENDING; DOES NOT AUTHORIZE PAYMENT OR ISSUANCE",
+  "_registry_entry_contract": {
+    "key": "exact catalog SKU",
+    "tool": "string matching [a-z0-9_]{1,64}",
+    "logic_sha256": "SHA256 of accepted issuer tools/<tool>/logic.py (64 lower hex characters)",
+    "price_credits": "strict positive int, bool forbidden"
+  },
+  "_provenance": "Fields taken from actual demand_pilot.load_activation/checkout_ready; no invented SKU, stock, price, or approved source hash."
+}

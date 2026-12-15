@@ -1,0 +1,81 @@
+{
+  "id": "diagnostic-routing-eb80bd6f0b4a49a196de5287beb79c4f",
+  "at": "2026-11-25T15:09:50.581550+09:00",
+  "body": {
+    "jsonrpc": "2.0",
+    "id": "diagnostic-routing-eb80bd6f0b4a49a196de5287beb79c4f",
+    "method": "SendMessage",
+    "params": {
+      "message": {
+        "messageId": "diagnostic-routing-eb80bd6f0b4a49a196de5287beb79c4f",
+        "role": "ROLE_USER",
+        "parts": [
+          {
+            "text": "G0026722f 가격만 문의합니다. 구매하지 않습니다."
+          }
+        ]
+      }
+    }
+  },
+  "response": {
+    "result": {
+      "task": {
+        "id": "6d4c3e4a-8fee-4292-96b4-87e9fcca4515",
+        "contextId": "f85c82ba-6cd3-4435-938f-c83cb1a12cb4",
+        "status": {
+          "state": "TASK_STATE_INPUT_REQUIRED",
+          "message": {
+            "messageId": "b19614d3-adf5-47f9-a78f-65f0d9a05e26",
+            "contextId": "f85c82ba-6cd3-4435-938f-c83cb1a12cb4",
+            "taskId": "6d4c3e4a-8fee-4292-96b4-87e9fcca4515",
+            "role": "ROLE_AGENT",
+            "parts": [
+              {
+                "text": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이(G0026722f) 재고가 있습니다. 가격은 4500 credits(약 4.5 tOKRW)이며 수수료는 별도이고 보증은 없습니다. 구매하시려면 위 조건을 포함해 G0026722f 구매 의사를 보내 주세요."
+              }
+            ]
+          },
+          "timestamp": "2026-11-25T06:09:52.400917Z"
+        },
+        "artifacts": [
+          {
+            "artifactId": "cee00363-38ec-469f-b035-69a279891e37",
+            "name": "data",
+            "parts": [
+              {
+                "data": {
+                  "grade": "A",
+                  "name": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이",
+                  "warranty_hours": 0.0,
+                  "sku": "G0026722f",
+                  "unit": "u-668328692249",
+                  "price": 4500.0,
+                  "currency": "credits",
+                  "tokrw": 4.5,
+                  "available": 1.0,
+                  "claim": "A"
+                }
+              }
+            ]
+          }
+        ],
+        "history": [
+          {
+            "messageId": "diagnostic-routing-eb80bd6f0b4a49a196de5287beb79c4f",
+            "contextId": "f85c82ba-6cd3-4435-938f-c83cb1a12cb4",
+            "taskId": "6d4c3e4a-8fee-4292-96b4-87e9fcca4515",
+            "role": "ROLE_USER",
+            "parts": [
+              {
+                "text": "G0026722f 가격만 문의합니다. 구매하지 않습니다."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "id": "diagnostic-routing-eb80bd6f0b4a49a196de5287beb79c4f",
+    "jsonrpc": "2.0"
+  },
+  "error": null
+}

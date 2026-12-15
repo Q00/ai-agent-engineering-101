@@ -1,0 +1,74 @@
+RUNTIME_PATH=C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\DEMAND_FIRST_20261127\candidate\recurring_trade_runtime.py
+{"outcome": "hold_sale_read_unavailable", "opens_at": null}
+{"outcome": "hold_sale_read_unavailable", "opens_at": null}
+{"outcome": "hold_sale_read_unavailable", "opens_at": null}
+{"outcome": "not_activated", "opens_at": null}
+
+test_deadline_normalized_to_integer_at_most_120_seconds (test_parent_native_financial_safety.NativeSafety.test_deadline_normalized_to_integer_at_most_120_seconds) ... ok
+test_expired_food_rejected_before_any_intent_or_pay (test_parent_native_financial_safety.NativeSafety.test_expired_food_rejected_before_any_intent_or_pay) ... ok
+test_expired_quote_rejected_even_if_food_expiry_is_far_future (test_parent_native_financial_safety.NativeSafety.test_expired_quote_rejected_even_if_food_expiry_is_far_future) ... ok
+test_fractional_quote_deadline_uses_actual_quote_not_food (test_parent_native_financial_safety.NativeSafety.test_fractional_quote_deadline_uses_actual_quote_not_food) ... ok
+test_nonpositive_net_rejected_before_any_intent_or_pay (test_parent_native_financial_safety.NativeSafety.test_nonpositive_net_rejected_before_any_intent_or_pay) ... ok
+test_verified_sold_permanent_signed_record_allows_unpaid_quote (test_parent_sold_journal_quote.SoldJournal.test_verified_sold_permanent_signed_record_allows_unpaid_quote) ... FAIL
+test_closed_window_429_before_intent_no_liability (test_c2_vertical.Vertical.test_closed_window_429_before_intent_no_liability) ... ok
+test_first_cycle_quote_pay_confirm_inventory_guard_evidence_then_same_cycle_no_double_pay (test_c2_vertical.Vertical.test_first_cycle_quote_pay_confirm_inventory_guard_evidence_then_same_cycle_no_double_pay) ... ok
+test_prompt_fits_1500_with_every_mandatory_label_under_long_facts (test_c2_vertical.Vertical.test_prompt_fits_1500_with_every_mandatory_label_under_long_facts) ... ok
+test_real_signed_sold_unit_journal_does_not_block_new_stock (test_c2_vertical.Vertical.test_real_signed_sold_unit_journal_does_not_block_new_stock)
+Gee21123c's REAL journal keeps an uppercase SIGNED record for u-74c7fead8d43, an exactly verified sale ... FAIL
+test_refresh_discovers_new_own_settlement_and_caches_per_order_immutably (test_c2_vertical.Vertical.test_refresh_discovers_new_own_settlement_and_caches_per_order_immutably) ... ok
+test_unproven_signed_or_reserved_blocks_before_any_preintent (test_c2_vertical.Vertical.test_unproven_signed_or_reserved_blocks_before_any_preintent) ... ok
+test_worker_acl_denies_writes_outside_restock_records_and_other_roles (test_c2_vertical.Vertical.test_worker_acl_denies_writes_outside_restock_records_and_other_roles) ... ok
+test_mid_write_failure_fails_closed_then_resumes (test_b1_restock_price.B1.test_mid_write_failure_fails_closed_then_resumes) ... ok
+test_old_proposal_rejected_after_transition_and_stale_racer (test_b1_restock_price.B1.test_old_proposal_rejected_after_transition_and_stale_racer) ... ok
+test_positive_new_unit_greater_cost_genuine_native_price (test_b1_restock_price.B1.test_positive_new_unit_greater_cost_genuine_native_price) ... ok
+test_refresh_failure_or_unaccepted_never_prices (test_b1_restock_price.B1.test_refresh_failure_or_unaccepted_never_prices) ... ok
+test_rejections_write_nothing (test_b1_restock_price.B1.test_rejections_write_nothing) ... ok
+test_new_inventory_unit_cannot_consume_old_unit_cost_and_proposal (test_parent_new_lot_price_gate.NewLotGate.test_new_inventory_unit_cannot_consume_old_unit_cost_and_proposal) ... ok
+test_activation_missing_release_does_not_write (test_parent_operational_scripts.OperationalScripts.test_activation_missing_release_does_not_write) ... ok
+test_closed_window_is_silent_and_never_calls_subprocess (test_parent_operational_scripts.OperationalScripts.test_closed_window_is_silent_and_never_calls_subprocess) ... ok
+test_exact_release_activation_uses_existing_init_and_preserves_cap (test_parent_operational_scripts.OperationalScripts.test_exact_release_activation_uses_existing_init_and_preserves_cap) ... FAIL
+test_not_activated_is_silent_and_never_calls_subprocess (test_parent_operational_scripts.OperationalScripts.test_not_activated_is_silent_and_never_calls_subprocess) ... ok
+test_open_dryrun_and_live_lock_do_not_call_model (test_parent_operational_scripts.OperationalScripts.test_open_dryrun_and_live_lock_do_not_call_model) ... ok
+test_cached_proofs_immutable_and_real_orders_not_refetched (test_c3_refresh_caller.RefreshCaller.test_cached_proofs_immutable_and_real_orders_not_refetched) ... ok
+test_cli_fails_closed_when_public_ledger_unavailable (test_c3_refresh_caller.RefreshCaller.test_cli_fails_closed_when_public_ledger_unavailable) ... ok
+test_cli_new_own_settlement_with_installed_fixed_order_reader_fails_closed (test_c3_refresh_caller.RefreshCaller.test_cli_new_own_settlement_with_installed_fixed_order_reader_fails_closed) ... ok
+test_cli_review_actually_invokes_refresh_before_facts (test_c3_refresh_caller.RefreshCaller.test_cli_review_actually_invokes_refresh_before_facts) ... ok
+test_multi_sku_and_next_same_sku_cycle_need_fresh_exact_proof (test_c3_refresh_caller.RefreshCaller.test_multi_sku_and_next_same_sku_cycle_need_fresh_exact_proof) ... ok
+test_child_env_drops_infected_parent_pythonpath_in_real_subprocess (test_opus_facts_01.ChildEnvSubprocess.test_child_env_drops_infected_parent_pythonpath_in_real_subprocess) ... ok
+test_history_never_becomes_cycle_proof_or_prior_settlement (test_opus_facts_01.Facts.test_history_never_becomes_cycle_proof_or_prior_settlement) ... ok
+test_prompt_labels_history_and_fits_1500_under_long_facts (test_opus_facts_01.Facts.test_prompt_labels_history_and_fits_1500_under_long_facts) ... ok
+test_real_status_prompt_contains_exact_history (test_opus_facts_01.Facts.test_real_status_prompt_contains_exact_history) ... ok
+test_real_verified_file_has_exact_two_records_with_three_true_flags (test_opus_facts_01.Facts.test_real_verified_file_has_exact_two_records_with_three_true_flags) ... ok
+test_unproven_records_are_excluded (test_opus_facts_01.Facts.test_unproven_records_are_excluded) ... ok
+
+======================================================================
+FAIL: test_verified_sold_permanent_signed_record_allows_unpaid_quote (test_parent_sold_journal_quote.SoldJournal.test_verified_sold_permanent_signed_record_allows_unpaid_quote)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_parent_sold_journal_quote.py", line 36, in test_verified_sold_permanent_signed_record_allows_unpaid_quote
+    self.assertTrue(out.get('ok'),out)
+AssertionError: False is not true : {'ok': False, 'status': 'FAIL_CLOSED', 'reason': 'conflicting_offer'}
+
+======================================================================
+FAIL: test_real_signed_sold_unit_journal_does_not_block_new_stock (test_c2_vertical.Vertical.test_real_signed_sold_unit_journal_does_not_block_new_stock)
+Gee21123c's REAL journal keeps an uppercase SIGNED record for u-74c7fead8d43, an exactly verified sale
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_c2_vertical.py", line 151, in test_real_signed_sold_unit_journal_does_not_block_new_stock
+    self.assertEqual({(x['sku'], x['unit']) for x in recs}, {(B, 'u-74c7fead8d43'), (C, 'u-494435d25282')})
+AssertionError: Items in the first set but not the second:
+('Gee21123c', 'u-249edf670599')
+
+======================================================================
+FAIL: test_exact_release_activation_uses_existing_init_and_preserves_cap (test_parent_operational_scripts.OperationalScripts.test_exact_release_activation_uses_existing_init_and_preserves_cap)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_parent_operational_scripts.py", line 20, in test_exact_release_activation_uses_existing_init_and_preserves_cap
+    with contextlib.redirect_stdout(io.StringIO()):self.assertEqual(a.main(),0)
+                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0
+
+----------------------------------------------------------------------
+Ran 35 tests in 6.706s
+
+FAILED (failures=3)

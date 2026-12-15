@@ -1,0 +1,13 @@
+name: safe_restock_100
+description: recurring-procurement-100 native5의 원문 SHA를 검증하고 deadline 계산만 유한수 floor(min(expiry, now+120)) 규칙으로 교체해 실행하는 hash-pinned wrapper. args는 기존 safe_restock_100과 동일하며 testing에서는 부작용 없이 반환합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [evaluation/recurring-trade-100/facts]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 50000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 6
+replaces: safe_restock_100@5

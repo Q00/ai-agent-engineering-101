@@ -1,0 +1,76 @@
+{
+  "reply": "두 도구를 지정 순서대로 각 1회 호출했고, 두 공급 모두 SETTLED로 반환되었습니다. 이는 고객 판매 정산이 아닌 도매 매입 결과입니다. 카드도 1회 갱신했지만 새 식품 두 품목은 갱신 결과에 나타나지 않았고 자체 공개 읽기 검증도 false여서 공개 판매 가능 여부는 확인되지 않았습니다. 아래 data에는 응답 원문 중 핵심 결과를 SKU별로 담았습니다. 전체 원문에 포함된 인증 재고 스냅샷은 크기 때문에 생략했습니다.",
+  "data": {
+    "Gee21123c": {
+      "ok": true,
+      "state": "SETTLED",
+      "result": {
+        "balance": null,
+        "total": 10018,
+        "surge": 1.0,
+        "units": [
+          {
+            "unit": "u-74c7fead8d43",
+            "sku": "Gee21123c",
+            "name": "[호랑이김치] 국산100% 전라도 포기김치 김장 배추김치 2kg",
+            "category": "식품>김치/반찬/즉석요리>김치",
+            "list_price": 13210,
+            "kind": "food",
+            "cost": 9565,
+            "supplied_at": 1795663371,
+            "expires_at": 1796222121,
+            "grade": "A",
+            "cert": {
+              "cert": {
+                "unit": "u-74c7fead8d43",
+                "sku": "Gee21123c",
+                "shop": "kimchyoungman",
+                "kind": "food",
+                "supplied_at": 1795663363,
+                "expires_at": 1796222121,
+                "grade": null
+              },
+              "sig": "aJQ7uEe/Ui5FI+athElN3jnct/nYm8DB/53WIY/FcLR+embZXCGyuwbP1HKU5Ey5nV5aKTE7U3rh3xG66PIC0hw="
+            }
+          }
+        ]
+      }
+    },
+    "Gfb75cab6": {
+      "ok": true,
+      "state": "SETTLED",
+      "result": {
+        "balance": null,
+        "total": 6329,
+        "surge": 1.0,
+        "units": [
+          {
+            "unit": "u-494435d25282",
+            "sku": "Gfb75cab6",
+            "name": "[하남돼지집] 국내산 양념 돼지갈비 포갈비 500g",
+            "category": "식품>육류>가공/조리 육류",
+            "list_price": 9900,
+            "kind": "food",
+            "cost": 6329,
+            "supplied_at": 1795663382,
+            "expires_at": 1798227023,
+            "grade": "A",
+            "cert": {
+              "cert": {
+                "unit": "u-494435d25282",
+                "sku": "Gfb75cab6",
+                "shop": "kimchyoungman",
+                "kind": "food",
+                "supplied_at": 1795663377,
+                "expires_at": 1798227023,
+                "grade": null
+              },
+              "sig": "omIr5a+Iw2yXsDqQv4HGWNXOIQk6+zn4OPgdVG+G2G8Bh79hRMTKQqSvri+LD2gsVZPEbhVBk9IcX4mdAGoNIRs="
+            }
+          }
+        ]
+      }
+    }
+  },
+  "state": "completed"
+}

@@ -1,0 +1,38 @@
+{
+ "kind": "SAFE_RESTORE_HASH_PROOF",
+ "executed": false,
+ "parent_approved_sha256": "0f6b12ee72efeb8d54c20748e4fae3449c6eb760022dd5a918384420fd3f7cd1",
+ "observed_sha256_raw_sha256sum": {
+  "hold_maintenance.py(current)": "d0ebd2f1f3dc0af5050c54fcee7f5ad89ccc71c53afff1d1c75cc5af5117706f",
+  "SALE_EXACT/hold_maintenance.before.py": "0f6b12ee72efeb8d54c20748e4fae3449c6eb760022dd5a918384420fd3f7cd1",
+  "SALE_REPAIR_backups/evaluation__recurring-trade-100__OWNER_BATCH_1575881874717548565__hold_maintenance.py": "0f6b12ee72efeb8d54c20748e4fae3449c6eb760022dd5a918384420fd3f7cd1"
+ },
+ "preimage_found": {
+  "before.py": true,
+  "backup": true,
+  "current": false
+ },
+ "manifest_pins_matching_target": [
+  "SALE_EXACT/source_manifest_before.json",
+  "SALE_REPAIR_PINS.json",
+  "SALE_REPAIR_backups/manifest.json",
+  "MAIN_HOLD_MAINTENANCE_ACTIVATED.json",
+  "SALE_EXACT_PARENT_BEFORE.json"
+ ],
+ "current_vs_approved": "DIFFERENT: current = rejected SALE_EXACT candidate (913 changed diff lines vs before.py; SALE_EXACT/hold_maintenance.diff sha 41ab2989...)",
+ "parent_only_restore_commands_NOT_EXECUTED": [
+  "# PARENT ONLY, Git Bash, cwd=<ROOT>/evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565 (NOT EXECUTED)",
+  "[ \"$(sha256sum hold_maintenance.py|cut -c1-64)\" = \"d0ebd2f1f3dc0af5050c54fcee7f5ad89ccc71c53afff1d1c75cc5af5117706f\" ] || { echo current-changed; exit 1; }",
+  "[ \"$(sha256sum SALE_REPAIR_backups/evaluation__recurring-trade-100__OWNER_BATCH_1575881874717548565__hold_maintenance.py|cut -c1-64)\" = \"0f6b12ee72efeb8d54c20748e4fae3449c6eb760022dd5a918384420fd3f7cd1\" ] || { echo backup-mismatch; exit 1; }",
+  "cp -p hold_maintenance.py READONLY_ARCH_DIAG/hold_maintenance.rejected_candidate.py && [ \"$(sha256sum READONLY_ARCH_DIAG/hold_maintenance.rejected_candidate.py|cut -c1-64)\" = \"d0ebd2f1f3dc0af5050c54fcee7f5ad89ccc71c53afff1d1c75cc5af5117706f\" ]",
+  "cp -p SALE_REPAIR_backups/evaluation__recurring-trade-100__OWNER_BATCH_1575881874717548565__hold_maintenance.py hold_maintenance.py.restore.tmp && [ \"$(sha256sum hold_maintenance.py.restore.tmp|cut -c1-64)\" = \"0f6b12ee72efeb8d54c20748e4fae3449c6eb760022dd5a918384420fd3f7cd1\" ]",
+  "mv -f hold_maintenance.py.restore.tmp hold_maintenance.py   # same-dir rename = atomic replace",
+  "[ \"$(sha256sum hold_maintenance.py|cut -c1-64)\" = \"0f6b12ee72efeb8d54c20748e4fae3449c6eb760022dd5a918384420fd3f7cd1\" ] && echo RESTORE_HASH_OK"
+ ],
+ "windows_note": "backup path >260 chars: Python open() raised FileNotFoundError; use Git Bash sha256sum/cp/mv as above",
+ "live_actor_pin": {
+  "evidence": "0 python processes running agent_kit; disk sha != pinned sha EVIDENCED",
+  "estimate": "cached-old module in a live actor INFERRED only"
+ },
+ "pins_modified": false
+}

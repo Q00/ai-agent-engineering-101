@@ -1,0 +1,103 @@
+{
+ "protected_all_unchanged": true,
+ "protected": {
+  "checkout_state_v3.json": {
+   "expected": "e783887ce8c6e9437062b02a26f6bd31e1158d7ac90d97e395cb717d6e18e0ad",
+   "now": "e783887ce8c6e9437062b02a26f6bd31e1158d7ac90d97e395cb717d6e18e0ad",
+   "unchanged": true
+  },
+  ".kit/gas_budget_guard.sqlite3": {
+   "expected": "debd1996865a2b96fd6f0579733bef1987591decbad8ba2921ccf51ee54af975",
+   "now": "debd1996865a2b96fd6f0579733bef1987591decbad8ba2921ccf51ee54af975",
+   "unchanged": true
+  },
+  ".kit/kimchi_one_unit_20261125.sqlite3": {
+   "expected": "eeb3e1cad7d1d8743373995a33a105615e1ff1f99487223a611bedf57f53b9de",
+   "now": "eeb3e1cad7d1d8743373995a33a105615e1ff1f99487223a611bedf57f53b9de",
+   "unchanged": true
+  },
+  "../../../scripts/round4/agent_kit.py": {
+   "expected": "183166a7e4c13b8e77309e9b52f244f35dbeb41d2a0e48166d136a278e7217e8",
+   "now": "183166a7e4c13b8e77309e9b52f244f35dbeb41d2a0e48166d136a278e7217e8",
+   "unchanged": true
+  },
+  "forum_pilot_state.json": {
+   "expected": "db35b664058446faae9632f16ca636d900cd7ac6581e43a41e14ae5af232c973",
+   "now": "db35b664058446faae9632f16ca636d900cd7ac6581e43a41e14ae5af232c973",
+   "unchanged": true
+  },
+  "forum_pilot_attempt_v2.json": {
+   "expected": "ef0c5f4cb4369a6b61469ff431817567ad1876d2a9a35fb2c5cb0ac3d3d6dc1d",
+   "now": "ef0c5f4cb4369a6b61469ff431817567ad1876d2a9a35fb2c5cb0ac3d3d6dc1d",
+   "unchanged": true
+  },
+  "market_runtime.py": {
+   "expected": "4862cbbc2231af3442ddb03190d93aa77c4808389b0e71d5f189c0b6c709535b",
+   "now": "4862cbbc2231af3442ddb03190d93aa77c4808389b0e71d5f189c0b6c709535b",
+   "unchanged": true
+  },
+  "tools/kimchi_customer_checkout/logic.py": {
+   "expected": "f6df69c72ba70611ae8adbfc29c4956dfd2d5be168f4808283c0e010792e15f7",
+   "now": "f6df69c72ba70611ae8adbfc29c4956dfd2d5be168f4808283c0e010792e15f7",
+   "unchanged": true
+  },
+  "tools/kimchi_customer_checkout/forge.json": {
+   "expected": "c4d8dcab2abb2e5247f3fee297172598ef570ac9356ded5d57ca07d7328f784f",
+   "now": "c4d8dcab2abb2e5247f3fee297172598ef570ac9356ded5d57ca07d7328f784f",
+   "unchanged": true
+  }
+ },
+ "changed": {
+  "customer_desk.py": "d55a57ed8e196030419b82e1b7a97783d3d128b0dc07c80a1d0a038f10f4a5e5",
+  "evaluation/ai-led-design-claude/test_customer_desk.py": "c31372c9ce6c1bf6aa546b0bb29d268f1e1b11cce5222fa247fafb374e37ce49",
+  "evaluation/rules-and-traffic-claude/probe_ids.py": "b82af7c4b6956d1f16a973fbf2634ed58f55f03a0317742cd58cea2136121a17",
+  "evaluation/grade-consistency-claude/historical/test_grade_consistency_v1.py": "9e2940d885ee1c288d72795dd05c6d9ca81b6da0fd18fd876925b6b349c8740c",
+  "evaluation/grade-consistency-claude/live_probe.py": "8ade2111da24e15223aa5724e75262dff120d2bfc6a54df2154ce95423e9fa7d",
+  "evaluation/grade-consistency-claude/live_probe_v2.py": "b0c571d7ce23a3e4217e388bfd75e2e55db7bc1e5892be8a32286d735a1cde1a",
+  "evaluation/grade-consistency-claude/patch_v2.py": "14ec3f9e0d6fa4a653bca97b687f137f0fef17db52a5edbafddc91e80fe77e24",
+  "evaluation/grade-consistency-claude/settlement_review.py": "2dc963412e26dc9e8c25a370c45623906f196561e316a9a8b5bc2b89ae272a96",
+  "evaluation/grade-consistency-claude/stop_start.py": "266632bedcc07a2fe08d4f46b00f30cdde5804ad4a0c0d3cb81903c0abe6a017",
+  "evaluation/grade-consistency-claude/stop_start_v2.py": "afece02ecc73d8fda32df8a66689b9ad3083e0fd9fd13ad6eddef521563bd292",
+  "evaluation/grade-consistency-claude/test_grade_consistency.py": "359f623f1c06089469cddf7997f7d0bf707ae67491cc820162e880218f30f06e",
+  "evaluation/grade-consistency-claude/test_grade_projection_v2.py": "3a4f4eecfd3ea109eba10abaa33a8c449b3c2d00b9e57c2794a77305c109153d"
+ },
+ "procs": {
+  "29792": [
+   1795615331.0204,
+   "cmd.exe /c \"C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\ai-led-design-claude\\run_runtime.cmd\""
+  ],
+  "47344": [
+   1795615331.2575,
+   "\".venv\\Scripts\\python.exe\"  -u \"evaluation\\ai-led-design-claude\\activate.py\" "
+  ],
+  "18844": [
+   1795615331.2671,
+   "\"C:\\Users\\qkrgk\\AppData\\Local\\Programs\\Python\\Python312\\python.exe\" -u \"evaluation\\ai-led-design-claude\\activate.py\" "
+  ],
+  "45220": [
+   1795615367.5014,
+   "\"C:\\Program Files\\Git\\bin\\bash.exe\" -c \"source /c/Users/qkrgk/.claude/shell-snapshots/snapshot-bash-1795615148975-dh4rll.sh 2>/dev/null || true && export TEMP='C:\\Users\\qkrgk\\AppData\\Local\\Temp' TMP='C:\\Users\\qkrgk\\AppData\\Local\\Temp' && shopt -u extglob 2>/dev/null || true && { \\builtin unalias -- 'unsetenv'; \\builtin unset -f -- 'unsetenv'; } >/dev/null 2>&1 || true && eval 'cd \\\"C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4\\\" && .venv/Scripts/python.exe - <<'\\\"'\\\"'EOF'\\\"'\\\"'"
+  ],
+  "41044": [
+   1795615367.5197,
+   "\"C:\\Program Files\\Git\\bin\\..\\usr\\bin\\bash.exe\" -c \"source /c/Users/qkrgk/.claude/shell-snapshots/snapshot-bash-1795615148975-dh4rll.sh 2>/dev/null || true && export TEMP='C:\\Users\\qkrgk\\AppData\\Local\\Temp' TMP='C:\\Users\\qkrgk\\AppData\\Local\\Temp' && shopt -u extglob 2>/dev/null || true && { \\builtin unalias -- 'unsetenv'; \\builtin unset -f -- 'unsetenv'; } >/dev/null 2>&1 || true && eval 'cd \\\"C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4\\\" && .venv/Scripts/python.exe - <<'\\\"'\\\"'EOF'\\\"'\\\"'"
+  ],
+  "50196": [
+   1795615367.5702,
+   "\"C:\\Program Files\\Git\\bin\\..\\usr\\bin\\bash.exe\" -c \"source /c/Users/qkrgk/.claude/shell-snapshots/snapshot-bash-1795615148975-dh4rll.sh 2>/dev/null || true && export TEMP='C:\\Users\\qkrgk\\AppData\\Local\\Temp' TMP='C:\\Users\\qkrgk\\AppData\\Local\\Temp' && shopt -u extglob 2>/dev/null || true && { \\builtin unalias -- 'unsetenv'; \\builtin unset -f -- 'unsetenv'; } >/dev/null 2>&1 || true && eval 'cd \\\"C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4\\\" && .venv/Scripts/python.exe - <<'\\\"'\\\"'EOF'\\\"'\\\"'"
+  ],
+  "59104": [
+   null,
+   null
+  ],
+  "51876": [
+   1795607309.4915,
+   "\"C:\\Program Files (x86)\\cloudflared\\cloudflared.exe\" tunnel --no-autoupdate --metrics 127.0.0.1:20250 --logfile \"C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\public-recovery-claude\\cloudflared-18940-20261125T204829.log\" --url http://127.0.0.1:18940"
+  ]
+ },
+ "probe_ids_v2": {
+  "3fa79829-a941-4ee9-b9c5-d193e1ba6fb1": "evaluation/grade-consistency-claude/live-probe-v2.json",
+  "685dd7e0-2522-4c7f-b04c-57a2a68f503d": "evaluation/grade-consistency-claude/live-probe-v2.json"
+ },
+ "kimchi_journal_exists": false
+}

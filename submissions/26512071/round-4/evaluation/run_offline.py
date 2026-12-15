@@ -46,7 +46,8 @@ def main():
         result=unittest.TextTestRunner(stream=out,verbosity=2,resultclass=Result).run(suite)
     scripts=re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>',(ROOT/'app'/'index.html').read_text(encoding='utf-8'),re.S)
     (run/'inline.js').write_text('\n'.join(scripts),encoding='utf-8')
-    checks=[('javascript',['node','--check',str(run/'inline.js')]),('official_integrity',['git','diff','--exit-code','3dd6116ba5ac73ea9a34f31e6afc811389b3cb37','--','scripts','weeks','AGENTS.md','CLAUDE.md'])]
+    # v5 baseline remains in historical receipts; exact official v5.1 import is now pinned.
+    checks=[('javascript',['node','--check',str(run/'inline.js')]),('official_integrity',['git','diff','--exit-code','48195af332f3a4d35cc8b43782b993483a627bb0','--','scripts','weeks','AGENTS.md','CLAUDE.md'])]
     for name,cmd in checks:
         p=subprocess.run(cmd,cwd=REPO,capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=120)
         (run/(name+'.txt')).write_text(p.stdout+p.stderr+'\nexit_code='+str(p.returncode),encoding='utf-8')
@@ -64,7 +65,7 @@ def main():
     cases.extend(dict(case='MODEL:'+name,status='PENDING',reason='Fixture-only runner: see separate MODEL evaluation receipts for actual provider outcomes; fixture replay cannot prove model reasoning') for name in fixture['pending_model_cases'])
     files=[*candidates,ROOT/'test_readiness.py',ROOT/'preview.py',REPO/'scripts'/'round4'/'agent_kit.py',REPO/'scripts'/'round4'/'forge_runner.py']
     manifest={str(p.relative_to(REPO)):hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
-    report=dict(label='HUMAN FIXTURE OFFLINE EVALUATION; NOT AGENT-GENERATED MARKET EVIDENCE',python=sys.version,kit=5,model_config=json.loads((ROOT/'agent.json').read_text(encoding='utf-8'))['llm'],model_calls=0,wallets_created=False,market_run=False,unittest_count=result.testsRun,cases=cases,counts={s:sum(c['status']==s for c in cases) for s in ['PASS','FAIL','ERROR','PENDING']},source_sha256=manifest)
+    report=dict(label='HUMAN FIXTURE OFFLINE EVALUATION; NOT AGENT-GENERATED MARKET EVIDENCE',python=sys.version,kit='v5.1',upstream_commit='48195af332f3a4d35cc8b43782b993483a627bb0',model_config=json.loads((ROOT/'agent.json').read_text(encoding='utf-8'))['llm'],model_calls=0,wallets_created=False,market_run=False,unittest_count=result.testsRun,cases=cases,counts={s:sum(c['status']==s for c in cases) for s in ['PASS','FAIL','ERROR','PENDING']},source_sha256=manifest)
     (run/'results.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
     print(json.dumps(dict(receipt=str(run/'results.json'),unittests=result.testsRun,counts=report['counts']),indent=2))
     return 0 if result.wasSuccessful() and all(c['status'] not in ('FAIL','ERROR') for c in cases) else 1

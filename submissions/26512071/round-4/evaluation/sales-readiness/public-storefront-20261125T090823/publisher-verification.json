@@ -1,0 +1,38 @@
+{
+  "fixture_only": true,
+  "raw_sha256": "25312912df796ac6949bd0cb91a75f026aed18fe7a25eeef2fed9b0f78a819a7",
+  "cases": {
+    "available": {
+      "passed": true,
+      "result": {
+        "ok": true,
+        "products": 1,
+        "path": "card.json"
+      }
+    },
+    "signed": {
+      "passed": true,
+      "result": {
+        "ok": true,
+        "products": 0,
+        "path": "card.json"
+      }
+    },
+    "unknown": {
+      "passed": true,
+      "result": {
+        "ok": true,
+        "products": 0,
+        "path": "card.json"
+      }
+    },
+    "corrupt": {
+      "passed": true,
+      "result": {
+        "ok": false,
+        "error": "reservation_state_corrupt"
+      }
+    }
+  },
+  "passed": true
+}

@@ -1,0 +1,33 @@
+test_p0_no_acceptance_stays_hold (test_parent_adapter.ParentAdapter.test_p0_no_acceptance_stays_hold) ... C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\threading.py:299: ResourceWarning: unclosed <socket.socket fd=884, family=2, type=1, proto=0, laddr=('127.0.0.1', 62125)>
+  def __enter__(self):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_p1_production_refuses_offline_doubles (test_parent_adapter.ParentAdapter.test_p1_production_refuses_offline_doubles) ... ok
+test_p2_acceptance_must_bind_activation_mac_and_source (test_parent_adapter.ParentAdapter.test_p2_acceptance_must_bind_activation_mac_and_source) ... ok
+test_p3_unaccepted_unit_and_unguarded_signer_hold (test_parent_adapter.ParentAdapter.test_p3_unaccepted_unit_and_unguarded_signer_hold) ... ok
+test_p4_positive_parent_serves_composed_app_then_rollback (test_parent_adapter.ParentAdapter.test_p4_positive_parent_serves_composed_app_then_rollback) ... agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+FAIL
+test_p5_global_sdk_untouched (test_parent_adapter.ParentAdapter.test_p5_global_sdk_untouched) ... agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+ok
+
+======================================================================
+FAIL: test_p4_positive_parent_serves_composed_app_then_rollback (test_parent_adapter.ParentAdapter.test_p4_positive_parent_serves_composed_app_then_rollback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_adapter.py", line 139, in test_p4_positive_parent_serves_composed_app_then_rollback
+    self.assertEqual(self.signs, ['sign_jwt'])
+AssertionError: Lists differ: [] != ['sign_jwt']
+
+Second list contains 1 additional elements.
+First extra element 0:
+'sign_jwt'
+
+- []
++ ['sign_jwt']
+
+----------------------------------------------------------------------
+Ran 6 tests in 3.619s
+
+FAILED (failures=1)

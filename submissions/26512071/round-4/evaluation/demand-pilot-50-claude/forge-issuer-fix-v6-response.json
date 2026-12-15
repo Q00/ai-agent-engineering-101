@@ -1,0 +1,5 @@
+{
+  "reply": "generic_sku_checkout v3로 공식 수정했으며 selftest는 testing 첫 거절만 통과했습니다. 정상 분기 및 멱등성은 아직 별도 FakeKit 검증 전입니다. wallet=[] SOURCE 단계이며 실발급·재고조회·예약·결제는 수행하지 않았습니다.\n\n초기 원장 경로: demand_checkout_records/<SKU>.json\n초기 JSON 정확 규격: {\"schema\":\"demand-checkout-journal-v1\",\"sku\":\"<SKU>\",\"journal_id\":\"<registry의 journal_id>\",\"reservations\":{}}. 최상위 키는 이 네 개만 허용하며 journal_id는 영문·숫자·밑줄·하이픈으로 16~80자입니다.",
+  "data": null,
+  "state": "input_required"
+}

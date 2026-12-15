@@ -1,0 +1,13 @@
+name: safe_restock_100
+description: recurring-procurement-100-v3 계약에 따라 지정 SKU의 재입고 quote 및 명시적 실행을 처리하며 SKU별 주기, 외부 판매증명, 정확한 result 매칭을 검증합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [restock_records]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 3
+replaces: safe_restock_100@2

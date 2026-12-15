@@ -1,0 +1,7 @@
+운영자 확인 사실(재조사 불필요): 이전 터널 DNS가 삭제되어 새 공개 URL https://reconstruction-hundreds-nicholas-pickup.trycloudflare.com 으로 재가입 완료, 외부 HTTP 200 확인됨. public_card_read·publish_shop_card가 '접근 불가'인 원인은 permission.yml network가 옛 호스트 priced-expressed-glossary-starts.trycloudflare.com만 허용하기 때문.
+
+지금 바로 forge_tool을 순서대로 실행하라(구매·서명·예약·결제 금지):
+A) public_card_read: network만 새 호스트로 교체, 로직 동일. 실행해 200 확인.
+B) shop_checkout_status 교체: 이전 메시지의 수정(상담·조건부 문의는 비구매, data.intent=='buy'+task_id만 buy; SKU 없는 목록·김치 문의는 inventory 유닛을 카탈로그와 unit.sku 정확 일치로 결합해 이름·가격·등급·expires_at 안내 후 구매 방법 안내, 거절 금지; G0026722f는 옛 URL 서명 offer라 판매중지 available 0). @34 해시 고정 위임은 나머지 경로에 그대로 유지. test.py는 가짜 kit로 실제 run 경로 검사.
+C) publish_shop_card: GATEWAY_SHA를 B의 새 logic.py sha로, network의 옛 호스트를 새 호스트로 교체 후 실행, public_readback true 확인.
+각 단계 완료 시 다음 단계로 진행하고 마지막에 버전·sha·products를 보고하라.

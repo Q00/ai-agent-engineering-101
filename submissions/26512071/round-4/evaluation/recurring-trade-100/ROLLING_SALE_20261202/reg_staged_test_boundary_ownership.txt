@@ -1,0 +1,29 @@
+.FF.F
+======================================================================
+FAIL: test_5_scope_single_use_and_permit_requires_shop_url (test_boundary_ownership.Boundary.test_5_scope_single_use_and_permit_requires_shop_url)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_boundary_ownership.py", line 166, in test_5_scope_single_use_and_permit_requires_shop_url
+    self.assertIn('result', self.post(c1, payload(g)))
+AssertionError: 'result' not found in {'error': 'MaintenanceClosed: Signer.do(sign_jwt) denied: maintenance hold active'}
+
+======================================================================
+FAIL: test_red1_foreign_concurrent_grant_cannot_steal_permit (test_boundary_ownership.Boundary.test_red1_foreign_concurrent_grant_cannot_steal_permit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_boundary_ownership.py", line 83, in test_red1_foreign_concurrent_grant_cannot_steal_permit
+    self.assertIn('result', res.get('owner', {}), 'owner lost its permit to the foreign grant')
+AssertionError: 'result' not found in {'error': 'MaintenanceClosed: Signer.do(sign_jwt) denied: maintenance hold active'} : owner lost its permit to the foreign grant
+
+======================================================================
+FAIL: test_red3_two_concurrent_owners_distinct_permits (test_boundary_ownership.Boundary.test_red3_two_concurrent_owners_distinct_permits)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_boundary_ownership.py", line 124, in test_red3_two_concurrent_owners_distinct_permits
+    self.assertIn('result', res[tag]['own'])
+AssertionError: 'result' not found in {'error': 'MaintenanceClosed: Signer.do(sign_jwt) denied: maintenance hold active'}
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.558s
+
+FAILED (failures=3)

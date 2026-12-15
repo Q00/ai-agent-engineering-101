@@ -1,0 +1,41 @@
+{
+  "schema": "continuous-supervisor-a3-consumption/v1",
+  "observed_at": "2026-12-01T07:17:03.656830+00:00",
+  "owner": {
+    "pid": 10924,
+    "birth": 1796109423.335616,
+    "owner_id": "cron-consume-a3-20261201T071703656830Z"
+  },
+  "phase": "A3_FAILED_APPLY_CONSUMED_HOLD_RESTORED_UNKNOWN_STOP",
+  "receipt": "C:\\Users\\qkrgk\\AppData\\Local\\hermes\\operational-approvals\\round4_sale_window_v1\\WINDOW_ATTEMPT_3_RECEIPT.json",
+  "receipt_sha256": "1ba82e8a098d64f040eed28a8b28543914ff45282a31618f2128c2beafe52d33",
+  "actor": {
+    "pid": 32216,
+    "birth": 1796109061.374086,
+    "ppid": 41780,
+    "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+    "entry": "PARENT_HOLD_LAUNCH.py"
+  },
+  "budget": {
+    "committed_wei": "31082820000000000000",
+    "remaining_wei": "68917180000000000000",
+    "remaining": "68.91718",
+    "confirmed_purchase_intents": 2,
+    "confirmed_batch_purchases": 0,
+    "unresolved": 1,
+    "new_paid_buys_this_tick": 0,
+    "sales_verified_this_tick": null
+  },
+  "public_readback": {
+    "url": "https://reconstruction-hundreds-nicholas-pickup.trycloudflare.com/.well-known/agent-card.json",
+    "http": 200,
+    "maintenance": true,
+    "products": 0,
+    "name": "살림맞춤"
+  },
+  "reason": "Exact a3 receipt consumed: apply commit refused active Root writers; no sale window opened; fallback HOLD actor freshly verified. No source repair is admitted from unidentified short-lived writers, and no identical paid author retry. Existing unresolved batch presign retains full liability. No purchase, financial retry, reserve release, source mutation, restart or cron change. No sale settlement scan performed; sales unknown, not zero.",
+  "next_action": "Owning sale integrator must provide bounded writer-identity/barrier counterexample and accepted correction before another window; consume new receipt once. Keep buying paused and reconcile only on conclusive new evidence or explicit exact authorization.",
+  "provider_call_taken": false,
+  "financial_action_taken": false,
+  "production_transition_taken": false
+}

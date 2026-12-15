@@ -1,0 +1,54 @@
+{
+ "approved_by_message": "1575301022505508996",
+ "approved_text": "고정등록가가 아니라 실거래에 따라 조절하는방식 도입",
+ "below_cost_liquidation": false,
+ "currency": "credits",
+ "exclude_buyers": [],
+ "exclude_shops": [],
+ "ledger": {
+  "max_pages_per_refresh": 30,
+  "page_limit": 500,
+  "round": 4,
+  "url": "https://market.ourolabs.ai/api/ledger"
+ },
+ "max_policy_age_seconds": 3600,
+ "refresh_seconds": 900,
+ "schema": "adaptive-price-bounds-v1",
+ "seller_fee": {
+  "fixed": 210,
+  "percent_ceil": 1
+ },
+ "skus": {
+  "G02f9f99c": {
+   "all_in_cost_credits": 4952.067,
+   "ceiling_credits": 14500,
+   "kind": "food",
+   "offered_warranty_hours": 0,
+   "unit": "u-e5500db82f4b"
+  },
+  "Ge7c7a1f6": {
+   "all_in_cost_credits": 8757.175,
+   "ceiling_credits": 20000,
+   "cost_upper_bound_credits": 8927.41,
+   "kind": "goods",
+   "offered_warranty_hours": 0,
+   "unit": "u-dd53f4c44960"
+  },
+  "Gee21123c": {
+   "all_in_cost_credits": 11039.41,
+   "ceiling_credits": 13210,
+   "cost_upper_bound_credits": 11039.41,
+   "kind": "food",
+   "offered_warranty_hours": 0,
+   "unit": "u-74c7fead8d43"
+  },
+  "Gfb75cab6": {
+   "all_in_cost_credits": 7350.41,
+   "ceiling_credits": 9900,
+   "cost_upper_bound_credits": 7350.41,
+   "kind": "food",
+   "offered_warranty_hours": 0,
+   "unit": "u-494435d25282"
+  }
+ }
+}

@@ -1,0 +1,115 @@
+{
+ "artifacts": [
+  "AUTO_PARALLEL_RECEIPT.json",
+  "PARENT_COMMANDS.json",
+  "FOLLOWUP_REQUEST_scope_restock_100b.json",
+  "FORUM_FACTS_CORRECTION_REQUEST.json"
+ ],
+ "baseline_after": {
+  "oldstage": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368",
+  "oldstage_changed": {},
+  "oldstage_checked": 59,
+  "root_changed": {},
+  "root_checked": 31,
+  "stage_launcher_sha_preserved": true
+ },
+ "baseline_before": {
+  "oldstage": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368",
+  "oldstage_changed": {},
+  "oldstage_checked": 59,
+  "root_changed": {},
+  "root_checked": 31,
+  "stage_launcher_sha_preserved": true
+ },
+ "business_success": false,
+ "engineering_ready": {
+  "exec_schema": true,
+  "forum_facts_adapter": true,
+  "newsku_readiness": true,
+  "same_db_check_only": true,
+  "scope": "stage fixtures only; not installed",
+  "sdk_testing_seam": true,
+  "shared_admission_tx": true
+ },
+ "fixture_executor_note": "fixture_executor_run uses fixture DB schema + FakeRPC; NOT the business tool",
+ "missing": [
+  "official market AI RAW executable artifact (scope_restock_100a exhausted FAILED, no Tool)",
+  "deployment/install into root (parent)",
+  "owner-batch executor integration (other agent)",
+  "official forum facts correction by market AI"
+ ],
+ "model": "claude-opus-5-5",
+ "mutants": {
+  "adapter_ambiguous_ignored": {
+   "failing": [
+    "FAIL: test_ambiguous_partial_held (__main__.ForumFacts.test_ambiguous_partial_held)"
+   ],
+   "killed": true
+  },
+  "adapter_expired_promotional": {
+   "failing": [
+    "FAIL: test_legacy_expired_target_breaks_whole_facts_adapter_marks_expired (__main__.ForumFacts.test_legacy_expired_target_breaks_whole_facts_adapter_marks_expired)"
+   ],
+   "killed": true
+  },
+  "drop_cadence": {
+   "failing": [
+    "FAIL: test_real_flow_positive_then_cadence_and_unknown (__main__.SharedExecutor.test_real_flow_positive_then_cadence_and_unknown)"
+   ],
+   "killed": true
+  },
+  "drop_cost_basis_same_quote": {
+   "failing": [
+    "FAIL: test_negatives (__main__.NewSkuReadiness.test_negatives)"
+   ],
+   "killed": true
+  },
+  "drop_oneoff_meta_refusal": {
+   "failing": [
+    "FAIL: test_oneoff_metadata_cannot_bypass_recurring (__main__.SharedExecutor.test_oneoff_metadata_cannot_bypass_recurring)"
+   ],
+   "killed": true
+  },
+  "drop_provenance_check": {
+   "failing": [
+    "FAIL: test_negatives (__main__.NewSkuReadiness.test_negatives)"
+   ],
+   "killed": true
+  },
+  "drop_testing_first_branch": {
+   "failing": [
+    "FAIL: test_sdk_forge_testing_first (__main__.SharedExecutor.test_sdk_forge_testing_first)"
+   ],
+   "killed": true
+  },
+  "drop_unknown_halts_all": {
+   "failing": [
+    "FAIL: test_real_flow_positive_then_cadence_and_unknown (__main__.SharedExecutor.test_real_flow_positive_then_cadence_and_unknown)"
+   ],
+   "killed": true
+  }
+ },
+ "mutants_killed": 8,
+ "mutants_total": 8,
+ "oldstage_unchanged": true,
+ "parent_migration_explicit_approval": false,
+ "root_unchanged": true,
+ "schema": "auto-parallel-receipt-v1",
+ "source_sha256": {
+  "automation_parallel.py": "f899af6b27d7ad96a28aa3b989fb7d722a14e3783e23be9033792bd77790d128",
+  "forum_facts_adapter.py": "febe5b65abc954d1de13412836a97ec3b98c8e4b97cfe09f8814455064e238c2",
+  "test_automation_parallel.py": "570f22acd532fc20505f730873941683872f9437a4c76f71f4be47f79a3643ef",
+  "write_auto_parallel_receipt.py": "d361ec65ead2383887af48f84ba14dc1e975f5e6e5f897b8d92c83492b289a80"
+ },
+ "test_run": {
+  "argv": [
+   "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+   "-I",
+   "test_automation_parallel.py"
+  ],
+  "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565",
+  "exit": 0,
+  "ran": "Ran 19 tests in 0.304s",
+  "tail": "r.test_global_cap_shared_across_routes) ... ok\ntest_oneoff_metadata_cannot_bypass_recurring (__main__.SharedExecutor.test_oneoff_metadata_cannot_bypass_recurring) ... ok\ntest_real_flow_positive_then_cadence_and_unknown (__main__.SharedExecutor.test_real_flow_positive_then_cadence_and_unknown) ... ok\ntest_schema_rejects_disguised_success (__main__.SharedExecutor.test_schema_rejects_disguised_success) ... ok\ntest_sdk_forge_testing_first (__main__.SharedExecutor.test_sdk_forge_testing_first) ... ok\n\n----------------------------------------------------------------------\nRan 19 tests in 0.304s\n\nOK\n"
+ }
+}

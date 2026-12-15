@@ -1,0 +1,62 @@
+{
+  "schema": "hold-maintenance-closure-v1",
+  "status": "BLOCKED_AUTHOR_TURN_LIMIT_NO_IMPLEMENTATION",
+  "parent_acceptance": false,
+  "source_closure": false,
+  "deployment_performed": false,
+  "runtime_isolation_verified": false,
+  "author": {
+    "requested_model": "claude-opus-5-5",
+    "actual_model": "claude-opus-5-5",
+    "session_id": "824f6a91-fd18-4c76-b0ef-af5a8f0bc3a7",
+    "max_turns": 20,
+    "budget_usd": 3,
+    "total_cost_usd": 0.9230203999999999,
+    "exit_code": 1,
+    "terminal_reason": "max_turns",
+    "result_subtype": "error_max_turns",
+    "reported_num_turns": 21,
+    "implementation_written": false,
+    "tests_run": false,
+    "note": "CLI max-turns20 제한으로 종료. 21 reported_num_turns를 실제 추가 승인으로 간주하지 않음. 재호출/예산상향 없음."
+  },
+  "missing": [
+    "hold_maintenance.py",
+    "test_hold_maintenance.py",
+    "actual18940relay source identification and wrapping",
+    "all SDK class/instance alias JWT zero positive",
+    "original SDK native batch FakeRPC2units positive",
+    "public relay/card fixture",
+    "exact activation/stop commands verified by fresh parent process identities",
+    "market cached AgentCard readback"
+  ],
+  "known_facts": {
+    "owner_message_id": "1575912758547845241",
+    "parent_observed_ports": {
+      "public_relay": 18940,
+      "private_rpc": 18840,
+      "sdk_signer_http": 54982
+    },
+    "parent_observed_actor": 40320,
+    "parent_observed_tunnel": 51876,
+    "card_readback": "Existing ROOT/card.json contains 2 advertised products; unchanged by this worker. Public registry /api/shops own kimchyoungman has 3 stock SKUs; stock not cached-card products and not pause proof.",
+    "sdk_source": "agent_kit.Signer.__init__ nested H is SDK signer HTTP, NOT proof of18940relay. agent_kit.agent_app is ASGI. Real18940relay source unresolved; do not apply miniapp-only isolation."
+  },
+  "side_effects": {
+    "root_http": false,
+    "root_db": false,
+    "actor_stop_restart": false,
+    "live_quote_pay_jwt_forge": false,
+    "cron": false,
+    "git": false,
+    "root_card_write": false,
+    "public_market_registry_read": true
+  },
+  "concurrent_changes": "Protected baseline comparison detected decision_transport_launch.py and owner_batch.py changed concurrently; worker tool log contains no Write/Edit and no implementation files. Do not overwrite or restore other owners changes. Re-read and rehash fresh sources for any later patch.",
+  "evidence": [
+    "HOLD_MAINTENANCE_OPUS.jsonl",
+    "HOLD_MAINTENANCE_OPUS.stderr",
+    "HOLD_MAINTENANCE_PROTECTED_BASELINE.json",
+    "HOLD_MAINTENANCE_MARKET_READBACK.json"
+  ]
+}

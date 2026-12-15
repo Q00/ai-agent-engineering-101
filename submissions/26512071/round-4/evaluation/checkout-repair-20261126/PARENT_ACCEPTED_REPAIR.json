@@ -1,0 +1,89 @@
+{
+  "status": "REPAIRED_NATIVE9_AND_REAL_WORKER_VERIFIED",
+  "at": "2026-11-26T15:46:55.456540",
+  "root_cause": "Native wrapper8 lost permission.write and wallet.sign_jwt while body still needs both. Original worker rejects; wrapper9 restores exact journals + sign_jwt only.",
+  "native_forge": {
+    "tool": "generic_sku_checkout",
+    "version": 9,
+    "forged_at": 1795675277,
+    "kit": "v5.1",
+    "sha256": {
+      "permission.yml": "3efffaff74b058a6e2cf7919669eaf826087b112f68ad4238ef74a09ed5c4cbc",
+      "logic.py": "3f20f986172550245477499b1b270117efb6103c1b2cacfa86781d6d301d8579",
+      "test.py": "dbb4cb6d1727d8e52db80c43cb45c4b8bbd643b6b0478d4227131c01af990e91"
+    }
+  },
+  "logic_byte_identical_to_before": true,
+  "existing_registry_all_three_ready": true,
+  "no_registry_edit_or_actor_restart_needed": "Actual official worker rereads permission.yml for every call; native forge updated live tool; same logic hash preserves the existing signer readiness closure. Live read_tool confirmed9.",
+  "actual_worker_tests": "PARENT_REAL_WORKER_FINAL.txt",
+  "original8_reproduction": "PARENT_REAL_WORKER_OLD8_REPRO.txt",
+  "regression": "PARENT_POST_REPAIR_REGRESSION.txt",
+  "isolated_fixture_scope": "Real official forge_runner + real Signer, ephemeral key and fake HTTP, synthetic inventory IDs. Three-SKU ACL/signature tests use staging fixed legacy fixture prices, not live repricing or settlement evidence.",
+  "properties": [
+    "sealed private=true",
+    "current grades C/A/A",
+    "original fixture cert unchanged",
+    "exact same-task JWT retry",
+    "other file open, payment, raw sign, buyer-role JWT and key read denied"
+  ],
+  "financial_authorities_and_price_sources_byte_unchanged": true,
+  "live_metadata_readback": "PARENT-LIVE-METADATA-VERIFY-response.json",
+  "public_http": 200,
+  "products": [
+    {
+      "currency": "credits",
+      "expires_at": 1795761495.0,
+      "fees_separate": true,
+      "grade": "C",
+      "name": "한상궁김치 총각김치 2kg/단단한 알타리 무김치",
+      "price": 7375,
+      "remaining_hours": 23.989110114905568,
+      "sku": "G02f9f99c",
+      "stock": 1,
+      "tokrw": 7.375,
+      "warranty_hours": 0
+    },
+    {
+      "currency": "credits",
+      "expires_at": null,
+      "fees_separate": true,
+      "grade": "C",
+      "kind": "goods",
+      "name": "크리넥스 3겹 데코&소프트 와이드 35mX24롤",
+      "price": 9692,
+      "sku": "Ge7c7a1f6",
+      "stock": 1,
+      "tokrw": 9.692,
+      "unit": "u-dd53f4c44960"
+    },
+    {
+      "currency": "credits",
+      "expires_at": 1796222121.0,
+      "fees_separate": true,
+      "grade": "A",
+      "kind": "food",
+      "name": "[호랑이김치] 국산100% 전라도 포기김치 김장 배추김치 2kg",
+      "price": 11364,
+      "sku": "Gee21123c",
+      "stock": 1,
+      "tokrw": 11.364,
+      "unit": "u-74c7fead8d43"
+    },
+    {
+      "currency": "credits",
+      "expires_at": 1798227023.0,
+      "fees_separate": true,
+      "grade": "A",
+      "kind": "food",
+      "name": "[하남돼지집] 국내산 양념 돼지갈비 포갈비 500g",
+      "price": 8019,
+      "sku": "Gfb75cab6",
+      "stock": 1,
+      "tokrw": 8.019,
+      "unit": "u-494435d25282"
+    }
+  ],
+  "live_customer_checkout_retried": false,
+  "author_process": "proc_7a4fcebd2736 exited1/error_max_turns; parent corrected missing catalog/cert/price fixture transport and independently completed acceptance"
+}

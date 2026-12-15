@@ -1,0 +1,13 @@
+name: kimchi_customer_checkout
+description: 김치 checkout: 기존 JWT 우선 재사용 및 검증된 가격 리더를 유지하고, 별도 활성화된 해시 고정 고객 견적만 신규 작업에 반영합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [kimchi_checkout_state_v1.json, kimchi_checkout_state_v1.json.tmp, kimchi_checkout_state_v1.json.lock, evaluation/sales-readiness/kimchi-checkout-fixtures]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 13
+replaces: kimchi_customer_checkout@12

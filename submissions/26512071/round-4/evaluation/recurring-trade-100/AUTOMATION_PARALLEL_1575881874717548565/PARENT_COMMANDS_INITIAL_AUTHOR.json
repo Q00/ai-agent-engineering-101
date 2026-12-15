@@ -1,0 +1,42 @@
+{
+ "check_only": [
+  {
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-I",
+    "test_automation_parallel.py"
+   ],
+   "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565",
+   "expect": "exit 0, Ran 19"
+  },
+  {
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-I",
+    "write_auto_parallel_receipt.py"
+   ],
+   "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565",
+   "expect": "rewrites stage receipts only; reruns tests+mutants"
+  },
+  {
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-I",
+    "-c",
+    "import sys; sys.path[:0]=[r'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565', r'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4']; import automation_parallel as a, json; print(json.dumps(a.db_check_only(r'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.kit\\recurring_trade_100_v1.sqlite3')))"
+   ],
+   "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565",
+   "expect": "ok true, unchanged true, init 220c8154..."
+  }
+ ],
+ "parent_migration": {
+  "explicit_approval": false,
+  "note": "no migration performed or requested by this stage; any future migration must pass automation_parallel.migration_check(before, after)"
+ },
+ "not_done": [
+  "no install into root",
+  "no live executor",
+  "followup not admitted/sent",
+  "no business tool"
+ ]
+}

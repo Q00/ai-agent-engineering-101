@@ -1,0 +1,32 @@
+
+test_missing_real_root_phase_api_is_a_concrete_precondition (test_parent_start_entry.ParentEntry.test_missing_real_root_phase_api_is_a_concrete_precondition) ... FAIL
+test_production_state_override_rejected_before_boot (test_parent_start_entry.ParentEntry.test_production_state_override_rejected_before_boot) ... FAIL
+
+======================================================================
+FAIL: test_missing_real_root_phase_api_is_a_concrete_precondition (test_parent_start_entry.ParentEntry.test_missing_real_root_phase_api_is_a_concrete_precondition)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_start_entry.py", line 20, in test_missing_real_root_phase_api_is_a_concrete_precondition
+    self.assertEqual(rc,4);self.assertIn('root_hold_phase_api_not_deployed',issues)
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'root_hold_phase_api_not_deployed' not found in ['production_serve_requires_parent_hold_launch_composition']
+
+======================================================================
+FAIL: test_production_state_override_rejected_before_boot (test_parent_start_entry.ParentEntry.test_production_state_override_rejected_before_boot)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_start_entry.py", line 13, in test_production_state_override_rejected_before_boot
+    self.assertEqual(boot.start_parent(args,{},b'x'*32),(4,['production_shared_state_override']))
+AssertionError: Tuples differ: (4, ['production_serve_requires_parent_hold_launch_composition']) != (4, ['production_shared_state_override'])
+
+First differing element 1:
+['production_serve_requires_parent_hold_launch_composition']
+['production_shared_state_override']
+
+- (4, ['production_serve_requires_parent_hold_launch_composition'])
++ (4, ['production_shared_state_override'])
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.010s
+
+FAILED (failures=2)

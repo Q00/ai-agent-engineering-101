@@ -1,0 +1,30 @@
+{
+  "wrong_actual_unit": {
+    "confirmed_unit": "u-close0001aa",
+    "snapshot_unit": "u-wrong0002bb",
+    "result": {
+      "applied": true,
+      "approval": false,
+      "sku": "Gabc12345",
+      "native_price": 7649,
+      "native_basis": "fallback",
+      "price_credits": 7649,
+      "journal_created": true,
+      "price_reader_mode_after": "staging",
+      "bounds_sha256_after": "e19a15ebcdc00a175a7800be44ea896f8bb6b9e27bdce765294ebc81a1aa3af8",
+      "snapshot_activation_sha256_after": "7dcb6c3622fbd0c8a61af48f68b1e08a59cda716b25afb73e6d34de34d712a15",
+      "checkout_activation_sha256_after": "ca8de37283c69f3acbaf9097fb96219dc00a1713eace83c43b517b4e1c48cd1f",
+      "parent_next": "parent reviews and flips SNAPSHOT_ACTIVATION accepted:true (not done here)"
+    },
+    "required_reject": true,
+    "acceptance_pass": false
+  },
+  "caller_without_sku": {
+    "result": {
+      "state": "rejected",
+      "reason": "invalid_sku"
+    },
+    "required_completed": true,
+    "acceptance_pass": false
+  }
+}

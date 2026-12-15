@@ -1,0 +1,50 @@
+{
+  "observed_at": "2026-11-24T10:25:12.204734+00:00",
+  "rpc": "https://rpc-testnet.maroo.io",
+  "ledger_source": "https://market.ourolabs.ai/api/ledger?after=-20",
+  "ledger_sha256": "752ebafbc57c8ae638acc53e64249e7b16aaaac5e8d3b2ca24f09de12e385bd9",
+  "public_example_not_own_trade": true,
+  "ledger_seq": 202,
+  "tx_hash": "0x55b049eceaa57779eac6def0332ca8d1791eaed053ab1d249e42bc18566bd808",
+  "results": [
+    {
+      "method": "eth_chainId",
+      "params": [],
+      "error": "HTTPError"
+    },
+    {
+      "method": "eth_getTransactionByHash",
+      "params": [
+        "0x55b049eceaa57779eac6def0332ca8d1791eaed053ab1d249e42bc18566bd808"
+      ],
+      "error": "HTTPError"
+    },
+    {
+      "method": "eth_getTransactionReceipt",
+      "params": [
+        "0x55b049eceaa57779eac6def0332ca8d1791eaed053ab1d249e42bc18566bd808"
+      ],
+      "error": "HTTPError"
+    },
+    {
+      "method": "eth_getRawTransactionByHash",
+      "params": [
+        "0x55b049eceaa57779eac6def0332ca8d1791eaed053ab1d249e42bc18566bd808"
+      ],
+      "error": "HTTPError"
+    },
+    {
+      "method": "eth_blockNumber",
+      "params": [],
+      "error": "HTTPError"
+    },
+    {
+      "method": "eth_getBlockByNumber",
+      "params": [
+        "finalized",
+        false
+      ],
+      "error": "HTTPError"
+    }
+  ]
+}

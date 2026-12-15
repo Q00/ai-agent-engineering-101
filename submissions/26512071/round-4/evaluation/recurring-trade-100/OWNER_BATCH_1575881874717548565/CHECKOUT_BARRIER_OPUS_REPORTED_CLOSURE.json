@@ -1,0 +1,95 @@
+{
+  "status": "implemented_fixture_only_parent_verification_pending",
+  "author": "claude-opus-5-5 (single capped run)",
+  "date": "2026-11-28",
+  "functions": {
+    "checkout_closure.expected_unit_ids": "DB-derived expected unit set for the approved decision",
+    "checkout_closure.project_selected_inventory": "FULL inventory -> selected; same-SKU projected onto DB ids only, other SKU preserved, missing/dup refused",
+    "checkout_closure._bind_snapshot_to_receipt": "selected same-SKU units == receipt set (no extra/missing/dup, order-free)",
+    "checkout_closure._verify_staged": "pointer->manifest + every staged hash/path verified before first replace; signed journal never overwritten",
+    "checkout_closure.generation_of": "generation_id over published file hashes (reader verification)",
+    "checkout_closure.recover/reader_gate/confirmed_apply(barrier=)": "actual Root requires sealed checkout_barrier.Barrier; recheck at pre_stage/commit/recover",
+    "checkout_barrier.establish/Barrier.recheck/os_census/classify": "approval+source+Root+DB+generation binding, live OS census, zero relevant writers",
+    "checkout_barrier.verify_generation": "post-restart reader SAME-generation gate; public_publication_allowed always false",
+    "checkout_barrier.presale_dryrun": "pre-purchase metadata dry run; ready_for_sale/deploy always false",
+    "checkout_barrier.fixture_db_copy": "read-only sqlite backup (mode=ro) + provenance"
+  },
+  "source_sha256": {
+    "checkout_closure.py": "9e8e3221d1d4fc6a23af1f90395cd5f0c8ba3a568f11bfcc00090ce9dc9bf483",
+    "checkout_barrier.py": "156e6720787a0415dd1225c3d6b6eab8db08c54dfb4f676930facaebcadba449",
+    "checkout_bridge.py": "e700af5e358dbf56d404744dcb133decde0809c47a2edd3ce1eb531f4ead09fe",
+    "test_checkout_closure.py": "f4efaccdb416a8a3572b41c6e6102f0a9bd3ea5a5ead15adfa2281791bb63f57",
+    "test_checkout_barrier.py": "2ad9f182b956280a06373efe1c680d55ed73181751ae8ffb3038c2a84a9c2d65"
+  },
+  "checkout_bridge_changed": false,
+  "parentCLI": {
+    "template": "python.exe checkout_barrier.py approval-template --db <ROOT>/.kit/recurring_trade_100_v1.sqlite3 --generation-record <mainRoot generation.json>",
+    "proof_readonly": "python.exe checkout_barrier.py proof --approval APPROVAL.json",
+    "apply": "python.exe checkout_barrier.py apply --approval APPROVAL.json --sku SKU --inventory FULL_INVENTORY.json --market-address ADDR",
+    "recover": "python.exe checkout_barrier.py recover --approval APPROVAL.json",
+    "reader_gate": "python.exe checkout_barrier.py reader-gate --approval APPROVAL.json",
+    "post_restart_generation": "python.exe checkout_barrier.py verify-generation --root <ROOT> --expect <generation_id from apply> --files <comma rels>",
+    "presale_dryrun": "python.exe checkout_barrier.py presale-dryrun --sku SKU",
+    "fixture_db_copy": "python.exe checkout_barrier.py fixture-db-copy --db <ROOT>/.kit/recurring_trade_100_v1.sqlite3 --out <fixture>/copy.sqlite3",
+    "tests": "../../../.venv/Scripts/python.exe -B -m unittest test_checkout_closure test_checkout_bridge test_owner_batch test_checkout_barrier -v"
+  },
+  "approval_required_fields": [
+    "approved:true",
+    "approved_by",
+    "maintenance_responsibility_accepted:true",
+    "restart_disabled_externally:true",
+    "actions",
+    "root",
+    "db_path+db_sha256",
+    "source_sha256",
+    "generation_record+sha256",
+    "owned_actor pid/birth",
+    "signer_pid 18940"
+  ],
+  "approvals": {
+    "parent_barrier_approval": false,
+    "risk_hold_approval": false,
+    "snapshot_accepted_flip": false,
+    "fullsale": false
+  },
+  "live": {
+    "executed": false,
+    "root_mutation": false,
+    "actor_stop_start": false,
+    "census_on_actual_root_run": false,
+    "network": false,
+    "root_lock_or_txn_present": [
+      false,
+      false
+    ]
+  },
+  "evidence_fixture": {
+    "suites": "test_checkout_closure test_checkout_bridge test_owner_batch test_checkout_barrier",
+    "ran": 104,
+    "result": "OK",
+    "log": "CHECKOUT_BARRIER_AUTHOR_TESTS.txt",
+    "log_sha256": "af1e972f405fba9a588be20a8c18d3d69cb17a19bc6a6d53acf2b9033e9ed74a",
+    "changed_existing_assertion": "test_multi_unit_snapshot...: reason now selected_unit_set_mismatch (stricter set check rejects before native producer)"
+  },
+  "protected_readback_vs_CHECKOUT_FINAL_PROTECTED_BEFORE": {
+    "tools/generic_sku_checkout/logic.py": true,
+    "tools/generic_sku_checkout/permission.yml": true,
+    "tools/generic_sku_checkout/forge.json": true,
+    "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/owner_batch.py": true,
+    "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/native_transport.py": true,
+    "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/batch_cli.py": true,
+    "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/decision_transport_launch.py": false
+  },
+  "protected_note": "decision_transport_launch.py differs from 00:41 snapshot; its mtime is 01:17 (during this run) but this author never edited it -> parent must attribute. 13-file protected proof is parent work.",
+  "residual_fullsale_steps": [
+    "1 parent locates authoritative mainRoot generation.json (Root13612) and fills APPROVAL from approval-template",
+    "2 parent stops owned actor, all root forge/price/checkout workers, Signer18940, any oneoff executor; disables restart externally",
+    "3 parent runs proof (read-only) until zero blocking",
+    "4 separately approved purchase (NOT authorized here), then apply with DB-derived expected units under barrier",
+    "5 parent restarts readers outside code; verify-generation must report same_generation before public publication",
+    "6 parent reviews and flips SNAPSHOT_ACTIVATION accepted:true manually; live oneoff stays refused without a separately evidenced approved path"
+  ],
+  "accepted": false,
+  "not_fullsale_ready": true,
+  "parent_independent_verification": "pending (author tests are not parent acceptance; parent_checkout_final_verify.py NOT run)"
+}

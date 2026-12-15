@@ -1,0 +1,48 @@
+{
+ "backup": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOBUY_RESUME_20261202\\ledger_backup_1796174381.sqlite3",
+ "backup_sha256": "d89023968d75610ca05f4bf63edec0bec7a9ecf0dfa529e289e734fbd4ad466e",
+ "db_pre_sha256": "1b7aa9e20fca33984067286154d33f14ae9269264a6bb43a9092c6369e16a808",
+ "db_post_sha256": "e2cb80ad71e18c34b856ba81a82468274c7140527e821b038ff68fd8ae6af820",
+ "before": {
+  "committed_wei": 31082820000000000000,
+  "remaining_wei": 68917180000000000000,
+  "unresolved": 1
+ },
+ "install": {
+  "rows_sha256_before": "8bdabe34feadd52d998dd0ee8895ed0c16e19c6de18786d6ddc84e051afa6c5c",
+  "rows_sha256_after": "8bdabe34feadd52d998dd0ee8895ed0c16e19c6de18786d6ddc84e051afa6c5c",
+  "replaced_triggers": [
+   "batch_guard",
+   "batch_liability_intents"
+  ],
+  "added": [
+   "batch_void_blocks_outcome",
+   "batch_void_blocks_tx_intent",
+   "batch_void_blocks_unit_update",
+   "batch_void_guard",
+   "batch_void_install",
+   "batch_void_install_no_delete",
+   "batch_void_install_no_update",
+   "batch_voids",
+   "batch_voids_no_delete",
+   "batch_voids_no_update"
+  ]
+ },
+ "evidence": {
+  "chain_id": 450815,
+  "shop_address": "0x8677be9b47622ab64B74c25F56bac5777F2A0cE2",
+  "rpc_latest_nonce": 8,
+  "rpc_pending_nonce": 8,
+  "observed_at": 1796174382.2553222,
+  "quote_id": "q-345dbe2c10622bae",
+  "rpc_url": "https://rpc-testnet.maroo.io",
+  "note": "unit stayed presign (GuardRejected before signing: gas bound above 100-credit reserve); no batch_tx_intents row; wallet nonce 8 = ledger-signed nonces 6,7 + 1; explorer 2026-11-30 showed outgoing nonces 0..7 only"
+ },
+ "evidence_sha256": "91e9957ea5b68c13de5a0291be2fdc755d6c08c529dad0a337ec8ba1ab82d3fc",
+ "after": {
+  "committed_wei": 17088820000000000000,
+  "remaining_wei": 82911180000000000000,
+  "unresolved": 0
+ },
+ "integrity": "ok"
+}

@@ -1,0 +1,98 @@
+[
+  {
+    "source_ref": "fixture:intent-3",
+    "status": "PAYMENT_PENDING",
+    "event_time": 10,
+    "observed_time": 11,
+    "shop": "fixture:own",
+    "order": "fixture:order-3",
+    "unit": "fixture:sold-3",
+    "sku": "fast",
+    "checkout_hash": "fixture:checkout-3",
+    "role": "seller",
+    "amount": 1600,
+    "currency": "credits",
+    "conditions": {
+      "grade": "A",
+      "certificate": "none",
+      "warranty": 0,
+      "life": 100
+    },
+    "binding_ref": null,
+    "settlement_ref": null,
+    "reserved_total": 0,
+    "genuinely_inflight": false
+  },
+  {
+    "source_ref": "fixture:paid-3",
+    "status": "SETTLED",
+    "event_time": 28,
+    "observed_time": 29,
+    "shop": "fixture:own",
+    "order": "fixture:order-3",
+    "unit": "fixture:sold-3",
+    "sku": "fast",
+    "checkout_hash": "fixture:checkout-3",
+    "role": "seller",
+    "amount": 1600,
+    "currency": "credits",
+    "conditions": {
+      "grade": "A",
+      "certificate": "none",
+      "warranty": 0,
+      "life": 100
+    },
+    "binding_ref": "fixture:intent-3",
+    "settlement_ref": "fixture:settlement-3",
+    "reserved_total": 0,
+    "genuinely_inflight": false
+  },
+  {
+    "source_ref": "fixture:intent-4",
+    "status": "PAYMENT_PENDING",
+    "event_time": 10,
+    "observed_time": 11,
+    "shop": "fixture:own",
+    "order": "fixture:order-4",
+    "unit": "fixture:sold-4",
+    "sku": "fast",
+    "checkout_hash": "fixture:checkout-4",
+    "role": "seller",
+    "amount": 1600,
+    "currency": "credits",
+    "conditions": {
+      "grade": "A",
+      "certificate": "none",
+      "warranty": 0,
+      "life": 100
+    },
+    "binding_ref": null,
+    "settlement_ref": null,
+    "reserved_total": 0,
+    "genuinely_inflight": false
+  },
+  {
+    "source_ref": "fixture:paid-4",
+    "status": "SETTLED",
+    "event_time": 28,
+    "observed_time": 29,
+    "shop": "fixture:own",
+    "order": "fixture:order-4",
+    "unit": "fixture:sold-4",
+    "sku": "fast",
+    "checkout_hash": "fixture:checkout-4",
+    "role": "seller",
+    "amount": 1600,
+    "currency": "credits",
+    "conditions": {
+      "grade": "A",
+      "certificate": "none",
+      "warranty": 0,
+      "life": 100
+    },
+    "binding_ref": "fixture:intent-4",
+    "settlement_ref": "fixture:settlement-4",
+    "reserved_total": 0,
+    "genuinely_inflight": false
+  }
+]

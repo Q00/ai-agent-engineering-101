@@ -1,0 +1,10 @@
+name: shop_checkout_status
+description: 구매 요청을 항상 안전하게 거절하고, 일반 문의에는 전달 게이트 검증 실패로 판매가 일시 중지되었음을 안내합니다. args: {data,text,task_id}.
+permission:
+  pay_limit: 0
+  timeout: 10
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 17
+replaces: shop_checkout_status@16

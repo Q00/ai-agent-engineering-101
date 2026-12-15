@@ -1,0 +1,51 @@
+{
+ "schema": "owned-decision-snapshot-v1",
+ "prepared_at": 1796199765.3959544,
+ "files": {
+  "facts.json": "0756529ce2400042a78a123dc19b3ba6d27222f6f7b3cfe2d5bd92e06dba4596",
+  "catalog_raw.json": "be2bb5ca75b59bd26b16b554863a7d8f8515343f066f30b2b8263c788f727df7",
+  "demand_observations.json": "270c1a3ba079ed0666701e48d3eb2a8a1c8cfce1bd35683928d4c2048da9987a"
+ },
+ "catalog_snapshot_sha256": "be2bb5ca75b59bd26b16b554863a7d8f8515343f066f30b2b8263c788f727df7",
+ "catalog_count": 5629,
+ "demand_source_sha256": "270c1a3ba079ed0666701e48d3eb2a8a1c8cfce1bd35683928d4c2048da9987a",
+ "demand_source_count": 100,
+ "lease_id": "od-lease-2642319d9b397d48",
+ "source_manifest_sha256": "4e1ceaa7467838cc337f70c48a9ed749c9c9916988946e83422d42848171366f",
+ "prepared": true,
+ "snapshot_sha256": "748952df87b283512d7529d08d88ea55a4955bb16f645d7e18c55a73dfdd3096"
+}
+{
+ "ok": true,
+ "nonce": "od-0265760b8853bc6283a2c9a150ebfaa9",
+ "capture_sha256": "9ff55160838cabf68f4be26d2436d6a0d99ba81ee839e77b6541730abc058fc8",
+ "decision_available": true,
+ "query_error": null,
+ "stage2_frame_error": null,
+ "response_sha256": "cec7fa9c03c6a5c230e15caeabbfd97afd980deba830d6882da48fc960c66122",
+ "snapshot_sha256": "748952df87b283512d7529d08d88ea55a4955bb16f645d7e18c55a73dfdd3096",
+ "queries": 12,
+ "rejected_queries": 2,
+ "candidates": 39,
+ "decision_parse_problem": null,
+ "http_status": 200
+}
+{
+ "ok": true,
+ "executed": true,
+ "receipts": [
+  {
+   "unit_index": 1,
+   "qid": "q-f1660eb5e5b70e33",
+   "unit": "u-0fc6b66340ee",
+   "tx": "0x8e4cf560c1d6db51f1a15226a594bfcfe147d957fac6023fb4659cf2faf36ecb",
+   "cost": 3265,
+   "ready": false,
+   "state": "held_pending_registration",
+   "certificate_verified": true,
+   "facts_sha256": "49d9ee69e242b71ec3dba1e2e8eacd4262aca5da6ec1a1fd66bd85073067be3f"
+  }
+ ],
+ "http_status": 200
+}
+{"state": "execution_returned_verify_receipts", "nonce": "od-0265760b8853bc6283a2c9a150ebfaa9", "market_decision": {"catalog_snapshot_sha256": "be2bb5ca75b59bd26b16b554863a7d8f8515343f066f30b2b8263c788f727df7", "customer_conditions": {"grade": null, "max_credits": null, "min_life_s": null}, "customer_explicit_qty": null, "demand_kind": "customer_request", "demand_source_id": "24527", "demand_source_sha256": "270c1a3ba079ed0666701e48d3eb2a8a1c8cfce1bd35683928d4c2048da9987a", "lease_id": "od-lease-2642319d9b397d48", "proposed_purchase_qty": 1, "proposed_purchase_qty_label": "inventory_estimate_not_customer_order", "rationale": "군산 엄마손 칼국수의 미충족 수요와 일치합니다. 수량과 가격 조건은 명시되지 않아 1개와 카탈로그 가격을 추정치로 제안합니다.", "resale_credits": 8300, "schema": "owner-batch-market-decision-v1", "server_nonce": "od-0265760b8853bc6283a2c9a150ebfaa9", "sku": "G180066f2"}, "execution": {"ok": true, "executed": true, "receipts": [{"unit_index": 1, "qid": "q-f1660eb5e5b70e33", "unit": "u-0fc6b66340ee", "tx": "0x8e4cf560c1d6db51f1a15226a594bfcfe147d957fac6023fb4659cf2faf36ecb", "cost": 3265, "ready": false, "state": "held_pending_registration", "certificate_verified": true, "facts_sha256": "49d9ee69e242b71ec3dba1e2e8eacd4262aca5da6ec1a1fd66bd85073067be3f"}], "http_status": 200}, "held_receipt_readback": [["G51cdde1a", "q-b3c3acc1b9888541", "0xe3afdc406adde8894aef7fe8fb8fb728720698d097a045a2e424611e4883e558", "held_pending_registration", 0], ["G2f0cd216", "q-a05245ff9ea91015", "0x5f4d703f52c1f39d9615510401acad85cb55779b52b6ef27634f02bd52e92c80", "held_pending_registration", 0], ["G02f9f99c", "q-e9a6308187dc409e", "0x054253500a645b8b287021076521f609a4470ecb439eb5aa05a3a7453b1afa4d", "held_pending_registration", 0], ["G02f9f99c", "q-33dafa8f60a05a95", "0x075d520d9678fe2c8226a550ed5d5cf46d774c3d5207e4284b9dc428961848de", "held_pending_registration", 0], ["G180066f2", "q-f1660eb5e5b70e33", "0x8e4cf560c1d6db51f1a15226a594bfcfe147d957fac6023fb4659cf2faf36ecb", "held_pending_registration", 0]], "ledger_after": {"committed_wei": 66861820000000000000, "remaining_wei": 33138180000000000000, "unresolved": 0}}

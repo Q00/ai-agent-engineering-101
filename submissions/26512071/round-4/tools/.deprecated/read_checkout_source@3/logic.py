@@ -1,0 +1,30 @@
+import json
+from pathlib import Path
+
+ALLOWED = {
+    "tools/.deprecated/shop_checkout_status@8/logic.py",
+    "tools/.deprecated/shop_checkout_status@8/test.py",
+    "tools/safe_supply_one/logic.py",
+    "tools/safe_supply_one/test.py",
+    "tools/.deprecated/kimchi_customer_checkout@4/logic.py",
+}
+MAX_LIMIT = 4000
+
+def run(args, kit):
+    if not isinstance(args, dict):
+        return {"ok": False, "error": "args must be object"}
+    file = args.get("file")
+    offset = args.get("offset", 0)
+    limit = args.get("limit", MAX_LIMIT)
+    if not isinstance(file, str) or file not in ALLOWED:
+        return {"ok": False, "error": "file not allowed"}
+    if type(offset) is not int or type(limit) is not int or offset < 0 or limit < 0 or limit > MAX_LIMIT:
+        return {"ok": False, "error": "invalid range"}
+    try:
+        p = Path(file)
+        raw = p.read_bytes()
+    except Exception as e:
+        return {"ok": False, "error": "read failed", "detail": type(e).__name__}
+    text = raw.decode("utf-8")
+    return {"ok": True, "file": file, "offset": offset, "limit": limit,
+            "total_length": len(text), "content": text[offset:offset + limit]}

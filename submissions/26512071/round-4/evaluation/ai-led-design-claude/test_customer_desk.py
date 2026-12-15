@@ -1,3 +1,4 @@
+import sys as _s; _s.path.insert(0, r'C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/evaluation/price-and-demand-claude'); import fixture_closure
 """Fixture acceptance for the AI-led customer desk.
 
 The model here is INJECTED (scripted). These tests prove the code around the AI:
@@ -96,6 +97,7 @@ class ForgedCheckout:
                                   shop_url='https://fixture.invalid', token=lambda r: 'FAKE', sign_jwt=self.sign_jwt)
         cwd = os.getcwd()
         os.chdir(self.tmp)
+        fixture_closure.install(self.tmp)
         try:
             with patch.object(httpx, 'get', get), patch.object(httpx, 'post', side_effect=AssertionError('no POST')):
                 return self.ns['run']({'task_id': args.get('task_id'), 'data': {
@@ -110,7 +112,13 @@ def desk(model, checkout=None):
     def spy(o, args):
         calls.append((o, args))
         return checkout(o, args) if checkout else {'state': 'rejected', 'reason': 'spy'}
-    return cd.Desk(model, offers, spy, log=lambda s: None), calls
+
+    def record(task):           # post-sign delivery check reads the forged journal and fixture stock
+        f = Path(checkout.tmp) / 'kimchi_checkout_state_v1.json'
+        return json.loads(f.read_text(encoding='utf-8'))['reservations'].get(task)
+    current = lambda unit: next((u for u in INVENTORY['units'] if u['unit'] == unit), None)  # noqa: E731
+    return cd.Desk(model, offers, spy, log=lambda s: None, current=current,
+                   record=record if isinstance(checkout, ForgedCheckout) else None), calls
 
 
 class Facts(unittest.TestCase):

@@ -1,0 +1,51 @@
+{
+ "schema": "owned-decision-snapshot-v1",
+ "prepared_at": 1796198685.487565,
+ "files": {
+  "facts.json": "82140e409b4f5daa21760ba0c406744f3b188d75520bb8f8696af221c773c04c",
+  "catalog_raw.json": "ecd5434c2fdb4371eae13e6dc5507ff52b11410a94901b6473dab6cea1a627c5",
+  "demand_observations.json": "f336fd21a1c16a22dc592765ce14c00bfc45b6dad7ad1c08937f039909996da7"
+ },
+ "catalog_snapshot_sha256": "ecd5434c2fdb4371eae13e6dc5507ff52b11410a94901b6473dab6cea1a627c5",
+ "catalog_count": 5629,
+ "demand_source_sha256": "f336fd21a1c16a22dc592765ce14c00bfc45b6dad7ad1c08937f039909996da7",
+ "demand_source_count": 100,
+ "lease_id": "od-lease-a58b964674f0446e",
+ "source_manifest_sha256": "4e1ceaa7467838cc337f70c48a9ed749c9c9916988946e83422d42848171366f",
+ "prepared": true,
+ "snapshot_sha256": "917afbe0fcb7541fe6158ef01b11f62d9bb4e0aa5a93e5637c973f76429c4e3f"
+}
+{
+ "ok": true,
+ "nonce": "od-282cb1d8f800f6858618ab2e7459c209",
+ "capture_sha256": "996c76ed8a11b2cbee5ca7773b151f763ea1fca0c1879c9ad830bb44dedc3d86",
+ "decision_available": true,
+ "query_error": null,
+ "stage2_frame_error": null,
+ "response_sha256": "875a8be3b0106f9d53e8f5de4c930ae20180f7820bcc4c1472e50b32545489a2",
+ "snapshot_sha256": "917afbe0fcb7541fe6158ef01b11f62d9bb4e0aa5a93e5637c973f76429c4e3f",
+ "queries": 12,
+ "rejected_queries": 0,
+ "candidates": 77,
+ "decision_parse_problem": null,
+ "http_status": 200
+}
+{
+ "ok": true,
+ "executed": true,
+ "receipts": [
+  {
+   "unit_index": 1,
+   "qid": "q-33dafa8f60a05a95",
+   "unit": "u-49aa1da2eade",
+   "tx": "0x075d520d9678fe2c8226a550ed5d5cf46d774c3d5207e4284b9dc428961848de",
+   "cost": 7500,
+   "ready": false,
+   "state": "held_pending_registration",
+   "certificate_verified": true,
+   "facts_sha256": "777309b5dc16c4e3616ed0e4ed55f090ab510619aa7ce65ec51be56a56ad5108"
+  }
+ ],
+ "http_status": 200
+}
+{"state": "execution_returned_verify_receipts", "nonce": "od-282cb1d8f800f6858618ab2e7459c209", "market_decision": {"catalog_snapshot_sha256": "ecd5434c2fdb4371eae13e6dc5507ff52b11410a94901b6473dab6cea1a627c5", "customer_conditions": {"grade": null, "max_credits": null, "min_life_s": null}, "customer_explicit_qty": null, "demand_kind": "customer_request", "demand_source_id": "24440", "demand_source_sha256": "f336fd21a1c16a22dc592765ce14c00bfc45b6dad7ad1c08937f039909996da7", "lease_id": "od-lease-a58b964674f0446e", "proposed_purchase_qty": 1, "proposed_purchase_qty_label": "inventory_estimate_not_customer_order", "rationale": "구매자가 총각김치 2kg을 결제 가능 재고 부족으로 구하지 못했으며, 해당 상품은 규격이 일치하고 가격 준비가 확인됨.", "resale_credits": 14500, "schema": "owner-batch-market-decision-v1", "server_nonce": "od-282cb1d8f800f6858618ab2e7459c209", "sku": "G02f9f99c"}, "execution": {"ok": true, "executed": true, "receipts": [{"unit_index": 1, "qid": "q-33dafa8f60a05a95", "unit": "u-49aa1da2eade", "tx": "0x075d520d9678fe2c8226a550ed5d5cf46d774c3d5207e4284b9dc428961848de", "cost": 7500, "ready": false, "state": "held_pending_registration", "certificate_verified": true, "facts_sha256": "777309b5dc16c4e3616ed0e4ed55f090ab510619aa7ce65ec51be56a56ad5108"}], "http_status": 200}, "held_receipt_readback": [["G51cdde1a", "q-b3c3acc1b9888541", "0xe3afdc406adde8894aef7fe8fb8fb728720698d097a045a2e424611e4883e558", "held_pending_registration", 0], ["G2f0cd216", "q-a05245ff9ea91015", "0x5f4d703f52c1f39d9615510401acad85cb55779b52b6ef27634f02bd52e92c80", "held_pending_registration", 0], ["G02f9f99c", "q-e9a6308187dc409e", "0x054253500a645b8b287021076521f609a4470ecb439eb5aa05a3a7453b1afa4d", "held_pending_registration", 0], ["G02f9f99c", "q-33dafa8f60a05a95", "0x075d520d9678fe2c8226a550ed5d5cf46d774c3d5207e4284b9dc428961848de", "held_pending_registration", 0]], "ledger_after": {"committed_wei": 62396820000000000000, "remaining_wei": 37603180000000000000, "unresolved": 0}}

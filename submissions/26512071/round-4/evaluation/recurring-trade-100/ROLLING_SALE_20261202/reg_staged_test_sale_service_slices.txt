@@ -1,0 +1,96 @@
+E.EE.EEE
+======================================================================
+ERROR: test_f_authority_fail_closed (test_sale_service_slices.Slices.test_f_authority_fail_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service_slices.py", line 19, in test_f_authority_fail_closed
+    self.rig(); self.assertIn('authority_key_absent', self.load_problems)
+    ^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 105, in rig
+    ss._wj(self.sd / 'SALE_SERVICE_ACTIVATION.json', act if isinstance(act, dict) else self.activation())
+                                                                                       ^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 92, in activation
+    price, src = ss.provide_price(self.root, SKU, UNIT, 'C', self.clock, 'fixture')     # REAL native price_reader run
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_service.py", line 366, in provide_price
+    and m.get('quantity') == 1 and type(m.get('min_price_credits')) is int and _num(m.get('expires_at'))):
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sale_native.Refuse: price_reader_not_active
+
+======================================================================
+ERROR: test_h_handoff_drift_withholds_jwt_keeps_obligation (test_sale_service_slices.Slices.test_h_handoff_drift_withholds_jwt_keeps_obligation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service_slices.py", line 56, in test_h_handoff_drift_withholds_jwt_keeps_obligation
+    self.rig()
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 105, in rig
+    ss._wj(self.sd / 'SALE_SERVICE_ACTIVATION.json', act if isinstance(act, dict) else self.activation())
+                                                                                       ^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 92, in activation
+    price, src = ss.provide_price(self.root, SKU, UNIT, 'C', self.clock, 'fixture')     # REAL native price_reader run
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_service.py", line 366, in provide_price
+    and m.get('quantity') == 1 and type(m.get('min_price_credits')) is int and _num(m.get('expires_at'))):
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sale_native.Refuse: price_reader_not_active
+
+======================================================================
+ERROR: test_i_card_one_sku_and_honest_conversation (test_sale_service_slices.Slices.test_i_card_one_sku_and_honest_conversation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service_slices.py", line 78, in test_i_card_one_sku_and_honest_conversation
+    self.assertNotEqual(hold.get('products'), ss.card_products(self.activation()))
+                                                               ^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 92, in activation
+    price, src = ss.provide_price(self.root, SKU, UNIT, 'C', self.clock, 'fixture')     # REAL native price_reader run
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_service.py", line 366, in provide_price
+    and m.get('quantity') == 1 and type(m.get('min_price_credits')) is int and _num(m.get('expires_at'))):
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sale_native.Refuse: price_reader_not_active
+
+======================================================================
+ERROR: test_k_same_task_never_signs_twice (test_sale_service_slices.Slices.test_k_same_task_never_signs_twice)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service_slices.py", line 100, in test_k_same_task_never_signs_twice
+    self.rig()
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 105, in rig
+    ss._wj(self.sd / 'SALE_SERVICE_ACTIVATION.json', act if isinstance(act, dict) else self.activation())
+                                                                                       ^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 92, in activation
+    price, src = ss.provide_price(self.root, SKU, UNIT, 'C', self.clock, 'fixture')     # REAL native price_reader run
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_service.py", line 366, in provide_price
+    and m.get('quantity') == 1 and type(m.get('min_price_credits')) is int and _num(m.get('expires_at'))):
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sale_native.Refuse: price_reader_not_active
+
+======================================================================
+ERROR: test_l_native_price_provider (test_sale_service_slices.Slices.test_l_native_price_provider)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service_slices.py", line 109, in test_l_native_price_provider
+    price, src = ss.provide_price(self.root, SKU, UNIT, 'C', self.clock, 'fixture')
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_service.py", line 366, in provide_price
+    and m.get('quantity') == 1 and type(m.get('min_price_credits')) is int and _num(m.get('expires_at'))):
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sale_native.Refuse: price_reader_not_active
+
+======================================================================
+ERROR: test_m_cli_subprocess_serve_sale_and_rollback (test_sale_service_slices.Slices.test_m_cli_subprocess_serve_sale_and_rollback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service_slices.py", line 137, in test_m_cli_subprocess_serve_sale_and_rollback
+    price, src = ss.provide_price(root2, SKU, UNIT, 'C', self.clock, 'fixture')   # expired 9692: fixture clock only
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_service.py", line 366, in provide_price
+    and m.get('quantity') == 1 and type(m.get('min_price_credits')) is int and _num(m.get('expires_at'))):
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sale_native.Refuse: price_reader_not_active
+
+----------------------------------------------------------------------
+Ran 8 tests in 6.676s
+
+FAILED (errors=6)

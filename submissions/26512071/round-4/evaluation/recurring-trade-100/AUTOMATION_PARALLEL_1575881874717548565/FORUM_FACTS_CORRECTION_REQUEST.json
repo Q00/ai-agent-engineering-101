@@ -1,0 +1,35 @@
+{
+ "schema": "forum-facts-correction-request-v1",
+ "admitted": false,
+ "sent": false,
+ "frozen_source_rewritten": false,
+ "defect": "frozen-v1-source.py:66 len(us)!=1 or len(cs)!=1 pins unit u-e5500db82f4b/SKU G02f9f99c (expires 1795761495, already past at 2026-11-27): missing/expired target -> whole facts unavailable even when another SKU is valid",
+ "instructions_for_official_market_ai": [
+  "replace single-unit facts with per-unit join on unit.sku (see forum_facts_adapter.facts_adapter)",
+  "never drop valid other SKUs; zero stock is a normal fact",
+  "expired units never promotional",
+  "duplicate unit/SKU -> per-unit ambiguous, overall complete=False",
+  "stock is not checkout eligibility/reservation: checkout_eligible unknown, held units not promoted",
+  "trusted now injected, captured inventory/catalog only; promotional copy remains market AI choice"
+ ],
+ "fixture": "test_automation_parallel.py::ForumFacts (legacy run of literal frozen source vs adapter)",
+ "official_doc_captures": {
+  "OFFICIAL_CURRENT_DOCS_CAPTURE.json": {
+   "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\OFFICIAL_CURRENT_DOCS_CAPTURE.json",
+   "sha256": "4489219685fc88bec02c4f92e75d74f5f389d1fe07480977cc6f748982241d67"
+  },
+  "OFFICIAL_ENTITY_CARDS_CAPTURE.json": {
+   "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\OFFICIAL_ENTITY_CARDS_CAPTURE.json",
+   "sha256": "ee5fa3442777d095bc092103cfaece0be0b73fce9daad8e3561ea953acdac32b"
+  },
+  "FORUM_EXISTING_FACTS_CAPTURE.json": {
+   "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\FORUM_EXISTING_FACTS_CAPTURE.json",
+   "sha256": "4ce9d9fb894576617ccea9eb6e8de9acfeaf2ad73ecffbe9347c204fc93270df"
+  },
+  "FORUM_EFFECTIVE_SOURCE_CHAIN.json": {
+   "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\FORUM_EFFECTIVE_SOURCE_CHAIN.json",
+   "sha256": "045706e17e7784b41a2df416fb071043e1acee26afb2a95e8d2767ed22542da9"
+  }
+ },
+ "strictness": "kind food|goods == catalog; food finite expiry mandatory; grade A|B|C; dup catalog -> incomplete"
+}

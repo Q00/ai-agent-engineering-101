@@ -1,0 +1,18 @@
+{
+ "sources": {
+  "candidate/demand_facts.py": "a402396520edacf9dab8a848ae3b12b3fa71551a9f79ae126555ee251eccae75",
+  "candidate/recurring_trade_runtime.py": "b1a2e8b52a5da6a0124e9c708c1a2ff3ef67211c6ec889cb05c675a795a07d45",
+  "candidate/run_tests.py": "35d84a51a9c8ec1d32f0eff7a2fb615800a08b79c0c3e69e8cc426259ca28f32",
+  "candidate/test_demand_first.py": "51e172aa29ed93c59815b36d7c9a67eeac7ceb0a4a18bea1484d387908acd974",
+  "apply_release.py": "662fb23f8abd79e2a3722dbedc93a41be3525dec7c0f805612cf3c26d445fab0"
+ },
+ "baseline_sha256": "f2fabcf2227c01bfcf110d297879c1240e21f3d5fdbc2ee62062d02cfd4c98b9",
+ "commands": {
+  "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127",
+  "interpreter": "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe (Python 3.12)",
+  "test": "env -u PYTHONPATH C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe -I candidate/run_tests.py",
+  "note": "run_tests.py sets sys.path = [candidate, ROOT, ROOT.parents[2]/scripts/round4] itself and asserts rt.__file__/demand_facts.__file__ are the candidate copies; inherited PYTHONPATH must be unset (-I).",
+  "release_check": "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe -I apply_release.py",
+  "release_apply": "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe -I apply_release.py --apply --approve <MANIFEST sha256>"
+ }
+}

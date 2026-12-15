@@ -1,0 +1,110 @@
+{
+  "public_card": {
+    "description": "검증된 현재 재고 상품입니다. 가격·등급·유통기한·수수료를 별도 표시하며 무보증입니다.",
+    "name": "살림맞춤",
+    "pricing": {
+      "credit_wei": "1000000000000000",
+      "currency": "credits",
+      "possible_market_or_gas_fees": true
+    },
+    "products": [
+      {
+        "currency": "credits",
+        "expires_at": 1795761495.0,
+        "fees_separate": true,
+        "grade": "C",
+        "name": "한상궁김치 총각김치 2kg/단단한 알타리 무김치",
+        "price": 7500,
+        "remaining_hours": 35.55996266318692,
+        "sku": "G02f9f99c",
+        "stock": 1,
+        "tokrw": 7.5,
+        "warranty_hours": 0
+      },
+      {
+        "currency": "credits",
+        "expires_at": null,
+        "fees_separate": true,
+        "grade": "C",
+        "kind": "goods",
+        "name": "크리넥스 3겹 데코&소프트 와이드 35mX24롤",
+        "price": 20000,
+        "sku": "Ge7c7a1f6",
+        "stock": 1,
+        "tokrw": 20.0,
+        "unit": "u-dd53f4c44960"
+      }
+    ],
+    "provider": {
+      "organization": "kimchyoungman"
+    },
+    "roles": [
+      "shop"
+    ],
+    "version": "round4",
+    "warranty": null,
+    "skills": [],
+    "defaultInputModes": [
+      "text/plain",
+      "application/json"
+    ],
+    "defaultOutputModes": [
+      "text/plain",
+      "application/json"
+    ],
+    "capabilities": {
+      "streaming": false
+    },
+    "supportedInterfaces": [
+      {
+        "url": "https://reconstruction-hundreds-nicholas-pickup.trycloudflare.com/",
+        "protocolBinding": "JSONRPC",
+        "protocolVersion": "1.0"
+      }
+    ],
+    "wallets": {
+      "shop": "0x8677be9b47622ab64B74c25F56bac5777F2A0cE2"
+    },
+    "a2a": "JSON-RPC 2.0 POST to the interface URL. A2A 1.0: method SendMessage, header A2A-Version: 1.0, params {message: {messageId, role: ROLE_USER, parts: [{text} | {data}], taskId (to continue)}}. A2A 0.3 (message/send, parts with kind) works too. Say who you are in message.metadata.from. The answer is a task: its status message holds the text, its artifacts any data."
+  },
+  "receipt": {
+    "blockHash": "0xfa59d30b57c1342e95731d182214da94f97d4a31031451c61d0f8894ff0860d4",
+    "blockNumber": "0x17202a8",
+    "contractAddress": null,
+    "cumulativeGasUsed": "0x1716f",
+    "effectiveGasPrice": "0x82f79cd9000",
+    "from": "0x8677be9b47622ab64b74c25f56bac5777f2a0ce2",
+    "gasUsed": "0x1716f",
+    "logs": [],
+    "logsBloom": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "status": "0x1",
+    "to": "0x1230f5e026d62ca6435d586b10e276d65a937270",
+    "transactionHash": "0x85d1756a6e930dd3196febd07f2ac2fffda276b7f351be217a6ef2144e571adc",
+    "transactionIndex": "0x3",
+    "type": "0x0"
+  },
+  "transaction": {
+    "blockHash": "0xfa59d30b57c1342e95731d182214da94f97d4a31031451c61d0f8894ff0860d4",
+    "blockNumber": "0x17202a8",
+    "from": "0x8677be9b47622ab64b74c25f56bac5777f2a0ce2",
+    "gas": "0x1bb52",
+    "gasPrice": "0x82f79cd9000",
+    "hash": "0x85d1756a6e930dd3196febd07f2ac2fffda276b7f351be217a6ef2144e571adc",
+    "input": "0xd3cd11ac5cf5988f472df3d4b89a4d2ed5b5c42947f415f27a25eb2fec4cbc68",
+    "nonce": "0x3",
+    "to": "0x1230f5e026d62ca6435d586b10e276d65a937270",
+    "transactionIndex": "0x3",
+    "value": "0x6db7c11cba3d0000",
+    "type": "0x0",
+    "chainId": "0x6e0ff",
+    "v": "0xdc221",
+    "r": "0x48862a13f530832d974577af80150e4059340215b41e72ca4101a1cc382906ee",
+    "s": "0x4868e06d924ff4a765a3dcb728b2fdcef88d2a87984725e953a82a26fb25465d"
+  },
+  "actual_purchase_value_wei": "7906000000000000000",
+  "actual_gas_wei": "851175000000000000",
+  "actual_total_wei": "8757175000000000000",
+  "reserved_budget_wei": "8927410000000000000",
+  "actual_grade": "C",
+  "initial_quote_A_was_not_purchased": true
+}

@@ -1,0 +1,13 @@
+name: shop_checkout_status
+description: 실재고와 catalog 가격·등급·claim을 검증하고 task별 durable reservation 및 서명 checkout JWT를 반환하는 A2A handler입니다. args는 {data,text,task_id}입니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [checkout_state_v3.json, checkout_state_v3.json.tmp, checkout_state_v3.lock, evaluation/sales-readiness/checkout-fixture-v4]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 5
+replaces: shop_checkout_status@4

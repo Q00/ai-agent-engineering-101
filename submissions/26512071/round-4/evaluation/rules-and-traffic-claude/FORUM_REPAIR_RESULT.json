@@ -1,0 +1,65 @@
+{
+ "campaign": "forum-kimchi-pilot-20261125-v1",
+ "status": "POSTED_AND_PUBLICLY_VERIFIED_BY_OPERATOR_READBACK",
+ "post_id": 2950,
+ "public_readback": {
+  "id": 2950,
+  "ts": 1795613148,
+  "author": "kimchyoungman",
+  "role": "shop",
+  "owner": "kimchyoungman",
+  "thread": null,
+  "text_exact": true,
+  "refs_seq": [
+   6876
+  ],
+  "refs_raw": [
+   {
+    "seq": 6876,
+    "found": true,
+    "kind": "supply",
+    "data": {
+     "shop": "kimchyoungman",
+     "qty": 1,
+     "total": 3830
+    }
+   }
+  ],
+  "likes": 0,
+  "dislikes": 0
+ },
+ "tool": {
+  "name": "forum_stock_announce",
+  "version": 3,
+  "logic_sha256": "ee643b34975b58b20d07d27f8e52ead0092c99b8e6448701274c174a1e1f704c",
+  "history": [
+   "v1 79ce2c54… pre-dispatch PermissionError (parent proof)",
+   "v2 f8ba4932… hold reason=inventory (float expires_at), no state, no POST",
+   "v3 float-expiry fix only; 1 call 22:25:47 -> hold post_unknown"
+  ],
+  "calls_v3": 1,
+  "tool_result": {
+   "status": "hold",
+   "reason": "post_unknown"
+  }
+ },
+ "tool_state": {
+  "file": "forum_pilot_attempt_v2.json",
+  "state": "POST_ATTEMPT",
+  "sha256": "ef0c5f4cb4369a6b61469ff431817567ad1876d2a9a35fb2c5cb0ac3d3d6dc1d",
+  "left_as_is": true,
+  "effect": "any re-call holds (POST_ATTEMPT never re-POSTs)"
+ },
+ "v1_state": {
+  "file": "forum_pilot_state.json",
+  "sha256": "db35b664058446faae9632f16ca636d900cd7ac6581e43a41e14ae5af232c973",
+  "unchanged": true
+ },
+ "why_tool_could_not_confirm": "server returns refs expanded as objects [{seq:6876,found,kind,data}] so the exact refs==[6876] readback never matches; POST response was also rejected by the 200/post.id check (exact status not recorded by the tool). since=0 returns only the newest 100 posts, so the tool pre-scan covered recent posts only; the pre-dispatch status rested on the parent replay proof.",
+ "single_post_evidence": "forum-reconcile-readonly.json: exactly one post with owner=kimchyoungman in the forum window; no second POST was made",
+ "not_done": [
+  "no votes",
+  "no second post",
+  "no reset of v1 or v2 state"
+ ]
+}

@@ -1,0 +1,82 @@
+{
+  "schema": "continuous-supervisor-readonly/v1",
+  "observed_at": "2026-12-01T02:49:17.741895+00:00",
+  "owner": {
+    "pid": 51920,
+    "birth": 1796093357.6327832,
+    "owner_id": "cron-hmc-acceptance-20261201T024917741895Z"
+  },
+  "phase": "HMC_PRIVATE_STAGE_INDEPENDENT_ACCEPTANCE_NOT_ACTIVATED",
+  "active_authors": [],
+  "author_receipt": "C:\\Users\\qkrgk\\AppData\\Local\\hermes\\cache\\scratch\\native_hmc_stage_author_1796092592241741300\\exit.json",
+  "author_terminal": {
+    "pid": 46244,
+    "elapsed_s": 213.25,
+    "exit": 0,
+    "init_exact": true,
+    "models": [
+      "claude-opus-5-5"
+    ],
+    "results": [
+      {
+        "subtype": "success",
+        "is_error": false,
+        "num_turns": 9,
+        "total_cost_usd": 0.5791938000000001,
+        "duration_ms": 211897,
+        "session_id": "611f2053-4f11-47cb-8966-31e8116121d8"
+      }
+    ],
+    "reason": null,
+    "native_sha256": "f6bc9de38f507c36c9a3bb0085a59a27e32156e2208252bf1707c4e3ef309114",
+    "max_turns": 12,
+    "max_budget_usd": 1.5,
+    "cli_invocations": 1
+  },
+  "combined_receipt": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\completion_receipts\\boot_composition\\PARENT_HMC_WORKER_FINAL_COUNTS.json",
+  "combined_green": true,
+  "source_before": {
+    "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\native_candidate_evidence.py": "9efee17d5a8e57aa54760d594b28ae29c58a98aa54e91839ee0d1379caad2965",
+    "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\native_stage_worker.py": "d854861c92845f51f196c894a6ea08ade2827521ecf8ce1e990d568446f4e9f0",
+    "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\test_native_candidate_evidence.py": "12c9f6119884e301e133e63ddaa4b2b85b5f69a9815d2816ac4e835a83e2a3b1",
+    "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\native_offer_approval.py": "f50392a0e87147ffe5d46503bf5d965b918c49552bf37e0a72e5de300f520593"
+  },
+  "source_after": {
+    "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\native_candidate_evidence.py": "9efee17d5a8e57aa54760d594b28ae29c58a98aa54e91839ee0d1379caad2965",
+    "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\native_stage_worker.py": "d854861c92845f51f196c894a6ea08ade2827521ecf8ce1e990d568446f4e9f0",
+    "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\test_native_candidate_evidence.py": "12c9f6119884e301e133e63ddaa4b2b85b5f69a9815d2816ac4e835a83e2a3b1",
+    "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\native_offer_approval.py": "f50392a0e87147ffe5d46503bf5d965b918c49552bf37e0a72e5de300f520593"
+  },
+  "source_stable": true,
+  "tests": [
+    {
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-X",
+        "utf8",
+        "-s",
+        "-m",
+        "unittest",
+        "-v",
+        "test_native_candidate_evidence",
+        "test_parent_offer_rejection"
+      ],
+      "exit_code": 0,
+      "log": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SUPERVISOR_HMC_ACCEPTANCE_20261201T024917741895Z\\independent-offline-tests.txt"
+    }
+  ],
+  "budget": {
+    "committed_wei": "31082820000000000000",
+    "remaining_wei": "68917180000000000000",
+    "remaining": "68.91718",
+    "unresolved": 1,
+    "confirmed_purchase_intents": 2,
+    "confirmed_batch_purchases": 0,
+    "new_paid_buys_this_tick": 0,
+    "sales_verified_this_tick": null
+  },
+  "reason": "Consumed exact Opus terminal receipt and newer parent combined receipt; independently exercised corrected actual-HOLD private native staging without model calls. This is offline acceptance only. No production ownership handoff/accepted route activation is present in the latest operations document; parent is concurrently producing final acceptance artifacts. Preserve separate source ownership, original HMC, financial UNKNOWN and paused buying. Do not relaunch the expressly capped author or activate source solely on test success.",
+  "financial_action_taken": false,
+  "production_transition_taken": false,
+  "provider_call_taken": false
+}

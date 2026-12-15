@@ -1,0 +1,68 @@
+test_neg_bad_price (__main__.Seam.test_neg_bad_price) ... C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\decision_transport_launch.py:317: ResourceWarning: unclosed <socket.socket fd=516, family=2, type=1, proto=0, laddr=('127.0.0.1', 54756)>
+  class CanonicalError(ValueError):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+03:22:16 [forge] loaded 1 tools: generic_sku_checkout
+ok
+test_neg_bad_price_source (__main__.Seam.test_neg_bad_price_source) ... 03:22:16 [forge] loaded 1 tools: generic_sku_checkout
+ok
+test_neg_bind_time_revalidation_stays_hold (__main__.Seam.test_neg_bind_time_revalidation_stays_hold)
+Valid at install, activation removed before SDK builds Mind -> bind refuses, HOLD app served unchanged. ... 03:22:16 [forge] loaded 1 tools: generic_sku_checkout
+03:22:16 [forge] loaded 1 tools: generic_sku_checkout
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+ok
+test_neg_foreign_acceptance (__main__.Seam.test_neg_foreign_acceptance) ... 03:22:16 [forge] loaded 1 tools: generic_sku_checkout
+03:22:16 [forge] loaded 1 tools: generic_sku_checkout
+ok
+test_neg_missing_activation (__main__.Seam.test_neg_missing_activation) ... 
+SEAM_NEG parent_acceptance_mac ['parent_acceptance_mac']
+03:22:16 [forge] loaded 1 tools: generic_sku_checkout
+ok
+test_neg_missing_key (__main__.Seam.test_neg_missing_key) ... 03:22:16 [forge] loaded 1 tools: generic_sku_checkout
+03:22:17 [forge] loaded 1 tools: generic_sku_checkout
+ok
+test_neg_non_candidate_hold_double (__main__.Seam.test_neg_non_candidate_hold_double) ... 
+SEAM_NEG authority_key_absent ['authority_key_absent', 'parent_acceptance_mac']
+03:22:17 [forge] loaded 1 tools: generic_sku_checkout
+ok
+test_neg_production_mode_on_fixture (__main__.Seam.test_neg_production_mode_on_fixture) ... 03:22:17 [forge] loaded 1 tools: generic_sku_checkout
+03:22:17 [forge] loaded 1 tools: generic_sku_checkout
+ok
+test_neg_url_mismatch (__main__.Seam.test_neg_url_mismatch) ... 
+SEAM_NEG production_root_mismatch ['parent_acceptance_mode', 'price_source_not_parent_fresh_official', 'production_root_mismatch']
+03:22:17 [forge] loaded 1 tools: generic_sku_checkout
+03:22:17 [forge] loaded 1 tools: generic_sku_checkout
+ok
+test_neg_wrong_root (__main__.Seam.test_neg_wrong_root) ... 
+SEAM_NEG shop_url_not_activation_url ['shop_url_not_activation_url']
+03:22:17 [forge] loaded 1 tools: generic_sku_checkout
+ok
+test_neg_wrong_signer_class_at_bind (__main__.Seam.test_neg_wrong_signer_class_at_bind) ... 03:22:17 [forge] loaded 1 tools: generic_sku_checkout
+03:22:17 [forge] loaded 1 tools: generic_sku_checkout
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+ok
+test_positive_order_hold_then_runtime_then_cmd_run (__main__.Seam.test_positive_order_hold_then_runtime_then_cmd_run) ... 03:22:17 [forge] loaded 1 tools: generic_sku_checkout
+03:22:17 [forge] loaded 1 tools: generic_sku_checkout
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 2.625s
+
+OK
+
+SEAM_POSITIVE {"trace": ["hold_installed", "installed", "original_cmd_run", "sdk_cmd_run", "bind", "runtime", "serve_composed"], "install_ready_after": true, "fixture": true}
+
+INPUT_HASHES_STABLE True {
+"C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\sale_service.py": "ceed2ad3af3928e28ab729644ca78bbd91a4e69abf60c09a2a8b8ade46a036c3",
+"C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\sale_native.py": "62cab622c471752f27745b62c803b7030bd6735ebd330524c98728330069d8fd",
+"C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\candidate_hold_maintenance.py": "b640d6c5048c8138e4e56a790792db6eab94ef9edf2e701a6e65cd776ed5a7df",
+"C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\test_sale_service.py": "836ea9d6340315d046fa84d5e6065086d0a7f428b794d398f98bf404744a78d5",
+"C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\test_sale_native.py": "fa4e37917fc8ffd0521c38b4d9b95ac68dfed94aebe60ada4f1a674056616f01",
+"C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\probe_real_hold_admission.py": "2d9f90b3b7e2fc4c5faa16f4e764978a4a14fd68053e48415fc575a411781068",
+"C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\test_hold_identity_dispatch.py": "768e4060190e3e4b4b41e3f28b3cfee20464ec708a2b6367720bac136201ef69",
+"C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\hold_maintenance.py": "0f6b12ee72efeb8d54c20748e4fae3449c6eb760022dd5a918384420fd3f7cd1",
+"C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\PARENT_HOLD_LAUNCH.py": "b7be5b51b93e09fdc862c52528c3a2fb19f0f466d99d17d5ed2ca7540b68aebd",
+"C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\parentbootstrap_helper.py": "72be3679a066431f77e85f4e2d520c52af2f39ee822d142c63087ce06eb0e590"
+}
+sys:1: ResourceWarning: unclosed <socket.socket fd=1020, family=2, type=1, proto=0, laddr=('127.0.0.1', 54760)>
+sys:1: ResourceWarning: unclosed <socket.socket fd=1016, family=2, type=1, proto=0, laddr=('127.0.0.1', 54761)>

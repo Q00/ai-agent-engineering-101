@@ -1,0 +1,35 @@
+03:10:51 [forge] loaded 1 tools: generic_sku_checkout
+
+test_actual_held_row_removes_card_and_prevents_signing (test_parent_hold_http.ParentHoldHTTP.test_actual_held_row_removes_card_and_prevents_signing) ... <frozen importlib._bootstrap_external>:757: ResourceWarning: unclosed <socket.socket fd=464, family=2, type=1, proto=0, laddr=('127.0.0.1', 58130)>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+FAIL
+test_missing_held_database_fails_closed (test_parent_hold_http.ParentHoldHTTP.test_missing_held_database_fails_closed) ... FAIL
+
+======================================================================
+FAIL: test_actual_held_row_removes_card_and_prevents_signing (test_parent_hold_http.ParentHoldHTTP.test_actual_held_row_removes_card_and_prevents_signing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_hold_http.py", line 100, in test_actual_held_row_removes_card_and_prevents_signing
+    self.assertEqual(card.get('products'),[])
+AssertionError: Lists differ: [{'sku': 'Ge7c7a1f6', 'unit': 'u-dd53f4c44960', 'grade': 'C', 'price': 9692}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'sku': 'Ge7c7a1f6', 'unit': 'u-dd53f4c44960', 'grade': 'C', 'price': 9692}
+
+- [{'grade': 'C', 'price': 9692, 'sku': 'Ge7c7a1f6', 'unit': 'u-dd53f4c44960'}]
++ []
+
+======================================================================
+FAIL: test_missing_held_database_fails_closed (test_parent_hold_http.ParentHoldHTTP.test_missing_held_database_fails_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_hold_http.py", line 109, in test_missing_held_database_fails_closed
+    self.assertTrue(chm.legacy_unit_held(self.root,S.UNIT))
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 2 tests in 2.635s
+
+FAILED (failures=2)

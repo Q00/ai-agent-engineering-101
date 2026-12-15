@@ -1,0 +1,35 @@
+{
+  "schema": "continuous-supervisor-tick/v1",
+  "observed_at": "2026-12-01T07:11:44.336055+00:00",
+  "phase": "YIELD_EXISTING_TRANSITION_LOCK",
+  "lock": {
+    "record": {
+      "owner_id": "claude-code-sale-window-20261201-a3",
+      "pid": 2010,
+      "at": "2026-12-01T16:06:20+09:00",
+      "note": "user-approved sale window; supervisor must yield"
+    },
+    "sha256": "51dbdce328bf03e736d0e0c8a5dfb043e584739725af15702cb3a718b84f2b90",
+    "birth_verified": false
+  },
+  "budget": {
+    "committed_wei": "31082820000000000000",
+    "remaining_wei": "68917180000000000000",
+    "remaining": "68.91718",
+    "confirmed_purchase_intents": 2,
+    "confirmed_batch_purchases": 0,
+    "unresolved": 1,
+    "new_paid_buys_this_tick": 0,
+    "sales_verified_this_tick": null
+  },
+  "previous_actor_23284_exists": false,
+  "reason": "New a3 sale-window transition is exclusively owned by another integrator. Do not steal lock or duplicate native author/activation. UNKNOWN liability remains: no purchase, retry, release or cron resume. Initial broad process census timed out; subsequent bounded name/cmdline census succeeded; task attribution unverified. Prior actor absence is not proof of current service outage.",
+  "next_action": "After legitimate transition-lock release, consume exact a3 receipt and verify native actor/public card and accepted sale boundaries. Preserve UNKNOWN and paused buying.",
+  "financial_action_taken": false,
+  "production_transition_taken": false,
+  "coordination_lock_acquired": false,
+  "supervisor_identity": {
+    "pid": 37940,
+    "birth": 1796109104.2095475
+  }
+}

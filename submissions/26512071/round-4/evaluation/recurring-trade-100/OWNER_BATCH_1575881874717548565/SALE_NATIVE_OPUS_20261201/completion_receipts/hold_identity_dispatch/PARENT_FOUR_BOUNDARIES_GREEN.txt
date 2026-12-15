@@ -1,0 +1,19 @@
+03:11:40 [forge] loaded 1 tools: generic_sku_checkout
+03:11:41 [forge] loaded 1 tools: generic_sku_checkout
+
+SAFE_POSITIVE {"http_post": true, "a2a_task": "6f256f73-839e-4969-beb8-21c674929381", "jwt_sig_recovers_shop": true, "unit": "u-dd53f4c44960", "item": "Ge7c7a1f6", "price": 9692, "claim": "C", "shop_url": "https://fixture.invalid", "task_bound": true, "cert_crypto": true, "iat_lt_not_after": true, "buyer_claim_in_server_record": "buyer-fixture", "jwt_printed": false}
+03:11:42 [forge] loaded 1 tools: generic_sku_checkout
+
+test_actual_held_row_removes_card_and_prevents_signing (__main__.ParentHoldHTTP.test_actual_held_row_removes_card_and_prevents_signing) ... <frozen importlib._bootstrap_external>:757: ResourceWarning: unclosed <socket.socket fd=824, family=2, type=1, proto=0, laddr=('127.0.0.1', 50688)>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+ok
+test_actual_installer_http_native_signer_and_rollback (__main__.ParentHoldHTTP.test_actual_installer_http_native_signer_and_rollback) ... agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+ok
+test_missing_held_database_fails_closed (__main__.ParentHoldHTTP.test_missing_held_database_fails_closed) ... ok
+test_original_sdk_pointer_survives_reviewed_alias_replacement (__main__.ParentHoldHTTP.test_original_sdk_pointer_survives_reviewed_alias_replacement) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 4.108s
+
+OK

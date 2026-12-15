@@ -1,0 +1,13 @@
+name: safe_supply_demand
+description: 비활성 수요 기반 단일 SKU 공급 executor. 부모 활성화 전 실제 실행 금지.
+permission:
+  network: [market.ourolabs.ai]
+  write: [demand_supply_records]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 50000
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 4
+replaces: safe_supply_demand@3

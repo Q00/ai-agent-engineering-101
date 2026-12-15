@@ -1,0 +1,25 @@
+{
+ "sources": {
+  "candidate/demand_facts.py": "f60b3f0dfb593c21fcc8850b1ad382adaae1400a67d6b322eb29fb917072dca8",
+  "candidate/recurring_trade_runtime.py": "ced127eca6b119487a9f413660b72cbe3fb03f77b87a6d967a3e2dfdbb9e4a0d",
+  "candidate/run_tests.py": "35d84a51a9c8ec1d32f0eff7a2fb615800a08b79c0c3e69e8cc426259ca28f32",
+  "candidate/test_demand_first.py": "3a475ecd2479f06c2b4a4bbee606a869a02c366da3c0abd9139b4d1fb161e3bd",
+  "apply_release.py": "c46ad17ac9a4440790d5168d4966287c2176ae9ebe5b9d5b608d40315ef629f4"
+ },
+ "baseline_sha256": "f2fabcf2227c01bfcf110d297879c1240e21f3d5fdbc2ee62062d02cfd4c98b9",
+ "commands": {
+  "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127",
+  "interpreter": "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe (Python 3.12)",
+  "test": "env -u PYTHONPATH C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe -I candidate/run_tests.py",
+  "note": "run_tests.py sets sys.path = [candidate, ROOT, ROOT.parents[2]/scripts/round4] itself and asserts rt.__file__/demand_facts.__file__ are the candidate copies; inherited PYTHONPATH must be unset (-I).",
+  "release_check": "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe -I apply_release.py",
+  "release_apply": "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe -I apply_release.py --apply --approve <MANIFEST sha256>"
+ },
+ "activation_requires": {
+  "demand_facts_sha256": "f60b3f0dfb593c21fcc8850b1ad382adaae1400a67d6b322eb29fb917072dca8",
+  "runtime_sha256": "ced127eca6b119487a9f413660b72cbe3fb03f77b87a6d967a3e2dfdbb9e4a0d",
+  "note": "load_activation now requires BOTH; current PARENT_ACTIVATION_C lacks demand_facts_sha256 so a released runtime stays inert until the parent pins it"
+ },
+ "written_at": 1795746630.9850771,
+ "written_after": "final correction code + actual run_tests execution"
+}

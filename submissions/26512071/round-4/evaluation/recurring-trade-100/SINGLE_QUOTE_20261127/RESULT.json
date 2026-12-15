@@ -1,0 +1,43 @@
+{
+ "status": "REJECTED_NOT_COMPLETE",
+ "language": "ko",
+ "summary": "공식 forge 1회와 정정 1회를 모두 소진했다. 설치된 v2 실행기는 의미 검증에 실패했다. 실제 worker에서 same-quote 양성은 없다. 소유 소스는 handoff만 하며 성공을 주장하지 않는다.",
+ "author": {"model": "claude-opus-5-5", "original_author_process": "max-turns 한도 도달로 실패(AUTHOR_EXIT/author.stream.jsonl 원본 보존). 이 receipt는 후속 보고 턴에서 작성함", "success_claim": false},
+ "official_forge": {
+  "request_1": "raw/REQUEST_FORGE_01.md -> logs/forge.jsonl v1 passed=true (raw/FORGE_EVENT.jsonl, raw/REACT_EVENTS.jsonl, installed_snapshot/)",
+  "v1_rejected": "archive를 exec하지 않음. caller args의 unit/total/quote_id를 신뢰함. POST /api/supply 0회. mandate 오타 (tests/test_forged_v1_semantics.py 3/3 재현)",
+  "correction_1": "raw/REQUEST_FORGE_02.md -> v2: 시장 내부 테스트 1회 실패 후 passed=true (raw/FORGE_EVENT_02.jsonl, REACT_EVENTS_02.jsonl, installed_snapshot_v2/)",
+  "v2_logic_sha256": "4d744306b2ab936abd3a12ef1d065b14037290e8026bf85eb195ebf9bca2e2ca",
+  "v2_rejected": "CRLF 정규화가 리터럴 백슬래시로 되어 있어 anchor가 불일치하고 항상 HOLD(deadline_anchor_mismatch)된다. _dc는 소유 티켓을 읽지 않으며 prior_settlement를 수요로 사용하고 grade/life/budget을 검사하지 않는다. cycle1은 무조건 거부된다. 근거: PARENT_V2_COUNTEREXAMPLES.json, tests/test_forged_v2_semantics.py 4/4",
+  "vendor_calls_remaining": 0,
+  "live_tool_state": "tools/demand_conditional_restock_100 v2가 설치되어 있다(v1은 .deprecated). 결제 경로는 live gas guard의 tool_not_allowed로 차단된다. 격리 여부는 부모가 결정한다"
+ },
+ "tests": {
+  "receipt": "RERUN_EXISTING.json, raw/rerun_*.txt",
+  "guard27": "27 unique / 27 OK",
+  "baseline35": "35 unique, 33 pass / 2 fail (mutable 실데이터 fixture drift)",
+  "candidate35": "35 unique, 32 pass / 3 fail (drift 2 + 새 activation 핀 부재로 fail-closed 1, 별개 원인)",
+  "owned_single_quote": "14 unique / 14 OK. 이것은 native 수용이 아니다(plumbing·거부·실제 load_activation phase fixture·signer route·forged v2 worker HOLD 검증)",
+  "forged_v1_semantics": "3/3 (결함 재현)",
+  "forged_v2_semantics": "4/4 (결함 재현)",
+  "original_tests_modified": false
+ },
+ "verified": [
+  "실제 candidate load_activation 양성과 empty/missing/mismatch 핀 음성",
+  "conditional_signer가 기존 RecurringLedger로 admission함(ephemeral key, FakeRpc). 구 safe_restock_100 실결제 거부, 미승인 해시·preintent 없음·tx 불일치·UNKNOWN 시 raw 0",
+  "live gas guard가 새 tool 결제를 거부함",
+  "티켓 quote 전 거부(누락 조건/타 SKU/오타 SKU Ge21123c/prior 오류/bool/NaN/상한 초과)",
+  "same_quote_proof 일치 시 통과, 불일치 시 HALT",
+  "공식 worker shim에서 forged v2는 HTTP·결제·preintent 0인 HOLD",
+  "보호 소스·금융 상태 PRE/FINAL 해시 불변(raw/PRE_FORGE_STATE.json, raw/FINAL_STATE.json). 실제 결제·JWT·예약 0"
+ ],
+ "not_verified": [
+  "공식 실행기가 동일 402 quote를 검증·결제·confirm하는 실제 worker 양성(validated==paid==confirmed)",
+  "실행기 측 grade/expiry/budget 비교",
+  "immutable snapshot 기반 원래 drift 2개 native 테스트 실행",
+  "실제 체인/서명자·운영 activation"
+ ],
+ "check_only": {"receipt": "CHECK_ONLY_RECEIPT.json", "exit": 2, "problems": [], "blocker": "승인된 실행기 해시 없음", "manifest_sha256": "1fc7f79bcc782d162baab7474e4d55161137676f95bd7c3489427216d9b91b7e", "apply_invoked": false},
+ "handoff": {"contract": "CONTRACT.md", "manifest": "SOURCE_HASH_MANIFEST.json", "commands": "PARENT_COMMANDS.json (부모가 절대경로 argv 보충 예정)", "apply_targets": ["recurring_trade_runtime.py", "demand_facts.py", "market_runtime.py", "conditional_restock.py"]},
+ "operational_changes": "없음. 공식 forge가 새 tool 디렉터리를 만든 것만 있다. activation/cron/actor/ledger/init/memory는 변경하지 않았다"
+}

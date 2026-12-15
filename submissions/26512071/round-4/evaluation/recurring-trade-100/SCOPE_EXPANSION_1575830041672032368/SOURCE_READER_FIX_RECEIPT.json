@@ -1,0 +1,419 @@
+{
+  "schema": "source-reader-fix-receipt-v1",
+  "status": "SOURCE_ONLY_VERIFIED_NOT_RELOADED",
+  "at": 1795783881.2637823,
+  "author": [
+    {
+      "process": {
+        "argv": [
+          "C:\\Users\\qkrgk\\AppData\\Local\\hermes\\node\\claude.CMD",
+          "-p",
+          "--model",
+          "claude-opus-5-5",
+          "--max-turns",
+          "6",
+          "--max-budget-usd",
+          "1.5",
+          "--output-format",
+          "json",
+          "--allowedTools",
+          "Read,Edit,Write",
+          "--permission-mode",
+          "acceptEdits"
+        ],
+        "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+        "started_at": 1795783496.4655573,
+        "exit": 0,
+        "finished_at": 1795783605.0395727
+      },
+      "result_sha256": "c391077cef2f7052ca91b46f9540c497a3434f187bc1f1d91f4858ba3b9dfa71",
+      "session_id": "5794b75e-41ca-428a-9310-f98762fbdf26",
+      "modelUsage": {
+        "claude-opus-5-5": {
+          "inputTokens": 8,
+          "outputTokens": 12671,
+          "cacheReadInputTokens": 163579,
+          "cacheCreationInputTokens": 41505,
+          "webSearchRequests": 0,
+          "costUSD": 0.6182078,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 5029,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "total_cost_usd": 0.6182078,
+      "num_turns": 6,
+      "subtype": "success",
+      "is_error": false
+    },
+    {
+      "process": {
+        "argv": [
+          "C:\\Users\\qkrgk\\AppData\\Local\\hermes\\node\\claude.CMD",
+          "-p",
+          "--resume",
+          "5794b75e-41ca-428a-9310-f98762fbdf26",
+          "--model",
+          "claude-opus-5-5",
+          "--max-turns",
+          "3",
+          "--max-budget-usd",
+          "0.60",
+          "--output-format",
+          "json",
+          "--allowedTools",
+          "Read,Edit,Write",
+          "--permission-mode",
+          "acceptEdits"
+        ],
+        "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+        "exit": 0,
+        "at": 1795783716.0602674
+      },
+      "result_sha256": "58eb1d82f397aa6d2fbd394d7a0ad77706cea3af8cca0dfe8e433411d313d420",
+      "session_id": "5794b75e-41ca-428a-9310-f98762fbdf26",
+      "modelUsage": {
+        "claude-opus-5-5": {
+          "inputTokens": 12,
+          "outputTokens": 17316,
+          "thinkingTokens": 6194,
+          "cacheReadInputTokens": 286190,
+          "cacheCreationInputTokens": 51477,
+          "webSearchRequests": 0,
+          "costUSD": 0.8154220000000001,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "total_cost_usd": 0.8154220000000001,
+      "num_turns": 2,
+      "subtype": "success",
+      "is_error": false
+    },
+    {
+      "process": {
+        "argv": [
+          "C:\\Users\\qkrgk\\AppData\\Local\\hermes\\node\\claude.CMD",
+          "-p",
+          "--resume",
+          "5794b75e-41ca-428a-9310-f98762fbdf26",
+          "--model",
+          "claude-opus-5-5",
+          "--max-turns",
+          "2",
+          "--max-budget-usd",
+          "0.20",
+          "--output-format",
+          "json",
+          "--allowedTools",
+          "Read,Edit,Write",
+          "--permission-mode",
+          "acceptEdits"
+        ],
+        "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+        "exit": 0,
+        "at": 1795783769.3796425
+      },
+      "result_sha256": "bed961367c06dd8559e4ba73aae888248d40aab08fa3315be15478273451dc89",
+      "session_id": "5794b75e-41ca-428a-9310-f98762fbdf26",
+      "modelUsage": {
+        "claude-opus-5-5": {
+          "inputTokens": 16,
+          "outputTokens": 18086,
+          "thinkingTokens": 6294,
+          "cacheReadInputTokens": 427831,
+          "cacheCreationInputTokens": 57412,
+          "webSearchRequests": 0,
+          "costUSD": 0.9066462000000002,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "total_cost_usd": 0.9066462000000002,
+      "num_turns": 3,
+      "subtype": "success",
+      "is_error": false
+    }
+  ],
+  "total_author_cost_usd": 0.9066462000000002,
+  "author_cost_basis": "same resumed session; CLI total_cost_usd is cumulative, use latest/max not sum",
+  "root": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+  "stage": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368",
+  "changed_existing_sources": {
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\scope_launch_candidate.py": {
+      "before": "19c987bac172c99a4051c72f7af507c9eddfa886f9da6d93baad6ce7b9b88778",
+      "after": "30184250b5f8c64e4b6cff59e5ccd5442b49913130da050f7ebd1b6eaea7bfa0"
+    }
+  },
+  "new_test": {
+    "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\test_source_reader_dispatch.py",
+    "sha256": "eac2ef1054bd7099ef9615279d92937ee9bfaea1d601ec5e3a8b136c3b25b8a6"
+  },
+  "sdk": {
+    "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\scripts\\round4\\agent_kit.py",
+    "sha256": "183166a7e4c13b8e77309e9b52f244f35dbeb41d2a0e48166d136a278e7217e8",
+    "dispatch": "unpatched actual Mind.run_once lines561-562; this SDK has no Mind.step",
+    "registry_fix": "super init then exact tools[scope_source_read] metadata; inherited single listing; safe virtual read(TOOL); exact nonreader delegation",
+    "metadata": {
+      "network": [],
+      "wallet": [],
+      "identity": [],
+      "write": [],
+      "handles": []
+    }
+  },
+  "byte_and_semantic_preservation": {
+    "all_nontransport_functions_ast_identical": {
+      "sha": true,
+      "closure": true,
+      "request_text": true,
+      "final_sha": true,
+      "preload_candidate": true,
+      "read_source": true,
+      "generation_mind": true,
+      "install_hook": true,
+      "template": true,
+      "_accept": true,
+      "preflight": true,
+      "run": true
+    },
+    "read_source_unchanged": true,
+    "candidate_four_and_existing_staged_source_hashes_unchanged": true,
+    "compile": "compile(actual final source bytes) passed, no pycache write"
+  },
+  "verification_runs": [
+    {
+      "label": "reader_initial_failed",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-s",
+        "evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368/test_source_reader_dispatch.py",
+        "-v"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "exit": 1,
+      "stdout": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\source_reader_fix\\reader_initial_failed.stdout.txt",
+      "stdout_sha256": "a4bca1fa9652b2a6f41c2de9523404f8a4dd7d3bf42cb289995592513031cb14",
+      "stderr": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\source_reader_fix\\reader_initial_failed.stderr.txt",
+      "stderr_sha256": "19ba0261682d7791e7536d3482fee0d742ded0e956fc287acca36bedae08e03e",
+      "at": 1795783659.5492454
+    },
+    {
+      "label": "reader_final",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-s",
+        "evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368/test_source_reader_dispatch.py",
+        "-v"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "exit": 1,
+      "stdout": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\source_reader_fix\\reader_final.stdout.txt",
+      "stdout_sha256": "c26cb94b1a3fa666377496b005d7c5e78ecf461b5078971a7f82c416863a7390",
+      "stderr": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\source_reader_fix\\reader_final.stderr.txt",
+      "stderr_sha256": "54fc4eb77436d77b34e73816469027c960e3ffc9b71742228ab08ab1dd4ecc99",
+      "at": 1795783722.0479436
+    },
+    {
+      "label": "affected_test_wiring_candidate",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-s",
+        "evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368/test_wiring_candidate.py",
+        "-v"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "exit": 0,
+      "stdout": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\source_reader_fix\\affected_test_wiring_candidate.stdout.txt",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\source_reader_fix\\affected_test_wiring_candidate.stderr.txt",
+      "stderr_sha256": "ba698b764bb20c4bc320b719a036c8806bb7dce29b2035bc2b8ba4f65d578c0e",
+      "at": 1795783731.1284823
+    },
+    {
+      "label": "affected_test_scope_forge_gate",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-s",
+        "evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368/test_scope_forge_gate.py",
+        "-v"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "exit": 0,
+      "stdout": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\source_reader_fix\\affected_test_scope_forge_gate.stdout.txt",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\source_reader_fix\\affected_test_scope_forge_gate.stderr.txt",
+      "stderr_sha256": "6144e4d8eb5d55a73197ac1b74a9d4bd4f5c6ced72d81fd81400b7525a3bc858",
+      "at": 1795783731.4663885
+    },
+    {
+      "label": "isolated_template_preflight",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-s",
+        "-c",
+        "import sys;from pathlib import Path;sys.path.insert(0,'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\SCOPE_EXPANSION_1575830041672032368');import scope_launch_candidate as L;L.TEMPLATE=Path('C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\SCOPE_EXPANSION_1575830041672032368\\\\source_reader_fix\\\\PARENT_CANDIDATE_LAUNCH_APPROVAL_TEMPLATE.json');L.REQUEST=Path('C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\SCOPE_EXPANSION_1575830041672032368\\\\source_reader_fix\\\\GENERATION_REQUEST.txt');L.template();sys.exit(L.preflight())"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "exit": 0,
+      "stdout": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\source_reader_fix\\isolated_template_preflight.stdout.txt",
+      "stdout_sha256": "bfa16a7092893fa30e1b1de1493702b8cfd36d436d2e4e3d851c306900b5f1bb",
+      "stderr": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\source_reader_fix\\isolated_template_preflight.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "at": 1795783732.534201
+    },
+    {
+      "label": "reader_final_pass_1795783796363207200",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-s",
+        "evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368/test_source_reader_dispatch.py",
+        "-v"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "exit": 0,
+      "stdout": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\source_reader_fix\\reader_final_pass_1795783796363207200.stdout.txt",
+      "stdout_sha256": "b7688a08c179bb4a3e075dd8ad9ead6d12019eb82e6f569b80325bc3cde5ee52",
+      "stderr": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\source_reader_fix\\reader_final_pass_1795783796363207200.stderr.txt",
+      "stderr_sha256": "fa776da496c42b8d56f8cfe1dde1ab5e422cc881b672dbc40801e882dffbb14b",
+      "at": 1795783797.290283
+    }
+  ],
+  "accepted_latest_runs": [
+    {
+      "label": "reader_final_pass_1795783796363207200",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-s",
+        "evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368/test_source_reader_dispatch.py",
+        "-v"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "exit": 0,
+      "stdout": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\source_reader_fix\\reader_final_pass_1795783796363207200.stdout.txt",
+      "stdout_sha256": "b7688a08c179bb4a3e075dd8ad9ead6d12019eb82e6f569b80325bc3cde5ee52",
+      "stderr": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\source_reader_fix\\reader_final_pass_1795783796363207200.stderr.txt",
+      "stderr_sha256": "fa776da496c42b8d56f8cfe1dde1ab5e422cc881b672dbc40801e882dffbb14b",
+      "at": 1795783797.290283
+    },
+    {
+      "label": "affected_test_wiring_candidate",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-s",
+        "evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368/test_wiring_candidate.py",
+        "-v"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "exit": 0,
+      "stdout": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\source_reader_fix\\affected_test_wiring_candidate.stdout.txt",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\source_reader_fix\\affected_test_wiring_candidate.stderr.txt",
+      "stderr_sha256": "ba698b764bb20c4bc320b719a036c8806bb7dce29b2035bc2b8ba4f65d578c0e",
+      "at": 1795783731.1284823
+    },
+    {
+      "label": "affected_test_scope_forge_gate",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-s",
+        "evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368/test_scope_forge_gate.py",
+        "-v"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "exit": 0,
+      "stdout": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\source_reader_fix\\affected_test_scope_forge_gate.stdout.txt",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\source_reader_fix\\affected_test_scope_forge_gate.stderr.txt",
+      "stderr_sha256": "6144e4d8eb5d55a73197ac1b74a9d4bd4f5c6ced72d81fd81400b7525a3bc858",
+      "at": 1795783731.4663885
+    },
+    {
+      "label": "isolated_template_preflight",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-s",
+        "-c",
+        "import sys;from pathlib import Path;sys.path.insert(0,'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\SCOPE_EXPANSION_1575830041672032368');import scope_launch_candidate as L;L.TEMPLATE=Path('C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\SCOPE_EXPANSION_1575830041672032368\\\\source_reader_fix\\\\PARENT_CANDIDATE_LAUNCH_APPROVAL_TEMPLATE.json');L.REQUEST=Path('C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\SCOPE_EXPANSION_1575830041672032368\\\\source_reader_fix\\\\GENERATION_REQUEST.txt');L.template();sys.exit(L.preflight())"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "exit": 0,
+      "stdout": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\source_reader_fix\\isolated_template_preflight.stdout.txt",
+      "stdout_sha256": "bfa16a7092893fa30e1b1de1493702b8cfd36d436d2e4e3d851c306900b5f1bb",
+      "stderr": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\source_reader_fix\\isolated_template_preflight.stderr.txt",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "at": 1795783732.534201
+    }
+  ],
+  "test_counts": {
+    "reader_final_pass_1795783796363207200": 9,
+    "affected_test_wiring_candidate": 14,
+    "affected_test_scope_forge_gate": 6
+  },
+  "new_test_executions": 29,
+  "skipped": 0,
+  "positive_negative": [
+    "actual initialized SDK Toolbox + full SourceTransport/GatedToolbox/DeskToolbox/TestIsolatedToolbox/SDK MRO",
+    "unpatched Mind.run_once positive SHA and exact chunk",
+    "read_tool safe virtual metadata no disk tool",
+    "traversal/outsideallowlist/absolute/key/glob rejection",
+    "sourcehashmismatch rejection",
+    "oversize/negative offset/negative limit/zero limit rejection",
+    "nonreader call/run/read exact MRO delegation terminal spies",
+    "unknown tool names and customer text do not invoke reader",
+    "zero signer grant/revoke, subprocess, HTTP tripwires",
+    "live and fixture gate status unchanged"
+  ],
+  "initial_failures_preserved": [
+    "initial fullchain qualname fixture assertion",
+    "second fullchain fake signer missing test_capabilities context method"
+  ],
+  "historical_110": {
+    "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\PARENT_INDEPENDENT_WIRING_VERIFICATION.json",
+    "sha256": "66914a4fbdc8b91f9ade0401c6e90e297c62fe956a62aae6a3cf10437069c329",
+    "test_executions": 110,
+    "preserved": true,
+    "not_revalidated_as_current_launcher_acceptance": true
+  },
+  "template": {
+    "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\source_reader_fix\\PARENT_CANDIDATE_LAUNCH_APPROVAL_TEMPLATE.json",
+    "sha256": "74651edfae87e2434f0170fc535cf12d822cbb1a20968ef88977ce640454fdfd",
+    "accepted": false,
+    "execution_accepted": false,
+    "launcher_sha256": "30184250b5f8c64e4b6cff59e5ccd5442b49913130da050f7ebd1b6eaea7bfa0",
+    "request_path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\source_reader_fix\\GENERATION_REQUEST.txt",
+    "request_sha256": "b1ed724c0fb1a6d39f6d02971b4818d63db8ea739d58503b984bb1b59604d4ad",
+    "generation_command": [
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+      "-s",
+      "-c",
+      "import sys;from pathlib import Path;sys.path.insert(0,'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\SCOPE_EXPANSION_1575830041672032368');import scope_launch_candidate as L;L.TEMPLATE=Path('C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\SCOPE_EXPANSION_1575830041672032368\\\\source_reader_fix\\\\PARENT_CANDIDATE_LAUNCH_APPROVAL_TEMPLATE.json');L.REQUEST=Path('C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\SCOPE_EXPANSION_1575830041672032368\\\\source_reader_fix\\\\GENERATION_REQUEST.txt');L.template();sys.exit(L.preflight())"
+    ],
+    "isolated_from_existing_request_and_acceptance": true
+  },
+  "old_acceptance": {
+    "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\PARENT_CANDIDATE_LAUNCH_ACCEPTANCE.json",
+    "sha256": "49971b90a9e0ad5afd2e6061c84c1e624d2bb683ce9a8a2194227da6e95e897b",
+    "launcher_sha256": "19c987bac172c99a4051c72f7af507c9eddfa886f9da6d93baad6ce7b9b88778",
+    "valid_for_changed_launcher": false,
+    "not_modified": true
+  },
+  "official_forge_requests": 0,
+  "actor_reload": false,
+  "live_http": false,
+  "wallet_grant": false,
+  "pay": false,
+  "jwt": false,
+  "cap_reset": false,
+  "correction_slot_consumed": false,
+  "next_owner": "parent: validate new launcher/template closure; exact scope gate readback; approve pins and replace sameURL owned actor before one official request; this subagent performed none"
+}

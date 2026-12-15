@@ -1,0 +1,48 @@
+{
+  "schema": "continuous-supervisor/v1",
+  "observed_at": "2026-11-30T15:52:10.508825+00:00",
+  "phase": "FINANCIAL_UNKNOWN_HALT_AUTHOR_LIVE",
+  "authors": [
+    {
+      "pid": 2764,
+      "birth": 1796053747.550249,
+      "parent_pid": 57024,
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565",
+      "model": "claude-opus-5-5",
+      "max_turns": "14",
+      "live": true,
+      "task": "Task-owned CLI verified; financial versus pricing ownership not independently decoded from private prompt; do not duplicate either author",
+      "result_path": null
+    }
+  ],
+  "receipt_paths": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\correction.exit.json",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SUPERVISOR_REPAIR_20261201T0034_RESULT.json",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SUPERVISOR_REPAIR_20261201T0034.stream.jsonl",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\GUARD_REJECTED_PARENT_EXACT_FINAL.txt",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\GUARD_REJECTED_PARENT_REGRESSIONS.txt",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\GUARD_REJECTED_READONLY_CHAIN.json",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\GUARD_REJECTED_OPUS.stream.jsonl"
+  ],
+  "budget": {
+    "original_lifetime": "100",
+    "committed_wei": "31082820000000000000",
+    "remaining": "68.91718",
+    "unresolved": 1,
+    "confirmed_purchase_intents": 2,
+    "batch_purchase_intents": 1,
+    "confirmed_batch_purchases": 0,
+    "new_paid_buys_this_tick": 0,
+    "sales_verified_this_tick": null
+  },
+  "reason": "Verified task-owned exact Opus CLI remains alive. Read-only ledger refresh retains one batch presign and no confirmed batch outcome. No transition eligible while author is active and financial UNKNOWN remains. No payment, release, latch reset, scheduler edit or duplicate author launch performed.",
+  "next_action": "On a later tick after author exit consume exact GUARD_REJECTED receipts and pricing receipt, independently verify native boundary and exact reconciliation; preserve UNKNOWN until positive proof. This tick ends read-only per active-author rule.",
+  "financial_action_taken": false,
+  "production_transition_taken": false,
+  "coordination_lock_acquired": false,
+  "coordination_owner": {
+    "owner_id": "READ_ONLY_SUPERVISOR_20261201T0044",
+    "pid": null,
+    "birth": null
+  }
+}

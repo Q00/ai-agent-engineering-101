@@ -22,7 +22,7 @@ class PreviewMind:
 
 def build_app():
     return miniapp.app(ROOT, PreviewMind(), SimpleNamespace(tools={}), agent_kit.Event,
-                       name='fair-furniture · 로컬 미리보기')
+                       name='살림맞춤 · 로컬 미리보기')
 
 if __name__ == '__main__':
     import uvicorn

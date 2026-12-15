@@ -1,0 +1,33 @@
+{
+  "component_positive": true,
+  "sdk": "actual agent_kit.Signer.do -> maroo.pay -> ephemeral real signatures / FakeRPC",
+  "receipts": [
+    {
+      "unit_index": 1,
+      "qid": "q1",
+      "unit": "u-1",
+      "tx": "0xa98504ac782ca243e957f05f46ce5eed1369ca58ca87f45ad579e0f68588b985",
+      "cost": 1000,
+      "ready": true
+    },
+    {
+      "unit_index": 2,
+      "qid": "q2",
+      "unit": "u-2",
+      "tx": "0x284254f4236cc334ea1d80d04d468a27fce371b671fff3d8abb25a7390fe6b4b",
+      "cost": 1000,
+      "ready": true
+    }
+  ],
+  "status": {
+    "committed_wei": 2002000000000000000,
+    "remaining_wei": 97998000000000000000,
+    "unresolved": 0
+  },
+  "caveats": [
+    "Supplementary nt.ensure_schema fixture call required; production install omits it",
+    "readiness callback fixture=True, NOT real checkout producer proof",
+    "decision writer accepts caller text; no source-authenticity proof",
+    "No production execution or readiness claimed"
+  ]
+}

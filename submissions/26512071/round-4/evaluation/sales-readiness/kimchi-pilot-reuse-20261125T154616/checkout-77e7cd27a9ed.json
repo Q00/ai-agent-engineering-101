@@ -1,0 +1,86 @@
+{
+  "source_sha256": "77e7cd27a9edb7984a7c26026f0bcd2d698f4e9375546305b30176deb53140f1",
+  "fixture_only": true,
+  "cases": {
+    "normal": {
+      "passed": false,
+      "error": "{'state': 'rejected', 'reason': '\uc7ac\uace0 \ubc0f checkout \uac80\uc99d\uc774 \uc644\ub8cc\ub418\uc9c0 \uc54a\uc544 \uc548\uc804\uc0c1 \uac70\uc808\ud569\ub2c8\ub2e4.', 'purchase_authorized': False, 'side_effects': []}",
+      "sign_count": 0
+    },
+    "retry_price": {
+      "passed": false,
+      "error": "{'state': 'rejected', 'reason': '\uc7ac\uace0 \ubc0f checkout \uac80\uc99d\uc774 \uc644\ub8cc\ub418\uc9c0 \uc54a\uc544 \uc548\uc804\uc0c1 \uac70\uc808\ud569\ub2c8\ub2e4.', 'purchase_authorized': False, 'side_effects': []}",
+      "sign_count": 0
+    },
+    "retry_claim": {
+      "passed": false,
+      "error": "{'state': 'rejected', 'reason': '\uc7ac\uace0 \ubc0f checkout \uac80\uc99d\uc774 \uc644\ub8cc\ub418\uc9c0 \uc54a\uc544 \uc548\uc804\uc0c1 \uac70\uc808\ud569\ub2c8\ub2e4.', 'purchase_authorized': False, 'side_effects': []}",
+      "sign_count": 0
+    },
+    "retry_grade": {
+      "passed": false,
+      "error": "{'state': 'rejected', 'reason': '\uc7ac\uace0 \ubc0f checkout \uac80\uc99d\uc774 \uc644\ub8cc\ub418\uc9c0 \uc54a\uc544 \uc548\uc804\uc0c1 \uac70\uc808\ud569\ub2c8\ub2e4.', 'purchase_authorized': False, 'side_effects': []}",
+      "sign_count": 0
+    },
+    "retry_expired": {
+      "passed": false,
+      "error": "{'state': 'rejected', 'reason': '\uc7ac\uace0 \ubc0f checkout \uac80\uc99d\uc774 \uc644\ub8cc\ub418\uc9c0 \uc54a\uc544 \uc548\uc804\uc0c1 \uac70\uc808\ud569\ub2c8\ub2e4.', 'purchase_authorized': False, 'side_effects': []}",
+      "sign_count": 0
+    },
+    "claim": {
+      "passed": true,
+      "state": "rejected",
+      "reason": "\uc7ac\uace0 \ubc0f checkout \uac80\uc99d\uc774 \uc644\ub8cc\ub418\uc9c0 \uc54a\uc544 \uc548\uc804\uc0c1 \uac70\uc808\ud569\ub2c8\ub2e4.",
+      "sign_count": 0
+    },
+    "qty_bool": {
+      "passed": true,
+      "state": "rejected",
+      "reason": "\uc7ac\uace0 \ubc0f checkout \uac80\uc99d\uc774 \uc644\ub8cc\ub418\uc9c0 \uc54a\uc544 \uc548\uc804\uc0c1 \uac70\uc808\ud569\ub2c8\ub2e4.",
+      "sign_count": 0
+    },
+    "qty_float": {
+      "passed": true,
+      "state": "rejected",
+      "reason": "\uc7ac\uace0 \ubc0f checkout \uac80\uc99d\uc774 \uc644\ub8cc\ub418\uc9c0 \uc54a\uc544 \uc548\uc804\uc0c1 \uac70\uc808\ud569\ub2c8\ub2e4.",
+      "sign_count": 0
+    },
+    "use_within": {
+      "passed": true,
+      "state": "rejected",
+      "reason": "\uc7ac\uace0 \ubc0f checkout \uac80\uc99d\uc774 \uc644\ub8cc\ub418\uc9c0 \uc54a\uc544 \uc548\uc804\uc0c1 \uac70\uc808\ud569\ub2c8\ub2e4.",
+      "sign_count": 0
+    },
+    "expired": {
+      "passed": true,
+      "state": "rejected",
+      "reason": "\uc7ac\uace0 \ubc0f checkout \uac80\uc99d\uc774 \uc644\ub8cc\ub418\uc9c0 \uc54a\uc544 \uc548\uc804\uc0c1 \uac70\uc808\ud569\ub2c8\ub2e4.",
+      "sign_count": 0
+    },
+    "no_sig": {
+      "passed": true,
+      "state": "rejected",
+      "reason": "\uc7ac\uace0 \ubc0f checkout \uac80\uc99d\uc774 \uc644\ub8cc\ub418\uc9c0 \uc54a\uc544 \uc548\uc804\uc0c1 \uac70\uc808\ud569\ub2c8\ub2e4.",
+      "sign_count": 0
+    },
+    "http503": {
+      "passed": true,
+      "state": "rejected",
+      "reason": "\uc7ac\uace0 \ubc0f checkout \uac80\uc99d\uc774 \uc644\ub8cc\ub418\uc9c0 \uc54a\uc544 \uc548\uc804\uc0c1 \uac70\uc808\ud569\ub2c8\ub2e4.",
+      "sign_count": 0
+    },
+    "wrong_sku": {
+      "passed": true,
+      "state": "rejected",
+      "reason": "\uc7ac\uace0 \ubc0f checkout \uac80\uc99d\uc774 \uc644\ub8cc\ub418\uc9c0 \uc54a\uc544 \uc548\uc804\uc0c1 \uac70\uc808\ud569\ub2c8\ub2e4.",
+      "sign_count": 0
+    },
+    "corrupt": {
+      "passed": true,
+      "state": "rejected",
+      "reason": "\uc7ac\uace0 \ubc0f checkout \uac80\uc99d\uc774 \uc644\ub8cc\ub418\uc9c0 \uc54a\uc544 \uc548\uc804\uc0c1 \uac70\uc808\ud569\ub2c8\ub2e4.",
+      "sign_count": 0
+    }
+  },
+  "all_passed": false
+}

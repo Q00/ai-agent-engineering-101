@@ -1,0 +1,21 @@
+test_matching_authoritative_inventory_context_is_allowed (test_native_candidate_evidence.EvidenceTests.test_matching_authoritative_inventory_context_is_allowed) ... ERROR
+test_foreign_authoritative_inventory_context_is_rejected (test_native_candidate_evidence.EvidenceTests.test_foreign_authoritative_inventory_context_is_rejected) ... ok
+
+======================================================================
+ERROR: test_matching_authoritative_inventory_context_is_allowed (test_native_candidate_evidence.EvidenceTests.test_matching_authoritative_inventory_context_is_allowed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_candidate_evidence.py", line 172, in test_matching_authoritative_inventory_context_is_allowed
+    self.assertEqual(ev.unit_ok(inv,self.ctx,NOW)['unit'],n.UNIT)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\native_candidate_evidence.py", line 42, in unit_ok
+    require(key not in inv,'foreign_inventory_context_field')
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\native_candidate_evidence.py", line 22, in require
+    if not value:raise ValueError(reason)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: foreign_inventory_context_field
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.902s
+
+FAILED (errors=1)

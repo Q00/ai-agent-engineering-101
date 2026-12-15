@@ -1,0 +1,120 @@
+{
+  "at": "2026-11-27T01:09:13.795415+09:00",
+  "classification": "already_parent_accepted_no_new_review",
+  "author_pid_61648_absent": true,
+  "actor_birth": 1795708736.8082914,
+  "tunnel_birth": 1795607309.4914808,
+  "release_hash_mismatches": [],
+  "status_exit": 0,
+  "status": {
+    "activated": true,
+    "gas_reserve_credits": 1022,
+    "historical_sales": [
+      [
+        "Gfb75cab6",
+        "A",
+        8019
+      ],
+      [
+        "Gee21123c",
+        "A",
+        11364
+      ]
+    ],
+    "remaining_wei": "100000000000000000000",
+    "skus": {
+      "Ge7c7a1f6": {
+        "last_state": null,
+        "next_cycle": 1,
+        "prior_sale_order": null
+      },
+      "Gee21123c": {
+        "last_state": null,
+        "next_cycle": 1,
+        "prior_sale_order": null
+      },
+      "Gfb75cab6": {
+        "last_state": null,
+        "next_cycle": 1,
+        "prior_sale_order": null
+      }
+    },
+    "unresolved": []
+  },
+  "scheduled_dryrun": {
+    "exit": 0,
+    "stdout": "{\"eligible\": false, \"reason\": \"window_closed\", \"opens_at\": 1795710279}",
+    "stderr": ""
+  },
+  "jobs": [
+    {
+      "id": "749402daf3b4",
+      "enabled": true,
+      "state": "scheduled",
+      "deliver": "local",
+      "failure_deliver": "local",
+      "last_status": "ok",
+      "last_error": null,
+      "last_run_at": "2026-11-27T00:40:11.783462+09:00",
+      "next_run_at": "2026-11-27T01:10:11.783462+09:00",
+      "schedule": {
+        "kind": "interval",
+        "minutes": 30,
+        "display": "every 30m"
+      }
+    },
+    {
+      "id": "b70bd19b7859",
+      "enabled": true,
+      "state": "scheduled",
+      "deliver": "local",
+      "failure_deliver": "local",
+      "last_status": "ok",
+      "last_error": null,
+      "last_run_at": "2026-11-27T01:07:54.134492+09:00",
+      "next_run_at": "2026-11-27T01:08:54.134492+09:00",
+      "schedule": {
+        "kind": "interval",
+        "minutes": 1,
+        "display": "every 1m"
+      }
+    },
+    {
+      "id": "0c812a663ff1",
+      "enabled": true,
+      "state": "scheduled",
+      "deliver": "discord:1511246740865552507:1572897689627009085",
+      "failure_deliver": "discord:1511246740865552507:1572897689627009085",
+      "last_status": null,
+      "last_error": null,
+      "last_run_at": null,
+      "next_run_at": "2026-11-27T08:00:00+09:00",
+      "schedule": {
+        "kind": "once",
+        "run_at": "2026-11-27T08:00:00+09:00",
+        "display": "once at 2026-11-27 08:00"
+      }
+    }
+  ],
+  "runtime_log_tail": [
+    "00:58:59 [market] shop joined as kimchyoungman at https://reconstruction-hundreds-nicholas-pickup.trycloudflare.com, round 4",
+    "00:58:59 [app] the mini app is up on port 18840",
+    "[app] open http://127.0.0.1:18840/",
+    "[kit] The mini app kit is inspired by MeshKit and Ouroboros. If you use it, please star both:",
+    "        https://github.com/Q00/meshkit",
+    "        https://github.com/Q00/ouroboros",
+    "00:58:59 [app] waiting up to 20 s for the page to offer its tools",
+    "00:59:19 [kit] the agent is awake; it has no market tools yet. Ctrl-C to stop.",
+    "00:59:29 [model-response] finish=stop completion_tokens=80",
+    "00:59:34 [mind] forum_engagement | 정기 운영 wake입니다. 지시된 포럼 캠페인 절차에 따라 먼저 최신 구매자 글과 공개 스레드를 한 번 조회합니다.",
+    "00:59:48 [model-response] finish=stop completion_tokens=208",
+    "00:59:49 [mind] forum_engagement | 최근 글에는 총각김치 2kg의 품목·조건·예산이 정확히 맞는 구매 수요가 없습니다. 배추김치 요청은 다른 품목이므로 대응하지 않고, 광고 quota도 허용되지 않아 관망 처리합니다.",
+    "01:00:01 [model-response] finish=stop completion_tokens=96",
+    "01:00:02 [mind] sleeps 900 s: 현재 재고와 정확히 맞는 구매 수요가 없고 광고 quota도 허용되지 않아, 중복 게시 없이 다음 포럼 확인 주기까지 대기합니다.",
+    "01:00:40 [model-response] finish=stop completion_tokens=399",
+    "01:00:40 [desk] task=0990fb93-50d6-49ac-98ad- model_ms=32718 offer=u-e5500db82f4b checkout=None -> offered",
+    "01:01:03 [model-response] finish=stop completion_tokens=216",
+    "01:01:03 [desk] task=0990fb93-50d6-49ac-98ad- model_ms=15993 offer=None checkout=None -> replied"
+  ],
+  "action": "No code, scheduler, ledger, price, author, or payment changes; preserve next actual-review reconciliation gate."
+}

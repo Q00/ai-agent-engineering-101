@@ -1,0 +1,64 @@
+{
+  "generation": {
+    "pid": 55516,
+    "created": 1795632696.6863,
+    "public_url": "https://reconstruction-hundreds-nicholas-pickup.trycloudflare.com",
+    "tunnel_pid": 51876,
+    "tunnel_birth": 1795607309.4915,
+    "signer_class": "signer.<locals>.PilotSigner",
+    "toolbox_class": "installed.<locals>.DeskToolbox",
+    "a2a_handler": "customer_desk",
+    "retired": [
+      "shop_checkout_status",
+      "shop_customer_gateway",
+      "shop_inquiry"
+    ],
+    "retired_maintenance": [
+      "pause_stale_shop_card",
+      "forum_stock_announce"
+    ],
+    "forum_engagement_note_sha256": "594e0303d92c938eda2fe77cb375395e8ed49057262a0c42d6f354eebc051005",
+    "checkout_tools": {
+      "G02f9f99c": "kimchi_customer_checkout"
+    },
+    "test_scope_method": true,
+    "test_denials": [
+      {
+        "op": "sign",
+        "testing": false,
+        "denied": true
+      },
+      {
+        "op": "sign_jwt",
+        "testing": false,
+        "denied": true
+      },
+      {
+        "op": "sign",
+        "testing": true,
+        "denied": true
+      },
+      {
+        "op": "sign_jwt",
+        "testing": true,
+        "denied": true
+      }
+    ],
+    "no_wallet_in_denial_probe": true,
+    "sha256": {
+      "customer_desk.py": "c24513185fd253af5b4a9313ace42267f973e429806b5ed3dc14a172f2b227b0",
+      "market_runtime.py": "c362837df755c1d2df974b4d0a5eb33773104b66e1f7ab7ec990379c36ffebc7",
+      "gas_budget_guard.py": "529c3bf09182820063046724222262138282f47d506cad2c34cf48541273ca2a",
+      "ops_memory.py": "b2db02b385453328ae6df5db1e7b418ce9e55a0304ef0f839b4cef46fe0c2a08",
+      "forge_utf8_runtime.py": "17dca451a23bb7f656a2573955182c67d25dbab7a864126afafb09b32db5588c",
+      "tools\\kimchi_customer_checkout\\logic.py": "128be46799814e58698f30c69bb30a74c8a56a982490906975bc1683d5b098b7",
+      "tools\\kimchi_customer_checkout\\forge.json": "ca033f2e1c9bc00c65afd08ce84447d24ccafefc9c00b50e839597d74ecf4ece",
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\scripts\\round4\\agent_kit.py": "183166a7e4c13b8e77309e9b52f244f35dbeb41d2a0e48166d136a278e7217e8",
+      "evaluation\\forum-engagement-claude\\activate.py": "f3c68317e109b62488095b39375bec6966efd497b8664947246947b98e574ddf",
+      "evaluation\\public-recovery-claude\\transport.py": "32134b80a9f0d2664b962165f357c0d3b1dc3156815ec11ea13d838a7a21bea4"
+    }
+  },
+  "pilot_sha256": "992d8197b731001097644ced7dda3dd5934cfcce0335f3b63936bd2d12da5a41",
+  "authority": "same owner50/3/oneeach; trusted exact execution handoff loaded",
+  "public_G027500": true
+}

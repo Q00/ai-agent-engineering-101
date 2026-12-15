@@ -1,0 +1,10 @@
+name: shop_inquiry
+description: 재고 없는 경우에만 한국어로 용도·예산·선호를 묻고, 그 외는 모델에게 넘기는 A2A 상담 처리기.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 1

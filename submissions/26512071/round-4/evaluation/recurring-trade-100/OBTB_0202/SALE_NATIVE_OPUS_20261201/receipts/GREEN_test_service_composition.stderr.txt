@@ -1,0 +1,8 @@
+test_hold_blocks_exact_permit_and_toolbox_compose_not_ready (__main__.HoldComposition.test_hold_blocks_exact_permit_and_toolbox_compose_not_ready) ... COMPOSE {"ready": false, "blockers": ["hold_maintenance_not_installed_for_this_kit", "hold_maintenance.enable_sale_phase_absent: sell_phase.enable_sale_phase calls a hook the HOLD module does not define, so no released exact sale can pass HOLD Toolbox/Signer.do denial", "no_fresh_official_price: proposal9692 TTL expired; pricing_patch_proposal not integrated", "public_app_to_toolbox_to_sign_chain_not_exercised"]}
+HOLD_EXACT_PERMIT {'error': 'MaintenanceClosed: Signer.do(sign_jwt) denied: maintenance hold active'}
+ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.554s
+
+OK

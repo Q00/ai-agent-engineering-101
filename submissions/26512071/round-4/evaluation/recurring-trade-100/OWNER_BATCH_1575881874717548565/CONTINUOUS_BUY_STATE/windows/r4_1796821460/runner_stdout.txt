@@ -1,0 +1,25 @@
+{
+ "schema": "owned-decision-snapshot-v1",
+ "prepared_at": 1796821395.3669527,
+ "files": {
+  "facts.json": "3e9cc0d965ba6e9f3df8f63b8815a8dacdc0eb7c6dd2809a8a2cb33ea949e251",
+  "catalog_raw.json": "85ce5ac9a2a9500a6e1b536e4b41be46f834c0e5b69278c002baab576e8c0087",
+  "demand_observations.json": "53ce1469fdbfe24b3f82d96c0998915ca350d86bf68efedaa8c1b188ae90cde3"
+ },
+ "catalog_snapshot_sha256": "85ce5ac9a2a9500a6e1b536e4b41be46f834c0e5b69278c002baab576e8c0087",
+ "catalog_count": 5612,
+ "demand_source_sha256": "53ce1469fdbfe24b3f82d96c0998915ca350d86bf68efedaa8c1b188ae90cde3",
+ "demand_source_count": 101,
+ "lease_id": "od-lease-1138f3a9cf7fe976",
+ "source_manifest_sha256": "d52edbc2523bca495db4dd3df17199c5501ae29af773e953bde3ccafb8fb589e",
+ "prepared": true,
+ "snapshot_sha256": "732184dd151f8f7ab85eee6ede0d8a5f9bcba5f8e51a32b4dcf178f1a1e156ed"
+}
+{
+ "ok": false,
+ "error": "model_error",
+ "error_class": "OSError",
+ "nonce": "od-c7f76483ba6851385850e441d1b31621",
+ "http_status": 502
+}
+{"state": "no_valid_market_decision_no_quote", "decision_result": {"ok": false, "error": "model_error", "error_class": "OSError", "nonce": "od-c7f76483ba6851385850e441d1b31621", "http_status": 502}, "new_quotes": 0, "new_payments": 0}

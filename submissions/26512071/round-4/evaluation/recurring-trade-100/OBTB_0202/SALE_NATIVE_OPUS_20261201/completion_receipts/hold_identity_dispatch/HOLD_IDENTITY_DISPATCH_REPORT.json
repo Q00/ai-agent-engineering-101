@@ -1,0 +1,63 @@
+{
+ "status": "INCOMPLETE (partial): identity-preserving extension mode + offline proof of dispatch/negatives; full actual-HTTP->forge_runner->JWT chain under ACTUAL install NOT executed",
+ "model": "claude-opus-5-5",
+ "red": {
+  "file": "RED_raw.txt",
+  "exit": 1,
+  "kind": "AssertionError install_ready False after SaleRuntime.load (not import failure)"
+ },
+ "green": {
+  "probe_real_hold_admission": "GREEN_probe_real_hold_admission.txt exit 0",
+  "test_hold_identity_dispatch": "GREEN_test_hold_identity_dispatch.txt exit 0"
+ },
+ "regressions": {
+  "suites": 8,
+  "tests": 40,
+  "all_ok": true,
+  "assertions_unchanged": true,
+  "files": "REGRESSION_*.txt"
+ },
+ "acceptance": {
+  "actual_install_identity_preserved_before_during_after_close": "MET (install_ready True; _BOX_GUARDS funcs exact; rec.refs agent_app/Signer.do exact)",
+  "original_sdk_pointer_from_INSTALL_originals": "MET (chm.original_sdk_do() is rec[originals] Signer.do; restored by rollback)",
+  "phase_registration_verified_not_callback": "MET (exact sale_service.SaleRuntime class from known file, box in _BOX_GUARDS, runtime.is_open() = existing Parent HMAC/root/wallet/URL/source/generation readback)",
+  "default_hold_no_phase": "MET",
+  "wrong_authority_key_refused": "MET",
+  "other_tool_run_forge_still_denied": "MET",
+  "sign_jwt_without_permit_refused": "MET",
+  "deleted_approval_refused": "MET",
+  "after_close_and_after_rollback_no_phase": "MET",
+  "selected_unit_in_batch_hold_receipts_refuses": "PARTIAL (read-only sqlite check implemented; test simulates via monkeypatched predicate, no real inserted-held-DB fixture)",
+  "actual_agent_app_HTTP_POST_forge_runner_HTTP_Signer_ephemeral_JWT_under_actual_install": "NOT MET (not executed in this bounded run; HoldBridge extension path to original SDK do is coded but unproven end-to-end)",
+  "source_drift_foreign_grant_held_same_sku_zero_new_signatures_under_actual_install": "NOT MET (covered only by pre-existing throwaway-subclass suites)",
+  "prior_JWT_obligations_claims_journal_nonce_preserved": "NOT VERIFIED in extension mode",
+  "production_start_fresh_provider_sharedstate": "OUT OF SCOPE / unfinished"
+ },
+ "source_manifest": {
+  "candidate_hashes": {
+   "candidate_hold_maintenance.py": "859e2c5aa00babad49ce7d7e4f8b8574b36b2f11db07f0412fdd867e3743e0a7",
+   "sale_service.py": "b6934864d443aa0cecd181d963c59dac9915a8344c3c8e3b099664f48ae0340b",
+   "test_hold_identity_dispatch.py": "0625fe0a291418446ef874d46aba6001ce5459878ae8d9c60c563f629ca8bc87",
+   "probe_real_hold_admission.py": "39a001e7c84be9bd15420c5821a162b19c60abafaa30a86cc38ec990f5cafabf"
+  },
+  "sale_service_before": "484c3e8b12961a0331e41dacb7211fbff3405fd49353a9f00ed5a5293b16899c",
+  "actual_hold_maintenance_before_after": [
+   "0f6b12ee72efeb8d54c20748e4fae3449c6eb760022dd5a918384420fd3f7cd1",
+   "0f6b12ee72efeb8d54c20748e4fae3449c6eb760022dd5a918384420fd3f7cd1"
+  ],
+  "observed_import_install_order": "test imports actual hold_maintenance (unused for install; throwaway-subclass wrappers only) -> candidate_hold_maintenance.install(agent_kit) mutates agent_kit.Toolbox.__init__/Signer.do/agent_app + price_snapshot in place -> Toolbox instance gets HOLD guards -> SaleRuntime(hold_ext=candidate).load -> register_phase -> close -> _rollback",
+  "shadowing": "none: candidate module name distinct; HERE points to HOLD dir for REQUIRED_SOURCES/owner amendment; source_hash() hashes the candidate file"
+ },
+ "root": {
+  "edits": "none",
+  "original_hold_maintenance_unchanged": true,
+  "root_db_path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.kit\\recurring_trade_100_v1.sqlite3",
+  "root_db_sha256_now": "1b7aa9e20fca33984067286154d33f14ae9269264a6bb43a9092c6369e16a808",
+  "root_db_note": "all DB access in tests is on temp-root byte copies; extension check opens DB mode=ro only"
+ },
+ "live": {
+  "liveModel_jwt_sign_pay_quote_settle_join": 0,
+  "production_started": false,
+  "nativebootstrap_modified": false
+ }
+}

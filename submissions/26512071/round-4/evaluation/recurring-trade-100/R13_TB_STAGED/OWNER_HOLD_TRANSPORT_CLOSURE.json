@@ -1,0 +1,107 @@
+{
+  "schema": "owner-hold-transport-closure-v1",
+  "status": "부분 완료: 실제 partial-action nonce 결함 수정 및 부모 권한 전달 검증. HOLD 실행은 runtime 격리 미완성으로 차단",
+  "parent_acceptance": false,
+  "source_bool_closure": false,
+  "live_execution_accepted": false,
+  "quote_accepted": false,
+  "pay_accepted": false,
+  "deployment_performed": false,
+  "author": {
+    "model": "claude-opus-5-5",
+    "session_id": "0138f932-c0be-40e6-9048-14fb75c6935d",
+    "requested_max_turns": 16,
+    "budget_usd": 2.5,
+    "reported_cost_usd": 0.9388416,
+    "exit_code": 1,
+    "terminal_reason": "max_turns",
+    "saved_work": "실제 capture fixture 및 partial dict canonicalization 구현을 조기 저장했으나 권한 연결/최종시험/closure 전에 turn 한도 종료",
+    "parent_corrections": "Hermes가 기존 partial JSON-string 회귀 보존, 원문/추출/정규화/변환 각각 SHA256+HMAC, 고정 부모 승인 게이트와 child kwargs 연결, 실행 전 runtime 미격리 차단, 신규 시험과 보고서를 추가함. 전부 Opus 작성으로 표시하지 않음"
+  },
+  "completed": [
+    "완전한 args/data dict 부분문서만 파싱. 빠진 바깥 닫힘 괄호를 붙이거나 business 필드를 수정하지 않음",
+    "server_nonce 누락과 present-but-wrong(null/false/0/빈 문자열 포함)을 분리. 정확한 outer to/request/lease/catalog/demand 바인딩 뒤 metadata만 전달",
+    "raw/extracted/canonical/transform 각각 SHA256 및 HMAC 보존, 전체 capture HMAC으로 관계도 인증. verifier가 component provenance 재계산",
+    "duplicate key/second action/wrong to/truncated inner 및 HMAC 변조 거부 시험",
+    "EXECUTE_APPROVAL acquisition_mode는 sell_ready 또는 hold_pending_registration. 고정 PARENT_HOLD_OWNER_AMENDMENT.json SHA 및 최신 owner/parent message, risk acknowledgement 필수",
+    "HOLD_MODE_INTERFACE.json를 읽는 approved_acquisition_kwargs를 실제 run_batch 호출 위치에 연결. hold는 별도 catalog/hold_approval 전달이며 readiness=True 우회 없음",
+    "runtime 서명/가격/광고 격리 미완성이므로 run_approved가 hold 모드를 connect/install/nonce admission 전 강제 차단. 승인 boolean으로 해제 불가"
+  ],
+  "verified_tests": {
+    "command": "../../../.venv/Scripts/python.exe -m unittest -v test_decision_transport test_canonical_reply test_owner_hold_transport",
+    "log": "OWNER_HOLD_TRANSPORT_VERIFIED_FINAL_2.log",
+    "exit_code": 0,
+    "tests": 62,
+    "original_tests_preserved": 53,
+    "new_tests": 9,
+    "compile_final_bytes": true,
+    "legacy_capture_cli": {
+      "command": "../../../.venv/Scripts/python.exe -m unittest -v test_batch_capture test_batch_cli",
+      "log": "OWNER_HOLD_TRANSPORT_LEGACY_CAPTURE_CLI.log",
+      "tests": 31,
+      "failures": 2,
+      "details": ["기존 test_valid는 현재 fail-closed verify_capture와 불일치: trusted_operator_capture_bridge_not_installed", "기존 CLI 테스트는 reason=fail_closed_no_parent_approval 기대하지만 현재 reason=nonce_required"],
+      "note": "Opus 수정 단계에서도 같은 두 실패를 관찰했음. 테스트를 수정해 녹색으로 만들지 않음"
+    },
+    "initial_environment_failure": "시스템 python에는 eth_account가 없어 import 실패. 실제 ROOT/.venv/Scripts/python.exe로 다시 검증함"
+  },
+  "capture": {
+    "path": ".kit/owner_decision_transport/captures/od-8f68d13f6fcd38316935bed983a47196.json",
+    "sha256_before_and_after": "2595a756e3aec9149b579447ac8e452a98153563696409494de47d0de4641d60",
+    "unchanged": true,
+    "business_preserved": {"sku": "Ge7c7a1f6", "qty": 1, "resale_credits": 26500, "demand_source_id": "21713"},
+    "fixture": "OWNER_HOLD_TRANSPORT_captured_fixture.json"
+  },
+  "source_sha256": {
+    "decision_transport_launch.py": "6d72a1d720618f1500b7027a08dc374b53a00c1781689ec665de0b29a077619e",
+    "batch_capture.py": "80c3a2750915be7e79fc5b2ad737734d3ac3526dff5c3829f710751b3639bf47",
+    "batch_cli.py": "229d36a51949482caf0ce46ee3cd557fc172f8c6e16b58120e2134e1a6dff6f3",
+    "test_owner_hold_transport.py": "14386ea7453d5457d5fbb9071f336685c77f4d221b092397caee3a70a887d6c9",
+    "OWNER_HOLD_TRANSPORT_captured_fixture.json": "39002c30ca1d3fcd91fab8e7b0f7bfd60773b534a74c0f7515fd65ec5f74d270",
+    "PARENT_HOLD_OWNER_AMENDMENT.json": "560cfca5835b5d847168087595243f2ad0d8d3abaaa3c8568b2a2e04b65ba440"
+  },
+  "protected_tests_unchanged": {
+    "test_decision_transport.py": "8171a3c4783d4af1761af54fb831444c831e444503265aefa530ca555300919f",
+    "test_canonical_reply.py": "b6ccfe7173f82acca544e83cac2a343179b1c5c75fc3e52e854ff02becdb8b44"
+  },
+  "blocking_gaps": [
+    {
+      "id": "runtime_hold_isolation",
+      "implemented": false,
+      "exact_signer_entry": "scripts/round4/agent_kit.py:224 Signer.do(req), 236-237 op=sign_jwt -> mk.jwt_sign(key, req[payload]); actual req[payload][item][unit]와 DB batch_hold_receipts facts unit ID 비교 필요",
+      "exact_price_entries": "ROOT/price_snapshot.py:198 collect_inventory(read), 210 served_inventory(raw), 408 propose(root,b,ledger,inv,...):410 raw.units -> firewall, 413 served_inventory -> run_native. launcher-only 실제 모듈 함수 wrapper로 held ID 제외 필요",
+      "requirement": "동일 registered SKU의 held unit와 기존 C unit 공존 pre/post fixture에서 기존 unit만 가격/광고 projection에 포함되고 held JWT 발행 0, 기존 unit 주문/서명은 보존됨을 증명해야 함. 새 SKU legacy 미등록 추정만으로 보호 완료 금지",
+      "current_mitigation": "hold run_approved를 DB 전 차단. 신규 미등록 SKU 한정도 아직 검증된 격리 대안으로 승인하지 않음"
+    },
+    {
+      "id": "catalog_hash_interface",
+      "raw_catalog_sha256": "16cf599e603b742367bd896f1c7c155099db24d8af424f89d0f06888dfc82dd3",
+      "canonical_object_sha256": "2ccc8b1d80963ba69ae1b1fdfe3024dd16af77d80c35d4ff001324907cfce2d3",
+      "details": "실제 transport request는 catalog_raw.json 원문 bytes SHA에 묶임. 현재 child owner_batch.catalog_sha256(snapshot)는 canon(object) SHA 사용. 실제 파일 1208212 bytes에서 두 SHA 불일치를 확인. raw bytes를 별도 명시 전달/검증하는 합의가 필요하며 decision hash 임의 재계산 금지. child source 수정하지 않음"
+    },
+    {
+      "id": "hold_migration_and_execute_positive",
+      "details": "run_approved 내부 기존 DB에 대한 install_hold 승인/호출 연결은 아직 없음. 실제 SDK/가짜 네트워크/canonical receipt 2 units end-to-end quote+pay positive를 이 작업에서 완성하지 못함. helper kwargs 시험은 그 증거가 아님"
+    }
+  ],
+  "parent_next_gates": [
+    "child 완료 callback에서 raw catalog byte-hash 계약과 hold migration 인터페이스 통합. 이 작업은 child 완료를 polling하지 않음",
+    "stage-owned Signer.do reject-only guard 및 실제 price/publication projection wrapper 설치와 same-SKU pre/post 테스트 완료 후에만 runtime 차단문 대체",
+    "실제 run_approved fake SDK network 2 units positive 및 wrong nonce/conditions/gas/lease/UNKNOWN zero-admission negatives 완료",
+    "최종 Root source/manifest 및 신규 approval을 별도로 검토하고 source_bool_closure를 새로 판정",
+    "실제 Root actor PID/birth를 fresh verify. 기존 actor40320/birth1795797127.5333은 참고일 뿐 현재 generation 증거 아님",
+    "소스 변경 뒤 새 nonce/lease/catalog/demand에 바인딩된 부모 Market 모델 재호출을 반드시 pay보다 먼저 수행"
+  ],
+  "side_effects": {
+    "root_db_write": false,
+    "actor_stop_or_restart": false,
+    "live_model_quote_pay_jwt_forge": false,
+    "cron_change": false,
+    "approval_or_manifest_repin": false,
+    "owner_batch_or_native_transport_edited_by_this_worker": false,
+    "batch_cli_edited": false,
+    "old_scope_gate_reset": false,
+    "git_mutation": false,
+    "note": "Opus가 지시와 달리 git status/log 읽기 명령을 한 번 실행한 기록은 있음. git 변경은 하지 않았음. 개발모델 호출과 오프라인 fixture 쓰기는 수행함"
+  }
+}

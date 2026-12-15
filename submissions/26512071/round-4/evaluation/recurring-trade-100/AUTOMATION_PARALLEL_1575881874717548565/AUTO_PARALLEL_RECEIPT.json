@@ -1,0 +1,175 @@
+{
+  "schema": "auto-parallel-final-receipt-v2",
+  "stage": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565",
+  "status": "OWNED_ISOLATED_SOURCE_VERIFIED_OFFICIAL_BUSINESS_ARTIFACT_BLOCKED",
+  "created_at": 1795790996.2390537,
+  "engineering_ready": {
+    "forum_per_unit_facts_adapter": true,
+    "market_price_reject_only_advisory": true,
+    "native_checkout_actual_sdk_metadata_transport": true,
+    "source_closure_check_only": true,
+    "fixture_shared_admission_only": true,
+    "production_shared_admission_accepted": false,
+    "permanent_cadence_seconds": 1800,
+    "oneoff_quantity_scope": "THIS BATCH ONLY; recurring still quantity1, unsoldSKU<=1; oneoff metadata refused on recurring"
+  },
+  "test_counts": {
+    "regression_tests": 123,
+    "new_tests": 42,
+    "sdk_shared_schema_named_positive": 1,
+    "total_run": 166,
+    "passed": 165,
+    "skipped": 1,
+    "failures": 0,
+    "errors": 0,
+    "skip_reason": "Optional generic yaml branch only; actual native SDK nested permission parser tested positive+5 negatives without yaml"
+  },
+  "test_evidence": [
+    "PARENT_REGRESSIONS.json",
+    "PARENT_FINAL_TESTS.json",
+    "SDK_SHARED_SCHEMA_POSITIVE.json",
+    "selftest_fix/NATIVE_POSITIVE_PROOF.json",
+    "MIGRATION_COPY_PROOF.json"
+  ],
+  "positive_scope": {
+    "actual_SDK_forge_runner_dummy_success": true,
+    "actual_SDK_signer_FakeRPC_amendment_success": true,
+    "new_shared_schema_FakeRPC_success": true,
+    "actual_official_business_artifact_success": false,
+    "trade_success": false,
+    "always_hold_used_as_completion": false
+  },
+  "negative_scope": [
+    "SDK spoofed test/ordinary call denied",
+    "oneoff metadata cannot bypass recurring",
+    "globalcap allin/unknown/spacing",
+    "actual native checkout missingtmp-lock/identity/wallet/pay/duplicate",
+    "expired/missingexpiry/mismatch/duplicate forum unitSKU per-unit",
+    "principal-only cost and resale net loss rejected",
+    "nullable integer bool decision identifier rejected"
+  ],
+  "source_closure": {
+    "file": "RELEASE_SOURCE_CLOSURE.json",
+    "sha256": "72f1822a98c410747f6df78c16ec38908738b3ca95608a43da8b8583d341b0b6",
+    "check": {
+      "source_closure_ok": true,
+      "drift": [],
+      "authority_preserved": true,
+      "init_ids": [
+        "220c8154419839e0ba505ae653543794"
+      ],
+      "tables": [
+        "authority",
+        "intents",
+        "outcomes"
+      ],
+      "ok": true,
+      "check_only": true,
+      "migration_approved": false,
+      "execution_allowed": false,
+      "official_business_artifact_exists": false,
+      "note": "Source closure check is not release execution approval. Missing official artifact and ownerbatch schema integration remain blockers."
+    }
+  },
+  "source_sha256": {
+    "automation_parallel.py": "0ce17ff54dc6be684aa2020b47fe78ab70efd08a4289f1987d1d71dfd73795b1",
+    "forum_facts_adapter.py": "eddb0201609b96757cdc3990ffe2510214a4ad44f4f9d0a0b5640e4766de6b52",
+    "test_automation_parallel.py": "d90fb5c4dbb1d370025cd4c0e611e010e4fed6b27e2d146384214bc820507d9f",
+    "test_final_safety.py": "be83cd305194921e93db40d641fe95ce5285b6f865e2efe3eef906b9ffaa39b6",
+    "test_parent_native_transport.py": "08d0ce6d9252fb9863d21134e9edd9196dd6644e8cc315fe52b04a48b280bc09",
+    "PARENT_SDK_SHARED_SCHEMA_POSITIVE.py": "48776ee805e84ed36d63011f5f823b0334d3c96b781d35f2fb907113a97d73c3",
+    "candidate/market_runtime.py": "0ebc5d3e9a53a372c787bf9b13e548debcf1e0b2b51773b57ee38f894736d6d8",
+    "scope_launch_candidate.py": "30184250b5f8c64e4b6cff59e5ccd5442b49913130da050f7ebd1b6eaea7bfa0",
+    "SOURCE_CONTRACT_NAMED_POSITIVE.json": "7923a4e93fee35a14e870a808f16abc6a79e4fa72799336aded217d21f93c546"
+  },
+  "preservation": {
+    "root_source_drift": {},
+    "oldstage_source_drift": {},
+    "root_sources_unchanged": true,
+    "oldstage_sources_unchanged": true,
+    "source_transport_original_sha": "30184250b5f8c64e4b6cff59e5ccd5442b49913130da050f7ebd1b6eaea7bfa0",
+    "copied_source_transport_byte_identical": true,
+    "prior_counter_files_preserved": true,
+    "prior_counter_file_count": 7,
+    "stage_live_gate_directory_exists": false,
+    "original_init_preserved": true,
+    "root_entire_tree_unchanged_claim": false,
+    "operational_state_drift": {
+      "forum_engagement_state.json": {
+        "initial_sha256": "7e24bc15d0867231eabcc01d6af1106519c6d8a49e0aa3881de0c9333b8a0b4e",
+        "observed_later_sha256": "7450722dcf0b07b928aef75849bab8c6a85ba91ed50c44055dc5f89ee551bbb5",
+        "reason": "Mutable existing live actor state, not source closure. Our scope never writes this target; initial drift rejection preserved."
+      }
+    }
+  },
+  "authorship": {
+    "exact_model": "claude-opus-5-5",
+    "runs": [
+      {
+        "log": "opus.stream.jsonl",
+        "models": [
+          "claude-opus-5-5"
+        ],
+        "subtype": "success",
+        "reported_num_turns": 17,
+        "reported_cost_usd": 1.4230118000000003
+      },
+      {
+        "log": "opus.final.stream.jsonl",
+        "models": [
+          "claude-opus-5-5"
+        ],
+        "subtype": "error_max_turns",
+        "reported_num_turns": 2,
+        "reported_cost_usd": 2.0236458
+      }
+    ],
+    "configured_turn_caps": [
+      18,
+      1
+    ],
+    "actual_primary_reported_turns": 17,
+    "correction_remaining_turns": 1,
+    "conservative_sum_reported_cost_usd": "3.4466576000000003",
+    "reported_cost_interpretation": "Resumed session telemetry may be cumulative; even sum bound is under3.5. No further model call.",
+    "correction_worker_failed": true,
+    "correction_recovery": "Saved exact Python body from failed Bash shell-heredoc transport; AST syntax verified; executed unchanged as OPUS_FINAL_RECOVERED_PATCH.py,23 replacements nofailedanchors, then independently tested. No second model correction.",
+    "parent_transport_only_edits": [
+      "actual SDK nested permission decode/identity-wallet normalization",
+      "boolean JSON nullable integer validation",
+      "isolated test runners, raw payload recovery, manifests and receipts"
+    ],
+    "substantive_business_frozen_source_modified": false
+  },
+  "forum_finding": {
+    "at_2229_kst": "2026-11-27T22:29:41+09:00",
+    "coverage_gap": false,
+    "scan_facts": "unavailable:unit/catalog mismatch",
+    "abstention_kst": "2026-11-27T22:29:54+09:00",
+    "source_chain": "FORUM_EFFECTIVE_SOURCE_CHAIN.json",
+    "replay": "PARENT_LEGACY_FACTS_REPLAY.json",
+    "causality": "Hardcoded single unit/catalog target missing fails all facts; present-expired target causes invalid facts. Valid otherSKU fixture retained by adapter.",
+    "limits": "No actual inventory capture proving other valid stock existed live22:29; no authenticated live read needed or claimed. Catalog list_price is catalog reference, not actual sell-price/checkout readiness.",
+    "documents": [
+      "OFFICIAL_CURRENT_DOCS_CAPTURE.json",
+      "OFFICIAL_ENTITY_CARDS_CAPTURE.json"
+    ]
+  },
+  "missing": [
+    "Official market AI raw executable procurement artifact (scope_restock_100a original+correction FAILED/exhausted, noTool, rawlost)",
+    "Actual artifact SDKforge selftest AND integratedSDK/FakeRPC positive/negative acceptance",
+    "Real ownerbatch schema/globalcap integration acceptance; new admission helper remains fixture-only",
+    "Market AI official forum facts correction, native publication path activation; frozen business code unchanged",
+    "Root deployment/migration/actor reload/cron release explicitly unapproved"
+  ],
+  "no_live_calls": {
+    "HTTP_diagnostics": 0,
+    "official_forge": 0,
+    "pay_quote_reserve_JWT": 0,
+    "actor_stop_reload": 0,
+    "cron_changes": 0,
+    "ledger_init": 0
+  },
+  "parent_migration_approved": false,
+  "business_success": false
+}

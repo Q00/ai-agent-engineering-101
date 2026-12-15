@@ -1,0 +1,12 @@
+name: publish_shop_card
+description: 고정 SHA로 검증된 shop_checkout_status 게이트웨이를 card-readiness 작업으로 호출하고, 인증된 현재 재고가 있으면 기존 상점 카드에 상품을 반영해 원자적으로 게시합니다. 결제·서명·구매는 수행하지 않습니다. args는 빈 객체입니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, card.json.tmp]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 9
+replaces: publish_shop_card@8

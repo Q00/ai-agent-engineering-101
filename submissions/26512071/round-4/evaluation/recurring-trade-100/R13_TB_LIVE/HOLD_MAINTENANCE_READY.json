@@ -1,0 +1,68 @@
+{
+  "schema": "hold-maintenance-ready-v1",
+  "interface": "hold-maintenance-install-v1",
+  "status": "NOT_READY: 독립 승인 경계 검사 실패. 라이브 적용 금지",
+  "accepted": false,
+  "independent_rejection": {
+    "receipt": "HOLD_MAINTENANCE_INDEPENDENT_REJECTION.json",
+    "argv": ["C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe", "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch/hold_independent_gate_probe.py"],
+    "exit_code": 1,
+    "confirmed_failures": ["설치 함수 identity 검사 없이 _installed_hooks flag만으로 foreign root verified=True", "임의 caller approval parent_accepted=True만으로 sourceSHA/ownerSHA/manifest 없이 install 허용", "handler가 None 반환 대신 예외", "원 SDK card response를 수집하지 않아 동적으로 생성된 roles/wallets/supportedInterfaces 유실"],
+    "unverified_requirements": ["actual 최종 RootDesk/Gated/SourceTransport MRO 정상 초기화", "real install을 사용한 native FakeRPC 두 매입 positive", "actual agent_app factory + miniapp decision 경로", "고정 parent approval/owner amendment/root/source binding", "단일 dt.run 호출 bootstrap CLI", "parent PID+birth stop/start 및 durable card backup 정확 명령"],
+    "author_receipt": "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch/hold_impl_opus.jsonl",
+    "author_result": "error_max_turns",
+    "author_model": "claude-opus-4-6",
+    "author_budget_usd": 1.3202230000000001,
+    "author_limit": "--max-turns 14 --max-budget-usd 2.2; 추가 Opus 호출 없음",
+    "independent_existing_suite": {"tag": "maintenance_parent_verify", "ran": 30, "exit_code": 0, "note": "일반 단위테스트 통과는 필수 승인/실SDK 통합 검증을 대체하지 않음"}
+  },
+  "author_model": "claude-opus-4-6",
+  "source_hashes": {
+    "hold_maintenance.py": "f3b74f7d22ab8c807a3c3c21fd852c1b4ae8c3e2ba8b9986b1e75ba30ae66717",
+    "test_hold_maintenance.py": "97ff635d0aabcab2f992cbb63341f74a8948bdd395d46712ecd77c6df8136810",
+    "parentbootstrap_helper.py": "a72da34a9c952d897df0a45b666893291bc320e459fe204687364e0c6ae1fd12",
+    "HOLD_MAINTENANCE_APPROVAL_FALSE.json": "10139d8465f3e7fdb1542d7fdf14d1ad24e1bda824f29a61667d2a8afc77b88e"
+  },
+  "test_argv": {
+    "runner": "HOLD_EXECUTION_run_tests.py",
+    "tag": "hold_maintenance",
+    "modules": ["test_hold_maintenance"],
+    "ran": 30,
+    "failures": 0,
+    "errors": 0,
+    "ok": true
+  },
+  "installed_hooks": {
+    "agent_app": "agent_kit.agent_app 팩토리 래핑 → 카드 products=[],skills=[],available=false,maintenance=true; 모든 POST 503 JSONRPC 에러",
+    "toolbox_init": "Toolbox.__init__ 래핑 → 인스턴스 레벨 run/call/forge/handler MaintenanceClosed 예외; MRO 우회 불가",
+    "signer_do": "Signer.do 래핑 → sign/sign_jwt 거부, pay 원본 전달; 클래스 identity 보존",
+    "price_snapshot": "served_inventory/propose 래핑 → MaintenanceClosed 예외; 원본 소스 미수정"
+  },
+  "checksums_verification": {
+    "hold_maintenance_source_hash": "f3b74f7d22ab8c807a3c3c21fd852c1b4ae8c3e2ba8b9986b1e75ba30ae66717",
+    "agent_kit_baseline": "183166a7e4c13b8e77309e9b52f244f35dbeb41d2a0e48166d136a278e7217e8",
+    "price_snapshot_baseline": "26d9d9e7625b23919e207828be4d43198a373edd4cbef5233bb385904d04fda2"
+  },
+  "parent_commands_not_executed": {
+    "pause": "부모 프로세스에서 실행: hold_maintenance.install(agent_kit, ROOT, approved_path) — 승인된 approval 파일 필요",
+    "card_backup": "install() 내부에서 ROOT/card.json 자동 백업; _card_backup 변수에 저장",
+    "apply": "parentbootstrap_helper.bootstrap_hold(root, approval_path) — decision_transport_launch.run() 전에 호출",
+    "stop": "실행하지 않음 — actor40320/tunnel51876 유지, 같은 URL/프로세스 계속 사용",
+    "start": "실행하지 않음 — SDK 정상 활성화만, 새 토큰/조인 없음"
+  },
+  "unresolved": [
+    "parent_accepted=false: 실제 부모 승인 절차 미완료. HOLD_MAINTENANCE_APPROVAL_FALSE.json은 거부 템플릿",
+    "price_snapshot 래핑은 import 가능한 경우에만 적용 (테스트 환경에서 직접 모듈 패치로 검증됨)",
+    "실제 라이브 환경 적용은 부모의 승인된 approval 파일 생성 후 bootstrap_hold 호출 필요"
+  ],
+  "side_effects": {
+    "root_http": false,
+    "root_db": false,
+    "actor_stop_restart": false,
+    "live_quote_pay_jwt_forge": false,
+    "cron": false,
+    "git": false,
+    "root_card_write": false,
+    "root_source_modified": false
+  }
+}

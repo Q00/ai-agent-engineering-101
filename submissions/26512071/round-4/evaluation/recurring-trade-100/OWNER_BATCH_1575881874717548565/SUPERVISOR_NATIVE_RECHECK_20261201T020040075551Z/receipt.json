@@ -1,0 +1,57 @@
+{
+  "schema": "continuous-supervisor-readonly/v1",
+  "observed_at": "2026-12-01T02:00:40.075551+00:00",
+  "phase": "NATIVE_REVISED_SOURCE_OFFLINE_RECHECK_NOT_ACTIVATED",
+  "owner": {
+    "pid": 52460,
+    "birth": 1796090439.9846792,
+    "owner_id": "cron-native-recheck-20261201T020040075551Z"
+  },
+  "active_authors": [],
+  "source_before": {
+    "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\native_offer_approval.py": "86d325b972239d4fbd7769e64ba967d8798a31377d4916c1c13aea64ab5a51a3",
+    "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\native_candidate_evidence.py": "b9f7fadd62517f5d4d76714e5d4ccf0e6b5f98a41e5acd96855156824d47461e",
+    "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\test_native_candidate_evidence.py": "336cfa55ddf4537b1978be07434c114fadefbfc89da25055530b4de044835295",
+    "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\test_parent_offer_rejection.py": "22327b3966496488224b03c7380747f83ab0d04e73ea8c8c996cbdb6da5a395d",
+    "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\decision_transport_launch.py": "988f755a362ff34832d08b6457b7743e9cbf6b52a95bcaff3d6068d7b7169a85"
+  },
+  "source_after": {
+    "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\native_offer_approval.py": "624a08a8fade52596e4dddecb5722696d236025ce51c9af9fe1236688d359f59",
+    "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\native_candidate_evidence.py": "b9f7fadd62517f5d4d76714e5d4ccf0e6b5f98a41e5acd96855156824d47461e",
+    "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\test_native_candidate_evidence.py": "336cfa55ddf4537b1978be07434c114fadefbfc89da25055530b4de044835295",
+    "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\test_parent_offer_rejection.py": "22327b3966496488224b03c7380747f83ab0d04e73ea8c8c996cbdb6da5a395d",
+    "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\decision_transport_launch.py": "988f755a362ff34832d08b6457b7743e9cbf6b52a95bcaff3d6068d7b7169a85"
+  },
+  "source_stable": false,
+  "tests": [
+    {
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-X",
+        "utf8",
+        "-m",
+        "unittest",
+        "-v",
+        "test_native_candidate_evidence",
+        "test_parent_offer_rejection",
+        "test_native_offer_approval"
+      ],
+      "exit_code": 1,
+      "log": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SUPERVISOR_NATIVE_RECHECK_20261201T020040075551Z\\offline-tests.txt"
+    }
+  ],
+  "budget": {
+    "committed_wei": "31082820000000000000",
+    "remaining_wei": "68917180000000000000",
+    "remaining": "68.91718",
+    "unresolved": 1,
+    "confirmed_purchase_intents": 2,
+    "confirmed_batch_purchases": 0,
+    "new_paid_buys_this_tick": 0,
+    "sales_verified_this_tick": null
+  },
+  "reason": "Newer unconsumed source differs from prior rejection: exercised real offline candidate tests without paid generation. No genuine fresh native P/MarketAI selection or parent production acceptance established; UNKNOWN still forbids buying. Do not duplicate repair for the same unmodified failure.",
+  "production_transition_taken": false,
+  "financial_action_taken": false,
+  "provider_call_taken": false
+}

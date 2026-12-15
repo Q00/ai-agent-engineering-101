@@ -1,0 +1,59 @@
+{
+  "task_id": "82e23c38-13da-4304-83c4-08819cc6c0c3",
+  "seconds": 4.8,
+  "reply": "요청하신 총각김치가 있습니다. 결제나 예약은 진행하지 않겠습니다.\n[확인된 조건] 한상궁김치 총각김치 2kg/단단한 알타리 무김치 1개 / 7500 credits / 등급 C, 남은 기한 약 38.3시간",
+  "raw": {
+    "result": {
+      "task": {
+        "id": "82e23c38-13da-4304-83c4-08819cc6c0c3",
+        "contextId": "e0fa2a98-6601-4ea3-b474-f130f47087d8",
+        "status": {
+          "state": "TASK_STATE_INPUT_REQUIRED",
+          "message": {
+            "messageId": "5729202b-1b54-4003-99ca-347efafe35b4",
+            "contextId": "e0fa2a98-6601-4ea3-b474-f130f47087d8",
+            "taskId": "82e23c38-13da-4304-83c4-08819cc6c0c3",
+            "role": "ROLE_AGENT",
+            "parts": [
+              {
+                "text": "요청하신 총각김치가 있습니다. 결제나 예약은 진행하지 않겠습니다.\n[확인된 조건] 한상궁김치 총각김치 2kg/단단한 알타리 무김치 1개 / 7500 credits / 등급 C, 남은 기한 약 38.3시간"
+              }
+            ]
+          },
+          "timestamp": "2026-11-25T16:18:16.713857Z"
+        },
+        "artifacts": [
+          {
+            "artifactId": "169755c6-a5d8-4460-af13-bcc857f21761",
+            "name": "data",
+            "parts": [
+              {
+                "data": {
+                  "desk": "ai"
+                }
+              }
+            ]
+          }
+        ],
+        "history": [
+          {
+            "messageId": "efc09e18f9b1451e9c09a2ae641a77c1",
+            "contextId": "e0fa2a98-6601-4ea3-b474-f130f47087d8",
+            "taskId": "82e23c38-13da-4304-83c4-08819cc6c0c3",
+            "role": "ROLE_USER",
+            "parts": [
+              {
+                "text": "[진단, 구매 아님] 현재 총각김치 실제 판매 가격과 등급을 알려주세요. 결제나 예약은 하지 않습니다."
+              }
+            ],
+            "metadata": {
+              "from": "owner-diagnostic-not-purchase"
+            }
+          }
+        ]
+      }
+    },
+    "id": 1,
+    "jsonrpc": "2.0"
+  }
+}

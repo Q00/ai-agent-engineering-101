@@ -1,0 +1,19 @@
+test_new_payment_has_separate_consumed_authority (evaluation.test_kimchi_authority.KimchiAuthorityTests.test_new_payment_has_separate_consumed_authority) ... ERROR
+
+======================================================================
+ERROR: test_new_payment_has_separate_consumed_authority (evaluation.test_kimchi_authority.KimchiAuthorityTests.test_new_payment_has_separate_consumed_authority)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_kimchi_authority.py", line 17, in test_new_payment_has_separate_consumed_authority
+    new.pay(TO, CAP - PADDED * PRICE, '0xbeef', role='shop')
+  File "C:\Users\qkrgk\Projects\agent-course-round4\scripts\round4\forge_runner.py", line 100, in pay
+    return self._wallet("pay", role, to=to, wei=int(wei), data=data_hex)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\scripts\round4\forge_runner.py", line 86, in _wallet
+    raise PermissionError(out["error"])
+PermissionError: GuardRejected: gas guard: only safe_supply_one may pay, from the shop wallet (mandate sales-one-unit-20261124-v1)
+
+----------------------------------------------------------------------
+Ran 1 test in 0.566s
+
+FAILED (errors=1)

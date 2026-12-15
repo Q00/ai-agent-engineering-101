@@ -1,0 +1,12 @@
+name: shop_checkout_status
+description: 정확한 단일 SKU 구매 요청에 대해서만 기존 q4 선서명 checkout JWT를 검증·전달합니다. 새 서명·결제·v8 실행은 하지 않으며 adoption_claim을 원자적으로 기록합니다. args: {data,text,task_id}. 일반 문의는 읽기 전용으로 거부 또는 안내합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [adoption_claim.json, adoption_claim.json.tmp, adoption_claim.lock, card.json, card.json.tmp, evaluation/sales-readiness/checkout-fixture-v4]
+  identity: [shop]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 15
+replaces: shop_checkout_status@14

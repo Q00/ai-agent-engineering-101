@@ -1,0 +1,39 @@
+{"state": "execution_returned_verify_receipts", "nonce": "od-n1", "market_decision": {"sku": "Gmodel01", "proposed_purchase_qty": 3, "expected_resale_credits": 2400, "lease_id": "od-lease-x"}, "execution": {"ok": true, "executed": true}, "held_receipt_readback": [], "ledger_after": {"committed_wei": 0, "remaining_wei": 100000000000000000000, "unresolved": 0}}
+{"check_only": true, "ledger": {"committed_wei": 0, "remaining_wei": 100000000000000000000, "unresolved": 0}, "public_closed": true, "source_manifest": "69f168a8b2848789cf523453d8f4380ad0bd213f8d13508386e2b5144d0b3a14"}
+{"state": "deferred_closed_window_no_quote", "window": {"round": 4, "now": 1800000000, "open": false, "opens_at": 1800000600, "closes_at": 1800000780}, "new_quotes": 0, "new_payments": 0}
+{"state": "model_quantity_invalid_no_quote", "market_decision": {"sku": "Gmodel01", "proposed_purchase_qty": 0, "expected_resale_credits": 2400, "lease_id": "od-lease-x"}, "new_quotes": 0, "new_payments": 0}
+{"state": "model_quantity_invalid_no_quote", "market_decision": {"sku": "Gmodel01", "proposed_purchase_qty": "3", "expected_resale_credits": 2400, "lease_id": "od-lease-x"}, "new_quotes": 0, "new_payments": 0}
+{"state": "model_quantity_invalid_no_quote", "market_decision": {"sku": "Gmodel01", "proposed_purchase_qty": null, "expected_resale_credits": 2400, "lease_id": "od-lease-x"}, "new_quotes": 0, "new_payments": 0}
+{"state": "model_quantity_invalid_no_quote", "market_decision": {"sku": "Gmodel01", "proposed_purchase_qty": 2.0, "expected_resale_credits": 2400, "lease_id": "od-lease-x"}, "new_quotes": 0, "new_payments": 0}
+{"state": "no_valid_market_decision_no_quote", "decision_result": {"ok": true, "decision_available": false, "query_error": "fixture"}, "new_quotes": 0, "new_payments": 0}
+{"state": "execution_returned_verify_receipts", "nonce": "od-n1", "market_decision": {"sku": "Gmodel01", "proposed_purchase_qty": 3, "expected_resale_credits": 2400, "lease_id": "od-lease-x"}, "execution": {"ok": true, "executed": true}, "held_receipt_readback": [], "ledger_after": {"committed_wei": 0, "remaining_wei": 100000000000000000000, "unresolved": 0}}
+{"state": "execution_returned_verify_receipts", "nonce": "od-n1", "market_decision": {"sku": "Gmodel01", "proposed_purchase_qty": 3, "expected_resale_credits": 2400, "lease_id": "od-lease-x"}, "execution": {"ok": true, "executed": true}, "held_receipt_readback": [], "ledger_after": {"committed_wei": 0, "remaining_wei": 100000000000000000000, "unresolved": 0}}
+{"state": "deferred_insufficient_window_time_no_quote", "window": {"round": 4, "now": 1800000000, "open": true, "opens_at": 1799999990, "closes_at": 1800000030}, "new_quotes": 0, "new_payments": 0}
+{"state": "pin_mismatch_reapproval_required_no_quote", "problems": ["script_sha_stale"], "new_quotes": 0, "new_payments": 0}
+{"state": "pin_mismatch_reapproval_required_no_quote", "problems": ["source_manifest_stale"], "new_quotes": 0, "new_payments": 0}
+{"state": "pin_mismatch_reapproval_required_no_quote", "problems": ["control_not_accepted"], "new_quotes": 0, "new_payments": 0}
+{"state": "pin_mismatch_reapproval_required_no_quote", "problems": ["control_owner_mismatch"], "new_quotes": 0, "new_payments": 0}
+{"state": "deferred_supply_closed_429_no_retry", "nonce": "od-n1", "market_decision": {"sku": "Gmodel01", "proposed_purchase_qty": 3, "expected_resale_credits": 2400, "lease_id": "od-lease-x"}, "execution": {"ok": false, "executed": "halted_see_ledger", "error": "Halt", "detail": "quote_refused:supply_closed:429", "http_status": 500}, "held_receipt_readback": [], "ledger_after": {"committed_wei": 0, "remaining_wei": 100000000000000000000, "unresolved": 0}}
+{"state": "UNKNOWN_allstop", "nonce": "od-n1", "market_decision": {"sku": "Gmodel01", "proposed_purchase_qty": 3, "expected_resale_credits": 2400, "lease_id": "od-lease-x"}, "execution": {"ok": true, "executed": true}, "held_receipt_readback": [], "ledger_after": {"committed_wei": 0, "remaining_wei": 100000000000000000000, "unresolved": 1}}
+{"state": "UNKNOWN_allstop_no_quote", "ledger": {"committed_wei": 0, "remaining_wei": 100000000000000000000, "unresolved": 1}, "new_quotes": 0, "new_payments": 0}
+{"state": "window_ended_before_execution_no_quote", "decision_result": {"ok": true, "nonce": "od-n1", "decision_available": true, "capture_sha256": "eabb572e64d22ad57bcceb31e0cf2cc8f68417260976226e9a153a0a350f5491"}, "window": {"round": 4, "now": 1800000000, "open": true, "opens_at": 1799999990, "closes_at": 1800000005}, "new_quotes": 0, "new_payments": 0}
+{"argv": ["C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe", "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/HOLD_EXECUTION_run_tests.py", "WINDOWS_HERMES_INDEPENDENT_20261130", "test_parent_next_window"], "sys_path_prefix": ["C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565", "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4", "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100", "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368", "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\scripts\\round4"], "TMPDIR": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\HOLD_EXECUTION_fixture_tmp", "module_counts": {"test_parent_next_window": 13}, "unique_count": 13, "ran": 13, "failures": 0, "errors": 0, "ok": true}
+test_approval_valid_under_real_contract (test_parent_next_window.TestOrchestration.test_approval_valid_under_real_contract) ... ok
+test_check_mode_read_only (test_parent_next_window.TestOrchestration.test_check_mode_read_only) ... ok
+test_closed_window_defers_without_claim_or_decision (test_parent_next_window.TestOrchestration.test_closed_window_defers_without_claim_or_decision) ... ok
+test_invalid_model_quantity_no_execute (test_parent_next_window.TestOrchestration.test_invalid_model_quantity_no_execute) ... ok
+test_no_model_decision_no_execute (test_parent_next_window.TestOrchestration.test_no_model_decision_no_execute) ... ok
+test_open_window_fresh_model_decision_executes_exactly_once (test_parent_next_window.TestOrchestration.test_open_window_fresh_model_decision_executes_exactly_once) ... ok
+test_second_run_refused_at_most_one_execute (test_parent_next_window.TestOrchestration.test_second_run_refused_at_most_one_execute) ... ok
+test_short_window_no_claim (test_parent_next_window.TestOrchestration.test_short_window_no_claim) ... ok
+test_stale_or_mismatched_pins_zero_window_activity (test_parent_next_window.TestOrchestration.test_stale_or_mismatched_pins_zero_window_activity) ... ok
+test_supply_closed_429_is_deferral_without_retry (test_parent_next_window.TestOrchestration.test_supply_closed_429_is_deferral_without_retry) ... ok
+test_unknown_after_execute_is_allstop (test_parent_next_window.TestOrchestration.test_unknown_after_execute_is_allstop) ... ok
+test_unknown_before_is_allstop (test_parent_next_window.TestOrchestration.test_unknown_before_is_allstop) ... ok
+test_window_closing_before_execute_no_execute (test_parent_next_window.TestOrchestration.test_window_closing_before_execute_no_execute) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.722s
+
+OK
+

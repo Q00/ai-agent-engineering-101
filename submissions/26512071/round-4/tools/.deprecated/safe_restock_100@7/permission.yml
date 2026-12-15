@@ -1,0 +1,13 @@
+name: safe_restock_100
+description: 원문 SHA를 검증하고 quote의 expiry를 finite 검사한 뒤 deadline을 floor(min(expiry, now+120))으로 계산해 native restock을 실행하는 hash-pinned wrapper. testing에서는 부작용 없이 반환합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [restock_records]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 7
+replaces: safe_restock_100@6

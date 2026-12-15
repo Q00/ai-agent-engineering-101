@@ -1,0 +1,97 @@
+{
+  "candidate_files": {
+    "recurring_trade_runtime": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\candidate\\recurring_trade_runtime.py",
+    "market_runtime": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\candidate\\market_runtime.py",
+    "conditional_restock": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\candidate\\conditional_restock.py",
+    "demand_facts": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\candidate\\demand_facts.py"
+  },
+  "source_transport_sha256": "30184250b5f8c64e4b6cff59e5ccd5442b49913130da050f7ebd1b6eaea7bfa0",
+  "source_allowlist": [
+    "evaluation/recurring-trade-100/AUTOMATION_PARALLEL_1575881874717548565/candidate/recurring_trade_runtime.py",
+    "evaluation/recurring-trade-100/AUTOMATION_PARALLEL_1575881874717548565/candidate/market_runtime.py",
+    "evaluation/recurring-trade-100/AUTOMATION_PARALLEL_1575881874717548565/candidate/conditional_restock.py",
+    "evaluation/recurring-trade-100/AUTOMATION_PARALLEL_1575881874717548565/candidate/demand_facts.py",
+    "evaluation/recurring-trade-100/AUTOMATION_PARALLEL_1575881874717548565/owned_integration.py",
+    "evaluation/recurring-trade-100/AUTOMATION_PARALLEL_1575881874717548565/scope_quote_gate.py",
+    "tools/.deprecated/safe_restock_100@5/logic.py",
+    "evaluation/recurring-trade-100/AUTOMATION_PARALLEL_1575881874717548565/MARKET_GENERATION_BRIEF_scope_restock_100a.md",
+    "evaluation/recurring-trade-100/AUTOMATION_PARALLEL_1575881874717548565/OWNED_HANDOFF_PACKET.json"
+  ],
+  "results": [
+    {
+      "module": "test_recurring_trade_guard",
+      "tests_run": 27,
+      "failures": 6,
+      "errors": 27,
+      "skipped": 0,
+      "success": false,
+      "elapsed": 15.446539163589478
+    },
+    {
+      "module": "test_scope_amendment",
+      "tests_run": 31,
+      "failures": 0,
+      "errors": 1,
+      "skipped": 0,
+      "success": false,
+      "elapsed": 20.665982246398926
+    },
+    {
+      "module": "test_scope_routing",
+      "tests_run": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "success": true,
+      "elapsed": 0.04732680320739746
+    },
+    {
+      "module": "test_scope_forge_gate",
+      "tests_run": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "success": true,
+      "elapsed": 0.2954721450805664
+    },
+    {
+      "module": "test_owned_integration",
+      "tests_run": 20,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "success": true,
+      "elapsed": 11.884512662887573
+    },
+    {
+      "module": "test_wiring_candidate",
+      "tests_run": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "success": true,
+      "elapsed": 8.794689416885376
+    },
+    {
+      "module": "test_source_reader_dispatch",
+      "tests_run": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "success": true,
+      "elapsed": 0.1694040298461914
+    },
+    {
+      "module": "selftest_fix.test_sdk_forge_selftest",
+      "tests_run": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "success": true,
+      "elapsed": 2.3039779663085938
+    }
+  ],
+  "total": 123,
+  "success": false,
+  "business_artifact_positive": false
+}

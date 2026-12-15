@@ -1,0 +1,58 @@
+{
+  "commands": [
+    {
+      "purpose": "independent_all_suites",
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SINGLE_QUOTE_20261127",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-I",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SINGLE_QUOTE_20261127\\parent_accept.py"
+      ]
+    },
+    {
+      "purpose": "parent_counterexamples",
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SINGLE_QUOTE_20261127",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-I",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SINGLE_QUOTE_20261127\\parent_v2_counterexamples.py"
+      ]
+    },
+    {
+      "purpose": "check_only",
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SINGLE_QUOTE_20261127",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-I",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SINGLE_QUOTE_20261127\\apply_release.py",
+        "--check-only",
+        "--receipt",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SINGLE_QUOTE_20261127\\PARENT_CHECK_ONLY_NEW.json"
+      ]
+    },
+    {
+      "purpose": "parent_only_apply_NOT_AUTHORIZED_now",
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SINGLE_QUOTE_20261127",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-I",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SINGLE_QUOTE_20261127\\apply_release.py",
+        "--apply",
+        "--approval",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SINGLE_QUOTE_20261127\\PARENT_APPROVAL.json",
+        "--receipt",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SINGLE_QUOTE_20261127\\PARENT_APPLY_RECEIPT.json"
+      ],
+      "invoked": false,
+      "blocked": true
+    }
+  ],
+  "apply_targets": [
+    "recurring_trade_runtime.py",
+    "demand_facts.py",
+    "market_runtime.py",
+    "conditional_restock.py"
+  ],
+  "original_manifest": "SOURCE_HASH_MANIFEST.json",
+  "note": "Apply blocked; do not create approval for rejected source. No reload/cron commands authorized here."
+}

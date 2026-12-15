@@ -1,0 +1,5 @@
+{
+  "reply": "safe_supply_one v4를 공식 forge_tool로 교체했고 테스트가 통과했습니다. v4는 /api/chain.credit_wei를 읽어 양의 정수 credit_wei를 검증하고 total×credit_wei==pay.wei 및 wei<=20 tOKRW를 확인합니다. bool/소수/음수, 빈 주소·잘못된 data, qty=1이 아닌 units 또는 지정 SKU 불일치를 거절합니다. durable intent를 결제 전에 fsync+replace로 저장하고 kit.pay는 한 번만 호출합니다. 결제 후 confirm에는 전체 견적 객체가 아니라 quote ID와 tx_hash를 보내며, confirm 실패·재고 미반영은 UNKNOWN으로 보류합니다. 공식 테스트가 통과했으며 실제 매입 GO는 아직 없으므로 실행하지 않고 대기합니다.",
+  "data": null,
+  "state": "completed"
+}

@@ -1,0 +1,117 @@
+{
+  "schema": "windows-claude-ready-v1",
+  "author": "claude-opus-5-5 (implementation author; not an approver)",
+  "written_at_kst": "2026-11-30 (~21:50 KST, before restock open 22:03:26 KST)",
+  "root": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+  "verdict": "NO SOURCE CHANGE NEEDED",
+  "readiness": "READY_PENDING_PARENT_PIN_ACCEPTANCE",
+  "blockers": [
+    {
+      "id": "control_script_sha_stale",
+      "owner": "parent",
+      "detail": "PARENT_NEXT_WINDOW_CONTROL.json script_sha256 != sha256(PARENT_NEXT_WINDOW_RUN.py). pin_problems() returns exactly ['script_sha_stale']; --run would save pin_mismatch_reapproval_required_no_quote with zero quotes.",
+      "author_action": "none (author must not edit accepted control)"
+    }
+  ],
+  "residual_unproven": [
+    "Loaded-in-memory actor source equality with disk is NOT proven. Evidence is mtime-only (all actor-imported sources have mtime < actor birth). The actor /api/owned-decision/status route requires the app key (not called: no JWT/key use) and its source_manifest_sha256 is recomputed from DISK per request, so even that would not prove loaded source."
+  ],
+  "proposed_control_change_ONLY": {
+    "file": "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/PARENT_NEXT_WINDOW_CONTROL.json",
+    "field": "script_sha256",
+    "from": "21f9a0188a9d4be0a8af77bfc24b8b57990d88d5625b8259170449d29216f043",
+    "to": "614655c8e7e6b0f29c1ec840c685636383fbbd9bd1581e781bedae866fde337f",
+    "unchanged_fields": {
+      "accepted": true,
+      "owner_message_id": "1575912758547845241",
+      "source_manifest_sha256": "69f168a8b2848789cf523453d8f4380ad0bd213f8d13508386e2b5144d0b3a14",
+      "scope": "One next official opening, genuine fresh market choice, original remaining100 authority, hold only, no automatic retry on any halt",
+      "baseline_hold_receipt_id": 0,
+      "original_liability_wei": "17088820000000000000"
+    },
+    "control_sha256_before": "5207a3fe0fa009cacf785b2d2c0d749891b4f716c37a6846c1de85f576788ad9",
+    "applied_by_author": false
+  },
+  "current_state_readonly": {
+    "python": ".venv/Scripts/python.exe 3.12.10",
+    "script_sha256": "614655c8e7e6b0f29c1ec840c685636383fbbd9bd1581e781bedae866fde337f",
+    "source_manifest_sha256": "69f168a8b2848789cf523453d8f4380ad0bd213f8d13508386e2b5144d0b3a14",
+    "ledger": {"committed_wei": "17088820000000000000", "remaining_wei": "82911180000000000000", "unresolved": 0},
+    "init_id": "220c8154419839e0ba505ae653543794",
+    "batch_hold_count": 0,
+    "claim_exists": false,
+    "main_next_window_result_exists": false,
+    "public_card": {"maintenance": true, "products": []},
+    "official_restock_GET": {"round": 4, "now": 1796042812, "open": false, "opens_at": 1796043806, "closes_at": 1796043986,
+      "opens_at_kst": "2026-11-30T22:03:26+09:00", "closes_at_kst": "2026-11-30T22:06:26+09:00",
+      "latest_run_start_for_MIN_OPEN_S_90_kst": "2026-11-30T22:04:56+09:00"}
+  },
+  "actor_runtime_evidence": {
+    "actor_pid": 52492, "actor_create_time": 1795801851.837649, "venv_wrapper_pid": 62512, "wrapper_create_time": 1795801851.8201797,
+    "note_interpreter": "PID 52492 cmdline is the base Python312 python.exe spawned by the .venv redirector (PID 62512 = .venv/Scripts/python.exe); normal Windows venv launcher behaviour.",
+    "entry": "PARENT_HOLD_LAUNCH.py <maintenance_certphase_approved.json> <route_certphase_approved.json> <scope PARENT_ACCEPTED.json>",
+    "argument_file_sha256": {
+      "maintenance_certphase_approved.json": "5359620b7674107b094e9208599b79304ac7d945dea6c5d70afc922be5f296ab",
+      "route_certphase_approved.json": "1fe9b5ff922cb01ab0f7528ff192ac6eb0a0d58a3ed976f49c0b878210a73143",
+      "SCOPE_EXPANSION.../correction_v1/PARENT_ACCEPTED.json": "53eec97e273483d9c83b86a3fa70fbc3d219fa12d11801003851528d912021e7"
+    },
+    "mtime_vs_birth": {
+      "all_before_birth": ["decision_transport_launch.py 1795800202.5", "batch_capture.py 1795797815.1", "batch_cli.py 1795793469.8",
+        "native_transport.py 1795791631.8", "owner_batch.py 1795801525.8", "test_decision_transport.py 1795794721.6",
+        "PARENT_HOLD_LAUNCH.py 1795801088.5", "PARENT_HOLD_PACING.py 1795801081.6", "parentbootstrap_helper.py 1795799967.8",
+        "hold_maintenance.py 1795800362.0", "SCOPE main_launch.py 1795784978.2", "scope_launch_candidate.py 1795783552.3",
+        "scripts/round4 agent_kit.py/miniapp.py/maroo.py 1795506324.0"],
+      "after_birth": ["PARENT_NEXT_WINDOW_RUN.py 1795839278.2 (parent-side CLI, not imported by actor; this is why only script_sha is stale)"]
+    },
+    "proof_grade": "circumstantial (mtime). Disk manifest pin is NOT proof of loaded source."
+  },
+  "owner_authority_files_verified": {
+    "PARENT_HOLD_OWNER_AMENDMENT.json": {"sha256": "560cfca5835b5d847168087595243f2ad0d8d3abaaa3c8568b2a2e04b65ba440",
+      "schema": "owner-hold-acquisition-amendment-v1", "owner_message_id": "1575912758547845241",
+      "acquisition_mode": "hold_pending_registration", "execution_accepted": false},
+    "PARENT_USER_AMENDMENT.json": {"sha256": "cfdec19be0cfe6dc54dfb2b0b8fb02c8a24e88c69c30cb1aee0b81257975d54b",
+      "schema": "owner-oneoff-batch-amendment-request-v1", "owner_message_id": "1575881874717548565",
+      "quantity_exception": "finite owner batch only", "production_execution_accepted": false},
+    "HOLD_EXECUTION_APPROVAL_TEMPLATE.false.json": "9590d6c7c627e65d5368d6bcb7219b0cdf4bcb699dc4328693ce499d2cd65e71",
+    "limit": "Files exist with the hashes recorded in WINDOWS_CURRENT_STATUS_20261130.json and carry the stated owner message ids. They are local records; the author cannot verify the underlying owner chat messages and these docs do not create authority. Execution authority = parent acceptance of the control pin."
+  },
+  "verification_runs": [
+    {"cmd": ".venv/Scripts/python.exe evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/PARENT_NEXT_WINDOW_RUN.py --check",
+     "exit": 0,
+     "stdout": {"check_only": true, "ledger": {"committed_wei": 17088820000000000000, "remaining_wei": 82911180000000000000, "unresolved": 0}, "public_closed": true, "source_manifest": "69f168a8b2848789cf523453d8f4380ad0bd213f8d13508386e2b5144d0b3a14"}},
+    {"cmd": "PATH=.venv/Scripts:$PATH .venv/Scripts/python.exe evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/HOLD_EXECUTION_run_tests.py READY_20261130_FULL194 test_hold_maintenance test_hold_run_approved_sdk test_owner_batch test_owner_hold test_decision_transport test_canonical_reply test_owner_hold_transport test_parent_next_window",
+     "exit": 0, "ran": 194, "result": "OK", "log": "HOLD_EXECUTION_TESTS_READY_20261130_FULL194.txt"},
+    {"cmd": "PATH=.venv/Scripts:$PATH .venv/Scripts/python.exe evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/HOLD_EXECUTION_run_tests.py READY_20261130_WINDOW13 test_parent_next_window",
+     "exit": 0, "ran": 13, "result": "OK", "log": "HOLD_EXECUTION_TESTS_READY_20261130_WINDOW13.txt"},
+    {"cmd": "python -c import PARENT_NEXT_WINDOW_RUN as R; R.pin_problems(control)", "result": ["script_sha_stale"]},
+    {"protected_hash_prefixes_before_and_after_tests_identical": {
+      ".kit/recurring_trade_100_v1.sqlite3": "fa0959add87e3bf7", "PARENT_NEXT_WINDOW_CONTROL.json": "5207a3fe0fa009ca",
+      "PARENT_HOLD_OWNER_AMENDMENT.json": "560cfca5835b5d84", "PARENT_USER_AMENDMENT.json": "cfdec19be0cfe6dc",
+      "HOLD_EXECUTION_APPROVAL_TEMPLATE.false.json": "9590d6c7c627e65d", "DECISION_EXECUTE_APPROVAL.json": "27a79b71c166d324"}}
+  ],
+  "parent_commands_powershell": [
+    "cd C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+    "$env:PATH = \"$PWD\\.venv\\Scripts;$env:PATH\"",
+    "# 1) parent-only: apply the single script_sha256 field change above to PARENT_NEXT_WINDOW_CONTROL.json (author did not).",
+    "(Get-FileHash evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\PARENT_NEXT_WINDOW_RUN.py -Algorithm SHA256).Hash.ToLower()   # must be 614655c8...337f",
+    ".\\.venv\\Scripts\\python.exe -c \"import sys,json;sys.path.insert(0,'evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565');import PARENT_NEXT_WINDOW_RUN as R;print(R.pin_problems(json.loads(R.CONTROL.read_bytes())))\"   # must print []",
+    ".\\.venv\\Scripts\\python.exe evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\PARENT_NEXT_WINDOW_RUN.py --check   # exit 0, unresolved 0, public_closed true",
+    "Invoke-RestMethod https://market.ourolabs.ai/api/restock   # wait until open:true",
+    "# 2) once, between opens_at and closes_at-90 (22:03:26 to 22:04:56 KST for the current window):",
+    ".\\.venv\\Scripts\\python.exe evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\PARENT_NEXT_WINDOW_RUN.py --run 2>&1 | Tee-Object evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\MAIN_NEXT_WINDOW_RUN.log",
+    "Get-Content evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\MAIN_NEXT_WINDOW_RESULT.json",
+    "# 3) no automatic retry on any state. A second attempt needs a new parent decision (claim file is one-shot per accepted control)."
+  ],
+  "expected_outcomes": {
+    "normal_deferrals_zero_quote": [
+      "deferred_closed_window_no_quote (run before open)",
+      "deferred_insufficient_window_time_no_quote (<90s left at start)",
+      "window_ended_before_execution_no_quote (market AI decision used up window; model deadline 170s vs 180s window, needs >=15s left)",
+      "no_valid_market_decision_no_quote / model_quantity_invalid_no_quote (market AI declined)",
+      "deferred_supply_closed_429_no_retry (quote refused supply_closed:429, same as MAIN_FIRST_LIVE_HOLD_EXECUTE.log; NOT permission to bypass)"
+    ],
+    "stop_states": ["UNKNOWN_allstop / UNKNOWN_allstop_no_quote -> all stop, no retry", "halted_no_automatic_retry", "pin_mismatch_reapproval_required_no_quote", "pin_changed_during_run"],
+    "success_state": "execution_returned_verify_receipts -> parent verifies held_receipt_readback and ledger_after; units held, not public (maintenance stays true)"
+  },
+  "author_did_not": ["--run", "quote/pay/JWT/app key use", "actor restart/kill", "control/approval edits", "DB writes", "public writes", "claim/nonce changes", "secret output"]
+}

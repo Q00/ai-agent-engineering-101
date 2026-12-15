@@ -11,7 +11,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<title>Mini App</title>
+<title>살림맞춤</title>
 <style>
 :root{--font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,Roboto,sans-serif;
   --mono:ui-monospace,"SF Mono",Menlo,"D2Coding",monospace;
@@ -135,8 +135,8 @@ form.chat textarea::placeholder{color:var(--text-mute)}
 <body>
 <div class="app">
   <header>
-    <div class="avatar" id="av" aria-hidden="true">F</div>
-    <div class="who"><b id="nm">fair-furniture</b><div class="status off" id="st" role="status" aria-live="polite"><span class="dot"></span><span id="stt">프리오프닝 · 오프라인</span></div></div>
+    <div class="avatar" id="av" aria-hidden="true">살</div>
+    <div class="who"><b id="nm">살림맞춤</b><div class="status off" id="st" role="status" aria-live="polite"><span class="dot"></span><span id="stt">프리오프닝 · 오프라인</span></div></div>
     <button class="btn" id="act" type="button">활동</button>
   </header>
   <main id="scroll">
@@ -216,7 +216,7 @@ function draw() {
   if (key === drawn) return;
   drawn = key;
   const sc = $('scroll'), atEnd = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
-  const name = view.agent || 'fair-furniture';
+  const name = (view.agent === 'salim-fit' ? '살림맞춤' : view.agent) || '살림맞춤';
   const log = $('log'); log.replaceChildren();
   if (!items.length && !pending.length) {
     log.append(mk('div', 'hint', online() ? '대화를 시작해 보세요.' : '런타임에 연결되면 이곳에 대화가 표시됩니다.'));
@@ -287,7 +287,7 @@ function showConsent() {
 miniapp.onState(s => {
   seen = Date.now();
   view = s || view;
-  const name = view.agent || 'fair-furniture';
+  const name = (view.agent === 'salim-fit' ? '살림맞춤' : view.agent) || '살림맞춤';
   if ($('nm').textContent !== name) { $('nm').textContent = name; $('av').textContent = name[0].toUpperCase(); document.title = name; }
   draw(); status(); showConsent();
   if (!$('activity').hidden) fillActivity();

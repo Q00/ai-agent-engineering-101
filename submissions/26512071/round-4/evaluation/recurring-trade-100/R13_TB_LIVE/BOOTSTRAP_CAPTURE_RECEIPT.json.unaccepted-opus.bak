@@ -1,0 +1,95 @@
+{
+  "schema": "bootstrap-capture-receipt-v1",
+  "batch_id": "owner-batch-1575881874717548565",
+  "author_model": "claude-opus-4-6",
+  "written_at_utc": "2026-11-28T00:00:00Z",
+  "scope": "OWNER_BATCH_1575881874717548565",
+  "production_executed": false,
+  "production_financial_calls": 0,
+  "db_written": false,
+  "jwt_minted": false,
+
+  "implemented_files": {
+    "batch_capture.py": "Trusted capture verifier: CaptureRequest (nonce/source/catalog binds), CaptureResult (response SHA/TTL), OperatorTransport (send-once/poll), verify_capture (reject forged/expired/changed), read-only probes (db/catalog/inventory/demand/price)",
+    "batch_cli.py": "CLI --check/--facts/--status/--request/--capture/--execute; all read-only except --request sends one operator message; --execute fail-closed",
+    "test_batch_capture.py": "23 tests: request validation, capture verification, operator transport dedup, TTL expiry, catalog/demand mismatch, real DB probe",
+    "test_batch_cli.py": "8 tests: CLI syntax, help, check/facts/status returns, execute fail-closed"
+  },
+
+  "test_results": {
+    "test_batch_capture": "23 passed",
+    "test_batch_cli": "8 passed",
+    "total": "31 passed in 0.71s"
+  },
+
+  "read_only_probes": {
+    "db_status": {
+      "ok": true,
+      "init_id": "220c8154419839e0ba505ae653543794",
+      "remaining_tokrw": 82.91118,
+      "committed_wei": "17088820000000000000",
+      "intent_counts": {"intents": 2},
+      "batch_installed": false
+    },
+    "catalog": {
+      "ok": false,
+      "blocker": "HTTPError: server not running locally (HTTP 404). Catalog probe requires live agent kit server on 127.0.0.1:18840"
+    },
+    "inventory": {
+      "ok": false,
+      "blocker": "HTTPError: server not running locally (HTTP 404). Inventory probe requires live agent kit server"
+    },
+    "demand": {
+      "ok": true,
+      "observations": 188,
+      "source_sha256": "5bf4ffb5caa1d43d79683bc307695b5884ce67543639438c1b2b9a25a45afece"
+    },
+    "price_readiness": {
+      "ok": true,
+      "ready_skus": ["G02f9f99c", "Ge7c7a1f6", "Gee21123c", "Gfb75cab6"],
+      "count": 4
+    }
+  },
+
+  "capture_api": {
+    "CaptureRequest": "Binds lease_id, catalog_snapshot_sha256, demand_source_sha256, demand_source_count, request_nonce, request_text_sha256 (text never stored in serialized form), issued_at, ttl_s",
+    "CaptureResult": "Binds CaptureRequest + raw_response_text, raw_response_sha256, captured_at. is_expired() checks TTL",
+    "verify_capture": "Rejects: expired, response SHA mismatch, request text SHA mismatch, catalog changed, demand changed",
+    "OperatorTransport": "send_request (once per nonce, rejects duplicate), poll_response (returns pending when reply=null)"
+  },
+
+  "execute_gate": {
+    "fail_closed": true,
+    "gates": [
+      "parent_approval (real, not placeholder)",
+      "same_authority (init_id=220c8154419839e0ba505ae653543794)",
+      "trusted_verified_decision (CaptureResult + verify_capture)",
+      "checkout_readiness (combined_readiness from owner_batch.py)"
+    ],
+    "status": "NOT_IMPLEMENTED_FAIL_CLOSED"
+  },
+
+  "integration_diff_proposal": {
+    "file": "owner_batch.py",
+    "change": "record_decision should accept CaptureResult instead of raw_text, verifying request bindings (nonce, catalog, demand, TTL) before writing to batch_decisions. The caller (batch_cli --execute) should construct CaptureResult from authenticated operator response and pass it through verify_capture before calling record_decision.",
+    "not_edited": true,
+    "reason": "Brief prohibits editing owner_batch.py (owned by another child)"
+  },
+
+  "unresolved_gates": [
+    "Catalog/inventory probes require live server (agent kit not running)",
+    "--request/--capture require live operator server on 127.0.0.1:18840",
+    "record_decision in owner_batch.py still accepts arbitrary raw text — integration patch needed by upstream child",
+    "No new SKU readiness (separate child owns new SKU checkout wiring)",
+    "--execute requires explicit parent approval object (not placeholder)"
+  ],
+
+  "files_created": [
+    "batch_capture.py",
+    "batch_cli.py",
+    "test_batch_capture.py",
+    "test_batch_cli.py",
+    "BOOTSTRAP_CAPTURE_RECEIPT.json",
+    "PARENT_BATCH_EXECUTE_COMMANDS.json"
+  ]
+}

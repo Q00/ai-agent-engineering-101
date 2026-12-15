@@ -1,0 +1,97 @@
+.FFFFFFF.
+======================================================================
+FAIL: test_clearance_positive_sale_at_selected_price (test_clearance_start.ClearanceStart.test_clearance_positive_sale_at_selected_price)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\CLEARANCE_KLEENEX_20261201\test_clearance_start.py", line 147, in test_clearance_positive_sale_at_selected_price
+    t, act, out = self.run_flow()
+                  ^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\CLEARANCE_KLEENEX_20261201\test_clearance_start.py", line 70, in run_flow
+    self.assertTrue(chm.install(kit, t.root, approval)['installed']); rec = chm._INSTALL
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_conversation_model_failure_falls_back_zero_sign (test_clearance_start.ClearanceStart.test_conversation_model_failure_falls_back_zero_sign)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\CLEARANCE_KLEENEX_20261201\test_clearance_start.py", line 206, in test_conversation_model_failure_falls_back_zero_sign
+    t, act, out = self.run_flow(exercise=ex)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\CLEARANCE_KLEENEX_20261201\test_clearance_start.py", line 70, in run_flow
+    self.assertTrue(chm.install(kit, t.root, approval)['installed']); rec = chm._INSTALL
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_conversation_question_then_buy (test_clearance_start.ClearanceStart.test_conversation_question_then_buy)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\CLEARANCE_KLEENEX_20261201\test_clearance_start.py", line 186, in test_conversation_question_then_buy
+    t, act, out = self.run_flow(exercise=ex)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\CLEARANCE_KLEENEX_20261201\test_clearance_start.py", line 70, in run_flow
+    self.assertTrue(chm.install(kit, t.root, approval)['installed']); rec = chm._INSTALL
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_negative_mandate_altered_zero_sign (test_clearance_start.ClearanceStart.test_negative_mandate_altered_zero_sign)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\CLEARANCE_KLEENEX_20261201\test_clearance_start.py", line 233, in test_negative_mandate_altered_zero_sign
+    self._negative(m)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\CLEARANCE_KLEENEX_20261201\test_clearance_start.py", line 213, in _negative
+    t, act, out = self.run_flow(mutate_before_sale=mutate, expect_sale=False)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\CLEARANCE_KLEENEX_20261201\test_clearance_start.py", line 70, in run_flow
+    self.assertTrue(chm.install(kit, t.root, approval)['installed']); rec = chm._INSTALL
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_negative_mandate_expired_zero_sign (test_clearance_start.ClearanceStart.test_negative_mandate_expired_zero_sign)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\CLEARANCE_KLEENEX_20261201\test_clearance_start.py", line 239, in test_negative_mandate_expired_zero_sign
+    self._negative(m)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\CLEARANCE_KLEENEX_20261201\test_clearance_start.py", line 213, in _negative
+    t, act, out = self.run_flow(mutate_before_sale=mutate, expect_sale=False)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\CLEARANCE_KLEENEX_20261201\test_clearance_start.py", line 70, in run_flow
+    self.assertTrue(chm.install(kit, t.root, approval)['installed']); rec = chm._INSTALL
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_negative_reader_active_zero_sign (test_clearance_start.ClearanceStart.test_negative_reader_active_zero_sign)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\CLEARANCE_KLEENEX_20261201\test_clearance_start.py", line 223, in test_negative_reader_active_zero_sign
+    self._negative(m)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\CLEARANCE_KLEENEX_20261201\test_clearance_start.py", line 213, in _negative
+    t, act, out = self.run_flow(mutate_before_sale=mutate, expect_sale=False)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\CLEARANCE_KLEENEX_20261201\test_clearance_start.py", line 70, in run_flow
+    self.assertTrue(chm.install(kit, t.root, approval)['installed']); rec = chm._INSTALL
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_negative_registry_price_changed_zero_sign (test_clearance_start.ClearanceStart.test_negative_registry_price_changed_zero_sign)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\CLEARANCE_KLEENEX_20261201\test_clearance_start.py", line 228, in test_negative_registry_price_changed_zero_sign
+    self._negative(m)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\CLEARANCE_KLEENEX_20261201\test_clearance_start.py", line 213, in _negative
+    t, act, out = self.run_flow(mutate_before_sale=mutate, expect_sale=False)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\CLEARANCE_KLEENEX_20261201\test_clearance_start.py", line 70, in run_flow
+    self.assertTrue(chm.install(kit, t.root, approval)['installed']); rec = chm._INSTALL
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 9 tests in 8.467s
+
+FAILED (failures=7)

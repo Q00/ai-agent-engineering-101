@@ -1,0 +1,25 @@
+{
+  "observed_at": "2026-11-30T16:13:51.194078+00:00",
+  "phase": "COORDINATION_BUSY_FINANCIAL_UNKNOWN_HALT",
+  "lock_owner": {
+    "owner_id": "PARENT_READONLY_PRICES_ACTIVATION",
+    "pid": 67996,
+    "birth": 1796051461.594,
+    "scope": "HOLD-preserving readonly price RPC only; no finance approval"
+  },
+  "lock_owner_pid_exists": true,
+  "lock_owner_actual_birth": 1796051461.5940876,
+  "lock_owner_matches": true,
+  "author_terminal_receipt": "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\GAS_PREFLIGHT_PARENT\\repair3_exit.json",
+  "author_terminal_reason": "error_max_turns",
+  "confirmed_buys_total": 2,
+  "confirmed_batch_buys": 0,
+  "unresolved": 1,
+  "committed_wei": "31082820000000000000",
+  "remaining": "68.91718",
+  "sales_verified_this_tick": null,
+  "reason": "Shared transition lock exists; no stealing even if owner absent. Repair3 exhausted with unchanged candidate core; no identical paid relaunch. Cannot update shared supervisor state without exclusive lock.",
+  "next_action": "Owning parent must reconcile and release its transition lock; then consume repair3 terminal receipt and independent integration failure. Preserve UNKNOWN and reserves.",
+  "financial_action_taken": false,
+  "production_transition_taken": false
+}

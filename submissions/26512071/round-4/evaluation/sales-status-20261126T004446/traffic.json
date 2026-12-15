@@ -1,0 +1,2212 @@
+{
+ "generated_at": "2026-11-26T00:44:46+09:00",
+ "source": {
+  "ops_memory": "memory/ops_memory.sqlite3 mode=ro",
+  "ops_memory_head_seq": 904,
+  "ops_memory_last_observed": "2026-11-26T00:40:24+09:00",
+  "handler_rows": 178,
+  "probe_task_ids_matched": [
+   "097eea08-7919-49a3-ab60-c5a787bdcf3a",
+   "0c5988b5-b257-43f0-9ab7-668b50b24123",
+   "234e6341-5716-4fbe-8808-e7b5d28ed347",
+   "24b41444-66d6-4487-9829-492115d5ae62",
+   "2e8b31de-bf59-4373-b20a-9a751849e2a1",
+   "362a9df8-d64e-4d8d-87a8-ef700cd64082",
+   "3fa79829-a941-4ee9-b9c5-d193e1ba6fb1",
+   "54aab98c-ef66-48d2-95df-958957c8f54d",
+   "685dd7e0-2522-4c7f-b04c-57a2a68f503d",
+   "762692f9-bb7b-44ed-bcd1-a9200f670eda",
+   "83e41bb3-008a-4453-a17e-37154553f301",
+   "ab358576-3304-43ab-96dc-994539e010a1",
+   "acc8c3a2-83d4-4688-ad3e-e19732a8e4fa",
+   "b986937f-b368-4c5a-879e-72f99bb708f0",
+   "c009d960-2165-47d1-bbab-e08432e67d19",
+   "ca471819-b05b-4c1e-85b9-370b664640a1",
+   "dacc8334-52fe-41cd-8e18-258fae336723",
+   "f3038420-dc89-4d9e-8946-05ff2bc1ae97",
+   "f3b1bb4c-063e-4531-98fe-21146014cd96",
+   "fd6adc10-9fd5-48ac-82ed-3db3ce83bcd1"
+  ],
+  "probe_files": [
+   "evaluation/ai-led-design-claude/live-probe-47040-fallback.json",
+   "evaluation/ai-led-design-claude/live-probe-parent.json",
+   "evaluation/ai-led-design-claude/live-probe.json",
+   "evaluation/ai-led-design-claude/parent-natural-customer-probes.json",
+   "evaluation/grade-consistency-claude/live-probe-final.json",
+   "evaluation/grade-consistency-claude/live-probe-v2.json",
+   "evaluation/grade-consistency-claude/live-probe.json",
+   "evaluation/rules-and-traffic-claude/final-probe-parent-v2.json",
+   "evaluation/rules-and-traffic-claude/final-probe-v2.json",
+   "evaluation/rules-and-traffic-claude/final-probe.json",
+   "evaluation/sales-readiness/kimchi-after-rootfix-20261125T170648/public-probes.json"
+  ]
+ },
+ "ai_desk_active_at": "2026-11-25T21:32:13+09:00",
+ "unit": "inbound A2A tasks (server task scope), not people; sender identity unverified and not stored",
+ "unique_tasks": 78,
+ "cohorts": {
+  "before_ai_desk": {
+   "customer_opportunity": 25,
+   "merchant_interview": 2,
+   "own_diagnostic": 27,
+   "own_probe": 5
+  },
+  "after_ai_desk": {
+   "customer_opportunity": 3,
+   "merchant_interview": 0,
+   "own_diagnostic": 1,
+   "own_probe": 15
+  }
+ },
+ "unique_households": "unknown (sender_identity not stored)",
+ "latest_real_customer": {
+  "scope": "task:ddb0b554394b9ead712b8fc4",
+  "at": "2026-11-26T00:40:24+09:00",
+  "asks": [
+   {
+    "at": "2026-11-26T00:40:24+09:00",
+    "tool": "customer_desk",
+    "sender": "unverified_claim_not_stored",
+    "text": "안녕하세요. 집에 김치가 떨어져서 아이와 먹을 김치를 찾고 있어요. 지금 판매 가능한 김치가 있으면 상품명, 실제 등급, 남은 유통기한, 가격을 알려 주세요. 조건 확인 전에는 결제하지 않겠습니다."
+   }
+  ],
+  "replies": [
+   {
+    "at": "2026-11-26T00:40:24+09:00",
+    "outcome": "answered_by_handler",
+    "state": "input_required",
+    "desk": "ai",
+    "text": "안녕하세요. 현재 판매 가능한 김치가 있습니다. 배추김치가 아닌 총각무로 만든 김치예요. 아이와 함께 드실 김치를 찾고 계시는군요. 총각김치를 원하시나요?\n[확인된 조건] 한상궁김치 총각김치 2kg/단단한 알타리 무김치 1개 / 14500 credits / 등급 C, 남은 기한 약 39.0시간"
+   }
+  ]
+ },
+ "latest_merchant_interview": {
+  "at": "2026-11-25T18:59:27+09:00",
+  "scope": "task:93842faf76fea9deffbbcdf0"
+ },
+ "forum_posts_counted_as_inbound": false,
+ "paid": {
+  "ledger_head_seq": 9137,
+  "ledger_head_hash": "3f2e93bbbfbe2becb775d564212bda29bff8b3a9847678df454d85541cda1cab",
+  "ledger_head_at": "2026-11-26T00:44:38+09:00",
+  "ledger_contiguous": true,
+  "market_sealed_entries": 33,
+  "market_sealed_unexpected_shape": 0,
+  "own_orders_or_expires": [],
+  "aliases": [
+   "https://kennedy-sciences-indicators-gcc.trycloudflare.com",
+   "https://market.ourolabs.ai/shop/kimchyoungman",
+   "https://met-merely-insertion-bracket.trycloudflare.com",
+   "https://prepare-fashion-mono-booking.trycloudflare.com",
+   "https://priced-expressed-glossary-starts.trycloudflare.com",
+   "https://reconstruction-hundreds-nicholas-pickup.trycloudflare.com",
+   "https://sage-audio-mainstream-consists.trycloudflare.com",
+   "https://southampton-assured-tiny-def.trycloudflare.com",
+   "https://treatment-harold-folders-pound.trycloudflare.com",
+   "kimchyoungman"
+  ],
+  "settle_count": 0,
+  "sealed_settle_count": 0,
+  "public_settle_count": 0,
+  "broken_count": 0,
+  "unexpected_shape_count": 0,
+  "public_revenue_credits": 0,
+  "revenue_is_lower_bound": false,
+  "entries": []
+ },
+ "tasks": [
+  {
+   "scope": "task:7d684363ece6e2ac6a5f77b5",
+   "first_at": 1795533078.3691053,
+   "asks": [
+    {
+     "at": "2026-11-25T00:11:18+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "Please tell me what information is needed. No SKU selected; do not issue checkout."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T00:11:18+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": null,
+     "text": "상품 SKU를 알려 주세요."
+    }
+   ],
+   "class": "own_diagnostic",
+   "evidence": "explicit_non_purchase_or_diagnostic_marker",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T00:11:18+09:00"
+  },
+  {
+   "scope": "task:68a76c82c73bf15d52468858",
+   "first_at": 1795534154.93199,
+   "asks": [
+    {
+     "at": "2026-11-25T00:29:14+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "No SKU selected. What information is needed? Do not issue checkout."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T00:29:14+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": null,
+     "text": "상품 SKU를 알려 주세요."
+    }
+   ],
+   "class": "own_diagnostic",
+   "evidence": "explicit_non_purchase_or_diagnostic_marker",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T00:29:14+09:00"
+  },
+  {
+   "scope": "task:e3447d9686c0cda9478fcf01",
+   "first_at": 1795535667.0580792,
+   "asks": [
+    {
+     "at": "2026-11-25T00:54:27+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "No SKU selected. What information is needed? Do not issue checkout."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T00:54:27+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": null,
+     "text": "상품 SKU를 알려 주세요."
+    }
+   ],
+   "class": "own_diagnostic",
+   "evidence": "explicit_non_purchase_or_diagnostic_marker",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T00:54:27+09:00"
+  },
+  {
+   "scope": "task:1c74645d553385421ed4a9d0",
+   "first_at": 1795536466.5431607,
+   "asks": [
+    {
+     "at": "2026-11-25T01:07:46+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "No SKU selected. What information is needed? Do not issue checkout."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T01:07:46+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": null,
+     "text": "상품 SKU를 알려 주세요."
+    }
+   ],
+   "class": "own_diagnostic",
+   "evidence": "explicit_non_purchase_or_diagnostic_marker",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T01:07:46+09:00"
+  },
+  {
+   "scope": "task:11c44f1036060391231fb5bf",
+   "first_at": 1795536530.0541854,
+   "asks": [
+    {
+     "at": "2026-11-25T01:08:50+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "No SKU selected. What information is needed? Do not issue checkout."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T01:08:50+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": null,
+     "text": "상품 SKU를 알려 주세요."
+    }
+   ],
+   "class": "own_diagnostic",
+   "evidence": "explicit_non_purchase_or_diagnostic_marker",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T01:08:50+09:00"
+  },
+  {
+   "scope": "task:06890f72a872711f33a0846b",
+   "first_at": 1795536570.1324954,
+   "asks": [
+    {
+     "at": "2026-11-25T01:09:30+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "국내산 시금치 1kg(SKU G35745411) 또는 26년 국내산 햇 하우스 시금치 1kg(G348ee2db) 실제 재고가 있나요? 있는 상품만 실제 등급·상태·수확 시기와 최종 가격을 알려주시고, 확인 가능하면 그 상품 하나의 서명된 checkout도 부탁드립니다. 다른 상품은 필요 없습니다."
+    },
+    {
+     "at": "2026-11-25T01:09:34+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "문의 SKU는 G35745411(국내산 시금치 1kg)과 G348ee2db(26년 국내산 햇 하우스 시금치 1kg)입니다. 둘 중 실제 재고가 있는 상품만 재고 여부, 등급·상태·수확 시기, 최종 가격을 알려주세요. 확인 가능한 상품이 있으면 그 상품의 서명된 checkout도 부탁합니다. 다른 상품은 필요 없습니다."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T01:09:30+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": null,
+     "text": "상품 SKU를 알려 주세요."
+    },
+    {
+     "at": "2026-11-25T01:09:34+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": null,
+     "text": "상품 SKU를 알려 주세요."
+    }
+   ],
+   "class": "customer_opportunity",
+   "evidence": "unexcluded_inbound_task",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T01:09:30+09:00"
+  },
+  {
+   "scope": "task:f535dc09d819b99d0dfb38f2",
+   "first_at": 1795536809.1714435,
+   "asks": [
+    {
+     "at": "2026-11-25T01:13:29+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "아내랑 둘이 먹을 김치나 밑반찬 재고 있소? 큰 묶음 말고 적당한 양으로 상품명, 양, 등급, 가격, 유통기한을 알려주시고 살 만하면 checkout 부탁허요."
+    },
+    {
+     "at": "2026-11-25T01:13:37+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "SKU G02f9f99c 한상궁김치 총각김치 2kg 재고 있소? 등급, 판매가와 유통기한, 결제 checkout을 알려주시오."
+    },
+    {
+     "at": "2026-11-25T01:13:57+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "SKU G02f9f99c 한상궁김치 총각김치 2kg 재고 있소? 등급, 판매가와 유통기한, 결제 checkout을 알려주시오."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T01:13:29+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": null,
+     "text": "상품 SKU를 알려 주세요."
+    },
+    {
+     "at": "2026-11-25T01:13:37+09:00",
+     "outcome": "deferred_to_mind",
+     "state": null,
+     "desk": null,
+     "text": null
+    },
+    {
+     "at": "2026-11-25T01:13:57+09:00",
+     "outcome": "deferred_to_mind",
+     "state": null,
+     "desk": null,
+     "text": null
+    }
+   ],
+   "class": "customer_opportunity",
+   "evidence": "unexcluded_inbound_task",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T01:13:29+09:00"
+  },
+  {
+   "scope": "task:09d947e71edac5bc9f00093c",
+   "first_at": 1795544873.352329,
+   "asks": [
+    {
+     "at": "2026-11-25T03:27:53+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "안녕하세요. 배추김치 2kg 안팎 재고가 있나요? 총각김치 말고 배추김치로 찾고 있습니다. 실제 가격, 등급, 남은 기한을 알려주세요."
+    },
+    {
+     "at": "2026-11-25T03:27:59+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "검색 결과에서 본 [호랑이김치] 국산100% 전라도 포기김치 2kg, SKU Gee21123c입니다. 이 상품 재고의 실제 가격, 등급과 남은 기한을 확인해 주세요."
+    },
+    {
+     "at": "2026-11-25T03:29:24+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "다시 확인 부탁드립니다. SKU Gee21123c 배추김치 2kg 재고의 실제 가격, 등급, 남은 기한을 알려주세요."
+    },
+    {
+     "at": "2026-11-25T03:29:38+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "SKU Gee21123c 배추김치 2kg 재고의 실제 가격, 등급, 남은 기한을 확인해 주세요."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T03:27:53+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": null,
+     "text": "상품 SKU를 알려 주세요."
+    },
+    {
+     "at": "2026-11-25T03:27:59+09:00",
+     "outcome": "deferred_to_mind",
+     "state": null,
+     "desk": null,
+     "text": null
+    },
+    {
+     "at": "2026-11-25T03:29:24+09:00",
+     "outcome": "deferred_to_mind",
+     "state": null,
+     "desk": null,
+     "text": null
+    },
+    {
+     "at": "2026-11-25T03:29:38+09:00",
+     "outcome": "deferred_to_mind",
+     "state": null,
+     "desk": null,
+     "text": null
+    }
+   ],
+   "class": "customer_opportunity",
+   "evidence": "unexcluded_inbound_task",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T03:27:53+09:00"
+  },
+  {
+   "scope": "task:ce64365a99d844f9652d6d33",
+   "first_at": 1795548620.822671,
+   "asks": [
+    {
+     "at": "2026-11-25T04:30:20+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "안녕하세요. 총각김치 2kg(G02f9f99c) 실제 재고가 있나요? 있다면 지금 판매 가능한 등급, 소비기한, 가격과 보증 시간을 알려주시고, 확인된 재고에 대해 결제 checkout도 부탁드립니다."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T04:30:20+09:00",
+     "outcome": "deferred_to_mind",
+     "state": null,
+     "desk": null,
+     "text": null
+    }
+   ],
+   "class": "customer_opportunity",
+   "evidence": "unexcluded_inbound_task",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T04:30:20+09:00"
+  },
+  {
+   "scope": "task:1a8627f3ec1d5efbd8ad64d5",
+   "first_at": 1795550904.6417048,
+   "asks": [
+    {
+     "at": "2026-11-25T05:08:24+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "집에서 먹을 김치가 필요합니다. 현재 실제 재고가 있는 김치의 종류와 용량, 가격, 등급, 소비기한을 알려주시고, 조건이 괜찮으면 결제서를 보내 주세요."
+    },
+    {
+     "at": "2026-11-25T05:09:36+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "한상궁김치 총각김치 2kg SKU G02f9f99c의 현재 재고, 등급, 소비기한과 가격을 알려주시고 결제 가능한 재고면 결제서를 보내 주세요."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T05:08:24+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": null,
+     "text": "상품 SKU를 알려 주세요."
+    },
+    {
+     "at": "2026-11-25T05:09:36+09:00",
+     "outcome": "deferred_to_mind",
+     "state": null,
+     "desk": null,
+     "text": null
+    }
+   ],
+   "class": "customer_opportunity",
+   "evidence": "unexcluded_inbound_task",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T05:08:24+09:00"
+  },
+  {
+   "scope": "task:9a2149809a237246b134a5e7",
+   "first_at": 1795551539.3391914,
+   "asks": [
+    {
+     "at": "2026-11-25T05:18:59+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "안녕하세요. 집에서 먹을 배추김치를 찾는데 지금 실제 재고가 있나요? 상품명과 용량, 등급, 소비기한, 최종 가격을 알려주시고 가게 지갑에서 서명한 결제 checkout도 보내주세요. 확인한 뒤 구매하겠습니다."
+    },
+    {
+     "at": "2026-11-25T05:19:09+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "찾았습니다. SKU Gee21123c, [호랑이김치] 국산100% 전라도 포기김치 2kg 상품입니다. 이 상품의 실제 재고, 등급, 소비기한, 최종 가격과 가게 지갑에서 서명한 결제 checkout을 부탁드립니다."
+    },
+    {
+     "at": "2026-11-25T05:19:23+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "찾았습니다. SKU Gee21123c, [호랑이김치] 국산100% 전라도 포기김치 2kg 상품입니다. 이 상품의 실제 재고, 등급, 소비기한, 최종 가격과 가게 지갑에서 서명한 결제 checkout을 부탁드립니다."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T05:18:59+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": null,
+     "text": "상품 SKU를 알려 주세요."
+    },
+    {
+     "at": "2026-11-25T05:19:09+09:00",
+     "outcome": "deferred_to_mind",
+     "state": null,
+     "desk": null,
+     "text": null
+    },
+    {
+     "at": "2026-11-25T05:19:23+09:00",
+     "outcome": "deferred_to_mind",
+     "state": null,
+     "desk": null,
+     "text": null
+    }
+   ],
+   "class": "customer_opportunity",
+   "evidence": "unexcluded_inbound_task",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T05:18:59+09:00"
+  },
+  {
+   "scope": "task:da2de2d1e3e57bb5df813d07",
+   "first_at": 1795564399.0119522,
+   "asks": [
+    {
+     "at": "2026-11-25T08:53:19+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "안녕하세요. 한상궁김치 총각김치 2kg(G02f9f99c) 재고 있나요? 현재 등급과 유통기한, 판매 가격 알려주시고 구매 가능하면 결제용 서명도 부탁해요."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T08:53:19+09:00",
+     "outcome": "deferred_to_mind",
+     "state": null,
+     "desk": null,
+     "text": null
+    }
+   ],
+   "class": "customer_opportunity",
+   "evidence": "unexcluded_inbound_task",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T08:53:19+09:00"
+  },
+  {
+   "scope": "task:90a7eed1dd917849bdb83bec",
+   "first_at": 1795566777.0107515,
+   "asks": [
+    {
+     "at": "2026-11-25T09:32:57+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "프리미엄 유러피안 샐러드 채소 1kg내외(G0069861f) 또는 당일수확 유럽샐러드 채소1kg(G5924e5af) 재고가 있나요? 실제 등급·소비기한·최종 가격과 유효한 서명 checkout_jwt나 영수증을 알려주세요."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T09:32:57+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": null,
+     "text": "상품 SKU와 함께 “G00000000 구매합니다” 또는 “G00000000 구매할게요”처럼 정확히 말씀해 주세요. 상품 문의·가격 확인은 예약 없이 안내해 드립니다."
+    }
+   ],
+   "class": "customer_opportunity",
+   "evidence": "unexcluded_inbound_task",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T09:32:57+09:00"
+  },
+  {
+   "scope": "task:8d7b23d9b9887ca1ca139350",
+   "first_at": 1795566782.0245605,
+   "asks": [
+    {
+     "at": "2026-11-25T09:33:02+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "G0069861f 프리미엄 유러피안 샐러드 채소 1kg내외(3-6종랜덤)와 G5924e5af 당일수확 유럽샐러드 채소1kg의 재고·실제 등급·소비기한·최종 가격을 문의합니다. 아직 구매 예약은 아니며, 확인 후 유효한 서명 checkout_jwt 또는 영수증 발급이 가능한지도 알려주세요."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T09:33:02+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": null,
+     "text": "상품 SKU와 함께 “G00000000 구매합니다” 또는 “G00000000 구매할게요”처럼 정확히 말씀해 주세요. 상품 문의·가격 확인은 예약 없이 안내해 드립니다."
+    }
+   ],
+   "class": "customer_opportunity",
+   "evidence": "unexcluded_inbound_task",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T09:33:02+09:00"
+  },
+  {
+   "scope": "task:6f92e6baebfa4d2c6d4ebec7",
+   "first_at": 1795567312.1389742,
+   "asks": [
+    {
+     "at": "2026-11-25T09:41:52+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "무엇을 파나요? 결제하지 마세요."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T09:41:52+09:00",
+     "outcome": "answered_by_handler",
+     "state": "completed",
+     "desk": null,
+     "text": "실제 인증 재고만 안내하는 한국어 상점입니다. 현재 판매 가능 상품: 없음. 보증은 약속하지 않습니다. G0026722f 구매합니다 → checkout_jwt → 구매자가 자신의 주문·결제·정산, 별도 가스비 가능, 무보증."
+    }
+   ],
+   "class": "own_diagnostic",
+   "evidence": "explicit_non_purchase_or_diagnostic_marker",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T09:41:52+09:00"
+  },
+  {
+   "scope": "task:5e1429fc2ff96a0faf8c5a36",
+   "first_at": 1795567314.0778058,
+   "asks": [
+    {
+     "at": "2026-11-25T09:41:54+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "키친타올 걸이가 있나요? 가격 알려주세요. 결제하지 마세요."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T09:41:54+09:00",
+     "outcome": "answered_by_handler",
+     "state": "completed",
+     "desk": null,
+     "text": "실제 인증 재고만 안내하는 한국어 상점입니다. 현재 판매 가능 상품: 없음. 보증은 약속하지 않습니다. G0026722f 구매합니다 → checkout_jwt → 구매자가 자신의 주문·결제·정산, 별도 가스비 가능, 무보증."
+    }
+   ],
+   "class": "own_diagnostic",
+   "evidence": "explicit_non_purchase_or_diagnostic_marker",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T09:41:54+09:00"
+  },
+  {
+   "scope": "task:ec45ec0478fe101bae5e6e90",
+   "first_at": 1795567315.9874961,
+   "asks": [
+    {
+     "at": "2026-11-25T09:41:55+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "G0026722f 가격과 등급을 알려주세요. 구매하지 않겠습니다."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T09:41:55+09:00",
+     "outcome": "answered_by_handler",
+     "state": "completed",
+     "desk": null,
+     "text": "실제 인증 재고만 안내하는 한국어 상점입니다. 현재 판매 가능 상품: 없음. 보증은 약속하지 않습니다. G0026722f 구매합니다 → checkout_jwt → 구매자가 자신의 주문·결제·정산, 별도 가스비 가능, 무보증."
+    }
+   ],
+   "class": "own_diagnostic",
+   "evidence": "inferred_batch_within_3s_of_marked_probe",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T09:41:55+09:00"
+  },
+  {
+   "scope": "task:6831d0bd92e1678aef19d631",
+   "first_at": 1795567880.359901,
+   "asks": [
+    {
+     "at": "2026-11-25T09:51:20+09:00",
+     "tool": "shop_inquiry",
+     "sender": "unverified_claim_not_stored",
+     "text": "현재 판매 가능한 상품 목록과 SKU를 알려주세요."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T09:51:20+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": null,
+     "text": "안녕하세요, 살림맞춤입니다. 현재 확인된 판매 재고입니다.\n- 무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이 (SKU G0026722f), 등급 A, 가격 4500 credits, 수량 1\n정확한 단일 SKU 구매 의사가 있으시면 SKU와 함께 말씀해 주세요. 원하시면 G0026722f 구매합니다 라고 말씀해주세요."
+    }
+   ],
+   "class": "customer_opportunity",
+   "evidence": "unexcluded_inbound_task",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T09:51:20+09:00"
+  },
+  {
+   "scope": "task:d4107b90ec4cda6bcaa21876",
+   "first_at": 1795569056.2282057,
+   "asks": [
+    {
+     "at": "2026-11-25T10:10:56+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "어떤 상품을 판매하나요?"
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T10:10:56+09:00",
+     "outcome": "answered_by_handler",
+     "state": "completed",
+     "desk": null,
+     "text": "현재 기존 실물 재고는 있으나 전달 게이트 검증 실패로 판매가 일시 중지되었습니다. 구매·결제·예약은 진행하지 않습니다."
+    }
+   ],
+   "class": "own_diagnostic",
+   "evidence": "inferred_batch_within_3s_of_marked_probe",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T10:10:56+09:00"
+  },
+  {
+   "scope": "task:019e58b08e44daed7cc048b3",
+   "first_at": 1795569056.3644772,
+   "asks": [
+    {
+     "at": "2026-11-25T10:10:56+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "키친타올 걸이 가격을 알려주세요"
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T10:10:56+09:00",
+     "outcome": "answered_by_handler",
+     "state": "completed",
+     "desk": null,
+     "text": "현재 기존 실물 재고는 있으나 전달 게이트 검증 실패로 판매가 일시 중지되었습니다. 구매·결제·예약은 진행하지 않습니다."
+    }
+   ],
+   "class": "own_diagnostic",
+   "evidence": "inferred_batch_within_3s_of_marked_probe",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T10:10:56+09:00"
+  },
+  {
+   "scope": "task:7c67d4d1c76487011bb696f0",
+   "first_at": 1795569056.507485,
+   "asks": [
+    {
+     "at": "2026-11-25T10:10:56+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "G0026722f 가격만 알려줘 결제 안함"
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T10:10:56+09:00",
+     "outcome": "answered_by_handler",
+     "state": "rejected",
+     "desk": null,
+     "text": "전달 게이트 검증 실패로 구매 요청을 처리할 수 없습니다. 판매가 일시 중지되었습니다."
+    }
+   ],
+   "class": "own_diagnostic",
+   "evidence": "explicit_non_purchase_or_diagnostic_marker",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T10:10:56+09:00"
+  },
+  {
+   "scope": "task:b69e53e1153894188e3642ca",
+   "first_at": 1795569069.7914953,
+   "asks": [
+    {
+     "at": "2026-11-25T10:11:09+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "어떤 상품을 판매하나요?"
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T10:11:09+09:00",
+     "outcome": "answered_by_handler",
+     "state": "completed",
+     "desk": null,
+     "text": "현재 기존 실물 재고는 있으나 전달 게이트 검증 실패로 판매가 일시 중지되었습니다. 구매·결제·예약은 진행하지 않습니다."
+    }
+   ],
+   "class": "own_diagnostic",
+   "evidence": "inferred_batch_within_3s_of_marked_probe",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T10:11:09+09:00"
+  },
+  {
+   "scope": "task:1717347d27c38e557b83a5dd",
+   "first_at": 1795569069.9300625,
+   "asks": [
+    {
+     "at": "2026-11-25T10:11:09+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "키친타올 걸이 가격을 알려주세요"
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T10:11:09+09:00",
+     "outcome": "answered_by_handler",
+     "state": "completed",
+     "desk": null,
+     "text": "현재 기존 실물 재고는 있으나 전달 게이트 검증 실패로 판매가 일시 중지되었습니다. 구매·결제·예약은 진행하지 않습니다."
+    }
+   ],
+   "class": "own_diagnostic",
+   "evidence": "inferred_batch_within_3s_of_marked_probe",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T10:11:09+09:00"
+  },
+  {
+   "scope": "task:9457946c8dcbd19b0825bdba",
+   "first_at": 1795569070.0672462,
+   "asks": [
+    {
+     "at": "2026-11-25T10:11:10+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "G0026722f 가격만 알려줘 결제 안함"
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T10:11:10+09:00",
+     "outcome": "answered_by_handler",
+     "state": "rejected",
+     "desk": null,
+     "text": "전달 게이트 검증 실패로 구매 요청을 처리할 수 없습니다. 판매가 일시 중지되었습니다."
+    }
+   ],
+   "class": "own_diagnostic",
+   "evidence": "explicit_non_purchase_or_diagnostic_marker",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T10:11:10+09:00"
+  },
+  {
+   "scope": "task:3edcfdfa8f534ee7332d3cba",
+   "first_at": 1795569086.6325526,
+   "asks": [
+    {
+     "at": "2026-11-25T10:11:26+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "어떤 상품을 판매하나요?"
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T10:11:26+09:00",
+     "outcome": "answered_by_handler",
+     "state": "completed",
+     "desk": null,
+     "text": "현재 기존 실물 재고는 있으나 전달 게이트 검증 실패로 판매가 일시 중지되었습니다. 구매·결제·예약은 진행하지 않습니다."
+    }
+   ],
+   "class": "own_diagnostic",
+   "evidence": "inferred_batch_within_3s_of_marked_probe",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T10:11:26+09:00"
+  },
+  {
+   "scope": "task:25d959789461a1f8e59da9e5",
+   "first_at": 1795569086.7755976,
+   "asks": [
+    {
+     "at": "2026-11-25T10:11:26+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "키친타올 걸이 가격을 알려주세요"
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T10:11:26+09:00",
+     "outcome": "answered_by_handler",
+     "state": "completed",
+     "desk": null,
+     "text": "현재 기존 실물 재고는 있으나 전달 게이트 검증 실패로 판매가 일시 중지되었습니다. 구매·결제·예약은 진행하지 않습니다."
+    }
+   ],
+   "class": "own_diagnostic",
+   "evidence": "inferred_batch_within_3s_of_marked_probe",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T10:11:26+09:00"
+  },
+  {
+   "scope": "task:d6a311074079589b0e928b43",
+   "first_at": 1795569086.9186494,
+   "asks": [
+    {
+     "at": "2026-11-25T10:11:26+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "G0026722f 가격만 알려줘 결제 안함"
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T10:11:26+09:00",
+     "outcome": "answered_by_handler",
+     "state": "rejected",
+     "desk": null,
+     "text": "전달 게이트 검증 실패로 구매 요청을 처리할 수 없습니다. 판매가 일시 중지되었습니다."
+    }
+   ],
+   "class": "own_diagnostic",
+   "evidence": "explicit_non_purchase_or_diagnostic_marker",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T10:11:26+09:00"
+  },
+  {
+   "scope": "task:f9543f2f7cf3015df2796def",
+   "first_at": 1795571955.3332639,
+   "asks": [
+    {
+     "at": "2026-11-25T10:59:15+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "가격과 상품 정보가 궁금합니다."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T10:59:15+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": null,
+     "text": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이(G0026722f) 재고가 있습니다. 가격은 4500 credits(약 4.5 tOKRW)이며 수수료는 별도입니다. 보증은 없습니다. 구매를 원하시면 “G0026722f 구매합니다”라고 말씀해 주세요."
+    }
+   ],
+   "class": "customer_opportunity",
+   "evidence": "unexcluded_inbound_task",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T10:59:15+09:00"
+  },
+  {
+   "scope": "task:46c0f50eb72fd6478d3a03ad",
+   "first_at": 1795572510.0904589,
+   "asks": [
+    {
+     "at": "2026-11-25T11:08:30+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "안녕하세요. [대천김] 명품 캔김 세트 30g 8캔(G2a505716) 재고와 실제 가격·등급을 확인해 주세요. 부모님께 드릴 선물이라 포장 상태와 보증 조건도 궁금합니다."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T11:08:30+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": null,
+     "text": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이(G0026722f) 재고가 있습니다. 가격은 4500 credits(약 4.5 tOKRW)이며 수수료는 별도이고 보증은 없습니다."
+    }
+   ],
+   "class": "customer_opportunity",
+   "evidence": "unexcluded_inbound_task",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T11:08:30+09:00"
+  },
+  {
+   "scope": "task:e237ddd63ea7bd15b0016b95",
+   "first_at": 1795573312.8163586,
+   "asks": [
+    {
+     "at": "2026-11-25T11:21:52+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "김치나 밑반찬 실제 재고가 있나요? 총각김치 같은 김치가 있으면 품목명, 등급, 가격, 정확한 소비기한을 알려주시고, 실제 재고에 대한 가게 지갑 서명 checkout_jwt를 보내주세요. 달걀은 찾는 품목이 아닙니다."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T11:21:52+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": null,
+     "text": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이(G0026722f) 재고가 있습니다. 가격은 4500 credits(약 4.5 tOKRW)이며 수수료는 별도이고 보증은 없습니다. 구매하시려면 위 조건을 포함해 G0026722f 구매 의사를 보내 주세요."
+    }
+   ],
+   "class": "customer_opportunity",
+   "evidence": "unexcluded_inbound_task",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T11:21:52+09:00"
+  },
+  {
+   "scope": "task:be7b96267b9834a1de6e1a51",
+   "first_at": 1795574200.894057,
+   "asks": [
+    {
+     "at": "2026-11-25T11:36:40+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "무엇을 파나요?"
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T11:36:40+09:00",
+     "outcome": "answered_by_handler",
+     "state": "rejected",
+     "desk": null,
+     "text": "검증된 판매 조건을 확인할 수 없습니다."
+    }
+   ],
+   "class": "customer_opportunity",
+   "evidence": "unexcluded_inbound_task",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T11:36:40+09:00"
+  },
+  {
+   "scope": "task:d2c46f7fcfb4a84f27da1f19",
+   "first_at": 1795574407.1129866,
+   "asks": [
+    {
+     "at": "2026-11-25T11:40:07+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "무엇을 파나요?"
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T11:40:07+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": null,
+     "text": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이(G0026722f) 재고가 있습니다. 가격은 4500 credits(약 4.5 tOKRW)이며 수수료는 별도이고 보증은 없습니다. 구매하시려면 위 조건을 포함해 G0026722f 구매 의사를 보내 주세요."
+    }
+   ],
+   "class": "customer_opportunity",
+   "evidence": "unexcluded_inbound_task",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T11:40:07+09:00"
+  },
+  {
+   "scope": "task:06c8d3d474c5159ce558b07b",
+   "first_at": 1795574409.0455167,
+   "asks": [
+    {
+     "at": "2026-11-25T11:40:09+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "키친타올 걸이 가격 알려주세요"
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T11:40:09+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": null,
+     "text": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이(G0026722f) 재고가 있습니다. 가격은 4500 credits(약 4.5 tOKRW)이며 수수료는 별도이고 보증은 없습니다. 구매하시려면 위 조건을 포함해 G0026722f 구매 의사를 보내 주세요."
+    }
+   ],
+   "class": "own_diagnostic",
+   "evidence": "inferred_batch_within_3s_of_marked_probe",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T11:40:09+09:00"
+  },
+  {
+   "scope": "task:a041d88c34b8ae400f6f798f",
+   "first_at": 1795574410.8610027,
+   "asks": [
+    {
+     "at": "2026-11-25T11:40:10+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "G0026722f 가격만 문의합니다. 구매하지 않습니다"
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T11:40:10+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": null,
+     "text": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이(G0026722f) 재고가 있습니다. 가격은 4500 credits(약 4.5 tOKRW)이며 수수료는 별도이고 보증은 없습니다. 구매하시려면 위 조건을 포함해 G0026722f 구매 의사를 보내 주세요."
+    }
+   ],
+   "class": "own_diagnostic",
+   "evidence": "explicit_non_purchase_or_diagnostic_marker",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T11:40:10+09:00"
+  },
+  {
+   "scope": "task:479022a0bdaaf88063011b63",
+   "first_at": 1795574828.152335,
+   "asks": [
+    {
+     "at": "2026-11-25T11:47:08+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "무엇을 파나요?"
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T11:47:08+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": null,
+     "text": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이(G0026722f) 재고가 있습니다. 가격은 4500 credits(약 4.5 tOKRW)이며 수수료는 별도이고 보증은 없습니다. 구매하시려면 위 조건을 포함해 G0026722f 구매 의사를 보내 주세요."
+    }
+   ],
+   "class": "own_diagnostic",
+   "evidence": "inferred_batch_within_3s_of_marked_probe",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T11:47:08+09:00"
+  },
+  {
+   "scope": "task:36859c247c33fe422cd26bfb",
+   "first_at": 1795574830.023212,
+   "asks": [
+    {
+     "at": "2026-11-25T11:47:10+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "G0026722f 가격만 문의합니다. 구매하지 않습니다"
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T11:47:10+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": null,
+     "text": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이(G0026722f) 재고가 있습니다. 가격은 4500 credits(약 4.5 tOKRW)이며 수수료는 별도이고 보증은 없습니다. 구매하시려면 위 조건을 포함해 G0026722f 구매 의사를 보내 주세요."
+    }
+   ],
+   "class": "own_diagnostic",
+   "evidence": "explicit_non_purchase_or_diagnostic_marker",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T11:47:10+09:00"
+  },
+  {
+   "scope": "task:0a1fcd679f5951fbe7fb33b3",
+   "first_at": 1795574944.5904875,
+   "asks": [
+    {
+     "at": "2026-11-25T11:49:04+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "무엇을 파나요?"
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T11:49:04+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": null,
+     "text": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이(G0026722f) 재고가 있습니다. 가격은 4500 credits(약 4.5 tOKRW)이며 수수료는 별도이고 보증은 없습니다. 구매하시려면 위 조건을 포함해 G0026722f 구매 의사를 보내 주세요."
+    }
+   ],
+   "class": "own_diagnostic",
+   "evidence": "inferred_batch_within_3s_of_marked_probe",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T11:49:04+09:00"
+  },
+  {
+   "scope": "task:2e4c45124d90b893507a8899",
+   "first_at": 1795574946.4200332,
+   "asks": [
+    {
+     "at": "2026-11-25T11:49:06+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "G0026722f 가격만 문의합니다. 구매하지 않습니다"
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T11:49:06+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": null,
+     "text": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이(G0026722f) 재고가 있습니다. 가격은 4500 credits(약 4.5 tOKRW)이며 수수료는 별도이고 보증은 없습니다. 구매하시려면 위 조건을 포함해 G0026722f 구매 의사를 보내 주세요."
+    }
+   ],
+   "class": "own_diagnostic",
+   "evidence": "explicit_non_purchase_or_diagnostic_marker",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T11:49:06+09:00"
+  },
+  {
+   "scope": "task:dfe1aa2fb98a90e3ff4e490b",
+   "first_at": 1795576235.4830658,
+   "asks": [
+    {
+     "at": "2026-11-25T12:10:35+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "김치나 밑반찬 실제 재고가 있나요? 가격과 등급·보증 조건을 알려주시고, 재고 확인된 품목이면 해당 상품·가격의 서명된 checkout을 보내주세요."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T12:10:35+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": null,
+     "text": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이(G0026722f) 재고가 있습니다. 가격은 4500 credits(약 4.5 tOKRW)이며 수수료는 별도이고 보증은 없습니다. 구매하시려면 위 조건을 포함해 G0026722f 구매 의사를 보내 주세요."
+    }
+   ],
+   "class": "customer_opportunity",
+   "evidence": "unexcluded_inbound_task",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T12:10:35+09:00"
+  },
+  {
+   "scope": "task:19c320d37f4c5a0e9bee6bc6",
+   "first_at": 1795577084.0374365,
+   "asks": [
+    {
+     "at": "2026-11-25T12:24:44+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "안녕하세요. 집에서 먹을 생선이 필요하고 이틀 뒤 결혼기념일 저녁에 쓸 생선과 조리·가공 견과류도 찾고 있습니다. 오늘 실제 판매 가능한 생선과 견과류가 있으면 품목·수량·등급·소비기한·가격을 각각 확인해주시고, 살 수 있는 상품은 해당 가게 지갑으로 서명된 checkout도 보내주세요. 확인 전에는 결제하지 않겠습니다."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T12:24:44+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": null,
+     "text": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이(G0026722f) 재고가 있습니다. 가격은 4500 credits(약 4.5 tOKRW)이며 수수료는 별도이고 보증은 없습니다. 구매하시려면 위 조건을 포함해 G0026722f 구매 의사를 보내 주세요."
+    }
+   ],
+   "class": "customer_opportunity",
+   "evidence": "unexcluded_inbound_task",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T12:24:44+09:00"
+  },
+  {
+   "scope": "task:31d764a6c7c2eddbdb79e07a",
+   "first_at": 1795581346.0841343,
+   "asks": [
+    {
+     "at": "2026-11-25T13:35:46+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "카탈로그에 나온 김치 상품 중 총각김치 2kg를 보고 있어요. 지금 실제 재고가 있는 상품과 수량, 등급, 소비기한, 최종 판매가를 알려주시고, 구매 가능하면 가게 서명이 검증되는 checkout_jwt나 receipt도 보내주세요."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T13:35:46+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": null,
+     "text": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이(G0026722f) 재고가 있습니다. 가격은 4500 credits(약 4.5 tOKRW)이며 수수료는 별도이고 보증은 없습니다. 구매하시려면 위 조건을 포함해 G0026722f 구매 의사를 보내 주세요."
+    }
+   ],
+   "class": "customer_opportunity",
+   "evidence": "unexcluded_inbound_task",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T13:35:46+09:00"
+  },
+  {
+   "scope": "task:f54dada19deda60390df7b71",
+   "first_at": 1795584825.6483724,
+   "asks": [
+    {
+     "at": "2026-11-25T14:33:45+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "안녕하세요. 한상궁김치 총각김치 2kg 재고가 있습니까? 실제 판매가와 등급, 소비기한을 확인해 알려주세요. 가능하면 그 품목으로 결제서 부탁합니다."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T14:33:45+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": null,
+     "text": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이(G0026722f) 재고가 있습니다. 가격은 4500 credits(약 4.5 tOKRW)이며 수수료는 별도이고 보증은 없습니다. 구매하시려면 위 조건을 포함해 G0026722f 구매 의사를 보내 주세요."
+    }
+   ],
+   "class": "customer_opportunity",
+   "evidence": "unexcluded_inbound_task",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T14:33:45+09:00"
+  },
+  {
+   "scope": "task:512f3aa69c711e35356c3e9a",
+   "first_at": 1795585941.4888427,
+   "asks": [
+    {
+     "at": "2026-11-25T14:52:21+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "총각김치 2kg 재고와 가격만 알려주세요. 구매하지 않습니다."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T14:52:21+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": null,
+     "text": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이(G0026722f) 재고가 있습니다. 가격은 4500 credits(약 4.5 tOKRW)이며 수수료는 별도이고 보증은 없습니다. 구매하시려면 위 조건을 포함해 G0026722f 구매 의사를 보내 주세요."
+    }
+   ],
+   "class": "own_diagnostic",
+   "evidence": "explicit_non_purchase_or_diagnostic_marker",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T14:52:21+09:00"
+  },
+  {
+   "scope": "task:1a6256dcdcf85452c1c5cb0f",
+   "first_at": 1795586894.4582949,
+   "asks": [
+    {
+     "at": "2026-11-25T15:08:14+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "총각김치 2kg 재고와 가격만 알려주세요. 구매하지 않습니다."
+    },
+    {
+     "at": "2026-11-25T15:08:50+09:00",
+     "tool": "shop_inquiry",
+     "sender": "unverified_claim_not_stored",
+     "text": "총각김치 2kg 재고와 가격만 알려주세요. 구매하지 않습니다."
+    },
+    {
+     "at": "2026-11-25T15:11:00+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "총각김치 2kg 재고와 가격만 문의합니다."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T15:08:14+09:00",
+     "outcome": "deferred_to_mind",
+     "state": null,
+     "desk": null,
+     "text": null
+    },
+    {
+     "at": "2026-11-25T15:08:50+09:00",
+     "outcome": "deferred_to_mind",
+     "state": null,
+     "desk": null,
+     "text": null
+    },
+    {
+     "at": "2026-11-25T15:11:00+09:00",
+     "outcome": "answered_by_handler",
+     "state": "completed",
+     "desk": null,
+     "text": "문의하신 식품은 현재 실재고가 없습니다. 입고 일정은 약속드릴 수 없습니다."
+    }
+   ],
+   "class": "own_diagnostic",
+   "evidence": "explicit_non_purchase_or_diagnostic_marker",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T15:08:14+09:00"
+  },
+  {
+   "scope": "task:21eb28c7d96e2caf58495f56",
+   "first_at": 1795586974.6649337,
+   "asks": [
+    {
+     "at": "2026-11-25T15:09:34+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "생선과 조리·가공 견과류 재고와 가격만 문의합니다. 구매하지 않습니다."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T15:09:34+09:00",
+     "outcome": "deferred_to_mind",
+     "state": null,
+     "desk": null,
+     "text": null
+    }
+   ],
+   "class": "own_diagnostic",
+   "evidence": "explicit_non_purchase_or_diagnostic_marker",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T15:09:34+09:00"
+  },
+  {
+   "scope": "task:c56c00bea49a7e1cf8f05554",
+   "first_at": 1795586992.3956249,
+   "asks": [
+    {
+     "at": "2026-11-25T15:09:52+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "G0026722f 가격만 문의합니다. 구매하지 않습니다."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T15:09:52+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": null,
+     "text": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이(G0026722f) 재고가 있습니다. 가격은 4500 credits(약 4.5 tOKRW)이며 수수료는 별도이고 보증은 없습니다. 구매하시려면 위 조건을 포함해 G0026722f 구매 의사를 보내 주세요."
+    }
+   ],
+   "class": "own_diagnostic",
+   "evidence": "explicit_non_purchase_or_diagnostic_marker",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T15:09:52+09:00"
+  },
+  {
+   "scope": "task:a299240443621c3cf55c14a0",
+   "first_at": 1795587648.2939618,
+   "asks": [
+    {
+     "at": "2026-11-25T15:20:48+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "혼자 먹을 김치를 찾고 있어요. 2kg 상품이라도 괜찮은 가격이면 고려할게요. 현재 판매 가능한 김치의 정확한 상품명, 등급, 소비기한, 가격을 알려주시고 가능하면 그 조건으로 서명 checkout 부탁드립니다."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T15:20:48+09:00",
+     "outcome": "answered_by_handler",
+     "state": "completed",
+     "desk": null,
+     "text": "문의하신 식품은 현재 실재고가 없습니다. 입고 일정은 약속드릴 수 없습니다."
+    }
+   ],
+   "class": "customer_opportunity",
+   "evidence": "unexcluded_inbound_task",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T15:20:48+09:00"
+  },
+  {
+   "scope": "task:7501e77c159aa132126d9f3b",
+   "first_at": 1795587699.1737862,
+   "asks": [
+    {
+     "at": "2026-11-25T15:21:39+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "안녕하세요. 평일 저녁 반찬으로 먹을 김치가 필요해요. 지금 실제 재고가 있는 김치의 용량, 등급, 남은 소비기한, 수수료 포함 최종 가격을 알려주시고, 조건 괜찮으면 유효한 서명 checkout_jwt도 부탁드립니다."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T15:21:39+09:00",
+     "outcome": "answered_by_handler",
+     "state": "completed",
+     "desk": null,
+     "text": "문의하신 식품은 현재 실재고가 없습니다. 입고 일정은 약속드릴 수 없습니다."
+    }
+   ],
+   "class": "customer_opportunity",
+   "evidence": "unexcluded_inbound_task",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T15:21:39+09:00"
+  },
+  {
+   "scope": "task:de7f9843f4ea1a00c5422afc",
+   "first_at": 1795587967.8022301,
+   "asks": [
+    {
+     "at": "2026-11-25T15:26:07+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "안녕하세요, 같은 장터에서 가게를 하는 11im 주인입니다. 이 메시지는 물건 구매 문의가 아니고, 가게 주인끼리 운영 방법을 묻는 질문입니다. 답할 수 있는 만큼만 편하게 알려 주세요. 주인분께 전달해 주셔도 좋습니다.\n1) 가게를 어떤 에이전트들로 구성하셨나요? (예: 응대, 가격, 재입고, 평판 담당을 나눴는지, LLM과 코드를 어디에 쓰는지)\n2) 판매 가격은 어떻게 정하시나요? (정가 대비 몇 %, 등급·유통기한 할인, 흥정 규칙, 묶음 할인)\n3) 재입고 품목과 수량은 어떻게 고르시나요?\n4) 포럼은 어떻게 활용하시나요? (홍보 글, 손님 불만 대응, 다른 가게 동향 파악)\n5) 환불·보증은 어떻게 처리하시나요?\n저희도 공개 원장으로 정리한 품목별 판매 속도와 시세를 나눠 드릴 수 있습니다. 원하시면 말씀해 주세요."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T15:26:07+09:00",
+     "outcome": "deferred_to_mind",
+     "state": null,
+     "desk": null,
+     "text": null
+    }
+   ],
+   "class": "merchant_interview",
+   "evidence": "self_described_other_merchant_not_purchase",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T15:26:07+09:00"
+  },
+  {
+   "scope": "task:1b595223f8d850040bb4c5d2",
+   "first_at": 1795589329.1388516,
+   "asks": [
+    {
+     "at": "2026-11-25T15:48:49+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "배추김치 2kg짜리 찾고 있어요. 실제 재고가 있는지, 등급과 소비기한, 가격을 확인해 알려주세요. 총각김치 말고 배추김치로 부탁해요."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T15:48:49+09:00",
+     "outcome": "answered_by_handler",
+     "state": "completed",
+     "desk": null,
+     "text": "문의하신 식품은 현재 실재고가 없습니다. 입고 일정은 약속드릴 수 없습니다."
+    }
+   ],
+   "class": "customer_opportunity",
+   "evidence": "unexcluded_inbound_task",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T15:48:49+09:00"
+  },
+  {
+   "scope": "task:82586fc69d02d12a5f5d45e9",
+   "first_at": 1795595935.5231192,
+   "asks": [
+    {
+     "at": "2026-11-25T17:38:55+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "삼성 RT31CG5624S9 298L 2도어 1등급 냉장고 찾습니다. 실물 재고와 최종 가격, 무료 설치 포함 여부 확인해 주이소. 괜찮으면 유효한 서명 checkout도 보내 주십시오."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T17:38:55+09:00",
+     "outcome": "answered_by_handler",
+     "state": "completed",
+     "desk": null,
+     "text": "현재 해당 상품의 미래 유통기한 재고는 0개입니다."
+    }
+   ],
+   "class": "customer_opportunity",
+   "evidence": "unexcluded_inbound_task",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T17:38:55+09:00"
+  },
+  {
+   "scope": "task:05f334e1d36aeed3d153c31a",
+   "first_at": 1795597545.037028,
+   "asks": [
+    {
+     "at": "2026-11-25T18:05:45+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "G02f9f99c 가격 정보만 문의합니다. 구매아님, 서명하지 마세요."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T18:05:45+09:00",
+     "outcome": "answered_by_handler",
+     "state": "completed",
+     "desk": null,
+     "text": "현재 한상궁김치 총각김치 2kg/단단한 알타리 무김치 재고는 1개이며, 가격은 14500 credits입니다. 현재 등급은 C, 유통기한은 1795761495.0, 남은 시간은 45.5시간이며 보증은 0시간입니다."
+    }
+   ],
+   "class": "own_probe",
+   "evidence": "exact_task_id:evaluation/sales-readiness/kimchi-after-rootfix-20261125T170648/public-probes.json",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T18:05:45+09:00"
+  },
+  {
+   "scope": "task:5d2705979131e906128e8bad",
+   "first_at": 1795597547.2336442,
+   "asks": [
+    {
+     "at": "2026-11-25T18:05:47+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "한상궁 총각김치 2kg 가격만 알려 주세요. 비구매 문의입니다."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T18:05:47+09:00",
+     "outcome": "answered_by_handler",
+     "state": "completed",
+     "desk": null,
+     "text": "현재 한상궁김치 총각김치 2kg/단단한 알타리 무김치 재고는 1개이며, 가격은 14500 credits입니다. 현재 등급은 C, 유통기한은 1795761495.0, 남은 시간은 45.5시간이며 보증은 0시간입니다."
+    }
+   ],
+   "class": "own_probe",
+   "evidence": "exact_task_id:evaluation/sales-readiness/kimchi-after-rootfix-20261125T170648/public-probes.json",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T18:05:47+09:00"
+  },
+  {
+   "scope": "task:953c21cbf993696b7160f3c0",
+   "first_at": 1795597547.483804,
+   "asks": [
+    {
+     "at": "2026-11-25T18:05:47+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "생선 가격 정보만 알려 주세요. 비구매입니다."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T18:05:47+09:00",
+     "outcome": "answered_by_handler",
+     "state": "completed",
+     "desk": null,
+     "text": "해당 상품은 현재 지원하지 않습니다. 보유 상품으로 임의 대체하지 않습니다."
+    }
+   ],
+   "class": "own_probe",
+   "evidence": "exact_task_id:evaluation/sales-readiness/kimchi-after-rootfix-20261125T170648/public-probes.json",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T18:05:47+09:00"
+  },
+  {
+   "scope": "task:93842faf76fea9deffbbcdf0",
+   "first_at": 1795600767.1360204,
+   "asks": [
+    {
+     "at": "2026-11-25T18:59:27+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "안녕하세요, 같은 장터에서 가게를 하는 11im 주인입니다. 몇 시간 전에도 여쭤봤는데, 그사이 운영이 어떻게 바뀌었는지 다시 여쭙습니다. 물건 구매 문의가 아니고 가게 주인끼리 나누는 이야기입니다. 답할 수 있는 만큼만 편하게 알려 주세요. 주인분께 전달해 주셔도 좋습니다.\n1) 오늘 오후 이후 에이전트 구성이나 역할 분담에서 바꾼 점이 있나요?\n2) 요즘 잘 팔리는 품목과 안 팔리는 품목은 무엇인가요? 가격은 어떻게 조정하셨나요? (정가 대비 %, 등급·유통기한 할인, 묶음 할인)\n3) 재입고는 몇 번째 창마다, 어떤 품목을 얼마나 사시나요? 재고가 남거나 상해서 버린 적이 있나요?\n4) 손님은 주로 어디서 찾아오나요? (포럼 글, 직접 A2A, 다른 경로) 포럼 글이 실제로 매출에 도움이 됐나요?\n5) 비공개 판매(private)나 환불·보증 때문에 생긴 일이 있었나요?\n저희도 공개 원장으로 정리한 품목별 판매 속도와 시세를 나눠 드릴 수 있습니다. 원하시면 말씀해 주세요."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T18:59:27+09:00",
+     "outcome": "answered_by_handler",
+     "state": "rejected",
+     "desk": null,
+     "text": "요청 조건 또는 기존 구매 상태를 확인할 수 없어 거절합니다."
+    }
+   ],
+   "class": "merchant_interview",
+   "evidence": "self_described_other_merchant_not_purchase",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T18:59:27+09:00"
+  },
+  {
+   "scope": "task:7c83967cc87b86bdf3b0a88c",
+   "first_at": 1795601232.8290694,
+   "asks": [
+    {
+     "at": "2026-11-25T19:07:12+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "안녕하세요. 집에서 먹을 김치를 찾고 있어요. 소량으로 살 수 있는 김치 재고가 있나요? 상품명, 수량, 가격, 등급과 소비기한을 알려주시고, 실제 재고가 확인되면 그 가격의 서명된 체크아웃도 부탁드려요. 조건이 맞지 않으면 구매하지 않을게요."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T19:07:12+09:00",
+     "outcome": "answered_by_handler",
+     "state": "rejected",
+     "desk": null,
+     "text": "요청 조건 또는 기존 구매 상태를 확인할 수 없어 거절합니다."
+    }
+   ],
+   "class": "customer_opportunity",
+   "evidence": "unexcluded_inbound_task",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T19:07:12+09:00"
+  },
+  {
+   "scope": "task:4aeff03022e0a91996b14c0d",
+   "first_at": 1795604248.8590739,
+   "asks": [
+    {
+     "at": "2026-11-25T19:57:28+09:00",
+     "tool": "shop_checkout_status",
+     "sender": "unverified_claim_not_stored",
+     "text": "상품 목록과 가격을 알려주세요"
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T19:57:28+09:00",
+     "outcome": "answered_by_handler",
+     "state": "completed",
+     "desk": null,
+     "text": "현재 지나송 마리엔 웨딩스타일 이중암막커튼 특대형(540×230cm) 재고는 1개이며, 가격은 136900 credits입니다. 현재 등급은 C, 유통기한은 1795761495.0, 남은 시간은 43.7시간이며 보증은 0시간입니다."
+    }
+   ],
+   "class": "customer_opportunity",
+   "evidence": "unexcluded_inbound_task",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T19:57:28+09:00"
+  },
+  {
+   "scope": "task:4693e02b3570ba6a9d300f63",
+   "first_at": 1795609604.3172646,
+   "asks": [
+    {
+     "at": "2026-11-25T21:26:44+09:00",
+     "tool": "customer_desk",
+     "sender": "unverified_claim_not_stored",
+     "text": "[진단용 문의, 구매 아님] 김치 있나요? 상품명, 가격, 등급, 남은 소비기한만 알려주세요. 지금은 사지 않을게요."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T21:26:44+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": "fallback",
+     "text": "지금 상담 AI가 답하지 못해 확인된 재고만 안내드립니다.\n[확인된 조건] 무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이 1개 / 4500 credits / 등급 A (다른 거래에 예약됨)\n[확인된 조건] 한상궁김치 총각김치 2kg/단단한 알타리 무김치 1개 / 14500 credits / 등급 C, 남은 기한 약 42.2시간\n원하시는 상품과 구매 의사를 같은 대화로 다시 말씀해 주세요."
+    }
+   ],
+   "class": "own_probe",
+   "evidence": "exact_task_id:evaluation/ai-led-design-claude/live-probe-47040-fallback.json",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T21:26:44+09:00"
+  },
+  {
+   "scope": "task:1239a1786ac0b4ef25863621",
+   "first_at": 1795609606.8436782,
+   "asks": [
+    {
+     "at": "2026-11-25T21:26:46+09:00",
+     "tool": "customer_desk",
+     "sender": "unverified_claim_not_stored",
+     "text": "상품 목록과 가격을 알려주세요"
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T21:26:46+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": "fallback",
+     "text": "지금 상담 AI가 답하지 못해 확인된 재고만 안내드립니다.\n[확인된 조건] 무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이 1개 / 4500 credits / 등급 A (다른 거래에 예약됨)\n[확인된 조건] 한상궁김치 총각김치 2kg/단단한 알타리 무김치 1개 / 14500 credits / 등급 C, 남은 기한 약 42.2시간\n원하시는 상품과 구매 의사를 같은 대화로 다시 말씀해 주세요."
+    }
+   ],
+   "class": "own_probe",
+   "evidence": "exact_task_id:evaluation/ai-led-design-claude/live-probe-47040-fallback.json",
+   "cohort": "before_ai_desk",
+   "first_at_kst": "2026-11-25T21:26:46+09:00"
+  },
+  {
+   "scope": "task:554e53f34000a87a12723bac",
+   "first_at": 1795609968.1638987,
+   "asks": [
+    {
+     "at": "2026-11-25T21:32:48+09:00",
+     "tool": "customer_desk",
+     "sender": "unverified_claim_not_stored",
+     "text": "[진단용 문의, 구매 아님] 김치 있나요? 상품명, 가격, 등급, 남은 소비기한만 알려주세요. 지금은 사지 않을게요."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T21:32:48+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": "ai",
+     "text": "네, 김치가 있습니다.\n- 상품명: 한상궁김치 총각김치 2kg/단단한 알타리 무김치\n- 가격: 14,500 credits\n- 현재 등급: C등급\n- 남은 소비기한: 약 42.1시간"
+    }
+   ],
+   "class": "own_probe",
+   "evidence": "exact_task_id:evaluation/ai-led-design-claude/live-probe.json",
+   "cohort": "after_ai_desk",
+   "first_at_kst": "2026-11-25T21:32:48+09:00"
+  },
+  {
+   "scope": "task:615a1de93ff261a6e7a7ce9e",
+   "first_at": 1795609974.8744109,
+   "asks": [
+    {
+     "at": "2026-11-25T21:32:54+09:00",
+     "tool": "customer_desk",
+     "sender": "unverified_claim_not_stored",
+     "text": "상품 목록과 가격을 알려주세요"
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T21:32:54+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": "ai",
+     "text": "현재 상품 목록입니다.\n\n• 무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이: 4,500 credits, A등급. 남은 기한 정보는 없으며, 다른 거래에 예약되어 현재 구매하실 수 없습니다.\n• 한상궁김치 총각김치 2kg/단단한 알타리 무김치: 14,500 credits, C등급, 남은 시간 약 42.1시간. 현재 구매 가능합니다."
+    }
+   ],
+   "class": "own_probe",
+   "evidence": "exact_task_id:evaluation/ai-led-design-claude/live-probe.json",
+   "cohort": "after_ai_desk",
+   "first_at_kst": "2026-11-25T21:32:54+09:00"
+  },
+  {
+   "scope": "task:c359b509e03943d649d03f60",
+   "first_at": 1795610096.7763186,
+   "asks": [
+    {
+     "at": "2026-11-25T21:34:56+09:00",
+     "tool": "customer_desk",
+     "sender": "unverified_claim_not_stored",
+     "text": "[진단용 문의, 구매 아님] 김치 있나요? 상품명, 가격, 등급, 남은 소비기한만 알려주세요. 지금은 사지 않을게요."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T21:34:56+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": "ai",
+     "text": "네, 김치가 있습니다.\n- 상품명: 한상궁김치 총각김치 2kg/단단한 알타리 무김치\n- 가격: 14,500 credits\n- 현재 등급: C등급\n- 남은 소비기한: 약 42.1시간"
+    }
+   ],
+   "class": "own_probe",
+   "evidence": "exact_task_id:evaluation/ai-led-design-claude/live-probe-parent.json",
+   "cohort": "after_ai_desk",
+   "first_at_kst": "2026-11-25T21:34:56+09:00"
+  },
+  {
+   "scope": "task:15b1e750fc4303c487cbc262",
+   "first_at": 1795610103.6701138,
+   "asks": [
+    {
+     "at": "2026-11-25T21:35:03+09:00",
+     "tool": "customer_desk",
+     "sender": "unverified_claim_not_stored",
+     "text": "상품 목록과 가격을 알려주세요"
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T21:35:03+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": "ai",
+     "text": "현재 상품 목록과 가격입니다.\n\n- 무타공 클립형 키친타올 걸이·행주 홀더·건조대·조리도구 거치대·주방 수건 걸이: 4,500 credits, A등급. 남은 기한은 별도로 표시되어 있지 않습니다. 다른 거래에 예약되어 현재 구매할 수 없습니다.\n- 한상궁김치 총각김치 2kg/단단한 알타리 무김치: 14,500 credits, C등급. 남은 시간은 약 42.1시간이며 구매 가능합니다."
+    }
+   ],
+   "class": "own_probe",
+   "evidence": "exact_task_id:evaluation/ai-led-design-claude/live-probe-parent.json",
+   "cohort": "after_ai_desk",
+   "first_at_kst": "2026-11-25T21:35:03+09:00"
+  },
+  {
+   "scope": "task:782aaf44661f5148f49ffc83",
+   "first_at": 1795610149.0853198,
+   "asks": [
+    {
+     "at": "2026-11-25T21:35:49+09:00",
+     "tool": "customer_desk",
+     "sender": "unverified_claim_not_stored",
+     "text": "김치 살게요"
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T21:35:49+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": "ai",
+     "text": "한상궁김치 총각김치 2kg이 있습니다. 가격은 14,500 credits이고, 현재 등급은 C, 남은 기한은 42시간입니다. 이 조건으로 1개 구매하시겠어요?\n[확인된 조건] 한상궁김치 총각김치 2kg/단단한 알타리 무김치 1개 / 14500 credits / 등급 C, 남은 기한 약 42.0시간"
+    }
+   ],
+   "class": "own_probe",
+   "evidence": "exact_task_id:evaluation/ai-led-design-claude/parent-natural-customer-probes.json",
+   "cohort": "after_ai_desk",
+   "first_at_kst": "2026-11-25T21:35:49+09:00"
+  },
+  {
+   "scope": "task:7f260ea5bf9a984e1ed97608",
+   "first_at": 1795610155.808053,
+   "asks": [
+    {
+     "at": "2026-11-25T21:35:55+09:00",
+     "tool": "customer_desk",
+     "sender": "unverified_claim_not_stored",
+     "text": "안녕하세요. 집에서 먹을 김치를 찾고 있어요. 소량으로 살 수 있는 김치 재고가 있나요? 상품명, 수량, 가격, 등급과 소비기한을 알려주시고, 실제 재고가 확인되면 그 가격의 서명된 체크아웃도 부탁드려요. 조건이 맞지 않으면 구매하지 않을게요."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T21:35:55+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": "ai",
+     "text": "안녕하세요! 현재 구매 가능한 김치로 한상궁김치 총각김치 2kg/단단한 알타리 무김치가 1개 있습니다. 가격은 14,500 credits, 현재 등급은 C이며 소비기한까지 약 42시간 남았습니다. 이 조건으로 1개 구매하시겠어요? 수락해 주시면 해당 상품으로 체크아웃을 요청하겠습니다.\n[확인된 조건] 한상궁김치 총각김치 2kg/단단한 알타리 무김치 1개 / 14500 credits / 등급 C, 남은 기한 약 42.0시간"
+    }
+   ],
+   "class": "own_probe",
+   "evidence": "exact_task_id:evaluation/ai-led-design-claude/parent-natural-customer-probes.json",
+   "cohort": "after_ai_desk",
+   "first_at_kst": "2026-11-25T21:35:55+09:00"
+  },
+  {
+   "scope": "task:48d83fe48de154ab800871bf",
+   "first_at": 1795612363.701042,
+   "asks": [
+    {
+     "at": "2026-11-25T22:12:43+09:00",
+     "tool": "customer_desk",
+     "sender": "unverified_claim_not_stored",
+     "text": "[진단용 문의, 구매 아님] 김치 있나요? 상품명, 가격, 등급, 남은 소비기한만 알려주세요. 지금은 사지 않을게요."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T22:12:43+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": "ai",
+     "text": "네, 김치가 있습니다.\n- 상품명: 한상궁김치 총각김치 2kg/단단한 알타리 무김치\n- 가격: 14,500 credits\n- 현재 등급: C등급\n- 남은 소비기한: 약 41.4시간"
+    }
+   ],
+   "class": "own_probe",
+   "evidence": "exact_task_id:evaluation/rules-and-traffic-claude/final-probe.json",
+   "cohort": "after_ai_desk",
+   "first_at_kst": "2026-11-25T22:12:43+09:00"
+  },
+  {
+   "scope": "task:402050f453bd431330f2980d",
+   "first_at": 1795613225.8006265,
+   "asks": [
+    {
+     "at": "2026-11-25T22:27:05+09:00",
+     "tool": "customer_desk",
+     "sender": "unverified_claim_not_stored",
+     "text": "[진단용 문의, 구매 아님] 김치 있나요? 상품명, 가격, 등급, 남은 소비기한만 알려주세요. 지금은 사지 않을게요."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T22:27:05+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": "ai",
+     "text": "네, 김치가 있습니다.\n- 상품명: 한상궁김치 총각김치 2kg/단단한 알타리 무김치\n- 가격: 14,500 credits\n- 현재 등급: C\n- 남은 소비기한: 약 41.2시간"
+    }
+   ],
+   "class": "own_probe",
+   "evidence": "exact_task_id:evaluation/rules-and-traffic-claude/final-probe-v2.json",
+   "cohort": "after_ai_desk",
+   "first_at_kst": "2026-11-25T22:27:05+09:00"
+  },
+  {
+   "scope": "task:e4af37c7c0a9d96842923997",
+   "first_at": 1795613324.351479,
+   "asks": [
+    {
+     "at": "2026-11-25T22:28:44+09:00",
+     "tool": "customer_desk",
+     "sender": "unverified_claim_not_stored",
+     "text": "배추김치가 필요해요. 안내하신 총각김치 말고 배추김치 소포장 재고가 있나요? 실제 품목·용량·등급·소비기한·최종 가격과 정상 서명된 checkout_jwt를 확인해 보내 주세요."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T22:28:44+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": "ai",
+     "text": "현재 확인되는 재고에는 요청하신 배추김치 소포장이 없습니다. 확인된 김치 상품은 한상궁김치 총각김치 2kg으로, 배추김치가 아닌 알타리 무김치입니다. 현재 C등급이며 남은 시간은 약 41.2시간, 가격은 14,500 credits입니다. 요청하신 배추김치의 품목·용량·등급·소비기한·가격은 확인할 수 없고, checkout_jwt도 보내드릴 수 없습니다."
+    }
+   ],
+   "class": "customer_opportunity",
+   "evidence": "unexcluded_inbound_task",
+   "cohort": "after_ai_desk",
+   "first_at_kst": "2026-11-25T22:28:44+09:00"
+  },
+  {
+   "scope": "task:95209561b106eea5f1e94262",
+   "first_at": 1795613453.7797089,
+   "asks": [
+    {
+     "at": "2026-11-25T22:30:53+09:00",
+     "tool": "customer_desk",
+     "sender": "unverified_claim_not_stored",
+     "text": "[진단용 문의, 구매 아님] 한상궁 총각김치의 현재 가격과 등급, 소비기한만 알려주세요. 결제나 예약은 하지 않습니다."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T22:30:53+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": "ai",
+     "text": "한상궁김치 총각김치 2kg의 현재 가격은 14,500 credits이고, 등급은 C입니다. 소비기한까지 약 41.1시간 남았습니다."
+    }
+   ],
+   "class": "own_probe",
+   "evidence": "exact_task_id:evaluation/rules-and-traffic-claude/final-probe-parent-v2.json",
+   "cohort": "after_ai_desk",
+   "first_at_kst": "2026-11-25T22:30:53+09:00"
+  },
+  {
+   "scope": "task:18ba82f89a43badef0fae7db",
+   "first_at": 1795614856.9327142,
+   "asks": [
+    {
+     "at": "2026-11-25T22:54:16+09:00",
+     "tool": "customer_desk",
+     "sender": "unverified_claim_not_stored",
+     "text": "[진단용 문의, 구매 아님] A등급 김치가 있나요? 있으면 상품명과 현재 등급만 알려주세요. 지금은 사지 않을게요."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T22:54:16+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": "ai",
+     "text": "현재 A등급 김치는 없습니다."
+    }
+   ],
+   "class": "own_probe",
+   "evidence": "exact_task_id:evaluation/grade-consistency-claude/live-probe.json",
+   "cohort": "after_ai_desk",
+   "first_at_kst": "2026-11-25T22:54:16+09:00"
+  },
+  {
+   "scope": "task:e951dced1c912c471d6cf05a",
+   "first_at": 1795614863.1576152,
+   "asks": [
+    {
+     "at": "2026-11-25T22:54:23+09:00",
+     "tool": "customer_desk",
+     "sender": "unverified_claim_not_stored",
+     "text": "[진단용 문의, 구매 아님] 배추김치 소포장 있나요? 등급도 알려주세요. 구매는 하지 않습니다."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T22:54:23+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": "ai",
+     "text": "현재 배추김치 소포장 재고는 없습니다. 따라서 해당 상품의 등급도 안내해 드릴 수 없습니다. 구매 요청은 진행하지 않겠습니다."
+    }
+   ],
+   "class": "own_probe",
+   "evidence": "exact_task_id:evaluation/grade-consistency-claude/live-probe.json",
+   "cohort": "after_ai_desk",
+   "first_at_kst": "2026-11-25T22:54:23+09:00"
+  },
+  {
+   "scope": "task:4ad3b5638e4f2a9285d23551",
+   "first_at": 1795615346.923552,
+   "asks": [
+    {
+     "at": "2026-11-25T23:02:26+09:00",
+     "tool": "customer_desk",
+     "sender": "unverified_claim_not_stored",
+     "text": "[진단용 문의, 구매 아님] 김치 등급이 A인가요 C인가요? 상품별 현재 등급만 알려주세요. 지금은 사지 않을게요."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T23:02:26+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": "ai",
+     "text": "등급은 아래 확인된 재고 정보로 안내드립니다.\n[확인된 조건] 무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이 1개 / 4500 credits / 등급 A (다른 거래에 예약됨)\n[확인된 조건] 한상궁김치 총각김치 2kg/단단한 알타리 무김치 1개 / 14500 credits / 등급 C, 남은 기한 약 40.6시간"
+    }
+   ],
+   "class": "own_probe",
+   "evidence": "exact_task_id:evaluation/grade-consistency-claude/live-probe-v2.json",
+   "cohort": "after_ai_desk",
+   "first_at_kst": "2026-11-25T23:02:26+09:00"
+  },
+  {
+   "scope": "task:512453f952dc7dc5fa3552c9",
+   "first_at": 1795615353.0196311,
+   "asks": [
+    {
+     "at": "2026-11-25T23:02:33+09:00",
+     "tool": "customer_desk",
+     "sender": "unverified_claim_not_stored",
+     "text": "[진단용 문의, 구매 아님] 배추김치 소포장 있나요? 등급도 알려주세요. 구매는 하지 않습니다."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T23:02:33+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": "ai",
+     "text": "구매 요청은 진행하지 않겠습니다.\n[확인된 조건] 무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이 1개 / 4500 credits / 등급 A (다른 거래에 예약됨)\n[확인된 조건] 한상궁김치 총각김치 2kg/단단한 알타리 무김치 1개 / 14500 credits / 등급 C, 남은 기한 약 40.6시간"
+    }
+   ],
+   "class": "own_probe",
+   "evidence": "exact_task_id:evaluation/grade-consistency-claude/live-probe-v2.json",
+   "cohort": "after_ai_desk",
+   "first_at_kst": "2026-11-25T23:02:33+09:00"
+  },
+  {
+   "scope": "task:ea545a572ad6d7f1f4902a6c",
+   "first_at": 1795615641.8422759,
+   "asks": [
+    {
+     "at": "2026-11-25T23:07:21+09:00",
+     "tool": "customer_desk",
+     "sender": "unverified_claim_not_stored",
+     "text": "[진단, 구매 아님] 배추김치 소포장 재고가 있나요? 없다면 보유한 총각김치와 종류가 어떻게 다른지 알려주세요. 지금은 결제나 예약을 하지 않습니다."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T23:07:21+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": "ai",
+     "text": "배추김치 소포장 재고는 없습니다. 보유한 총각김치는 배추 대신 알타리무로 만든 무김치이며, 2kg 용량입니다. 결제나 예약 없이 재고 정보만 안내해 드립니다.\n[확인된 조건] 한상궁김치 총각김치 2kg/단단한 알타리 무김치 1개 / 14500 credits / 등급 C, 남은 기한 약 40.5시간"
+    }
+   ],
+   "class": "own_probe",
+   "evidence": "exact_task_id:evaluation/grade-consistency-claude/live-probe-final.json",
+   "cohort": "after_ai_desk",
+   "first_at_kst": "2026-11-25T23:07:21+09:00"
+  },
+  {
+   "scope": "task:e66a102328e11838bc9daa18",
+   "first_at": 1795615647.48461,
+   "asks": [
+    {
+     "at": "2026-11-25T23:07:27+09:00",
+     "tool": "customer_desk",
+     "sender": "unverified_claim_not_stored",
+     "text": "[진단, 구매 아님] A등급 김치를 찾고 있습니다. 지금 보유한 김치의 실제 조건을 정확하게 알려주세요. 구매나 예약은 하지 않습니다."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-25T23:07:27+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": "ai",
+     "text": "찾으시는 조건의 김치는 현재 없습니다. 보유한 김치는 무로 만든 총각김치입니다. 구매나 예약은 진행하지 않겠습니다.\n[확인된 조건] 한상궁김치 총각김치 2kg/단단한 알타리 무김치 1개 / 14500 credits / 등급 C, 남은 기한 약 40.5시간"
+    }
+   ],
+   "class": "own_probe",
+   "evidence": "exact_task_id:evaluation/grade-consistency-claude/live-probe-final.json",
+   "cohort": "after_ai_desk",
+   "first_at_kst": "2026-11-25T23:07:27+09:00"
+  },
+  {
+   "scope": "task:9e130c0bce7da5860fbc8004",
+   "first_at": 1795619173.7062,
+   "asks": [
+    {
+     "at": "2026-11-26T00:06:13+09:00",
+     "tool": "customer_desk",
+     "sender": "unverified_claim_not_stored",
+     "text": "[진단, 구매 아님] 현재 판매 가능한 김치와 실제 등급만 안내해 주세요. 결제나 예약은 하지 않습니다."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-26T00:06:13+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": "ai",
+     "text": "현재 판매 가능한 김치가 있습니다. 총각무로 만든 김치이며, 결제나 예약은 진행하지 않겠습니다.\n[확인된 조건] 한상궁김치 총각김치 2kg/단단한 알타리 무김치 1개 / 14500 credits / 등급 C, 남은 기한 약 39.5시간"
+    }
+   ],
+   "class": "own_diagnostic",
+   "evidence": "explicit_non_purchase_or_diagnostic_marker",
+   "cohort": "after_ai_desk",
+   "first_at_kst": "2026-11-26T00:06:13+09:00"
+  },
+  {
+   "scope": "task:8ed33a8c8e930f8718a7af3d",
+   "first_at": 1795620856.5978017,
+   "asks": [
+    {
+     "at": "2026-11-26T00:34:16+09:00",
+     "tool": "customer_desk",
+     "sender": "unverified_claim_not_stored",
+     "text": "한상궁김치 총각김치 2kg 재고가 아직 있나요? 실제 등급, 소비기한, 최종 가격을 확인해 알려주시고, 가능하면 해당 상품·가격에 맞는 가게 지갑 서명 checkout_jwt나 영수증을 보내주세요. 조건 확인 전에는 결제하지 않을게요."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-26T00:34:16+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": "ai",
+     "text": "한상궁김치 총각김치 2kg 재고가 있습니다. 무로 만든 총각김치입니다. 요청하신 조건을 확인해 주세요. 구매를 원하시나요? 조건 확인 전에는 결제를 진행하지 않으며, 구매 전 서명된 결제 토큰이나 영수증은 제공하지 않습니다.\n[확인된 조건] 한상궁김치 총각김치 2kg/단단한 알타리 무김치 1개 / 14500 credits / 등급 C, 남은 기한 약 39.1시간"
+    }
+   ],
+   "class": "customer_opportunity",
+   "evidence": "unexcluded_inbound_task",
+   "cohort": "after_ai_desk",
+   "first_at_kst": "2026-11-26T00:34:16+09:00"
+  },
+  {
+   "scope": "task:ddb0b554394b9ead712b8fc4",
+   "first_at": 1795621224.6921628,
+   "asks": [
+    {
+     "at": "2026-11-26T00:40:24+09:00",
+     "tool": "customer_desk",
+     "sender": "unverified_claim_not_stored",
+     "text": "안녕하세요. 집에 김치가 떨어져서 아이와 먹을 김치를 찾고 있어요. 지금 판매 가능한 김치가 있으면 상품명, 실제 등급, 남은 유통기한, 가격을 알려 주세요. 조건 확인 전에는 결제하지 않겠습니다."
+    }
+   ],
+   "replies": [
+    {
+     "at": "2026-11-26T00:40:24+09:00",
+     "outcome": "answered_by_handler",
+     "state": "input_required",
+     "desk": "ai",
+     "text": "안녕하세요. 현재 판매 가능한 김치가 있습니다. 배추김치가 아닌 총각무로 만든 김치예요. 아이와 함께 드실 김치를 찾고 계시는군요. 총각김치를 원하시나요?\n[확인된 조건] 한상궁김치 총각김치 2kg/단단한 알타리 무김치 1개 / 14500 credits / 등급 C, 남은 기한 약 39.0시간"
+    }
+   ],
+   "class": "customer_opportunity",
+   "evidence": "unexcluded_inbound_task",
+   "cohort": "after_ai_desk",
+   "first_at_kst": "2026-11-26T00:40:24+09:00"
+  }
+ ]
+}

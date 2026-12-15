@@ -1,0 +1,32 @@
+{
+  "no_new_budget": true,
+  "same_database": ".kit/recurring_trade_100_v1.sqlite3",
+  "preserve_authority_init_anchor_intents_nonces_unknown": true,
+  "original_guard_immutable": true,
+  "review_seconds_minimum": 1800,
+  "units_per_admission": 1,
+  "unsold_per_sku_max": 1,
+  "unknown_halts_all": true,
+  "all_in_lifetime_cap_wei": "100000000000000000000",
+  "market_AI_owns": [
+    "demand_interpretation",
+    "exact_catalog_SKU_selection",
+    "resale_price"
+  ],
+  "engineering": "reject-only facts/routing/financial safety",
+  "unspecified_conditions": "preserve null, never fabricate customer consent/budget",
+  "forbidden": [
+    "live money",
+    "reservation",
+    "JWT",
+    "actor restart",
+    "live source replacement",
+    "cron",
+    "loan",
+    "below-cost",
+    "paid diagnostics",
+    "old forge gate reset"
+  ],
+  "generation": "new scope-local at most 1 original forge + 1 explicitly admitted correction; no monetary authority",
+  "completion_consumer": "parent"
+}

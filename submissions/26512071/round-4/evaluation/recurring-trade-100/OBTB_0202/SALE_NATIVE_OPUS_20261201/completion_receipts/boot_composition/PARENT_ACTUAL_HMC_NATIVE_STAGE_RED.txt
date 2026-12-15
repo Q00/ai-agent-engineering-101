@@ -1,0 +1,20 @@
+test_actual_hold_install_allows_only_private_staging (test_native_candidate_evidence.EvidenceTests.test_actual_hold_install_allows_only_private_staging) ... ERROR
+
+======================================================================
+ERROR: test_actual_hold_install_allows_only_private_staging (test_native_candidate_evidence.EvidenceTests.test_actual_hold_install_allows_only_private_staging)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_candidate_evidence.py", line 142, in test_actual_hold_install_allows_only_private_staging
+    stage,prepared=ev.prepare(self.cfg,self.ctx,copy.deepcopy(self.inv),self.ledger,NOW)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\native_candidate_evidence.py", line 103, in prepare
+    proposal=ps.propose(str(stage),bounds,ledger,inv,now,aliases)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\hold_maintenance.py", line 177, in wrapper
+    raise MaintenanceClosed("propose denied: maintenance hold active")
+hold_maintenance.MaintenanceClosed: propose denied: maintenance hold active
+
+----------------------------------------------------------------------
+Ran 1 test in 0.266s
+
+FAILED (errors=1)

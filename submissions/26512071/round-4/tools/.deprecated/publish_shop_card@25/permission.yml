@@ -1,0 +1,12 @@
+name: publish_shop_card
+description: 기존 가격·검증 경계를 유지하며 부모 활성화 등록부의 검증된 신규 재고를 함께 원자 게시합니다. 생성 후 별도 승인 없이 실행하지 않습니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, card.json.tmp]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 25
+replaces: publish_shop_card@24

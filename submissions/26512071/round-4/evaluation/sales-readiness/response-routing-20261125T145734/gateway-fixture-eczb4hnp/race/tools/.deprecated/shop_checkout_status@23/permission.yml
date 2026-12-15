@@ -1,0 +1,13 @@
+name: shop_checkout_status
+description: 검증된 기존 재고를 안내하고, 구매 의사와 조건을 엄격히 비교한 뒤 명시적 구매 요청을 원자적으로 adoption claim 처리하는 checkout 게이트입니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [adoption_claim.json, adoption_claim.lock, adoption_claim.json.tmp]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 23
+replaces: shop_checkout_status@22

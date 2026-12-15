@@ -1,5 +1,5 @@
 {
-  "status": "implemented_fixture_only_parent_verification_pending",
+  "status": "OFFLINE_UNITSET_AND_PARENT_BARRIER_CLOSED__LIVE_NOT_APPROVED",
   "author": "claude-opus-5-5 (single capped run)",
   "date": "2026-11-28",
   "functions": {
@@ -10,28 +10,30 @@
     "checkout_closure.generation_of": "generation_id over published file hashes (reader verification)",
     "checkout_closure.recover/reader_gate/confirmed_apply(barrier=)": "actual Root requires sealed checkout_barrier.Barrier; recheck at pre_stage/commit/recover",
     "checkout_barrier.establish/Barrier.recheck/os_census/classify": "approval+source+Root+DB+generation binding, live OS census, zero relevant writers",
-    "checkout_barrier.verify_generation": "post-restart reader SAME-generation gate; public_publication_allowed always false",
+    "checkout_barrier.verify_generation": "disk-only generation hash check; incomplete transactions refused; actual restarted-reader evidence separately required; publication never authorized",
     "checkout_barrier.presale_dryrun": "pre-purchase metadata dry run; ready_for_sale/deploy always false",
     "checkout_barrier.fixture_db_copy": "read-only sqlite backup (mode=ro) + provenance"
   },
   "source_sha256": {
-    "checkout_closure.py": "9e8e3221d1d4fc6a23af1f90395cd5f0c8ba3a568f11bfcc00090ce9dc9bf483",
-    "checkout_barrier.py": "156e6720787a0415dd1225c3d6b6eab8db08c54dfb4f676930facaebcadba449",
+    "checkout_closure.py": "0b96ee92297894cefb1b2048dc8e9ff44b35630eff70815352201d30a8dc7d27",
+    "checkout_barrier.py": "7dc985bcc5d8cb0a778d46f8595f57b5571d0755fc1e367f95c3aee347aa0257",
     "checkout_bridge.py": "e700af5e358dbf56d404744dcb133decde0809c47a2edd3ce1eb531f4ead09fe",
     "test_checkout_closure.py": "f4efaccdb416a8a3572b41c6e6102f0a9bd3ea5a5ead15adfa2281791bb63f57",
-    "test_checkout_barrier.py": "2ad9f182b956280a06373efe1c680d55ed73181751ae8ffb3038c2a84a9c2d65"
+    "test_checkout_barrier.py": "ed9c4c8440ef1bd756175e343e5703f79196ffbaefcb13e73044141ed0e5f42c",
+    "test_parent_checkout_barrier.py": "a4b0382bf64e160cc22d826fd234c9a3e2601d608b58838e54ad5de0c3e591a2"
   },
   "checkout_bridge_changed": false,
   "parentCLI": {
-    "template": "python.exe checkout_barrier.py approval-template --db <ROOT>/.kit/recurring_trade_100_v1.sqlite3 --generation-record <mainRoot generation.json>",
-    "proof_readonly": "python.exe checkout_barrier.py proof --approval APPROVAL.json",
-    "apply": "python.exe checkout_barrier.py apply --approval APPROVAL.json --sku SKU --inventory FULL_INVENTORY.json --market-address ADDR",
-    "recover": "python.exe checkout_barrier.py recover --approval APPROVAL.json",
-    "reader_gate": "python.exe checkout_barrier.py reader-gate --approval APPROVAL.json",
-    "post_restart_generation": "python.exe checkout_barrier.py verify-generation --root <ROOT> --expect <generation_id from apply> --files <comma rels>",
-    "presale_dryrun": "python.exe checkout_barrier.py presale-dryrun --sku SKU",
-    "fixture_db_copy": "python.exe checkout_barrier.py fixture-db-copy --db <ROOT>/.kit/recurring_trade_100_v1.sqlite3 --out <fixture>/copy.sqlite3",
-    "tests": "../../../.venv/Scripts/python.exe -B -m unittest test_checkout_closure test_checkout_bridge test_owner_batch test_checkout_barrier -v"
+    "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565",
+    "template_before_stop": "../../../.venv/Scripts/python.exe -B checkout_barrier.py approval-template --root \"C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4\" --db \"C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.kit/recurring_trade_100_v1.sqlite3\" --generation-record \"C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/evaluation/forum-engagement-claude/generation.json\"",
+    "current_unapproved_template": "CHECKOUT_BARRIER_PARENT_APPROVAL_TEMPLATE.json",
+    "after_parent_stop_readonly_proof": "../../../.venv/Scripts/python.exe -B checkout_barrier.py proof --approval CHECKOUT_BARRIER_PARENT_APPROVED.json",
+    "confirmed_receipt_only_apply": "../../../.venv/Scripts/python.exe -B checkout_barrier.py apply --approval CHECKOUT_BARRIER_PARENT_APPROVED.json --sku <APPROVED_SKU> --inventory <FRESH_FULL_INVENTORY_JSON> --market-address <VERIFIED_MARKET_ADDRESS>",
+    "recover_before_restart": "../../../.venv/Scripts/python.exe -B checkout_barrier.py recover --approval CHECKOUT_BARRIER_PARENT_APPROVED.json",
+    "maintenance_state_gate": "../../../.venv/Scripts/python.exe -B checkout_barrier.py reader-gate --approval CHECKOUT_BARRIER_PARENT_APPROVED.json",
+    "disk_hash_check_not_reader_proof": "../../../.venv/Scripts/python.exe -B checkout_barrier.py verify-generation --root \"C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4\" --expect <APPLY_GENERATION_ID> --files <ALL_COMMITTED_RELATIVE_FILES_COMMA_SEPARATED>",
+    "prebuy_metadata_only": "../../../.venv/Scripts/python.exe -B checkout_barrier.py presale-dryrun --sku <CANDIDATE_SKU> --db \"C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.kit/recurring_trade_100_v1.sqlite3\"",
+    "full_verification": "../../../.venv/Scripts/python.exe -B -m unittest test_checkout_closure test_checkout_bridge test_owner_batch test_checkout_barrier test_parent_checkout_barrier -v"
   },
   "approval_required_fields": [
     "approved:true",
@@ -44,7 +46,9 @@
     "source_sha256",
     "generation_record+sha256",
     "owned_actor pid/birth",
-    "signer_pid 18940"
+    "signer_pid 18940",
+    "owned_actor cmdline/cwd + birth_observed",
+    "oneoff_status not_started OR completed+completion receipt hash+writer_count0"
   ],
   "approvals": {
     "parent_barrier_approval": false,
@@ -56,20 +60,20 @@
     "executed": false,
     "root_mutation": false,
     "actor_stop_start": false,
-    "census_on_actual_root_run": false,
+    "live_census_readonly": true,
+    "observed_actor_pid": [
+      34240
+    ],
+    "barrier_blocked_while_actor_alive": true,
     "network": false,
-    "root_lock_or_txn_present": [
-      false,
-      false
-    ]
+    "pay_quote_livejwt_forge_cron": false
   },
   "evidence_fixture": {
-    "suites": "test_checkout_closure test_checkout_bridge test_owner_batch test_checkout_barrier",
-    "ran": 104,
+    "ran": 114,
     "result": "OK",
-    "log": "CHECKOUT_BARRIER_AUTHOR_TESTS.txt",
-    "log_sha256": "af1e972f405fba9a588be20a8c18d3d69cb17a19bc6a6d53acf2b9033e9ed74a",
-    "changed_existing_assertion": "test_multi_unit_snapshot...: reason now selected_unit_set_mismatch (stricter set check rejects before native producer)"
+    "log": "CHECKOUT_BARRIER_HERMES_TESTS.txt",
+    "original_suite": 76,
+    "note": "Total includes inherited/reloaded tests; unique count recorded separately."
   },
   "protected_readback_vs_CHECKOUT_FINAL_PROTECTED_BEFORE": {
     "tools/generic_sku_checkout/logic.py": true,
@@ -80,16 +84,58 @@
     "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/batch_cli.py": true,
     "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/decision_transport_launch.py": false
   },
-  "protected_note": "decision_transport_launch.py differs from 00:41 snapshot; its mtime is 01:17 (during this run) but this author never edited it -> parent must attribute. 13-file protected proof is parent work.",
+  "protected_note": "13 current Root files byte-match same-DB Root copy. Original baseline retained: batch_capture.py and decision_transport_launch.py changed concurrently outside this author scope; no historical all13-unchanged claim, no restoration/overwrite attempted.",
   "residual_fullsale_steps": [
-    "1 parent locates authoritative mainRoot generation.json (Root13612) and fills APPROVAL from approval-template",
-    "2 parent stops owned actor, all root forge/price/checkout workers, Signer18940, any oneoff executor; disables restart externally",
-    "3 parent runs proof (read-only) until zero blocking",
-    "4 separately approved purchase (NOT authorized here), then apply with DB-derived expected units under barrier",
-    "5 parent restarts readers outside code; verify-generation must report same_generation before public publication",
-    "6 parent reviews and flips SNAPSHOT_ACTIVATION accepted:true manually; live oneoff stays refused without a separately evidenced approved path"
+    "Parent captures current approved source/DB/generation and exact owned tuple before stop; source drift invalidates old templates.",
+    "Parent alone obtains maintenance responsibility approval, disables every restart source, stops exact actor/all Root workers/Signer18940. Oneoff must be never-started or completed with exact receipt and writer_count0. Root census must observe absence; no apply while active.",
+    "Before any new-SKU purchase, complete official metadata/producer/checkout permission connection and actual sandbox positive acceptance, then obtain separate holding-risk/purchase approval. No such approval exists here.",
+    "For already confirmed authorized receipts only, execute approved apply or recover under maintenance; verify every committed hash before restart.",
+    "Parent restarts outside this module, obtains actual reader/issuer same-generation evidence (disk check alone is not sufficient), and only then separately authorizes public Root activation. No automatic accepted:true flip and live owner-oneoff remains refused."
   ],
   "accepted": false,
   "not_fullsale_ready": true,
-  "parent_independent_verification": "pending (author tests are not parent acceptance; parent_checkout_final_verify.py NOT run)"
+  "parent_independent_verification": {
+    "exit_code": 0,
+    "ran": 114,
+    "unique_test_ids": 105,
+    "log": "CHECKOUT_BARRIER_HERMES_TESTS.txt",
+    "copy_proof": "CHECKOUT_BARRIER_PARENT_COPY_PROOF.json",
+    "same_db_readonly_copy": true,
+    "protected_current_copy_matches": 13,
+    "historical_baseline_drift": [
+      "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/batch_capture.py",
+      "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/decision_transport_launch.py"
+    ]
+  },
+  "offline_acceptance": true,
+  "author_process": {
+    "requested_model": "claude-opus-5-5",
+    "observed_assistant_models": [
+      "claude-opus-5-5"
+    ],
+    "requested_max_turns": 20,
+    "sdk_num_turns": 21,
+    "requested_max_budget_usd": 3,
+    "actual_cost_usd": 1.7522574,
+    "subtype": "error_max_turns",
+    "session_id": "0333c99b-0c7a-45a6-adb8-bc66813b21cf",
+    "extra_author_calls": 0,
+    "note": "Author reached error_max_turns; saved implementation independently tested. Hermes added source-bound admission/recovery hardening, separately attributed below."
+  },
+  "parent_hardening": [
+    "Every reader_gate/recover/apply rechecks barrier, action and exact DB path/content; cross-action/cross-DB refused.",
+    "Read-only installed-Hermes-python psutil census includes cwd and native workers; unknown cwd and actor ancestors fail closed. No package installed.",
+    "Authoritative generation path pinned to evaluation/forum-engagement-claude/generation.json; recorded birth preserved with precise observed birth and recorded 0.0001sec resolution.",
+    "Path escape checked before staging; complete old-or-new preimages checked before any replacement; unexpected original signed journal preserved.",
+    "New-SKU metadata plan has null cost/unit and purchase_allowed:false regardless of inner readiness.",
+    "On-disk generation check refuses incomplete transaction/empty file set and explicitly does NOT claim actual restarted readers verified."
+  ],
+  "readiness": {
+    "generic3_same_db_rootcopy_ready": true,
+    "newsku_purchase_allowed": false,
+    "newsku_sale_or_deploy_ready": false,
+    "risk_hold_approval_received": false,
+    "same_db_has_batch_tables": false,
+    "no_current_unit_or_cost_fabricated": true
+  }
 }

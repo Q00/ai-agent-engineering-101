@@ -1,0 +1,98 @@
+test_bad_catalog_sha (test_batch_capture.TestCaptureRequest.test_bad_catalog_sha) ... ok
+test_bad_demand_sha (test_batch_capture.TestCaptureRequest.test_bad_demand_sha) ... ok
+test_empty_text_rejected (test_batch_capture.TestCaptureRequest.test_empty_text_rejected) ... ok
+test_negative_demand_count (test_batch_capture.TestCaptureRequest.test_negative_demand_count) ... ok
+test_no_nonce (test_batch_capture.TestCaptureRequest.test_no_nonce) ... ok
+test_ttl_bounds (test_batch_capture.TestCaptureRequest.test_ttl_bounds) ... ok
+test_valid_request (test_batch_capture.TestCaptureRequest.test_valid_request) ... ok
+test_expired_capture (test_batch_capture.TestCaptureResult.test_expired_capture) ... ok
+test_non_request_rejected (test_batch_capture.TestCaptureResult.test_non_request_rejected) ... ok
+test_valid_capture (test_batch_capture.TestCaptureResult.test_valid_capture) ... ok
+test_duplicate_nonce_rejected (test_batch_capture.TestOperatorTransport.test_duplicate_nonce_rejected) ... ok
+test_pending_when_reply_null (test_batch_capture.TestOperatorTransport.test_pending_when_reply_null) ... ok
+test_send_and_poll (test_batch_capture.TestOperatorTransport.test_send_and_poll) ... ok
+test_text_too_long (test_batch_capture.TestOperatorTransport.test_text_too_long) ... ok
+test_missing_db (test_batch_capture.TestProbeDbStatus.test_missing_db) ... ok
+test_real_db_if_exists (test_batch_capture.TestProbeDbStatus.test_real_db_if_exists) ... ok
+test_demand_summary (test_batch_capture.TestProbeDemandSummary.test_demand_summary) ... ok
+test_price_readiness (test_batch_capture.TestProbePriceReadiness.test_price_readiness) ... ok
+test_catalog_mismatch (test_batch_capture.TestVerifyCapture.test_catalog_mismatch) ... ok
+test_demand_mismatch (test_batch_capture.TestVerifyCapture.test_demand_mismatch) ... ok
+test_expired (test_batch_capture.TestVerifyCapture.test_expired) ... ok
+test_not_capture_result (test_batch_capture.TestVerifyCapture.test_not_capture_result) ... ok
+test_valid (test_batch_capture.TestVerifyCapture.test_valid) ... ok
+test_compiles (test_batch_cli.TestCaptureSyntax.test_compiles) ... ok
+test_help (test_batch_cli.TestCliHelp.test_help) ... ok
+test_compiles (test_batch_cli.TestCliSyntax.test_compiles) ... ok
+test_check_returns_dict (test_batch_cli.TestCmdCheck.test_check_returns_dict) ... ok
+test_db_status_present (test_batch_cli.TestCmdCheck.test_db_status_present) ... ok
+test_execute_fails_closed (test_batch_cli.TestCmdExecuteFailClosed.test_execute_fails_closed) ... ok
+test_facts_returns_dict (test_batch_cli.TestCmdFacts.test_facts_returns_dict) ... ok
+test_status_returns_dict (test_batch_cli.TestCmdStatus.test_status_returns_dict) ... ok
+
+----------------------------------------------------------------------
+Ran 31 tests in 0.471s
+
+OK
+DB: init_id=220c8154419839e0..., remaining=82.91118 tOKRW, batch_installed=False
+Catalog: UNAVAILABLE (HTTPError:HTTP Error 404: Not Found)
+Inventory: UNAVAILABLE (HTTPError:HTTP Error 404: Not Found)
+Demand: 188 observations
+Price floors: 4 SKUs ready: ['G02f9f99c', 'Ge7c7a1f6', 'Gee21123c', 'Gfb75cab6']
+DB: init_id=220c8154419839e0..., remaining=82.91118 tOKRW, batch_installed=False
+Catalog: UNAVAILABLE (HTTPError:HTTP Error 404: Not Found)
+Inventory: UNAVAILABLE (HTTPError:HTTP Error 404: Not Found)
+Demand: 188 observations
+Price floors: 4 SKUs ready: ['G02f9f99c', 'Ge7c7a1f6', 'Gee21123c', 'Gfb75cab6']
+FAIL CLOSED: --execute requires explicit parent approval.
+Gates: parent_approval, same_authority, trusted_verified_decision, checkout_readiness
+No execution path is available in bootstrap scope.
+{
+  "db": {
+    "ok": true,
+    "init_id": "220c8154419839e0ba505ae653543794",
+    "authority_created": 1795692037.8286495,
+    "committed_wei": 17088820000000000000,
+    "remaining_wei": 82911180000000000000,
+    "remaining_tokrw": 82.91118,
+    "intent_counts": {
+      "intents": 2
+    },
+    "batch_installed": false
+  },
+  "demand": {
+    "ok": true,
+    "observations": 188,
+    "source_sha256": "5bf4ffb5caa1d43d79683bc307695b5884ce67543639438c1b2b9a25a45afece",
+    "collected_at": 1795790810.502851
+  },
+  "price_readiness": {
+    "ok": true,
+    "sku_readiness": {
+      "G02f9f99c": true,
+      "Ge7c7a1f6": true,
+      "Gee21123c": true,
+      "Gfb75cab6": true
+    },
+    "sku_count": 4
+  },
+  "known_ready_skus": [
+    "Ge7c7a1f6",
+    "Gee21123c",
+    "Gfb75cab6",
+    "G02f9f99c"
+  ],
+  "timestamp": 1795791871.8265066
+}
+{
+  "ok": true,
+  "init_id": "220c8154419839e0ba505ae653543794",
+  "authority_created": 1795692037.8286495,
+  "committed_wei": 17088820000000000000,
+  "remaining_wei": 82911180000000000000,
+  "remaining_tokrw": 82.91118,
+  "intent_counts": {
+    "intents": 2
+  },
+  "batch_installed": false
+}

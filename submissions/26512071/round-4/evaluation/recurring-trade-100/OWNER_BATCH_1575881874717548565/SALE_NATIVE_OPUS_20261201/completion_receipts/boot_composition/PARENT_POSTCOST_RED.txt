@@ -1,0 +1,22 @@
+test_current_cost_changed_after_model_is_rejected (test_native_candidate_evidence.EvidenceTests.test_current_cost_changed_after_model_is_rejected) ... FAIL
+
+======================================================================
+FAIL: test_current_cost_changed_after_model_is_rejected (test_native_candidate_evidence.EvidenceTests.test_current_cost_changed_after_model_is_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_candidate_evidence.py", line 119, in test_current_cost_changed_after_model_is_rejected
+    self.due_change=1;code,value=self.run_model();self.assertEqual((code,value.get('outcome')),(422,'rejected'),value)
+                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (200, 'selected_native_p') != (422, 'rejected')
+
+First differing element 0:
+200
+422
+
+- (200, 'selected_native_p')
++ (422, 'rejected') : {'ok': True, 'outcome': 'selected_native_p', 'nonce': 'no-3d1d3aef826b16013469691e65df2ebe', 'reason': None}
+
+----------------------------------------------------------------------
+Ran 1 test in 0.823s
+
+FAILED (failures=1)

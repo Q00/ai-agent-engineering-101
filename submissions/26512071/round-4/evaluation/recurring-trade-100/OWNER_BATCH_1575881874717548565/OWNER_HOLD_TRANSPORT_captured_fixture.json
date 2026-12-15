@@ -1,0 +1,22 @@
+{
+ "schema": "owner-hold-transport-captured-fixture-v1",
+ "source_capture": ".kit/owner_decision_transport/captures/od-8f68d13f6fcd38316935bed983a47196.json",
+ "source_file_sha256": "2595a756e3aec9149b579447ac8e452a98153563696409494de47d0de4641d60",
+ "capture_hmac": "8715de43f2be9cb9273214a3d0f7f3f4dc928ebaeadf1e17d3e6d5670bdfa420",
+ "model_response_sha256": "ebd1835cfb4eaea374f532dd29cbd872ec146759a13ccbbbe3f7a30c78b28923",
+ "request": {
+  "catalog_snapshot_sha256": "16cf599e603b742367bd896f1c7c155099db24d8af424f89d0f06888dfc82dd3",
+  "demand_source_count": 511,
+  "demand_source_sha256": "bd60334e6853d1228a8dd306b7c0a64cebaa6bbf052d2413dbe3bd0d46f55265",
+  "facts_sha256": "fc4ed59fdc5c5012490516ecf707288d206ade321db0fabf5ebd77839981b3b0",
+  "issued_at": 1795797154.8746955,
+  "lease_id": "od-lease-5363a1df9b049f7a",
+  "nonce": "od-8f68d13f6fcd38316935bed983a47196",
+  "snapshot_sha256": "e732b74f197a256b1a80fd665740b76a511838533d60e2b65d4f0a2c777aaf28",
+  "source_manifest_sha256": "f04fe59807a0ea4ee9346db8402430e9b123d6811a55915710fcd0e47db2493b",
+  "stage1_messages_sha256": "ad610017aad658e36bd47f577dea40bca3ad6f579cea5344fbbb925a80344854",
+  "system_sha256": "7a2223bcc4ea0244d99abdce246355be6232556fe9dd62b9d2d6d6999f1ce48c",
+  "ttl_s": 600
+ },
+ "model_response_text": "{\"thought\":\"미충족 수요가 명시된 크리넥스 3겹 데코&소프트 와이드 24롤 후보가 있으며, 상품명이 고객 요청과 일치하고 재고 소진 사례도 확인되어 1개 매입·재판매를 선택합니다.\",\"action\":\"reply\",\"args\":{\"to\":\"od-8f68d13f6fcd38316935bed983a47196\",\"data\":{\"schema\":\"owner-batch-market-decision-v1\",\"lease_id\":\"od-lease-5363a1df9b049f7a\",\"catalog_snapshot_sha256\":\"16cf599e603b742367bd896f1c7c155099db24d8af424f89d0f06888dfc82dd3\",\"demand_source_sha256\":\"bd60334e6853d1228a8dd306b7c0a64cebaa6bbf052d2413dbe3bd0d46f55265\",\"demand_source_id\":\"21713\",\"demand_kind\":\"customer_request\",\"sku\":\"Ge7c7a1f6\",\"customer_explicit_qty\":null,\"customer_conditions\":{\"grade\":null,\"max_credits\":null,\"min_life_s\":null},\"proposed_purchase_qty\":1,\"proposed_purchase_qty_label\":\"inventory_estimate_not_customer_order\",\"resale_credits\":26500,\"rationale\":\"크리넥스 3겹 데코&소프트 와이드 24롤의 미충족 수요가 확인되었고 후보 상품명이 요청 조건과 일치하여 1개를 매입해 26,500크레딧에 재판매합니다.\"}}"
+}

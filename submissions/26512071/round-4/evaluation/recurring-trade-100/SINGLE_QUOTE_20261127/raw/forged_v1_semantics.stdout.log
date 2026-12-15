@@ -1,0 +1,10 @@
+test_caller_dict_trusted_no_official_quote (__main__.V1.test_caller_dict_trusted_no_official_quote)
+v1 검증 대상이 공식 quote가 아니라 caller args의 unit/total/quote_id. 공식 POST /api/supply 0회. ... ok
+test_never_execs_archive (__main__.V1.test_never_execs_archive) ... ok
+test_wrong_mandate_literal (__main__.V1.test_wrong_mandate_literal) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.051s
+
+OK
+V1_RESULT {"status": "VALIDATED", "path": "restock_records/demand_validation_Gee21123c.c1.json", "quote_id": "caller-forged"} RECORD {"quote_id": "caller-forged", "unit": "FORGED", "total": 1, "ticket_sha256": "41895250903f2e0c15e55285fc5542577604a93419f94fe3dd2ec2cafc99ca0c", "validated_at": 1795749246} HTTP_CALLS 0 PAID 0

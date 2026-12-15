@@ -1,0 +1,60 @@
+{
+  "task_id": "e80998f3-e130-4248-bd3d-0e67a4c85cd9",
+  "seconds": 5.3,
+  "reply": "현재 판매 가능한 김치가 있습니다. 총각무로 만든 김치이며, 결제나 예약은 진행하지 않겠습니다.\n[확인된 조건] 한상궁김치 총각김치 2kg/단단한 알타리 무김치 1개 / 14500 credits / 등급 C, 남은 기한 약 39.5시간",
+  "raw": {
+    "result": {
+      "task": {
+        "id": "e80998f3-e130-4248-bd3d-0e67a4c85cd9",
+        "contextId": "36c4a7f2-2870-484f-9a92-0b41c8b3a3f8",
+        "status": {
+          "state": "TASK_STATE_INPUT_REQUIRED",
+          "message": {
+            "messageId": "26c1d68d-8d63-46f2-9cc9-4b5486acc3e3",
+            "contextId": "36c4a7f2-2870-484f-9a92-0b41c8b3a3f8",
+            "taskId": "e80998f3-e130-4248-bd3d-0e67a4c85cd9",
+            "role": "ROLE_AGENT",
+            "parts": [
+              {
+                "text": "현재 판매 가능한 김치가 있습니다. 총각무로 만든 김치이며, 결제나 예약은 진행하지 않겠습니다.\n[확인된 조건] 한상궁김치 총각김치 2kg/단단한 알타리 무김치 1개 / 14500 credits / 등급 C, 남은 기한 약 39.5시간"
+              }
+            ]
+          },
+          "timestamp": "2026-11-25T15:06:13.720984Z"
+        },
+        "artifacts": [
+          {
+            "artifactId": "bced6cec-8e4b-47db-a602-8ab1c62a15d8",
+            "name": "data",
+            "parts": [
+              {
+                "data": {
+                  "desk": "ai"
+                }
+              }
+            ]
+          }
+        ],
+        "history": [
+          {
+            "messageId": "c3d2307994674095a0463ccb061f830e",
+            "contextId": "36c4a7f2-2870-484f-9a92-0b41c8b3a3f8",
+            "taskId": "e80998f3-e130-4248-bd3d-0e67a4c85cd9",
+            "role": "ROLE_USER",
+            "parts": [
+              {
+                "text": "[진단, 구매 아님] 현재 판매 가능한 김치와 실제 등급만 안내해 주세요. 결제나 예약은 하지 않습니다."
+              }
+            ],
+            "metadata": {
+              "from": "owner-diagnostic-not-purchase"
+            }
+          }
+        ]
+      }
+    },
+    "id": 1,
+    "jsonrpc": "2.0"
+  },
+  "diagnostic": true
+}

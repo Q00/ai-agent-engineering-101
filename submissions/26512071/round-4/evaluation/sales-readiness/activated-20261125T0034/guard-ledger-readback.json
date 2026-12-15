@@ -1,0 +1,48 @@
+{
+  "schema": [
+    {
+      "name": "authority",
+      "sql": "CREATE TABLE authority(id integer primary key check(id = 1), mandate text not null, role text not null,\n    tool text not null, chain_id integer not null, cap_wei text not null, created real not null)"
+    },
+    {
+      "name": "intents",
+      "sql": "CREATE TABLE intents(id integer primary key check(id = 1), mandate text not null, address text not null,\n    chain_id integer not null, nonce text not null, to_addr text not null, value text not null, gas text not null,\n    fee_kind text not null, max_fee text not null, priority_fee text not null, data_hex text not null,\n    total_wei text not null, preimage text not null, preimage_sha256 text not null,\n    status text not null check(status in ('presign', 'signed')), signed_hash text, created real not null,\n    signed_at real)"
+    }
+  ],
+  "rows": {
+    "authority": [
+      {
+        "id": 1,
+        "mandate": "sales-one-unit-20261124-v1",
+        "role": "shop",
+        "tool": "safe_supply_one",
+        "chain_id": 450815,
+        "cap_wei": "20000000000000000000",
+        "created": 1795535049.0002682
+      }
+    ],
+    "intents": [
+      {
+        "id": 1,
+        "mandate": "sales-one-unit-20261124-v1",
+        "address": "0x8677be9b47622ab64B74c25F56bac5777F2A0cE2",
+        "chain_id": 450815,
+        "nonce": "1",
+        "to_addr": "0x1230f5e026d62ca6435d586b10e276d65a937270",
+        "value": "3190000000000000000",
+        "gas": "113475",
+        "fee_kind": "legacy",
+        "max_fee": "9000000000000",
+        "priority_fee": "0",
+        "data_hex": "0x789395c044d44e64e8a797689a00ea79bc746a6d536c944e1d85c06bacc50b97",
+        "total_wei": "4211275000000000000",
+        "preimage": "{\"chainId\":\"450815\",\"data\":\"0x789395c044d44e64e8a797689a00ea79bc746a6d536c944e1d85c06bacc50b97\",\"fee_kind\":\"legacy\",\"gas\":\"113475\",\"max_fee\":\"9000000000000\",\"nonce\":\"1\",\"priority_fee\":\"0\",\"to\":\"0x1230f5e026d62ca6435d586b10e276d65a937270\",\"total_wei\":\"4211275000000000000\",\"value\":\"3190000000000000000\"}",
+        "preimage_sha256": "9f57de9983b8b72207e1980652112d388001427ad1b2eaa7aead9d2a2524ac34",
+        "status": "signed",
+        "signed_hash": "0xb11fa02daa0655b1276f0bd300f4cf89122a949264d5e9cf1c327a389f4330a2",
+        "created": 1795535049.0015657,
+        "signed_at": 1795535049.0036879
+      }
+    ]
+  }
+}

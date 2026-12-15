@@ -1,0 +1,8 @@
+name: read_checkout_source
+description: 자체 checkout 구현 검토를 위해 허용된 historical shop_checkout_status@9/logic.py와 관련 비밀정보가 아닌 checkout 파일을 UTF-8로 읽습니다. args는 {file,offset,limit}입니다.
+permission:
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

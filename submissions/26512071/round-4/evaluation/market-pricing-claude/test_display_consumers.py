@@ -27,7 +27,7 @@ CLOSURE = {'price_reader.py': '80e10f388b6aabf673e162541ba27d478f50195a8965267bc
            'price_snapshot.py': '26d9d9e7625b23919e207828be4d43198a373edd4cbef5233bb385904d04fda2',
            'price_snapshot_child.py': '36867ab5ecbad72741b87ea9c45b9347a5bb28481e2968400f0d71eed986f448',
            'frozen/adaptive_price_refresh@4.logic.py': '0ee41d16dd9832e3ed2186f00a5067a5f557a735a8d633362366bdc3cdfa071b',
-           'adaptive_price_bounds.json': 'b19835bfff836763d0d11038966bb2949409be8cb1205aec56b5f5489246e59f'}
+           'adaptive_price_bounds.json': 'cdd56908d75c2bf74c8c141d1c6d52f510742ab343d4290a0fd4f2124cd87e30'}
 PUB27 = 'e92f915a9f404f86576fd6f51580e1e789614399c2388282b03fe80c610d2596'
 # Version rebinding only: v28 = v27 + nested frozen-card-publisher SHA check before any HTTP.
 PUB28 = 'fa49ea11436361137f5cb6a335e48d62524c7558971c9f299e2cb241627bd194'

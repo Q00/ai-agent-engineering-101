@@ -1,0 +1,98 @@
+{
+  "state": "execution_returned_verify_receipts",
+  "nonce": "od-ecf315f0894d1c3e3333d6f5ed70b584",
+  "market_decision": {
+    "catalog_snapshot_sha256": "33dc52b344aea667e379019ab92f106423f3ff7e003f9f014fb07d975b405875",
+    "customer_conditions": {
+      "grade": null,
+      "max_credits": null,
+      "min_life_s": null
+    },
+    "customer_explicit_qty": null,
+    "demand_kind": "customer_request",
+    "demand_source_id": "25399",
+    "demand_source_sha256": "4d9e6bc3df8c866f822645fe9ea172aeaf48554216fb39ceed384cd598bbc619",
+    "lease_id": "od-lease-ef30c97c5b87d8bd",
+    "proposed_purchase_qty": 1,
+    "proposed_purchase_qty_label": "inventory_estimate_not_customer_order",
+    "rationale": "크리넥스 24롤 미충족 요청과 정확히 일치하며 가격 준비 상태입니다. 수량 미명시로 재고 추정 1개를 제안합니다.",
+    "resale_credits": 26500,
+    "schema": "owner-batch-market-decision-v1",
+    "server_nonce": "od-ecf315f0894d1c3e3333d6f5ed70b584",
+    "sku": "Ge7c7a1f6"
+  },
+  "execution": {
+    "ok": true,
+    "executed": true,
+    "receipts": [
+      {
+        "unit_index": 1,
+        "qid": "q-f49d58631ec60483",
+        "unit": "u-6be5b4d2354d",
+        "tx": "0xba1c064c4309bfc2a95efa6738a96abc24b0acb3f517e412ac254d11f61ebac7",
+        "cost": 15514,
+        "ready": false,
+        "state": "held_pending_registration",
+        "certificate_verified": true,
+        "facts_sha256": "e0d1dd0279228381293697c2569bd7d5904425164c92dd55a24468107be1173c"
+      }
+    ],
+    "http_status": 200
+  },
+  "held_receipt_readback": [
+    [
+      "G51cdde1a",
+      "q-b3c3acc1b9888541",
+      "0xe3afdc406adde8894aef7fe8fb8fb728720698d097a045a2e424611e4883e558",
+      "held_pending_registration",
+      0
+    ],
+    [
+      "G2f0cd216",
+      "q-a05245ff9ea91015",
+      "0x5f4d703f52c1f39d9615510401acad85cb55779b52b6ef27634f02bd52e92c80",
+      "held_pending_registration",
+      0
+    ],
+    [
+      "G02f9f99c",
+      "q-e9a6308187dc409e",
+      "0x054253500a645b8b287021076521f609a4470ecb439eb5aa05a3a7453b1afa4d",
+      "held_pending_registration",
+      0
+    ],
+    [
+      "G02f9f99c",
+      "q-33dafa8f60a05a95",
+      "0x075d520d9678fe2c8226a550ed5d5cf46d774c3d5207e4284b9dc428961848de",
+      "held_pending_registration",
+      0
+    ],
+    [
+      "G180066f2",
+      "q-f1660eb5e5b70e33",
+      "0x8e4cf560c1d6db51f1a15226a594bfcfe147d957fac6023fb4659cf2faf36ecb",
+      "held_pending_registration",
+      0
+    ],
+    [
+      "Ge7c7a1f6",
+      "q-3c74a8b6c9d2608b",
+      "0xa42c16e7f8fe0a342315565abf4ff9d65211ce480aaf116349003d7ada2e1306",
+      "held_pending_registration",
+      0
+    ],
+    [
+      "Ge7c7a1f6",
+      "q-f49d58631ec60483",
+      "0xba1c064c4309bfc2a95efa6738a96abc24b0acb3f517e412ac254d11f61ebac7",
+      "held_pending_registration",
+      0
+    ]
+  ],
+  "ledger_after": {
+    "committed_wei": 98433820000000000000,
+    "remaining_wei": 1566180000000000000,
+    "unresolved": 0
+  }
+}

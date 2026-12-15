@@ -1,0 +1,58 @@
+C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_decision_transport.py:22: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient  # noqa: E402
+test_direct_child_existing_claim_without_live_owner_blocked (test_continuous_owner_buy.TestBindingHardening.test_direct_child_existing_claim_without_live_owner_blocked) ... ok
+test_new_window_seen_by_runner_stops_before_model (test_continuous_owner_buy.TestBindingHardening.test_new_window_seen_by_runner_stops_before_model) ... ok
+test_round_changed_inside_runner_stops_before_model (test_continuous_owner_buy.TestBindingHardening.test_round_changed_inside_runner_stops_before_model) ... ok
+test_standalone_sdk_changed_after_decide_stops_execute (test_continuous_owner_buy.TestBindingHardening.test_standalone_sdk_changed_after_decide_stops_execute) ... ok
+test_execute_ok_without_db_receipt_is_not_clean (test_continuous_owner_buy.TestGenuineRunner.test_execute_ok_without_db_receipt_is_not_clean) ... ok
+test_model_declines_silent_but_claimed (test_continuous_owner_buy.TestGenuineRunner.test_model_declines_silent_but_claimed) ... ok
+test_real_fixture_readback (test_continuous_owner_buy.TestGenuineRunner.test_real_fixture_readback) ... ok
+test_runner_exception_latches (test_continuous_owner_buy.TestGenuineRunner.test_runner_exception_latches) ... ok
+test_supply_closed_429_silent_never_retried (test_continuous_owner_buy.TestGenuineRunner.test_supply_closed_429_silent_never_retried) ... ok
+test_unknown_after_execute_latches (test_continuous_owner_buy.TestGenuineRunner.test_unknown_after_execute_latches) ... ok
+test_exact_launcher_clean_under_pythonpath_contamination (test_continuous_owner_buy.TestLauncher.test_exact_launcher_clean_under_pythonpath_contamination) ... ok
+test_launcher_child_command_and_env_are_clean (test_continuous_owner_buy.TestLauncher.test_launcher_child_command_and_env_are_clean) ... ok
+test_bad_output_does_not_forward_secrets (test_continuous_owner_buy.TestLauncherHardening.test_bad_output_does_not_forward_secrets) ... ok
+test_empty_success_is_silent (test_continuous_owner_buy.TestLauncherHardening.test_empty_success_is_silent) ... ok
+test_timeout_tree_cleanup_latches_and_does_not_echo_secret (test_continuous_owner_buy.TestLauncherHardening.test_timeout_tree_cleanup_latches_and_does_not_echo_secret) ... ok
+test_budget_expired_blocked (test_continuous_owner_buy.TestNegatives.test_budget_expired_blocked) ... ok
+test_child_timeout_kills_tree_and_latches (test_continuous_owner_buy.TestNegatives.test_child_timeout_kills_tree_and_latches) ... ok
+test_dead_holder_never_stolen (test_continuous_owner_buy.TestNegatives.test_dead_holder_never_stolen) ... ok
+test_existing_window_claim_silent_zero (test_continuous_owner_buy.TestNegatives.test_existing_window_claim_silent_zero) ... ok
+test_future_cold_closed_missing_approval_is_silent (test_continuous_owner_buy.TestNegatives.test_future_cold_closed_missing_approval_is_silent) ... ok
+test_missing_approval_open_window_blocked (test_continuous_owner_buy.TestNegatives.test_missing_approval_open_window_blocked) ... ok
+test_out_of_round_stops_without_other_calls (test_continuous_owner_buy.TestNegatives.test_out_of_round_stops_without_other_calls) ... ok
+test_overlap_live_holder_silent_zero (test_continuous_owner_buy.TestNegatives.test_overlap_live_holder_silent_zero) ... ok
+test_short_window_silent_no_claim (test_continuous_owner_buy.TestNegatives.test_short_window_silent_no_claim) ... ok
+test_source_or_pin_changed_blocked (test_continuous_owner_buy.TestNegatives.test_source_or_pin_changed_blocked) ... ok
+test_unknown_before_latches_and_stays_latched (test_continuous_owner_buy.TestNegatives.test_unknown_before_latches_and_stays_latched) ... ok
+test_window_child_rejects_bad_or_unclaimed_window (test_continuous_owner_buy.TestNegatives.test_window_child_rejects_bad_or_unclaimed_window) ... ok
+test_two_successive_windows (test_continuous_owner_buy.TestTwoWindows.test_two_successive_windows) ... ok
+test_approval_valid_under_real_contract (test_parent_next_window.TestOrchestration.test_approval_valid_under_real_contract) ... ok
+test_check_mode_read_only (test_parent_next_window.TestOrchestration.test_check_mode_read_only) ... ok
+test_closed_window_defers_without_claim_or_decision (test_parent_next_window.TestOrchestration.test_closed_window_defers_without_claim_or_decision) ... ok
+test_invalid_model_quantity_no_execute (test_parent_next_window.TestOrchestration.test_invalid_model_quantity_no_execute) ... ok
+test_no_model_decision_no_execute (test_parent_next_window.TestOrchestration.test_no_model_decision_no_execute) ... ok
+test_open_window_fresh_model_decision_executes_exactly_once (test_parent_next_window.TestOrchestration.test_open_window_fresh_model_decision_executes_exactly_once) ... ok
+test_second_run_refused_at_most_one_execute (test_parent_next_window.TestOrchestration.test_second_run_refused_at_most_one_execute) ... ok
+test_short_window_no_claim (test_parent_next_window.TestOrchestration.test_short_window_no_claim) ... ok
+test_stale_or_mismatched_pins_zero_window_activity (test_parent_next_window.TestOrchestration.test_stale_or_mismatched_pins_zero_window_activity) ... ok
+test_supply_closed_429_is_deferral_without_retry (test_parent_next_window.TestOrchestration.test_supply_closed_429_is_deferral_without_retry) ... ok
+test_unknown_after_execute_is_allstop (test_parent_next_window.TestOrchestration.test_unknown_after_execute_is_allstop) ... ok
+test_unknown_before_is_allstop (test_parent_next_window.TestOrchestration.test_unknown_before_is_allstop) ... ok
+test_window_closing_before_execute_no_execute (test_parent_next_window.TestOrchestration.test_window_closing_before_execute_no_execute) ... ok
+test_absent_maintenance_fails_closed_before_db (test_hold_run_approved_sdk.TestNegatives.test_absent_maintenance_fails_closed_before_db) ... ok
+test_false_approval (test_hold_run_approved_sdk.TestNegatives.test_false_approval) ... ok
+test_install_binding_wrong_init_lifetime_owner (test_hold_run_approved_sdk.TestNegatives.test_install_binding_wrong_init_lifetime_owner) ... ok
+test_invented_sdk_namespace_is_not_actual_class (test_hold_run_approved_sdk.TestNegatives.test_invented_sdk_namespace_is_not_actual_class) ... ok
+test_maintenance_false_result_stops_before_quote (test_hold_run_approved_sdk.TestNegatives.test_maintenance_false_result_stops_before_quote) ... ok
+test_raw_snapshot_tamper (test_hold_run_approved_sdk.TestNegatives.test_raw_snapshot_tamper) ... ok
+test_unknown_broadcast_blocks_rest (test_hold_run_approved_sdk.TestNegatives.test_unknown_broadcast_blocks_rest) ... ok
+test_wrong_cert (test_hold_run_approved_sdk.TestNegatives.test_wrong_cert) ... ok
+test_wrong_grade (test_hold_run_approved_sdk.TestNegatives.test_wrong_grade) ... ok
+test_two_unit_hold_actual_signer_do_and_revocation (test_hold_run_approved_sdk.TestPositive.test_two_unit_hold_actual_signer_do_and_revocation) ... ok
+
+----------------------------------------------------------------------
+Ran 51 tests in 16.498s
+
+OK

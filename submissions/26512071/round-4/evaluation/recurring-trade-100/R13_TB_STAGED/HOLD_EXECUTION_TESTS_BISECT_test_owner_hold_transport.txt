@@ -1,0 +1,43 @@
+{"argv": ["C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe", "HOLD_EXECUTION_run_tests.py", "BISECT_test_owner_hold_transport", "test_owner_hold_transport", "test_owner_hold"], "sys_path_prefix": ["C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565", "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4", "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100", "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368", "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\scripts\\round4"], "TMPDIR": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\HOLD_EXECUTION_fixture_tmp", "module_counts": {"test_owner_hold_transport": 14, "test_owner_hold": 23}, "unique_count": 37, "ran": 37, "failures": 0, "errors": 0, "ok": true}
+test_actual_bytes_and_business_unchanged (test_owner_hold_transport.TestCapturedPartial.test_actual_bytes_and_business_unchanged) ... ok
+test_bad_inner_nonce_never_treated_as_absent (test_owner_hold_transport.TestCapturedPartial.test_bad_inner_nonce_never_treated_as_absent) ... ok
+test_binding_duplicates_second_action_truncation (test_owner_hold_transport.TestCapturedPartial.test_binding_duplicates_second_action_truncation) ... ok
+test_absent_maintenance_emits_hook_interface (test_owner_hold_transport.TestHoldParentGate.test_absent_maintenance_emits_hook_interface) ... ok
+test_foreign_module_never_accepted (test_owner_hold_transport.TestHoldParentGate.test_foreign_module_never_accepted) ... ok
+test_mode_enum_and_exact_owner_hash (test_owner_hold_transport.TestHoldParentGate.test_mode_enum_and_exact_owner_hash) ... ok
+test_real_interface_kwargs_no_unconditional_readiness (test_owner_hold_transport.TestHoldParentGate.test_real_interface_kwargs_no_unconditional_readiness) ... ok
+test_runtime_hold_blocker_precedes_db (test_owner_hold_transport.TestHoldParentGate.test_runtime_hold_blocker_precedes_db) ... ok
+test_partial_business_tamper_breaks_hmac (test_owner_hold_transport.TestPartialCaptureService.test_partial_business_tamper_breaks_hmac) ... ok
+test_sealed_partial_missing_nonce_positive (test_owner_hold_transport.TestPartialCaptureService.test_sealed_partial_missing_nonce_positive) ... ok
+test_wrong_nonce_zero_db_and_no_dispatch (test_owner_hold_transport.TestPartialCaptureService.test_wrong_nonce_zero_db_and_no_dispatch) ... ok
+test_legacy_dict_fixture_labeled (test_owner_hold_transport.TestRawCatalogBridge.test_legacy_dict_fixture_labeled) ... ok
+test_raw_bytes_and_str_hash_exact_utf8 (test_owner_hold_transport.TestRawCatalogBridge.test_raw_bytes_and_str_hash_exact_utf8) ... ok
+test_raw_negatives (test_owner_hold_transport.TestRawCatalogBridge.test_raw_negatives) ... ok
+test_catalog_mismatch_zero (test_owner_hold.TestAdmission.test_catalog_mismatch_zero) ... ok
+test_food_kind_admitted (test_owner_hold.TestAdmission.test_food_kind_admitted) ... ok
+test_unsupported_kind_and_duplicate_sku_zero (test_owner_hold.TestAdmission.test_unsupported_kind_and_duplicate_sku_zero) ... ok
+test_forged_fields_denied_zero_quote (test_owner_hold.TestAuthority.test_forged_fields_denied_zero_quote) ... ok
+test_raw_mode_without_approval_denied_zero_quote (test_owner_hold.TestAuthority.test_raw_mode_without_approval_denied_zero_quote) ... ok
+test_valid_source_bound_approval_holds (test_owner_hold.TestAuthority.test_valid_source_bound_approval_holds) ... ok
+test_invalid_cert_zero_intent_pay (test_owner_hold.TestCertificate.test_invalid_cert_zero_intent_pay) ... ok
+test_post_confirm_uncertified_inventory_unknown_allstop (test_owner_hold.TestCertificate.test_post_confirm_uncertified_inventory_unknown_allstop) ... ok
+test_quote_and_confirm_without_cert_unknown_not_verified_hold (test_owner_hold.TestCertificate.test_quote_and_confirm_without_cert_unknown_not_verified_hold) ... ok
+test_quote_preview_without_cert_confirmed_signed_cert_required (test_owner_hold.TestCertificate.test_quote_preview_without_cert_confirmed_signed_cert_required) ... ok
+test_hold_requires_native_kit (test_owner_hold.TestDefaultModeUnchanged.test_hold_requires_native_kit) ... ok
+test_sell_ready_still_strict (test_owner_hold.TestDefaultModeUnchanged.test_sell_ready_still_strict) ... ok
+test_grade_expiry_negative_roi_zero (test_owner_hold.TestGate.test_grade_expiry_negative_roi_zero) ... ok
+test_pay_unknown_allstop (test_owner_hold.TestHoldExecution.test_pay_unknown_allstop) ... ok
+test_qty_above_20_no_arbitrary_cap (test_owner_hold.TestHoldExecution.test_qty_above_20_no_arbitrary_cap) ... ok
+test_two_same_sku_held_real_signer_fakerpc (test_owner_hold.TestHoldExecution.test_two_same_sku_held_real_signer_fakerpc) ... ok
+test_additive_migration_on_existing_batch_db (test_owner_hold.TestMigration.test_additive_migration_on_existing_batch_db) ... ok
+test_hold_mode_refused_without_migration (test_owner_hold.TestMigration.test_hold_mode_refused_without_migration) ... ok
+test_authenticated_cert_grade_mismatch_zero_intent (test_owner_hold.TestParentHardening.test_authenticated_cert_grade_mismatch_zero_intent) ... ok
+test_confirmed_food_life_is_rechecked_at_confirmation_time (test_owner_hold.TestParentHardening.test_confirmed_food_life_is_rechecked_at_confirmation_time) ... ok
+test_fresh_budget_rechecked_each_unit_and_bounds_held_spend (test_owner_hold.TestParentHardening.test_fresh_budget_rechecked_each_unit_and_bounds_held_spend) ... ok
+test_hold_receipt_write_failure_keeps_unknown_liability (test_owner_hold.TestParentHardening.test_hold_receipt_write_failure_keeps_unknown_liability) ... ok
+test_unregistered_held_sku_cannot_enter_existing_publisher (test_owner_hold.TestParentHardening.test_unregistered_held_sku_cannot_enter_existing_publisher) ... ok
+
+----------------------------------------------------------------------
+Ran 37 tests in 1.248s
+
+OK

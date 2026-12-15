@@ -1,0 +1,199 @@
+{
+  "frozen_before": {
+    "frozen_ok": true,
+    "checked": 89,
+    "drift": {},
+    "blockers": []
+  },
+  "runs": {
+    "phase_root": {
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-s",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\migration\\test_migration_phase.py"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "environment": {
+        "PYTHONNOUSERSITE": "1",
+        "PYTHONUTF8": "1",
+        "TEMP": "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch",
+        "TMP": "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch"
+      },
+      "MIGRATION_RUNTIME": null,
+      "returncode": 0,
+      "summary": [
+        "Ran 9 tests in 19.527s",
+        "OK"
+      ],
+      "test_ids": [
+        "test_loader_negatives_missing_empty_tamper_crosssource_mismatched_init",
+        "test_migration_refusals",
+        "test_old_producer_superseded_then_migration_activates_same_init_and_cap",
+        "test_original2_rows_only_reproduce_superseded_block",
+        "test_real_proof_path_then_quote_allowed",
+        "test_tampered_sealed_or_unsold_signed_still_blocks",
+        "test_unsold_signed_blocks_even_with_all_real_proofs",
+        "test_frozen_unproven_new_signed_unit_blocks",
+        "test_real_signed_sold_unit_journal_does_not_block_new_stock"
+      ],
+      "stdout_path": "PARENT_MIGRATION_FINAL_phase_root.stdout.txt",
+      "stderr_path": "PARENT_MIGRATION_FINAL_phase_root.stderr.txt"
+    },
+    "phase_candidate": {
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-s",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\migration\\test_migration_phase.py"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "environment": {
+        "PYTHONNOUSERSITE": "1",
+        "PYTHONUTF8": "1",
+        "TEMP": "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch",
+        "TMP": "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch"
+      },
+      "MIGRATION_RUNTIME": "candidate",
+      "returncode": 0,
+      "summary": [
+        "Ran 9 tests in 19.795s",
+        "OK"
+      ],
+      "test_ids": [
+        "test_loader_negatives_missing_empty_tamper_crosssource_mismatched_init",
+        "test_migration_refusals",
+        "test_old_producer_superseded_then_migration_activates_same_init_and_cap",
+        "test_original2_rows_only_reproduce_superseded_block",
+        "test_real_proof_path_then_quote_allowed",
+        "test_tampered_sealed_or_unsold_signed_still_blocks",
+        "test_unsold_signed_blocks_even_with_all_real_proofs",
+        "test_frozen_unproven_new_signed_unit_blocks",
+        "test_real_signed_sold_unit_journal_does_not_block_new_stock"
+      ],
+      "stdout_path": "PARENT_MIGRATION_FINAL_phase_candidate.stdout.txt",
+      "stderr_path": "PARENT_MIGRATION_FINAL_phase_candidate.stderr.txt"
+    },
+    "fullapply": {
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-s",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\migration\\test_migration_full_apply.py"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "environment": {
+        "PYTHONNOUSERSITE": "1",
+        "PYTHONUTF8": "1",
+        "TEMP": "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch",
+        "TMP": "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch"
+      },
+      "MIGRATION_RUNTIME": null,
+      "returncode": 0,
+      "summary": [
+        "Ran 2 tests in 2.577s",
+        "OK"
+      ],
+      "test_ids": [
+        "test_full_release_then_migration_then_run_pin",
+        "test_zz_production_mutation_zero"
+      ],
+      "stdout_path": "PARENT_MIGRATION_FINAL_fullapply.stdout.txt",
+      "stderr_path": "PARENT_MIGRATION_FINAL_fullapply.stderr.txt"
+    },
+    "postforge7": {
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-s",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\migration\\test_apply_release_postforge.py"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "environment": {
+        "PYTHONNOUSERSITE": "1",
+        "PYTHONUTF8": "1",
+        "TEMP": "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch",
+        "TMP": "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch"
+      },
+      "MIGRATION_RUNTIME": null,
+      "returncode": 0,
+      "summary": [
+        "Ran 7 tests in 14.278s",
+        "OK"
+      ],
+      "test_ids": [
+        "test_actual_frozen_equality_then_only_wrapper_blocker",
+        "test_checkonly_process_is_inert",
+        "test_every_protected_and_frozen_file_tamper_or_missing_refused",
+        "test_frozen_snapshot_file_tamper_refused",
+        "test_generation_json_is_the_only_live_exclusion",
+        "test_live_before_snapshot_file_tamper_refused",
+        "test_protected_list_must_be_covered_by_snapshot"
+      ],
+      "stdout_path": "PARENT_MIGRATION_FINAL_postforge7.stdout.txt",
+      "stderr_path": "PARENT_MIGRATION_FINAL_postforge7.stderr.txt"
+    },
+    "reload": {
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-s",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\migration\\test_parent_reload.py"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "environment": {
+        "PYTHONNOUSERSITE": "1",
+        "PYTHONUTF8": "1",
+        "TEMP": "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch",
+        "TMP": "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch"
+      },
+      "MIGRATION_RUNTIME": null,
+      "returncode": 1,
+      "summary": [
+        "Ran 19 tests in 0.242s",
+        "FAILED (errors=1)"
+      ],
+      "test_ids": [
+        "test_actor_cmd_tokens",
+        "test_apply_migration_failure_does_not_start",
+        "test_apply_order_stop_then_migrate_then_one_start",
+        "test_apply_refuses_unaccepted_mismatch_and_reuse",
+        "test_apply_status_unverified",
+        "test_apply_stop_incomplete_does_not_migrate_or_start",
+        "test_approve_cli_requires_exact_confirm",
+        "test_drycheck_blockers",
+        "test_drycheck_clean",
+        "test_drycheck_migration_states",
+        "test_drycheck_source_hash_missing_fails_closed",
+        "test_drycheck_unquoted_positive_foreign_negative",
+        "test_loader_only_proof_is_not_actor_proof",
+        "test_migration_approval_checked_before_any_kill",
+        "test_run_pin_after_reload_is_unverified",
+        "test_after_activation_constructs_recurring",
+        "test_before_activation_constructs_fallback",
+        "test_correct_order_stop_activation_one_start",
+        "test_wrong_order_reload_then_activation_keeps_fallback"
+      ],
+      "stdout_path": "PARENT_MIGRATION_FINAL_reload.stdout.txt",
+      "stderr_path": "PARENT_MIGRATION_FINAL_reload.stderr.txt"
+    }
+  },
+  "frozen_after": {
+    "frozen_ok": true,
+    "checked": 89,
+    "drift": {},
+    "blockers": []
+  },
+  "production_run_pin_absent": true,
+  "candidate_hashes": {
+    "conditional_restock.py": "54f3c228bdb92f76314dd4df91f02bf5fa5b2b786f3e4c70af1cb2b0d1beb97a",
+    "recurring_trade_runtime.py": "9133500ebe0621598872f08fe3c9b323218edf10792ba348335b25cdee371764",
+    "demand_facts.py": "f60b3f0dfb593c21fcc8850b1ad382adaae1400a67d6b322eb29fb917072dca8",
+    "market_runtime.py": "8a21dc7a7dc204824bda0ab31ff97ee7c4cc48cb570e4852de79813f8f1ed7ef"
+  },
+  "migration_source_hashes": {
+    "migrate_activation.py": "3668b0e0948f6ce301471b6cc26727601ab06580be422b22ce6e9e666502def4",
+    "parent_reload.py": "42b730696df0ebfa576e8790726d0a119bc9e5308c7601ab8b9272f3f914183a",
+    "test_apply_release_postforge.py": "c4b72eecc850187bfb2579d031cefea8328b9122a3d2ecc59501a4691d574685",
+    "test_migration_full_apply.py": "021520bd70e1e84182197f02a37da8ffd8c26e9e0d1e10393d5373434de6c148",
+    "test_migration_phase.py": "822970e6bb6e94015d66d0cb5f58c1b05c593f7350a9f2908d1ccf83eae39d58",
+    "test_parent_reload.py": "7e720922e69c591704c9c51436c4acbd85adb9aafa622aca0838399a811a9c79"
+  },
+  "at": 1795755404.489479,
+  "passed": false
+}

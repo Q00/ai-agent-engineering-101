@@ -1,0 +1,137 @@
+{
+  "schema": "sdk-forge-selftest-fix-v1",
+  "status": "SOURCE_VERIFIED_PARENT_ACTIVATION_PENDING",
+  "at": 1795784796.2366655,
+  "changed_existing_sources": {
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\candidate\\market_runtime.py": {
+      "before": "2d173e858b8e4803e5958d93e6e6ca67c442b27fca7d69488a109d944e300840",
+      "after": "0ebc5d3e9a53a372c787bf9b13e548debcf1e0b2b51773b57ee38f894736d6d8"
+    }
+  },
+  "root_baseline_python_unchanged": {
+    "recurring_trade_guard.py": true,
+    "recurring_trade_runtime.py": true,
+    "demand_facts.py": true,
+    "conditional_restock.py": true,
+    "market_runtime.py": true,
+    "restock_price_integration.py": true,
+    "demand_pilot.py": true
+  },
+  "scope_guard_unchanged": true,
+  "source_transport_301842_preserved": true,
+  "sdk_unchanged": true,
+  "model_authorship": {
+    "process": {
+      "argv": [
+        "C:\\Users\\qkrgk\\AppData\\Local\\hermes\\node\\claude.CMD",
+        "-p",
+        "--model",
+        "claude-opus-5-5",
+        "--max-turns",
+        "6",
+        "--max-budget-usd",
+        "1.5",
+        "--output-format",
+        "stream-json",
+        "--verbose",
+        "--allowedTools",
+        "Read,Edit,Write,Bash",
+        "--permission-mode",
+        "acceptEdits"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "started_at": 1795784395.2368002,
+      "finished_at": 1795784501.6607983,
+      "exit": 1
+    },
+    "models": [
+      "claude-opus-5-5"
+    ],
+    "subtype": "error_max_turns",
+    "reported_num_turns": 7,
+    "configured_max_turns": 6,
+    "configured_budget_usd": 1.5,
+    "cost_usd": 0.5646852,
+    "artifact_acceptance": "saved candidate implementation compiled and independently exercised despite worker error_max_turns; no continuation launched",
+    "hermes_fixture_edits": "Corrected test signature run(args,kit), replaced HOLD dummy with successful echo, accounted denied_events, added real delegated signer observers/intent scan and closed SQLite handles; no parent substantive runtime edits"
+  },
+  "tests": {
+    "new_sdk_forge_cases": 4,
+    "regressions": {
+      "test_source_reader_dispatch": 9,
+      "test_wiring_candidate": 14,
+      "test_scope_forge_gate": 6
+    },
+    "prior_110": "not reclassified as SDK native positive"
+  },
+  "proof": {
+    "native_dummy_positive": true,
+    "business_procurement_positive": false,
+    "real_sdk_forge": true,
+    "real_forge_runner": true,
+    "sdk_run_args_none": true,
+    "mro": [
+      "scope_launch_candidate.SourceTransport(scope_forge_gate.GatedToolbox(installed.<locals>.DeskToolbox))",
+      "scope_forge_gate.GatedToolbox(installed.<locals>.DeskToolbox)",
+      "installed.<locals>.DeskToolbox",
+      "installed.<locals>.TestIsolatedToolbox",
+      "wrap.<locals>.MemoryToolbox",
+      "Toolbox",
+      "object"
+    ],
+    "grants": [
+      {
+        "tool": "scope_restock_100a",
+        "trusted_test": true
+      }
+    ],
+    "operations": [
+      {
+        "op": "pay",
+        "trusted_test": true
+      },
+      {
+        "op": "sign",
+        "trusted_test": true
+      },
+      {
+        "op": "sign_jwt",
+        "trusted_test": true
+      }
+    ],
+    "canonical_pay": [
+      {
+        "testing": true,
+        "result": "0x0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    ],
+    "financial_intent_rows": 0,
+    "fixture_sqlite_files": [
+      "memory\\ops_memory.sqlite3"
+    ],
+    "live_gate_unchanged": true,
+    "installed_logic_sha256": "dad2476d7d972bab86b9a356a08f6ee5b5bd442ed14b638fe7cb618b3b1ecafe"
+  },
+  "source_hash_file": "selftest_fix/SOURCE_HASH.json",
+  "original_completion_sha256": "104245f9d9b6c3528e21acba218ae03fc260c39fd208a1718753f19b8cb5e9d7",
+  "original_failed_forge_evidence": "selftest_fix/ORIGINAL_FAILED_FORGE_EVIDENCE.json",
+  "safety": {
+    "official_requests_sent": 0,
+    "live_forge_slots_consumed": 0,
+    "actor_stop_reload": false,
+    "real_pay_or_jwt": false,
+    "correction_admitted": false,
+    "live_original": "COMPLETED",
+    "live_correction": "OPEN"
+  },
+  "namespace": {
+    "template": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\selftest_fix\\PARENT_CANDIDATE_LAUNCH_APPROVAL_TEMPLATE.json",
+    "accepted": false,
+    "request": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\selftest_fix\\GENERATION_REQUEST.txt",
+    "old_template_request_overwritten": false
+  },
+  "limitations": [
+    "Native positive is harmless dummy SDK generation/runner test, NOT a generated procurement business-tool positive or trade.",
+    "Actor still holds old in-memory candidate; parent-only replacement and original-completion-bound correction admission required before exactly one correction."
+  ]
+}

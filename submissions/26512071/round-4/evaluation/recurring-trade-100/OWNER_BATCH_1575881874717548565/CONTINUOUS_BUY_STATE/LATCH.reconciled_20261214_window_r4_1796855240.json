@@ -1,0 +1,27 @@
+{
+ "reconciled_by": "claude 2026-12-14 (owner chat '매입 잠금 풀어')",
+ "at": 1797229581.4749482,
+ "latch": {
+  "reason": "uncertain_outcome:halted_no_automatic_retry",
+  "created": 1796855145.7685041,
+  "window_id": "r4_1796855240"
+ },
+ "evidence": {
+  "window": "r4_1796855240",
+  "runner_state": "halted_no_automatic_retry",
+  "error": "URLError getaddrinfo failed (DNS right after 12-10 01:32 reboot/login)",
+  "market_decision": null,
+  "quote": null,
+  "new": {
+   "paid_units": 0,
+   "hold_receipts": 0,
+   "ready_false": 0
+  },
+  "ledger_now": {
+   "committed_wei": "1492599820000000000000",
+   "remaining_wei": "507400180000000000000",
+   "unresolved": 0
+  }
+ },
+ "fix": "none needed: failed before any market decision/quote/presign; latch archived"
+}

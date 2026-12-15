@@ -1,0 +1,131 @@
+{
+  "window_id": "r4_1796268385",
+  "kind": "blocked",
+  "reason": "no_admission:execution_returned_verify_receipts",
+  "runner_state": "execution_returned_verify_receipts",
+  "total": {
+    "paid_units": 10,
+    "hold_receipts": 10,
+    "ready_false": 10
+  },
+  "new": {
+    "paid_units": 0,
+    "hold_receipts": 0,
+    "ready_false": 0
+  },
+  "new_receipts": [],
+  "remaining_wei": 49903180000000000000,
+  "market_decision": {
+    "sku": "Ge7c7a1f6",
+    "proposed_purchase_qty": 1,
+    "expected_resale_credits": null
+  },
+  "runner_out": {
+    "state": "execution_returned_verify_receipts",
+    "nonce": "od-78cbdeb5bb4a6e4df7072f508cdb47cf",
+    "market_decision": {
+      "catalog_snapshot_sha256": "dedf911545ee3e900841fc2b8f2ca0f6fa48574fa81643f7196314c52b68a5a1",
+      "customer_conditions": {
+        "grade": "B",
+        "max_credits": 12800,
+        "min_life_s": null
+      },
+      "customer_explicit_qty": null,
+      "demand_kind": "customer_request",
+      "demand_source_id": "28908",
+      "demand_source_sha256": "a55fa07565e6237dabb6e5440d73fdc0ad9582585265ed33a9baf94d49a76f4c",
+      "lease_id": "od-lease-b0a8ee70bf6df94e",
+      "proposed_purchase_qty": 1,
+      "proposed_purchase_qty_label": "inventory_estimate_not_customer_order",
+      "rationale": "\ud06c\ub9ac\ub125\uc2a4 3\uacb9 \uc640\uc774\ub4dc 24\ub864\uc744 \ucc3e\uc740 \uad6c\ub9e4\uc790\uac00 B\ub4f1\uae09 12,800\uc6d0 \uc548\ub0b4\ub97c \uae0d\uc815\uc801\uc73c\ub85c \uac80\ud1a0\ud588\uc73c\uba70 \ub2e4\ub978 \ud6c4\ubcf4\ubcf4\ub2e4 \uad6c\ub9e4 \uc218\uc694\uac00 \uba85\ud655\ud558\ub2e4.",
+      "resale_credits": 12800,
+      "schema": "owner-batch-market-decision-v1",
+      "server_nonce": "od-78cbdeb5bb4a6e4df7072f508cdb47cf",
+      "sku": "Ge7c7a1f6"
+    },
+    "execution": {
+      "ok": false,
+      "executed": "halted_see_ledger",
+      "error": "Halt",
+      "detail": "quote_gate:grade_mismatch",
+      "http_status": 500
+    },
+    "held_receipt_readback": [
+      [
+        "G51cdde1a",
+        "q-b3c3acc1b9888541",
+        "0xe3afdc406adde8894aef7fe8fb8fb728720698d097a045a2e424611e4883e558",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G2f0cd216",
+        "q-a05245ff9ea91015",
+        "0x5f4d703f52c1f39d9615510401acad85cb55779b52b6ef27634f02bd52e92c80",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G02f9f99c",
+        "q-e9a6308187dc409e",
+        "0x054253500a645b8b287021076521f609a4470ecb439eb5aa05a3a7453b1afa4d",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G02f9f99c",
+        "q-33dafa8f60a05a95",
+        "0x075d520d9678fe2c8226a550ed5d5cf46d774c3d5207e4284b9dc428961848de",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G180066f2",
+        "q-f1660eb5e5b70e33",
+        "0x8e4cf560c1d6db51f1a15226a594bfcfe147d957fac6023fb4659cf2faf36ecb",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "Ge7c7a1f6",
+        "q-3c74a8b6c9d2608b",
+        "0xa42c16e7f8fe0a342315565abf4ff9d65211ce480aaf116349003d7ada2e1306",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "Ge7c7a1f6",
+        "q-f49d58631ec60483",
+        "0xba1c064c4309bfc2a95efa6738a96abc24b0acb3f517e412ac254d11f61ebac7",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G02a83f63",
+        "q-5312cc9ff15c4e21",
+        "0xa2635dbbdec7c2b32a17c494fe7a01fa4c3a73df752b9fa6b8f5b7daaa3d750a",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G9cb0dff4",
+        "q-081dff7617dc9542",
+        "0x505af77d79b414d8c00b0affd3cc2b24ca6bcabea81e352359e52f53f331bd19",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "Ge4f2abc0",
+        "q-03fbed0a69f01125",
+        "0xa3788df160743e21da379fa5ae2d1fb8483f15cc14fc7ff4813439efc88ec53f",
+        "held_pending_registration",
+        0
+      ]
+    ],
+    "ledger_after": {
+      "committed_wei": 150096820000000000000,
+      "remaining_wei": 49903180000000000000,
+      "unresolved": 0
+    }
+  }
+}

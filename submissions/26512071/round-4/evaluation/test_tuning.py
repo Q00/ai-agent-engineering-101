@@ -157,11 +157,16 @@ class OfficialForgeTests(unittest.TestCase):
 
     def test_policy_is_consumed_by_official_context(self):
         cfg=json.loads((ROOT/'agent.json').read_text(encoding='utf-8'))
-        mind=agent_kit.Mind(self.root,cfg,None,self.box,dict(self.ctx,shop_url=None),[])
-        context=mind.context([])
-        for required in ['BOOTSTRAP','PAYMENT_PENDING','shop×SKU×reason','forge_tool','UNKNOWN','고객 credits']:
+        import hashlib, terra_runtime, strategy_bootstrap
+        # Production notes.md is agent-authored and may exist; the test must leave it (and fixture notes) unchanged.
+        digest=lambda p: hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else None
+        before={p:digest(p) for p in (ROOT/'notes.md',Path(self.root)/'notes.md')}
+        with terra_runtime.installed(agent_kit, strategy_bootstrap.load(ROOT,cfg)):
+            mind=agent_kit.Mind(self.root,cfg,None,self.box,dict(self.ctx,shop_url=None),[])
+            context=mind.context([])
+        for required in ['BOOTSTRAP','PAYMENT_PENDING','shop×SKU×reason','forge_tool','UNKNOWN','households also pay tOKRW']:
             self.assertIn(required,context)
-        self.assertFalse((ROOT/'notes.md').exists())
+        self.assertEqual({p:digest(p) for p in before},before)
 
 if __name__ == '__main__':
     unittest.main()

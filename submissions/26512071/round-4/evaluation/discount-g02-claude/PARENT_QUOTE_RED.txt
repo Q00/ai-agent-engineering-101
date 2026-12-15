@@ -1,0 +1,32 @@
+FFF
+======================================================================
+FAIL: test_busy_lock_rejects_without_touching_quotes (__main__.QuotePersistence.test_busy_lock_rejects_without_touching_quotes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\discount-g02-claude\test_parent_quote_persistence.py", line 11, in test_busy_lock_rejects_without_touching_quotes
+    with self.assertRaises(ValueError):q.save(str(self.root),dict(self.a,price=6400))
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_fsync_failure_cannot_replace_old_quotes (__main__.QuotePersistence.test_fsync_failure_cannot_replace_old_quotes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\discount-g02-claude\test_parent_quote_persistence.py", line 16, in test_fsync_failure_cannot_replace_old_quotes
+    with self.assertRaises(OSError):q.save(str(self.root),dict(self.a,price=6400))
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: OSError not raised
+
+======================================================================
+FAIL: test_same_task_quote_cannot_raise_previous_offered_price (__main__.QuotePersistence.test_same_task_quote_cannot_raise_previous_offered_price)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\discount-g02-claude\test_parent_quote_persistence.py", line 21, in test_same_task_quote_cannot_raise_previous_offered_price
+    with self.assertRaises(ValueError):q.save(str(self.root),dict(self.a,price=6600))
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.014s
+
+FAILED (failures=3)

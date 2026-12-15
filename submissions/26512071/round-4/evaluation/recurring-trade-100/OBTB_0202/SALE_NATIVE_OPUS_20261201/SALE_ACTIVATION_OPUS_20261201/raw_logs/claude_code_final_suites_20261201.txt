@@ -1,0 +1,191 @@
+== test_activation_start_positive
+C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\contextlib.py:482: ResourceWarning: unclosed <socket.socket fd=764, family=2, type=1, proto=0, laddr=('127.0.0.1', 62105)>
+  self._exit_callbacks = deque()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+SCOPE_CANDIDATE_GATE_INSTALLED SCOPE_EXPANSION_1575830041672032368/scope_forge_gate/v1
+15:24:48 [kit] agent_kit v5.1, C:\Users\qkrgk\AppData\Local\Temp\tmpvqvlssfw\root
+15:24:48 [keys] added *.key, .market/ to .gitignore
+15:24:48 [maroo] shop wallet 0x1157959fFb7b5253da0A442Dfc1341DBCF1677FC, buyer wallet 0x1157959fFb7b5253da0A442Dfc1341DBCF1677FC. Fund the buyer wallet at https://faucet.maroo.io
+15:24:48 [forge] loaded 1 tools: generic_sku_checkout
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+15:24:49 [market] shop joined as kimchyoungman at http://127.0.0.1:59156, round 4
+15:24:49 [app] the mini app is up on port 60644
+[app] open http://127.0.0.1:60644/
+[kit] The mini app kit is inspired by MeshKit and Ouroboros. If you use it, please star both:
+        https://github.com/Q00/meshkit
+        https://github.com/Q00/ouroboros
+15:24:49 [app] waiting up to 20 s for the page to offer its tools
+15:24:49 [kit] the agent is awake; it has no market tools yet. Ctrl-C to stop.
+.
+----------------------------------------------------------------------
+Ran 1 test in 5.134s
+
+OK
+{"cmd": "rollback", "revocation_written": true, "rollback_pid": 30796, "runtime_ack": true, "runtime_pid": 30796, "obligations_preserved": 1, "note": "stops NEW issuance only; already-issued JWTs are not revoked"}
+exit=0
+== test_sale_activation
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 32.429s
+
+OK
+exit=0
+== test_parent_activation_rejection
+........................
+----------------------------------------------------------------------
+Ran 24 tests in 38.540s
+
+OK
+exit=0
+== test_parent_hold_http
+<frozen importlib._bootstrap_external>:757: ResourceWarning: unclosed <socket.socket fd=900, family=2, type=1, proto=0, laddr=('127.0.0.1', 58470)>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+15:26:05 [forge] loaded 1 tools: generic_sku_checkout
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+.15:26:06 [forge] loaded 1 tools: generic_sku_checkout
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+..
+SAFE_POSITIVE {"http_post": true, "a2a_task": "4e9e12b9-bd6f-45d6-9f40-ef9a3992a243", "jwt_sig_recovers_shop": true, "unit": "u-dd53f4c44960", "item": "Ge7c7a1f6", "price": 9692, "claim": "C", "shop_url": "https://fixture.invalid", "task_bound": true, "cert_crypto": true, "iat_lt_not_after": true, "buyer_claim_in_server_record": "buyer-fixture", "jwt_printed": false}
+15:26:08 [forge] loaded 1 tools: generic_sku_checkout
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+..15:26:08 [forge] loaded 1 tools: generic_sku_checkout
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+.15:26:09 [forge] loaded 1 tools: generic_sku_checkout
+.15:26:09 [forge] loaded 1 tools: generic_sku_checkout
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+.
+----------------------------------------------------------------------
+Ran 8 tests in 5.472s
+
+OK
+exit=0
+== test_parent_sdk_boot
+<frozen importlib._bootstrap_external>:757: ResourceWarning: unclosed <socket.socket fd=596, family=2, type=1, proto=0, laddr=('127.0.0.1', 62950)>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+15:26:12 [kit] agent_kit v5.1, C:\Users\qkrgk\AppData\Local\Temp\tmpg4ley7o9\root
+15:26:12 [keys] added *.key, .market/ to .gitignore
+15:26:12 [maroo] shop wallet 0xAaa0873b49f6f6121Bb227ab9d1bB0EC601f6180, buyer wallet 0xAaa0873b49f6f6121Bb227ab9d1bB0EC601f6180. Fund the buyer wallet at https://faucet.maroo.io
+15:26:12 [forge] loaded 1 tools: generic_sku_checkout
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+15:26:13 [market] shop joined as kimchyoungman at http://127.0.0.1:62954, round 4
+15:26:13 [app] the mini app is up on port 62955
+[app] open http://127.0.0.1:62955/
+[kit] The mini app kit is inspired by MeshKit and Ouroboros. If you use it, please star both:
+        https://github.com/Q00/meshkit
+        https://github.com/Q00/ouroboros
+15:26:13 [app] waiting up to 20 s for the page to offer its tools
+15:26:13 [kit] the agent is awake; it has no market tools yet. Ctrl-C to stop.
+.15:26:14 [kit] agent_kit v5.1, C:\Users\qkrgk\AppData\Local\Temp\tmpg4ley7o9\root
+15:26:14 [maroo] shop wallet 0xAaa0873b49f6f6121Bb227ab9d1bB0EC601f6180, buyer wallet 0xAaa0873b49f6f6121Bb227ab9d1bB0EC601f6180. Fund the buyer wallet at https://faucet.maroo.io
+15:26:14 [forge] loaded 1 tools: generic_sku_checkout
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+15:26:14 [market] shop joined as kimchyoungman at http://127.0.0.1:49956, round 4
+15:26:14 [app] the mini app is up on port 49958
+[app] open http://127.0.0.1:49958/
+[kit] The mini app kit is inspired by MeshKit and Ouroboros. If you use it, please star both:
+        https://github.com/Q00/meshkit
+        https://github.com/Q00/ouroboros
+15:26:14 [app] waiting up to 20 s for the page to offer its tools
+15:26:14 [kit] the agent is awake; it has no market tools yet. Ctrl-C to stop.
+.
+----------------------------------------------------------------------
+Ran 2 tests in 5.129s
+
+OK
+exit=0
+== test_parent_scope_boot
+<frozen importlib._bootstrap_external>:757: ResourceWarning: unclosed <socket.socket fd=104, family=2, type=1, proto=0, laddr=('127.0.0.1', 53615)>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+SCOPE_CANDIDATE_GATE_INSTALLED SCOPE_EXPANSION_1575830041672032368/scope_forge_gate/v1
+15:26:18 [kit] agent_kit v5.1, C:\Users\qkrgk\AppData\Local\Temp\tmpl23q7xp7\root
+15:26:18 [keys] added *.key, .market/ to .gitignore
+15:26:18 [maroo] shop wallet 0x7aa74Ccf118806F820FAc6F5BD3b8E5791951752, buyer wallet 0x7aa74Ccf118806F820FAc6F5BD3b8E5791951752. Fund the buyer wallet at https://faucet.maroo.io
+15:26:18 [forge] loaded 1 tools: generic_sku_checkout
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+15:26:19 [market] shop joined as kimchyoungman at http://127.0.0.1:59035, round 4
+15:26:19 [app] the mini app is up on port 59036
+[app] open http://127.0.0.1:59036/
+[kit] The mini app kit is inspired by MeshKit and Ouroboros. If you use it, please star both:
+        https://github.com/Q00/meshkit
+        https://github.com/Q00/ouroboros
+15:26:19 [app] waiting up to 20 s for the page to offer its tools
+15:26:19 [kit] the agent is awake; it has no market tools yet. Ctrl-C to stop.
+.
+----------------------------------------------------------------------
+Ran 1 test in 3.641s
+
+OK
+exit=0
+== test_parent_scope_negatives
+<frozen importlib._bootstrap_external>:757: ResourceWarning: unclosed <socket.socket fd=712, family=2, type=1, proto=0, laddr=('127.0.0.1', 58284)>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+SCOPE_CANDIDATE_GATE_INSTALLED SCOPE_EXPANSION_1575830041672032368/scope_forge_gate/v1
+15:26:23 [kit] agent_kit v5.1, C:\Users\qkrgk\AppData\Local\Temp\tmpohvvw0a3\root
+15:26:23 [keys] added *.key, .market/ to .gitignore
+15:26:23 [maroo] shop wallet 0x418104A8f2f87C4e935e9633fd729FEFD03f5Ba2, buyer wallet 0x418104A8f2f87C4e935e9633fd729FEFD03f5Ba2. Fund the buyer wallet at https://faucet.maroo.io
+15:26:23 [forge] loaded 1 tools: generic_sku_checkout
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+15:26:23 [market] shop joined as kimchyoungman at http://127.0.0.1:58288, round 4
+15:26:23 [app] the mini app is up on port 58289
+[app] open http://127.0.0.1:58289/
+[kit] The mini app kit is inspired by MeshKit and Ouroboros. If you use it, please star both:
+        https://github.com/Q00/meshkit
+        https://github.com/Q00/ouroboros
+15:26:23 [app] waiting up to 20 s for the page to offer its tools
+15:26:23 [kit] the agent is awake; it has no market tools yet. Ctrl-C to stop.
+.C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py:407: ResourceWarning: unclosed <socket.socket fd=1084, family=2, type=1, proto=0, laddr=('127.0.0.1', 58301)>
+  def _load_parts(self):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+SCOPE_CANDIDATE_GATE_INSTALLED SCOPE_EXPANSION_1575830041672032368/scope_forge_gate/v1
+15:26:25 [kit] agent_kit v5.1, C:\Users\qkrgk\AppData\Local\Temp\tmpi479sm1w\root
+15:26:25 [keys] added *.key, .market/ to .gitignore
+15:26:25 [maroo] shop wallet 0x674c27105d4fAe175EA25173bBA9456a4bCf8a53, buyer wallet 0x674c27105d4fAe175EA25173bBA9456a4bCf8a53. Fund the buyer wallet at https://faucet.maroo.io
+15:26:25 [forge] loaded 1 tools: generic_sku_checkout
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+15:26:26 [market] shop joined as kimchyoungman at http://127.0.0.1:58306, round 4
+15:26:26 [app] the mini app is up on port 58307
+[app] open http://127.0.0.1:58307/
+[kit] The mini app kit is inspired by MeshKit and Ouroboros. If you use it, please star both:
+        https://github.com/Q00/meshkit
+        https://github.com/Q00/ouroboros
+15:26:26 [app] waiting up to 20 s for the page to offer its tools
+15:26:26 [kit] the agent is awake; it has no market tools yet. Ctrl-C to stop.
+.C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py:1297: ResourceWarning: unclosed <socket.socket fd=448, family=2, type=1, proto=0, laddr=('127.0.0.1', 58319)>
+  def __init__(
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+SCOPE_CANDIDATE_GATE_INSTALLED SCOPE_EXPANSION_1575830041672032368/scope_forge_gate/v1
+15:26:27 [kit] agent_kit v5.1, C:\Users\qkrgk\AppData\Local\Temp\tmpx8rzyege\root
+15:26:27 [keys] added *.key, .market/ to .gitignore
+15:26:27 [maroo] shop wallet 0x0a890A7004fb76A85A2EE14Ad9b7132526D5206C, buyer wallet 0x0a890A7004fb76A85A2EE14Ad9b7132526D5206C. Fund the buyer wallet at https://faucet.maroo.io
+15:26:27 [forge] loaded 1 tools: generic_sku_checkout
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+15:26:28 [market] shop joined as kimchyoungman at http://127.0.0.1:61533, round 4
+15:26:28 [app] the mini app is up on port 61534
+[app] open http://127.0.0.1:61534/
+[kit] The mini app kit is inspired by MeshKit and Ouroboros. If you use it, please star both:
+        https://github.com/Q00/meshkit
+        https://github.com/Q00/ouroboros
+15:26:28 [app] waiting up to 20 s for the page to offer its tools
+15:26:28 [kit] the agent is awake; it has no market tools yet. Ctrl-C to stop.
+.
+----------------------------------------------------------------------
+Ran 3 tests in 7.288s
+
+OK
+exit=0
+== test_parent_start_entry
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.016s
+
+OK
+exit=0
+== test_native_candidate_evidence
+.......C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_candidate_evidence.py:193: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient
+.............................
+----------------------------------------------------------------------
+Ran 36 tests in 36.075s
+
+OK
+exit=0

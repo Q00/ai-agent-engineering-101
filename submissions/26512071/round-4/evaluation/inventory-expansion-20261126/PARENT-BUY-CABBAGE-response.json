@@ -1,0 +1,19 @@
+{
+  "reply": "요청하신 첫 SKU를 한 번 실행했으나 공급창이 닫혀 견적이 거부되어 중단했습니다. 서버의 다음 개장 시각은 1795663313이며, 대기 시간은 670.4초입니다. 다른 SKU는 실행하지 않았습니다.",
+  "data": {
+    "ok": true,
+    "result": {
+      "ok": false,
+      "status": "FAIL_CLOSED",
+      "reason": "quote_rejected",
+      "http_status": 429,
+      "body": {
+        "error": "supply is closed; the next restock window opens in 670 s",
+        "wait": 670.4,
+        "opens_at": 1795663313,
+        "closes_at": 1795663493
+      }
+    }
+  },
+  "state": "input_required"
+}

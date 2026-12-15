@@ -1,0 +1,34 @@
+{
+  "schema": "owner-hold-interface-v1",
+  "status": "verified_114_unique_tests_passed_staged_only",
+  "verified_source_sha256": {
+    "owner_batch.py": "f28a2d478f869d449538dfa8c93070b496a405bd22802a7c06318538740454cc",
+    "native_transport.py": "602813c3f01ed6343b0171eccdd4d8ef3f15146f627831deb96249969ae51c05"
+  },
+  "run_batch_additive_kwargs": {
+    "acquisition_mode": "hold_pending_registration",
+    "hold_approval": "dict accepted/source-bound provenance, see required fields",
+    "catalog_snapshot": "exact snapshot object already bound by decision catalog_snapshot_sha256"
+  },
+  "hold_approval_required": {
+    "accepted": true,
+    "owner_message_id": "1575912758547845241",
+    "parent_message_id": "1575881874717548565",
+    "approval_text": "1 ㄱㄱ",
+    "clarification_option": 1,
+    "acquisition_mode": "hold_pending_registration",
+    "provenance": "parent_verified_owner_scope",
+    "decision_id": "exact run_batch decision id integer",
+    "catalog_snapshot_sha256": "exact decision catalog hash",
+    "source_sha256": "mapping owner_batch.py/native_transport.py to current SHA256"
+  },
+  "authorization_boundary": "Only parent verifiedOwnerScope launch code may construct approval after checking fixed owner message/provenance and accepted source manifest; raw CLI mode alone grants no authority. run_batch rechecks all fields/hashes.",
+  "catalog_contract": "Exact snapshot dict with catalog:list[dict(sku,kind,...)] from batch capture; SHA256(owner_batch.canon(snapshot)) must equal decision catalog_snapshot_sha256. Freshness is verified by parent snapshot/capture/lease checks. No recanonicalization or alternate hash. Selected sku must occur once and kind goods/food.",
+  "signature": "run_batch(con, kit, decision_id, *, gas_reserve_credits, max_gas_wei, fresh_budget, readiness=None, clock=time.time, acquisition_mode='sell_ready', hold_approval=None, catalog_snapshot=None)",
+  "migration_api": "After parent installs existing batch amendment in SAME DB if absent: owner_batch.install_hold(con, {'accepted': True, 'owner_message_id': '1575912758547845241', 'source_sha256': owner_batch.source_sha256_now()}, now). Explicit parent-only additive action; do NOT run on live DB in child. Adds batch_hold_install/batch_hold_receipts and immutable triggers, no existing enums changed.",
+  "certificate_api": "hold mode verifies quote unit.cert and exact inventory_unit.cert via SDK maroo.verify(market_address, sig, market_kit.canon(cert)); trusted address read through checkout_closure.market_address(ROOT). No callback injection in production; fixtures patch only. Missing cert or missing trusted market address fails closed.",
+  "default_mode": "sell_ready",
+  "hold_receipt": {"ready": false, "state": "held_pending_registration"},
+  "publication": "Never writes root publisher inputs, price bounds, checkout registry, JWT or live state. Existing strict readiness callbacks unchanged.",
+  "migration": "append-only additive hold tables; original authority and transaction schemas unchanged"
+}

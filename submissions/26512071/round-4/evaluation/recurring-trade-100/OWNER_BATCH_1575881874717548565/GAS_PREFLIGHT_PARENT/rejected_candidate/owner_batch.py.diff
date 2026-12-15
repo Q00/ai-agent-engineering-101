@@ -1,0 +1,60 @@
+--- owner_batch.py.before
++++ owner_batch.py.candidate
+@@ -438,7 +438,7 @@
+ HOLD_APPROVAL_KEYS = frozenset({'accepted', 'owner_message_id', 'parent_message_id', 'approval_text',
+                                 'clarification_option', 'acquisition_mode', 'provenance', 'decision_id',
+                                 'catalog_snapshot_sha256', 'source_sha256'})
+-HOLD_SOURCES = ('owner_batch.py', 'native_transport.py')
++HOLD_SOURCES = ('owner_batch.py', 'native_transport.py', 'gas_receipts.py')   # gas_receipts: GAS_PREFLIGHT
+ HOLD_KINDS = frozenset({'goods', 'food'})
+ CERT_SHOP = 'kimchyoungman'
+ KIT_SCRIPTS = ROOT.parents[2] / 'scripts/round4'
+@@ -703,8 +703,38 @@
+                 state=HOLD_STATE, certificate_verified=True, facts_sha256=sha(facts))
+ 
+ 
++def _gas_preflight(kit, q, max_gas_wei, receipt_dir, clock):
++    """Native kits MUST expose gas_preflight (fail closed otherwise). Rejection => immutable task-local receipt
++    (outside the financial ledger) and Halt BEFORE any batch unit / intent / sign / pay. Approved max_gas_wei and the
++    original 100 all-in cap are unchanged; the signer guard still re-checks the actual signing-time gas."""
++    f = getattr(kit, 'gas_preflight', None)
++    if not callable(f):
++        raise Halt('gas_preflight:unavailable')
++    try:
++        pf = f(q, max_gas_wei)
++    except nt.GasPreflightRejected as e:
++        try:
++            nt.grc.write('preflight_before_admission', e.code, root=receipt_dir, clock=clock,
++                         quote_id=nt.grc.clean_qid(q.get('qid')), native_source_sha256=q.get('native_source_sha256')
++                         if isinstance(q.get('native_source_sha256'), str) and len(q['native_source_sha256']) == 64
++                         else None, sdk_pay_sha256=nt.PAY_ALGO_SHA256, owned_code_sha256=nt.owned_code_sha(),
++                         **{k: e.meta[k] for k in ('estimate', 'gas', 'max_fee', 'value', 'fee_bound', 'total_wei',
++                                                   'max_gas_wei') if k in e.meta})
++        except Exception:
++            raise Halt(f'gas_preflight:{e.code}:receipt_unpersisted') from None
++        raise Halt(f'gas_preflight:{e.code}') from None
++    except Exception:
++        raise Halt('gas_preflight:error') from None
++    if not (isinstance(pf, dict) and pf.get('max_gas_wei') == max_gas_wei and type(pf.get('fee_bound')) is int
++            and 0 < pf['fee_bound'] <= max_gas_wei and pf.get('total_wei') == pf.get('value', -1) + pf['fee_bound']
++            and pf.get('value') == q['total'] * CREDIT_WEI):
++        raise Halt('gas_preflight:result_mismatch')
++    return pf
++
++
+ def run_batch(con, kit, decision_id, *, gas_reserve_credits, max_gas_wei, fresh_budget, readiness=None,
+-              clock=time.time, acquisition_mode=SELL_READY, hold_approval=None, catalog_snapshot=None):
++              clock=time.time, acquisition_mode=SELL_READY, hold_approval=None, catalog_snapshot=None,
++              gas_receipt_dir=None):
+     """Sequential units. Each unit: fresh budget -> checkout readiness (BEFORE pay) -> ONE authentic quote ->
+     reject-only gate -> atomic admission (+pay binding) -> pay the SAME quote's pay object -> verify the signer-persisted
+     signed row == returned tx -> confirm SAME quote -> actual unit facts == quote -> readiness again.
+@@ -780,6 +810,8 @@
+             cp = hold_cert_problem(q.get('unit'), d['sku'], adm['kind'], mkt)
+             if cp:
+                 raise Halt(f'hold_quote_certificate:{cp}')               # before admission => zero intent/pay
++        if native:                                   # GAS_PREFLIGHT: read-only, same quote, before admission
++            _gas_preflight(kit, q, max_gas_wei, gas_receipt_dir, clock)
+         try:
+             uid = _admit(con, lease_id, decision_id, idx, d['sku'], q, max_gas_wei, clock())
+         except sqlite3.IntegrityError as e:

@@ -1,0 +1,20 @@
+test_explicit_path_fee_rounding_and_units (test_strategy.EconomicsTests.test_explicit_path_fee_rounding_and_units) ... ok
+test_nonincreasing_bounded_ask_and_exact_cost (test_strategy.EconomicsTests.test_nonincreasing_bounded_ask_and_exact_cost) ... ok
+test_unknown_preserved_and_conflict_corrupt_failclosed (test_strategy.LiabilityTests.test_unknown_preserved_and_conflict_corrupt_failclosed) ... ok
+test_exact_settlement_dedupe_and_restart (test_strategy.MemoryTests.test_exact_settlement_dedupe_and_restart) ... ok
+test_independent_compatible_all_in_quote_selection (test_strategy.ProcurementTests.test_independent_compatible_all_in_quote_selection) ... ok
+test_paid_rate_held_pending_inquiry_and_exploration (test_strategy.ProcurementTests.test_paid_rate_held_pending_inquiry_and_exploration) ... ok
+test_integrated_restart_dedupe_next_decision_and_cli_failclosed (test_strategy.ReplayTests.test_integrated_restart_dedupe_next_decision_and_cli_failclosed) ... FAIL
+
+======================================================================
+FAIL: test_integrated_restart_dedupe_next_decision_and_cli_failclosed (test_strategy.ReplayTests.test_integrated_restart_dedupe_next_decision_and_cli_failclosed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\strategy_candidate\test_strategy.py", line 189, in test_integrated_restart_dedupe_next_decision_and_cli_failclosed
+    self.assertTrue((HERE/'orchestrator.py').exists(),'missing integrated decision policy')
+AssertionError: False is not true : missing integrated decision policy
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.024s
+
+FAILED (failures=1)

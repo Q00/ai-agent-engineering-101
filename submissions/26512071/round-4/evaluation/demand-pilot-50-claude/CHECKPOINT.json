@@ -1,0 +1,28 @@
+{
+ "schema": "demand-pilot-checkpoint-v1",
+ "at": 1795628720,
+ "mandate_id": "demand-led-small-lot-50-v1",
+ "new_guard": {
+  "path": "demand_pilot_guard.py",
+  "sha256": "dc9d20a420c9156be4189f176fc63861175e4d6362cafb6dffe4b846478572d0"
+ },
+ "tests": {
+  "pilot+guard": "31 OK"
+ },
+ "old_financial_hashes_observed": {
+  "gas_budget_guard.py": "529c3bf09182820063046724222262138282f47d506cad2c34cf48541273ca2a",
+  ".kit/gas_budget_guard.sqlite3": "debd1996865a2b96fd6f0579733bef1987591decbad8ba2921ccf51ee54af975",
+  ".kit/kimchi_one_unit_20261125.sqlite3": "eeb3e1cad7d1d8743373995a33a105615e1ff1f99487223a611bedf57f53b9de",
+  "checkout_state_v3.json": "e783887ce8c6e9437062b02a26f6bd31e1158d7ac90d97e395cb717d6e18e0ad",
+  "customer_desk.py": "48853faf53883772e36a74caa8f0e211c7bb08146eab5d54dd3c7f6586759b05",
+  "market_runtime.py": "c26da9e57343a8510d0120c21abec4ac3b0450162baea873c6f81c717f00a4d9"
+ },
+ "status": "A desk route + C signing economics SOURCE_READY tested; B publisher blocked (reader allow-list); D demand_read@2 audited with finding; no qualified candidate; not active",
+ "result": "RESULT-v5.json",
+ "gate_A": {
+  "customer_desk.py": "c24513185fd253af5b4a9313ace42267f973e429806b5ed3dc14a172f2b227b0",
+  "test_desk_route": "5 OK",
+  "test_market_tools": "14 OK (supplier@3 rebound)",
+  "regressions": "desk/grade/price OK"
+ }
+}

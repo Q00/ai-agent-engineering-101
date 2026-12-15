@@ -1,0 +1,9 @@
+부모승인 owner_restock_notice_authorization(PARENT_ACTIVATION.json, sku Gee21123c, 최대1회) 확인 후 공식 forge_tool로 restock_notice_once를 생성만 하세요(실행·POST·매입·서명·재시작 금지). 참고소스: read_checkout_source@8에 정확한 전체경로 evaluation/market-pricing-claude/frozen-forum3.py, evaluation/forum-engagement-claude/frozen-v1-source.py (짧은 파일명은 거부됨).
+권한: pay_limit0, wallet없음, identity [shop], network [market.ourolabs.ai], write는 forum_engagement_state.json/.tmp/.lock만.
+잠금: .lock을 O_EXCL로 획득, 소유한 경우만 삭제. 기존 attempts/history/limits 보존.
+한도: 24h 8회, 최근 15분, 광고 2시간 간격. 레거시 읽기전용 합산: forum_pilot_state.json{"refs":[6876],"schema":"forum-kimchi-pilot-v1","state":"INTENT","text"} 및 forum_pilot_attempt_v2.json{"campaign","refs":[6876],"state":"POST_ATTEMPT","text","v1_state_sha"}; ts없음→st_mtime을 ts로, 각1건. 파싱실패·예상외구조는 POST0.
+단일가드: notice='restock_notice_once' attempt가 이미 있으면(UNKNOWN 포함) 재게시금지.
+사실확인: 인증 /api/inventory의 Gee21123c 1unit, 현재 grade·미만료, /api/catalog 상품명, price_reader.py sha256=80e10f388b6aabf673e162541ba27d478f50195a8965267bc5592343178ee30f 고정 후 price_for('.',sku,legacy=None,grades=fresh). 실패·불일치는 POST0.
+문구: '배추김치 입고 안내. 이전에 배추김치2kg을 문의하셨던 분들께 안내드립니다.'+실제 상품명/SKU/등급/가격/만료시각/가게URL/선착순재고1개. 원가·고객개인정보·할인·보증·인기·읽음주장 금지.
+POST 전 fsync+atomic으로 attempt{state:POST_ATTEMPT,ts,text,kind:'ad',notice:'restock_notice_once',refs:[],thread:null,cursor_before} 저장; 결과불명은 UNKNOWN 유지. 응답 {post:{id}}에서 id추출, 다시 읽어 문구일치 검증.
+k.testing 조기반환만으로 인수 안됨(부모 독립검증). 끝에 forge 버전과 logic.py sha256만 보고. 막히면 구체 오류만 반환.

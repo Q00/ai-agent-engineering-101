@@ -78,9 +78,10 @@ class NativeSale(unittest.TestCase):
         cls.wallet = maroo.Wallet.generate()                       # ephemeral, in memory only
         cls.token = hashlib.sha256(str(time.time_ns()).encode()).hexdigest()
         cls.market = Market(cls.token)
-        cls.signer = agent_kit.Signer({'shop': cls.wallet}, cls.root)
         gen = json.loads((ROOT / 'adaptive_price_proposal.json').read_text(encoding='utf-8'))['generated_at']
-        cls.clock = gen + 600
+        cls.clock = gen + 600                                      # HISTORICAL FIXTURE clock (proposal9692, expired)
+        cls.signer_clock = cls.clock                               # BOUNDARY_FIX: guarded composition, test clock
+        cls.signer = sn.guarded_signer_class(agent_kit.Signer, clock=lambda: cls.signer_clock)({'shop': cls.wallet}, cls.root)
 
     @classmethod
     def tearDownClass(cls):
@@ -90,6 +91,7 @@ class NativeSale(unittest.TestCase):
         assert sn.protected_hashes() == cls.protected_before, 'real protected files changed'
 
     def setUp(self):
+        type(self).signer_clock = self.clock
         self.market.units = [real_unit()]
         self.signs = []
 
@@ -151,7 +153,8 @@ class NativeSale(unittest.TestCase):
             self.sale('sandbox-task-0002', released={SKU: 'u-000000000000'}, clock=self.clock)
         other = copy.deepcopy(real_unit())
         other['unit'] = 'u-0000000000aa'
-        self.market.units = [other, real_unit()]                   # native would pick the first one
+        other['cert']['cert']['unit'] = 'u-0000000000aa'           # bound to its own unit: native WOULD pick it first
+        self.market.units = [other, real_unit()]                   # (ROLLING_SALE: gate mirrors the issuer's pick)
         with self.assertRaisesRegex(sn.Refuse, 'held_unit_outside_release'):
             self.sale('sandbox-task-0003', clock=self.clock)
         self.assertEqual(self.signs, [])

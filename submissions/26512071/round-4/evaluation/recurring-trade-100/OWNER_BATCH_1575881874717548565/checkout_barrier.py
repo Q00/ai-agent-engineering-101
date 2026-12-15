@@ -60,42 +60,31 @@ def _norm(s):
 
 
 def os_census():
-    """LIVE OS census (Windows CIM / POSIX ps). Each process: pid, ppid, name, birth, cmdline, cwd (None when the OS
-    does not expose it). Raises Refuse if the census itself cannot be taken."""
-    if os.name == 'nt':
-        ps = ("Get-CimInstance Win32_Process | ForEach-Object { [pscustomobject]@{pid=$_.ProcessId;"
-              "ppid=$_.ParentProcessId;name=$_.Name;cmdline=$_.CommandLine;"
-              "birth=$(if($_.CreationDate){([DateTimeOffset]$_.CreationDate).ToUnixTimeMilliseconds()/1000}else{$null})"
-              "} } | ConvertTo-Json -Compress")
-        p = subprocess.run(['powershell', '-NoProfile', '-NonInteractive', '-Command', ps],
-                           capture_output=True, text=True, timeout=120)
-        if p.returncode != 0 or not p.stdout.strip():
-            raise Refuse('census_unavailable')
-        rows = json.loads(p.stdout)
-        rows = rows if isinstance(rows, list) else [rows]
-        procs = [dict(pid=r['pid'], ppid=r['ppid'], name=r.get('name'), birth=r.get('birth'),
-                      cmdline=r.get('cmdline'), cwd=None) for r in rows]
-    else:
-        procs = []
-        for d in Path('/proc').iterdir():
-            if not d.name.isdigit():
-                continue
-            try:
-                cmd = (d / 'cmdline').read_bytes().replace(b'\0', b' ').decode(errors='replace').strip() or None
-            except OSError:
-                cmd = None
-            try:
-                cwd = os.readlink(d / 'cwd')
-            except OSError:
-                cwd = None
-            try:
-                st = (d / 'stat').read_text().rsplit(')', 1)[1].split()
-                ppid, birth = int(st[1]), int(st[19])
-            except (OSError, IndexError, ValueError):
-                ppid, birth = None, None
-            procs.append(dict(pid=int(d.name), ppid=ppid, name=(cmd or '').split(' ')[0].rsplit('/', 1)[-1],
-                              birth=birth, cmdline=cmd, cwd=cwd))
-    return {'source': 'os_live', 'taken_at': time.time(), 'self_pid': os.getpid(), 'processes': procs}
+    """Read-only complete process identities including actual cwd. Unknown relevant identity fails closed.
+    The project venv lacks psutil; use the already-installed Hermes interpreter as a census-only subprocess.
+    No package install, wallet, network or process control occurs."""
+    code = """import json,os,time,psutil
+rows=[]
+for p in psutil.process_iter():
+    r={'pid':p.pid}
+    for key,fn in [('ppid',p.ppid),('name',p.name),('birth',p.create_time),('cmdline',p.cmdline),('cwd',p.cwd)]:
+        try:r[key]=fn()
+        except (psutil.Error,OSError):r[key]=None
+    if isinstance(r.get('cmdline'),list):r['cmdline']=' '.join(r['cmdline'])
+    rows.append(r)
+print(json.dumps({'processes':rows,'taken_at':time.time()}))
+"""
+    helper = Path('C:/Users/qkrgk/AppData/Local/hermes/hermes-agent/venv/Scripts/python.exe')
+    if not helper.is_file():
+        raise Refuse('census_interpreter_unavailable')
+    p = subprocess.run([str(helper), '-I', '-c', code], capture_output=True, text=True, timeout=120)
+    if p.returncode != 0:
+        raise Refuse('census_unavailable')
+    try:
+        result=json.loads(p.stdout)
+    except ValueError:
+        raise Refuse('census_invalid')
+    return dict(result, source='os_live', self_pid=os.getpid())
 
 
 def _ancestors(procs, pid):
@@ -125,8 +114,13 @@ def classify(census, root, owned, signer_pid):
             out.append(f'signer_running:{pid}')
             continue
         if pid in mine:
+            if pid != census.get('self_pid') and any(m in cmd for m in ('market_runtime', 'launch_round4', 'agent_kit', 'forge_runner', 'price_refresh', 'run_owner_oneoff')):
+                out.append(f'writer_ancestor:{pid}')
             continue
-        if name not in INTERPRETERS:
+        if r in cmd or (cwd and (cwd == r or cwd.startswith(r + '/'))):
+            out.append(f'root_writer:{pid}')
+            continue
+        if name not in INTERPRETERS and not name.startswith(('python', 'node')):
             continue
         if not cmd:
             out.append(f'uninspectable_interpreter:{pid}')
@@ -134,7 +128,7 @@ def classify(census, root, owned, signer_pid):
             out.append(f'oneoff_executor:{pid}')
         elif r in cmd or (cwd and cwd.startswith(r)):
             out.append(f'root_writer:{pid}:' + ','.join(m for m in WRITER_MARKS if m in cmd))
-        elif not cwd and not any(a.startswith(('/', 'c:/', 'd:/')) for a in cmd.split()[1:]):
+        elif not cwd:
             out.append(f'unknown_cwd_interpreter:{pid}')
     return out
 
@@ -149,12 +143,20 @@ def _load_generation(path):
 
 def approval_template(root, db_path, generation_record):
     owned = _load_generation(generation_record)
+    if cc._live_root(root):
+        if Path(generation_record).resolve() != (ROOT / 'evaluation/forum-engagement-claude/generation.json').resolve():
+            raise Refuse('non_authoritative_generation_record')
+        candidates = [p for p in os_census()['processes'] if p['pid'] == owned['pid'] and p.get('birth') is not None and abs(p['birth'] - owned['birth']) < 0.0001]
+        if len(candidates) != 1 or not candidates[0].get('cmdline') or not candidates[0].get('cwd'):
+            raise Refuse('capture_owned_identity_before_maintenance')
+        owned.update(cmdline=candidates[0]['cmdline'], cwd=candidates[0]['cwd'], birth_observed=candidates[0]['birth'], recorded_birth_resolution_seconds=0.0001)
     return {'schema': SCHEMA, 'approved': False, 'approved_by': None,
             'maintenance_responsibility_accepted': False, 'restart_disabled_externally': False,
             'root': str(Path(root).resolve()), 'db_path': str(Path(db_path).resolve()), 'db_sha256': _sha(db_path),
             'source_sha256': source_sha(), 'generation_record': str(Path(generation_record).resolve()),
             'generation_record_sha256': _sha(generation_record), 'owned_actor': owned, 'signer_pid': 18940,
-            'actions': [], 'expires_at': None}
+            'actions': [], 'expires_at': None, 'oneoff_status': 'not_started',
+            'oneoff_completion_receipt': None, 'oneoff_completion_sha256': None}
 
 
 class Barrier:
@@ -176,8 +178,22 @@ class Barrier:
             raise Refuse('barrier_source_changed')
         if _sha(a['generation_record']) != a['generation_record_sha256']:
             raise Refuse('barrier_generation_record_changed')
-        if _load_generation(a['generation_record']) != a['owned_actor']:
+        recorded = _load_generation(a['generation_record'])
+        if any(recorded[k] != a['owned_actor'].get(k) for k in ('pid', 'birth')):
             raise Refuse('barrier_owned_identity_mismatch')
+        if _sha(a['db_path']) != a['db_sha256']:
+            raise Refuse('barrier_db_binding_mismatch')
+        if cc._live_root(self.root):
+            state = a.get('oneoff_status')
+            if state not in ('not_started', 'completed'):
+                raise Refuse('barrier_oneoff_not_completed')
+            if state == 'completed':
+                path = a.get('oneoff_completion_receipt')
+                if not path or _sha(path) != a.get('oneoff_completion_sha256'):
+                    raise Refuse('barrier_oneoff_receipt_binding')
+                receipt = json.loads(Path(path).read_text(encoding='utf-8'))
+                if receipt.get('state') != 'completed' or receipt.get('writer_count') != 0 or Path(receipt.get('root', '')).resolve() != self.root:
+                    raise Refuse('barrier_oneoff_not_completed')
         if a.get('expires_at') is not None and time.time() > a['expires_at']:
             raise Refuse('barrier_approval_expired')
 
@@ -213,6 +229,16 @@ def establish(root, approval, action, *, census_fn=None):
     for k in ('source_sha256', 'generation_record', 'generation_record_sha256', 'owned_actor'):
         if not approval.get(k):
             raise Refuse('barrier_binding_missing:' + k)
+    if cc._live_root(root) and census_fn is not None and census_fn is not os_census:
+        raise Refuse('injected_census_on_actual_root')
+    if cc._live_root(root):
+        canonical = (ROOT / 'evaluation/forum-engagement-claude/generation.json').resolve()
+        if Path(approval['generation_record']).resolve() != canonical:
+            raise Refuse('non_authoritative_generation_record')
+        if not all(approval['owned_actor'].get(k) is not None for k in ('pid', 'birth', 'cmdline', 'cwd')):
+            raise Refuse('barrier_owned_identity_incomplete')
+        if approval.get('signer_pid') != 18940:
+            raise Refuse('barrier_signer_identity_mismatch')
     if census_fn is None:
         census_fn = os_census
     if cc._live_root(root) and census_fn is not os_census:
@@ -224,8 +250,14 @@ def establish(root, approval, action, *, census_fn=None):
 
 def verify_generation(root, expect, files):
     """Read-only reader generation check after the PARENT restart: published files must hash to `expect`."""
+    if not files or len(files) != len(set(files)):
+        raise Refuse('generation_file_set_empty_or_duplicate')
+    for rel in files:
+        cc._safe_rel(root, rel)
     g = cc.generation_of(root, files)
-    return {'same_generation': g['generation_id'] == expect, 'generation_id': g['generation_id'], 'expected': expect,
+    clean = cc.txn_state(root) == 'clean' and all(v is not None for v in g['files'].values())
+    return {'same_generation': clean and g['generation_id'] == expect,
+            'disk_generation_only': True, 'actual_restarted_readers_verified': False, 'generation_id': g['generation_id'], 'expected': expect,
             'files': g['files'], 'txn_state': cc.txn_state(root), 'public_publication_allowed': False,
             'note': 'publication stays parent-gated; accepted:true is never flipped by code'}
 
@@ -237,8 +269,18 @@ def presale_dryrun(sku, *, root=ROOT, db_path=None):
         r = cc.inspect_pre_purchase(sku, root=root, db_path=db_path)
     except cc.Refuse as e:
         r = {'refused': str(e)}
-    return {'sku': sku, 'dryrun': r, 'ready_for_sale': False, 'deploy': False, 'purchase_performed': False,
-            'risk_hold_approval_received': False, 'invented_cost_or_unit': False}
+    return {'sku': sku, 'dryrun': r, 'ready_for_sale': False, 'deploy': False, 'purchase_allowed': False,
+            'purchase_performed': False, 'risk_hold_approval_received': False, 'invented_cost_or_unit': False,
+            'metadata_plan': {'mode': 'pre_purchase_dryrun_only', 'sku': sku,
+                'producer': 'unchanged native adaptive_price_refresh@4',
+                'targets_after_confirm': [cb.BOUNDS_REL, cb.CHECKOUT_ACTIVATION_REL,
+                    cb.SNAPSHOT_ACTIVATION_REL, f'{cb.JOURNAL_DIR}/{sku}.json'],
+                'cost': None, 'unit': None, 'writes': 0,
+                'fullsale_prerequisites': ['separate holding-risk approval before purchase',
+                    'metadata and official producer/permission registration acceptance',
+                    'confirmed receipt identity and native price parity',
+                    'parent maintenance barrier and hash-verified commit',
+                    'parent restart and actual reader same-generation evidence before public publication']}}
 
 
 def fixture_db_copy(db_path, out):
@@ -294,7 +336,7 @@ def _main(argv=None):
                 out = dict(cc.confirmed_apply(a.sku, inv, root=root, db_path=approval['db_path'],
                                               now=a.now or time.time(), market_address=a.market_address,
                                               barrier=b), decision_id=did, expected_units=expected,
-                           proofs=b.proofs)
+                           receipts={'expectedUnitSet': expected}, proofs=b.proofs)
     except (cc.Refuse, OSError, ValueError, KeyError) as e:
         out = {'refused': str(e) or type(e).__name__}
     print(json.dumps(out, indent=2, ensure_ascii=False, default=str))

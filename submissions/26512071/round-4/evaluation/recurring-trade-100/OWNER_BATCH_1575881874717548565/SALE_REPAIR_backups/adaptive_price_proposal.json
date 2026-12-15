@@ -1,0 +1,267 @@
+{
+ "generated_at": 1795799991,
+ "hashes": {
+  "adapter_sha256": "26d9d9e7625b23919e207828be4d43198a373edd4cbef5233bb385904d04fda2",
+  "child_sha256": "36867ab5ecbad72741b87ea9c45b9347a5bb28481e2968400f0d71eed986f448",
+  "input_inventory_raw_sha256": "7e4cfa25f53da7d0107b40196b9e559e57e65e21006a2e57f248bbdd0e4363c4",
+  "input_ledger_rows_sha256": "87d87e96ed04ebcd531f9d4c83926de37efe740e829ce36b41d414cc790e5446",
+  "native_args_sha256": "43d10164a6ed612ed1da8b9dc35e971dd10b2f80fd0b8d99ff5bb54280c31d76",
+  "original_bounds_sha256": "3b94ea0dd033576dc6e3cfe69803b6e0721277aa933ee8d57726a563eb3a5f84",
+  "producer_source_sha256": "0ee41d16dd9832e3ed2186f00a5067a5f557a735a8d633362366bdc3cdfa071b",
+  "raw_native_cache_sha256": "aff08061d00c6962dfb3b28a5e4c912bef1dd8504a4799f00ad465c5312ab5f1",
+  "raw_native_output_sha256": "4ff1464bf77b787ce2955a59c1fec66d471d74cecb7b85995de91f04abce612b",
+  "served_inventory_sha256": "f2854e39db43e806fcab7162500c4d36a97b2fd69fe82f5fe4495b45d269b01c"
+ },
+ "inventory_status": {
+  "error": null,
+  "fetched_at": 1795799991.1072545,
+  "ok": true
+ },
+ "ledger_hash_linked_not_independently_authenticated": true,
+ "ledger_status": {
+  "complete": true,
+  "conflicts": [],
+  "cursor": 22993,
+  "error": null,
+  "gaps": [],
+  "head_hash": "a1917045476b39d45771210c5c67bb950bf5fd2aef207a512f074390793bc73e",
+  "link_breaks": [],
+  "pages": 2,
+  "state": "ok"
+ },
+ "native_network_calls": [
+  "http://snapshot-sandbox.invalid/api/inventory"
+ ],
+ "owned_provenance_corrections": {
+  "integer_view": "v4 sees ts=ceil(exact ts) and integral expiries as int after exact-float firewall",
+  "native_bounds_sha256": "v4 hashes the flattened args view; authoritative is hashes.original_bounds_sha256",
+  "native_fresh_flag": "v4 sets fresh=bool(rows); freshness here = ledger_status + inventory_status",
+  "native_remaining_hours": "v4 reports seconds under this name; not authoritative",
+  "parameters": "v4 native defaults (params={}); agent/model-selected experimental, not owner-picked"
+ },
+ "prices": {
+  "Ge7c7a1f6": {
+   "basis": "fallback",
+   "basis_label": "cost_fee_floor_fallback_not_settlement_evidence",
+   "ceiling": 20000,
+   "firewall_excluded": {
+    "not_paid_settle": [
+     586,
+     9545,
+     9821,
+     10126,
+     10520,
+     10692,
+     10807,
+     11023,
+     12168,
+     12778,
+     12787,
+     13676,
+     13759,
+     13845,
+     13849,
+     13927,
+     14421,
+     14491,
+     14492,
+     14591,
+     14686,
+     14779,
+     15055,
+     15131,
+     15675,
+     16710,
+     16809,
+     17015,
+     17042,
+     17285,
+     17307,
+     17366,
+     17527,
+     17539,
+     17551,
+     17631,
+     17714,
+     17738,
+     17827,
+     17982,
+     18426,
+     18569,
+     18872,
+     18944,
+     19121,
+     19488,
+     19969,
+     20433,
+     20542,
+     21048,
+     21334,
+     21753,
+     22298,
+     22302,
+     22820,
+     22913
+    ],
+    "wrong_grade": [
+     8924,
+     10451,
+     10754,
+     11560,
+     12101,
+     12611,
+     12737,
+     13543,
+     13790,
+     13910,
+     14177,
+     14330,
+     14332,
+     14372,
+     14456,
+     14519,
+     14534,
+     15066,
+     15618,
+     15974,
+     16886,
+     16909,
+     16956,
+     16971,
+     17181,
+     17325,
+     17342,
+     17410,
+     17518,
+     17608,
+     17743,
+     17887,
+     17897,
+     18338,
+     18552,
+     18978,
+     19081,
+     19133,
+     19254,
+     19367,
+     20474,
+     21286,
+     21938,
+     22891
+    ]
+   },
+   "firewall_passed_seqs": [
+    18372,
+    22371
+   ],
+   "grade": "C",
+   "native_entry_unchanged": {
+    "basis": "fallback",
+    "evidence_fetched_at": 1795799991,
+    "floor": 9230,
+    "grade": "C",
+    "price": 9692,
+    "remaining_hours": null,
+    "sample_n": 2,
+    "sample_seqs": [
+     18372,
+     22371
+    ],
+    "unit": "u-dd53f4c44960",
+    "warranty_hours": 0
+   },
+   "native_sample_seqs": [
+    18372,
+    22371
+   ],
+   "owned_floor": 9231,
+   "price": 9692,
+   "unit": "u-dd53f4c44960",
+   "warranty_hours": 0
+  },
+  "Gfb75cab6": {
+   "basis": "fallback",
+   "basis_label": "cost_fee_floor_fallback_not_settlement_evidence",
+   "ceiling": 9900,
+   "firewall_excluded": {
+    "not_paid_settle": [
+     12565,
+     13252,
+     18736,
+     20720,
+     21356
+    ],
+    "wrong_grade": [
+     22798
+    ]
+   },
+   "firewall_passed_seqs": [],
+   "grade": "A",
+   "native_entry_unchanged": {
+    "basis": "fallback",
+    "evidence_fetched_at": 1795799991,
+    "floor": 7164,
+    "grade": "A",
+    "price": 7523,
+    "remaining_hours": 2111028,
+    "sample_n": 0,
+    "sample_seqs": [],
+    "unit": "u-01bc1130a878",
+    "warranty_hours": 0
+   },
+   "native_sample_seqs": [],
+   "owned_floor": 7164,
+   "price": 7523,
+   "unit": "u-01bc1130a878",
+   "warranty_hours": 0
+  }
+ },
+ "raw_native_output": {
+  "cache": "adaptive_price_policy.json",
+  "fresh": true,
+  "prices": {
+   "Ge7c7a1f6": {
+    "basis": "fallback",
+    "evidence_fetched_at": 1795799991,
+    "floor": 9230,
+    "grade": "C",
+    "price": 9692,
+    "remaining_hours": null,
+    "sample_n": 2,
+    "sample_seqs": [
+     18372,
+     22371
+    ],
+    "unit": "u-dd53f4c44960",
+    "warranty_hours": 0
+   },
+   "Gfb75cab6": {
+    "basis": "fallback",
+    "evidence_fetched_at": 1795799991,
+    "floor": 7164,
+    "grade": "A",
+    "price": 7523,
+    "remaining_hours": 2111028,
+    "sample_n": 0,
+    "sample_seqs": [],
+    "unit": "u-01bc1130a878",
+    "warranty_hours": 0
+   }
+  },
+  "state": "ok"
+ },
+ "rejected": {
+  "G02f9f99c": {
+   "native_entry_unchanged": null,
+   "owned_floor": 5216,
+   "reason": "bound_unit_not_in_inventory"
+  },
+  "Gee21123c": {
+   "native_entry_unchanged": null,
+   "owned_floor": 10524,
+   "reason": "bound_unit_not_in_inventory"
+  }
+ },
+ "schema": "adaptive-price-proposal-v1",
+ "status": "accepted"
+}

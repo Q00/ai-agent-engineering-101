@@ -1,0 +1,4 @@
+부모가 실제 test_market_tools 13개를 재실행해 통과를 확인했습니다. safe_supply_demand@2를 공식 forge로 최소 수정하세요. 실 실행·quote·pay·재고조회 금지, wallet=[] 유지.
+1) quote_expires_at는 서버기한과 요청시작+120 중 작은 값의 floor 정수로 기록하고, floor한 뒤에도 미래인지 검사하세요. float 서버기한이 owned guard의 int 검사를 실패해 PAYMENT_PENDING에 갇히는 재현된 결함을 고칩니다. 서버기한 연장은 금지입니다.
+2) execute=True이면 HTTP·파일쓰기보다 먼저 정확한 evaluation/demand-pilot-50-claude/PARENT_ACTIVATION.json을 읽고 schema=demand-pilot-parent-activation-v1, mandate_id=demand-led-small-lot-50-v1, accepted=true, 해당 sku의 checkout_registry 항목 존재를 요구하세요. 없으면 즉시 거절하세요. quote-only는 결제 없이 유지합니다. 기존 실제 서명 가드의 hash/총50/3SKU/각1개/UNKNOWN 검사는 별도이며 그대로 필요합니다.
+나머지 frozen SHA pin·5회 치환·권한·one pay/confirm/idempotency·첫 testing 거절 보존. 항상 거절 stub 금지. 수정 코드와 변경만 보고하고 실제 도구 실행은 하지 마세요.
