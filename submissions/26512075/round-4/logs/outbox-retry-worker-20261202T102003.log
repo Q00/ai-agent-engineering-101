@@ -1,0 +1,52 @@
+
+> round_noruback@0.0.1 test:worker
+> npm run build && sh test/recovery/run.sh worker
+
+
+> round_noruback@0.0.1 build
+> nest build
+
+Applying 013_payment_ledger.sql
+BEGIN
+SET
+DO
+COMMIT
+Applying 014_payment_event_aggregates.sql
+BEGIN
+SET
+DO
+COMMIT
+Applying 015_payment_outbox_retry.sql
+BEGIN
+SET
+DO
+COMMIT
+Applying 016_payment_minimum_amount.sql
+BEGIN
+SET
+DO
+COMMIT
+BEGIN
+CREATE TABLE
+CREATE TABLE
+COMMIT
+(node:26972) TimeoutNegativeWarning: -1796174407255 is a negative number.
+Timeout duration was set to 1.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"level":"INFO","timestamp":"2026-12-02T01:20:07.673Z","logger":"kafkajs","message":"[Consumer] Starting","groupId":"test-aggregates-c3f6d068-3aa8-44bf-9ea5-2dad976ee8c9"}
+{"level":"INFO","timestamp":"2026-12-02T01:20:10.709Z","logger":"kafkajs","message":"[ConsumerGroup] Consumer has joined the group","groupId":"test-aggregates-c3f6d068-3aa8-44bf-9ea5-2dad976ee8c9","memberId":"round-noruback-818ffcb8-b9eb-4392-a1dd-1dfa14632616","leaderId":"round-noruback-818ffcb8-b9eb-4392-a1dd-1dfa14632616","isLeader":true,"memberAssignment":{"test-payment-c3f6d068-3aa8-44bf-9ea5-2dad976ee8c9":[0]},"groupProtocol":"RoundRobinAssigner","duration":3034}
+[Nest] 26972  - 12/02/2026, 10:20:11 AM   ERROR [PaymentKafkaWorker] Payment event failed at test-payment-c3f6d068-3aa8-44bf-9ea5-2dad976ee8c9/0/1; retrying
+{"level":"INFO","timestamp":"2026-12-02T01:20:17.783Z","logger":"kafkajs","message":"[Runner] consumer not running, exiting","groupId":"test-aggregates-c3f6d068-3aa8-44bf-9ea5-2dad976ee8c9","memberId":"round-noruback-818ffcb8-b9eb-4392-a1dd-1dfa14632616"}
+{"level":"INFO","timestamp":"2026-12-02T01:20:17.796Z","logger":"kafkajs","message":"[Consumer] Stopped","groupId":"test-aggregates-c3f6d068-3aa8-44bf-9ea5-2dad976ee8c9"}
+✔ Nest worker publishes checkout and commits the group offset only after aggregation (10613.887894ms)
+ℹ Aggregate INSERT blocked: no processed event visible; Kafka group offset -1
+ℹ Refund transaction rolled back: group offset remains 1
+ℹ DB committed: settled_count=1 at offset 1; refunded_count=1 at offset 2
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10881.012403

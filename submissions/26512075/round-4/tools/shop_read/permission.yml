@@ -1,0 +1,9 @@
+name: shop_read
+description: 상점 인증 및 공개 시장 조회. args paths: 허용된 경로 목록
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 40
+logic: logic.py
+test: test.py
+version: 1

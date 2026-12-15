@@ -1,0 +1,8 @@
+name: pricing_check
+description: 검증된 유형·경로, 실제 재고 및 시장 수수료를 호출자가 제공해 가격과 1크레딧 할인 여지를 계산합니다. 인증·재고 확보·거래 승인은 하지 않습니다. args: sku, qty, units, buyer_type, payment_path, verification_source, market_fee_bps, network_fee_credits, reference_sku, reference_qty, reference_price, offer(선택). 예시 입력도 가능.
+permission:
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 2
+replaces: pricing_check@1

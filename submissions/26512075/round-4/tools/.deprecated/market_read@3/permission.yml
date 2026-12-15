@@ -1,0 +1,9 @@
+name: market_read
+description: 공개 GET 조회. mode=catalog, query=상품명·용량 또는 SKU로 시장 카탈로그를 검색. mode=forum, post_id 또는 sku로 글 조회. 기존 path, paths, 문서 terms도 지원.
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 40
+logic: logic.py
+test: test.py
+version: 3
+replaces: market_read@2

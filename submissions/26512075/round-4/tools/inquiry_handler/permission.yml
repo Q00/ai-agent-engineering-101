@@ -1,0 +1,9 @@
+name: inquiry_handler
+description: A2A 문의와 인증된 제안을 직접 심사하도록 전달합니다.
+permission:
+  timeout: 20
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 2
+replaces: inquiry_handler@1

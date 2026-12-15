@@ -1,0 +1,70 @@
+
+> round_noruback@0.0.1 test:worker
+> npm run build && sh test/recovery/run.sh worker
+
+
+> round_noruback@0.0.1 build
+> nest build
+
+Applying 013_payment_ledger.sql
+BEGIN
+SET
+DO
+COMMIT
+Applying 014_payment_event_aggregates.sql
+BEGIN
+SET
+DO
+COMMIT
+Applying 015_payment_outbox_retry.sql
+BEGIN
+SET
+DO
+COMMIT
+Applying 016_payment_minimum_amount.sql
+BEGIN
+SET
+DO
+COMMIT
+Applying 017_payment_outbox_holds.sql
+BEGIN
+SET
+DO
+COMMIT
+BEGIN
+CREATE TABLE
+CREATE TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+CREATE TABLE
+ALTER TABLE
+ALTER TABLE
+CREATE INDEX
+ALTER TABLE
+CREATE INDEX
+ALTER TABLE
+CREATE TABLE
+CREATE TABLE
+COMMIT
+(node:1253673) TimeoutNegativeWarning: -1796203525661 is a negative number.
+Timeout duration was set to 1.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"level":"INFO","timestamp":"2026-12-02T09:25:26.083Z","logger":"kafkajs","message":"[Consumer] Starting","groupId":"test-aggregates-14511e93-98ff-4fa4-be7f-36e8d5d1c6de"}
+{"level":"INFO","timestamp":"2026-12-02T09:25:29.102Z","logger":"kafkajs","message":"[ConsumerGroup] Consumer has joined the group","groupId":"test-aggregates-14511e93-98ff-4fa4-be7f-36e8d5d1c6de","memberId":"round-noruback-47de2361-f57a-485d-b66b-9d08482fbd31","leaderId":"round-noruback-47de2361-f57a-485d-b66b-9d08482fbd31","isLeader":true,"memberAssignment":{"test-payment-14511e93-98ff-4fa4-be7f-36e8d5d1c6de":[0]},"groupProtocol":"RoundRobinAssigner","duration":3018}
+[Nest] 1253673  - 12/02/2026, 6:25:30 PM   ERROR [PaymentKafkaWorker] Payment event failed at test-payment-14511e93-98ff-4fa4-be7f-36e8d5d1c6de/0/1; retrying
+{"level":"INFO","timestamp":"2026-12-02T09:25:36.154Z","logger":"kafkajs","message":"[Runner] consumer not running, exiting","groupId":"test-aggregates-14511e93-98ff-4fa4-be7f-36e8d5d1c6de","memberId":"round-noruback-47de2361-f57a-485d-b66b-9d08482fbd31"}
+{"level":"INFO","timestamp":"2026-12-02T09:25:36.162Z","logger":"kafkajs","message":"[Consumer] Stopped","groupId":"test-aggregates-14511e93-98ff-4fa4-be7f-36e8d5d1c6de"}
+✔ Nest worker publishes checkout and commits the group offset only after aggregation (10556.323753ms)
+ℹ Aggregate INSERT blocked: no processed event visible; Kafka group offset -1
+ℹ Refund transaction rolled back: group offset remains 1
+ℹ DB committed: settled_count=1 at offset 1; refunded_count=1 at offset 2
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10793.080143

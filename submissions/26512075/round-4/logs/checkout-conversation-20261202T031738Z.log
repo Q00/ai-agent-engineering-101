@@ -1,0 +1,88 @@
+
+> round_noruback@0.0.1 test:negotiation
+> npm run build && sh test/recovery/run.sh negotiation
+
+
+> round_noruback@0.0.1 build
+> nest build
+
+Applying 013_payment_ledger.sql
+BEGIN
+SET
+DO
+COMMIT
+Applying 014_payment_event_aggregates.sql
+BEGIN
+SET
+DO
+COMMIT
+Applying 015_payment_outbox_retry.sql
+BEGIN
+SET
+DO
+COMMIT
+Applying 016_payment_minimum_amount.sql
+BEGIN
+SET
+DO
+COMMIT
+BEGIN
+CREATE TABLE
+CREATE TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+CREATE TABLE
+ALTER TABLE
+ALTER TABLE
+CREATE INDEX
+ALTER TABLE
+CREATE INDEX
+ALTER TABLE
+CREATE TABLE
+CREATE TABLE
+COMMIT
+test_acp_complete_and_uncertain_market_response (__main__.NegotiationGrantTest.test_acp_complete_and_uncertain_market_response) ... ok
+test_acp_completed_session_and_grant_revocation (__main__.NegotiationGrantTest.test_acp_completed_session_and_grant_revocation) ... ok
+test_acp_owner_concurrency_restart_and_cancel (__main__.NegotiationGrantTest.test_acp_owner_concurrency_restart_and_cancel) ... ok
+test_acp_schema_upgrade_preserves_existing_checkouts (__main__.NegotiationGrantTest.test_acp_schema_upgrade_preserves_existing_checkouts) ... ok
+test_acp_served_by_shop_launcher (__main__.NegotiationGrantTest.test_acp_served_by_shop_launcher) ... ok
+test_checkout_jwt_verifier (__main__.NegotiationGrantTest.test_checkout_jwt_verifier) ... ok
+test_direct_jwt_unit_expiry_and_legacy_inventory (__main__.NegotiationGrantTest.test_direct_jwt_unit_expiry_and_legacy_inventory) ... ok
+test_duplicate_confirmations_and_revoke (__main__.NegotiationGrantTest.test_duplicate_confirmations_and_revoke) ... ok
+test_existing_buyer_signature_reservation_and_receipt (__main__.NegotiationGrantTest.test_existing_buyer_signature_reservation_and_receipt) ... ok
+test_expired_unissued_stock_released_once (__main__.NegotiationGrantTest.test_expired_unissued_stock_released_once) ... ok
+test_expiry_blocks_replay_and_released_reservation_is_not_reused (__main__.NegotiationGrantTest.test_expiry_blocks_replay_and_released_reservation_is_not_reused) ... ok
+test_market_settlement_consumes_only_matching_jwt (__main__.NegotiationGrantTest.test_market_settlement_consumes_only_matching_jwt) ... ok
+test_market_unit_before_sign_and_replay (__main__.NegotiationGrantTest.test_market_unit_before_sign_and_replay) ... ok
+test_offer_inventory_and_signer_guards (__main__.NegotiationGrantTest.test_offer_inventory_and_signer_guards) ... ok
+test_official_cached_jwt_after_cancel (__main__.NegotiationGrantTest.test_official_cached_jwt_after_cancel) ... Dispatcher task is not running. Cannot wait for event dispatch.
+Dispatcher task is not running. Cannot wait for event dispatch.
+Dispatcher task is not running. Cannot wait for event dispatch.
+Dispatcher task is not running. Cannot wait for event dispatch.
+ok
+test_official_cached_receipt_after_change (__main__.NegotiationGrantTest.test_official_cached_receipt_after_change) ... Dispatcher task is not running. Cannot wait for event dispatch.
+Dispatcher task is not running. Cannot wait for event dispatch.
+Dispatcher task is not running. Cannot wait for event dispatch.
+ok
+test_revised_offer_and_competing_grants_for_last_stock (__main__.NegotiationGrantTest.test_revised_offer_and_competing_grants_for_last_stock) ... ok
+test_seller_endpoint_authorization (__main__.NegotiationGrantTest.test_seller_endpoint_authorization) ... Dispatcher task is not running. Cannot wait for event dispatch.
+ok
+test_send_message_and_ledger_boundaries (__main__.NegotiationGrantTest.test_send_message_and_ledger_boundaries) ... Outbox counts: checkout=0, paid=0, settled=1, refunded=2
+ok
+test_shop_lifespan_expires_only_unissued_reservations (__main__.NegotiationGrantTest.test_shop_lifespan_expires_only_unissued_reservations) ... ok
+test_signed_jwt_and_cancellation (__main__.NegotiationGrantTest.test_signed_jwt_and_cancellation) ... Dispatcher task is not running. Cannot wait for event dispatch.
+Dispatcher task is not running. Cannot wait for event dispatch.
+Dispatcher task is not running. Cannot wait for event dispatch.
+Dispatcher task is not running. Cannot wait for event dispatch.
+ok
+test_signed_receipt_and_product_change (__main__.NegotiationGrantTest.test_signed_receipt_and_product_change) ... Dispatcher task is not running. Cannot wait for event dispatch.
+Dispatcher task is not running. Cannot wait for event dispatch.
+Dispatcher task is not running. Cannot wait for event dispatch.
+ok
+test_two_buyers_confirm_last_unit_via_send_message (__main__.NegotiationGrantTest.test_two_buyers_confirm_last_unit_via_send_message) ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 21.543s
+
+OK

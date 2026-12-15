@@ -1,0 +1,11 @@
+name: supply_quote
+description: 도매 견적 조회 전용. {sku,qty}는 즉시 조회(1~20). {mode:'chat',text:'입고 견적 SKU 1개',user}는 상품을 찾아 견적을 반환하고, 시장이 다음 개장 시각을 주면 재조회 대기열에 저장합니다. poll과 ack는 미니앱 알림 워커용. 결제 권한 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [supply_quote_queue.sqlite3, supply_quote_queue.sqlite3-journal]
+  identity: [shop]
+  timeout: 45
+logic: logic.py
+test: test.py
+version: 2
+replaces: supply_quote@1

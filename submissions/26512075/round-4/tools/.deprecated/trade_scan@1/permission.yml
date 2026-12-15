@@ -1,0 +1,8 @@
+name: trade_scan
+description: 최근 공개 정산 기록을 요약해 SKU별 거래량과 확인된 단가를 표시합니다. args limit (1~3000)
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 40
+logic: logic.py
+test: test.py
+version: 1

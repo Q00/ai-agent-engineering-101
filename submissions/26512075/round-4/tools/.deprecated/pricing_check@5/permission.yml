@@ -1,0 +1,8 @@
+name: pricing_check
+description: 선택한 재고의 실제 매입원가(cost)를 기준으로 1개 최초가·수수료·최저가·할인 여지를 계산합니다. args sku, qty, units, buyer_type, payment_path, verification_source, market_fee_bps, network_fee_credits, 선택 offer. 인증·발급 없음.
+permission:
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 6
+replaces: pricing_check@5

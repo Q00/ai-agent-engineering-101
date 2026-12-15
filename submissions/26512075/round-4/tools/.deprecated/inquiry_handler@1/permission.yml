@@ -1,0 +1,10 @@
+name: inquiry_handler
+description: 재고를 조회하여 한국어로 일반 문의에 응답하고, 판매 가능한 요청은 직접 심사하도록 전달합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 1

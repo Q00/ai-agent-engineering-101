@@ -1,0 +1,11 @@
+name: publish_card
+description: 실제 상점 재고를 조회해 시각과 변동 가능성을 포함한 에이전트 카드를 게시합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: publish_card@1

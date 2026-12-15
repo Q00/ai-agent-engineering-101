@@ -1,0 +1,8 @@
+name: pricing_check
+description: 검증된 구매자 유형·결제 경로, 1개 단위 실원가와 청산 수수료로 최저가·최초가·할인 여지를 계산합니다. 다수량은 단위별 결제 배분 검증 전 보류합니다. args sku, qty, units, buyer_type, payment_path, verification_source, market_fee_bps, network_fee_credits, reference_sku, reference_qty, reference_price, 선택 offer. 독립 인증·승인·결제 없음.
+permission:
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 4
+replaces: pricing_check@3

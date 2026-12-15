@@ -1,0 +1,50 @@
+
+> round_noruback@0.0.1 test:recovery
+> npm run build && sh test/recovery/run.sh
+
+
+> round_noruback@0.0.1 build
+> nest build
+
+BEGIN
+SET
+DO
+COMMIT
+BEGIN
+SET
+DO
+COMMIT
+BEGIN
+SET
+DO
+COMMIT
+BEGIN
+SET
+DO
+COMMIT
+[2026-12-01 13:33:32,832] WARN [AdminClient clientId=adminclient-1] Connection to node -1 (localhost/127.0.0.1:9092) could not be established. Node may not be available. (org.apache.kafka.clients.NetworkClient)
+[2026-12-01 13:33:32,913] WARN [AdminClient clientId=adminclient-1] Connection to node -1 (localhost/127.0.0.1:9092) could not be established. Node may not be available. (org.apache.kafka.clients.NetworkClient)
+Created topic payment-recovery.
+▶ payment recovery on PostgreSQL and Kafka
+  ✔ settle rolls back before COMMIT (18.624609ms)
+  ✔ settle with 20 simultaneous requests (108.872194ms)
+  ✔ refund rolls back before COMMIT (11.697099ms)
+  ✔ refund with 20 simultaneous requests (53.688741ms)
+  ✔ settled publisher restarts after Kafka ACK (10810.472874ms)
+Processed a total of 4 messages
+  ✔ refunded publisher restarts after Kafka ACK (10974.281073ms)
+  ✔ four Kafka deliveries apply two consumer updates (2235.729732ms)
+  ✔ backoff defers only the failed settlement and its refund (56.769242ms)
+✔ payment recovery on PostgreSQL and Kafka (24290.687786ms)
+ℹ settle: 20/20 returned event_id 6cb7986b-4fa6-4590-8557-9987f3bf5286
+ℹ refund: 20/20 returned event_id 95c2ac5a-de35-4472-a616-96b3a237287f
+ℹ Kafka event IDs: 6cb7986b-4fa6-4590-8557-9987f3bf5286, 6cb7986b-4fa6-4590-8557-9987f3bf5286, 95c2ac5a-de35-4472-a616-96b3a237287f, 95c2ac5a-de35-4472-a616-96b3a237287f
+ℹ Consumer: applied, duplicate, applied, duplicate {"settled_count":"1","settled_amount":"1000","settled_fee":"30","refunded_count":"1","refunded_amount":"1000","refunded_fee":"30"}
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 24441.198744

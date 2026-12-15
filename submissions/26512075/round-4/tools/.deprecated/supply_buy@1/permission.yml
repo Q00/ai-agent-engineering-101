@@ -1,0 +1,12 @@
+name: supply_buy
+description: 쌀 SKU G08f8a849 3개까지 안전하게 도매 매입하거나 기존 정산을 재확인합니다. args: mode=buy 또는 recover, qty (buy시 1~3). 지급 불확실 시 재송금하지 않습니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [supply_state.json, supply_state.tmp]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 50000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1

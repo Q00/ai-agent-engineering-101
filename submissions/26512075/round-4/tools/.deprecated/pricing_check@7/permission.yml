@@ -1,0 +1,9 @@
+name: pricing_check
+description: 選択在庫の実際の正整数costから最低価格と初回価格を計算。α20%から0.5%p刻みで最低価格を超える最初の価格を返す。args sku, qty=1, units, buyer_type(customer|agent), payment_path=r4-checkout/1, verification_source, market_fee_bps, network_fee_credits, optional offer。認証・手数料の検証は呼出側責任。承認・送金なし。
+permission:
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 7
+replaces: pricing_check@6

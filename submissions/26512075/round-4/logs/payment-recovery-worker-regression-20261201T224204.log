@@ -1,0 +1,53 @@
+
+> round_noruback@0.0.1 test:recovery
+> npm run build && sh test/recovery/run.sh
+
+
+> round_noruback@0.0.1 build
+> nest build
+
+BEGIN
+SET
+DO
+COMMIT
+BEGIN
+SET
+DO
+COMMIT
+BEGIN
+SET
+DO
+COMMIT
+BEGIN
+SET
+DO
+COMMIT
+[2026-12-01 13:42:09,712] WARN [AdminClient clientId=adminclient-1] Connection to node -1 (localhost/127.0.0.1:9092) could not be established. Node may not be available. (org.apache.kafka.clients.NetworkClient)
+[2026-12-01 13:42:09,795] WARN [AdminClient clientId=adminclient-1] Connection to node -1 (localhost/127.0.0.1:9092) could not be established. Node may not be available. (org.apache.kafka.clients.NetworkClient)
+[2026-12-01 13:42:09,896] WARN [AdminClient clientId=adminclient-1] Connection to node -1 (localhost/127.0.0.1:9092) could not be established. Node may not be available. (org.apache.kafka.clients.NetworkClient)
+[2026-12-01 13:42:10,097] WARN [AdminClient clientId=adminclient-1] Connection to node -1 (localhost/127.0.0.1:9092) could not be established. Node may not be available. (org.apache.kafka.clients.NetworkClient)
+[2026-12-01 13:42:10,500] WARN [AdminClient clientId=adminclient-1] Connection to node -1 (localhost/127.0.0.1:9092) could not be established. Node may not be available. (org.apache.kafka.clients.NetworkClient)
+Created topic payment-recovery.
+▶ payment recovery on PostgreSQL and Kafka
+  ✔ settle rolls back before COMMIT (18.315068ms)
+  ✔ settle with 20 simultaneous requests (83.037319ms)
+  ✔ refund rolls back before COMMIT (11.272621ms)
+  ✔ refund with 20 simultaneous requests (53.324113ms)
+  ✔ settled publisher restarts after Kafka ACK (10725.224792ms)
+Processed a total of 4 messages
+  ✔ refunded publisher restarts after Kafka ACK (10806.57331ms)
+  ✔ four Kafka deliveries apply two consumer updates (2075.368328ms)
+  ✔ backoff defers only the failed settlement and its refund (53.399881ms)
+✔ payment recovery on PostgreSQL and Kafka (23847.839869ms)
+ℹ settle: 20/20 returned event_id 85df9b5d-50cb-447f-aaab-94a1aaf38fbb
+ℹ refund: 20/20 returned event_id 6cd2204d-9706-4255-9929-cf356170f4a0
+ℹ Kafka event IDs: 85df9b5d-50cb-447f-aaab-94a1aaf38fbb, 85df9b5d-50cb-447f-aaab-94a1aaf38fbb, 6cd2204d-9706-4255-9929-cf356170f4a0, 6cd2204d-9706-4255-9929-cf356170f4a0
+ℹ Consumer: applied, duplicate, applied, duplicate {"settled_count":"1","settled_amount":"1000","settled_fee":"30","refunded_count":"1","refunded_amount":"1000","refunded_fee":"30"}
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23991.708381

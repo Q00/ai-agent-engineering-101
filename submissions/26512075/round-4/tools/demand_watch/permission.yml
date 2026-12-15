@@ -1,0 +1,11 @@
+name: demand_watch
+description: 인증 재고 조회에서 판매 가능 수량이 0인 SKU만 대화 ID·SKU별 기록하고 동일 SKU·수량 체결 사례와 비교합니다. mode=record: conversation_id, sku, qty, optional desired_price; mode=report: optional trade_scan_result. 조회 실패와 일부 재고가 남은 수량 부족은 집계하지 않습니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [demand_watch.json, demand_watch.lock]
+  identity: [shop]
+  timeout: 40
+logic: logic.py
+test: test.py
+version: 2
+replaces: demand_watch@1

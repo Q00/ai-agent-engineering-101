@@ -1,0 +1,29 @@
+name: week13-payment-lab
+
+
+
+services:
+  payment-postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: payment_lab
+      POSTGRES_USER: payment_dev
+      POSTGRES_PASSWORD: "${PAYMENT_DB_PASSWORD:?Set PAYMENT_DB_PASSWORD in .env.payment}"
+    ports:
+      - "127.0.0.1:5435:5432"
+    volumes:
+      - payment-data:/var/lib/postgresql/data
+      - ./migrations:/migrations:ro
+      - ./apply-payment-migrations.sh:/docker-entrypoint-initdb.d/010-apply-payment-migrations.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "payment_dev", "-d", "payment_lab"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  payment-data:
+
+
+
+

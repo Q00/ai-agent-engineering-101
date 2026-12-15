@@ -1,0 +1,47 @@
+
+> round_noruback@0.0.1 test:worker
+> npm run build && sh test/recovery/run.sh worker
+
+
+> round_noruback@0.0.1 build
+> nest build
+
+BEGIN
+SET
+DO
+COMMIT
+BEGIN
+SET
+DO
+COMMIT
+BEGIN
+SET
+DO
+COMMIT
+BEGIN
+SET
+DO
+COMMIT
+BEGIN
+CREATE TABLE
+CREATE TABLE
+COMMIT
+(node:4045466) TimeoutNegativeWarning: -1796132402351 is a negative number.
+Timeout duration was set to 1.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"level":"INFO","timestamp":"2026-12-01T13:40:02.728Z","logger":"kafkajs","message":"[Consumer] Starting","groupId":"test-aggregates-9ee10444-453e-472e-a01c-93db5f0632a8"}
+{"level":"ERROR","timestamp":"2026-12-01T13:40:02.734Z","logger":"kafkajs","message":"[Connection] Response GroupCoordinator(key: 10, version: 2)","broker":"127.0.0.1:9092","clientId":"round-noruback","error":"The group coordinator is not available","correlationId":2,"size":55}
+{"level":"INFO","timestamp":"2026-12-01T13:40:07.058Z","logger":"kafkajs","message":"[ConsumerGroup] Consumer has joined the group","groupId":"test-aggregates-9ee10444-453e-472e-a01c-93db5f0632a8","memberId":"round-noruback-e7a4eecc-7cab-46c9-9e40-611a0c148f42","leaderId":"round-noruback-e7a4eecc-7cab-46c9-9e40-611a0c148f42","isLeader":true,"memberAssignment":{"test-payment-9ee10444-453e-472e-a01c-93db5f0632a8":[0]},"groupProtocol":"RoundRobinAssigner","duration":4329}
+{"level":"INFO","timestamp":"2026-12-01T13:40:13.114Z","logger":"kafkajs","message":"[Runner] consumer not running, exiting","groupId":"test-aggregates-9ee10444-453e-472e-a01c-93db5f0632a8","memberId":"round-noruback-e7a4eecc-7cab-46c9-9e40-611a0c148f42"}
+{"level":"INFO","timestamp":"2026-12-01T13:40:13.126Z","logger":"kafkajs","message":"[Consumer] Stopped","groupId":"test-aggregates-9ee10444-453e-472e-a01c-93db5f0632a8"}
+✔ Nest worker publishes checkout and commits the group offset only after aggregation (10850.939936ms)
+ℹ Aggregate INSERT blocked: no processed event visible; Kafka group offset -1
+ℹ DB committed: settled_count=1 at offset 1; refunded_count=1 at offset 2
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11100.801462

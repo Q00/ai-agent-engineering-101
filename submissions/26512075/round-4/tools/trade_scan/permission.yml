@@ -1,0 +1,9 @@
+name: trade_scan
+description: 최근 공개 원장 최대 3000건의 SKU별 실정산 사례와 해당 구간의 내 상점 정산 건수(봉인 포함)를 분석합니다. args limit, 선택 terms(상품명 검색어 목록).
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 4
+replaces: trade_scan@3

@@ -1,0 +1,9 @@
+name: alternative_select
+description: 실제 재고와 pricing_check v7의 실제 원가 기반 결과로 같은 용도의 다른 SKU를 예산 내에서 최대 2개 추천합니다. args requested_sku, qty, budget, use_category, inventory, prices. 출처와 구매자 인증은 호출자가 확인해야 하며 거래·결제서 발급 없음.
+permission:
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 3
+replaces: alternative_select@2

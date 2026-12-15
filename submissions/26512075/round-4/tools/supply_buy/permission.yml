@@ -1,0 +1,13 @@
+name: supply_buy
+description: 선택한 도매 SKU와 재고 단위·수량·금액을 검증해 상점 지갑으로 매입합니다. buy: {mode:'buy', sku, qty:1~3}, 최대 50,000 credits. recover: 기존 결제 확인. 미니앱 입고 예약은 지정한 총액 상한 이내에서 개장 후 정산하고 시장 재고를 확인합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [supply_state.json, supply_state.tmp, supply_buy.lock, supply_orders.sqlite3, supply_orders.sqlite3-journal]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 50000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 3
+replaces: supply_buy@2

@@ -1,0 +1,9 @@
+name: trade_scan
+description: 최근 공개 원장을 최대 3000건까지 순회해 SKU별 실제 정산 건수와 최근 단일 재고 거래 사례를 분석합니다. args limit, 선택 terms(상품명 검색어 목록).
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 3
+replaces: trade_scan@2

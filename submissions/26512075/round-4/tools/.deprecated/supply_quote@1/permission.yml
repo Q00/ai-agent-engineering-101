@@ -1,0 +1,9 @@
+name: supply_quote
+description: 도매 후보 SKU의 카탈로그 정보와 무송금 견적을 확인합니다. args: sku, qty (1~20).
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 35
+logic: logic.py
+test: test.py
+version: 1

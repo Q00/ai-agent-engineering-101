@@ -1,0 +1,7 @@
+name: pricing_check
+description: 가정한 입력으로만 가격 정책을 계산·시험합니다. 실제 거래 승인이나 구매자 유형 인증은 하지 않습니다. args: sku, qty, units, buyer_type, reference_sku, reference_qty, reference_price, offer(선택)
+permission:
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

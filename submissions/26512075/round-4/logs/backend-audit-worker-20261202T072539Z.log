@@ -1,0 +1,57 @@
+Applying 013_payment_ledger.sql
+BEGIN
+SET
+DO
+COMMIT
+Applying 014_payment_event_aggregates.sql
+BEGIN
+SET
+DO
+COMMIT
+Applying 015_payment_outbox_retry.sql
+BEGIN
+SET
+DO
+COMMIT
+Applying 016_payment_minimum_amount.sql
+BEGIN
+SET
+DO
+COMMIT
+BEGIN
+CREATE TABLE
+CREATE TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+CREATE TABLE
+ALTER TABLE
+ALTER TABLE
+CREATE INDEX
+ALTER TABLE
+CREATE INDEX
+ALTER TABLE
+CREATE TABLE
+CREATE TABLE
+COMMIT
+(node:967999) TimeoutNegativeWarning: -1796196341399 is a negative number.
+Timeout duration was set to 1.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"level":"INFO","timestamp":"2026-12-02T07:25:41.833Z","logger":"kafkajs","message":"[Consumer] Starting","groupId":"test-aggregates-5651d9bd-0ef3-4d23-8c8b-5307c152bf48"}
+{"level":"INFO","timestamp":"2026-12-02T07:25:44.864Z","logger":"kafkajs","message":"[ConsumerGroup] Consumer has joined the group","groupId":"test-aggregates-5651d9bd-0ef3-4d23-8c8b-5307c152bf48","memberId":"round-noruback-a0706152-972e-4323-b978-098bc209fed6","leaderId":"round-noruback-a0706152-972e-4323-b978-098bc209fed6","isLeader":true,"memberAssignment":{"test-payment-5651d9bd-0ef3-4d23-8c8b-5307c152bf48":[0]},"groupProtocol":"RoundRobinAssigner","duration":3030}
+[Nest] 967999  - 12/02/2026, 4:25:45 PM   ERROR [PaymentKafkaWorker] Payment event failed at test-payment-5651d9bd-0ef3-4d23-8c8b-5307c152bf48/0/1; retrying
+{"level":"INFO","timestamp":"2026-12-02T07:25:51.929Z","logger":"kafkajs","message":"[Runner] consumer not running, exiting","groupId":"test-aggregates-5651d9bd-0ef3-4d23-8c8b-5307c152bf48","memberId":"round-noruback-a0706152-972e-4323-b978-098bc209fed6"}
+{"level":"INFO","timestamp":"2026-12-02T07:25:51.942Z","logger":"kafkajs","message":"[Consumer] Stopped","groupId":"test-aggregates-5651d9bd-0ef3-4d23-8c8b-5307c152bf48"}
+✔ Nest worker publishes checkout and commits the group offset only after aggregation (10610.061806ms)
+ℹ Aggregate INSERT blocked: no processed event visible; Kafka group offset -1
+ℹ Refund transaction rolled back: group offset remains 1
+ℹ DB committed: settled_count=1 at offset 1; refunded_count=1 at offset 2
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10871.930997

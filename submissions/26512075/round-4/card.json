@@ -1,0 +1,31 @@
+{
+  "name": "helenjeon101",
+  "description": "상품명이나 SKU를 알려 주시면 현재 판매 가능한 등급·수량·가격을 확인해 드립니다.",
+  "version": "1.0.0",
+  "capabilities": {
+    "streaming": false
+  },
+  "defaultInputModes": [
+    "text/plain",
+    "application/json"
+  ],
+  "defaultOutputModes": [
+    "text/plain",
+    "application/json"
+  ],
+  "skills": [
+    {
+      "id": "stock_inquiry",
+      "name": "상품 재고 및 판매 문의",
+      "description": "상품명 또는 SKU, 수량과 희망 조건을 문의해 주세요. 재고와 거래 조건을 확인해 안내합니다.",
+      "tags": [
+        "shop",
+        "inventory",
+        "sales"
+      ],
+      "examples": [
+        "쌀 5kg SKU G08f8a849 1개 문의합니다."
+      ]
+    }
+  ]
+}

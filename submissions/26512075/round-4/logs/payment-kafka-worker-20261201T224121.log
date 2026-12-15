@@ -1,0 +1,48 @@
+
+> round_noruback@0.0.1 test:worker
+> npm run build && sh test/recovery/run.sh worker
+
+
+> round_noruback@0.0.1 build
+> nest build
+
+BEGIN
+SET
+DO
+COMMIT
+BEGIN
+SET
+DO
+COMMIT
+BEGIN
+SET
+DO
+COMMIT
+BEGIN
+SET
+DO
+COMMIT
+BEGIN
+CREATE TABLE
+CREATE TABLE
+COMMIT
+(node:4049620) TimeoutNegativeWarning: -1796132485700 is a negative number.
+Timeout duration was set to 1.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"level":"INFO","timestamp":"2026-12-01T13:41:26.117Z","logger":"kafkajs","message":"[Consumer] Starting","groupId":"test-aggregates-af9de0c3-98b0-4035-ab9a-06164f069ff5"}
+{"level":"INFO","timestamp":"2026-12-01T13:41:29.137Z","logger":"kafkajs","message":"[ConsumerGroup] Consumer has joined the group","groupId":"test-aggregates-af9de0c3-98b0-4035-ab9a-06164f069ff5","memberId":"round-noruback-d048919c-423e-4fdf-a8b5-829b295d5371","leaderId":"round-noruback-d048919c-423e-4fdf-a8b5-829b295d5371","isLeader":true,"memberAssignment":{"test-payment-af9de0c3-98b0-4035-ab9a-06164f069ff5":[0]},"groupProtocol":"RoundRobinAssigner","duration":3019}
+[Nest] 4049620  - 12/01/2026, 10:41:30 PM   ERROR [PaymentKafkaWorker] Payment event failed at test-payment-af9de0c3-98b0-4035-ab9a-06164f069ff5/0/1; retrying
+{"level":"INFO","timestamp":"2026-12-01T13:41:36.194Z","logger":"kafkajs","message":"[Runner] consumer not running, exiting","groupId":"test-aggregates-af9de0c3-98b0-4035-ab9a-06164f069ff5","memberId":"round-noruback-d048919c-423e-4fdf-a8b5-829b295d5371"}
+{"level":"INFO","timestamp":"2026-12-01T13:41:36.203Z","logger":"kafkajs","message":"[Consumer] Stopped","groupId":"test-aggregates-af9de0c3-98b0-4035-ab9a-06164f069ff5"}
+✔ Nest worker publishes checkout and commits the group offset only after aggregation (10561.976015ms)
+ℹ Aggregate INSERT blocked: no processed event visible; Kafka group offset -1
+ℹ Refund transaction rolled back: group offset remains 1
+ℹ DB committed: settled_count=1 at offset 1; refunded_count=1 at offset 2
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10824.717432
