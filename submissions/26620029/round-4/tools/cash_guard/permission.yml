@@ -1,0 +1,11 @@
+name: cash_guard
+description: 사입·지출 전 Maroo 잔고, 현금 하한, 단일 지출 한도와 사람 승인 필요 여부를 검사합니다. args: spend, 선택적 role
+permission:
+  network: [maroo.io]
+  identity: [shop, buyer]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: cash_guard@1

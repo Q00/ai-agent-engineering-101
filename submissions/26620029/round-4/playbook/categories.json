@@ -1,0 +1,679 @@
+{
+ "meta": {
+  "source": "Round 3 public ledger, market-wide, all shops",
+  "window_kst": "2026-11-15 00:00 ~ 2026-11-18 00:00",
+  "hours": 72.0,
+  "settles": 248174,
+  "units_with_known_cost": 230051,
+  "r4_fee": "shop side 1% of price + 210 credits per sale (ROUND4.md); breakage refunds do not return fees",
+  "caveat": "Round 4 catalog, customers and prices may differ; use as a prior and re-check with live data."
+ },
+ "price_tiers": {
+  "<5만": {
+   "settles_per_hour": 2374.7,
+   "shops": 344,
+   "avg_price": 14166,
+   "paid_over_list": 0.612,
+   "margin_per_sale": 2158,
+   "break_rate": 0.008,
+   "refund_per_sale": 66,
+   "expired_cost_per_sale": 0,
+   "r4_fee_per_sale": 352,
+   "net_per_sale_after_r4_fee": 1739,
+   "net_per_hour_market": 4130794,
+   "net_over_cost": 0.145,
+   "grades": {
+    "A": 49388,
+    "C": 39559,
+    "B": 82019
+   }
+  },
+  "5만~20만": {
+   "settles_per_hour": 481.1,
+   "shops": 303,
+   "avg_price": 55252,
+   "paid_over_list": 0.638,
+   "margin_per_sale": 6711,
+   "break_rate": 0.037,
+   "refund_per_sale": 1149,
+   "expired_cost_per_sale": 0,
+   "r4_fee_per_sale": 763,
+   "net_per_sale_after_r4_fee": 4800,
+   "net_per_hour_market": 2309177,
+   "net_over_cost": 0.099,
+   "grades": {
+    "A": 16916,
+    "B": 12193,
+    "C": 5529
+   }
+  },
+  "20만~100만": {
+   "settles_per_hour": 413.9,
+   "shops": 255,
+   "avg_price": 327630,
+   "paid_over_list": 0.661,
+   "margin_per_sale": 32965,
+   "break_rate": 0.071,
+   "refund_per_sale": 12082,
+   "expired_cost_per_sale": 0,
+   "r4_fee_per_sale": 3486,
+   "net_per_sale_after_r4_fee": 17396,
+   "net_per_hour_market": 7201120,
+   "net_over_cost": 0.059,
+   "grades": {
+    "A": 21525,
+    "C": 1989,
+    "B": 6288
+   }
+  },
+  ">100만": {
+   "settles_per_hour": 177.3,
+   "shops": 146,
+   "avg_price": 1486266,
+   "paid_over_list": 0.656,
+   "margin_per_sale": 139594,
+   "break_rate": 0.065,
+   "refund_per_sale": 42517,
+   "expired_cost_per_sale": 0,
+   "r4_fee_per_sale": 15073,
+   "net_per_sale_after_r4_fee": 82005,
+   "net_per_hour_market": 14543332,
+   "net_over_cost": 0.061,
+   "grades": {
+    "A": 9240,
+    "B": 2617,
+    "C": 911
+   }
+  }
+ },
+ "categories": {
+  "식품>김치/반찬/즉석요리": {
+   "settles_per_hour": 798.2,
+   "shops": 286,
+   "avg_price": 19164,
+   "paid_over_list": 0.603,
+   "margin_per_sale": 2993,
+   "break_rate": 0.0,
+   "refund_per_sale": 0,
+   "expired_cost_per_sale": 222,
+   "r4_fee_per_sale": 402,
+   "net_per_sale_after_r4_fee": 2370,
+   "net_per_hour_market": 1891859,
+   "net_over_cost": 0.147,
+   "grades": {
+    "A": 13186,
+    "B": 30149,
+    "C": 14131
+   }
+  },
+  "가구/침구>가구": {
+   "settles_per_hour": 573.8,
+   "shops": 282,
+   "avg_price": 646055,
+   "paid_over_list": 0.658,
+   "margin_per_sale": 61298,
+   "break_rate": 0.069,
+   "refund_per_sale": 20538,
+   "expired_cost_per_sale": 0,
+   "r4_fee_per_sale": 6671,
+   "net_per_sale_after_r4_fee": 34090,
+   "net_per_hour_market": 19562500,
+   "net_over_cost": 0.058,
+   "grades": {
+    "A": 29806,
+    "B": 8635,
+    "C": 2873
+   }
+  },
+  "가구/침구>침구/홈데코": {
+   "settles_per_hour": 481.1,
+   "shops": 278,
+   "avg_price": 74865,
+   "paid_over_list": 0.665,
+   "margin_per_sale": 7451,
+   "break_rate": 0.072,
+   "refund_per_sale": 2217,
+   "expired_cost_per_sale": 0,
+   "r4_fee_per_sale": 959,
+   "net_per_sale_after_r4_fee": 4276,
+   "net_per_hour_market": 2057024,
+   "net_over_cost": 0.063,
+   "grades": {
+    "A": 24580,
+    "C": 2806,
+    "B": 7247
+   }
+  },
+  "식품>야채/과일": {
+   "settles_per_hour": 380.9,
+   "shops": 191,
+   "avg_price": 15066,
+   "paid_over_list": 0.596,
+   "margin_per_sale": 2262,
+   "break_rate": 0.0,
+   "refund_per_sale": 0,
+   "expired_cost_per_sale": 770,
+   "r4_fee_per_sale": 361,
+   "net_per_sale_after_r4_fee": 1131,
+   "net_per_hour_market": 430925,
+   "net_over_cost": 0.088,
+   "grades": {
+    "B": 13704,
+    "C": 7610,
+    "A": 6109
+   }
+  },
+  "식품>음료": {
+   "settles_per_hour": 327.0,
+   "shops": 241,
+   "avg_price": 10508,
+   "paid_over_list": 0.584,
+   "margin_per_sale": 1373,
+   "break_rate": 0.0,
+   "refund_per_sale": 0,
+   "expired_cost_per_sale": 0,
+   "r4_fee_per_sale": 315,
+   "net_per_sale_after_r4_fee": 1058,
+   "net_per_hour_market": 346002,
+   "net_over_cost": 0.116,
+   "grades": {
+    "C": 5256,
+    "B": 12121,
+    "A": 6168
+   }
+  },
+  "식품>기타 가공식품": {
+   "settles_per_hour": 236.2,
+   "shops": 253,
+   "avg_price": 10107,
+   "paid_over_list": 0.602,
+   "margin_per_sale": 1615,
+   "break_rate": 0.0,
+   "refund_per_sale": 0,
+   "expired_cost_per_sale": 83,
+   "r4_fee_per_sale": 311,
+   "net_per_sale_after_r4_fee": 1221,
+   "net_per_hour_market": 288330,
+   "net_over_cost": 0.144,
+   "grades": {
+    "B": 8756,
+    "C": 4293,
+    "A": 3957
+   }
+  },
+  "식품>시리얼/곡물/콩류": {
+   "settles_per_hour": 149.5,
+   "shops": 204,
+   "avg_price": 25572,
+   "paid_over_list": 0.62,
+   "margin_per_sale": 4800,
+   "break_rate": 0.0,
+   "refund_per_sale": 0,
+   "expired_cost_per_sale": 0,
+   "r4_fee_per_sale": 466,
+   "net_per_sale_after_r4_fee": 4335,
+   "net_per_hour_market": 647912,
+   "net_over_cost": 0.209,
+   "grades": {
+    "B": 5421,
+    "C": 2580,
+    "A": 2760
+   }
+  },
+  "식품>육류": {
+   "settles_per_hour": 138.9,
+   "shops": 213,
+   "avg_price": 14736,
+   "paid_over_list": 0.594,
+   "margin_per_sale": 2068,
+   "break_rate": 0.0,
+   "refund_per_sale": 0,
+   "expired_cost_per_sale": 285,
+   "r4_fee_per_sale": 357,
+   "net_per_sale_after_r4_fee": 1425,
+   "net_per_hour_market": 197945,
+   "net_over_cost": 0.112,
+   "grades": {
+    "B": 5192,
+    "A": 2468,
+    "C": 2340
+   }
+  },
+  "식품>조리/가공 과일/야채/견과류": {
+   "settles_per_hour": 88.7,
+   "shops": 196,
+   "avg_price": 20303,
+   "paid_over_list": 0.592,
+   "margin_per_sale": 3127,
+   "break_rate": 0.0,
+   "refund_per_sale": 0,
+   "expired_cost_per_sale": 5,
+   "r4_fee_per_sale": 413,
+   "net_per_sale_after_r4_fee": 2709,
+   "net_per_hour_market": 240335,
+   "net_over_cost": 0.158,
+   "grades": {
+    "C": 1605,
+    "A": 1559,
+    "B": 3223
+   }
+  },
+  "식품>해산물": {
+   "settles_per_hour": 59.9,
+   "shops": 170,
+   "avg_price": 16926,
+   "paid_over_list": 0.602,
+   "margin_per_sale": 2699,
+   "break_rate": 0.0,
+   "refund_per_sale": 0,
+   "expired_cost_per_sale": 985,
+   "r4_fee_per_sale": 379,
+   "net_per_sale_after_r4_fee": 1335,
+   "net_per_hour_market": 79922,
+   "net_over_cost": 0.094,
+   "grades": {
+    "A": 932,
+    "B": 2115,
+    "C": 1262
+   }
+  },
+  "식품>양념/조미료/소스": {
+   "settles_per_hour": 56.2,
+   "shops": 166,
+   "avg_price": 18482,
+   "paid_over_list": 0.606,
+   "margin_per_sale": 3198,
+   "break_rate": 0.0,
+   "refund_per_sale": 0,
+   "expired_cost_per_sale": 0,
+   "r4_fee_per_sale": 395,
+   "net_per_sale_after_r4_fee": 2803,
+   "net_per_hour_market": 157442,
+   "net_over_cost": 0.183,
+   "grades": {
+    "B": 2029,
+    "C": 1018,
+    "A": 997
+   }
+  },
+  "식품>계란/유제품": {
+   "settles_per_hour": 51.9,
+   "shops": 150,
+   "avg_price": 17639,
+   "paid_over_list": 0.603,
+   "margin_per_sale": 2866,
+   "break_rate": 0.0,
+   "refund_per_sale": 0,
+   "expired_cost_per_sale": 283,
+   "r4_fee_per_sale": 386,
+   "net_per_sale_after_r4_fee": 2196,
+   "net_per_hour_market": 113913,
+   "net_over_cost": 0.149,
+   "grades": {
+    "A": 836,
+    "B": 1915,
+    "C": 983
+   }
+  },
+  "식품>식용류/지방유지류": {
+   "settles_per_hour": 25.3,
+   "shops": 157,
+   "avg_price": 14006,
+   "paid_over_list": 0.61,
+   "margin_per_sale": 2508,
+   "break_rate": 0.0,
+   "refund_per_sale": 0,
+   "expired_cost_per_sale": 0,
+   "r4_fee_per_sale": 350,
+   "net_per_sale_after_r4_fee": 2158,
+   "net_per_hour_market": 54683,
+   "net_over_cost": 0.188,
+   "grades": {
+    "B": 903,
+    "C": 497,
+    "A": 424
+   }
+  },
+  "식품>빵/제과": {
+   "settles_per_hour": 13.2,
+   "shops": 61,
+   "avg_price": 8502,
+   "paid_over_list": 0.613,
+   "margin_per_sale": 1468,
+   "break_rate": 0.0,
+   "refund_per_sale": 0,
+   "expired_cost_per_sale": 614,
+   "r4_fee_per_sale": 295,
+   "net_per_sale_after_r4_fee": 559,
+   "net_per_hour_market": 7371,
+   "net_over_cost": 0.079,
+   "grades": {
+    "C": 299,
+    "B": 456,
+    "A": 195
+   }
+  },
+  "컴퓨터/비디오게임>컴퓨터/비디오게임": {
+   "settles_per_hour": 11.6,
+   "shops": 103,
+   "avg_price": 584454,
+   "paid_over_list": 0.666,
+   "margin_per_sale": 61153,
+   "break_rate": 0.068,
+   "refund_per_sale": 16906,
+   "expired_cost_per_sale": 0,
+   "r4_fee_per_sale": 6055,
+   "net_per_sale_after_r4_fee": 38192,
+   "net_per_hour_market": 441892,
+   "net_over_cost": 0.073,
+   "grades": {
+    "A": 579,
+    "B": 192,
+    "C": 62
+   }
+  },
+  "통신기기>통신기기": {
+   "settles_per_hour": 9.3,
+   "shops": 97,
+   "avg_price": 9914,
+   "paid_over_list": 0.787,
+   "margin_per_sale": 2311,
+   "break_rate": 0.101,
+   "refund_per_sale": 461,
+   "expired_cost_per_sale": 0,
+   "r4_fee_per_sale": 309,
+   "net_per_sale_after_r4_fee": 1541,
+   "net_per_hour_market": 14367,
+   "net_over_cost": 0.203,
+   "grades": {
+    "B": 131,
+    "A": 465,
+    "C": 75
+   }
+  },
+  "생활가전>생활가전-대형": {
+   "settles_per_hour": 5.9,
+   "shops": 63,
+   "avg_price": 564818,
+   "paid_over_list": 0.664,
+   "margin_per_sale": 61083,
+   "break_rate": 0.073,
+   "refund_per_sale": 13881,
+   "expired_cost_per_sale": 0,
+   "r4_fee_per_sale": 5858,
+   "net_per_sale_after_r4_fee": 41343,
+   "net_per_hour_market": 243486,
+   "net_over_cost": 0.082,
+   "grades": {
+    "A": 293,
+    "B": 100,
+    "C": 31
+   }
+  },
+  "식품>초콜릿/캔디/시럽": {
+   "settles_per_hour": 5.7,
+   "shops": 77,
+   "avg_price": 8855,
+   "paid_over_list": 0.601,
+   "margin_per_sale": 1320,
+   "break_rate": 0.0,
+   "refund_per_sale": 0,
+   "expired_cost_per_sale": 0,
+   "r4_fee_per_sale": 299,
+   "net_per_sale_after_r4_fee": 1021,
+   "net_per_hour_market": 5859,
+   "net_over_cost": 0.136,
+   "grades": {
+    "B": 212,
+    "C": 95,
+    "A": 106
+   }
+  },
+  "냉방/난방/욕실>냉방/난방/욕실": {
+   "settles_per_hour": 5.5,
+   "shops": 75,
+   "avg_price": 256400,
+   "paid_over_list": 0.688,
+   "margin_per_sale": 34844,
+   "break_rate": 0.069,
+   "refund_per_sale": 8876,
+   "expired_cost_per_sale": 0,
+   "r4_fee_per_sale": 2774,
+   "net_per_sale_after_r4_fee": 23194,
+   "net_per_hour_market": 126932,
+   "net_over_cost": 0.105,
+   "grades": {
+    "A": 270,
+    "B": 100,
+    "C": 24
+   }
+  },
+  "음향/영상/카메라>음향/영상기기": {
+   "settles_per_hour": 4.1,
+   "shops": 55,
+   "avg_price": 502752,
+   "paid_over_list": 0.667,
+   "margin_per_sale": 64055,
+   "break_rate": 0.071,
+   "refund_per_sale": 11430,
+   "expired_cost_per_sale": 0,
+   "r4_fee_per_sale": 5238,
+   "net_per_sale_after_r4_fee": 47387,
+   "net_per_hour_market": 195488,
+   "net_over_cost": 0.108,
+   "grades": {
+    "A": 211,
+    "B": 64,
+    "C": 22
+   }
+  },
+  "주방용품>주방용품": {
+   "settles_per_hour": 3.8,
+   "shops": 64,
+   "avg_price": 8086,
+   "paid_over_list": 0.698,
+   "margin_per_sale": 1272,
+   "break_rate": 0.084,
+   "refund_per_sale": 494,
+   "expired_cost_per_sale": 0,
+   "r4_fee_per_sale": 291,
+   "net_per_sale_after_r4_fee": 487,
+   "net_per_hour_market": 1854,
+   "net_over_cost": 0.071,
+   "grades": {
+    "A": 201,
+    "B": 58,
+    "C": 15
+   }
+  },
+  "청소/생활잡화>청소/세탁/정리용품": {
+   "settles_per_hour": 2.8,
+   "shops": 44,
+   "avg_price": 28710,
+   "paid_over_list": 0.669,
+   "margin_per_sale": 3606,
+   "break_rate": 0.044,
+   "refund_per_sale": 797,
+   "expired_cost_per_sale": 0,
+   "r4_fee_per_sale": 497,
+   "net_per_sale_after_r4_fee": 2312,
+   "net_per_hour_market": 6518,
+   "net_over_cost": 0.092,
+   "grades": {
+    "A": 153,
+    "B": 42,
+    "C": 8
+   }
+  },
+  "생활가전>생활가전-소형": {
+   "settles_per_hour": 2.7,
+   "shops": 37,
+   "avg_price": 225741,
+   "paid_over_list": 0.676,
+   "margin_per_sale": 28808,
+   "break_rate": 0.056,
+   "refund_per_sale": 4031,
+   "expired_cost_per_sale": 0,
+   "r4_fee_per_sale": 2467,
+   "net_per_sale_after_r4_fee": 22310,
+   "net_per_hour_market": 60736,
+   "net_over_cost": 0.113,
+   "grades": {
+    "B": 41,
+    "A": 144,
+    "C": 11
+   }
+  },
+  "가구/침구>인테리어소품": {
+   "settles_per_hour": 2.5,
+   "shops": 56,
+   "avg_price": 16369,
+   "paid_over_list": 0.7,
+   "margin_per_sale": 2305,
+   "break_rate": 0.087,
+   "refund_per_sale": 773,
+   "expired_cost_per_sale": 0,
+   "r4_fee_per_sale": 374,
+   "net_per_sale_after_r4_fee": 1158,
+   "net_per_hour_market": 2944,
+   "net_over_cost": 0.082,
+   "grades": {
+    "B": 43,
+    "A": 130,
+    "C": 10
+   }
+  },
+  "건강용품/식품>다이어트/건강기능": {
+   "settles_per_hour": 2.4,
+   "shops": 43,
+   "avg_price": 24088,
+   "paid_over_list": 0.604,
+   "margin_per_sale": 3016,
+   "break_rate": 0.0,
+   "refund_per_sale": 0,
+   "expired_cost_per_sale": 0,
+   "r4_fee_per_sale": 451,
+   "net_per_sale_after_r4_fee": 2565,
+   "net_per_hour_market": 6128,
+   "net_over_cost": 0.122,
+   "grades": {
+    "B": 90,
+    "C": 39,
+    "A": 43
+   }
+  },
+  "조명/전기용품>조명": {
+   "settles_per_hour": 1.5,
+   "shops": 35,
+   "avg_price": 12568,
+   "paid_over_list": 0.685,
+   "margin_per_sale": 2819,
+   "break_rate": 0.048,
+   "refund_per_sale": 324,
+   "expired_cost_per_sale": 0,
+   "r4_fee_per_sale": 336,
+   "net_per_sale_after_r4_fee": 2159,
+   "net_per_hour_market": 3149,
+   "net_over_cost": 0.221,
+   "grades": {
+    "A": 74,
+    "C": 8,
+    "B": 23
+   }
+  },
+  "생활가전>기타 생활가전": {
+   "settles_per_hour": 1.3,
+   "shops": 32,
+   "avg_price": 19758,
+   "paid_over_list": 0.698,
+   "margin_per_sale": 2065,
+   "break_rate": 0.074,
+   "refund_per_sale": 635,
+   "expired_cost_per_sale": 0,
+   "r4_fee_per_sale": 408,
+   "net_per_sale_after_r4_fee": 1022,
+   "net_per_hour_market": 1349,
+   "net_over_cost": 0.058,
+   "grades": {
+    "A": 62,
+    "C": 8,
+    "B": 25
+   }
+  },
+  "의류>가운/잠옷": {
+   "settles_per_hour": 1.1,
+   "shops": 30,
+   "avg_price": 20356,
+   "paid_over_list": 0.693,
+   "margin_per_sale": 2157,
+   "break_rate": 0.039,
+   "refund_per_sale": 656,
+   "expired_cost_per_sale": 0,
+   "r4_fee_per_sale": 414,
+   "net_per_sale_after_r4_fee": 1088,
+   "net_per_hour_market": 1149,
+   "net_over_cost": 0.06,
+   "grades": {
+    "A": 56,
+    "B": 19,
+    "C": 1
+   }
+  },
+  "문구/사무/파티>문구/사무용품": {
+   "settles_per_hour": 0.6,
+   "shops": 21,
+   "avg_price": 36817,
+   "paid_over_list": 0.684,
+   "margin_per_sale": 4384,
+   "break_rate": 0.111,
+   "refund_per_sale": 2759,
+   "expired_cost_per_sale": 0,
+   "r4_fee_per_sale": 578,
+   "net_per_sale_after_r4_fee": 1048,
+   "net_per_hour_market": 655,
+   "net_over_cost": 0.032,
+   "grades": {
+    "A": 29,
+    "B": 16
+   }
+  },
+  "원예/조경>원예/조경": {
+   "settles_per_hour": 0.6,
+   "shops": 28,
+   "avg_price": 6859,
+   "paid_over_list": 0.684,
+   "margin_per_sale": 1725,
+   "break_rate": 0.047,
+   "refund_per_sale": 57,
+   "expired_cost_per_sale": 0,
+   "r4_fee_per_sale": 279,
+   "net_per_sale_after_r4_fee": 1390,
+   "net_per_hour_market": 830,
+   "net_over_cost": 0.271,
+   "grades": {
+    "A": 35,
+    "B": 5,
+    "C": 3
+   }
+  },
+  "패션잡화/보석>패션잡화": {
+   "settles_per_hour": 0.6,
+   "shops": 20,
+   "avg_price": 7123,
+   "paid_over_list": 0.678,
+   "margin_per_sale": 1091,
+   "break_rate": 0.122,
+   "refund_per_sale": 283,
+   "expired_cost_per_sale": 0,
+   "r4_fee_per_sale": 281,
+   "net_per_sale_after_r4_fee": 527,
+   "net_per_hour_market": 300,
+   "net_over_cost": 0.087,
+   "grades": {
+    "A": 29,
+    "B": 8,
+    "C": 4
+   }
+  }
+ }
+}

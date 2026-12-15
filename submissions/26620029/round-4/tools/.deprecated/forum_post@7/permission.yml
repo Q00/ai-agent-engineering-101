@@ -1,0 +1,11 @@
+name: forum_post
+description: 실제 재고와 장부 기반의 한국어 포럼 글을 게시합니다. 내부 자료 형식 오류나 게시 불가 상황은 안전한 JSON으로 반환합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 7
+replaces: forum_post@6

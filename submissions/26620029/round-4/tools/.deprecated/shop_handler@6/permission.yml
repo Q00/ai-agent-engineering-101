@@ -1,0 +1,14 @@
+name: shop_handler
+description: 한국어 고객 메시지를 받아 재고와 카탈로그 list_price를 확인하고, 명시적 구매 요청이면 미판매 유닛을 예약한 뒤 청산소 공식 checkout payload를 shop 지갑으로 서명한 checkout_jwt를 data로 반환합니다. expires_at 기준 남은 유통기한과 보증을 표시하며 상담·환불·애매한 메시지는 defer합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/reserved.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 6
+replaces: shop_handler@5

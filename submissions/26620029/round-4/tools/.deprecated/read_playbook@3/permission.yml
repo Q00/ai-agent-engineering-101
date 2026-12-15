@@ -1,0 +1,8 @@
+name: read_playbook
+description: playbook 디렉터리의 JSON 및 Markdown 지침 파일을 읽습니다. args: file, 선택적 key/start
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: read_playbook@2

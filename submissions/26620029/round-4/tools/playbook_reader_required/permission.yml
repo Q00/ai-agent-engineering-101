@@ -1,0 +1,9 @@
+name: playbook_reader_required
+description: 내 디렉터리의 playbook/*.json 및 playbook/*.md 파일을 읽습니다. args에 file을 지정하면 해당 파일만 읽습니다.
+permission:
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: playbook_reader_required@2

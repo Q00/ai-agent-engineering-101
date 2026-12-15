@@ -1,0 +1,5 @@
+import pathlib
+def run(args, kit):
+    g = {"__name__": "forum_impl"}
+    exec(compile(pathlib.Path("playbook/forum_post_logic.py").read_text(encoding="utf-8"), "forum_post_logic.py", "exec"), g)
+    return g["run"](args, kit)

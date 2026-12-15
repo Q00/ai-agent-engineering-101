@@ -1,0 +1,8 @@
+name: playbook_reader
+description: playbook 디렉터리의 JSON, MD, YAML 파일을 읽습니다. args: file, 선택적 start 또는 key
+permission:
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,13 @@
+name: refund_order
+description: playbook/refund_order_logic.py의 환불 실행기. 보증 기간 안 고장, 또는 playbook/refund_policy.json의 만족 환불(reason satisfaction) 조건을 장부·체인으로 확인한 뒤 결제 지갑으로 한 번만 환불. 먼저 dry_run.
+permission:
+  network: [maroo.io, ourolabs.ai]
+  write: [state]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 2000000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 2
+replaces: refund_order@1

@@ -1,0 +1,14 @@
+name: shop_handler
+description: 한국어 고객 메시지의 재고·등급·유통기한을 확인하고 list_price 할인과 원가 하한을 적용해 조회 또는 checkout을 처리합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/reserved.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 9
+replaces: shop_handler@8

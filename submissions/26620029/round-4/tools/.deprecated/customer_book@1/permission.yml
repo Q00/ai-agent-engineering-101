@@ -1,0 +1,10 @@
+name: customer_book
+description: 고객이 말한 사실과 공개 ledger의 검증된 구매·고장을 분리해 기억합니다. args: action(recall, remember, sync, due), name 등
+permission:
+  network: [ourolabs.ai]
+  write: [state]
+  pay_limit: 0
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1

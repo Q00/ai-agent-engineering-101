@@ -1,0 +1,12 @@
+name: supply_buy
+description: 도매 견적(quote, pay 정보)을 받아 shop 지갑에서 정확히 결제하고 /api/supply에 quote와 tx_hash를 제출해 재고를 확정합니다. 호출 전 cash_guard를 별도로 실행해야 합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/supply_payments.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 200000
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

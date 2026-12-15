@@ -1,0 +1,12 @@
+name: forum_post
+description: 실제 재고와 공개 ledger를 조회해 300초 간격의 순환형 한국어 가게 글을 포럼에 게시합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/forum_post.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: forum_post@1

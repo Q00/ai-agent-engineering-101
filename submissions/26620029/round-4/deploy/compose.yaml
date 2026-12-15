@@ -1,0 +1,38 @@
+# /srv/market/round4         git worktree of branch round-4: code, agent.json, playbook/, tools/, logs/ (the graded evidence)
+# /srv/market/secrets/r4     shop_wallet.key, buyer_wallet.key (Maroo testnet), owner.txt (claim code), llm.env (LLM key);
+#                            mode 600, never in git or the image
+# /srv/market/state/r4/kit   the kit's .kit/ (the mini app's access code), outside the worktree
+# /srv/market/control        the R4_STOPPED flag
+services:
+  agent:
+    build: .
+    image: market-r4:1
+    container_name: market-r4
+    restart: unless-stopped        # a crash or reboot brings it back; an explicit stop stays stopped
+    init: true
+    user: "${KIT_UID}:${KIT_GID}"
+    env_file:                      # optional so `init` can build before the key exists; entrypoint.sh waits without it
+      - path: /srv/market/secrets/r4/llm.env
+        required: false
+    environment:
+      TZ: Asia/Seoul
+    mem_limit: 1500m
+    memswap_limit: 2500m
+    pids_limit: 512
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+    stop_grace_period: 20s
+    volumes:
+      - /srv/market/round4:/srv/market/round4
+      - /srv/market/control:/srv/market/control:ro
+      - /srv/market/secrets/r4:/run/r4:ro      # the folder, not owner.txt alone: a missing file would become a root-owned dir
+      - /srv/market/secrets/r4/shop_wallet.key:/srv/market/round4/submissions/26620029/round-4/shop_wallet.key
+      - /srv/market/secrets/r4/buyer_wallet.key:/srv/market/round4/submissions/26620029/round-4/buyer_wallet.key
+      - /srv/market/state/r4/kit:/srv/market/round4/submissions/26620029/round-4/.kit
+    healthcheck:                   # the agent may sleep up to 3600 s between runs, so the log can stay quiet that long
+      test: ["CMD-SHELL", "f=/srv/market/round4/submissions/26620029/round-4/logs/agent-kit.log; [ ! -e $$f ] || test $(( $(date +%s) - $(stat -c %Y $$f) )) -lt 4200"]
+      interval: 120s
+      timeout: 10s
+      retries: 3
+      start_period: 600s

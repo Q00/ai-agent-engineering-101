@@ -1,0 +1,13 @@
+name: shop_handler
+description: playbook/shop_handler_logic.py의 검증된 고객 응대·재고 조회·예약·checkout_jwt 실행기. args는 고객 메시지 등 기존 핸들러 인자입니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 13
+replaces: shop_handler@12

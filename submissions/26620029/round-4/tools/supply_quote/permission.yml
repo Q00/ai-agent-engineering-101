@@ -1,0 +1,10 @@
+name: supply_quote
+description: 도매시장에 특정 SKU와 수량(1~20)의 사입 견적을 요청하고 quote, total, 결제 정보를 반환합니다. 결제는 하지 않습니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1
