@@ -1,0 +1,13 @@
+name: a2a_info
+description: 기존 가격 하한과 권리를 보전하는 C등급 재고 정리.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/r4-benefits]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 50
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 15
+replaces: a2a_info@14

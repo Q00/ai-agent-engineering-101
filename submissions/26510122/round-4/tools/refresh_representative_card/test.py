@@ -71,7 +71,11 @@ def exercise(run, kit, env, root):
         deadline = stamp + 150
         return {**original, 'observed_at': stamp, 'valid_until': deadline, 'card_sha256': card_hash, 'replace_text': previous_block, 'offers': [{**row, 'valid_until': deadline} for row in (row_a, row_b)]}
 
+    old_purchase_instruction = 'A2A에서 SKU 재고·등급·최신 조건을 확인하고, 구매를 명시적으로 결정한 뒤 결제권을 요청하세요.'
+    new_purchase_instruction = 'A2A 첫 메시지에 SKU·희망 등급·가격 상한·필수 조건과 ‘충족 시 서명된 결제권 요청’을 함께 보내세요. 조회만도 가능합니다.'
     block = stage['render']([row_b, row_a], old_stamp)
+    assert new_purchase_instruction in block
+    block = block.replace(new_purchase_instruction, old_purchase_instruction)
     active_raw = encode({**base, 'description': block + retained})
     first_view_hash = archive_view(original)
     prior = {'schema': 'outseop-r4.card-stage.v1', 'shop': 'outseop-r4', 'skus': choice, 'observed_at': old_stamp, 'valid_until': original['valid_until'], 'view_sha256': first_view_hash, 'before_sha256': sha(base_raw), 'after_sha256': sha(active_raw), 'before_card_json': base_raw.decode('utf-8'), 'after_card_json': active_raw.decode('utf-8')}
@@ -84,6 +88,13 @@ def exercise(run, kit, env, root):
     event_id = install_event(event)
     fresh = fresh_view(now - 21, event['after_sha256'], block)
     assert original['valid_until'] < now < fresh['valid_until']
+    bad_block = block.replace(old_purchase_instruction, '변조된 공개 안내')
+    bad_card = encode({**base, 'description': bad_block + retained})
+    install_event({**event, 'after_sha256': sha(bad_card), 'after_card_json': bad_card.decode('utf-8'),
+                   'block': {'start': 0, 'end': len(bad_block), 'text': bad_block}})
+    rejected = call(fresh_view(now - 21, sha(bad_card), bad_block))
+    assert rejected.get('error') == 'active_offer_render_conflict', rejected
+    install_event(event)
     fresh_hash = sha(encode(fresh))
     assert run({'view_sha256': fresh_hash, 'skus': list(reversed(choice))}, kit)['error'] == 'invalid_arguments'
     for patch, error in (({'price_credits': 1001}, 'selected_offer_changed'), ({'grade': 'C'}, 'selected_offer_changed'), ({'expires_at': row_a['expires_at'] + 1}, 'selected_offer_changed'), ({'standard_fee_credits': 11}, 'selected_offer_changed'), ({'valid_until': fresh['valid_until'] - 1}, 'ambiguous_row_deadline'), ({'sku': 'G00000003'}, 'selected_sku_not_sellable')):
@@ -114,11 +125,9 @@ def exercise(run, kit, env, root):
     def concurrent_module(path):
         module = live_stage_module(path)
         original_render = module['render']
-
         def render(rows, stamp):
             head_path.write_bytes(encode({'event': event_id, 'pending': event_id}))
             return original_render(rows, stamp)
-
         module['render'] = render
         return module
 
@@ -153,7 +162,11 @@ def exercise(run, kit, env, root):
         assert after == {**base, 'description': new_block + retained}
         assert after['description'][len(new_block):].encode('utf-8') == retained.encode('utf-8')
         assert len(after['description']) == len(new_block) + len(retained)
-        assert len(new_block) == len(block)
+        assert new_purchase_instruction in new_block and old_purchase_instruction not in new_block
+        if step:
+            assert len(new_block) == len(block)
+        else:
+            assert len(new_block) - len(block) == len(new_purchase_instruction) - len(old_purchase_instruction)
         if step == 0:
             again = call(fresh)
             assert again['status'] == 'already_staged' and again['record_id'] == result['record_id'], again

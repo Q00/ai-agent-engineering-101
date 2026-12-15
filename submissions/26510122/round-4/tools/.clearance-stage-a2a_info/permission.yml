@@ -1,0 +1,13 @@
+name: a2a_info
+description: 기존 판매·결제·정산에 호스트가 증명한 서비스 회복 할인을 추가합니다. 발급과 혜택 한도는 원장에서 관리하며 권리코드는 고객에게 직접 전달합니다.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/r4-benefits]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 50
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 14
+replaces: a2a_info@13

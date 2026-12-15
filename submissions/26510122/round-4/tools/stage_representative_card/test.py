@@ -123,7 +123,7 @@ def test(run, kit):
         assert old_section not in after['description'] and after['description'].endswith('\n' + policy)
         text = after['description']
         for expected in ('KST 기준', 'SKU EGG · 현재 A등급', 'SKU SOAP · 현재 C등급', '표준 예상 총액 103',
-                         '/api/agents', '구매를 명시적으로 결정한 뒤', 'Maroo 실제 가스', '7일', '120초',
+                         '/api/agents', 'A2A 첫 메시지에 SKU·희망 등급·가격 상한·필수 조건과 ‘충족 시 서명된 결제권 요청’을 함께 보내세요. 조회만도 가능합니다.', 'Maroo 실제 가스', '7일', '120초',
                          '기존 마일리지와 함께', '인도 후 48시간', '검증된 원송금인', '연결은 개발 중'):
             assert expected in text, expected
         assert text.index('SKU EGG') < text.index('SKU SOAP')

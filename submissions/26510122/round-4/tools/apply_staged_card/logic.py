@@ -1,12 +1,15 @@
 import hashlib
 import re
+import time
 from pathlib import Path
 
 _HOME = Path.cwd().resolve()
 _APPLY_SHA = '14143d58859493f56b3b736dab10fe384211d8c0c8b58a1b3db59a50a9d5500f'
-_STAGE_SHA = 'e883b594583e1abf8587a963154d58020a0f0e214451dee1fa3c771d11514fbb'
+_STAGE_SHA = '69a65b372dd44d923db93cf9d2b28f17b85a770b2ea6afdb06c16113ef1b82d9'
 _POLICIES = {'mileage': 'repeat-benefits', 'wait': 'repeat-benefits', 'refund': 'refund-review'}
 _SKILLS = {'a2a-checkout', 'repeat-benefits', 'refund-review'}
+_MODE_SCHEMA = 'outseop-r4.card-reselection.v1'
+_MODE = 'official_mind_reselection'
 
 
 def _pin(tool, filename, expected, archived=False):
@@ -30,28 +33,32 @@ def _load(source):
     return namespace
 
 
+def _hash(value):
+    return isinstance(value, str) and re.fullmatch(r'[0-9a-f]{64}', value) is not None
+
+
 def _active_offer(before):
     publication = ROOT / 'card_publication'
     head_path = publication / 'head.json'
     if not head_path.exists():
-        return None
+        return None, None
     head = decode(head_path.read_bytes())
     event_id = head.get('event')
     if event_id is None:
-        return None
-    check(head.keys() == {'event', 'pending'} and head['pending'] is None and isinstance(event_id, str) and re.fullmatch(r'[0-9a-f]{64}', event_id), 'invalid_active_publication')
+        return None, None
+    check(head.keys() == {'event', 'pending'} and head['pending'] is None and _hash(event_id), 'invalid_active_publication')
     raw = (publication / (event_id + '.json')).read_bytes()
     check(sha(raw) == event_id, 'active_event_hash_conflict')
     event = decode(raw)
     check(event.get('schema') == 'outseop-r4.card-publication-event.v1' and event.get('shop') == 'outseop-r4' and event.get('op') in ('apply', 'rollback'), 'invalid_active_event')
     check(event.get('after_sha256') == sha(before) and event.get('after_card_json') == before.decode('utf-8'), 'active_card_hash_conflict')
-    return event if event.get('skus') else None
+    return event_id, event if event.get('skus') else None
 
 
 def _verify_refresh(event, before, previous, rows, skus, staged, producer):
     check(event['block'] == previous and event['skus'] == skus, 'active_block_or_selection_changed')
     prior_id = event.get('view_sha256')
-    check(isinstance(prior_id, str) and re.fullmatch(r'[0-9a-f]{64}', prior_id), 'invalid_active_view_hash')
+    check(_hash(prior_id), 'invalid_active_view_hash')
     raw = (ROOT / 'host_inputs' / 'card_offer_original' / (prior_id + '.json')).read_bytes()
     check(sha(raw) == prior_id, 'active_view_hash_conflict')
     prior = decode(raw)
@@ -72,28 +79,91 @@ def _verify_refresh(event, before, previous, rows, skus, staged, producer):
         check(encode(dict(old, valid_until=current_deadline)) == encode(new), 'selected_offer_changed')
 
 
+def _reselection():
+    host = ROOT / 'host_inputs'
+    raw = (host / 'card_publication_authority.json').read_bytes()
+    digest = sha(raw)
+    try:
+        proof = (host / 'card_reselection' / (digest + '.json')).read_bytes()
+    except FileNotFoundError:
+        return None
+    return digest, decode(raw), decode(proof)
+
+
+def _reselect(binding, head_id, event, before, after, previous, rows, skus, stage, details, producer, producer_module):
+    authority_hash, authority, proof = binding
+    record_id = authority.get('record_id')
+    view_id, fresh_id = stage.get('view_sha256'), details.get('fresh_view_sha256')
+    check(all(_hash(value) for value in (record_id, view_id, fresh_id, head_id)) and fresh_id != view_id, 'invalid_reselection_hashes')
+    check(event is not None and event['block'] == previous and previous['start'] == 0, 'reselection_active_block_conflict')
+    check(authority.get('op') == 'apply' and authority.get('before_sha256') == sha(before) and authority.get('after_sha256') == sha(after) and encode(authority.get('details')) == encode(details), 'reselection_authority_conflict')
+    stage_path = ROOT / 'card_update_stage' / (record_id + '.json')
+    with stage_path.open('rb') as stream:
+        from os import fstat
+        created = fstat(stream.fileno()).st_mtime_ns
+        raw_stage = stream.read(8 * 1024 * 1024 + 1)
+    check(len(raw_stage) <= 8 * 1024 * 1024 and sha(raw_stage) == record_id and encode(decode(raw_stage)) == encode(stage), 'reselection_stage_conflict')
+    expected = dict(schema=_MODE_SCHEMA, mode=_MODE, authority_sha256=authority_hash, head_event=head_id, record_id=record_id, before_sha256=sha(before), after_sha256=sha(after), stage_source_sha256=_STAGE_SHA, original_view_sha256=view_id, fresh_view_sha256=fresh_id, skus=skus, stage_created_ns=created)
+    check(encode(proof) == encode(expected), 'reselection_proof_conflict')
+    valid_sku = producer_module['sku_ok']
+    check(isinstance(skus, list) and 1 <= len(skus) <= 3 and all(valid_sku(sku) for sku in skus) and len(set(skus)) == len(skus), 'invalid_reselection_selection')
+    fresh_path = ROOT / 'host_inputs' / 'card_offer_fresh' / (fresh_id + '.json')
+    fresh_raw = producer_module['read_raw'](fresh_path)
+    check(sha(fresh_raw) == fresh_id, 'reselection_fresh_hash_conflict')
+    fresh = producer_module['decode'](fresh_raw)
+    now = int(time.time())
+    observed = stage['observed_at']
+    check(type(observed) is int and type(event.get('recorded_at')) is int and type(authority.get('issued_at')) is int and type(authority.get('valid_until')) is int, 'invalid_reselection_timing')
+    check(0 < authority['valid_until'] - authority['issued_at'] <= 30 and authority['issued_at'] <= now < authority['valid_until'], 'invalid_reselection_authority_window')
+    selected_rows = []
+    for view in (producer, fresh):
+        producer_module['fields'](view, producer_module['CONTEXT_FIELDS'], 'invalid_reselection_view_fields')
+        seen, deadline = view['observed_at'], view['valid_until']
+        check(view['schema'] == 'outseop-r4.card-offers.v1' and view['shop'] == 'outseop-r4' and view['card_sha256'] == sha(before) and view['replace_text'] == previous['text'], 'reselection_view_conflict')
+        check(type(seen) is int and type(deadline) is int and 0 <= seen <= now < deadline <= seen + 150, 'invalid_reselection_view_window')
+        producer_module['verify_market'](view['market'], seen)
+        check(isinstance(view['offers'], list), 'invalid_reselection_offers')
+        indexed = {}
+        for row in view['offers']:
+            producer_module['verify_offer'](row)
+            check(row['sku'] not in indexed, 'duplicate_reselection_sku')
+            indexed[row['sku']] = row
+        check(all(sku in indexed and indexed[sku]['state'] == 'available' and now < producer_module['expiry'](indexed[sku], view) for sku in skus), 'reselection_offer_unavailable')
+        selected_rows.append([indexed[sku] for sku in skus])
+    check(event['recorded_at'] < observed == producer['observed_at'] < fresh['observed_at'] <= authority['issued_at'] and observed * 1_000_000_000 <= created < fresh['observed_at'] * 1_000_000_000, 'reselection_observation_order_conflict')
+    check(encode(selected_rows[0]) == encode(selected_rows[1]) == encode([rows[sku] for sku in skus]), 'reselection_selected_offer_changed')
+
+
 def _native(before, after, old, new, prefix, suffix, rows, skus, stage, details):
     original, proposed = decode(before), decode(after)
     skills = original.get('skills')
     native = (isinstance(skills, list) and len(skills) == 3
               and all(isinstance(skill, dict) and isinstance(skill.get('id'), str) for skill in skills)
               and {skill['id'] for skill in skills} == _SKILLS)
+    binding = _reselection()
+    check(binding is None or native, 'reselection_native_card_required')
     retained = prefix + suffix
     tail = '\n\n' + retained if retained else ''
     if not native and (len(new) <= len(tail) or not new.endswith(tail)):
         return None
-    renderer = _load(_pin('stage_representative_card', 'logic.py', _STAGE_SHA))['render']
+    producer_module = _load(_pin('stage_representative_card', 'logic.py', _STAGE_SHA))
     observed = stage['observed_at']
-    rendered = renderer([rows[sku] for sku in skus], observed)
+    rendered = producer_module['render']([rows[sku] for sku in skus], observed)
     start, end = len(prefix), len(old) - len(suffix)
     previous = {'start': start, 'end': end, 'text': old[start:end]}
-    event = _active_offer(before) if native else None
-    if event is not None:
+    head_id, event = _active_offer(before) if native else (None, None)
+    if event is not None or binding is not None:
         view_id = stage['view_sha256']
         producer_raw = (ROOT / 'host_inputs' / 'card_offer_original' / (view_id + '.json')).read_bytes()
         check(sha(producer_raw) == view_id, 'refresh_view_hash_conflict')
-        _verify_refresh(event, before, previous, rows, skus, observed, decode(producer_raw))
-        check(new == prefix + rendered + suffix, 'unapproved_offer_block')
+        producer = decode(producer_raw)
+        if binding is None:
+            _verify_refresh(event, before, previous, rows, skus, observed, producer)
+            check(new == prefix + rendered + suffix, 'unapproved_offer_block')
+        else:
+            _reselect(binding, head_id, event, before, after, previous, rows, skus, stage, details, producer, producer_module)
+            title = producer_module['TITLE']
+            check([match.start() for match in title.finditer(old)] == [start] and [match.start() for match in title.finditer(new)] == [start] and new == rendered + tail, 'unapproved_reselection_renderer')
         block_start = start
     elif new == rendered + tail:
         block_start = 0

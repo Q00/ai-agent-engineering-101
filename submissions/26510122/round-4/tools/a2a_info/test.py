@@ -1,305 +1,170 @@
-"""Network-free contract fixture. Authored by OpenAI Codex GPT-6.2 Sol."""
-from base64 import b64encode, urlsafe_b64encode, urlsafe_b64decode
-import hashlib
+"""Verify original recovery accounting and C clearance with the SDK signer."""
+from contextlib import closing
+from hashlib import sha256
 import json
 from pathlib import Path
-import re
-import socket
+from tempfile import mkdtemp
 from unittest.mock import patch
 
-import httpx
-from eth_account import Account
-from eth_account.messages import encode_defunct
+
+RECOVERY_TEST = Path("codex-r4/a2a-info-14-test-frozen.py")
+RECOVERY_TEST_SHA = "34ecfb95719eec1c83b6b973521f40df48eec9f7c25f2ba7d92e717c71d2e4a2"
 
 
-MOCK_MARKET = "https://market.ourolabs.ai"
-MOCK_RPC = "https://rpc-testnet.maroo.io"
-MOCK_SHOP = "https://outseop-r4.example.invalid"
-COIN = 10**15
-MOCK_SKU = "G0026722f"
-BUYER = "0x" + "2" * 40
-MARKET_WALLET = "0x" + "3" * 40
+def pinned_test(path, digest):
+    raw = path.read_bytes()
+    assert sha256(raw).hexdigest() == digest
+    namespace = {}
+    exec(compile(raw, str(path), "exec"), namespace)
+    return namespace
 
 
-def b64url(value):
-    return urlsafe_b64encode(value).rstrip(b"=").decode()
+def write_profile(path, enabled, recovery_bps=None):
+    fields = {"schema": "r4-c-clearance-profile.v1", "enabled": enabled}
+    if recovery_bps is not None:
+        fields.update(schema="r4-c-clearance-profile.v2", cost_recovery_bps=recovery_bps)
+    path.write_text(json.dumps(fields))
+    path.chmod(0o600)
 
 
-class FakeKit:
-    name = "outseop-r4"
-    market = MOCK_MARKET
-    shop_url = MOCK_SHOP
+def legacy_test(run, kit):
+    owner = run.__globals__
+    recovery = pinned_test(RECOVERY_TEST, RECOVERY_TEST_SHA)
+    legacy = pinned_test(recovery["LEGACY_TEST"], recovery["LEGACY_SHA"])
+    path = Path(mkdtemp(dir=recovery["BASE"]))
+    profile = path / "clearance-profile.json"
+    production_path = Path.cwd() / owner["PROFILE"]
+    if production_path.exists():
+        assert owner["clearance_recovery_bps"](Path.cwd()) == 5000
 
-    def __init__(self, signer=None):
-        self.signer = signer
-        self.key = Account.create() if signer is None else None
+    with patch.dict(owner, {"PROFILE": profile}):
+        dispatcher = owner["load_dispatcher"]()
+        original = recovery["test"](owner["_issuer"]["run"], kit)
+        f = legacy["Fixture"](path, dispatcher["run"], kit)
+        f.run = run
+        unit_c = f.add_unit("floor-c", grade="C", cost=1801)
+        units = [unit_c] + [f.add_unit("legacy-" + g, sku="G1111111" + str(i), grade=g)
+                            for i, g in enumerate(("A", "B"))]
+        grade_terms = [(dispatcher["price_terms"](u, 100, 420),
+                        dispatcher["preferred_sale_price"](u, dispatcher["price_terms"](u, 100, 420), 100, 420))
+                       for u in units]
+        snapshot = path / "public-snapshot.json"
+        recovery["publish_snapshot"](snapshot, f.now)
+        policy = path / "recovery-policy.json"
+        recovery["policy_file"](policy)
+        f.add_unit("settled-seed", sku="G22222222")
+        seed = f.call({"text": "구매 G22222222"})
+        right = f.right(seed)
+        f.settle(seed)
+        assert f.sync()["current"]
+        with patch.dict(owner["_issuer"], {"RECOVERY_POLICY": policy}):
+            recovery["grant"](f, snapshot, "clearance-existing", right=right)
+            original_sale = f.call({"text": "구매 " + recovery["SKU"]})
+            old_right = f.right(original_sale)
+            assert original_sale["data"]["price"] == grade_terms[0][1]
+            wait = f.right(f.call({"text": "구매 " + recovery["SKU"]}), "대기")
+            write_profile(profile, True)
+            assert owner["load_dispatcher"]() is dispatcher
+            healthy_floor = grade_terms[0][0][1]
+            assert dispatcher["preferred_sale_price"](unit_c, grade_terms[0][0], 100, 420) == healthy_floor
+            write_profile(profile, True, 5000)
+            assert owner["load_dispatcher"]() is dispatcher
+            reference, floor = dispatcher["price_terms"](unit_c, 100, 420, allowance=100000)
+            required = 901 + reference // 100 + 210
+            proceeds = lambda p: p - p // 100 - 210
+            assert proceeds(floor - 1) < required <= proceeds(floor)
+            assert floor < unit_c["cost"] < healthy_floor
+            assert dispatcher["preferred_sale_price"](unit_c, grade_terms[0][0], 100, 420) == floor
+            for u, (terms, price) in zip(units[1:], grade_terms[1:]):
+                assert dispatcher["price_terms"](u, 100, 420) == terms
+                assert dispatcher["preferred_sale_price"](u, terms, 100, 420) == price
+            unsafe = dict(unit_c, cost=100000)
+            assert dispatcher["price_terms"](unsafe, 100, 420, allowance=100000) is None
+            replay = f.call(recovery["checkout"](recovery["SKU"], old_right))
+            assert replay["data"]["checkout_jwt"] == original_sale["data"]["checkout_jwt"]
+            assert replay["data"]["price"] == original_sale["data"]["price"]
+            f.expire(unit_c)
+            new_c = f.add_unit("waiting-c", grade="C", cost=1801)
+            eligible = f.call({"text": f"구매 {recovery['SKU']} 대기 {wait}"})
+            assert eligible["data"]["wait_discount_credits"] == grade_terms[0][1] // 100
+            assert floor <= eligible["data"]["price"] <= grade_terms[0][1]
+            assert eligible["data"]["price"] + eligible["data"]["wait_discount_credits"] == grade_terms[0][1]
+            reserved = f.call({"text": "구매 " + recovery["SKU"]})
+            assert "새 대기코드를 발급할 수 없습니다" in reserved["reply"]
+            f.add_unit("new-c", sku="G33333333", grade="C", cost=1801)
+            too_low = f.call({"_broker": {"action": "quote_and_send", "sku": "G33333333", "proposed_price": floor - 1}})
+            assert too_low.get("outcome") == "price_out_of_bounds" and not too_low.get("data", {}).get("checkout_jwt")
+            clearance = f.call(recovery["checkout"]("G33333333", right))
+            assert clearance.get("data", {}).get("price") == floor, clearance.get("outcome", clearance.get("reply"))
+            assert clearance["data"]["recovery_discount_credits"] == 0
+            payload = f.payload(clearance["data"]["checkout_jwt"])
+            with closing(f.open()) as db:
+                row = db.execute("SELECT base,discount,spent,price FROM sale WHERE id=?", (payload["id"],)).fetchone()
+                assert tuple(row) == (floor, 0, 0, floor)
+                assert db.execute("SELECT count(*) FROM recovery_use").fetchone()[0] == 0
+                assert db.execute("SELECT count(*) FROM promotion_loss").fetchone()[0] == 0
+            context = f.call({"_broker": {"action": "context", "right": right}})
+            assert context["service_recovery"] and not context["service_recovery_held"]
+            for invalid in (True, 4999, 5000.0, "5000"):
+                write_profile(profile, True, invalid)
+                assert owner["clearance_recovery_bps"](Path.cwd()) is None
+            write_profile(profile, True, 5000)
+            profile.chmod(0o666)
+            assert owner["load_dispatcher"]()["preferred_sale_price"](unit_c, grade_terms[0][0], 100, 420) == grade_terms[0][1]
+            write_profile(profile, True)
+            assert owner["load_dispatcher"]()["preferred_sale_price"](unit_c, grade_terms[0][0], 100, 420) == healthy_floor
+            rollback = f.call(recovery["checkout"]("G33333333", right))
+            assert rollback["data"]["checkout_jwt"] == clearance["data"]["checkout_jwt"]
+            assert rollback["data"]["price"] == floor
+            write_profile(profile, False)
+            assert owner["load_dispatcher"]()["preferred_sale_price"](unit_c, grade_terms[0][0], 100, 420) == grade_terms[0][1]
 
-    def token(self, role):
-        assert role == "shop"
-        return "fixture-test-only"
-
-    def address(self, role):
-        assert role == "shop"
-        return self.signer.address(role) if self.signer else self.key.address
-
-    def sign(self, obj, role):
-        if self.signer:
-            return self.signer.sign(obj, role)
-        raw = json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
-        return b64encode(self.key.sign_message(encode_defunct(primitive=raw)).signature).decode()
-
-    def sign_jwt(self, payload, role):
-        if self.signer:
-            return self.signer.sign_jwt(payload, role)
-        header = b64url(b'{"alg":"EIP191","typ":"JWT"}')
-        body = b64url(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode())
-        prefix = f"{header}.{body}"
-        signature = self.key.sign_message(encode_defunct(text=prefix)).signature
-        return f"{prefix}.{b64url(signature)}"
-
-
-class Fixture:
-    def __init__(self, root, run=None, signer=None):
-        if run is None:
-            from dispatcher import run
-        self.run = run
-        self.src = run.__globals__
-        self.db_path = Path(root) / "fixture.sqlite3"
-        self.kit = FakeKit(signer)
-        self.now = 1795560000.0
-        self.units = []
-        self.entries = []
-        self.txs = {}
-        self.receipts = {}
-        self.head = 47
-        self.counter = 0
-        self.sends = 0
-        self.fail_inventory = False
-        self.fail_ledger = False
-
-    def advance(self, seconds):
-        self.now += seconds
-
-    def add_unit(self, unit_id=None, *, sku=MOCK_SKU, price=4500, cost=1200, grade="A"):
-        unit_id = unit_id or f"u-fixture-{len(self.units) + len(self.entries)}"
-        unit = {"unit": unit_id, "sku": sku, "list_price": price, "cost": cost, "grade": grade,
-                "expires_at": None, "cert": {"cert": {"unit": unit_id, "sku": sku, "grade": grade}, "sig": "fixture"}}
-        self.units.append(unit)
-        return unit
-
-    def entry(self, kind, data, *, at=None):
-        value = {"seq": len(self.entries) + 1, "kind": kind, "ts": self.now if at is None else at,
-                 "round": 4, "data": data, "prev": self.entries[-1]["hash"] if self.entries else "0" * 64}
-        value["hash"] = hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":"),
-                                                   ensure_ascii=False).encode()).hexdigest()
-        self.entries.append(value)
-        return value
-
-    def get(self, url, *, params=None, headers=None, **_):
-        assert url.startswith(MOCK_MARKET + "/"), url
-        path = url.removeprefix(MOCK_MARKET)
-        if path == "/api/ledger":
-            after = params["after"]
-            rows = self.entries[after:] if after >= 0 else self.entries[after:]
-            return self.response(url, rows[:500], code=503 if self.fail_ledger else 200)
-        if path == "/api/inventory":
-            assert headers == {"authorization": "Bearer fixture-test-only"}
-            return self.response(url, {"round": 4, "wallet": self.kit.address("shop"), "units": self.units},
-                                 code=503 if self.fail_inventory else 200)
-        if path == "/api/chain":
-            return self.response(url, {"rpc": MOCK_RPC, "chain_id": 450815, "credit_wei": COIN, "market_address": MARKET_WALLET,
-                                       "market_fee_bps": 100, "network_fee_credits": 420, "from_round": 4, "customers_on_chain": True})
-        raise AssertionError("unexpected market GET " + url)
-
-    def post(self, url, *, json, **_):
-        assert url == MOCK_RPC, url
-        method, params = json["method"], json["params"]
-        if method == "eth_getTransactionByHash":
-            data = self.txs.get(params[0])
-        elif method == "eth_getTransactionReceipt":
-            data = self.receipts.get(params[0])
-        elif method == "eth_blockNumber":
-            data = hex(self.head)
-        elif method == "eth_getBlockByNumber":
-            data = {"transactions": [tx for tx in self.txs.values() if tx.get("blockNumber") == params[0]]}
-        else:
-            raise AssertionError("unexpected RPC method " + method)
-        return self.response(url, {"jsonrpc": "2.0", "id": 1, "result": data})
-
-    @staticmethod
-    def response(url, data, code=200):
-        return httpx.Response(code, json=data, request=httpx.Request("GET", url))
-
-    def payments(self, jwt, *, buyer=BUYER):
-        payload = self.payload(jwt)
-        marker = "0x" + hashlib.sha256(jwt.encode()).hexdigest()
-        price = payload["price"]
-        market_fee = price // 100
-        incoming = self.transfer(buyer, self.kit.address("shop"), (price - market_fee - 210) * COIN, marker)
-        fee = self.transfer(buyer, MARKET_WALLET, 2 * market_fee * COIN, marker) if market_fee else None
-        return incoming, fee
-
-    def settle(self, checkout, *, buyer=BUYER, order=None, payment=None, fee=None, at=None):
-        jwt = checkout["data"]["checkout_jwt"] if isinstance(checkout, dict) else checkout
-        if payment is None:
-            payment, fee = self.payments(jwt, buyer=buyer)
-        payload = self.payload(jwt)
-        self.units[:] = [unit for unit in self.units if unit["unit"] != payload["unit"]]
-        settlement = self.entry("settle", {"order": order or f"o-{len(self.entries)+1}", "shop": payload["shop_url"],
-                                           "buyer": "fixture-buyer", "unit": payload["unit"], "item": payload["item"],
-                                           "amount": payload["price"], "claim": payload["claim"], "grade": payload["claim"],
-                                           "checkout_hash": b64url(hashlib.sha256(jwt.encode()).digest()),
-                                           "warranty_hours": 48, "tx_hash": payment, "fee_tx_hash": fee}, at=at)
-        return settlement["data"]
-
-    def breakage(self, settlement, hours=1):
-        return self.entry("broken", {"order": settlement["order"], "shop": settlement["shop"],
-                                     "unit": settlement["unit"], "hours_after_sale": hours, "refunded": 0})
-
-    def expire(self, unit):
-        self.units[:] = [u for u in self.units if u["unit"] != unit["unit"]]
-        self.entry("expire", {"shop": self.kit.name, "units": [unit["unit"]]})
-
-    def transfer(self, sender, to, wei, marker, *, status=1, block=42, gas=22000):
-        self.counter += 1
-        tx_hash = f"0x{self.counter:064x}"
-        block_hash = f"0x{block:064x}"
-        self.txs[tx_hash] = {"hash": tx_hash, "from": sender, "to": to, "input": marker, "value": hex(wei),
-                             "blockHash": block_hash, "blockNumber": hex(block)}
-        self.receipts[tx_hash] = {"transactionHash": tx_hash, "blockHash": block_hash, "blockNumber": hex(block),
-                                  "status": hex(status), "gasUsed": hex(gas), "effectiveGasPrice": hex(100)}
-        return tx_hash
-
-    def pay(self, to, wei, marker):
-        self.sends += 1
-        self.head += 3
-        return self.transfer(self.kit.address("shop"), to, wei, marker, block=self.head - 2)
-
-    def patches(self):
-        from contextlib import ExitStack
-        stack = ExitStack()
-        stack.enter_context(patch.object(httpx, "get", self.get))
-        stack.enter_context(patch.object(httpx, "post", self.post))
-        stack.enter_context(patch.dict(self.src, {"DB": self.db_path,
-                                                 "time": type("FixtureClock", (), {"time": lambda _: self.now})()}))
-        return stack
-
-    def call(self, args):
-        with self.patches():
-            return self.run(args, self.kit)
-
-    def sync(self):
-        with self.patches():
-            db = self.open()
-            try:
-                market = self.market()
-                current = self.src["reconcile"](db, market, self.now)
-                return {"current": current, "queue_ready": self.src["process_queue"](db, market, self.now) if current else 0}
-            finally:
-                db.close()
-
-    def open(self):
-        return self.src["open_db"](self.db_path, self.kit.address("shop").lower())
-
-    def market(self):
-        return self.src["Market"](self.kit)
-
-    @staticmethod
-    def payload(jwt):
-        return json.loads(urlsafe_b64decode(jwt.split(".")[1] + "==="))
-
-    @staticmethod
-    def right(response, word="권리코드"):
-        return re.search(rf"{word} ([A-Za-z0-9_-]{{43}})", response["reply"])[1]
-
+    return {"original": original, "clearance_asserted": [
+        "live secure profile read, refresh, malformed permissions fail closed",
+        "minimum C-only integer floor covers half cost plus fees and mileage, A/B unchanged, launch budget unused",
+        "signed checkout replay before and after rollback, original wait discount honored",
+        "no infeasible C wait code, existing mileage and recovery grant preserved at floor",
+        "genuine SDK JWT and atomic sale/recovery ledger",
+    ]}
 
 
 def test(run, kit):
-    from base64 import b64decode, urlsafe_b64decode
-    from concurrent.futures import ThreadPoolExecutor
-    from pathlib import Path
-    from tempfile import mkdtemp
-    from eth_account import Account
-    from eth_account.messages import encode_defunct
-
-    base = Path("state/r4-benefits/tests")
-    base.mkdir(mode=0o700, parents=True, exist_ok=True)
-    f = Fixture(Path(mkdtemp(dir=base)), run, kit)
-    assert "결제" in f.call({"op": "refund", "approve": True})["reply"]
-    assert "없습니다" in f.call({"text": "구매 " + MOCK_SKU})["reply"]
-    f.add_unit("u-first", grade="B", price=5000)
-    with f.patches(), ThreadPoolExecutor(max_workers=8) as threads:
-        replies = list(threads.map(lambda _: run({"text": "구매 " + MOCK_SKU}, f.kit), range(8)))
-    checkouts = [r for r in replies if "checkout_jwt" in r.get("data", {})]
-    assert len(checkouts) == 1, replies
-    first, = checkouts
-    first_owner = f.right(first)
-    jwt = first["data"]["checkout_jwt"]
-    assert Fixture.payload(jwt)["claim"] == "B"
-    assert Fixture.payload(jwt)["price"] == 4500
-    header, body, sig = jwt.split(".")
-    assert Account.recover_message(encode_defunct(text=header + "." + body),
-                                   signature=urlsafe_b64decode(sig + "===")).lower() == f.kit.address("shop").lower()
-    tickets = [r for r in replies if "wait_voucher" in r.get("data", {})]
-    assert len(tickets) == 7
-    first_ticket = tickets[0]["data"]
-    voucher = first_ticket["wait_voucher"]
-    assert voucher["type"] == "wait_voucher" and voucher["discount"] == 45 and voucher["use_limit"] == 1
-    assert voucher["exp"] - voucher["iat"] == 120
-    assert Account.recover_message(encode_defunct(primitive=run.__globals__["canonical"](voucher)),
-                                   signature=b64decode(first_ticket["sig"])).lower() == f.kit.address("shop").lower()
-    assert "0 credits" in f.call({"text": "잔액 권리 " + first_owner})["reply"]
-    f.advance(120)
-    assert "확인할 수 없습니다" in f.call({"text": "대기 " + f.right(tickets[0], "대기")})["reply"]
-    assert "중단" in f.call({"text": f"취소 {MOCK_SKU} 권리 {first_owner}"})["reply"]
-    db = f.open()
-    try:
-        assert db.execute("SELECT status FROM sale").fetchone()[0] == "cancel_requested"
-    finally:
-        db.close()
-    f.advance(601)
-    assert "wait_voucher" in f.call({"text": "구매 " + MOCK_SKU})["data"]
-    settled = f.settle(first)
-    assert f.sync()["current"]
-    assert f.sync()["current"]
-    assert "45 credits" in f.call({"text": "잔액 권리 " + first_owner, "task_id": "new"})["reply"]
-    assert "확인할 수 없습니다" in f.call({"text": "잔액 권리 " + "a"*43, "claimed_from": "fixture-buyer",
-                                           "data": {"tx": settled["tx_hash"]}})["reply"]
-    assert "확인할 수 없습니다" in f.call({"text": "환불 " + settled["tx_hash"], "claimed_from": "fixture-buyer"})["reply"]
-    f.advance(121)
-    f.add_unit("u-next")
-    next_checkout = f.call({"text": f"구매 {MOCK_SKU} 권리 {first_owner}"})
-    assert next_checkout["data"]["price"] == 4455
-    assert f.call({"text": f"구매 {MOCK_SKU} 권리 {first_owner}"}) == next_checkout
-    db = f.open()
-    try:
-        assert db.execute("SELECT count(*) FROM lot").fetchone()[0] == 1
-        held = db.execute("SELECT amount FROM allocation WHERE status='held'").fetchone()
-        assert held[0] == 45
-        assert db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
-    finally:
-        db.close()
-    return {"authorship": "OpenAI Codex GPT-6.2 Sol",
-            "asserted": "single concurrent checkout; signed voucher/JWT; deadline; pinned cancellation; settlement; bearer authentication; next-sale mileage"}
-
-
-prior_tests = test
-
-def test(run, kit):
-    from tempfile import mkdtemp
-    from pathlib import Path
-    earlier = prior_tests(run, kit)
-    f = Fixture(Path(mkdtemp(dir=Path("state/r4-benefits/tests"))), run, kit)
-    unit = f.add_unit("u-broker")
-    unit["name"] = "키친타올 걸이"
-    context = f.call({"_broker": {"action": "context"}})
-    assert context["inventory"][0]["reference_price"] == 4500
-    assert context["inventory"][0]["name"] == "키친타올 걸이"
-    assert f.call({"_broker": {"action": "offer", "sku": MOCK_SKU, "proposed_price": 1}})["outcome"] == "price_or_stock_unavailable"
-    offer = f.call({"_broker": {"action": "offer", "sku": MOCK_SKU, "proposed_price": 4200}})
-    assert offer["outcome"] == "offer_prepared" and "data" not in offer
-    result = f.call({"_broker": {"action": "quote_and_send", "sku": MOCK_SKU, "proposed_price": 4200,
-                                "offer": f.right(offer, "견적"), "commit": "fixture-commit"}})
-    assert result["data"]["price"] == 4200
-    assert "checkout_jwt" in result["data"]
-    return dict(earlier, broker="read context, reject below floor, nonbinding offer, accepted offer to signed checkout")
+    previous = legacy_test(run, kit)
+    owner = run.__globals__
+    recovery = pinned_test(RECOVERY_TEST, RECOVERY_TEST_SHA)
+    legacy = pinned_test(recovery["LEGACY_TEST"], recovery["LEGACY_SHA"])
+    path = Path(mkdtemp(dir=recovery["BASE"]))
+    profile = path / "all-stock-liquidation.json"
+    profile.write_text(json.dumps({"schema":"r4-inventory-liquidation.v1","enabled":True,"cost_recovery_bps":1000}))
+    profile.chmod(0o600)
+    with patch.dict(owner, {"PROFILE":profile}):
+        dispatcher = owner["load_dispatcher"]()
+        assert dispatcher["_r4_clearance_recovery_bps"] == 1000
+        f = legacy["Fixture"](path, dispatcher["run"], kit)
+        f.run = run
+        for i,grade in enumerate(("A","B","C")):
+            sku = "G1020300" + str(i)
+            u = f.add_unit("deep-" + grade,sku=sku,grade=grade,cost=1801)
+            reference,floor = dispatcher["price_terms"](u,100,420)
+            required = 181 + reference//100 + 210
+            net = lambda p:p-p//100-210
+            assert net(floor-1) < required <= net(floor)
+            assert floor < u["cost"]
+            old = dispatcher["_r4_clearance_original_pricing"][0](u,100,420)
+            assert floor < old[1]
+            too_low = f.call({"_broker":{"action":"quote_and_send","sku":sku,"proposed_price":floor-1}})
+            assert not too_low.get("data",{}).get("checkout_jwt")
+            sale = f.call({"text":"구매 " + sku})
+            assert sale["data"]["price"] == floor
+            assert f.payload(sale["data"]["checkout_jwt"])["price"] == floor
+            right=f.right(sale)
+            replay=f.call(recovery["checkout"](sku,right))
+            assert replay["data"]["checkout_jwt"]==sale["data"]["checkout_jwt"]
+        with closing(f.open()) as db:
+            assert db.execute("SELECT count(*) FROM promotion_loss").fetchone()[0] == 0
+        assert f.sends == 0
+        profile.write_text(json.dumps({"schema":"r4-inventory-liquidation.v1","enabled":True,"cost_recovery_bps":999}))
+        assert owner["clearance_recovery_bps"](Path.cwd()) is None
+    previous["all_grades_ten_percent_cost_plus_fee_floor"] = True
+    previous["new_signed_prices_exact_and_repeat_idempotent"] = True
+    return previous

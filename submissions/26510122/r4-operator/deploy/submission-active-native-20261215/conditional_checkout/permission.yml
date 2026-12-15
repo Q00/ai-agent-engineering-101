@@ -1,0 +1,12 @@
+name: conditional_checkout
+description: Authorized remaining-stock liquidation at ten percent acquisition cost plus exact fee and mileage floor; preserve existing contracts and safeguards.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/r4-benefits, state/r4-conditional-checkout]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 45
+logic: logic.py
+test: test.py
+version: 13
+replaces: conditional_checkout@12

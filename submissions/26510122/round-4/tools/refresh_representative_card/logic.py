@@ -12,12 +12,11 @@ from pathlib import Path
 
 ROOT = Path('.')
 SOURCE = Path('tools/stage_representative_card/logic.py')
-SOURCE_SHA = 'e883b594583e1abf8587a963154d58020a0f0e214451dee1fa3c771d11514fbb'
+SOURCE_SHA = '69a65b372dd44d923db93cf9d2b28f17b85a770b2ea6afdb06c16113ef1b82d9'
 SHOP = 'outseop-r4'
 MAX_BYTES = 24 * 1024 * 1024
 VIEW_SCHEMA = 'outseop-r4.card-offers.v1'
 EVENT_KEYS = set('schema shop op record_id parent previous_active recorded_at authority_valid_until before_sha256 after_sha256 before_card_json after_card_json skus view_sha256 fresh_view_sha256 offer_until block prior_block'.split())
-
 
 class Rejected(ValueError):
     pass
@@ -144,7 +143,12 @@ def refresh(root, args, stage):
     require(isinstance(block, dict) and isinstance(before_section, str) and before_section and block.get('text') == before_section, 'active_offer_span_conflict')
     start, end = block.get('start'), block.get('end')
     require(type(start) is int and type(end) is int and 0 <= start < end <= len(description) and description[start:end] == before_section and description.count(before_section) == 1, 'active_offer_span_conflict')
-    require(stage['render'](previous, old_observed) == before_section, 'active_offer_render_conflict')
+    previous_render = stage['render'](previous, old_observed)
+    # Accept the previous renderer's exact public instruction for an existing publication.
+    new_line = '\n재고·등급·가격은 변동될 수 있습니다. 시장 보드 또는 /api/agents에서 outseop-r4의 최신 Agent Card를 찾으세요. A2A 첫 메시지에 SKU·희망 등급·가격 상한·필수 조건과 ‘충족 시 서명된 결제권 요청’을 함께 보내세요. 조회만도 가능합니다.\n'
+    old_line = '\n재고·등급·가격은 변동될 수 있습니다. 시장 보드 또는 /api/agents에서 outseop-r4의 최신 Agent Card를 찾으세요. A2A에서 SKU 재고·등급·최신 조건을 확인하고, 구매를 명시적으로 결정한 뒤 결제권을 요청하세요.\n'
+    historical_render = previous_render.replace(new_line, old_line, 1)
+    require(before_section in (previous_render, historical_render), 'active_offer_render_conflict')
     require(card['name'] == SHOP and isinstance(card['skills'], list) and len(card['skills']) == 3 and all(isinstance(skill, dict) for skill in card['skills']), 'invalid_card_identity_or_skills')
     new_section = stage['render'](chosen, observed)
     after_description = description[:start] + new_section + description[end:]
