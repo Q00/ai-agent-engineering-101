@@ -1,0 +1,95 @@
+{
+ "type": "object",
+ "properties": {
+  "action": {"type": "string", "enum": ["none", "deploy_queue", "deploy_new", "rollback"]},
+  "version": {"type": ["string", "null"]},
+  "tools": {"type": "array", "items": {"type": "string"}},
+  "hold_hours": {"type": "number"},
+  "reason": {"type": "string"},
+  "alternatives": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {"option": {"type": "string"}, "why_not": {"type": "string"}},
+    "required": ["option", "why_not"],
+    "additionalProperties": false
+   }
+  },
+  "expected": {
+   "type": "object",
+   "properties": {
+    "metric": {"type": "string", "enum": ["rank", "cash", "cash_plus_stock", "cash_sales_24h", "share_3h_pct", "sales_3h", "revenue_3h", "buys_3h", "signed_rate_pct", "tool_fail_rate_pct", "sku_sales_3h"]},
+    "tool": {"type": ["string", "null"]},
+    "sku": {"type": ["string", "null"]},
+    "from": {"type": "number"},
+    "to": {"type": "number"},
+    "within_hours": {"type": "number"},
+    "text": {"type": "string"}
+   },
+   "required": ["metric", "tool", "sku", "from", "to", "within_hours", "text"],
+   "additionalProperties": false
+  },
+  "check": {
+   "type": "object",
+   "properties": {
+    "metric": {"type": "string", "enum": ["rank", "cash", "cash_plus_stock", "cash_sales_24h", "share_3h_pct", "sales_3h", "revenue_3h", "buys_3h", "signed_rate_pct", "tool_fail_rate_pct", "sku_sales_3h"]},
+    "tool": {"type": ["string", "null"]},
+    "sku": {"type": ["string", "null"]},
+    "op": {"type": "string", "enum": [">=", "<=", ">", "<"]},
+    "value": {"type": "number"},
+    "after_hours": {"type": "number"},
+    "text": {"type": "string"}
+   },
+   "required": ["metric", "tool", "sku", "op", "value", "after_hours", "text"],
+   "additionalProperties": false
+  },
+  "gap": {
+   "type": "object",
+   "properties": {
+    "cash_gap": {"type": ["number", "null"]},
+    "visible_cash_gap": {"type": ["number", "null"]},
+    "items": {"type": "array", "items": {
+     "type": "object",
+     "properties": {"sku": {"type": "string"}, "grade": {"type": "string"}},
+     "required": ["sku", "grade"],
+     "additionalProperties": false
+    }},
+    "response": {"type": "string"}
+   },
+   "required": ["cash_gap", "visible_cash_gap", "items", "response"],
+   "additionalProperties": false
+  },
+  "confidence": {"type": "number"},
+  "summary": {"type": "array", "items": {"type": "string"}},
+  "needs_owner": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "item": {"type": "string"},
+     "kind": {"type": "string", "enum": ["money", "irreversible", "blocked"]},
+     "basis": {"type": "string"}
+    },
+    "required": ["item", "kind", "basis"],
+    "additionalProperties": false
+   }
+  },
+  "own_tasks": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "task": {"type": "string"},
+     "when": {"type": "string", "enum": ["done", "next_cycle"]},
+     "result": {"type": "string"}
+    },
+    "required": ["task", "when", "result"],
+    "additionalProperties": false
+   }
+  },
+  "next_candidates": {"type": "array", "items": {"type": "string"}},
+  "lessons": {"type": "array", "items": {"type": "string"}}
+ },
+ "required": ["action", "version", "tools", "hold_hours", "reason", "alternatives", "expected", "check", "gap", "confidence", "summary", "needs_owner", "own_tasks", "next_candidates", "lessons"],
+ "additionalProperties": false
+}
