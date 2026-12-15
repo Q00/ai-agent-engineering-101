@@ -1,6 +1,6 @@
 import json
 def test(run,kit):
- G=run.__globals__;keep={x:G[x] for x in ('httpx','ask')};T=__import__('time').time();seen=[]
+ G=run.__globals__;keep={x:G[x] for x in ('httpx','ask')};T=__import__('time').time();seen=[];c00=G['_clock'];G['_clock']=lambda:G['CLR']-3600   # v70: the older checks price as before 12-14 00:00 (they failed on the real clock after CLR)
  class _R:
   def __init__(s,j):s._j=j
   def json(s):return s._j
@@ -161,16 +161,17 @@ def test(run,kit):
   res.append(cap[-1].get('item')=='G000f6cda' and cap[-1].get('warranty_hours')==72 and '72시간 보증' in x.get('reply','') and '보증과 단순 변심 반품은 없습니다' not in x.get('reply',''))
   G['ask']=A({'sku':None,'buy':False,'offer':None,'say':'매트리스는 72시간 보증입니다.'})
   res.append(run({'text':'커튼 보증 되나요'},kit)!={'defer':True} and run({'text':'매트리스 보증 되나요'},kit)!={'defer':True} and run({'text':'보증 되나요'},kit)=={'defer':True})
+  # v70: the two food units below expired on 12-11 21:20 (expires_at 1797000000) and dropped out of the stock list; now 1799000000 (01-03)
   # v65 (owner 2026-12-05 '모든 물건 안내'): a Kleenex checkout carries warranty_hours 72 and its reply says so; v66: a food checkout does not
   G['httpx']=_H([{'sku':'Ge7c7a1f6','name':'크리넥스 3겹 데코&소프트 와이드 35mX24롤','grade':'B','cost':15562,'kind':'goods','unit':'u-kx2','list_price':26500}])
   G['ask']=A({'sku':'Ge7c7a1f6','buy':True,'offer':None,'say':'네.'})
   x=run({'text':'크리넥스 살게요','claimed_from':'t10'},kit)
   res.append(cap[-1].get('item')=='Ge7c7a1f6' and cap[-1].get('warranty_hours')==72 and '72시간 보증' in x.get('reply','') and '보증은 없습니다' not in x.get('reply',''))
-  G['httpx']=_H([{'sku':'G08f8a849','name':'독도사랑 새청무 쌀 5kg','grade':'B','cost':10338,'kind':'food','unit':'u-rice9','list_price':15000,'expires_at':1797000000}])
+  G['httpx']=_H([{'sku':'G08f8a849','name':'독도사랑 새청무 쌀 5kg','grade':'B','cost':10338,'kind':'food','unit':'u-rice9','list_price':15000,'expires_at':1799000000}])
   G['ask']=A({'sku':'G08f8a849','buy':True,'offer':None,'say':'네.'})
   x=run({'text':'새청무 쌀 살게요','claimed_from':'t11'},kit)
   res.append(cap[-1].get('item')=='G08f8a849' and 'warranty_hours' not in cap[-1] and cap[-1].get('price') and cap[-1].get('unit')=='u-rice9')   # v66: food checkouts carry no warranty_hours
-  G['httpx']=_H([{'sku':'G0cafe001','name':'원두커피 200g','grade':'B','cost':4000,'unit':'u-cof1','list_price':7000,'expires_at':1797000000}])
+  G['httpx']=_H([{'sku':'G0cafe001','name':'원두커피 200g','grade':'B','cost':4000,'unit':'u-cof1','list_price':7000,'expires_at':1799000000}])
   G['ask']=A({'sku':'G0cafe001','buy':True,'offer':None,'say':'네.'})
   x=run({'text':'원두커피 살게요','claimed_from':'t12'},kit)
   res.append(cap[-1].get('item')=='G0cafe001' and 'warranty_hours' not in cap[-1])   # v66: no kind but an expiry date counts as food
@@ -200,6 +201,14 @@ def test(run,kit):
   res.append(G['fp'](dict(u,sku='Gfast'))[0]==M.ceil((5000*1.05+210)/.99))
   G['_clock']=lambda:G['CLR']-1
   res.append(G['fp'](u)[0]==M.ceil((5000*1.05+210)/.99))
+  # v70: from 12-14 18:00 the food floor is 80% of cost (near-expiry floor); asking price unchanged; goods unchanged
+  G['_clock']=lambda:G['FIN']
+  res.append(G['fp'](dict(u,sku='Gfast'))[0]==M.ceil((5000*0.8+210)/.99))
+  res.append(G['fp'](u)==(M.ceil((5000*0.8+210)/.99),M.ceil(5210/.99)))
+  res.append(G['fp'](dict(sku='G000f6cda',kind='goods',cost=81942))==(29900,29900))
+  G['_clock']=lambda:G['FIN']-1
+  res.append(G['fp'](dict(u,sku='Gfast'))[0]==M.ceil((5000*1.05+210)/.99))
  finally:G['_clock']=c0;G['_jc']=j0
+ G['_clock']=c00
  assert all(res),res
  return res
