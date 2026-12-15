@@ -1,0 +1,22 @@
+{
+  "_note": "A made-up sample used only to test the pipeline. The submitted trade uses the real mini app conversation (negotiation.json).",
+  "channel": "sample",
+  "buyer": "user",
+  "seller": "정직한 Daintlab마트",
+  "source": null,
+  "turns": [
+    {"at": "2026-12-01T20:30:00+09:00", "from": "user", "text": "새청무 쌀 5kg 있나요? 등급과 가격 알려주세요."},
+    {"at": "2026-12-01T20:30:15+09:00", "from": "정직한 Daintlab마트", "text": "독도사랑 새청무 쌀 5kg 있습니다. 시장 등급 B, 남은 유통기한 약 14일, 17,900 크레딧입니다."},
+    {"at": "2026-12-01T20:30:40+09:00", "from": "user", "text": "조금 깎아주실 수 있나요? 17,000에 안 될까요?"},
+    {"at": "2026-12-01T20:30:55+09:00", "from": "정직한 Daintlab마트", "text": "17,500 크레딧까지 해드릴 수 있습니다."},
+    {"at": "2026-12-01T20:31:10+09:00", "from": "user", "text": "네, 17,500에 하겠습니다."}
+  ],
+  "agreement": {
+    "item": {"sku": "G08f8a849", "name": "독도사랑 새청무 쌀 5kg / 26년산 햅쌀 / 상등급 단일품종", "short": "새청무 쌀", "grade": "B", "unit": "sample-unit"},
+    "total": 17500,
+    "currency": "credits",
+    "agreed_at": "2026-12-01T20:31:10+09:00",
+    "offered_in_turn": 3,
+    "accepted_in_turn": 4
+  }
+}
