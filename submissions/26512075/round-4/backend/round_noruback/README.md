@@ -1,5 +1,9 @@
 # Round 4 백엔드 (NestJS)
 
+> **DB 비공개 안내**
+>
+> 정책상 운영 데이터베이스와 저장된 데이터, 접속 정보는 공개하지 않습니다. 로컬 실행에는 별도의 테스트용 DB를 사용하세요.
+
 ## 로컬 실행
 
 Node.js 24, npm, Docker Compose v2를 사용합니다. 실행 전에 `backend/.env`에 `DB_PASSWORD`를, `backend/.env.payment`에 `PAYMENT_DB_PASSWORD`, `PAYMENT_DATABASE_URL`, `EVENT_HMAC_SECRET`을 설정합니다.

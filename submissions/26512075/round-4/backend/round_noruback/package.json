@@ -21,7 +21,7 @@
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "test:recovery": "npm run build && sh test/recovery/run.sh",
-    "test:settlement": "npm run build && sh test/recovery/run.sh settlement",
+    "test:settlement": "npm run build && sh test/recovery/run.sh settlement && sh test/recovery/run.sh market",
     "test:negotiation": "npm run build && sh test/recovery/run.sh negotiation",
     "test:brokers": "npm run build && sh test/recovery/run.sh compare",
     "test:worker": "npm run build && sh test/recovery/run.sh worker"

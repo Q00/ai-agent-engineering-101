@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, Inject, Injectable } from '@nestjs/common';
 import type { Pool } from 'pg';
+import { decodeEvent, SettlementPending, type PaymentRecord } from '../payment-delivery.js';
 import { MIN_PAYMENT_AMOUNT } from '../payment-fee.js';
 import { PAYMENT_DB_POOL } from '../db/payment-database.module.js';
 import {
@@ -81,6 +82,29 @@ function parsePaymentMessage(message: unknown): PaymentMessage {
 export class PaymentEventConsumer {
     constructor(@Inject(PAYMENT_DB_POOL) private readonly pool: Pool) {}
 
+    async quarantine(record: PaymentRecord, reason: string, attempts: number): Promise<void> {
+        await this.pool.query(
+            `INSERT INTO public.payment_quarantine
+             (consumer_name, topic, partition_id, message_offset, raw_value, reason, attempts)
+             VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING`,
+            [record.group, record.topic, record.partition, record.offset, record.value, reason, attempts],
+        );
+    }
+
+    async replayQuarantined(group: string, topic: string, partition: number, offset: string) {
+        const key = [group, topic, partition, offset];
+        const where = 'consumer_name=$1 AND topic=$2 AND partition_id=$3 AND message_offset=$4';
+        const { rows: [entry] } = await this.pool.query<{raw_value: Buffer | null; replayed_at: Date | null}>(
+            `SELECT raw_value, replayed_at FROM public.payment_quarantine WHERE ${where}`, key);
+        if (!entry) throw new BadRequestException('Unknown quarantine entry');
+        if (entry.replayed_at) return 'duplicate';
+        // A crash before marking replayed is safe: consume deduplicates by event_id.
+        const result = await this.consume(group, decodeEvent(entry.raw_value));
+        await this.pool.query(`UPDATE public.payment_quarantine SET replayed_at=now()
+            WHERE ${where} AND replayed_at IS NULL`, key);
+        return result;
+    }
+
     async consume(consumerName: string, message: unknown): Promise<'applied' | 'duplicate'> {
         if (
             typeof consumerName !== 'string' || consumerName.length > 128 ||
@@ -88,15 +112,12 @@ export class PaymentEventConsumer {
             // oxlint-disable-next-line no-control-regex
             consumerName.trim().length === 0 || /[\u0000\ud800-\udfff]/u.test(consumerName)
         ) {
-            throw new BadRequestException('Invalid payment consumer name');
+            throw new Error('Invalid payment consumer name');
         }
 
         const event = parsePaymentMessage(message);
         const secret = process.env.EVENT_HMAC_SECRET;
         if (!secret?.trim()) throw new Error('EVENT_HMAC_SECRET is required');
-        if (!verifyPaymentEvent(event.payload, event.authTag, secret)) {
-            throw new BadRequestException('Payment Event: event authentication tag not valid');
-        }
         const canonicalPayload = canonicalizePaymentJson(event.payload);
         const client = await this.pool.connect();
 
@@ -114,6 +135,20 @@ export class PaymentEventConsumer {
                 original.auth_tag !== event.authTag || canonicalizePaymentJson(original.payload) !== canonicalPayload
             ) {
                 throw new ConflictException('Payment event does not match its stored original');
+            }
+
+            // If even the stored original fails HMAC verification, stop this partition.
+            if (!verifyPaymentEvent(event.payload, event.authTag, secret)) {
+                throw new Error('Stored payment event signature verification failed');
+            }
+            if (event.eventType === 'refunded') {
+                const applied = await client.query(
+                    `SELECT 1 FROM public.processed_events p JOIN public.transaction_events e USING (event_id)
+                     WHERE p.consumer_name=$1 AND e.txn_id=$2 AND e.event_type='settled'
+                       AND e.event_id=$3`,
+                    [consumerName, event.contractId, event.payload.reverses_event_id],
+                );
+                if (!applied.rowCount) throw new SettlementPending();
             }
 
             const { rowCount } = await client.query(

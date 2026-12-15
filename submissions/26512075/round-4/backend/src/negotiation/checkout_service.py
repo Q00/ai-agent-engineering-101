@@ -86,7 +86,7 @@ class CheckoutService:
             if (unit.get("sku") == grant["sku"] and unit.get("grade") in ("A", "B", "C")
                     and (required_grade is None or (
                         unit["grade"] == required_grade and unit_terms(unit, grant["sku"], time.time())
-                        and opening_price(unit) == grant["unit_price"]))
+                        and (opening_price(unit) == grant["unit_price"] or grant["counter_count"] or grant["price_agreed"])))
                     and type(unit.get("cost")) is int and unit["cost"] >= 0 and self.unit_available(unit)
                     and matches_unit(unit, grant["unit_price"], grant.get("offer_conditions"), time.time())):
                 return unit, None
@@ -156,6 +156,12 @@ class CheckoutService:
                     "SELECT 1 FROM available_market_units WHERE unit=%s AND sku=%s",
                     (grant["inventory_unit"], grant["sku"])).fetchone()):
                 self.issue_failure = failure or "stock_changed"
+                return None
+            try:
+                validate_checkout(dict(unit=unit["unit"], item=grant["sku"], currency="credits", price=grant["unit_price"]),
+                                  unit, "agent", market.maroo.MARKET_FEE_BPS, market.maroo.NETWORK_FEE_CREDITS // 2)
+            except ValueError:
+                self.issue_failure = "stock_changed"
                 return None
             receipt = grant["customer_receipt"]
             if not receipt:
@@ -227,7 +233,9 @@ class CheckoutService:
                     return None
                 # A previously reserved unit is available to its own grant only.
                 stock = Product(product["unit_cost"], product["stock"] + int(reserved), product["ask_unit_price"])
-                if decision(stock, 1, grant["unit_price"], "agent")["data"]["code"] != "review":
+                # Negotiated quotes use the exact unit cost and fee rounding checked below.
+                negotiated = grant["counter_count"] or grant["price_agreed"]
+                if stock.stock < 1 or (not negotiated and decision(stock, 1, grant["unit_price"], "agent")["data"]["code"] != "review"):
                     self.issue_failure = "stock_changed"
                     return None
                 unit, failure = self.check_market_unit(grant, required_grade)

@@ -1,0 +1,45 @@
+test_concurrent_orders_compete_for_last_allocation (test_budget.PurchaseBudgetTests.test_concurrent_orders_compete_for_last_allocation) ... ok
+test_per_order_boundary (test_budget.PurchaseBudgetTests.test_per_order_boundary) ... ok
+test_round_down_at_both_steps (test_budget.PurchaseBudgetTests.test_round_down_at_both_steps) ... ok
+test_spent_and_reserved_both_reduce_available_budget (test_budget.PurchaseBudgetTests.test_spent_and_reserved_both_reduce_available_budget) ... ok
+test_agent_checkout_uses_transfers (test_checkout.CheckoutTests.test_agent_checkout_uses_transfers) ... ok
+test_checkout_rechecks_terms_and_expiry (test_checkout.CheckoutTests.test_checkout_rechecks_terms_and_expiry) ... ok
+test_customer_checkout_uses_credits (test_checkout.CheckoutTests.test_customer_checkout_uses_credits) ... ok
+test_identity_claim_then_verified_route (test_checkout.CheckoutTests.test_identity_claim_then_verified_route) ... ok
+test_identity_only_after_checkout_blocks_customer (test_checkout.CheckoutTests.test_identity_only_after_checkout_blocks_customer) ... ok
+test_two_buyers_one_payable_checkout (test_checkout.CheckoutTests.test_two_buyers_one_payable_checkout) ... ok
+test_two_orders_cannot_share_payment_evidence (test_checkout.CheckoutTests.test_two_orders_cannot_share_payment_evidence) ... ok
+test_signs_only_at_or_above_route_floor (test_checkout_policy.SigningPolicyTests.test_signs_only_at_or_above_route_floor) ... ok
+test_unverified_mismatched_or_invalid_inputs_never_sign (test_checkout_policy.SigningPolicyTests.test_unverified_mismatched_or_invalid_inputs_never_sign) ... ok
+test_buyer_counteroffers_around_floor (test_negotiation.NegotiationTests.test_buyer_counteroffers_around_floor) ... ok
+test_configurable_alpha_and_step (test_negotiation.NegotiationTests.test_configurable_alpha_and_step) ... ok
+test_configurable_threshold_and_limit (test_negotiation.NegotiationTests.test_configurable_threshold_and_limit) ... ok
+test_end_when_buyer_insists_below_floor (test_negotiation.NegotiationTests.test_end_when_buyer_insists_below_floor) ... ok
+test_exact_threshold_and_one_credit_less (test_negotiation.NegotiationTests.test_exact_threshold_and_one_credit_less) ... ok
+test_experiments_scale_the_rounded_standard_quote (test_negotiation.NegotiationTests.test_experiments_scale_the_rounded_standard_quote) ... ok
+test_first_alpha_after_integer_rounding (test_negotiation.NegotiationTests.test_first_alpha_after_integer_rounding) ... ok
+test_lamp_purchase_inquiry_without_buyer_price (test_negotiation.NegotiationTests.test_lamp_purchase_inquiry_without_buyer_price) ... ok
+test_recheck_stock_before_acceptance (test_negotiation.NegotiationTests.test_recheck_stock_before_acceptance) ... ok
+test_reference_must_be_verified_matching_and_positive (test_negotiation.NegotiationTests.test_reference_must_be_verified_matching_and_positive) ... ok
+test_uncertain_payment_requires_status_check (test_negotiation.NegotiationTests.test_uncertain_payment_requires_status_check) ... ok
+test_unknown_identity_or_changed_order_needs_clarification (test_negotiation.NegotiationTests.test_unknown_identity_or_changed_order_needs_clarification) ... ok
+test_uses_order_cost_and_route_fees (test_negotiation.NegotiationTests.test_uses_order_cost_and_route_fees) ... ok
+test_concurrent_duplicate_request_counts_once (test_negotiation_store.NegotiationStoreTests.test_concurrent_duplicate_request_counts_once) ... ok
+test_request_ids_scoped_to_negotiation_and_content (test_negotiation_store.NegotiationStoreTests.test_request_ids_scoped_to_negotiation_and_content) ... ok
+test_two_counters_then_accept_and_replay_across_connections (test_negotiation_store.NegotiationStoreTests.test_two_counters_then_accept_and_replay_across_connections) ... ok
+test_agent_fee_variants_against_exhaustive_search (test_pricing.PriceFloorTests.test_agent_fee_variants_against_exhaustive_search) ... ok
+test_customer_fraction_rounds_up (test_pricing.PriceFloorTests.test_customer_fraction_rounds_up) ... ok
+test_documented_floors_and_one_credit_below (test_pricing.PriceFloorTests.test_documented_floors_and_one_credit_below) ... ok
+test_extreme_valid_fees_and_zero_cost (test_pricing.PriceFloorTests.test_extreme_valid_fees_and_zero_cost) ... ok
+test_invalid_cost_and_buyer (test_pricing.PriceFloorTests.test_invalid_cost_and_buyer) ... ok
+test_invalid_fee_inputs_on_either_route (test_pricing.PriceFloorTests.test_invalid_fee_inputs_on_either_route) ... ok
+test_503_before_market_commit (test_recovery.RestartTests.test_503_before_market_commit) ... ok
+test_fee_sent_but_hash_lost (test_recovery.RestartTests.test_fee_sent_but_hash_lost) ... ok
+test_goods_paid_fee_not_started (test_recovery.RestartTests.test_goods_paid_fee_not_started) ... ok
+test_payment_sent_but_hash_lost (test_recovery.RestartTests.test_payment_sent_but_hash_lost) ... ok
+test_settled_but_reply_lost (test_recovery.RestartTests.test_settled_but_reply_lost) ... ok
+
+----------------------------------------------------------------------
+Ran 40 tests in 2.142s
+
+OK

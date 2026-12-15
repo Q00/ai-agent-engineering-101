@@ -9,7 +9,7 @@ import psycopg
 from psycopg.rows import dict_row
 
 from checkout_service import CheckoutService, Kit
-from market_offer import current_offer
+from market_offer import current_offer, negotiate_bid
 from market_inventory import inventory_units
 from negotiation import canonical, identifier
 from talk_prices import price_reply
@@ -178,6 +178,17 @@ def forum_purchase(msg, ctx, mind, accepts_offer, suggestion=None):
         return answer(task, "새 메시지로 구매를 요청해 주세요.", CLEAR)
     if not isinstance(author, str) or not re.fullmatch(r"[\w.-]{1,96}", author):
         return answer(task, "시장 구매자 계정으로 대화를 시작해 주세요.", CLEAR)
+    if private and (bid := re.fullmatch(r"흥정\s+([1-9][0-9]{0,12})(?:\s*크레딧)?", text)):
+        with psycopg.connect(os.environ["R4_PG_DSN"], row_factory=dict_row) as db:
+            grant = db.execute("""SELECT * FROM negotiation_grant WHERE task_id=%s AND buyer=%s
+                               AND revoked_at IS NULL FOR UPDATE""", (task, "talk:" + author)).fetchone()
+            def render(offer, accepted):
+                label = "합의 가격" if accepted else "상점 재제안"
+                return answer(task, f"{label} · {offer['item']} {grant['context_id'].split(':')[1]}등급 1개 "
+                              f"{offer['price']:,} credits. 제안 ID {offer['version']}. "
+                              "이 가격으로 진행하려면 ‘구매 확정’을 보내 주세요.", CLEAR)
+            response = negotiate_bid(db, grant, msg["messageId"], int(bid[1]), render=render)
+            return response or answer(task, "현재 제안에는 해당 가격을 적용할 수 없습니다. 제안 조건을 확인해 주세요.")
     if private and stock_question(text):
         return answer(task, stock_reply(ctx, text))
     conditions = problem = None

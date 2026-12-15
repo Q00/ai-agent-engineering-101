@@ -1,0 +1,45 @@
+
+> round_noruback@0.0.1 test:negotiation
+> npm run build && sh test/recovery/run.sh negotiation
+
+
+> round_noruback@0.0.1 build
+> nest build
+
+Applying 013_payment_ledger.sql
+BEGIN
+SET
+DO
+COMMIT
+Applying 014_payment_event_aggregates.sql
+BEGIN
+SET
+DO
+COMMIT
+Applying 015_payment_outbox_retry.sql
+BEGIN
+SET
+DO
+COMMIT
+Applying 016_payment_minimum_amount.sql
+BEGIN
+SET
+DO
+COMMIT
+BEGIN
+CREATE TABLE
+CREATE TABLE
+ALTER TABLE
+ALTER TABLE
+CREATE TABLE
+COMMIT
+test_duplicate_confirmations_and_revoke (__main__.NegotiationGrantTest.test_duplicate_confirmations_and_revoke) ... ok
+test_existing_buyer_signature_reservation_and_receipt (__main__.NegotiationGrantTest.test_existing_buyer_signature_reservation_and_receipt) ... ok
+test_offer_inventory_and_signer_guards (__main__.NegotiationGrantTest.test_offer_inventory_and_signer_guards) ... ok
+test_send_message_and_ledger_boundaries (__main__.NegotiationGrantTest.test_send_message_and_ledger_boundaries) ... Outbox counts: checkout=0, paid=0, settled=1, refunded=2
+ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 1.970s
+
+OK

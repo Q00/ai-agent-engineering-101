@@ -4,7 +4,7 @@ import { DataSource } from 'typeorm';
 import { PaymentLedgerService, type ConfirmedMarketSettlement } from './ledger/payment-ledger.service.js';
 
 const fields = 'market, chain::text, order_id, checkout_hash, sku, inventory_unit, quantity, amount::float8, shop_fee::float8, buyer_fee::float8';
-type SettlementRow = ConfirmedMarketSettlement & { ledger_seq: string; delivered_at: Date | null };
+type SettlementRow = ConfirmedMarketSettlement & { ledger_seq: string; delivered_at: Date | null; delivery_state: string };
 
 @Controller('payment/market-settlements')
 export class MarketSettlementsController {
@@ -12,7 +12,9 @@ export class MarketSettlementsController {
 
   @Get()
   recent(): Promise<SettlementRow[]> {
-    return this.inventory.query(`SELECT ${fields}, ledger_seq::text, delivered_at
+    return this.inventory.query(`SELECT ${fields}, ledger_seq::text, delivered_at,
+      CASE WHEN delivered_at IS NOT NULL THEN 'delivered'
+           WHEN delivery_conflict IS NOT NULL THEN 'conflict' ELSE 'pending' END AS delivery_state
       FROM public.confirmed_market_settlements s ORDER BY s.ledger_seq DESC, market, chain, order_id LIMIT 100`);
   }
 

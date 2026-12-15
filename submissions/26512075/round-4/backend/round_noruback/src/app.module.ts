@@ -8,6 +8,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DatabaseModule } from './database/database.module.js';
 import { PaymentWorkflowModule } from './payment/payment-workflow.service.js';
+import { PaymentKafkaController } from './payment/payment-kafka.controller.js';
 import { PaymentKafkaWorker } from './payment/payment-kafka.worker.js';
 import { OutboxModule } from './outbox/outbox.module.js';
 
@@ -52,7 +53,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     PaymentWorkflowModule.register(),
     OutboxModule,
   ],
-  controllers: [AppController, MarketSettlementsController],
+  controllers: [AppController, MarketSettlementsController, PaymentKafkaController],
   providers: [AppService, PaymentKafkaWorker],
 })
 export class AppModule {}

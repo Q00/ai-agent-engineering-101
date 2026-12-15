@@ -19,6 +19,15 @@ secrets/
 *.[sS][qQ][lL].*
 # The seller and its deployment require this DDL-only inventory schema.
 !db/schema.sql
+# Only reviewed DDL and the migration runner are submission inputs.
+!migrations/013_payment_ledger.sql
+!migrations/014_payment_event_aggregates.sql
+!migrations/015_payment_outbox_retry.sql
+!migrations/016_payment_minimum_amount.sql
+!migrations/017_payment_outbox_holds.sql
+!migrations/018_payment_trade_items.sql
+!migrations/019_payment_quarantine.sql
+!apply-payment-migrations.sh
 *.dump
 *.backup
 *.sqlite*

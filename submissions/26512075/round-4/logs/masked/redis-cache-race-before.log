@@ -1,0 +1,56 @@
+Traceback (most recent call last):
+  File "[마스킹]/lib/python3.13/site-packages/redis/connection.py", line 1055, in connect_check_health
+    sock = self._connect()
+  File "[마스킹]/lib/python3.13/site-packages/redis/connection.py", line 2269, in _connect
+    sock.connect(self.path)
+    ~~~~~~~~~~~~^^^^^^^^^^^
+PermissionError: [Errno 1] Operation not permitted
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "<stdin>", line 29, in <module>
+  File "[마스킹]/lib/python3.13/site-packages/redis/commands/core.py", line 2037, in ping
+    return self.execute_command("PING", **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "[마스킹]/lib/python3.13/site-packages/redis/client.py", line 867, in execute_command
+    return self._execute_command(*args, **options)
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "[마스킹]/lib/python3.13/site-packages/redis/client.py", line 873, in _execute_command
+    conn = self.connection or pool.get_connection()
+                              ~~~~~~~~~~~~~~~~~~~^^
+  File "[마스킹]/lib/python3.13/site-packages/redis/utils.py", line 258, in wrapper
+    return func(*args, **kwargs)
+  File "[마스킹]/lib/python3.13/site-packages/redis/connection.py", line 3273, in get_connection
+    connection.connect()
+    ~~~~~~~~~~~~~~~~~~^^
+  File "[마스킹]/lib/python3.13/site-packages/redis/connection.py", line 1028, in connect
+    self.retry.call_with_retry(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        lambda: self.connect_check_health(
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        lambda error: self.disconnect(error),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "[마스킹]/lib/python3.13/site-packages/redis/retry.py", line 132, in call_with_retry
+    raise error
+  File "[마스킹]/lib/python3.13/site-packages/redis/retry.py", line 120, in call_with_retry
+    return do()
+  File "[마스킹]/lib/python3.13/site-packages/redis/connection.py", line 1029, in <lambda>
+    lambda: self.connect_check_health(
+            ~~~~~~~~~~~~~~~~~~~~~~~~~^
+        check_health=True, retry_socket_connect=False
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ),
+    ^
+  File "[마스킹]/lib/python3.13/site-packages/redis/connection.py", line 1077, in connect_check_health
+    raise e
+redis.exceptions.ConnectionError: Error 1 connecting to /tmp/tmpwszbjrh_/redis.sock. Operation not permitted.
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "<stdin>", line 33, in <module>
+RuntimeError: temporary redis-server exited

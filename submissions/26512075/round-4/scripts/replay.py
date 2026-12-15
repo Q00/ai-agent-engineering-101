@@ -1,3 +1,5 @@
+"""Verify a signed synthetic settlement and refund bundle offline."""
+
 import argparse
 import hashlib
 import hmac
@@ -33,7 +35,10 @@ TRANSACTION_FIELDS = (
     'txnId', 'contractId', 'contractHash', 'amount', 'fee', 'status', 'wrapper', 'entries', 'events',
 )
 
+
 class ReplayError(ValueError):
+    """The replay evidence failed validation."""
+
 
 def require(condition, path, reason):
     if not condition:
@@ -178,15 +183,15 @@ def check_hmac(tag, message, key, path):
     expected = hmac.new(key.encode('utf-8'), message, hashlib.sha256).hexdigest()
     require(hmac.compare_digest(tag, expected), path, 'HMAC verification failed')
 
-def veify_contract(wrapper, agreement, contract_keys):
+def verify_contract(wrapper, agreement, contract_keys):
     wrapper = expect_object(wrapper, ('body', 'hash', 'auth_tags'), 'settlement.wrapper', exact=False)
     body_path = 'settlement.wrapper.body'
     body = expect_object(wrapper['body'], ('schema', 'contract_id', 'offer', 'parties', 'agreement'), body_path, exact=False)
-    expect_equal(body['schema'], CONTRACT_SCHEMA, f'{body_path}.contract_id')
+    expect_equal(body['schema'], CONTRACT_SCHEMA, f'{body_path}.schema')
     contract_id = expect_text(body['contract_id'], f'{body_path}.contract_id')
     offer = expect_object(body['offer'], ('total', 'currency'), f'{body_path}.offer', exact=False)
     amount = expect_int(offer['total'], 1, f'{body_path}.offer.total')
-    currency = expect_text(offer['cureency'], f'{body_path}.offer.currency')
+    currency = expect_text(offer['currency'], f'{body_path}.offer.currency')
     parties = expect_object(body['parties'], ('buyer', 'seller'), f'{body_path}.parties', exact=False)
     buyer = expect_text(parties['buyer'], f'{body_path}.parties.buyer')
     seller = expect_text(parties['seller'], f'{body_path}.parties.seller')
@@ -200,14 +205,14 @@ def veify_contract(wrapper, agreement, contract_keys):
     tags = expect_object(wrapper['auth_tags'], ('buyer', 'seller'), tags_path, exact=False)
     for role, actor in (('buyer', buyer), ('seller', seller)):
         key = expect_text(contract_keys.get(actor), f'keys.contract_keys.{role}')
-        message = f'week13.synthetic-contract/v1:{role}:{contrct_hash}'.encode('utf-8')
-
+        message = f'week13.synthetic-contract/v1:{role}:{contract_hash}'.encode('utf-8')
         check_hmac(tags[role], message, key, f'{tags_path}.{role}')
 
     expect_equal(agreement, {
-        'agreementId': agreement_id, 'agreedAt': binding['agreed_at'], 'contract_id': contract_id, 'buyer': buyer, 'seller': seller, 'amount': amount, 'currency': currency,
-    }, 'settelement.agreement')
-    
+        'agreementId': agreement_id, 'agreedAt': binding['agreed_at'], 'contractId': contract_id,
+        'buyer': buyer, 'seller': seller, 'amount': amount, 'currency': currency,
+    }, 'settlement.agreement')
+
     return contract_id, contract_hash, seller, amount, agreed_at
 
 def verify_routing(report, contract_id, contract_hash, seller, amount, agreed_at):

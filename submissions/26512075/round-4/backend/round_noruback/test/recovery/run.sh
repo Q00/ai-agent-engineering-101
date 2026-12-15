@@ -27,11 +27,23 @@ if [ "${1:-}" = compare ]; then
     node --test test/recovery/broker-comparison.test.mjs
     exit
 fi
-if [ "${1:-}" = worker ] || [ "${1:-}" = negotiation ]; then
+if [ "${1:-}" = worker ] || [ "${1:-}" = negotiation ] || [ "${1:-}" = settlement ] || [ "${1:-}" = market ]; then
     docker exec "$pg_container" createdb -U postgres round4
     docker exec -i "$pg_container" psql -X -v ON_ERROR_STOP=1 -U postgres -d round4 < ../db/schema.sql
     export DB_HOST="$PGHOST" DB_PORT="$PGPORT" DB_USERNAME="$PGUSER" DB_PASSWORD="$PGPASSWORD" DB_DATABASE=round4
     export PAYMENT_DATABASE_URL="postgresql://postgres:$PGPASSWORD@$PGHOST:$PGPORT/payment_lab"
+    if [ "${1:-}" = market ]; then
+        export R4_DISPOSABLE_TEST=1 R4_PG_DSN="dbname=round4" R4_MARKET_ID=test-market R4_CHAIN_ID=450815
+        export KAFKA_BROKERS="${KAFKA_BROKERS:-127.0.0.1:9092}"
+        node --test test/recovery/market-settlement.test.mjs
+        exit
+    fi
+    if [ "${1:-}" = settlement ]; then
+        export R4_PG_DSN="dbname=round4" R4_MARKET_ID=test-market R4_CHAIN_ID=450815 R4_TEST_MARKET_DELIVERY=1
+        export KAFKA_BROKERS="${KAFKA_BROKERS-127.0.0.1:9092}"
+        "${R4_PYTHON:-python3}" -B test/recovery/negotiation-grant.test.py NegotiationGrantTest.test_market_delivery -v
+        exit
+    fi
     if [ "${1:-}" = negotiation ]; then
         export R4_PG_DSN="dbname=round4" R4_MARKET_ID=test-market R4_CHAIN_ID=450815
         "${R4_PYTHON:-python3}" -B test/recovery/negotiation-grant.test.py -v

@@ -1,0 +1,58 @@
+
+> round_noruback@0.0.1 test:recovery
+> npm run build && sh test/recovery/run.sh
+
+
+> round_noruback@0.0.1 build
+> nest build
+
+Applying 013_payment_ledger.sql
+BEGIN
+SET
+DO
+COMMIT
+Applying 014_payment_event_aggregates.sql
+BEGIN
+SET
+DO
+COMMIT
+Applying 015_payment_outbox_retry.sql
+BEGIN
+SET
+DO
+COMMIT
+Applying 016_payment_minimum_amount.sql
+BEGIN
+SET
+DO
+COMMIT
+[2026-12-02 01:53:50,662] WARN [AdminClient clientId=adminclient-1] Connection to node -1 (localhost/127.0.0.1:9092) could not be established. Node may not be available. (org.apache.kafka.clients.NetworkClient)
+[2026-12-02 01:53:50,744] WARN [AdminClient clientId=adminclient-1] Connection to node -1 (localhost/127.0.0.1:9092) could not be established. Node may not be available. (org.apache.kafka.clients.NetworkClient)
+[2026-12-02 01:53:50,844] WARN [AdminClient clientId=adminclient-1] Connection to node -1 (localhost/127.0.0.1:9092) could not be established. Node may not be available. (org.apache.kafka.clients.NetworkClient)
+[2026-12-02 01:53:51,146] WARN [AdminClient clientId=adminclient-1] Connection to node -1 (localhost/127.0.0.1:9092) could not be established. Node may not be available. (org.apache.kafka.clients.NetworkClient)
+[2026-12-02 01:53:51,550] WARN [AdminClient clientId=adminclient-1] Connection to node -1 (localhost/127.0.0.1:9092) could not be established. Node may not be available. (org.apache.kafka.clients.NetworkClient)
+[2026-12-02 01:53:52,359] WARN [AdminClient clientId=adminclient-1] Connection to node -1 (localhost/127.0.0.1:9092) could not be established. Node may not be available. (org.apache.kafka.clients.NetworkClient)
+Created topic payment-recovery.
+▶ payment recovery on PostgreSQL and Kafka
+  ✔ settle rolls back before COMMIT (17.773253ms)
+  ✔ settle with 20 simultaneous requests (79.271305ms)
+  ✔ refund rolls back before COMMIT (11.640599ms)
+  ✔ refund with 20 simultaneous requests (52.236842ms)
+  ✔ settled publisher restarts after Kafka ACK (10646.324001ms)
+Processed a total of 4 messages
+  ✔ refunded publisher restarts after Kafka ACK (10585.091115ms)
+  ✔ four Kafka deliveries apply two consumer updates (2055.202652ms)
+  ✔ a stalled ACK and a rejected retry defer only A and its refund (10061.370831ms)
+✔ payment recovery on PostgreSQL and Kafka (33530.281157ms)
+ℹ settle: 20/20 returned event_id 6186be9b-31ca-4f0f-8b63-5bf3634f195b
+ℹ refund: 20/20 returned event_id 31f63ee6-85a2-4ce0-a902-49a589c3f7f4
+ℹ Kafka event IDs: 6186be9b-31ca-4f0f-8b63-5bf3634f195b, 6186be9b-31ca-4f0f-8b63-5bf3634f195b, 31f63ee6-85a2-4ce0-a902-49a589c3f7f4, 31f63ee6-85a2-4ce0-a902-49a589c3f7f4
+ℹ Consumer: applied, duplicate, applied, duplicate {"settled_count":"1","settled_amount":"1000","settled_fee":"30","refunded_count":"1","refunded_amount":"1000","refunded_fee":"30"}
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 33670.14472

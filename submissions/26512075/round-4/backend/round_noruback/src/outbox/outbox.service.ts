@@ -38,7 +38,11 @@ export class OutboxService {
       } catch (error) {
         this.logger.error('Outbox publish failed', error instanceof Error ? error.stack : undefined);
       }
-      await delay(500);
+      // Finish recording any in-flight ACK or failure, but do not wait for another poll.
+      if (signal.aborted) return;
+      await delay(500, undefined, { signal }).catch((error: unknown) => {
+        if (!signal.aborted) throw error;
+      });
     }
   }
 

@@ -1,0 +1,41 @@
+test_default_entrypoint (__main__.ShopKitIntegrationTest) ... default -> submissions/26512075/round-4/scripts/round4/agent_kit.py (v5.3)
+test_agent_and_acp_cards (__main__.ShopRoutes) ... Executing <Task pending name='Task-1' coro=<IsolatedAsyncioTestCase._asyncioLoopRunner() running at [마스킹]/lib/python3.10/unittest/async_case.py:95> wait_for=<Future pending cb=[Task.task_wakeup()] created at [마스킹]/lib/python3.10/asyncio/base_events.py:429> created at [마스킹]/lib/python3.10/unittest/async_case.py:117> took 0.134 seconds
+dynamic inventory on card: True
+ok
+test_entrypoint_bindings (__main__.ShopRoutes) ... ok
+test_price_and_followup (__main__.ShopRoutes) ... 19:24:03 [mind] reply | offline test
+19:24:03 [mind] sleeps 300 s: None
+fresh price context: True
+ok
+Dispatcher task is not running. Cannot wait for event dispatch.
+Dispatcher task is not running. Cannot wait for event dispatch.
+test_unsigned_checkout_rejected (__main__.ShopRoutes) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.196s
+
+OK
+ok
+test_shared_kit_compatibility (__main__.ShopKitIntegrationTest) ... shared -> scripts/round4/agent_kit.py (v5.3)
+test_agent_and_acp_cards (__main__.ShopRoutes) ... Executing <Task pending name='Task-1' coro=<IsolatedAsyncioTestCase._asyncioLoopRunner() running at [마스킹]/lib/python3.10/unittest/async_case.py:95> wait_for=<Future pending cb=[Task.task_wakeup()] created at [마스킹]/lib/python3.10/asyncio/base_events.py:429> created at [마스킹]/lib/python3.10/unittest/async_case.py:117> took 0.122 seconds
+dynamic inventory on card: False
+ok
+test_entrypoint_bindings (__main__.ShopRoutes) ... ok
+test_price_and_followup (__main__.ShopRoutes) ... 19:24:04 [mind] reply | offline test
+19:24:04 [mind] sleeps 300 s: None
+fresh price context: False
+ok
+Dispatcher task is not running. Cannot wait for event dispatch.
+Dispatcher task is not running. Cannot wait for event dispatch.
+test_unsigned_checkout_rejected (__main__.ShopRoutes) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.186s
+
+OK
+ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 1.626s
+
+OK

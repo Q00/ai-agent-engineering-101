@@ -1,0 +1,102 @@
+Applying 013_payment_ledger.sql
+BEGIN
+SET
+DO
+COMMIT
+Applying 014_payment_event_aggregates.sql
+BEGIN
+SET
+DO
+COMMIT
+Applying 015_payment_outbox_retry.sql
+BEGIN
+SET
+DO
+COMMIT
+Applying 016_payment_minimum_amount.sql
+BEGIN
+SET
+DO
+COMMIT
+[Nest] 969227  - 12/02/2026, 4:25:55 PM   ERROR [OutboxService] Outbox publish failed
+Error: injected first settlement send failure
+    at Object.publish (file://[마스킹]/submissions/26512075/round-4/backend/round_noruback/test/recovery/broker-comparison.test.mjs:91:19)
+    at async OutboxPublisher.publishWithTimeout (file://[마스킹]/submissions/26512075/round-4/backend/round_noruback/dist/outbox/outbox-publisher.js:35:13)
+    at async OutboxPublisher.publishNext (file://[마스킹]/submissions/26512075/round-4/backend/round_noruback/dist/outbox/outbox-publisher.js:87:17)
+    at async ExperimentOutbox.publishUntilStopped (file://[마스킹]/submissions/26512075/round-4/backend/round_noruback/dist/outbox/outbox.service.js:36:21)
+(node:969227) TimeoutNegativeWarning: -1796196360738 is a negative number.
+Timeout duration was set to 1.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"level":"INFO","timestamp":"2026-12-02T07:26:00.881Z","logger":"kafkajs","message":"[Consumer] Starting","groupId":"test-recovery-4a82c312-fea7-4326-a896-e27d1d2baeec"}
+{"level":"INFO","timestamp":"2026-12-02T07:26:03.900Z","logger":"kafkajs","message":"[ConsumerGroup] Consumer has joined the group","groupId":"test-recovery-4a82c312-fea7-4326-a896-e27d1d2baeec","memberId":"round-noruback-8ce40787-0dab-4e95-8a67-d3d8ad160db1","leaderId":"round-noruback-8ce40787-0dab-4e95-8a67-d3d8ad160db1","isLeader":true,"memberAssignment":{"test-payment-d5e0faca-898c-4caa-9c16-8d7480ce1dc9":[0,1,2]},"groupProtocol":"RoundRobinAssigner","duration":3019}
+[Nest] 969227  - 12/02/2026, 4:26:03 PM     LOG [PaymentKafkaWorker] Payment worker started for topic test-payment-d5e0faca-898c-4caa-9c16-8d7480ce1dc9 and group test-recovery-4a82c312-fea7-4326-a896-e27d1d2baeec
+[Nest] 969227  - 12/02/2026, 4:26:04 PM   ERROR [OutboxService] Outbox publish failed
+Error: injected first settlement send failure
+    at Object.publish (file://[마스킹]/submissions/26512075/round-4/backend/round_noruback/test/recovery/broker-comparison.test.mjs:91:19)
+    at runNextTicks (node:internal/process/task_queues:65:5)
+    at process.processTimers (node:internal/timers:615:9)
+    at async OutboxPublisher.publishWithTimeout (file://[마스킹]/submissions/26512075/round-4/backend/round_noruback/dist/outbox/outbox-publisher.js:35:13)
+    at async OutboxPublisher.publishNext (file://[마스킹]/submissions/26512075/round-4/backend/round_noruback/dist/outbox/outbox-publisher.js:87:17)
+    at async ExperimentOutbox.publishUntilStopped (file://[마스킹]/submissions/26512075/round-4/backend/round_noruback/dist/outbox/outbox.service.js:36:21)
+{"level":"INFO","timestamp":"2026-12-02T07:26:14.722Z","logger":"kafkajs","message":"[Runner] consumer not running, exiting","groupId":"test-recovery-4a82c312-fea7-4326-a896-e27d1d2baeec","memberId":"round-noruback-8ce40787-0dab-4e95-8a67-d3d8ad160db1"}
+{"level":"INFO","timestamp":"2026-12-02T07:26:14.731Z","logger":"kafkajs","message":"[Consumer] Stopped","groupId":"test-recovery-4a82c312-fea7-4326-a896-e27d1d2baeec"}
+{"level":"INFO","timestamp":"2026-12-02T07:26:14.938Z","logger":"kafkajs","message":"[Consumer] Starting","groupId":"test-recovery-6710a25d-b700-4ee6-ac9b-c934a527cefe"}
+{"level":"INFO","timestamp":"2026-12-02T07:26:17.953Z","logger":"kafkajs","message":"[ConsumerGroup] Consumer has joined the group","groupId":"test-recovery-6710a25d-b700-4ee6-ac9b-c934a527cefe","memberId":"round-noruback-8a66e01f-ad84-4f9b-9ffa-642fff8716a0","leaderId":"round-noruback-8a66e01f-ad84-4f9b-9ffa-642fff8716a0","isLeader":true,"memberAssignment":{"test-payment-0dc60986-7561-4d4c-9a6c-ee178e49c147":[0,1,2]},"groupProtocol":"RoundRobinAssigner","duration":3015}
+[Nest] 969227  - 12/02/2026, 4:26:17 PM     LOG [PaymentKafkaWorker] Payment worker started for topic test-payment-0dc60986-7561-4d4c-9a6c-ee178e49c147 and group test-recovery-6710a25d-b700-4ee6-ac9b-c934a527cefe
+[Nest] 969227  - 12/02/2026, 4:26:18 PM   ERROR [OutboxService] Outbox publish failed
+Error: injected first settlement send failure
+    at Object.publish (file://[마스킹]/submissions/26512075/round-4/backend/round_noruback/test/recovery/broker-comparison.test.mjs:91:19)
+    at runNextTicks (node:internal/process/task_queues:65:5)
+    at process.processTimers (node:internal/timers:615:9)
+    at async OutboxPublisher.publishWithTimeout (file://[마스킹]/submissions/26512075/round-4/backend/round_noruback/dist/outbox/outbox-publisher.js:35:13)
+    at async OutboxPublisher.publishNext (file://[마스킹]/submissions/26512075/round-4/backend/round_noruback/dist/outbox/outbox-publisher.js:87:17)
+    at async ExperimentOutbox.publishUntilStopped (file://[마스킹]/submissions/26512075/round-4/backend/round_noruback/dist/outbox/outbox.service.js:36:21)
+{"level":"INFO","timestamp":"2026-12-02T07:26:28.761Z","logger":"kafkajs","message":"[Runner] consumer not running, exiting","groupId":"test-recovery-6710a25d-b700-4ee6-ac9b-c934a527cefe","memberId":"round-noruback-8a66e01f-ad84-4f9b-9ffa-642fff8716a0"}
+{"level":"INFO","timestamp":"2026-12-02T07:26:28.769Z","logger":"kafkajs","message":"[Consumer] Stopped","groupId":"test-recovery-6710a25d-b700-4ee6-ac9b-c934a527cefe"}
+[Nest] 969227  - 12/02/2026, 4:26:29 PM   ERROR [OutboxService] Outbox publish failed
+Error: injected first settlement send failure
+    at Object.publish (file://[마스킹]/submissions/26512075/round-4/backend/round_noruback/test/recovery/broker-comparison.test.mjs:91:19)
+    at async OutboxPublisher.publishWithTimeout (file://[마스킹]/submissions/26512075/round-4/backend/round_noruback/dist/outbox/outbox-publisher.js:35:13)
+    at async OutboxPublisher.publishNext (file://[마스킹]/submissions/26512075/round-4/backend/round_noruback/dist/outbox/outbox-publisher.js:87:17)
+    at async ExperimentOutbox.publishUntilStopped (file://[마스킹]/submissions/26512075/round-4/backend/round_noruback/dist/outbox/outbox.service.js:36:21)
+[Nest] 969227  - 12/02/2026, 4:26:35 PM   ERROR [OutboxService] Outbox publish failed
+Error: injected first settlement send failure
+    at Object.publish (file://[마스킹]/submissions/26512075/round-4/backend/round_noruback/test/recovery/broker-comparison.test.mjs:91:19)
+    at async OutboxPublisher.publishWithTimeout (file://[마스킹]/submissions/26512075/round-4/backend/round_noruback/dist/outbox/outbox-publisher.js:35:13)
+    at async OutboxPublisher.publishNext (file://[마스킹]/submissions/26512075/round-4/backend/round_noruback/dist/outbox/outbox-publisher.js:87:17)
+    at async ExperimentOutbox.publishUntilStopped (file://[마스킹]/submissions/26512075/round-4/backend/round_noruback/dist/outbox/outbox.service.js:36:21)
+{"level":"INFO","timestamp":"2026-12-02T07:26:41.564Z","logger":"kafkajs","message":"[Consumer] Starting","groupId":"test-recovery-0fdbe6d5-34f2-4ae6-81ba-414c955601a2"}
+{"level":"INFO","timestamp":"2026-12-02T07:26:44.578Z","logger":"kafkajs","message":"[ConsumerGroup] Consumer has joined the group","groupId":"test-recovery-0fdbe6d5-34f2-4ae6-81ba-414c955601a2","memberId":"round-noruback-b51edece-5ce2-4533-bfd6-909f3b54241d","leaderId":"round-noruback-b51edece-5ce2-4533-bfd6-909f3b54241d","isLeader":true,"memberAssignment":{"test-payment-eb012b15-d3ad-4eaf-bea8-741e82b7102e":[0,1,2]},"groupProtocol":"RoundRobinAssigner","duration":3013}
+[Nest] 969227  - 12/02/2026, 4:26:44 PM     LOG [PaymentKafkaWorker] Payment worker started for topic test-payment-eb012b15-d3ad-4eaf-bea8-741e82b7102e and group test-recovery-0fdbe6d5-34f2-4ae6-81ba-414c955601a2
+[Nest] 969227  - 12/02/2026, 4:26:45 PM   ERROR [OutboxService] Outbox publish failed
+Error: injected first settlement send failure
+    at Object.publish (file://[마스킹]/submissions/26512075/round-4/backend/round_noruback/test/recovery/broker-comparison.test.mjs:91:19)
+    at runNextTicks (node:internal/process/task_queues:65:5)
+    at process.processTimers (node:internal/timers:615:9)
+    at async OutboxPublisher.publishWithTimeout (file://[마스킹]/submissions/26512075/round-4/backend/round_noruback/dist/outbox/outbox-publisher.js:35:13)
+    at async OutboxPublisher.publishNext (file://[마스킹]/submissions/26512075/round-4/backend/round_noruback/dist/outbox/outbox-publisher.js:87:17)
+    at async ExperimentOutbox.publishUntilStopped (file://[마스킹]/submissions/26512075/round-4/backend/round_noruback/dist/outbox/outbox.service.js:36:21)
+{"level":"INFO","timestamp":"2026-12-02T07:26:55.391Z","logger":"kafkajs","message":"[Runner] consumer not running, exiting","groupId":"test-recovery-0fdbe6d5-34f2-4ae6-81ba-414c955601a2","memberId":"round-noruback-b51edece-5ce2-4533-bfd6-909f3b54241d"}
+{"level":"INFO","timestamp":"2026-12-02T07:26:55.399Z","logger":"kafkajs","message":"[Consumer] Stopped","groupId":"test-recovery-0fdbe6d5-34f2-4ae6-81ba-414c955601a2"}
+✔ compare recovery from a delayed first settlement send (61069.243323ms)
+ℹ {"trial":1,"transport":"local-fifo","attempts":[{"event_id":"487da7d7-4b50-434b-b60f-cfa8d0aa4ffb","attempt_no":1,"stage":"started","error_code":null,"recorded_at":"2026-12-02T07:25:54.423Z","event":"A.settled"},{"event_id":"487da7d7-4b50-434b-b60f-cfa8d0aa4ffb","attempt_no":1,"stage":"delivery_failed","error_code":"broker_publish_failed","recorded_at":"2026-12-02T07:25:55.176Z","event":"A.settled"},{"event_id":"ca3c899e-db90-46aa-8697-1adb7cf4b800","attempt_no":1,"stage":"started","error_code":null,"recorded_at":"2026-12-02T07:25:55.679Z","event":"B.settled"},{"event_id":"ca3c899e-db90-46aa-8697-1adb7cf4b800","attempt_no":1,"stage":"published","error_code":null,"recorded_at":"2026-12-02T07:25:55.684Z","event":"B.settled"},{"event_id":"487da7d7-4b50-434b-b60f-cfa8d0aa4ffb","attempt_no":2,"stage":"started","error_code":null,"recorded_at":"2026-12-02T07:26:00.201Z","event":"A.settled"},{"event_id":"487da7d7-4b50-434b-b60f-cfa8d0aa4ffb","attempt_no":2,"stage":"published","error_code":null,"recorded_at":"2026-12-02T07:26:00.205Z","event":"A.settled"},{"event_id":"8dc83af6-1a34-4d70-b1af-f6be0b53703e","attempt_no":1,"stage":"started","error_code":null,"recorded_at":"2026-12-02T07:26:00.206Z","event":"A.refunded"},{"event_id":"8dc83af6-1a34-4d70-b1af-f6be0b53703e","attempt_no":1,"stage":"published","error_code":null,"recorded_at":"2026-12-02T07:26:00.208Z","event":"A.refunded"}]}
+ℹ {"trial":1,"transport":"local-fifo","retries":1,"retry_wait_ms":5025,"failure_to_settled_commit_ms":5032,"fault_to_refunded_commit_ms":5785,"commit_order":["B.settled","A.settled","A.refunded"]}
+ℹ {"trial":1,"transport":"kafka","attempts":[{"event_id":"1691b4e4-bc44-4b7d-a35e-0e7e8afd5c6f","attempt_no":1,"stage":"started","error_code":null,"recorded_at":"2026-12-02T07:26:03.903Z","event":"A.settled"},{"event_id":"1691b4e4-bc44-4b7d-a35e-0e7e8afd5c6f","attempt_no":1,"stage":"delivery_failed","error_code":"broker_publish_failed","recorded_at":"2026-12-02T07:26:04.657Z","event":"A.settled"},{"event_id":"a405f25d-ddd5-4bda-a8db-bf2b4aa80ebe","attempt_no":1,"stage":"started","error_code":null,"recorded_at":"2026-12-02T07:26:05.159Z","event":"B.settled"},{"event_id":"a405f25d-ddd5-4bda-a8db-bf2b4aa80ebe","attempt_no":1,"stage":"published","error_code":null,"recorded_at":"2026-12-02T07:26:05.172Z","event":"B.settled"},{"event_id":"1691b4e4-bc44-4b7d-a35e-0e7e8afd5c6f","attempt_no":2,"stage":"started","error_code":null,"recorded_at":"2026-12-02T07:26:09.690Z","event":"A.settled"},{"event_id":"1691b4e4-bc44-4b7d-a35e-0e7e8afd5c6f","attempt_no":2,"stage":"published","error_code":null,"recorded_at":"2026-12-02T07:26:09.695Z","event":"A.settled"},{"event_id":"704ca323-ec05-468b-8042-64b3148d95f3","attempt_no":1,"stage":"started","error_code":null,"recorded_at":"2026-12-02T07:26:09.697Z","event":"A.refunded"},{"event_id":"704ca323-ec05-468b-8042-64b3148d95f3","attempt_no":1,"stage":"published","error_code":null,"recorded_at":"2026-12-02T07:26:09.701Z","event":"A.refunded"}]}
+ℹ {"trial":1,"transport":"kafka","retries":1,"retry_wait_ms":5033,"failure_to_settled_commit_ms":5045,"fault_to_refunded_commit_ms":5806,"commit_order":["B.settled","A.settled","A.refunded"]}
+ℹ {"trial":2,"transport":"kafka","attempts":[{"event_id":"1394aaf0-d802-44b2-9d90-fd56e075ba6a","attempt_no":1,"stage":"started","error_code":null,"recorded_at":"2026-12-02T07:26:17.955Z","event":"A.settled"},{"event_id":"1394aaf0-d802-44b2-9d90-fd56e075ba6a","attempt_no":1,"stage":"delivery_failed","error_code":"broker_publish_failed","recorded_at":"2026-12-02T07:26:18.708Z","event":"A.settled"},{"event_id":"1583c06f-993f-475b-856e-08e138c0ba89","attempt_no":1,"stage":"started","error_code":null,"recorded_at":"2026-12-02T07:26:19.210Z","event":"B.settled"},{"event_id":"1583c06f-993f-475b-856e-08e138c0ba89","attempt_no":1,"stage":"published","error_code":null,"recorded_at":"2026-12-02T07:26:19.216Z","event":"B.settled"},{"event_id":"1394aaf0-d802-44b2-9d90-fd56e075ba6a","attempt_no":2,"stage":"started","error_code":null,"recorded_at":"2026-12-02T07:26:23.732Z","event":"A.settled"},{"event_id":"1394aaf0-d802-44b2-9d90-fd56e075ba6a","attempt_no":2,"stage":"published","error_code":null,"recorded_at":"2026-12-02T07:26:23.736Z","event":"A.settled"},{"event_id":"78d0d410-709f-49af-9597-0ed8c226815f","attempt_no":1,"stage":"started","error_code":null,"recorded_at":"2026-12-02T07:26:23.738Z","event":"A.refunded"},{"event_id":"78d0d410-709f-49af-9597-0ed8c226815f","attempt_no":1,"stage":"published","error_code":null,"recorded_at":"2026-12-02T07:26:23.742Z","event":"A.refunded"}]}
+ℹ {"trial":2,"transport":"kafka","retries":1,"retry_wait_ms":5024,"failure_to_settled_commit_ms":5033,"fault_to_refunded_commit_ms":5795,"commit_order":["B.settled","A.settled","A.refunded"]}
+ℹ {"trial":2,"transport":"local-fifo","attempts":[{"event_id":"79f9a705-bdc3-49e1-8d92-187414a907ef","attempt_no":1,"stage":"started","error_code":null,"recorded_at":"2026-12-02T07:26:28.840Z","event":"A.settled"},{"event_id":"79f9a705-bdc3-49e1-8d92-187414a907ef","attempt_no":1,"stage":"delivery_failed","error_code":"broker_publish_failed","recorded_at":"2026-12-02T07:26:29.594Z","event":"A.settled"},{"event_id":"d1da77cb-daec-4b6e-b375-1e5392d3c401","attempt_no":1,"stage":"started","error_code":null,"recorded_at":"2026-12-02T07:26:30.097Z","event":"B.settled"},{"event_id":"d1da77cb-daec-4b6e-b375-1e5392d3c401","attempt_no":1,"stage":"published","error_code":null,"recorded_at":"2026-12-02T07:26:30.100Z","event":"B.settled"},{"event_id":"79f9a705-bdc3-49e1-8d92-187414a907ef","attempt_no":2,"stage":"started","error_code":null,"recorded_at":"2026-12-02T07:26:34.618Z","event":"A.settled"},{"event_id":"79f9a705-bdc3-49e1-8d92-187414a907ef","attempt_no":2,"stage":"published","error_code":null,"recorded_at":"2026-12-02T07:26:34.621Z","event":"A.settled"},{"event_id":"2e4029c4-4fad-4e9d-9bb0-eb64fe24afa1","attempt_no":1,"stage":"started","error_code":null,"recorded_at":"2026-12-02T07:26:34.622Z","event":"A.refunded"},{"event_id":"2e4029c4-4fad-4e9d-9bb0-eb64fe24afa1","attempt_no":1,"stage":"published","error_code":null,"recorded_at":"2026-12-02T07:26:34.624Z","event":"A.refunded"}]}
+ℹ {"trial":2,"transport":"local-fifo","retries":1,"retry_wait_ms":5024,"failure_to_settled_commit_ms":5029,"fault_to_refunded_commit_ms":5783,"commit_order":["B.settled","A.settled","A.refunded"]}
+ℹ {"trial":3,"transport":"local-fifo","attempts":[{"event_id":"e4692e89-902a-4ac9-b0f0-3d71e5c19554","attempt_no":1,"stage":"started","error_code":null,"recorded_at":"2026-12-02T07:26:35.143Z","event":"A.settled"},{"event_id":"e4692e89-902a-4ac9-b0f0-3d71e5c19554","attempt_no":1,"stage":"delivery_failed","error_code":"broker_publish_failed","recorded_at":"2026-12-02T07:26:35.896Z","event":"A.settled"},{"event_id":"51a05f25-2478-452e-acfd-e7bfdc512d9f","attempt_no":1,"stage":"started","error_code":null,"recorded_at":"2026-12-02T07:26:36.398Z","event":"B.settled"},{"event_id":"51a05f25-2478-452e-acfd-e7bfdc512d9f","attempt_no":1,"stage":"published","error_code":null,"recorded_at":"2026-12-02T07:26:36.400Z","event":"B.settled"},{"event_id":"e4692e89-902a-4ac9-b0f0-3d71e5c19554","attempt_no":2,"stage":"started","error_code":null,"recorded_at":"2026-12-02T07:26:40.916Z","event":"A.settled"},{"event_id":"e4692e89-902a-4ac9-b0f0-3d71e5c19554","attempt_no":2,"stage":"published","error_code":null,"recorded_at":"2026-12-02T07:26:40.919Z","event":"A.settled"},{"event_id":"3abc624f-c627-4334-9b5b-3a2c58174fac","attempt_no":1,"stage":"started","error_code":null,"recorded_at":"2026-12-02T07:26:40.920Z","event":"A.refunded"},{"event_id":"3abc624f-c627-4334-9b5b-3a2c58174fac","attempt_no":1,"stage":"published","error_code":null,"recorded_at":"2026-12-02T07:26:40.922Z","event":"A.refunded"}]}
+ℹ {"trial":3,"transport":"local-fifo","retries":1,"retry_wait_ms":5020,"failure_to_settled_commit_ms":5026,"fault_to_refunded_commit_ms":5779,"commit_order":["B.settled","A.settled","A.refunded"]}
+ℹ {"trial":3,"transport":"kafka","attempts":[{"event_id":"9c2ee90c-235a-4d9d-b194-586004defc49","attempt_no":1,"stage":"started","error_code":null,"recorded_at":"2026-12-02T07:26:44.580Z","event":"A.settled"},{"event_id":"9c2ee90c-235a-4d9d-b194-586004defc49","attempt_no":1,"stage":"delivery_failed","error_code":"broker_publish_failed","recorded_at":"2026-12-02T07:26:45.333Z","event":"A.settled"},{"event_id":"cb46428b-d76a-4b5c-877c-3320925c4752","attempt_no":1,"stage":"started","error_code":null,"recorded_at":"2026-12-02T07:26:45.836Z","event":"B.settled"},{"event_id":"cb46428b-d76a-4b5c-877c-3320925c4752","attempt_no":1,"stage":"published","error_code":null,"recorded_at":"2026-12-02T07:26:45.843Z","event":"B.settled"},{"event_id":"9c2ee90c-235a-4d9d-b194-586004defc49","attempt_no":2,"stage":"started","error_code":null,"recorded_at":"2026-12-02T07:26:50.361Z","event":"A.settled"},{"event_id":"9c2ee90c-235a-4d9d-b194-586004defc49","attempt_no":2,"stage":"published","error_code":null,"recorded_at":"2026-12-02T07:26:50.366Z","event":"A.settled"},{"event_id":"b4887cae-6440-4567-b5e0-49ded3f134fa","attempt_no":1,"stage":"started","error_code":null,"recorded_at":"2026-12-02T07:26:50.368Z","event":"A.refunded"},{"event_id":"b4887cae-6440-4567-b5e0-49ded3f134fa","attempt_no":1,"stage":"published","error_code":null,"recorded_at":"2026-12-02T07:26:50.372Z","event":"A.refunded"}]}
+ℹ {"trial":3,"transport":"kafka","retries":1,"retry_wait_ms":5028,"failure_to_settled_commit_ms":5038,"fault_to_refunded_commit_ms":5799,"commit_order":["B.settled","A.settled","A.refunded"]}
+ℹ {"trials_per_transport":3,"median_fault_to_refunded_commit_ms":{"local-fifo":5783,"kafka":5799},"kafka_minus_local_median_ms":16}
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 61261.794696

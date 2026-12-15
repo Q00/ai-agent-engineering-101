@@ -1,0 +1,47 @@
+
+> round_noruback@0.0.1 test:recovery
+> npm run build && sh test/recovery/run.sh
+
+
+> round_noruback@0.0.1 build
+> nest build
+
+BEGIN
+SET
+DO
+COMMIT
+BEGIN
+SET
+DO
+COMMIT
+BEGIN
+SET
+DO
+COMMIT
+[2026-12-01 13:23:26,090] WARN [AdminClient clientId=adminclient-1] Connection to node -1 (localhost/127.0.0.1:9092) could not be established. Node may not be available. (org.apache.kafka.clients.NetworkClient)
+[2026-12-01 13:23:26,164] WARN [AdminClient clientId=adminclient-1] Connection to node -1 (localhost/127.0.0.1:9092) could not be established. Node may not be available. (org.apache.kafka.clients.NetworkClient)
+[2026-12-01 13:23:26,265] WARN [AdminClient clientId=adminclient-1] Connection to node -1 (localhost/127.0.0.1:9092) could not be established. Node may not be available. (org.apache.kafka.clients.NetworkClient)
+[2026-12-01 13:23:26,467] WARN [AdminClient clientId=adminclient-1] Connection to node -1 (localhost/127.0.0.1:9092) could not be established. Node may not be available. (org.apache.kafka.clients.NetworkClient)
+Created topic payment-recovery.
+▶ payment recovery on PostgreSQL and Kafka
+  ✔ settle rolls back before COMMIT (23.537778ms)
+  ✔ settle with 20 simultaneous requests (116.822976ms)
+  ✔ refund rolls back before COMMIT (11.883132ms)
+  ✔ refund with 20 simultaneous requests (56.969134ms)
+  ✔ settled publisher restarts after Kafka ACK (8856.301805ms)
+Processed a total of 4 messages
+  ✔ refunded publisher restarts after Kafka ACK (8458.824546ms)
+  ✔ four Kafka deliveries apply two consumer updates (2164.864651ms)
+✔ payment recovery on PostgreSQL and Kafka (19716.151584ms)
+ℹ settle: 20/20 returned event_id a1bf16c2-3588-44f9-b77b-0514cf582a1d
+ℹ refund: 20/20 returned event_id 045195fc-39df-4372-a3e7-90b8b5fef183
+ℹ Kafka event IDs: a1bf16c2-3588-44f9-b77b-0514cf582a1d, a1bf16c2-3588-44f9-b77b-0514cf582a1d, 045195fc-39df-4372-a3e7-90b8b5fef183, 045195fc-39df-4372-a3e7-90b8b5fef183
+ℹ Consumer: applied, duplicate, applied, duplicate {"settled_count":"1","settled_amount":"1000","settled_fee":"30","refunded_count":"1","refunded_amount":"1000","refunded_fee":"30"}
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19872.022388

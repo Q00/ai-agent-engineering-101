@@ -63,7 +63,7 @@ async def lock_checkout(conn, buyer, receipt, sid):
         FROM public.negotiation_checkout c JOIN public.negotiation_grant g USING (trade_id)
         WHERE c.buyer=%s AND c.route='receipt' AND g.revoked_at IS NULL AND g.quantity=1
           AND NOT EXISTS (SELECT 1 FROM confirmed_market_settlements s WHERE s.trade_id=c.trade_id
-                          AND c.acp_session->>'status' <> 'completed')
+                          AND c.acp_session->>'status' NOT IN ('completed','settled_receipt_pending'))
           AND c.offer_version=COALESCE(g.offer_version,g.trade_id)
           AND (c.task_id,c.buyer,c.context_id,c.inventory_unit,c.expires_at)
             = (g.task_id,g.buyer,g.context_id,g.inventory_unit,g.expires_at)
@@ -227,6 +227,12 @@ class GrantCheckedAcpShop(KitAcpShop):
                 pay = data.get("payment_data")
                 if customer and not customer_payment(pay, session, public):
                     return JSONResponse({"error": "invalid buyer mandates"}, status_code=403)
+                if session["status"] == "settled_receipt_pending":
+                    if (not customer and not valid_payment(pay, buyer, session["checkout_jwt"])
+                            or pay["order"] != session.get("settlement_order")
+                            or customer and session.get("mandate_digest") != mandate_digest(pay)):
+                        return conflict()
+                    return session_response(session, 202)
                 if session["status"] == "completed":
                     if customer and (session.get("settlement_order") != pay["order"]
                                      or session.get("mandate_digest") != mandate_digest(pay)):
@@ -243,7 +249,7 @@ class GrantCheckedAcpShop(KitAcpShop):
                 await save(conn, row["trade_id"], session)
             async with conn.transaction():
                 row = await lock_checkout(conn, buyer, None, sid)
-                if not row:
+                if not row or row["acp_session"]["status"] != "settling":
                     return conflict()
                 response = await self.settle_session(conn, row, pay)
             if response.status_code == 200 and self.md:

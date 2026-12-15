@@ -57,7 +57,7 @@ async function startKafka(outbox, events, group) {
   try {
     created = await admin.createTopics({ topics: [{ topic, numPartitions: 3, replicationFactor: 1 }] });
     assert.ok(created);
-    await worker.onApplicationBootstrap();
+    worker.onApplicationBootstrap();
     return close;
   } catch (error) {
     await close();
