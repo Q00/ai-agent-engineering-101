@@ -1,0 +1,9 @@
+name: customer_inbox
+description: 손님 메시지를 자동으로 넘겨 직접 확인합니다.
+permission:
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 1

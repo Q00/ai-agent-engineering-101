@@ -1,0 +1,14 @@
+name: shop_ops
+description: 상점 상태·수요·가격·재고 매입·판매 JWT를 관리하고 A2A 손님 문의에 응답합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  wallet: [pay, sign_jwt]
+  pay_limit: 1000000
+  timeout: 180
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_ops@1
