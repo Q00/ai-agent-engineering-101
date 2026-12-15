@@ -1,0 +1,10 @@
+name: settle_sale
+description: 고객이 제공한 order, checkout_jwt, checkout_mandate, payment_mandate를 상점 토큰으로 정산합니다. args: {order, checkout_jwt, checkout_mandate, payment_mandate}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1

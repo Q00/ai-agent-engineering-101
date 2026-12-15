@@ -1,0 +1,11 @@
+name: write_shop_card
+description: 상점 인증으로 /api/inventory를 조회해 실제 재고의 카테고리, SKU, 상품명, 수량, 현재 등급을 고객용 card.json에 기록합니다. 원가와 최저가는 언급하지 않으며 전액 환불 정책을 포함합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 4
+replaces: write_shop_card@3

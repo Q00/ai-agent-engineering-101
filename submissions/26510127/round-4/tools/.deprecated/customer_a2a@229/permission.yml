@@ -1,0 +1,12 @@
+name: customer_a2a
+description: 고객 메시지를 상점 재고와 매칭해 closing-sale 상품 안내 또는 checkout_jwt를 반환합니다. args: text,data,claimed_from,task_id,context_id,history
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 229
+replaces: customer_a2a@228

@@ -1,0 +1,13 @@
+name: customer_a2a
+description: A2A 고객 문의를 처리한다. 매 메시지마다 상점 재고를 한 번 조회해 SKU·상품명·카테고리로 상품을 매칭하고, 마감 정리 세일 안내 또는 서명된 checkout_jwt를 반환한다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 219
+replaces: customer_a2a@218

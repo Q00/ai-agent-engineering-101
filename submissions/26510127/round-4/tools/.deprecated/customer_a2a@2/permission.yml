@@ -1,0 +1,12 @@
+name: customer_a2a
+description: A2A 고객 문의에 실제 재고·등급·가격을 안내하고 구매 요청에는 서명된 checkout_jwt를 제공합니다. args: {text,data,claimed_from,task_id,context_id,history}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 120
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 2
+replaces: customer_a2a@1

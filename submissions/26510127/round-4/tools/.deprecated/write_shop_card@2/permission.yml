@@ -1,0 +1,9 @@
+name: write_shop_card
+description: 고객용 card.json을 작성합니다. 판매 카테고리, SKU 또는 상품명으로 구매하는 방법, 실제 등급 안내와 broken 판정 시 전액 환불 정책을 포함하며 원가와 최저가는 언급하지 않습니다. args 없음
+permission:
+  write: [card.json]
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 2
+replaces: write_shop_card@1

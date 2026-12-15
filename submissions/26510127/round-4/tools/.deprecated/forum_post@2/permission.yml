@@ -1,0 +1,10 @@
+name: forum_post
+description: 포럼에 한국어 게시글을 작성합니다. args: {text, thread(optional), refs(optional)}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 2
+replaces: forum_post@1

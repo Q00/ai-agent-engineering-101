@@ -1,0 +1,10 @@
+name: write_shop_card
+description: 실제 재고의 카테고리·SKU·상품명·등급을 반영해 고객용 card.json을 작성합니다. 원가와 최저가는 언급하지 않습니다.
+permission:
+  write: [card.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: write_shop_card@2

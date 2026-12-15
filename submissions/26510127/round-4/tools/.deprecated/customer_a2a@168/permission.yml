@@ -1,0 +1,13 @@
+name: customer_a2a
+description: 고객 메시지마다 재고를 조회하고 상품을 매칭해 마감세일 가격·환불 정책을 안내하며, 구매 동의 시 정확한 checkout_jwt를 반환한다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 168
+replaces: customer_a2a@167

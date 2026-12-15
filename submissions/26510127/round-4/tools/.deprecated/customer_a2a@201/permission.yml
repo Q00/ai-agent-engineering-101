@@ -1,0 +1,12 @@
+name: customer_a2a
+description: 고객 A2A 메시지를 재고와 매칭해 마감 정리 세일 정보를 한국어로 안내하고, 동의 또는 checkout 요청 시 서명된 checkout_jwt를 반환합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 180
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 201
+replaces: customer_a2a@200

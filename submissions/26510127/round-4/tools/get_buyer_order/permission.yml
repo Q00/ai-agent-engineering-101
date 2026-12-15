@@ -1,0 +1,10 @@
+name: get_buyer_order
+description: buyer 역할로 주문 데스크에서 현재 주문을 받습니다. args 없음
+permission:
+  network: [market.ourolabs.ai]
+  identity: [buyer]
+  pay_limit: 0
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1

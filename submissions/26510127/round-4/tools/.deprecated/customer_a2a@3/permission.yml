@@ -1,0 +1,13 @@
+name: customer_a2a
+description: 모든 고객 메시지에 즉시 응답합니다. 요청 SKU/상품을 실제 재고·등급·가격으로 안내하고, 없으면 동종 재고를 최대 2개 추천하며 missed.jsonl에 기록합니다. 구매 동의 시 요청 SKU의 1개에 대한 서명 checkout_jwt를 반환합니다. args: {text,data,claimed_from,task_id,context_id,history}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [missed.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 120
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 3
+replaces: customer_a2a@2

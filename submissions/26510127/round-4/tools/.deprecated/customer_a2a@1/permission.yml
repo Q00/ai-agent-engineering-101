@@ -1,0 +1,10 @@
+name: customer_a2a
+description: A2A 고객 문의에 가격·재고·영수증을 한국어로 답하고 특이 문의는 defer합니다. args: {text,data,claimed_from,task_id,context_id,history}.
+permission:
+  network: [market.ourolabs.ai, exist-gulf-extended-comes.trycloudflare.com]
+  identity: [shop]
+  timeout: 120
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,9 @@
+name: read_market_cards
+description: 시장 카드 또는 문서를 GET으로 읽습니다. JSON이면 객체로, 아니면 텍스트로 반환합니다. args: {url}.
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 2
+replaces: read_market_cards@1
