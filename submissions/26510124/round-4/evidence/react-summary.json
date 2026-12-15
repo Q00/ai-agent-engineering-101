@@ -1,0 +1,123 @@
+{
+  "source": "logs/react.jsonl",
+  "sha256": "471fb0ed18bd6f5bb20a3829553b794872edb7ff913d77d3f54e265d59539930",
+  "bytes": 545537881,
+  "lines": 174868,
+  "invalid_json_lines": [
+    52763,
+    53267
+  ],
+  "non_object_rows": 0,
+  "rows_by_role": {
+    "other_or_unspecified": 1371,
+    "shop": 55584,
+    "marketing": 24178,
+    "analyst": 29183,
+    "inventory": 25503,
+    "market": 19458,
+    "stock": 19589
+  },
+  "rows_by_action": {
+    "operations_skip": 85,
+    "forge_tool": 481,
+    "shop_discover": 168,
+    "write_note": 249,
+    "shop_state_reader": 101,
+    "read_tool": 1048,
+    "shop_bank_balance": 9,
+    "preparation_status": 15407,
+    "shop_read_cards": 131,
+    "shop_evidence": 1881,
+    "sleep": 50102,
+    "app_say": 400,
+    "reply": 5809,
+    "shop_reconcile_inspect": 441,
+    "shop_recent_ledger": 568,
+    "shop_supply_quote": 1930,
+    "shop_quote_evaluate": 1046,
+    "shop_purchase": 229,
+    "shop_customer_record": 58,
+    "shop_tool_inspect": 165,
+    "shop_history_audit": 441,
+    "shop_card_update": 22,
+    "shop_rpc_diagnose": 10,
+    "marketing_cycle": 24174,
+    "shop_checkout": 390,
+    "demand_cycle": 1105,
+    "operations_reservation_attention": 181,
+    "analyst_cycle": 28712,
+    "shop_sale_handler": 5,
+    "market_cycle": 19458,
+    "stock_cycle": 19589,
+    "analyst_market_sales": 324,
+    "analyst_our_record": 75,
+    "analyst_plan": 64,
+    "analyst_search_catalog": 8
+  },
+  "service_stopped_at_server": "2026-12-15T10:45:49+09:00",
+  "cutoff_exclusive": "2026-12-15T00:00:00+09:00",
+  "segments": [
+    {
+      "line_range_inclusive": [
+        1,
+        171962
+      ],
+      "sha256": "63eee41c71693aabccc40ac99fc78434a023ecafe3785d7f96182f1379e0906b",
+      "valid_json_rows": 171960,
+      "rows_by_action": {
+        "operations_skip": 85,
+        "forge_tool": 481,
+        "shop_discover": 168,
+        "write_note": 249,
+        "shop_state_reader": 101,
+        "read_tool": 1048,
+        "shop_bank_balance": 9,
+        "preparation_status": 15252,
+        "shop_read_cards": 131,
+        "shop_evidence": 1881,
+        "sleep": 49746,
+        "app_say": 400,
+        "reply": 5786,
+        "shop_reconcile_inspect": 441,
+        "shop_recent_ledger": 568,
+        "shop_supply_quote": 1930,
+        "shop_quote_evaluate": 1046,
+        "shop_purchase": 229,
+        "shop_customer_record": 58,
+        "shop_tool_inspect": 165,
+        "shop_history_audit": 441,
+        "shop_card_update": 22,
+        "shop_rpc_diagnose": 10,
+        "marketing_cycle": 23723,
+        "shop_checkout": 390,
+        "demand_cycle": 1105,
+        "operations_reservation_attention": 181,
+        "analyst_cycle": 28076,
+        "shop_sale_handler": 5,
+        "market_cycle": 18816,
+        "stock_cycle": 18946,
+        "analyst_market_sales": 324,
+        "analyst_our_record": 75,
+        "analyst_plan": 64,
+        "analyst_search_catalog": 8
+      }
+    },
+    {
+      "line_range_inclusive": [
+        171963,
+        174868
+      ],
+      "sha256": "9c800cc82713c71aeedee429f42e275d1835540c0b41994c611b08fe14f50e13",
+      "valid_json_rows": 2906,
+      "rows_by_action": {
+        "analyst_cycle": 636,
+        "stock_cycle": 643,
+        "market_cycle": 642,
+        "marketing_cycle": 451,
+        "sleep": 356,
+        "preparation_status": 155,
+        "reply": 23
+      }
+    }
+  ]
+}

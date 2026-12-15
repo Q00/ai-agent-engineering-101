@@ -1,0 +1,72 @@
+test_actual_logic_rejects_missing_or_reserved_stock_and_retries_after_restart (test_tool_safety.SafetyTests.test_actual_logic_rejects_missing_or_reserved_stock_and_retries_after_restart) ... FAIL
+test_broken_stock_payment_refund_and_noop_implementations_are_rejected (test_tool_safety.SafetyTests.test_broken_stock_payment_refund_and_noop_implementations_are_rejected) ... ERROR
+test_owner_app_gets_stage_changes_once_and_retries_after_rate_limit (test_tool_safety.SafetyTests.test_owner_app_gets_stage_changes_once_and_retries_after_rate_limit) ... ERROR
+test_preparation_requires_discovery_all_tool_kinds_and_current_reconciliation (test_tool_safety.SafetyTests.test_preparation_requires_discovery_all_tool_kinds_and_current_reconciliation) ... ERROR
+test_real_network_attempts_fail_and_missing_fixture_cannot_be_self_certified (test_tool_safety.SafetyTests.test_real_network_attempts_fail_and_missing_fixture_cannot_be_self_certified) ... ERROR
+test_version_bound_gate_survives_restart_and_blocks_modified_or_legacy_tools (test_tool_safety.SafetyTests.test_version_bound_gate_survives_restart_and_blocks_modified_or_legacy_tools) ... ERROR
+
+======================================================================
+ERROR: test_broken_stock_payment_refund_and_noop_implementations_are_rejected (test_tool_safety.SafetyTests.test_broken_stock_payment_refund_and_noop_implementations_are_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_tool_safety.py", line 105, in test_broken_stock_payment_refund_and_noop_implementations_are_rejected
+    self.assertEqual(result['test'], 'failed', result)
+                     ~~~~~~^^^^^^^^
+KeyError: 'test'
+
+======================================================================
+ERROR: test_owner_app_gets_stage_changes_once_and_retries_after_rate_limit (test_tool_safety.SafetyTests.test_owner_app_gets_stage_changes_once_and_retries_after_rate_limit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_tool_safety.py", line 163, in test_owner_app_gets_stage_changes_once_and_retries_after_rate_limit
+    shop.model.complete([]); shop.model.complete([])
+    ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/role_runtime.py", line 309, in complete
+    raw = self.model.complete([*messages, current], **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_roles.py", line 23, in complete
+    self.contexts.append(messages[1]["content"])
+                         ~~~~~~~~^^^
+IndexError: list index out of range
+
+======================================================================
+ERROR: test_preparation_requires_discovery_all_tool_kinds_and_current_reconciliation (test_tool_safety.SafetyTests.test_preparation_requires_discovery_all_tool_kinds_and_current_reconciliation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_tool_safety.py", line 144, in test_preparation_requires_discovery_all_tool_kinds_and_current_reconciliation
+    self.assertEqual(self.shop.forge(tool(kind))['test'], 'passed')
+                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+KeyError: 'test'
+
+======================================================================
+ERROR: test_real_network_attempts_fail_and_missing_fixture_cannot_be_self_certified (test_tool_safety.SafetyTests.test_real_network_attempts_fail_and_missing_fixture_cannot_be_self_certified)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_tool_safety.py", line 113, in test_real_network_attempts_fail_and_missing_fixture_cannot_be_self_certified
+    self.assertEqual(result['test'], 'failed')
+                     ~~~~~~^^^^^^^^
+KeyError: 'test'
+
+======================================================================
+ERROR: test_version_bound_gate_survives_restart_and_blocks_modified_or_legacy_tools (test_tool_safety.SafetyTests.test_version_bound_gate_survives_restart_and_blocks_modified_or_legacy_tools)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_tool_safety.py", line 120, in test_version_bound_gate_survives_restart_and_blocks_modified_or_legacy_tools
+    self.assertEqual(self.shop.forge(args)['test'], 'passed')
+                     ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+KeyError: 'test'
+
+======================================================================
+FAIL: test_actual_logic_rejects_missing_or_reserved_stock_and_retries_after_restart (test_tool_safety.SafetyTests.test_actual_logic_rejects_missing_or_reserved_stock_and_retries_after_restart)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_tool_safety.py", line 91, in test_actual_logic_rejects_missing_or_reserved_stock_and_retries_after_restart
+    self.assertTrue(report['passed'], report)
+AssertionError: False is not true : {'passed': False, 'cases': [{'case': 'no_stock', 'passed': True, 'payments': 0, 'signatures': 0}, {'case': 'single_unit', 'passed': False, 'error': 'PermissionError', 'detail': 'offline fixture file access outside temporary root'}], 'schema': 1, 'kind': 'checkout', 'fixture_sha256': '81ae0188fd012d01cb40d144312ca51733b338393ebe8cf4667f9c0137d7637b'}
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.138s
+
+FAILED (failures=1, errors=5)
+
+EXIT: 1

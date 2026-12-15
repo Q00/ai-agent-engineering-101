@@ -1,0 +1,12 @@
+{
+  "thought": "The previous edit accepted only 21600 and always ran the empty-stock checks, so it rejected the harness's normal explicit 86400. This edit accepts strict int 21600 or 86400 and gates the validation-batch and empty-inventory checks on hv==21600. The absent field still defaults to 86400 and the legacy path is untouched. All other checks are unchanged.",
+  "action": "propose_edits",
+  "args": {
+    "replacements": [
+      {
+        "old": "   if type(hv)!=int or hv!=21600:return {'status':'rejected','reason':'invalid_pricing_profile','detail':'holding_seconds'}\n   vb=pol.get('validation_batch');vb=vb if isinstance(vb,dict) else {}\n   if vb.get('enabled') is not True or vb.get('mode')!='held-skus' or vb.get('status')!='acquiring':return {'status':'rejected','reason':'invalid_pricing_profile','detail':'holding_seconds_batch'}\n   hu=vb.get('held_units');hc=vb.get('held_sku_count');eu=e.get('units')\n   if type(hu)!=int or type(hc)!=int or hu!=0 or hc!=0 or type(eu)!=list or eu!=[]:return {'status':'rejected','reason':'invalid_pricing_profile','detail':'holding_seconds_inventory'}\n   hs=hv",
+        "new": "   if type(hv)!=int or hv not in (21600,86400):return {'status':'rejected','reason':'invalid_pricing_profile','detail':'holding_seconds'}\n   if hv==21600:\n    vb=pol.get('validation_batch');vb=vb if isinstance(vb,dict) else {}\n    if vb.get('enabled') is not True or vb.get('mode')!='held-skus' or vb.get('status')!='acquiring':return {'status':'rejected','reason':'invalid_pricing_profile','detail':'holding_seconds_batch'}\n    hu=vb.get('held_units');hc=vb.get('held_sku_count');eu=e.get('units')\n    if type(hu)!=int or type(hc)!=int or hu!=0 or hc!=0 or type(eu)!=list or eu!=[]:return {'status':'rejected','reason':'invalid_pricing_profile','detail':'holding_seconds_inventory'}\n   hs=hv"
+      }
+    ]
+  }
+}

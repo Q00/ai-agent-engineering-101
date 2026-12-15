@@ -1,0 +1,35 @@
+test_broken_reader_reports_unknown_not_sold_out_and_keeps_reserved_stock_locked (test_customer_flow.CustomerTests.test_broken_reader_reports_unknown_not_sold_out_and_keeps_reserved_stock_locked) ... ok
+test_checkout_then_full_jwt_reply_without_another_model_call (test_customer_flow.CustomerTests.test_checkout_then_full_jwt_reply_without_another_model_call) ... ok
+test_conflicting_grade_sku_or_unobserved_unit_cannot_dispatch (test_customer_flow.CustomerTests.test_conflicting_grade_sku_or_unobserved_unit_cannot_dispatch) ... ok
+test_customer_model_has_30_seconds_but_reserves_time_for_tools (test_customer_flow.CustomerTests.test_customer_model_has_30_seconds_but_reserves_time_for_tools) ... ok
+test_failed_checkout_is_not_a_sale_or_a_retry (test_customer_flow.CustomerTests.test_failed_checkout_is_not_a_sale_or_a_retry) ... ok
+test_invalid_grade_timestamp_still_allows_an_honest_customer_reply (test_customer_flow.CustomerTests.test_invalid_grade_timestamp_still_allows_an_honest_customer_reply) ... FAIL
+test_late_customer_gets_reply_without_a_model_or_trade (test_customer_flow.CustomerTests.test_late_customer_gets_reply_without_a_model_or_trade) ... ok
+test_missing_claim_is_bound_to_verified_grade_without_extra_model_call (test_customer_flow.CustomerTests.test_missing_claim_is_bound_to_verified_grade_without_extra_model_call) ... ok
+test_model_overrunning_customer_deadline_cannot_dispatch_checkout (test_customer_flow.CustomerTests.test_model_overrunning_customer_deadline_cannot_dispatch_checkout) ... ok
+test_near_stale_stock_refreshes_before_model_latency_expires_grade (test_customer_flow.CustomerTests.test_near_stale_stock_refreshes_before_model_latency_expires_grade) ... ok
+test_no_wholesale_or_repair_in_customer_turn_and_no_invented_jwt (test_customer_flow.CustomerTests.test_no_wholesale_or_repair_in_customer_turn_and_no_invented_jwt) ... ok
+test_observed_grade_replaces_description_before_checkout_dispatch (test_customer_flow.CustomerTests.test_observed_grade_replaces_description_before_checkout_dispatch) ... ok
+test_real_kit_loop_runs_gated_checkout_and_replies_to_exact_customer (test_customer_flow.CustomerTests.test_real_kit_loop_runs_gated_checkout_and_replies_to_exact_customer) ... 15:25:59 [mind] shop_checkout | offline role fixture
+15:25:59 [mind] reply | [harness] bounded customer response; not a sale confirmation
+15:25:59 [mind] sleeps 30 s: Sales desk ready; inventory has a separate executor
+ok
+test_refresh_once_then_checkout_without_discovery (test_customer_flow.CustomerTests.test_refresh_once_then_checkout_without_discovery) ... ok
+test_reserved_units_are_separate_from_saleable_stock_in_customer_prompt (test_customer_flow.CustomerTests.test_reserved_units_are_separate_from_saleable_stock_in_customer_prompt) ... ok
+test_slow_but_in_budget_customer_reply_is_not_discarded_at_ten_seconds (test_customer_flow.CustomerTests.test_slow_but_in_budget_customer_reply_is_not_discarded_at_ten_seconds) ... ok
+
+======================================================================
+FAIL: test_invalid_grade_timestamp_still_allows_an_honest_customer_reply (test_customer_flow.CustomerTests.test_invalid_grade_timestamp_still_allows_an_honest_customer_reply)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_customer_flow.py", line 100, in test_invalid_grade_timestamp_still_allows_an_honest_customer_reply
+    self.assertEqual(self.call()['action'],'reply')
+AssertionError: 'shop_evidence' != 'reply'
+- shop_evidence
++ reply
+
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.020s
+
+FAILED (failures=1)

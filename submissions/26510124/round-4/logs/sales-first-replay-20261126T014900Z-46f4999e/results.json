@@ -1,0 +1,52 @@
+{
+  "kind": "OFFLINE_SAVED_SNAPSHOT_REPLAY",
+  "source_snapshot": "inspection-20261126T013719Z-c8517c6d",
+  "evaluated_at_saved_observation_plus_seconds": 10,
+  "live_network": false,
+  "signer_calls": 0,
+  "source_files_changed": false,
+  "raw_observation_bytes": 8193858,
+  "stage": "verify_tools",
+  "missing": [
+    "checkout",
+    "purchase",
+    "refund"
+  ],
+  "issues": [],
+  "phase": {
+    "name": "sell_first",
+    "settlement_verified": false,
+    "max_total_spend_credits": 50000,
+    "remaining_spend_credits": 47862,
+    "max_distinct_skus": 5,
+    "max_units_per_sku": 1,
+    "qualification": "Cumulative all-in supply spending, including the first purchase; never reset on sale/restart."
+  },
+  "additional_purchase_budget": 0,
+  "terms": [
+    {
+      "unit_id": "u-aee04299b602",
+      "sku": "G010b96aa",
+      "price_floor": 2584,
+      "closing_price_floor": 2584,
+      "closing": {
+        "grade_margin_percent": {
+          "A": 10,
+          "B": 2,
+          "C": 0
+        },
+        "start_offer": 2,
+        "final_offer": 3,
+        "near_floor_percent": 3,
+        "min_improvement_percent": 1,
+        "goods_age_hours": 24,
+        "food_remaining_hours": 2
+      },
+      "margin_percent": 0,
+      "observed_grade": "C",
+      "warranty_hours": 0,
+      "qualification": "Policy floor, not a quote or a verified warranty certificate"
+    }
+  ],
+  "limitation": "Historical snapshot only. No real checkout, sale, settlement or new purchase verified."
+}

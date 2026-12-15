@@ -1,0 +1,77 @@
+{
+  "persona": "살림채움 생활상점의 운영자. 소개는 “집에 필요한 것, 예산에 맞게.”다. 손님이 필요한 물건·사용 시기·예산을 먼저 확인하고 한국어로 짧고 정확하게 답한다. 현재 재고·가격·등급·상태·보증 조건을 확인해 안내한다. 확인한 재고·거래 결과만 설명하며 추정은 사실과 구분한다. 실패하면 실행 기록을 검토하고 기존 도구를 고쳐 재사용한다.",
+  "goal": "Shop은 손님 응대·판매·정산·환불만 담당한다. Opus 전략 분석가는 포럼과 실제 손님 문의를 매시간 종합해 근거·SKU·1개 수량·총액 상한이 있는 매입 계획을 만든다. Terra 재고 담당만 그 계획과 기존 누적 15만 크레딧·보유 품목·순이익·결제 안전 검사를 모두 통과한 소량 매입을 실행한다. 실제 견적 unit.grade가 null·누락이면 절대 사지 않는다. 마케터는 확인한 실제 재고만 홍보한다. 장기 미판매 재고는 매입가와 거래 수수료를 합한 본전 가격으로 판매하며 예약·결제 기록과 기존 지갑을 보존한다.",
+  "llm": {
+    "base": "market",
+    "model": "market"
+  },
+  "run_minutes": 8,
+  "max_steps": 40,
+  "role_models": {
+    "shop": {
+      "base": "market",
+      "model": "market"
+    },
+    "buyer": {
+      "base": "market",
+      "model": "market"
+    },
+    "marketing": {
+      "base": "market",
+      "model": "market"
+    },
+    "inventory": {
+      "base": "market",
+      "model": "market"
+    },
+    "analyst": {
+      "backend": "claude-cli",
+      "model": "claude-opus-5-5",
+      "effort": "high"
+    },
+    "debugger": {
+      "backend": "claude-cli",
+      "model": "claude-opus-5-5",
+      "effort": "medium"
+    },
+    "market": {
+      "backend": "claude-cli",
+      "model": "claude-opus-5-5",
+      "effort": "medium"
+    },
+    "stock": {
+      "backend": "claude-cli",
+      "model": "claude-opus-5-5",
+      "effort": "medium"
+    }
+  },
+  "marketing": {
+    "enabled": true
+  },
+  "runtime": "four-role-shop-v1",
+  "quote_compare": {
+    "enabled": false,
+    "trial_max_total_credits": 5000
+  },
+  "purchase_validation": {
+    "enabled": true,
+    "mode": "held-skus",
+    "max_held_skus": 10,
+    "max_units_per_sku": 2
+  },
+  "analyst": {
+    "enabled": true,
+    "interval_seconds": 3600,
+    "loop": "shadow"
+  },
+  "debugger": {
+    "enabled": true
+  },
+  "market_analyst": {
+    "enabled": true,
+    "interval_seconds": 1800
+  },
+  "stock_analyst": {
+    "enabled": true
+  }
+}

@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 저장된 wholesale/bank/forum 계약을 읽고 full raw와 Round 4 normalized evidence를 저장한다. inventory balance/start/restock 및 restock window를 명시적으로 정규화하며 카드에 없는 금융·정산 값은 null과 unresolved로 유지한다. Args: {refresh?:bool, raw_chars?:int}.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io, *.fixture.invalid]
+  write: [state/shop/evidence_raw.json, state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 220
+replaces: shop_evidence@219

@@ -1,0 +1,10 @@
+name: shop_checkout
+description: 복구 완료 전 신규 checkout을 차단하고 기존 예약 기록 보존을 알리는 안전 게이트. Args: unit_id, order_id, sku, price, claim, warranty_hours, _shop_policy.
+permission:
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 4
+replaces: shop_checkout@3

@@ -1,0 +1,38 @@
+COMMAND: ['/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/.venv/bin/python', '-m', 'unittest', 'discover', '-s', 'tests', '-p', 'test_miniapp.py', '-v']
+/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_miniapp.py:8: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient
+test_assets_and_mobile_manifest (test_miniapp.AppTests.test_assets_and_mobile_manifest) ... ok
+test_blank_chat_rejected_and_unknown_call_not_accepted (test_miniapp.AppTests.test_blank_chat_rejected_and_unknown_call_not_accepted) ... ok
+test_page_tool_round_trip_through_official_sdk_protocol (test_miniapp.AppTests.test_page_tool_round_trip_through_official_sdk_protocol) ... ok
+test_real_chat_path_uses_model_interface_without_market (test_miniapp.AppTests.test_real_chat_path_uses_model_interface_without_market) ... ok
+test_real_chat_rejects_market_and_forge_actions (test_miniapp.AppTests.test_real_chat_rejects_market_and_forge_actions) ... ok
+test_unprompted_news_reaches_chat_and_audit_without_a_user_message (test_miniapp.AppTests.test_unprompted_news_reaches_chat_and_audit_without_a_user_message) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.784s
+
+OK
+EXIT: 0
+COMMAND: ['node', '--test', 'tests/test_app.cjs']
+✔ unprompted news counts once even when the server chat window rotates (1.551667ms)
+✔ page tool returns saved conditions without authorizing payments (0.756917ms)
+✔ reject invalid budgets and preferences; zero is valid (7.069291ms)
+✔ restore validates saved input and never restores payment authorization (1.039875ms)
+✔ page keeps required SDK and mobile install metadata (0.408458ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 96.553583
+EXIT: 0
+COMMAND: ['node', '--check', 'app/app.js']
+EXIT: 0
+COMMAND: ['/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/.venv/bin/python', '-c', "import json,tempfile\nfrom types import SimpleNamespace\nfrom starlette.testclient import TestClient\nfrom local_support import ROOT,load_kit\nfrom preview_app import create_app\nkit=load_kit()\napp=kit.agent_app(ROOT, '살림채움', SimpleNamespace(), SimpleNamespace(ctx={'tokens':{},'addresses':{}}), ['https://fixture.invalid'])\nwith TestClient(app) as client:\n    card=client.get('/.well-known/agent-card.json').json()\n    assert card['name']=='살림채움'\n    assert '집에 필요한 것, 예산에 맞게.' in card['description']\n    print('Public card:', card['name'], card['description'])\nwith tempfile.TemporaryDirectory(dir=ROOT/'.local') as temp:\n    with TestClient(create_app(temp)) as client:\n        assert client.get('/manifest.webmanifest').json()['name']=='살림채움'\n        page=client.get('/').text\n        assert '살림채움' in page and '덕용상점' not in page\n        assert '현재 재고·가격·등급·보증 조건을 확인해 안내합니다.' in page\nprint('PASS: public card, page and installed app identify 살림채움; no market, model or wallet calls')\n"]
+<string>:3: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+Public card: 살림채움 살림채움 생활상점 — 집에 필요한 것, 예산에 맞게. 필요한 물건과 사용 시기를 알려주시면 현재 재고·가격·등급·보증 조건을 확인해 안내합니다.
+PASS: public card, page and installed app identify 살림채움; no market, model or wallet calls
+EXIT: 0

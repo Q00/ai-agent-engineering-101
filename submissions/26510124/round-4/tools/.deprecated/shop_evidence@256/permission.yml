@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 카드 계약의 chain/catalog/demand/restock/forum/인증 inventory를 읽고 원문 및 보수적 Round 4 evidence를 저장한다. 공식 카드의 inventory balance/start/restock/units와 restock-window open/opens_at을 명시적으로 정규화하고 미확인은 unresolved로 보존한다. Args: {refresh?:bool}
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/shop/evidence_raw.json, state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 256
+replaces: shop_evidence@255

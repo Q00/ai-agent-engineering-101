@@ -1,0 +1,16 @@
+......F..
+======================================================================
+FAIL: test_second_held_unit_reaches_quote_evaluation_and_purchase_gate (test_validation_batch.ValidationBatchTests.test_second_held_unit_reaches_quote_evaluation_and_purchase_gate)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_validation_batch.py", line 109, in test_second_held_unit_reaches_quote_evaluation_and_purchase_gate
+    self.assertEqual(a['status'],'advisory',a)
+AssertionError: 'unavailable' != 'advisory'
+- unavailable
++ advisory
+ : {'status': 'unavailable', 'code': 'invalid_observation', 'reason': 'Incomplete/invalid normalized inventory observations', 'max_new_stock_cost_credits': 0, 'max_supply_total_credits': 0, 'max_units_per_run': 0, 'targets': [], 'field': 'units.kind/sku/grade/cost', 'detail': 'KeyError: invalid or missing units.kind/sku/grade/cost'}
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.032s
+
+FAILED (failures=1)

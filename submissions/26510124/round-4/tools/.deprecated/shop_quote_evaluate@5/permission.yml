@@ -1,0 +1,9 @@
+name: shop_quote_evaluate
+description: Evaluate one exact single-unit supply quote against fresh evidence, ledger and analyst plan. It keeps all existing guards: stale snapshot, quote expiry or mismatch, food shelf life, grade minimum, target cap, catalog price ceiling, repeated direct-demand fallback and same-grade public-sale provenance. Legacy pricing applies when args._shop_policy.execution_pricing.profile is absent: 5% risk deduction, at least 5% required net profit, and the full gas reserve as cost. With the authorized turnover-v1 profile, seller_bps, seller_fixed and storage_bps must exactly match the evidence fees and rules
+permission:
+  write: [state/shop/evidence.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 5
+replaces: shop_quote_evaluate@4

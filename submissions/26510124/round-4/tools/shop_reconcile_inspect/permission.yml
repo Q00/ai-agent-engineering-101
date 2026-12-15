@@ -1,0 +1,8 @@
+name: shop_reconcile_inspect
+description: 저장된 상점 금융·주문 파일 또는 원장 근거를 파일별로 읽는다. Args: file (state/shop 아래 상대 JSON 경로), offset?, limit?; 변경이나 송금 없음.
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_reconcile_inspect@1

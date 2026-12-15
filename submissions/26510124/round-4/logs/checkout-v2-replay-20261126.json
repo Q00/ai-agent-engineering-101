@@ -1,0 +1,55 @@
+{
+  "source_sha256": "604bafc2ae25450ed879f3815b718b6f16e256c79a29991e2498387e9664ba4d",
+  "scope": "Offline replay of inspected v2 with synthetic inventory, no real wallet or network",
+  "report": {
+    "passed": false,
+    "cases": [
+      {
+        "case": "no_stock",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "single_unit",
+        "passed": false,
+        "error": "PermissionError",
+        "detail": "write not in permission.write: state/shop/reservations.json.tmp"
+      },
+      {
+        "case": "same_request",
+        "passed": false,
+        "error": "PermissionError",
+        "detail": "write not in permission.write: state/shop/reservations.json.tmp"
+      },
+      {
+        "case": "changed_request",
+        "passed": false,
+        "error": "PermissionError",
+        "detail": "write not in permission.write: state/shop/reservations.json.tmp"
+      },
+      {
+        "case": "pending_reservation",
+        "passed": false,
+        "error": "PermissionError",
+        "detail": "write not in permission.write: state/shop/reservations.json.tmp"
+      },
+      {
+        "case": "corrupt_reservations",
+        "passed": false,
+        "error": "PermissionError",
+        "detail": "write not in permission.write: state/shop/reservations.json.tmp"
+      },
+      {
+        "case": "sold_unit",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      }
+    ],
+    "schema": 2,
+    "kind": "checkout",
+    "fixture_sha256": "e89097afafe01132e2081e29f1eb66a1d67c85908b27606c104b53c292d20919",
+    "contract_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  }
+}

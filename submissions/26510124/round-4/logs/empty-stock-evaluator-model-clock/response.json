@@ -1,0 +1,16 @@
+{
+  "thought": "Fix the food clock check: require more than 24h left on the market clock and store the floored remaining seconds",
+  "action": "propose_edits",
+  "args": {
+    "replacements": [
+      {
+        "old": "  exp=u.get('expires_at');sup=u.get('supplied_at')\n  if not _num(exp) or not _num(sup) or exp-sup<259200:return {'status':'rejected','reason':'food_shelf'}",
+        "new": "  fr=raw.get('raw') if isinstance(raw.get('raw'),dict) else {};frs=fr.get('restock');frr=raw.get('restock_received_at');fro=raw.get('observed_at')\n  frn=frs.get('now') if isinstance(frs,dict) else None\n  if not isinstance(frs,dict) or type(frs.get('round'))!=int or frs.get('round')!=4 or not _fin(frn) or frn<=0 or not _fin(frr) or not _fin(fro) or not fro<=frr<=now or now-frr>900:return {'status':'rejected','reason':'invalid_market_clock'}\n  exp=u.get('expires_at')\n  if not _fin(exp):return {'status':'rejected','reason':'food_shelf'}\n  rem=exp-(frn+(now-frr))\n  if rem<=86400:return {'status':'rejected','reason':'food_shelf'}\n  shelf=math.floor(rem)"
+      },
+      {
+        "old": "'shelf_seconds':int(u['expires_at']-u['supplied_at']) if u['kind']=='food' else None",
+        "new": "'shelf_seconds':shelf if u['kind']=='food' else None"
+      }
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+name: shop_purchase
+description: 도매 견적을 받고 의도를 저장한 뒤 shop 지갑으로 한 번만 결제하고 같은 견적을 확인한다. request_id 멱등성과 불확실 결제 복구를 지원한다. Args: {request_id:str,sku:str,qty:int}
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/purchases.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 500000
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 1

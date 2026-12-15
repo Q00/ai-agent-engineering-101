@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 wholesale/bank/forum 계약을 읽고 원문과 검증된 Round 4 관측을 저장한다. 중첩된 inventory/start/restock 및 비용 필드를 보존하며 미확인은 null과 unresolved로 남긴다. Args: {refresh?:bool, raw_chars?:int}.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io, *.fixture.invalid]
+  write: [state/shop/evidence_raw.json, state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 221
+replaces: shop_evidence@220

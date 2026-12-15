@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 Round4 read-only API 응답을 수집하고 중첩 응답까지 탐색해 검증된 evidence를 저장한다. 원문은 별도 보존하며 미확인 금융·청구·스케줄 값은 null과 오류로 남긴다. Args: {refresh?:bool, raw_chars?:int}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/evidence_raw.json, state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 121
+replaces: shop_evidence@120

@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 기존 시장 관측을 보존하고 예약 결제의 체인 증거를 대조해 미확정 사건을 명시한다. 인수 없음.
+permission:
+  network: [rpc-testnet.maroo.io]
+  write: [state/shop/evidence.json, state/shop/evidence_raw.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 314
+replaces: shop_evidence@313

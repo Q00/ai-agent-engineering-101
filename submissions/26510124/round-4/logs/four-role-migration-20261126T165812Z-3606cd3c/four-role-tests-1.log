@@ -1,0 +1,263 @@
+/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_miniapp.py:8: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient
+01:52:14 [maroo] shop_purchase sent 1e-18 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x1111111111111111111111111111111111111111111111111111111111111111
+.01:52:15 [forge] shop_refund v1 passed its test and is ready
+..01:52:15 [forge] shop_purchase v1 passed its test and is ready
+....01:52:15 [forge] shop_checkout v1 passed its test and is ready
+E...01:52:15 [forge] shop_refund v1 passed its test and is ready
+....01:52:16 [forge] shop_checkout v1 passed its test and is ready
+...E..............01:52:16 [mind] shop_checkout | offline role fixture
+01:52:16 [mind] reply | [harness] bounded customer response; not a sale confirmation
+01:52:16 [mind] sleeps 30 s: Sales desk ready; inventory has a separate executor
+.........Prepared 5 public source files. Private files, wallets, logs and generated tools excluded.
+..Prepared 1 public source files. Private files, wallets, logs and generated tools excluded.
+...................01:52:21 [forge] shop_fixture v1: test failed: PermissionError: offline fixture file access outside temporary root
+01:52:21 [forge] shop_fixture v1: test failed: PermissionError: offline safety check: real network and process execution are disabled
+.01:52:21 [forge] shop_fixture v1: test failed: AssertionError: unexpected HTTP request; provide a fixture response
+01:52:21 [forge] shop_fixture v1 passed its test and is ready
+.01:52:21 [forge] shop_fixture v1 passed its test and is ready
+...........F..01:52:22 [forge] count_fixture v1 passed its test and is ready
+01:52:22 [forge] count_fixture v2: test failed: AssertionError: 
+...01:52:22 [forge] count_fixture v1: test failed: PermissionError: network: example.com is not in permission.network []
+01:52:22 [forge] count_fixture v1: test failed: PermissionError: starting programs needs permission.exec: true
+01:52:22 [forge] count_fixture v1: test failed: PermissionError: write: /Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/.local/outside.txt is not in permission.write
+..01:52:22 [forge] count_fixture v1 passed its test and is ready
+01:52:22 [forge] count_fixture v2 passed its test and is ready (replaces v1)
+01:52:22 [forge] loaded 1 tools: count_fixture
+01:52:22 [forge] count_fixture: not loaded (no forge record that matches its files; tools come from forge_tool)
+....01:52:22 [maroo] fixture sent 0.5 tOKRW from the buyer wallet: https://explorer-testnet.maroo.io/tx/0x1111111111111111111111111111111111111111111111111111111111111111
+....E...F............F.....................................E..01:52:24 [forge] shop_policy_fixture v1 passed its test and is ready
+E....01:52:24 [maroo] shop_purchase sent 0.1 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/fake-tx
+.........EE.E...............E.........01:52:25 [mind] sleeps 3600 s: Persistent repair cooldown; incoming customers can wake the shop
+01:52:25 [mind] reply | offline role fixture
+01:52:25 [mind] sleeps 3600 s: Persistent repair cooldown; incoming customers can wake the shop
+...01:52:25 [mind] sleeps 30 s: Sales desk ready; inventory has a separate executor
+01:52:25 [mind] sleeps 30 s: offline role fixture
+F.....................E01:52:25 [mind] reply | offline role fixture
+01:52:25 [mind] sleeps 30 s: offline role fixture
+.01:52:25 [forge] shop_fixture v1 passed its test and is ready
+01:52:26 [forge] loaded 1 tools: shop_fixture
+....E..01:52:26 [forge] shop_sale_handler: not loaded (no forge record that matches its files; tools come from forge_tool)
+.01:52:26 [forge] shop_sale_handler: not loaded (no forge record that matches its files; tools come from forge_tool)
+.01:52:26 [forge] shop_sale_handler: not loaded (no forge record that matches its files; tools come from forge_tool)
+.01:52:26 [forge] shop_sale_handler: not loaded (no forge record that matches its files; tools come from forge_tool)
+.01:52:26 [forge] shop_sale_handler: not loaded (no forge record that matches its files; tools come from forge_tool)
+.01:52:27 [forge] shop_sale_handler: not loaded (no forge record that matches its files; tools come from forge_tool)
+.01:52:27 [forge] shop_sale_handler: not loaded (no forge record that matches its files; tools come from forge_tool)
+.01:52:27 [forge] shop_sale_handler: not loaded (no forge record that matches its files; tools come from forge_tool)
+.01:52:28 [forge] shop_sale_handler: not loaded (no forge record that matches its files; tools come from forge_tool)
+............E...........01:52:28 [forge] shop_reader v1 passed its test and is ready
+01:52:29 [forge] shop_reader v2 passed its test and is ready (replaces v1)
+.....E01:52:30 [forge] shop_checkout v1 passed its test and is ready
+E..E.01:52:31 [forge] shop_checkout v1 passed its test and is ready
+E.E01:52:31 [forge] shop_refund v1 passed its test and is ready
+01:52:31 [forge] loaded 1 tools: shop_refund
+01:52:31 [forge] shop_purchase v1 passed its test and is ready
+..
+======================================================================
+ERROR: test_real_forge_admission_can_reach_ready_with_verified_bootstrap (test_bootstrap.BootstrapTests.test_real_forge_admission_can_reach_ready_with_verified_bootstrap)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_bootstrap.py", line 135, in test_real_forge_admission_can_reach_ready_with_verified_bootstrap
+    self.assertEqual(result['test'], 'passed', result)
+                     ~~~~~~^^^^^^^^
+KeyError: 'test'
+
+======================================================================
+ERROR: test_waiting_customer_bypasses_repair_and_failed_tool_retains_safety_instructions (test_checkout_repair.CheckoutRepairTests.test_waiting_customer_bypasses_repair_and_failed_tool_retains_safety_instructions)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_checkout_repair.py", line 154, in test_waiting_customer_bypasses_repair_and_failed_tool_retains_safety_instructions
+    policy.complete(self.messages)
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/role_runtime.py", line 624, in complete
+    state = self.toolbox.shared.safety.status(self.toolbox.shared.tools)
+                                              ^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'types.SimpleNamespace' object has no attribute 'tools'
+
+======================================================================
+ERROR: test_deployment_requires_open_desk_and_market_profiles_without_claude (test_market_model.MarketModelTests.test_deployment_requires_open_desk_and_market_profiles_without_claude)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_market_model.py", line 152, in test_deployment_requires_open_desk_and_market_profiles_without_claude
+    if status['ok']: check_model_desk(self.root)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/deploy/install_server.py", line 184, in check_model_desk
+    raise ValueError('Deployment requires market model profiles; existing services unchanged')
+ValueError: Deployment requires market model profiles; existing services unchanged
+
+======================================================================
+ERROR: test_hold_and_model_failure_do_not_change_policy_or_retry_model (test_operations.OperationsTests.test_hold_and_model_failure_do_not_change_policy_or_retry_model)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_operations.py", line 223, in test_hold_and_model_failure_do_not_change_policy_or_retry_model
+    ops = mind.minds["operations"]; ops.raw_model.fail = fail
+          ~~~~~~~~~~^^^^^^^^^^^^^^
+KeyError: 'operations'
+
+======================================================================
+ERROR: test_operations_decision_is_applied_and_next_forged_shop_call_consumes_it (test_operations.OperationsTests.test_operations_decision_is_applied_and_next_forged_shop_call_consumes_it)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_operations.py", line 193, in test_operations_decision_is_applied_and_next_forged_shop_call_consumes_it
+    mind.minds["operations"].run_once([])
+    ~~~~~~~~~~^^^^^^^^^^^^^^
+KeyError: 'operations'
+
+======================================================================
+ERROR: test_live_failure_invalidates_old_pass_and_enters_focused_repair (test_purchase_repair.PurchaseRepairTests.test_live_failure_invalidates_old_pass_and_enters_focused_repair)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_purchase_repair.py", line 136, in test_live_failure_invalidates_old_pass_and_enters_focused_repair
+    self.assertEqual(box.forge(args)['test'], 'passed')
+                     ~~~~~~~~~~~~~~~^^^^^^^^
+KeyError: 'test'
+
+======================================================================
+ERROR: test_pending_customer_keeps_normal_policy_path (test_purchase_repair.PurchaseRepairTests.test_pending_customer_keeps_normal_policy_path)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_purchase_repair.py", line 103, in test_pending_customer_keeps_normal_policy_path
+    policy.complete(self.messages)
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/role_runtime.py", line 624, in complete
+    state = self.toolbox.shared.safety.status(self.toolbox.shared.tools)
+                                              ^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'types.SimpleNamespace' object has no attribute 'tools'
+
+======================================================================
+ERROR: test_resolution_is_bound_to_replacement_and_preserves_original_and_new_incidents (test_purchase_repair.PurchaseRepairTests.test_resolution_is_bound_to_replacement_and_preserves_original_and_new_incidents)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_purchase_repair.py", line 153, in test_resolution_is_bound_to_replacement_and_preserves_original_and_new_incidents
+    self.assertEqual(box.forge(tool('purchase'))['test'], 'passed')
+                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+KeyError: 'test'
+
+======================================================================
+ERROR: test_demand_role_cannot_forge_or_call_market_tools_and_public_routing_stays_shop (test_reactive_flow.ReactiveFlowTests.test_demand_role_cannot_forge_or_call_market_tools_and_public_routing_stays_shop)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_reactive_flow.py", line 138, in test_demand_role_cannot_forge_or_call_market_tools_and_public_routing_stays_shop
+    self.assertEqual(mind.minds['demand'].raw_model.profile,'market')
+                     ~~~~~~~~~~^^^^^^^^^^
+KeyError: 'demand'
+
+======================================================================
+ERROR: test_actual_role_profiles_and_no_public_routing_escalation (test_roles.RoleTests.test_actual_role_profiles_and_no_public_routing_escalation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_roles.py", line 49, in test_actual_role_profiles_and_no_public_routing_escalation
+    self.assertEqual(self.mind.minds["operations"].raw_model.profile, "market")
+                     ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+KeyError: 'operations'
+
+======================================================================
+ERROR: test_operations_budget_and_schedule_survive_restart_and_leave_shop_running (test_roles.RoleTests.test_operations_budget_and_schedule_survive_restart_and_leave_shop_running)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_roles.py", line 91, in test_operations_budget_and_schedule_survive_restart_and_leave_shop_running
+    ops = self.mind.minds["operations"]
+          ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+KeyError: 'operations'
+
+======================================================================
+ERROR: test_pending_customer_keeps_message_history_and_gets_real_execution_contract (test_shop_flow.FlowTests.test_pending_customer_keeps_message_history_and_gets_real_execution_contract)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_shop_flow.py", line 143, in test_pending_customer_keeps_message_history_and_gets_real_execution_contract
+    policy.complete(self.messages)
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/role_runtime.py", line 624, in complete
+    state = self.toolbox.shared.safety.status(self.toolbox.shared.tools)
+                                              ^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'types.SimpleNamespace' object has no attribute 'tools'
+
+======================================================================
+ERROR: test_broken_stock_payment_refund_and_noop_implementations_are_rejected (test_tool_safety.SafetyTests.test_broken_stock_payment_refund_and_noop_implementations_are_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_tool_safety.py", line 113, in test_broken_stock_payment_refund_and_noop_implementations_are_rejected
+    self.assertEqual(result['test'], 'failed', result)
+                     ~~~~~~^^^^^^^^
+KeyError: 'test'
+
+======================================================================
+ERROR: test_empty_financial_evidence_never_reports_ready_and_zero_balance_is_not_missing (test_tool_safety.SafetyTests.test_empty_financial_evidence_never_reports_ready_and_zero_balance_is_not_missing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_tool_safety.py", line 233, in test_empty_financial_evidence_never_reports_ready_and_zero_balance_is_not_missing
+    self.assertEqual(self.shop.forge(tool(kind))['test'], 'passed')
+                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+KeyError: 'test'
+
+======================================================================
+ERROR: test_os_file_calls_cannot_write_outside_the_isolated_fixture_directory (test_tool_safety.SafetyTests.test_os_file_calls_cannot_write_outside_the_isolated_fixture_directory)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_tool_safety.py", line 176, in test_os_file_calls_cannot_write_outside_the_isolated_fixture_directory
+    self.assertEqual(self.shop.forge(args)['test'], 'failed')
+                     ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+KeyError: 'test'
+
+======================================================================
+ERROR: test_preparation_requires_discovery_all_tool_kinds_and_current_reconciliation (test_tool_safety.SafetyTests.test_preparation_requires_discovery_all_tool_kinds_and_current_reconciliation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_tool_safety.py", line 205, in test_preparation_requires_discovery_all_tool_kinds_and_current_reconciliation
+    self.assertEqual(self.shop.forge(tool(kind))['test'], 'passed')
+                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+KeyError: 'test'
+
+======================================================================
+ERROR: test_real_network_attempts_fail_and_missing_fixture_cannot_be_self_certified (test_tool_safety.SafetyTests.test_real_network_attempts_fail_and_missing_fixture_cannot_be_self_certified)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_tool_safety.py", line 167, in test_real_network_attempts_fail_and_missing_fixture_cannot_be_self_certified
+    self.assertEqual(result['test'], 'failed')
+                     ~~~~~~^^^^^^^^
+KeyError: 'test'
+
+======================================================================
+FAIL: test_shop_repairs_a_failed_forge_before_any_sale_without_operations_call (test_launch.LaunchTests.test_shop_repairs_a_failed_forge_before_any_sale_without_operations_call)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_launch.py", line 149, in test_shop_repairs_a_failed_forge_before_any_sale_without_operations_call
+    self.assertEqual(set(mind.minds), {'shop', 'operations', 'marketing', 'demand'})
+AssertionError: Items in the first set but not the second:
+'inventory'
+'analyst'
+Items in the second set but not the first:
+'operations'
+'demand'
+
+======================================================================
+FAIL: test_real_role_factory_shares_live_context_and_operations_uses_kit_prefix (test_market_model.MarketModelTests.test_real_role_factory_shares_live_context_and_operations_uses_kit_prefix)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_market_model.py", line 130, in test_real_role_factory_shares_live_context_and_operations_uses_kit_prefix
+    self.assertEqual(set(mind.minds), {'shop', 'operations', 'marketing', 'demand'})
+AssertionError: Items in the first set but not the second:
+'inventory'
+'analyst'
+Items in the second set but not the first:
+'operations'
+'demand'
+
+======================================================================
+FAIL: test_model_selection_refresh_then_publish_and_timeout_not_retried (test_marketing.MarketingTests.test_model_selection_refresh_then_publish_and_timeout_not_retried)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_marketing.py", line 134, in test_model_selection_refresh_then_publish_and_timeout_not_retried
+    self.assertEqual(len(calls),3)
+AssertionError: 4 != 3
+
+======================================================================
+FAIL: test_repair_cooldown_does_not_stop_ready_sales_or_read_only_refresh (test_repair_budget.RepairBudgetTests.test_repair_cooldown_does_not_stop_ready_sales_or_read_only_refresh)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_repair_budget.py", line 70, in test_repair_cooldown_does_not_stop_ready_sales_or_read_only_refresh
+    self.assertEqual(len(shop.raw_model.contexts), 2)
+AssertionError: 1 != 2
+
+----------------------------------------------------------------------
+Ran 275 tests in 17.025s
+
+FAILED (failures=4, errors=17)

@@ -1,0 +1,7 @@
+name: shop_state_reader
+description: Read state/shop/observed.json and state/shop/state.json, validate Round 4 schema, return wallet balance (credit_wei, balance_wei), catalog (unit_cost_credits, expected_net_profit_credits), fees, demand signals, inventory, service incidents. Args: none.
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

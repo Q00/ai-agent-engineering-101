@@ -1,0 +1,10 @@
+name: marketing_scan
+description: Read actual JSON from shop inventory, restock, the latest buyer forum page, and one shop forum page. Optional shop_since is forwarded only when it is a positive integer. Returns inventory, restock, forum (buyer page), and shop_forum.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: marketing_scan@1

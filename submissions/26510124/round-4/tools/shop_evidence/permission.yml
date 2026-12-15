@@ -1,0 +1,11 @@
+name: shop_evidence
+description: Read-only shop observation reader. Fetches chain, catalog, demand, restock and forum first, with restock_received_at set from the real restock response time. It then reads RPC wallet state, checks every ledger page with pagination validation (saved rows are reused only while their tail is an unbroken hash chain and the market returns the same last row again; otherwise the whole ledger is read again. The harness archives old rows, so the saved tail may start after seq 1), and reconciles purchase and financial history against RPC receipts. Inventory is fetched only after all of that slow ledger 
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/shop/evidence.json, state/shop/evidence_raw.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 321
+replaces: shop_evidence@320

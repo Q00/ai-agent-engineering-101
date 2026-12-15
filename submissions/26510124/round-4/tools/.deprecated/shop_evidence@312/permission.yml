@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 시장·체인·금융 기록을 읽어 보수적인 증거를 저장한다. Args: 없음.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/shop/evidence.json, state/shop/evidence_raw.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 312
+replaces: shop_evidence@311

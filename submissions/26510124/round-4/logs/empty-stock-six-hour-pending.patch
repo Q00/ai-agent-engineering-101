@@ -1,0 +1,260 @@
+diff --git a/submissions/26510124/round-4/analyst_agent.py b/submissions/26510124/round-4/analyst_agent.py
+index 3afa3fa..73a85ff 100644
+--- a/submissions/26510124/round-4/analyst_agent.py
++++ b/submissions/26510124/round-4/analyst_agent.py
+@@ -104,7 +104,8 @@ class AnalystMind(kit.Mind):
+             'When validation_batch.mode is held-skus this overrides the finite batch: at most five CURRENT owned SKU types. Only use free slots, one CURRENT owned unit per SKU. Old duplicate stock stays for sale. A sold-out SKU may be bought again only if validation_batch.profitable_rebuy_skus contains it (latest verified sale after fees and estimated storage was positive). Prioritize those profitable fast-turning SKUs when current demand still supports them. Wait for sales when full; do not target filling sixteen units. '
+             'qty=1 is per transaction; validation_batch may authorize a second independently quoted unit of the same SKU up to its lifetime max_units_per_sku. '
+             'Estimate a realistic resale price from current sales or explicit repeated demand; explain the basis, never treat catalog list price as guaranteed. '
+-            'Do not divide the budget arbitrarily. The harness derives max_total_credits from expected_sale_price minus observed selling fees, estimated gas and one day storage. '
++            'Do not divide the budget arbitrarily. The harness derives max_total_credits from expected_sale_price minus observed selling fees, estimated gas, 5% profit and storage. '
++            'Storage is normally 24 hours; only verified empty inventory allows one 6-hour-storage trial unit, returning to 24 hours after receipt. Food must have strictly more than 24 hours remaining on the market clock. '
+             'For execution profile turnover-v1 require 5% positive expected profit and no separate risk haircut; otherwise preserve 5% profit plus 5% risk. Cash reserve stays intact. '
+             'With sale_reference recent-v1 the evaluator uses the latest five same-grade settlements within six market hours: lower median with at least three sales across two shops, otherwise the minimum recent price. Older clearance prices are not the current reference. '
+             'Keep expected_sale_price at or below the verified catalog reference; sum of calculated caps <= budget. Choose fewer targets if needed. No tools.\n'
+diff --git a/submissions/26510124/round-4/app/operations.js b/submissions/26510124/round-4/app/operations.js
+index 8bc5296..bf25314 100644
+--- a/submissions/26510124/round-4/app/operations.js
++++ b/submissions/26510124/round-4/app/operations.js
+@@ -48,7 +48,8 @@
+     rows('plan-list',plan.targets,t=>{const n=record(t.name||t.sku,t.reason,`${t.qty}개 · 전체 비용 상한 ${money(t.max_total_credits)} 크레딧`);n.classList.add('panel','ops-card'); for(const s of t.sources||[])n.append(el('blockquote',s.excerpt),el('small','근거 '+s.id));return n;});
+     const b=d.budget||{};
+     const batch=d.validation_batch||{};
+-    fields('budget-view',[['계획 내 예산',money(plan.budget)+' 크레딧'],['계획 당시 누적 매입',money(plan.baseline_spent)+' 크레딧'],['현재 신규 재고 상한',money(b.max_new_stock_cost_credits)+' 크레딧'],['현재 총 견적 상한',money(b.max_supply_total_credits)+' 크레딧'],['공통 규칙',batch.enabled?'새 매입 A/B등급 · 식품 잔여 24시간 초과 · 비용·하루 보관료 차감 후 예상 이익 5% · 누적 15만 크레딧 한도':'등급 A/B/C만 · null 매입 금지 · 누적 15만 크레딧 한도']]);
++    const holding=d.execution_pricing?.holding_seconds;
++    fields('budget-view',[['계획 내 예산',money(plan.budget)+' 크레딧'],['계획 당시 누적 매입',money(plan.baseline_spent)+' 크레딧'],['현재 신규 재고 상한',money(b.max_new_stock_cost_credits)+' 크레딧'],['현재 총 견적 상한',money(b.max_supply_total_credits)+' 크레딧'],['보관료 예상 기간',holding===21600?'빈 재고: 6시간 기준 1개 시험 · 입고 후 24시간 복귀':holding===86400?'일반: 24시간 기준':'현재 기준 확인 필요'],['공통 규칙',batch.enabled?'새 매입 A/B등급 · 식품 잔여 24시간 초과 · 비용·예상 보관료 차감 후 예상 이익 5% · 누적 15만 크레딧 한도':'등급 A/B/C만 · null 매입 금지 · 누적 15만 크레딧 한도']]);
+     if(batch.enabled)$('budget-view').append(el('p',batch.mode==='held-skus'
+       ? `${batch.reason} · 보유 ${batch.held_sku_count??'미확인'}/${batch.max_held_skus}종 (${batch.held_units??'미확인'}개) · 빈 자리 ${batch.remaining_units}종. 품목당 현재 보유 1개이며, 품절 후 최근 판매가 흑자인 품목은 다시 1개 매입할 수 있습니다. 기존 중복 재고는 판매를 계속합니다.`
+       : `${batch.reason} · 최대 ${batch.max_distinct_skus}종 × 품목당 ${batch.max_units_per_sku}개 · 누적 ${batch.acquired_units??'미확인'}/${batch.max_total_acquired_units}개 · 추가 ${batch.remaining_units}개까지. 판매 후에도 한도가 초기화되지 않습니다.`, 'notice'));
+diff --git a/submissions/26510124/round-4/evaluator_contract.py b/submissions/26510124/round-4/evaluator_contract.py
+index 0f6bed7..410a62e 100644
+--- a/submissions/26510124/round-4/evaluator_contract.py
++++ b/submissions/26510124/round-4/evaluator_contract.py
+@@ -58,7 +58,7 @@ def cases(logic):
+                 else:assert saved==a,'Rejected candidate cannot create an evaluation'
+                 checks.append({'case':case,'passed':True})
+             finally:os.chdir(prev)
+-    return checks+recent_cases(logic)
++    return checks+recent_cases(logic)+empty_stock_cases(logic)
+ 
+ 
+ def recent_cases(logic):
+@@ -116,6 +116,88 @@ def recent_cases(logic):
+     return checks
+ 
+ 
++def empty_stock_cases(logic):
++    """Independent market-clock and empty-stock cost cases; no wallet/network."""
++    from types import SimpleNamespace
++    now=100742;checks=[]
++    names=('empty','ordinary','default_day','thin_day','food_61h','food_24h','food_short',
++           'food_24h_plus','clock_missing','clock_future','clock_stale','clock_round','clock_bool',
++           'expiry_missing','food_c','food_null','owned','reserved','count','count_bool','batch_missing',
++           'period_bool','period_float','period_invalid','percent_bool','percent_invalid','over_cap')
++    for case in names:
++        e={'observed_at':now-10,'units':[],'catalog':{},'fees':{'seller_bps':100,'seller_fixed':210},
++           'rules':{'storage_per_day_bps':1200},'money':{'gas_reserve_wei':2700,'credit_wei':1}}
++        raw={'observed_at':now-10,'ledger_observed_at':now,'restock_received_at':now,
++             'raw':{'restock':{'round':4,'now':100000},'ledger':[],
++                    'catalog':[{'sku':'x','kind':'goods','list_price':5000}]}}
++        unit={'sku':'x','kind':'goods','grade':'B','cost':1620}
++        q={'status':'quoted','sku':'x','qty':1,'observed_at':now,'response':{
++            'quote':'empty-trial','expires_in':120,'total':1620,'goods':1620,'storage':0,'forum_fees':0,'units':[unit]}}
++        target={'sku':'x','qty':1,'min_grade':'B','max_total_credits':1655,'direct_request_count':2,
++                'pricing':{'expected_sale_price':2300,'basis':'two independent fixture inquiries'}}
++        costs={'profile':'turnover-v1','gas_credits':247,'seller_bps':100,'seller_fixed':210,
++               'storage_bps':1200,'holding_seconds':21600,'min_profit_percent':5}
++        batch={'enabled':True,'mode':'held-skus','status':'acquiring','held_units':0,'held_sku_count':0}
++        pol={'execution_pricing':costs,'analyst_plan':{'id':'fixture','targets':[target]},'validation_batch':batch}
++        if case in ('ordinary','default_day'):
++            costs['holding_seconds']=86400;target['pricing']['expected_sale_price']=3000
++            e['units']=[{'id':'other'}];batch.update(held_units=1,held_sku_count=1)
++        if case=='default_day':costs.pop('holding_seconds')
++        if case=='thin_day':costs['holding_seconds']=86400
++        if case.startswith(('food','clock','expiry')):
++            unit.update(kind='food',supplied_at=100000,expires_at=100000+61*3600)
++            raw['raw']['catalog'][0]['kind']='food'
++        if case=='food_24h':unit['expires_at']=100000+86400
++        if case=='food_short':unit['expires_at']=100000+86399
++        if case=='food_24h_plus':unit['expires_at']=100000+86401
++        if case=='clock_missing':raw.pop('restock_received_at')
++        if case=='clock_future':raw['restock_received_at']=now+1
++        if case=='clock_stale':raw['restock_received_at']=now-901
++        if case=='clock_round':raw['raw']['restock']['round']=3
++        if case=='clock_bool':raw['raw']['restock']['now']=True
++        if case=='expiry_missing':unit.pop('expires_at')
++        if case=='food_c':unit['grade']='C'
++        if case=='food_null':unit['grade']=None
++        if case in ('owned','reserved'):e['units']=[{'id':'x','available':case=='owned'}]
++        if case=='count':batch['held_units']=1
++        if case=='count_bool':batch['held_units']=False
++        if case=='batch_missing':pol.pop('validation_batch')
++        if case=='period_bool':costs['holding_seconds']=True
++        if case=='period_float':costs['holding_seconds']=21600.0
++        if case=='period_invalid':costs['holding_seconds']=3600
++        if case=='percent_bool':costs['min_profit_percent']=True
++        if case=='percent_invalid':costs['min_profit_percent']=1
++        if case=='over_cap':target['max_total_credits']=1619
++        with tempfile.TemporaryDirectory() as tmp:
++            previous=os.getcwd();os.chdir(tmp)
++            try:
++                d=Path('state/shop');d.mkdir(parents=True)
++                for name,value in [('evidence.json',e),('evidence_raw.json',raw),('supply_quote.json',q)]:
++                    (d/name).write_text(json.dumps(value))
++                ns={};exec(compile(logic,'model_evaluator.py','exec'),ns)
++                ns['time']=SimpleNamespace(time=lambda:now)
++                before={p.name:p.read_bytes() for p in d.iterdir()}
++                out=ns['run']({'_shop_policy':pol},None)
++                good=case in ('empty','ordinary','default_day','food_61h','food_24h_plus')
++                assert out.get('status')==('evaluated' if good else 'rejected'),(case,out)
++                saved=json.loads((d/'evidence.json').read_text())
++                assert saved['money']==e['money'],case
++                if good:
++                    item=saved['catalog']['x'];basis=item['estimate_basis']
++                    hours=86400 if case in ('ordinary','default_day') else 21600
++                    assert basis['holding_seconds']==hours,(case,basis)
++                    assert basis['holding_one_day']==195,(case,basis)
++                    assert basis['holding_cost_credits']==(195 if hours==86400 else 49),(case,basis)
++                    assert item['expected_net_profit_credits']==(698 if hours==86400 else 151),(case,item)
++                    if case=='food_61h':assert item['shelf_seconds']==61*3600
++                    if case=='food_24h_plus':assert item['shelf_seconds']==86401
++                else:
++                    assert before=={p.name:p.read_bytes() for p in d.iterdir()},case
++                checks.append({'case':'empty_stock_'+case,'passed':True})
++            finally:os.chdir(previous)
++    return checks
++
++
+ def verify(args):
+     with tempfile.TemporaryDirectory() as tmp:
+         p=Path(tmp)/'proposal.json';p.write_text(json.dumps(args))
+diff --git a/submissions/26510124/round-4/operations_view.py b/submissions/26510124/round-4/operations_view.py
+index 1cb8a70..cd0d519 100644
+--- a/submissions/26510124/round-4/operations_view.py
++++ b/submissions/26510124/round-4/operations_view.py
+@@ -136,6 +136,7 @@ def snapshot(root, owner=None, now=None):
+         'inventory':units,'sales':sales,'purchases':purchases,'roles':roles,'plan':plan_view,
+         'workflow':context.get('workflow'), 'budget':context.get('inventory_analysis'),
+         'validation_batch':context.get('validation_batch'),
++        'execution_pricing':context.get('execution_pricing'),
+         'supply_timing':context.get('supply_timing'), 'reservations':reservation_rows,
+         'observation_refresh':read(root,'.local/observation-refresh.json',{}),
+         'customer_repairs':read(root,'.local/customer-repairs.json',[]),
+diff --git a/submissions/26510124/round-4/strategy/buy_plan.py b/submissions/26510124/round-4/strategy/buy_plan.py
+index b013675..b4ddc78 100644
+--- a/submissions/26510124/round-4/strategy/buy_plan.py
++++ b/submissions/26510124/round-4/strategy/buy_plan.py
+@@ -5,10 +5,11 @@ from strategy.reactive import read
+ INTERVAL = 3600
+ TTL = 7200
+ MAX_BUDGET = 150000
+-REVISION = 6
++REVISION = 7
+ PLAN_UNAVAILABLE = 'Inventory blocked: no current validated Opus plan'
+ PLAN_TARGET_DENIED = 'Inventory blocked: SKU/quantity outside Opus plan'
+-PROFIT_REJECTION = 'Expected profit below 5 percent after fees and one-day storage'
++PROFIT_REJECTION = 'Expected profit below 5 percent after fees and planned storage'
++LEGACY_PROFIT_REJECTION = 'Expected profit below 5 percent after fees and one-day storage'
+ 
+ 
+ def pricing_context(data):
+@@ -20,6 +21,14 @@ def pricing_context(data):
+     if data.get('validation_batch',{}).get('enabled'):
+         c['profile']='turnover-v1'
+         c['min_profit_percent']=5
++        batch=data['validation_batch'];proof=data.get('purchase_reconciliation') or data.get('bootstrap') or {}
++        empty=(batch.get('mode')=='held-skus' and batch.get('status')=='acquiring'
++               and type(batch.get('held_units')) is int and batch['held_units']==0
++               and type(batch.get('held_sku_count')) is int and batch['held_sku_count']==0
++               and data.get('units')==[] and proof.get('checked_at')==data.get('observed_at')
++               and data['money'].get('pending_outgoing_wei')==0 and data.get('errors')==[]
++               and data.get('service',{}).get('unresolved')==[])
++        c['holding_seconds']=21600 if empty else 86400
+         c['sale_reference']='recent-v1'
+         # Cash reserve remains untouched. Only independently reconciled one-unit
+         # receipts may lower the forecast expense, at the CURRENT gas price.
+@@ -46,13 +55,16 @@ def pricing_cap(pricing, costs):
+             any(type(costs[k])!=int or costs[k]<0 for k in ('seller_bps','seller_fixed','storage_bps','gas_credits'))
+             or costs['seller_bps']>=10000):raise ValueError('Invalid planning costs')
+     # Old advice remains readable with its original 1% assumption; effective_targets
+-    # always reprices live execution at 5%. No generated evaluator change required.
++    # always reprices live execution at 5% with the currently verified holding horizon.
+     percent=costs.get('min_profit_percent',1)
+     if type(percent)!=int or not 1<=percent<=100:raise ValueError('Invalid profit percent')
++    horizon=costs.get('holding_seconds',86400)
++    if type(horizon)!=int or horizon not in (21600,86400):raise ValueError('Invalid holding horizon')
++    if costs.get('profile')!='turnover-v1' and horizon!=86400:raise ValueError('Legacy holding horizon')
+     fee=(price*costs['seller_bps']+9999)//10000+costs['seller_fixed']
+     margin=(price*percent+99)//100 if costs.get('profile')=='turnover-v1' else 2*((price*5+99)//100)
+     net=price-fee-margin-costs['gas_credits']
+-    return max(0, net*10000//(10000+costs['storage_bps']))
++    return max(0, net*864000000//(864000000+costs['storage_bps']*horizon))
+ 
+ 
+ def price_targets(targets, inputs, costs):
+diff --git a/submissions/26510124/round-4/strategy/purchased.py b/submissions/26510124/round-4/strategy/purchased.py
+index d874150..7f142e0 100644
+--- a/submissions/26510124/round-4/strategy/purchased.py
++++ b/submissions/26510124/round-4/strategy/purchased.py
+@@ -35,8 +35,9 @@ def preparation_rejection(row):
+         reasons.update(POLICY_PREFIX + reason for reason in POLICY_REASONS)
+     if row['action'] == 'shop_purchase':
+         reasons.update((PLAN_UNAVAILABLE, PLAN_TARGET_DENIED))
+-        from strategy.buy_plan import PROFIT_REJECTION
++        from strategy.buy_plan import PROFIT_REJECTION, LEGACY_PROFIT_REJECTION
+         reasons.add('Purchase blocked by local policy: '+PROFIT_REJECTION)
++        reasons.add('Purchase blocked by local policy: '+LEGACY_PROFIT_REJECTION)
+         from strategy.validation_batch import BATCH_BLOCKS
+         reasons.update(BATCH_BLOCKS)
+         from strategy.purchase_quality import QUALITY_CODES
+diff --git a/submissions/26510124/round-4/strategy/sales_first.py b/submissions/26510124/round-4/strategy/sales_first.py
+index 0026f5a..a8b831d 100644
+--- a/submissions/26510124/round-4/strategy/sales_first.py
++++ b/submissions/26510124/round-4/strategy/sales_first.py
+@@ -45,8 +45,11 @@ evaluated profitable quote and normal payment checks are still mandatory. Each t
+ a second unit of a previously bought SKU requires another fresh quote and evaluation. On batch completion,
+ serve customers and market the stock while waiting for the owner's sales-flow review.
+ When execution_pricing.profile is turnover-v1, use its verified gas forecast (not the full cash
+-reserve as an expense), one day storage, observed fees, 5% positive expected profit and zero
+-additional risk haircut. The harness independently enforces 5% even with an older 1% generated evaluator. This profile supersedes the 5% profit/risk rule below.
++reserve as an expense), execution_pricing.holding_seconds storage, observed fees, 5% positive expected profit and zero
++additional risk haircut. Holding is normally 86400 seconds. Only verified zero owned units allow a
++single 21600-second-storage trial unit; any received or reserved unit restores 86400. This is a cost
++forecast, not a promise to sell within six hours. Food must have strictly more than 86400 seconds
++remaining on the market clock. The harness independently enforces 5%. This profile supersedes the 5% profit/risk rule below.
+ Do not alter the wallet gas reserve, analyst revenue estimate, grade floor or cumulative budget.
+ Repeated direct inquiries now take precedence over fixed food preferences. The demand role provides
+ reactive signals only after two distinct inquiry threads in six hours. Such an unseen SKU may fill
+diff --git a/submissions/26510124/round-4/tests/test_pilot_pricing.py b/submissions/26510124/round-4/tests/test_pilot_pricing.py
+index cd70bc1..ee43730 100644
+--- a/submissions/26510124/round-4/tests/test_pilot_pricing.py
++++ b/submissions/26510124/round-4/tests/test_pilot_pricing.py
+@@ -35,6 +35,28 @@ class PricingTests(unittest.TestCase):
+         self.assertNotIn('profile',pricing_context(data))
+         self.assertEqual(pricing_context(data)['gas_credits'],2700)
+ 
++    def test_only_verified_empty_inventory_gets_one_six_hour_trial(self):
++        data=self.turnover_data()
++        data.update(units=[],errors=[],service={'unresolved':[]})
++        data['money']['pending_outgoing_wei']=0
++        data['validation_batch'].update(mode='held-skus',status='acquiring',held_units=0,held_sku_count=0)
++        costs=pricing_context(data)
++        self.assertEqual(costs['holding_seconds'],21600)
++        p={'expected_sale_price':2300,'basis':'synthetic demand and catalog bound'}
++        self.assertEqual(pricing_cap(p,costs),1655)
++        self.assertEqual(pricing_cap(p,dict(costs,holding_seconds=86400)),1522)
++        for change in ('owned','reserved','pending','incident','missing_proof','count','blocked'):
++            d=deepcopy(data)
++            if change in ('owned','reserved'):d['units']=[{'available':change=='owned'}]
++            if change=='pending':d['money']['pending_outgoing_wei']=1
++            if change=='incident':d['errors']=['unresolved']
++            if change=='missing_proof':d.pop('purchase_reconciliation')
++            if change=='count':d['validation_batch']['held_units']=1
++            if change=='blocked':d['validation_batch']['status']='blocked'
++            self.assertEqual(pricing_context(d)['holding_seconds'],86400,change)
++        for invalid in (True,21600.0,0,3600,172800):
++            with self.assertRaises(ValueError):pricing_cap(p,dict(costs,holding_seconds=invalid))
++
+     def test_turnover_caps_reprice_existing_advice_without_inventing_revenue(self):
+         data=self.turnover_data();costs=pricing_context(data)
+         pricing={'expected_sale_price':13182,'basis':'observed same-grade sale'}

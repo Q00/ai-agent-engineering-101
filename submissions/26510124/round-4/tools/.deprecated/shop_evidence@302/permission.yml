@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 계약의 읽기 전용 관측을 수집하고 원문과 소형 evidence를 저장한다. Args: {refresh?:bool}
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/shop/evidence_raw.json, state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 302
+replaces: shop_evidence@301

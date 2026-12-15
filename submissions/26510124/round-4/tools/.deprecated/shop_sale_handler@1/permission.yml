@@ -1,0 +1,8 @@
+name: shop_sale_handler
+description: 신뢰된 판매 정보를 사용해 단순 한국어 상품·재고·가격 문의에 응답하고 나머지는 이관합니다.
+permission:
+  timeout: 3
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 1

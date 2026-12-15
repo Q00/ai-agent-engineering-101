@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 entity-card GET 응답과 저장된 bank balance를 읽어 Round4 evidence를 생성한다. 중첩·배열 응답에서 실제 필드만 추출하고, 미확인 값은 0으로 대체하지 않는다. raw 응답은 state/shop/observed.json에 보존한다. Args: {raw_chars?:int, refresh?:bool}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 37
+replaces: shop_evidence@36

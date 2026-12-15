@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 시장 카드 계약에서 chain, catalog, demand, restock, forum 및 인증 inventory를 조회하고 전체 원문은 evidence_raw.json에, 제한된 Round 4 정규 관측은 evidence.json과 observed.json에 저장한다. 검증되지 않은 금융·정산 필드는 null과 unresolved로 명시하며 잔액을 추정하지 않는다.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/shop/evidence_raw.json, state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 227
+replaces: shop_evidence@226

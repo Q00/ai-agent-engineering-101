@@ -1,0 +1,9 @@
+name: shop_quote_evaluate
+description: Evaluates the current fresh supply quote for its exact SKU and writes only evidence.catalog[sku] in state/shop/evidence.json. Keeps every original guard: full-ledger and snapshot freshness (900s), quote TTL, a single same-SKU unit, grade A/B/C only (null rejected), cost/fee integrity, and food shelf life. Reads args['_shop_policy']['analyst_plan']['targets'] for the exact quote SKU and enforces target.min_grade and target.max_total_credits. Public mode: if same-SKU same-grade public settlements exist, the reference price is MIN(the cheapest actual settlement, plan expected_sale_price if suppli
+permission:
+  write: [state/shop/evidence.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 4
+replaces: shop_quote_evaluate@3

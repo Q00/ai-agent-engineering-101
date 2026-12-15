@@ -1,0 +1,9 @@
+name: shop_quote_evaluate
+description: 미결제 견적과 공개 원장을 대조해 원가 및 보수적 예상 순이익을 evidence.json에 반영한다. 송금하지 않는다.
+permission:
+  write: [state/shop/evidence.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_quote_evaluate@1

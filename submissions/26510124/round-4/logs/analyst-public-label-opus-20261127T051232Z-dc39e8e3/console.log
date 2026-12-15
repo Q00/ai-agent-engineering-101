@@ -1,0 +1,5 @@
+SYNTHETIC ANALYST TEST: actual configured Opus; CLI tools disabled; no market/wallet connection.
+Model health: {"state": "ok", "failures": 0, "reason": null, "retry_after": 0}
+Validated actual Opus plan: {"targets": [{"sku": "rice", "qty": 1, "max_total_credits": 23500, "reason": "Two shop inquiries (q1, q2) and one forum post (forum:7) ask directly for rice. These are repeated, unmet requests for a low-cost everyday food with no conflicting brand, size or grade limits. Inventory is empty and there is no record of a rejected quote. The list price is 22,000, and the cap allows a small fee margin within the 41,980 budget. Buy only if the actual quote shows grade A, B or C, and only if the market-window, margin, fee, reserve and same-quote checks pass.", "sources": [{"id": "q1", "excerpt": "쌀 필요해요"}, {"id": "q2", "excerpt": "쌀 재고 있나요"}, {"id": "forum:7", "excerpt": "쌀 구합니다"}]}]}
+PASS: real response accepted by AnalystMind; plan persisted, inventory notified, hourly schedule preserved.
+This is synthetic demand, not an actual market purchase or a deployed strategy.

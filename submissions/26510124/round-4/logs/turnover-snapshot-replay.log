@@ -1,0 +1,66 @@
+{
+  "mode": "OFFLINE SIMULATION, no live trades or source snapshot changes",
+  "snapshot_age_seconds": 65,
+  "released_units": 2,
+  "tea_released_in_clone": true,
+  "verified_sales": 9,
+  "held_skus": 3,
+  "free_sku_slots": 2,
+  "profitable_rebuy_skus": [
+    "G010b96aa",
+    "G02f9f99c",
+    "Gb09cd76b"
+  ],
+  "reviewed_units": 3,
+  "sale_terms": [
+    {
+      "sku": "G08f8a849",
+      "price_floor": 13099,
+      "opening_price": 13099,
+      "price_review": {
+        "reviewed_at": 1795970483,
+        "next_review_at": 1795992083,
+        "basis": "recent_same_grade_sales",
+        "reference_price": 12120,
+        "sale_seqs": [
+          37914,
+          37865,
+          36665,
+          36582,
+          36376
+        ]
+      }
+    },
+    {
+      "sku": "G0746760c",
+      "price_floor": 2629,
+      "opening_price": 2629,
+      "clearance": {
+        "reason": "slow_stock",
+        "stage": "holding_cost_recovery",
+        "after_hours": 24,
+        "liquidate_after_hours": 48,
+        "basis": "purchase_fees_and_storage",
+        "past_storage_recovery": true
+      }
+    },
+    {
+      "sku": "G00c60e91",
+      "price_floor": 5211,
+      "opening_price": 6300,
+      "price_review": {
+        "reviewed_at": 1795970483,
+        "next_review_at": 1795992083,
+        "basis": "recent_same_grade_sales",
+        "reference_price": 6300,
+        "sale_seqs": [
+          37422,
+          37157,
+          36661,
+          36385,
+          36214
+        ]
+      }
+    }
+  ]
+}

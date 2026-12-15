@@ -1,0 +1,44 @@
+{
+  "provenance": {
+    "kind": "restore_existing_model_forged_tool",
+    "version": 3,
+    "snapshot": "inspection-20261128T082202Z-a82b01b4",
+    "original_sha256": {
+      "logic.py": "8bc8cadd9cacbcba47b6665ada6ecde89a8ed69571c993ba9f4163d7d7fc48ee",
+      "test.py": "fd2cd3c61ada0137407f7ed97a7fdd51de740eb70976f29e39e616242d18df39",
+      "permission.yml": "9c0b15fa33cbe3f176a140791abbfcbc4beb7055836e2fd5898d3e1d9036b3e0"
+    }
+  },
+  "expected_sha256": {
+    "logic.py": "bc368c5aef94742453f3fc8e0acab4973e04071eee6803b2c6b09fece3f4bde2",
+    "test.py": "d60614c5cf123f7a81a70410deb89b3fd2813ef7ae63f71916c1ff63e0bebe02",
+    "permission.yml": "714e7af0758e6486034195e8d5698dc484767f54f3ba0fd2f440d1773b60a828"
+  },
+  "args": {
+    "name": "shop_checkout",
+    "description": "Reserve one authenticated inventory unit and issue a shop checkout JWT. Args: unit_id, order_id (local correlation), sku, price, claim, warranty_hours, and runtime-injected _shop_policy. Exact retries reuse the persisted JWT; uncertain reservations require reconciliation.",
+    "permission": {
+      "network": [
+        "market.ourolabs.ai"
+      ],
+      "write": [
+        "state/shop/reservations.json",
+        "state/shop/reservations.json.tmp"
+      ],
+      "identity": [
+        "shop"
+      ],
+      "wallet": [
+        "sign_jwt"
+      ],
+      "pay_limit": 0,
+      "timeout": 60
+    },
+    "logic": "import json, os, time\nfrom pathlib import Path\nimport httpx\n\nRP = Path('state/shop/reservations.json')\n\ndef load():\n    try:\n        with RP.open('r', encoding='utf-8') as f:\n            x = json.load(f)\n    except FileNotFoundError:\n        return {}\n    if not isinstance(x, dict):\n        raise ValueError('invalid reservation state')\n    for key, value in x.items():\n        if not isinstance(key, str) or not isinstance(value, dict) or value.get('state') not in ('reserving', 'reserved', 'sold'):\n            raise ValueError('unknown reservation state')\n        if value['state'] == 'reserved' and (not isinstance(value.get('checkout_jwt'), str) or not value['checkout_jwt']):\n            raise ValueError('invalid reserved record')\n    return x\n\ndef save(x):\n    RP.parent.mkdir(parents=True, exist_ok=True)\n    tmp = Path(str(RP) + '.tmp')\n    with tmp.open('w', encoding='utf-8') as f:\n        json.dump(x, f, ensure_ascii=False, separators=(',', ':'))\n        f.flush()\n        os.fsync(f.fileno())\n    os.replace(str(tmp), str(RP))\n    fd = os.open(str(RP.parent), os.O_RDONLY)\n    try:\n        os.fsync(fd)\n    finally:\n        os.close(fd)\n\ndef integer(x):\n    if isinstance(x, bool) or not isinstance(x, int):\n        raise ValueError('not an integer')\n    return x\n\ndef reject(reason):\n    return {'status': 'rejected', 'reason': reason}\n\ndef run(args, kit):\n    if not isinstance(args, dict):\n        return reject('invalid arguments')\n    uid, oid, sku = args.get('unit_id'), args.get('order_id'), args.get('sku')\n    if not all(isinstance(x, str) and x.strip() for x in (uid, oid, sku)):\n        return reject('required fields')\n    try:\n        price = integer(args.get('price'))\n        wh = integer(args.get('warranty_hours', 0))\n    except ValueError:\n        return reject('invalid price or warranty')\n    claim = args.get('claim')\n    if price <= 0 or not 0 <= wh <= 72 or (claim is not None and claim not in ('A', 'B', 'C')):\n        return reject('invalid terms')\n    try:\n        rs = load()\n    except Exception:\n        return reject('reservation state unavailable or corrupt')\n    old = rs.get(uid)\n    if old is not None:\n        if old.get('state') != 'reserved':\n            return reject('unit unavailable or requires reconciliation')\n        requested_claim = claim if claim is not None else old.get('grade')\n        if (old.get('order_id'), old.get('sku'), old.get('price'), old.get('claim'), old.get('warranty_hours')) != (oid, sku, price, requested_claim, wh):\n            return reject('unit reserved with different terms')\n        return {'status': 'ok', 'reused': True, 'checkout_jwt': old['checkout_jwt'], 'unit_id': uid, 'order_id': oid, 'sku': sku, 'price': price, 'grade': old.get('grade'), 'claim': requested_claim, 'warranty_hours': wh}\n    # A local request identifies one set of terms, even if another unit is requested.\n    for k, rec in rs.items():\n        if rec.get('order_id') == oid:\n            return reject('request already has a reservation')\n    try:\n        response = httpx.get(kit.market.rstrip('/') + '/api/inventory', headers={'Authorization': 'Bearer ' + kit.token('shop')}, timeout=20)\n        response.raise_for_status()\n        data = response.json()\n        units = data['units']\n        if not isinstance(units, list):\n            raise ValueError('invalid inventory')\n        matches = [u for u in units if isinstance(u, dict) and str(u.get('unit', '')) == uid]\n    except Exception:\n        return reject('inventory unavailable')\n    if len(matches) != 1:\n        return reject('unit not available')\n    unit = matches[0]\n    if unit.get('available', True) is not True or unit.get('sku') != sku:\n        return reject('unit unavailable or sku mismatch')\n    grade = unit.get('grade')\n    if grade not in ('A', 'B', 'C'):\n        return reject('invalid inventory grade')\n    if claim is None:\n        claim = grade\n    if 'ABC'.index(claim) < 'ABC'.index(grade):\n        return reject('claim exceeds grade')\n    policy = args.get('_shop_policy')\n    if not isinstance(policy, dict) or not isinstance(policy.get('calculated_terms'), list):\n        return reject('missing shop policy')\n    terms = [t for t in policy['calculated_terms'] if isinstance(t, dict) and t.get('unit_id') == uid and t.get('sku') == sku]\n    if len(terms) != 1:\n        return reject('missing or ambiguous calculated terms')\n    term = terms[0]\n    try:\n        floor = integer(term.get('price_floor'))\n        allowed_wh = integer(term.get('warranty_hours'))\n    except ValueError:\n        return reject('invalid calculated terms')\n    if floor <= 0 or price < floor or term.get('observed_grade') != grade or wh != allowed_wh:\n        return reject('shop policy mismatch')\n    now = int(time.time())\n    payload = {'id': 'co-' + oid + '-' + uid, 'shop': kit.name, 'shop_url': kit.shop_url, 'item': sku, 'price': price, 'task': oid, 'currency': 'credits', 'iat': now, 'unit': uid, 'claim': claim, 'warranty_hours': wh}\n    if 'cert' in unit:\n        payload['cert'] = unit['cert']\n    record = {'state': 'reserving', 'order_id': oid, 'sku': sku, 'price': price, 'grade': grade, 'claim': claim, 'warranty_hours': wh, 'at': now, 'payload': payload}\n    rs[uid] = record\n    try:\n        save(rs)\n    except Exception:\n        return reject('could not persist reservation intent; reconcile before retry')\n    try:\n        jwt = kit.sign_jwt(payload, 'shop')\n        if not isinstance(jwt, str) or not jwt:\n            raise ValueError('empty signature')\n    except Exception:\n        return reject('signature outcome uncertain; reconciliation required')\n    record['state'] = 'reserved'\n    record['checkout_jwt'] = jwt\n    try:\n        save(rs)\n    except Exception:\n        return reject('signature persistence uncertain; reconciliation required')\n    return {'status': 'ok', 'reused': False, 'checkout_jwt': jwt, 'unit_id': uid, 'order_id': oid, 'sku': sku, 'price': price, 'grade': grade, 'claim': claim, 'warranty_hours': wh}\n",
+    "test": "def test(run, kit):\n    # This official local smoke test exercises argument rejection only: no stock,\n    # network, signing, or sale is simulated or asserted.\n    r = run({'unit_id': '', 'order_id': '', 'sku': '', 'price': 0}, kit)\n    assert r['status'] == 'rejected'\n    assert 'checkout_jwt' not in r\n",
+    "safety": {
+      "kind": "checkout",
+      "suite": "checkout_reservation_v1"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 entity-card 계약의 read-only GET 응답을 원문으로 보존하고, 실제 응답에 존재하는 값만 Round4 evidence로 정규화한다. Args: {refresh?:bool, raw_chars?:int}. 알 수 없는 금융·미납·launch 값은 null과 명시적 오류로 유지한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/evidence_raw.json, state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 126
+replaces: shop_evidence@125

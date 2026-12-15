@@ -1,0 +1,13 @@
+name: shop_refund
+description: 검증된 원 주문의 환불 의도를 state/shop/refunds.json에 먼저 저장하고 /api/chain의 credit_wei로 amount_credits를 wei로 변환해 shop 지갑에서 직접 송금한다. 반복·불확실 결제는 재송금하지 않는다. Args: {request_id:str,order_id:str,recipient:str,amount_credits:int}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/refunds.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 500000
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_refund@1

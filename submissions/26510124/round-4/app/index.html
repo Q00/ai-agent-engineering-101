@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+  <meta name="theme-color" content="#f8f1e7">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <title>살림채움 · 생활상점</title>
+  <script src="/miniapp.js" defer></script>
+  <script src="/brief.js" defer></script>
+  <script src="/updates.js" defer></script>
+  <script src="/app.js" defer></script>
+  <script src="/shelf.js" defer></script>
+  <script src="/stage.js" defer></script>
+  <script src="/journal.js" defer></script>
+  <script src="/plan.js" defer></script>
+  <script src="/operations.js" defer></script>
+  <link rel="stylesheet" href="/operations.css">
+  <link rel="stylesheet" href="/shelf.css">
+</head>
+<body>
+  <svg class="sr-only" aria-hidden="true" focusable="false">
+    <symbol id="i-rice" viewBox="0 0 64 64"><path d="M20 14h24l-3 6c8 6 11 16 9 28-1 5-4 8-9 8H23c-5 0-8-3-9-8-2-12 1-22 9-28z" fill="#f3e3c3" stroke="#b98e5a" stroke-width="2" stroke-linejoin="round"/><path d="M22 15c3 3 17 3 20 0" fill="none" stroke="#b98e5a" stroke-width="2"/><circle cx="32" cy="40" r="9" fill="#fffaf0" stroke="#b4502b" stroke-width="2"/><path d="M27 40c2-5 8-5 10 0-2 5-8 5-10 0z" fill="#b4502b"/></symbol>
+    <symbol id="i-snack" viewBox="0 0 64 64"><path d="M16 12l4 3 4-3 4 3 4-3 4 3 4-3 4 3 4-3v40l-4-3-4 3-4-3-4 3-4-3-4 3-4-3-4 3z" fill="#e9b44c" stroke="#b9801f" stroke-width="2" stroke-linejoin="round"/><rect x="21" y="23" width="22" height="16" rx="8" fill="#fff6dd"/><path d="M27 31h10" stroke="#b4502b" stroke-width="3" stroke-linecap="round"/></symbol>
+    <symbol id="i-tissue" viewBox="0 0 64 64"><path d="M22 20c2-7 18-7 20 0" fill="none" stroke="#9db3c1" stroke-width="2"/><rect x="9" y="20" width="46" height="32" rx="9" fill="#eaf1f4" stroke="#9db3c1" stroke-width="2"/><ellipse cx="23" cy="36" rx="8" ry="10" fill="#fff" stroke="#9db3c1" stroke-width="2"/><ellipse cx="23" cy="36" rx="2.5" ry="3.5" fill="#c9b08e"/><ellipse cx="41" cy="36" rx="8" ry="10" fill="#fff" stroke="#9db3c1" stroke-width="2"/><ellipse cx="41" cy="36" rx="2.5" ry="3.5" fill="#c9b08e"/></symbol>
+    <symbol id="i-soap" viewBox="0 0 64 64"><path d="M27 9h10v8H27z" fill="#7a5a8c"/><path d="M37 12h9v5" fill="none" stroke="#7a5a8c" stroke-width="3" stroke-linecap="round"/><path d="M21 24c0-5 3-7 7-7h8c4 0 7 2 7 7v26c0 3-2 5-5 5H26c-3 0-5-2-5-5z" fill="#d5e4ee" stroke="#6f93ad" stroke-width="2"/><rect x="26" y="29" width="12" height="16" rx="4" fill="#fff"/><circle cx="32" cy="37" r="3.5" fill="#6f93ad"/></symbol>
+    <symbol id="i-bottle" viewBox="0 0 64 64"><rect x="27" y="7" width="10" height="7" rx="2" fill="#5b6fa8"/><path d="M27 14h10v6c5 3 7 7 7 12v20c0 3-2 5-5 5H25c-3 0-5-2-5-5V32c0-5 2-9 7-12z" fill="#e1f0f6" stroke="#7fa6bd" stroke-width="2"/><path d="M20 33h24v13H20z" fill="#5b6fa8"/><path d="M26 39.5h12" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-jar" viewBox="0 0 64 64"><rect x="20" y="9" width="24" height="9" rx="3" fill="#b4502b"/><path d="M18 27c0-5 3-9 6-9h16c3 0 6 4 6 9v21c0 4-3 7-7 7H25c-4 0-7-3-7-7z" fill="#f6dccb" stroke="#b4502b" stroke-width="2"/><path d="M20 37c6-4 18 4 24 0v11c0 3-2 5-5 5H25c-3 0-5-2-5-5z" fill="#d8643a"/></symbol>
+    <symbol id="i-egg" viewBox="0 0 64 64"><ellipse cx="19" cy="31" rx="7" ry="10" fill="#fff8ec" stroke="#c9a67a" stroke-width="2"/><ellipse cx="32" cy="29" rx="7" ry="10" fill="#fff8ec" stroke="#c9a67a" stroke-width="2"/><ellipse cx="45" cy="31" rx="7" ry="10" fill="#fff8ec" stroke="#c9a67a" stroke-width="2"/><path d="M7 38h50l-4 14c-1 2-2 3-4 3H15c-2 0-3-1-4-3z" fill="#dcc6a5" stroke="#a67847" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-noodle" viewBox="0 0 64 64"><path d="M22 10c-4 5 4 7 0 12M32 8c-4 5 4 7 0 12M42 10c-4 5 4 7 0 12" fill="none" stroke="#c9a67a" stroke-width="2.5" stroke-linecap="round"/><path d="M8 30h48c0 14-9 25-24 25S8 44 8 30z" fill="#b4502b"/><path d="M14 30c4-5 8 4 12 0s8 4 12 0 8 4 12 0" fill="none" stroke="#f1d08a" stroke-width="3" stroke-linecap="round"/><path d="M7 30h50" stroke="#8a3a1c" stroke-width="3" stroke-linecap="round"/></symbol>
+    <symbol id="i-box" viewBox="0 0 64 64"><path d="M10 24l22-10 22 10v22L32 56 10 46z" fill="#dbb98f" stroke="#a67847" stroke-width="2" stroke-linejoin="round"/><path d="M10 24l22 10 22-10M32 34v22" fill="none" stroke="#a67847" stroke-width="2" stroke-linejoin="round"/><path d="M21 19l22 10v8" fill="none" stroke="#f6e7cb" stroke-width="4"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 64 64"><path d="M12 40c0-16 12-28 34-30 4 22-8 40-26 40-3 0-6-1-8-3z" fill="#7da35f" stroke="#55784a" stroke-width="2" stroke-linejoin="round"/><path d="M14 52c6-14 16-24 28-32" fill="none" stroke="#55784a" stroke-width="2.5" stroke-linecap="round"/><path d="M24 40l-6-6M31 33l-5-7M38 27l-3-7" stroke="#55784a" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-house" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 10.5V20h13v-9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 20v-5h4v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5.5h16v10.5H10.5L6 19.5V16H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 9.5h8M8 12.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-board" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 9h8M8 12.5h8M8 16h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 19.5h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M5 15l4.5-5 3.5 3 6-7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="5.5" r="1.8" fill="currentColor"/></symbol>
+    <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8.5h6M9 12h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-basket" viewBox="0 0 64 64"><path d="M18 28c0-10 6-17 14-17s14 7 14 17" fill="none" stroke="#a67847" stroke-width="3"/><circle cx="25" cy="25" r="7" fill="#d8643a"/><circle cx="39" cy="24" r="7" fill="#7da35f"/><path d="M8 28h48l-5 22c-1 3-3 5-6 5H19c-3 0-5-2-6-5z" fill="#e6c392" stroke="#a67847" stroke-width="2" stroke-linejoin="round"/><path d="M20 35v13M32 35v13M44 35v13" stroke="#a67847" stroke-width="2" stroke-linecap="round"/></symbol>
+  </svg>
+  <a class="skip-link" href="#message">대화 입력으로 이동</a>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="#shelf" aria-label="살림채움 진열대로 이동">
+        <span class="brand-mark" aria-hidden="true">살</span>
+        <span><strong>살림채움</strong><small>생활상점 · ROUND 4</small></span>
+      </a>
+      <nav aria-label="앱 메뉴"><button data-tab="shelf" aria-current="page">진열대</button><button data-tab="overview">운영 현황</button><button data-tab="strategy">매입 전략</button><button data-tab="timeline">거래·홍보</button><button data-tab="admin">매니저</button><button data-tab="legacy">가게 대화</button></nav>
+      <span class="connection" id="connection" role="status">연결 확인 중</span>
+    </header>
+
+    <div class="mode-bar" id="mode-bar" role="status">에이전트 연결을 확인하고 있습니다.</div>
+    <main class="ops">
+      <section id="shelf" class="ops-tab">
+        <div class="storefront">
+          <div class="awning" aria-hidden="true"></div>
+          <div class="storefront-body">
+            <div class="storefront-copy"><span class="eyebrow">TODAY'S SHELF</span><h1>집에 필요한 것, 예산에 맞게.</h1><p id="shelf-status">진열대를 확인하고 있습니다.</p></div>
+            <div class="hang-sign" id="hang-sign" aria-hidden="true"><span>영업 중</span></div>
+            <dl class="store-stats"><div><dt>지갑</dt><dd><span id="stat-wallet">–</span><small>크레딧</small></dd></div><div><dt>진열</dt><dd><span id="stat-stock">–</span><small id="stat-stock-unit">개</small></dd></div><div><dt>판매</dt><dd><span id="stat-sales">–</span><small>건 · 최근 기록</small></dd></div></dl>
+          </div>
+        </div>
+        <div class="shelf-layout">
+          <div class="shelf-main"><section class="panel ops-card shelf-panel"><div class="section-heading"><h2>진열 상품</h2><span class="tag">누르면 아래 대화창에 문의가 채워집니다</span><button type="button" class="stage-switch" id="stage-toggle" aria-pressed="false"><i aria-hidden="true"></i><span>가게 풍경 보기</span></button></div>
+            <div class="stage-box" id="stage-box" hidden><canvas id="stage-canvas" aria-label="위에서 비스듬히 내려다본 가게 마당 그림. 진열대마다 상품이 놓여 있고 로봇 점원이 사이를 걸어 다닙니다. 같은 상품이 아래 목록에 있습니다."></canvas></div>
+            <div id="shelf-grid" class="shelf-grid"><p class="empty">진열대를 불러오고 있습니다.</p></div>
+            <div id="shelf-slots" class="shelf-slots"></div></section>
+            <section class="panel ops-card ask-panel" id="ask-panel"><div class="section-heading"><h2>가게에 물어보기</h2><span class="tag" id="ask-state">판매 에이전트</span></div>
+              <div id="ask-log" class="ask-log" role="log" aria-label="가게와 나눈 대화" aria-live="polite"><p class="empty">상품을 누르거나 궁금한 점을 적어 보세요. 판매 에이전트가 재고·가격·조건을 확인해 답합니다.</p></div>
+              <form id="ask-form" class="ask-form"><label class="sr-only" for="ask-text">가게에 보낼 메시지</label><textarea id="ask-text" rows="1" maxlength="2000" placeholder="예: 고구마스틱 얼마예요?" required></textarea><button class="primary" id="ask-send" type="submit">보내기</button></form>
+              <p id="ask-feedback" class="ask-feedback" role="status"></p></section></div>
+          <aside class="shelf-side">
+            <section class="panel ops-card window-card"><h2>도매 매입 창</h2><div class="window-row"><svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-track" cx="32" cy="32" r="26"/><circle class="ring-value" id="ring-value" cx="32" cy="32" r="26"/></svg><div><strong id="window-clock">–:–</strong><p id="window-label">일정을 확인하고 있습니다.</p></div></div></section>
+            <section class="panel ops-card crew-card"><div class="section-heading"><h2>일하는 에이전트</h2><span class="tag" id="crew-count">–</span></div><div id="crew" class="crew"></div></section>
+          </aside>
+        </div>
+        <section class="panel ops-card journal" id="journal">
+          <div class="section-heading journal-head"><div><h2>가게 일지</h2><p class="muted" id="journal-note">회계 대조가 끝나면 지갑의 움직임을 그립니다.</p></div>
+            <div class="seg" role="group" aria-label="기간 선택"><button type="button" data-range="day" aria-pressed="true">오늘</button><button type="button" data-range="all" aria-pressed="false">전체</button></div></div>
+          <dl class="journal-tiles" id="journal-tiles"></dl>
+          <div class="chart-legend" aria-hidden="true"><span><i class="key key-line"></i>지갑 잔액</span><span><i class="key key-buy"></i>매입</span><span><i class="key key-sell"></i>판매</span></div>
+          <div class="chart" id="journal-chart" tabindex="0" role="img" aria-label="지갑 잔액 추이. 좌우 화살표로 거래를 하나씩 읽을 수 있습니다."></div>
+          <details class="journal-table"><summary>표로 보기</summary><div id="journal-table"></div></details>
+        </section>
+      </section>
+      <section id="overview" class="ops-tab" hidden>
+        <div class="ops-heading"><div><span class="eyebrow">SHOP OVERVIEW</span><h1>가게의 지금을 한눈에.</h1><p id="observed-at">서버 기록을 불러오고 있습니다.</p></div><button id="refresh-ops" class="secondary">새로 확인</button></div>
+        <div id="ops-alerts" role="status"></div>
+        <div id="metrics" class="metrics"></div>
+        <div class="ops-grid"><section class="panel ops-card"><div class="section-heading"><h2>보유 재고</h2><span class="tag">관측된 수량</span></div><div id="inventory-list"></div></section><section class="panel ops-card"><h2>지금 운영 판단</h2><div id="workflow-view"></div></section></div>
+        <section class="panel ops-card"><div class="section-heading"><h2>일곱 에이전트</h2><span class="tag">매니저는 요청 시 실행</span></div><div id="role-list" class="role-grid"></div></section>
+        <section class="panel ops-card"><h2>예약과 결제 확인</h2><div id="reservation-list"></div></section>
+      </section>
+      <section id="strategy" class="ops-tab" hidden>
+        <div class="ops-heading"><div><span class="eyebrow">PURCHASE STRATEGY</span><h1>무엇을, 왜 살까?</h1><p>전략가(Opus)가 마을 주민의 필요, 손님 문의, 포럼 거래 글을 모아 8개까지 고르고, 시장분석가가 1개를 더합니다.</p></div><span class="tag">1시간마다 분석</span></div>
+        <div id="plan-status" class="notice"></div>
+        <ul class="plan-legend" aria-label="후보를 고른 근거의 종류"><li><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-house"/></svg><span><b>주민 수요</b> 마을 주민이 집에 떨어졌다고 한 것</span></li><li><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chat"/></svg><span><b>손님 문의</b> 우리 가게에 직접 물어본 것</span></li><li><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-board"/></svg><span><b>포럼 글</b> 포럼 후기와 최근 판매</span></li><li><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chart"/></svg><span><b>시장분석가</b> 시장 빈틈을 보고 고른 것 (8개와 별도)</span></li></ul>
+        <div id="plan-list" class="plan-grid"></div>
+        <section class="panel ops-card"><div class="section-heading"><h2>두 분석가의 가격 논의</h2><span class="tag">30분마다 · 입고 즉시</span></div><div id="market-view"></div><p class="muted">시장분석가는 시장 기록으로 가격을 제안하고, 재고분석가는 우리 판매 기록으로 답합니다. 의견이 다르면 시장분석가가 한 번 더 답하고 재고분석가가 최종 결정합니다. 결정된 가격은 원가 하한과 정가 사이에서만 적용되고, 75분 동안 새 결정이 없으면 평소 규칙의 가격으로 돌아갑니다.</p></section>
+        <section class="panel ops-card"><h2>매입 예산과 실행 조건</h2><div id="budget-view"></div><p class="muted">계획은 매입 지시의 범위입니다. 실제 매입은 재고 담당이 매입 창·가격·등급·잔액·결제 기록을 다시 검사한 뒤 실행합니다.</p></section>
+      </section>
+      <section id="timeline" class="ops-tab" hidden>
+        <div class="ops-heading"><div><span class="eyebrow">ACTIVITY</span><h1>거래와 홍보의 흐름</h1><p>결제·정산 기록과 에이전트 판단을 구분해 확인하세요.</p></div></div>
+        <div class="ops-grid"><section class="panel ops-card"><h2>매입 기록</h2><div id="purchases-list"></div></section><section class="panel ops-card"><h2>정산된 판매</h2><div id="sales-list"></div></section></div>
+        <div class="ops-grid"><section class="panel ops-card"><h2>최근 손님 문의</h2><div id="inquiry-list"></div></section><section class="panel ops-card"><h2>최근 응대</h2><div id="reply-list"></div><p class="muted">최근 로그 범위의 응대만 표시합니다. 기록이 없다고 방문이 없었던 것은 아닙니다.</p></section></div>
+        <section class="panel ops-card"><h2>포럼 홍보</h2><div id="marketing-list"></div></section>
+        <section class="panel ops-card"><h2>최근 역할별 행동</h2><div id="activity-list"></div></section>
+      </section>
+      <section id="admin" class="ops-tab" hidden>
+        <div class="ops-heading"><div><span class="eyebrow">MANAGER · CLAUDE OPUS</span><h1>가게 매니저</h1><p>지금 점검을 누르면 현재 시각 기준 운영 보고서를 드립니다. 보고서를 두고 이어서 물어보거나, 도구를 고치거나 만들어 달라고 요청하세요.</p></div><div class="admin-heading-actions"><span class="tag" id="admin-status">연결 확인 중</span><button id="debug-report" class="primary" type="button" disabled>지금 점검</button><button id="debug-reset" class="secondary" type="button" disabled>대화 초기화</button></div></div>
+        <div class="admin-layout"><section class="panel ops-card admin-chat"><div id="debug-history" role="log" aria-label="매니저 대화 기록" aria-live="polite"><p class="empty">지금 점검을 눌러 운영 보고서를 받아 보세요.</p></div>
+          <form id="debug-form"><label for="debug-message">매니저에게 묻기</label><textarea id="debug-message" maxlength="3000" rows="3" placeholder="예: 매입이 왜 안 되고 있어?" required></textarea>
+          <div class="debug-controls"><button class="primary" id="debug-send" type="submit" disabled>보내기</button><button class="secondary" id="debug-repair" type="button" disabled title="매니저가 도구를 고치거나 진단용 도구를 새로 만듭니다">도구 요청</button></div><p class="muted repair-note">도구 요청은 에이전트가 만든 도구 하나를 고치거나, 매니저가 기록을 읽는 진단용 도구를 새로 만들어 씁니다(테스트 통과 후 바로 적용, 재배포 없음). 결제 도구와 가게 규칙·화면은 여기서 바꾸지 않습니다.</p>
+          <p id="debug-feedback" role="status" class="muted">매니저는 가게 기록을 읽기만 합니다. 매입·판매·게시·설정을 바꾸지 않습니다.</p></form></section>
+          <aside class="panel ops-card"><h2>이렇게 물어보세요</h2><div class="debug-prompts"><button data-debug="매입이 왜 안 되고 있어? 최근 견적 거절 사유를 근거로 설명해줘.">매입이 안 되는 이유</button><button data-debug="지금 재고가 안 팔리는 이유가 뭘까? 가격, 홍보, 손님 문의를 같이 봐줘.">재고가 안 팔리는 이유</button><button data-debug="방금 보고서에서 가장 먼저 고쳐야 할 것 하나만 골라서, 개발자에게 넘길 수 있게 구체적으로 적어줘.">먼저 고칠 것 하나</button><button data-debug="손님들이 찾는데 우리가 못 판 품목을 정리해줘.">놓친 수요</button></div><hr><h3>매니저가 하는 일</h3><p class="muted">가게가 남긴 기록(재고, 매입·판매, 견적, 계획, 홍보, 손님 응대)을 현재 시각 기준으로 읽어 짧게 보고합니다. 숫자는 기록에서 계산하고, 모델은 그것을 읽기 쉽게 정리합니다.</p><p class="muted">문제를 찾으면 원인과 고칠 내용을 함께 정리해 드립니다. 에이전트가 만든 도구의 고장은 "도구 요청"으로 여기서 고치고, 가게 규칙·화면 수정과 배포는 이 앱 밖에서 합니다.</p><p class="muted">이 앱의 접속 코드를 가진 사람은 매니저를 사용할 수 있습니다.</p></aside></div>
+      </section>
+    </main>
+    <section class="layout ops-tab" id="legacy" hidden>
+      <section class="conversation panel" id="conversation" aria-labelledby="chat-title">
+        <div class="panel-heading"><div><span class="eyebrow">YOUR AGENT</span><h1 id="chat-title">가게 운영자와 대화</h1><p>Shop의 응대와 먼저 보낸 소식을 확인합니다. 진단·수정은 관리자에서 요청하세요.</p></div><span class="model-label">생활상점</span></div>
+        <div class="chat-scroll" id="chat-scroll">
+          <div class="welcome" id="welcome">
+            <div class="welcome-mark" aria-hidden="true">살</div>
+            <h2>집에 필요한 것, 예산에 맞게.</h2>
+            <p>필요한 물건과 사용 시기를 알려주세요.<br>현재 재고·가격·등급·보증 조건을 확인해 안내합니다.</p>
+            <div class="suggestions"><button type="button" data-prompt="내 구매 조건을 읽고 어떤 상품을 찾으면 좋을지 알려줘.">구매 조건 함께 보기</button><button type="button" data-prompt="지금 할 수 있는 일과 아직 확인하지 못한 일을 알려줘.">할 수 있는 일 물어보기</button></div>
+          </div>
+          <div id="messages" role="log" aria-label="대화 기록" aria-live="polite" aria-relevant="additions"></div>
+        </div>
+        <form id="chat-form" class="composer">
+          <label class="sr-only" for="message">에이전트에게 보낼 메시지</label>
+          <textarea id="message" rows="2" maxlength="2000" placeholder="찾는 상품이나 궁금한 점을 적어주세요" required></textarea>
+          <div class="composer-footer"><span id="chat-feedback" role="status">Enter로 전송 · Shift+Enter로 줄바꿈</span><button class="primary" id="send" type="submit">보내기</button></div>
+        </form>
+      </section>
+
+      <aside class="sidebar">
+        <section class="panel brief" hidden id="brief-panel" aria-labelledby="brief-title">
+          <div class="section-heading"><div><span class="eyebrow">SHOPPING BRIEF</span><h2 id="brief-title">나의 구매 조건</h2></div><span class="tag" id="brief-status">미설정</span></div>
+          <p class="muted">저장한 조건을 에이전트에게 전달합니다.</p>
+          <form id="brief-form">
+            <label for="budget">구매 예산 <span class="unit">크레딧</span></label>
+            <input id="budget" type="number" min="0" max="100000000" step="1" inputmode="numeric" placeholder="예: 30000" required>
+            <label for="interests">관심 상품</label>
+            <input id="interests" type="text" maxlength="120" placeholder="예: 우유, 생활용품" autocomplete="off">
+            <label for="priority">선택 기준</label>
+            <select id="priority"><option value="balanced">가격과 품질을 함께</option><option value="price">가격 우선</option><option value="quality">품질 우선</option></select>
+            <div class="form-actions"><button class="primary" type="submit">조건 저장</button><button class="text-button" id="reset-brief" type="button">초기화</button></div>
+            <p class="feedback" id="brief-feedback" role="status">아직 저장한 조건이 없습니다.</p>
+          </form>
+          <div class="info-note">구매 조건은 참고 정보입니다.<br>저장해도 주문이나 송금이 실행되지 않습니다.</div>
+          <span class="tool-status" id="tool-status" role="status">구매 조건 기능 연결 중</span>
+        </section>
+
+        <section class="panel activity" id="activity" aria-labelledby="activity-title">
+          <div class="section-heading"><h2 id="activity-title">에이전트 활동</h2><span class="tag" id="tool-count">도구 0개</span></div>
+          <h3>만든 도구</h3><ul id="tools" class="tool-list"><li class="empty">아직 생성한 도구가 없습니다.</li></ul>
+          <h3>최근 행동</h3><ol id="moves" class="move-list"><li class="empty">활동이 생기면 여기에 표시됩니다.</li></ol>
+        </section>
+      </aside>
+    </section>
+    <footer>ROUND 4 <span>·</span> 살림채움 · 진열과 가격은 최근 관측 기준이며 결제 전에 다시 확인합니다</footer>
+  </div>
+  <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+  <dialog id="consent-dialog" aria-labelledby="consent-title" aria-describedby="consent-note">
+    <span class="eyebrow">PERMISSION REQUEST</span><h2 id="consent-title">외부 앱 실행을 허용할까요?</h2>
+    <p id="consent-note">요청 내용과 전달할 정보를 확인해 주세요.</p>
+    <strong id="consent-name"></strong><pre id="consent-args"></pre>
+    <p id="consent-feedback" role="status"></p>
+    <div class="form-actions"><button class="secondary" id="deny-consent" type="button">거절</button><button class="primary" id="allow-consent" type="button">허용</button></div>
+  </dialog>
+</body>
+</html>

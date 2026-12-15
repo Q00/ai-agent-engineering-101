@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 entity-card 계약을 read-only 조회하고 전체 원문 및 Round4 정규 evidence를 저장한다. 계약에 없는 재무·정산 필드는 null과 명시적 오류로 남긴다. Args: {refresh?:bool, raw_chars?:int}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/evidence_raw.json, state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 76
+replaces: shop_evidence@75

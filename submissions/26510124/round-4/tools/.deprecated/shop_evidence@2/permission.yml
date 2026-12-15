@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 시장의 체인·카탈로그·수요·재입고·공급가격·재고를 조회하고, 대형 관측 원문은 state/shop/observed.json에 저장하며 검증 가능한 소형 정규화 evidence를 state/shop/evidence.json에 저장한다. Args: {raw_chars?:int}
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_evidence@1

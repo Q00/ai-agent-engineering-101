@@ -1,0 +1,35 @@
+test_cooldown_skips_model_but_waiting_customer_is_answered (test_repair_budget.RepairBudgetTests.test_cooldown_skips_model_but_waiting_customer_is_answered) ... 10:57:42 [mind] sleeps 3600 s: Persistent repair cooldown; incoming customers can wake the shop
+10:57:42 [mind] reply | offline role fixture
+10:57:42 [mind] sleeps 3600 s: Persistent repair cooldown; incoming customers can wake the shop
+ok
+test_global_limit_prevents_renaming_workaround_and_corruption_fails_closed (test_repair_budget.RepairBudgetTests.test_global_limit_prevents_renaming_workaround_and_corruption_fails_closed) ... ok
+test_new_hashes_restart_and_fake_success_cannot_reset_three_attempt_limit (test_repair_budget.RepairBudgetTests.test_new_hashes_restart_and_fake_success_cannot_reset_three_attempt_limit) ... ERROR
+test_actual_role_profiles_and_no_public_routing_escalation (test_roles.RoleTests.test_actual_role_profiles_and_no_public_routing_escalation) ... ok
+test_customer_reply_and_role_tagged_log_use_real_kit_loop (test_roles.RoleTests.test_customer_reply_and_role_tagged_log_use_real_kit_loop) ... 10:57:42 [mind] reply | offline role fixture
+10:57:42 [mind] sleeps 30 s: offline role fixture
+ok
+test_forging_still_requires_official_test_and_roles_cannot_cross (test_roles.RoleTests.test_forging_still_requires_official_test_and_roles_cannot_cross) ... 10:57:42 [forge] shop_fixture v1 passed its test and is ready
+10:57:42 [forge] loaded 1 tools: shop_fixture
+ok
+test_haiku_alias_accepts_only_verified_haiku_family (test_roles.RoleTests.test_haiku_alias_accepts_only_verified_haiku_family) ... ok
+test_miniapp_tools_are_not_available_to_operations_or_autonomous_buyer (test_roles.RoleTests.test_miniapp_tools_are_not_available_to_operations_or_autonomous_buyer) ... ok
+test_only_shop_can_use_unprompted_app_news (test_roles.RoleTests.test_only_shop_can_use_unprompted_app_news) ... ok
+test_operations_budget_and_schedule_survive_restart_and_leave_shop_running (test_roles.RoleTests.test_operations_budget_and_schedule_survive_restart_and_leave_shop_running) ... 10:57:42 [mind] sleeps 30 s: offline role fixture
+ok
+test_policy_is_refreshed_after_tool_observation_and_proposals_are_labeled (test_roles.RoleTests.test_policy_is_refreshed_after_tool_observation_and_proposals_are_labeled) ... ok
+
+======================================================================
+ERROR: test_new_hashes_restart_and_fake_success_cannot_reset_three_attempt_limit (test_repair_budget.RepairBudgetTests.test_new_hashes_restart_and_fake_success_cannot_reset_three_attempt_limit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_repair_budget.py", line 22, in test_new_hashes_restart_and_fake_success_cannot_reset_three_attempt_limit
+    self.assertIn('limit reached', budget.admit('shop_evidence', now=105)['error'])
+                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+TypeError: 'NoneType' object is not subscriptable
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.258s
+
+FAILED (errors=1)
+
+EXIT: 1

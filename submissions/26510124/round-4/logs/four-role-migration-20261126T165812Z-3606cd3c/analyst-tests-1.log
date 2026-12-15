@@ -1,0 +1,57 @@
+FFE.FF
+======================================================================
+ERROR: test_hourly_plan_runs_before_any_sale_and_does_not_hold_execution_lock (test_analyst.AnalystTests.test_hourly_plan_runs_before_any_sale_and_does_not_hold_execution_lock)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_analyst.py", line 113, in test_hourly_plan_runs_before_any_sale_and_does_not_hold_execution_lock
+    self.assertEqual(analyst.work()['status'],'planned')
+                     ^^^^^^^^^^^^^^
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/analyst_agent.py", line 92, in work
+    targets=move.get('args',{}).get('targets');validate(targets,inputs,budget)
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/strategy/buy_plan.py", line 50, in validate
+    raise ValueError('Unknown source, SKU or invented excerpt')
+ValueError: Unknown source, SKU or invented excerpt
+
+======================================================================
+FAIL: test_bad_source_invented_product_extra_units_and_overspending_fail (test_analyst.AnalystTests.test_bad_source_invented_product_extra_units_and_overspending_fail)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_analyst.py", line 61, in test_bad_source_invented_product_extra_units_and_overspending_fail
+    self.assertIsNone(action_problem(self.root,'shop_supply_quote',{'sku':'rice'},20000))
+AssertionError: 'Inventory blocked: no current validated Opus plan' is not None
+
+======================================================================
+FAIL: test_gather_keeps_market_clock_and_exact_direct_and_buyer_sources (test_analyst.AnalystTests.test_gather_keeps_market_clock_and_exact_direct_and_buyer_sources)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_analyst.py", line 47, in test_gather_keeps_market_clock_and_exact_direct_and_buyer_sources
+    self.assertEqual({r['id'] for r in self.inputs},{'q1','q2','forum:7'})
+AssertionError: Items in the second set but not the first:
+'q2'
+'forum:7'
+'q1'
+
+======================================================================
+FAIL: test_only_inventory_owns_purchase_and_only_shop_owns_checkout_same_registry (test_analyst.AnalystTests.test_only_inventory_owns_purchase_and_only_shop_owns_checkout_same_registry)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_analyst.py", line 86, in test_only_inventory_owns_purchase_and_only_shop_owns_checkout_same_registry
+    self.assertEqual(inventory.forge(tool('purchase'))['test'],'passed')
+AssertionError: 'failed' != 'passed'
+- failed
++ passed
+
+
+======================================================================
+FAIL: test_plan_cap_narrows_runtime_target_and_signer_budget_and_never_resets_spend (test_analyst.AnalystTests.test_plan_cap_narrows_runtime_target_and_signer_budget_and_never_resets_spend)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_analyst.py", line 72, in test_plan_cap_narrows_runtime_target_and_signer_budget_and_never_resets_spend
+    self.assertEqual(capped['inventory_analysis']['max_supply_total_credits'],10000)
+AssertionError: 0 != 10000
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.026s
+
+FAILED (failures=4, errors=1)

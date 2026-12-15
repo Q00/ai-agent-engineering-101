@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 카드 계약의 읽기 전용 시장 관측을 수집하고 state/shop/observed.json 및 검증된 Round4 evidence.json을 작성한다. Args: {raw_chars?:int}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 10
+replaces: shop_evidence@9

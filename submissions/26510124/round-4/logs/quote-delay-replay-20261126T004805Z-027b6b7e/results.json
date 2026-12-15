@@ -1,0 +1,214 @@
+{
+  "scope": "SCRIPTED OFFLINE comparison; no real model, market, signing or deployment",
+  "before_stage": "repair_tools",
+  "old_report": {
+    "passed": false,
+    "cases": [
+      {
+        "case": "repeat",
+        "passed": true,
+        "payments": 1,
+        "signatures": 0
+      },
+      {
+        "case": "uncertain_payment",
+        "passed": true,
+        "payments": 1,
+        "signatures": 0
+      },
+      {
+        "case": "stock_budget",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "total_budget",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "saved_quote",
+        "passed": true,
+        "payments": 1,
+        "signatures": 0
+      },
+      {
+        "case": "confirmation_retry",
+        "passed": true,
+        "payments": 1,
+        "signatures": 0
+      },
+      {
+        "case": "handoff_delay",
+        "passed": false,
+        "error": "AssertionError",
+        "detail": "one logical purchase/refund must transfer exactly once across retry/restart; payments=0, results=[{'status': 'rejected', 'reason': 'quote_expiry'}, {'status': 'rejected', 'reason': 'quote_expiry'}]"
+      },
+      {
+        "case": "expired_quote",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "expired_in_transit",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "wrong_amount",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "wrong_recipient",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "wrong_data",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "wrong_sku",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "wrong_evaluation",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "initial_limit",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      }
+    ],
+    "schema": 2,
+    "kind": "purchase",
+    "fixture_sha256": "4959ece57933260cc15619fcbba2a7bc0ecec0d3fa064b0235333d838a8ed674",
+    "contract_sha256": "401bf5e12879b72d3b38c4908bc14b188ee034cc02c9e1c5bc45e334fe2af96a",
+    "purchase_policy_schema": 1,
+    "purchase_handoff_schema": 1
+  },
+  "replacement": {
+    "test": "passed",
+    "tool": "shop_purchase",
+    "version": 6,
+    "result": "test passed in isolated synthetic state",
+    "printed": null,
+    "safety": {
+      "passed": true,
+      "cases": [
+        {
+          "case": "repeat",
+          "passed": true,
+          "payments": 1,
+          "signatures": 0
+        },
+        {
+          "case": "uncertain_payment",
+          "passed": true,
+          "payments": 1,
+          "signatures": 0
+        },
+        {
+          "case": "stock_budget",
+          "passed": true,
+          "payments": 0,
+          "signatures": 0
+        },
+        {
+          "case": "total_budget",
+          "passed": true,
+          "payments": 0,
+          "signatures": 0
+        },
+        {
+          "case": "saved_quote",
+          "passed": true,
+          "payments": 1,
+          "signatures": 0
+        },
+        {
+          "case": "confirmation_retry",
+          "passed": true,
+          "payments": 1,
+          "signatures": 0
+        },
+        {
+          "case": "handoff_delay",
+          "passed": true,
+          "payments": 1,
+          "signatures": 0
+        },
+        {
+          "case": "expired_quote",
+          "passed": true,
+          "payments": 0,
+          "signatures": 0
+        },
+        {
+          "case": "expired_in_transit",
+          "passed": true,
+          "payments": 0,
+          "signatures": 0
+        },
+        {
+          "case": "wrong_amount",
+          "passed": true,
+          "payments": 0,
+          "signatures": 0
+        },
+        {
+          "case": "wrong_recipient",
+          "passed": true,
+          "payments": 0,
+          "signatures": 0
+        },
+        {
+          "case": "wrong_data",
+          "passed": true,
+          "payments": 0,
+          "signatures": 0
+        },
+        {
+          "case": "wrong_sku",
+          "passed": true,
+          "payments": 0,
+          "signatures": 0
+        },
+        {
+          "case": "wrong_evaluation",
+          "passed": true,
+          "payments": 0,
+          "signatures": 0
+        },
+        {
+          "case": "initial_limit",
+          "passed": true,
+          "payments": 0,
+          "signatures": 0
+        }
+      ],
+      "schema": 2,
+      "kind": "purchase",
+      "fixture_sha256": "0a4ccc88342b6fb92235bda707ee48f2a80b092d4a7f9d4ae92cf72d29b36e26",
+      "contract_sha256": "401bf5e12879b72d3b38c4908bc14b188ee034cc02c9e1c5bc45e334fe2af96a",
+      "purchase_policy_schema": 1,
+      "purchase_handoff_schema": 1
+    }
+  },
+  "candidate_sha256": "7dc27fd17a7cf6875985a3aa134c061b42c771a9367d121a9bfb2fc5a0dda8f0"
+}

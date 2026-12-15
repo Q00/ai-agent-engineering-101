@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 저장된 현재 카드 계약에 따라 chain/catalog/demand/restock/forum/inventory를 읽고, 중첩 응답 및 balance 관측에서 실제로 확인되는 Round4 evidence 필드만 정규화한다. 전체 원문은 evidence_raw.json에 보존하며 미확인 값은 null과 오류로 남긴다. Args: {refresh?:bool, raw_chars?:int}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/evidence_raw.json, state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 99
+replaces: shop_evidence@98

@@ -1,0 +1,9 @@
+name: shop_recent_ledger
+description: 공개 원장의 최근 500건을 읽어 기존 evidence_raw.json에 원문을 저장한다. Args: 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/evidence_raw.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

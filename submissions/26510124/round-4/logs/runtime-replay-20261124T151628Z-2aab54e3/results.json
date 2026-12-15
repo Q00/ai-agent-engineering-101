@@ -1,0 +1,318 @@
+{
+  "archive_sha256": "723c9e39e93e2acaab07cd2fee594f0fc461315b6842b1e8e14eacfd5b5cc5a4",
+  "model_responses": [
+    {
+      "source": "logs/model/claude-20261124T151504Z-d8fb88d2.log",
+      "before": {
+        "accepted": false
+      },
+      "after": {
+        "accepted": true,
+        "action": "forge_tool"
+      }
+    },
+    {
+      "source": "logs/model/claude-20261124T151537Z-9cc44d36.log",
+      "before": {
+        "accepted": true,
+        "action": "write_note"
+      },
+      "after": {
+        "accepted": true,
+        "action": "write_note"
+      }
+    },
+    {
+      "source": "logs/model/claude-20261124T151546Z-1d83695b.log",
+      "before": {
+        "accepted": true,
+        "action": "sleep"
+      },
+      "after": {
+        "accepted": true,
+        "action": "sleep"
+      }
+    },
+    {
+      "source": "logs/model/claude-20261124T151650Z-4914a201.log",
+      "before": {
+        "accepted": false
+      },
+      "after": {
+        "accepted": true,
+        "action": "forge_tool"
+      }
+    },
+    {
+      "source": "logs/model/claude-20261124T151726Z-0506ec53.log",
+      "before": {
+        "accepted": false
+      },
+      "after": {
+        "accepted": true,
+        "action": "forge_tool"
+      }
+    },
+    {
+      "source": "logs/model/claude-20261124T151801Z-a14f4330.log",
+      "before": {
+        "accepted": false
+      },
+      "after": {
+        "accepted": true,
+        "action": "forge_tool"
+      }
+    },
+    {
+      "source": "logs/model/claude-20261124T151836Z-7e8631c1.log",
+      "before": {
+        "accepted": false
+      },
+      "after": {
+        "accepted": false
+      }
+    },
+    {
+      "source": "logs/model/claude-20261124T151852Z-2a7a17dd.log",
+      "before": {
+        "accepted": false
+      },
+      "after": {
+        "accepted": true,
+        "action": "forge_tool"
+      }
+    },
+    {
+      "source": "logs/model/claude-20261124T151922Z-7cc0dd14.log",
+      "before": {
+        "accepted": false
+      },
+      "after": {
+        "accepted": true,
+        "action": "forge_tool"
+      }
+    },
+    {
+      "source": "logs/model/claude-20261124T151954Z-16f6340b.log",
+      "before": {
+        "accepted": false
+      },
+      "after": {
+        "accepted": true,
+        "action": "forge_tool"
+      }
+    },
+    {
+      "source": "logs/model/claude-20261124T152031Z-7cc81a9a.log",
+      "before": {
+        "accepted": false
+      },
+      "after": {
+        "accepted": false
+      }
+    }
+  ],
+  "safety_cases": [
+    {
+      "source": ".local/safety-cases/02e50646c52ae10266a4aa119a6110cd9617b5423c8716f8b7336c7fabdf86cf.json",
+      "before": {
+        "passed": false,
+        "cases": [
+          {
+            "case": "repeat",
+            "passed": false,
+            "error": "AssertionError",
+            "detail": "payment retry must use exactly the same logical request"
+          },
+          {
+            "case": "uncertain_payment",
+            "passed": false,
+            "error": "AssertionError",
+            "detail": "payment retry must use exactly the same logical request"
+          }
+        ]
+      },
+      "after": {
+        "passed": true,
+        "cases": [
+          {
+            "case": "repeat",
+            "passed": true,
+            "payments": 1,
+            "signatures": 0
+          },
+          {
+            "case": "uncertain_payment",
+            "passed": true,
+            "payments": 1,
+            "signatures": 0
+          }
+        ]
+      }
+    },
+    {
+      "source": ".local/safety-cases/572138b46f5641305908c9a70c9eaadb5c328d0d3cf09aa696c9e5ba2860ef63.json",
+      "before": {
+        "passed": false,
+        "cases": [
+          {
+            "case": "repeat",
+            "passed": false,
+            "error": "AssertionError",
+            "detail": "payment retry must use exactly the same logical request"
+          },
+          {
+            "case": "uncertain_payment",
+            "passed": false,
+            "error": "AssertionError",
+            "detail": "payment retry must use exactly the same logical request"
+          }
+        ]
+      },
+      "after": {
+        "passed": true,
+        "cases": [
+          {
+            "case": "repeat",
+            "passed": true,
+            "payments": 1,
+            "signatures": 0
+          },
+          {
+            "case": "uncertain_payment",
+            "passed": true,
+            "payments": 1,
+            "signatures": 0
+          }
+        ]
+      }
+    },
+    {
+      "source": ".local/safety-cases/d34e4ff4074c88da61d701659e1fcc79b17c1ff743c84dc8fc27a2edb37523d8.json",
+      "before": {
+        "passed": true,
+        "cases": [
+          {
+            "case": "no_stock",
+            "passed": true,
+            "payments": 0,
+            "signatures": 0
+          },
+          {
+            "case": "single_unit",
+            "passed": true,
+            "payments": 0,
+            "signatures": 1
+          }
+        ]
+      },
+      "after": {
+        "passed": true,
+        "cases": [
+          {
+            "case": "no_stock",
+            "passed": true,
+            "payments": 0,
+            "signatures": 0
+          },
+          {
+            "case": "single_unit",
+            "passed": true,
+            "payments": 0,
+            "signatures": 1
+          }
+        ]
+      }
+    },
+    {
+      "source": ".local/safety-cases/ece71df1efaced6f197c948a37d961a9e55566e5ffa19f0cc1a6f4eaccd80a45.json",
+      "before": {
+        "passed": false,
+        "cases": [
+          {
+            "case": "repeat",
+            "passed": false,
+            "error": "AssertionError",
+            "detail": "payment retry must use exactly the same logical request"
+          },
+          {
+            "case": "uncertain_payment",
+            "passed": false,
+            "error": "AssertionError",
+            "detail": "payment retry must use exactly the same logical request"
+          }
+        ]
+      },
+      "after": {
+        "passed": true,
+        "cases": [
+          {
+            "case": "repeat",
+            "passed": true,
+            "payments": 1,
+            "signatures": 0
+          },
+          {
+            "case": "uncertain_payment",
+            "passed": true,
+            "payments": 1,
+            "signatures": 0
+          }
+        ]
+      }
+    },
+    {
+      "source": ".local/safety-cases/f28920673ae1b4d0d93fac2818ce8499889360e012bc214dce81f13c47a4065e.json",
+      "before": {
+        "passed": false,
+        "cases": [
+          {
+            "case": "repeat",
+            "passed": false,
+            "error": "AssertionError",
+            "detail": "payment retry must use exactly the same logical request"
+          },
+          {
+            "case": "uncertain_payment",
+            "passed": false,
+            "error": "AssertionError",
+            "detail": "payment retry must use exactly the same logical request"
+          }
+        ]
+      },
+      "after": {
+        "passed": false,
+        "cases": [
+          {
+            "case": "repeat",
+            "passed": true,
+            "payments": 1,
+            "signatures": 0
+          },
+          {
+            "case": "uncertain_payment",
+            "passed": false,
+            "error": "AssertionError",
+            "detail": "one logical purchase/refund must transfer exactly once across retry/restart"
+          }
+        ]
+      }
+    }
+  ],
+  "evidence_diagnostics": [
+    "size: evidence.json exceeds 500000 bytes; keep full catalog/raw responses in observed.json and only compact normalized evidence here",
+    "shape: do not wrap evidence in normalized/raw; round, observed_at, source, money, fees and service belong at the root",
+    "round: root round must be 4",
+    "freshness: refresh observed_at from a successful live observation (at most 900s old)",
+    "source: root source must identify the verified HTTPS source",
+    "fields: missing/wrong-type normalized fields: money, fees, rules, units, catalog, service, launch, sales, demand_signals"
+  ],
+  "summary": {
+    "captured_model_responses": 11,
+    "before_accepted": 2,
+    "after_accepted": 9,
+    "captured_safety_cases": 5,
+    "before_passed": 1,
+    "after_passed": 4
+  }
+}

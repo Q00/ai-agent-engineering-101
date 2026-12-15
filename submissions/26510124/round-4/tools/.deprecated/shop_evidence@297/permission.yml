@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 카드 계약의 read-only 응답과 로컬 reconciliation을 수집해 Round 4 evidence.json, observed.json, evidence_raw.json을 갱신한다. Args: {refresh?:bool}
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/shop/evidence_raw.json, state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 297
+replaces: shop_evidence@296

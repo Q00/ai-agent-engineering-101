@@ -1,0 +1,13 @@
+..F..
+======================================================================
+FAIL: test_quote_and_purchase_recheck_slots_old_plan_and_remaining_cash (test_held_inventory.HeldInventoryTests.test_quote_and_purchase_recheck_slots_old_plan_and_remaining_cash)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_held_inventory.py", line 113, in test_quote_and_purchase_recheck_slots_old_plan_and_remaining_cash
+    self.assertEqual(got['inventory_analysis']['max_supply_total_credits'],20)
+AssertionError: 0 != 20
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.018s
+
+FAILED (failures=1)

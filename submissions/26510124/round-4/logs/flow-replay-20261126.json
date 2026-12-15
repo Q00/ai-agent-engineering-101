@@ -1,0 +1,99 @@
+{
+  "scope": "OFFLINE snapshot replay. Recovered case changes only the temporary copy to simulate successful gas observation; no real model/network/wallet/market execution.",
+  "snapshot_sha256": "3f88a33db1eb4e091753cd764de6a7da5770fa13e531097250903df9f103c19f",
+  "baseline": {
+    "stage": "repair_evidence",
+    "issues": [
+      "fields: money.gas_reserve_wei needs a verified integer >= 0; unknown is not zero",
+      "fields: money.pending_outgoing_wei needs a verified integer >= 0; unknown is not zero",
+      "fields: forum_due_credits is missing/invalid; reconcile actual unpaid charges",
+      "fields: observation errors remain; repair failed requests before declaring readiness"
+    ],
+    "checked_tools": {
+      "shop_checkout": "checkout",
+      "shop_purchase": "purchase",
+      "shop_refund": "refund"
+    },
+    "next_step": {
+      "step": "recover_observation",
+      "action": "shop_evidence",
+      "args": {},
+      "reason": "Refresh the actual financial/inventory snapshot; keep unknown fields until successful."
+    },
+    "payable_budget": null,
+    "remaining_pilot_budget": null,
+    "remaining_pilot_units": null,
+    "quote_candidates": [
+      "Gab7c8b3d",
+      "G3c4127d8",
+      "G08f8a849",
+      "G75ff4124",
+      "G35745411",
+      "G159be1f8",
+      "G6e208aec",
+      "G82c2dc86"
+    ]
+  },
+  "counterfactual_successful_read": {
+    "stage": "ready",
+    "issues": [],
+    "checked_tools": {
+      "shop_checkout": "checkout",
+      "shop_purchase": "purchase",
+      "shop_refund": "refund"
+    },
+    "next_step": {
+      "step": "quote",
+      "action": "shop_supply_quote",
+      "args": {
+        "sku": "Gab7c8b3d"
+      },
+      "window": "1795668177",
+      "reason": "Unpriced verified demand: get one no-payment quote despite zero pre-evaluation payable budget."
+    },
+    "payable_budget": 0,
+    "remaining_pilot_budget": 41980,
+    "remaining_pilot_units": 1,
+    "quote_candidates": [
+      "Gab7c8b3d",
+      "G3c4127d8",
+      "G08f8a849",
+      "G75ff4124",
+      "G35745411",
+      "G159be1f8",
+      "G6e208aec",
+      "G82c2dc86"
+    ]
+  },
+  "counterfactual_after_recent_page": {
+    "stage": "ready",
+    "issues": [],
+    "checked_tools": {
+      "shop_checkout": "checkout",
+      "shop_purchase": "purchase",
+      "shop_refund": "refund"
+    },
+    "next_step": {
+      "step": "quote",
+      "action": "shop_supply_quote",
+      "args": {
+        "sku": "Gab7c8b3d"
+      },
+      "window": "1795668177",
+      "reason": "Unpriced verified demand: get one no-payment quote despite zero pre-evaluation payable budget."
+    },
+    "payable_budget": 0,
+    "remaining_pilot_budget": 41980,
+    "remaining_pilot_units": 1,
+    "quote_candidates": [
+      "Gab7c8b3d",
+      "G3c4127d8",
+      "G08f8a849",
+      "G75ff4124",
+      "G35745411",
+      "G159be1f8",
+      "G6e208aec",
+      "G82c2dc86"
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 저장된 카드 계약의 GET read-only 응답을 새로 조회하고 전체 원문은 별도 보존한다. Round4에 필요한 money, fees, storage/forum due, rules, launch, supply window와 관련 재고·카탈로그만 엄격히 정규화하며 미검증 값은 null과 오류로 남긴다. Args: {refresh?:bool, raw_chars?:int}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/evidence_raw.json, state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 106
+replaces: shop_evidence@105

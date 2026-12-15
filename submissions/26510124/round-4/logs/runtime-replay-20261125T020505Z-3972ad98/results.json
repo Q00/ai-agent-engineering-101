@@ -1,0 +1,58 @@
+{
+  "snapshot_sha256": "a3b3c32cc0c83d789b1a470c4f7664ac47f6b8529f1d9c9c5aa79bc86e3b2d54",
+  "mode": "offline replay only; original snapshot unchanged; no market/model/payment call",
+  "previous_attempt": "Replay script stopped at unnecessary import yaml (ModuleNotFoundError); removed it and used the official permission parser. No live state touched.",
+  "exact_field_projection": {
+    "money.credit_wei": 1000000000000000,
+    "fees.seller_bps": 100,
+    "fees.seller_fixed": 210,
+    "launch.capital_credits": 5000000,
+    "storage_due_credits": 0,
+    "rules.storage_per_day_bps": 1200,
+    "rules.goods_hold_seconds": 172800
+  },
+  "remaining_evidence_issues": [
+    "fields: money.gas_reserve_wei needs a verified integer >= 0; unknown is not zero",
+    "fields: money.pending_outgoing_wei needs a verified integer >= 0; unknown is not zero",
+    "fields: launch.acquired_units needs a verified integer >= 0; unknown is not zero",
+    "fields: launch.spent_credits needs a verified integer >= 0; unknown is not zero",
+    "fields: forum_due_credits is missing/invalid; reconcile actual unpaid charges",
+    "freshness: refresh the supply schedule; next_supply_at is in the past"
+  ],
+  "seller_fixed_before": 420,
+  "seller_fixed_after": 210,
+  "quarantined_exact_test_record": true,
+  "deployed_purchase_replay": {
+    "passed": false,
+    "cases": [
+      {
+        "case": "repeat",
+        "passed": true,
+        "payments": 1,
+        "signatures": 0
+      },
+      {
+        "case": "uncertain_payment",
+        "passed": true,
+        "payments": 1,
+        "signatures": 0
+      },
+      {
+        "case": "stock_budget",
+        "passed": false,
+        "error": "AssertionError",
+        "detail": "zero stock/all-in budget must never sign or transfer"
+      },
+      {
+        "case": "total_budget",
+        "passed": false,
+        "error": "AssertionError",
+        "detail": "zero stock/all-in budget must never sign or transfer"
+      }
+    ]
+  },
+  "deployed_refund_test": {
+    "test": "passed",
+    "live_state_unchanged": true
+  }
+}

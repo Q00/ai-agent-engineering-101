@@ -1,0 +1,9 @@
+name: shop_rpc_diagnose
+description: 현재 체인 메타데이터와 eth_gasPrice 응답 원문을 조회해 장애를 진단한다. 송금하지 않는다. 인수 없음.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/shop/rpc_diagnostic.json]
+  timeout: 40
+logic: logic.py
+test: test.py
+version: 1

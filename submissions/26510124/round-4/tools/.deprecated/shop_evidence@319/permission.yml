@@ -1,0 +1,11 @@
+name: shop_evidence
+description: Read-only shop observation reader. Fetches chain, catalog, demand, restock and forum first, with restock_received_at set from the real restock response time. It then reads RPC wallet state, checks every ledger page with pagination validation, and reconciles purchase and financial history against RPC receipts. Inventory is fetched only after all of that slow ledger and RPC work. The real time taken just before that final authenticated GET becomes grade_observed_at for every unit and inventory_observed_at in the raw evidence. Units and raw.inventory are rebuilt only from that final successful re
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/shop/evidence.json, state/shop/evidence_raw.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 319
+replaces: shop_evidence@318

@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 신선한 시장·체인 관측을 압축 병합하고 예약 및 금융 미확정 사항을 보수적으로 유지한다. 인수 없음.
+permission:
+  network: [rpc-testnet.maroo.io]
+  write: [state/shop/evidence.json, state/shop/evidence_raw.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 317
+replaces: shop_evidence@316

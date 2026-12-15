@@ -1,0 +1,13 @@
+name: shop_purchase
+description: 검증된 저장 도매 견적만 지급하고 동일 견적을 확정한다. Args: request_id, sku, qty.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/purchases.json, state/shop/purchases.tmp]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 500000
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 4
+replaces: shop_purchase@3

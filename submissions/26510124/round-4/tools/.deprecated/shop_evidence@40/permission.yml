@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 저장된 wholesale/bank 카드 계약대로 chain, catalog, demand, restock, forum, inventory를 읽고 local intents/refunds를 재조정하여 Round4 evidence.json과 원문 observed.json을 생성한다. 미확인 값은 발명하지 않고 오류로 기록한다. Args: {raw_chars?:int,refresh?:bool}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 40
+replaces: shop_evidence@39

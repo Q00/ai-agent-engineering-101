@@ -1,0 +1,69 @@
+{
+  "kind": "offline historical source replay; no live HTTP, funds or tool installation",
+  "reports": [
+    {
+      "version": 313,
+      "schema": 1,
+      "passed": true,
+      "cases": [
+        {
+          "case": "fresh",
+          "passed": true,
+          "normalized_bytes": 982,
+          "http_calls": 15
+        },
+        {
+          "case": "reserved",
+          "passed": true,
+          "normalized_bytes": 1114,
+          "http_calls": 15
+        },
+        {
+          "case": "rpc_error",
+          "passed": true,
+          "normalized_bytes": 997,
+          "http_calls": 15
+        }
+      ],
+      "source_digest": "a880ffd99b8557c6a8760dcc780fd64e11b363b70770c1d278fc951d126768b4"
+    },
+    {
+      "version": 316,
+      "schema": 1,
+      "passed": false,
+      "cases": [
+        {
+          "case": "fresh",
+          "passed": false,
+          "error": "AssertionError",
+          "detail": "normalized evidence exceeds 500000 bytes; keep catalog in raw only",
+          "trace": [
+            "evidence_runner.py:151",
+            "evidence_runner.py:104"
+          ]
+        },
+        {
+          "case": "reserved",
+          "passed": false,
+          "error": "AssertionError",
+          "detail": "normalized evidence exceeds 500000 bytes; keep catalog in raw only",
+          "trace": [
+            "evidence_runner.py:151",
+            "evidence_runner.py:104"
+          ]
+        },
+        {
+          "case": "rpc_error",
+          "passed": false,
+          "error": "AssertionError",
+          "detail": "normalized evidence exceeds 500000 bytes; keep catalog in raw only",
+          "trace": [
+            "evidence_runner.py:151",
+            "evidence_runner.py:104"
+          ]
+        }
+      ],
+      "source_digest": "686dbe657dcdd51a18d790b1d6ed85c2158b303331abcb3a58c3fd2c78a221d5"
+    }
+  ]
+}

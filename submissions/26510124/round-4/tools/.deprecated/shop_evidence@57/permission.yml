@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 저장된 entity-card 계약을 읽어 원문과 Round4 evidence를 저장한다. inventory balance/start/restock/units, chain 단위, bank 및 로컬 정산 기록을 검증해 정규화하며 미확인 값은 오류로 남긴다. Args: {raw_chars?:int,refresh?:bool}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 57
+replaces: shop_evidence@56

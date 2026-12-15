@@ -1,0 +1,71 @@
+import json,time,httpx
+from pathlib import Path
+
+def run(args,kit):
+ d=Path('state/shop');d.mkdir(parents=True,exist_ok=True);now=int(time.time());errors=[];raw={};h={'Authorization':'Bearer '+kit.token('shop'),'Cache-Control':'no-cache, no-store'}
+ def get(path,auth=False,params=None):
+  r=httpx.get(kit.market+path,headers=h if auth else {'Cache-Control':'no-cache, no-store'},params=params,timeout=15);r.raise_for_status();return r.json()
+ for name,path,auth in [('chain','/api/chain',False),('inventory','/api/inventory',True),('catalog','/api/catalog',False),('demand','/api/demand',False),('restock','/api/restock',False),('forum','/api/forum',False)]:
+  try:
+   raw[name]=get(path,auth,{'_fresh':time.time_ns()})
+   if name=='restock':received=time.time()
+  except Exception as ex:raw[name]=None;errors.append(name+': '+str(ex))
+ chain=raw.get('chain') or {};inv=raw.get('inventory') or {};rpc=chain.get('rpc');addr=kit.address('shop');replies={}
+ def call(method,params):
+  if not isinstance(rpc,str) or not rpc.startswith('https://rpc-testnet.maroo.io'):raise ValueError('invalid rpc')
+  r=httpx.post(rpc,json={'jsonrpc':'2.0','id':1,'method':method,'params':params},timeout=15);r.raise_for_status();v=r.json()
+  if not isinstance(v,dict) or v.get('result') is None:raise ValueError('missing rpc result')
+  return v
+ for name,method,params in [('balance','eth_getBalance',[addr,'latest']),('gas','eth_gasPrice',[]),('nonce_latest','eth_getTransactionCount',[addr,'latest']),('nonce_pending','eth_getTransactionCount',[addr,'pending'])]:
+  try:replies[name]=call(method,params)
+  except Exception as ex:replies[name]=None;errors.append('rpc '+name+': '+str(ex))
+ def num(name):
+  try:return int(replies[name]['result'],16)
+  except:return None
+ ledger=[];after=0;complete=False
+ try:
+  for i in range(100):
+   rows=get('/api/ledger',params={'after':after})
+   if not isinstance(rows,list):raise ValueError('ledger shape')
+   if not rows:complete=True;break
+   seq=[x.get('seq') for x in rows if isinstance(x,dict)]
+   if len(seq)!=len(rows) or any(type(x)!=int for x in seq) or min(seq)<=after or seq!=sorted(set(seq)):raise ValueError('ledger pagination')
+   ledger.extend(rows);after=seq[-1]
+  if not complete:raise ValueError('ledger page limit')
+ except Exception as ex:errors.append('ledger: '+str(ex))
+ raw['ledger']=ledger
+ files={}
+ for fn in ['purchases.json','intents.json','refunds.json','payments.json','settlements.json','reservations.json','checkout_events.json','forum_votes.json']:
+  p=d/fn
+  try:files[fn]=json.loads(p.read_text()) if p.exists() else None
+  except Exception as ex:files[fn]=None;errors.append('local '+fn+': '+str(ex))
+ purchases=files['purchases.json'];receipts={};acquired=None;spent=None
+ try:
+  if not isinstance(purchases,dict):raise ValueError('purchase history unavailable')
+  seen=set();n=0;cost=0
+  for rec in purchases.values():
+   if not isinstance(rec,dict) or rec.get('status')!='confirmed':raise ValueError('unresolved purchase')
+   tx=rec['tx_hash'];q=rec['quote'];qr=rec['quote_response'];result=rec['result'];key=(q,tx)
+   if q in seen or tx in seen:raise ValueError('duplicate purchase')
+   seen.update(key);rc=call('eth_getTransactionReceipt',[tx]);tr=call('eth_getTransactionByHash',[tx]);receipts[tx]={'receipt':rc,'transaction':tr};t=tr['result'];r=rc['result'];pay=qr['pay']
+   if int(r['status'],16)!=1 or t['from'].lower()!=addr.lower() or t['to'].lower()!=pay['to'].lower() or int(t['value'],16)!=int(pay['wei']) or t.get('input','').lower()!=pay['data'].lower() or result['total']!=qr['total'] or len(result['units'])!=rec['qty']:raise ValueError('purchase receipt mismatch')
+   n+=rec['qty'];cost+=qr['total']
+  if not complete:raise ValueError('incomplete ledger')
+  shop_supply=[x for x in ledger if x.get('round')==4 and x.get('kind')=='supply' and isinstance(x.get('data'),dict) and x['data'].get('shop')==kit.name]
+  if len(shop_supply)!=len(purchases):raise ValueError('supply ledger count mismatch')
+  acquired=n;spent=cost
+ except Exception as ex:errors.append('reconciliation: '+str(ex))
+ cat=raw.get('catalog');arr=cat if isinstance(cat,list) else cat.get('items') if isinstance(cat,dict) else None
+ if not isinstance(arr,list):errors.append('catalog shape');arr=[]
+ owned=inv.get('units');units=[]
+ if not isinstance(owned,list):errors.append('inventory units');owned=[]
+ for u in owned:
+  if isinstance(u,dict) and u.get('unit'):
+   cert=u.get('cert') or {};cert=cert.get('cert',cert) if isinstance(cert,dict) else {}
+   units.append({'id':u['unit'],'sku':u.get('sku'),'kind':u.get('kind'),'grade':u.get('grade'),'grade_observed_at':now,'cost':u.get('cost'),'storage_cost':u.get('storage_cost'),'available':u.get('available',True),'supplied_at':u.get('supplied_at'),'supply_grade':cert.get('grade'),'expires_at':u.get('expires_at')})
+ skus={u['sku'] for u in units};catalog={x['sku']:{'kind':x.get('kind'),'name':x.get('name'),'list_price':x.get('list_price')} for x in arr if isinstance(x,dict) and x.get('sku') in skus}
+ win=raw.get('restock') or {};network=chain.get('network_fee_credits');gas=num('gas');unresolved=[{'id':'reconciliation','kind':'tool_failure'}]
+ e={'round':4,'observed_at':now,'source':kit.market,'money':{'credit_wei':chain.get('credit_wei'),'balance_wei':num('balance'),'gas_reserve_wei':gas*300000 if gas is not None else None,'pending_outgoing_wei':None},'gas_calculation':{'gas_price_wei':gas,'gas_limit_bound':300000},'fees':{'seller_bps':chain.get('market_fee_bps'),'seller_fixed':network//2 if type(network)==int else None,'buyer_bps':None,'buyer_fixed':None},'storage_due_credits':inv.get('storage_due_with_next_lot'),'forum_due_credits':None,'rules':{'storage_per_day_bps':round(inv['storage_per_day']*10000) if isinstance(inv.get('storage_per_day'),(int,float)) else None,'goods_hold_seconds':int(inv['goods_lose_a_grade_every_hours']*3600) if isinstance(inv.get('goods_lose_a_grade_every_hours'),(int,float)) else None},'next_supply_at':None,'catalog':catalog,'units':units,'sales':[],'demand_signals':[],'service':{'checked_at':now,'unresolved':unresolved},'launch':{'capital_credits':inv.get('start'),'acquired_units':acquired,'spent_credits':spent},'operations_metrics':{},'errors':errors}
+ data={'observed_at':now,'restock_received_at':locals().get('received'),'raw':raw,'rpc_balance':replies['balance'],'rpc_wallet':addr,'rpc_nonce_latest':replies['nonce_latest'],'rpc_nonce_pending':replies['nonce_pending'],'rpc_receipts':receipts,'reconciliation':{'files':files,'ledger_complete':complete,'complete':False}}
+ for path,value in [('evidence_raw.json',data),('evidence.json',e),('observed.json',e)]:(d/path).write_text(json.dumps(value,ensure_ascii=False,separators=(',',':')))
+ return {'status':'incomplete','errors':errors,'ledger_rows':len(ledger),'ledger_complete':complete,'acquired_units':acquired,'spent_credits':spent,'units':len(units)}

@@ -1,0 +1,12 @@
+{
+  "thought": "Replace only the hv==21600 validation block. It keeps the existing policy checks and rejection reasons. It allows 0 to 4 owned units, one per SKU, and does not look at available or reserved. Every unit must be a dict with a nonempty string sku, and SKUs must be unique. held_units and held_sku_count must both be strict ints equal to len(e.units). A quoted sku that is already owned is rejected. Any malformed or inconsistent observation fails closed with holding_seconds_inventory. Indentation and the final newline are preserved.",
+  "action": "propose_edits",
+  "args": {
+    "replacements": [
+      {
+        "old": "   if hv==21600:\n    vb=pol.get('validation_batch');vb=vb if isinstance(vb,dict) else {}\n    if vb.get('enabled') is not True or vb.get('mode')!='held-skus' or vb.get('status')!='acquiring':return {'status':'rejected','reason':'invalid_pricing_profile','detail':'holding_seconds_batch'}\n    hu=vb.get('held_units');hc=vb.get('held_sku_count');eu=e.get('units')\n    if type(hu)!=int or type(hc)!=int or hu!=0 or hc!=0 or type(eu)!=list or eu!=[]:return {'status':'rejected','reason':'invalid_pricing_profile','detail':'holding_seconds_inventory'}\n",
+        "new": "   if hv==21600:\n    vb=pol.get('validation_batch');vb=vb if isinstance(vb,dict) else {}\n    if vb.get('enabled') is not True or vb.get('mode')!='held-skus' or vb.get('status')!='acquiring':return {'status':'rejected','reason':'invalid_pricing_profile','detail':'holding_seconds_batch'}\n    hu=vb.get('held_units');hc=vb.get('held_sku_count');eu=e.get('units')\n    if type(hu)!=int or type(hc)!=int or type(eu)!=list or not all(type(u)==dict and type(u.get('sku'))==str and u.get('sku').strip()!='' for u in eu):return {'status':'rejected','reason':'invalid_pricing_profile','detail':'holding_seconds_inventory'}\n    hs=[u['sku'] for u in eu]\n    if len(eu)>=5 or len(set(hs))!=len(hs) or hu!=len(eu) or hc!=len(eu) or sku in hs:return {'status':'rejected','reason':'invalid_pricing_profile','detail':'holding_seconds_inventory'}\n"
+      }
+    ]
+  }
+}

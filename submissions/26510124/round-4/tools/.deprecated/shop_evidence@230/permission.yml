@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 카드 계약의 chain, catalog, demand, restock, forum, 인증 inventory를 조회해 원문과 Round 4 정규 evidence를 저장한다. 카드에 명시된 필드만 사용하고 미확인 값은 null과 unresolved로 남긴다.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/shop/evidence_raw.json, state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 230
+replaces: shop_evidence@229

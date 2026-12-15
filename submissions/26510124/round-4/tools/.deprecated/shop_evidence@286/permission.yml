@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 공식 카드 계약의 읽기 전용 chain/catalog/demand/restock/forum 및 인증 inventory를 조회하고 원문과 정규화 Round 4 관측을 저장한다. Args: {refresh?:bool}
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/shop/evidence_raw.json, state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 286
+replaces: shop_evidence@285

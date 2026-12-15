@@ -1,0 +1,81 @@
+{
+  "snapshot_sha256": "d971f1a789b8f194b42456c9828f454701441515ee349fc6007baccaa73e426e",
+  "server_sources_match_latest_fix": true,
+  "service_running": true,
+  "purchase_version": 3,
+  "latest_boot_purchase_calls": 0,
+  "latest_boot_quote_calls": 1,
+  "quote_goods_credits": 7839,
+  "timeline_seconds_from_purchase_approval": {
+    "approved": 0,
+    "quote_received": 10,
+    "evaluation_rejected": 51,
+    "evaluation_fixed": 81,
+    "evaluation_succeeded": 87,
+    "window_closed": 93
+  },
+  "historical_context_at_evaluation": {
+    "supply_timing": {
+      "status": "estimated",
+      "open": true,
+      "market_now": 1795626401,
+      "local_minus_market_seconds": 742,
+      "anchor": "snapshot_estimate",
+      "opens_at_local": 1795626969,
+      "closes_at_local": 1795627149,
+      "seconds_until_open": 0,
+      "seconds_until_close": 6,
+      "quote_required": true
+    },
+    "targets": [
+      {
+        "sku": "Gca37a3a4",
+        "kind": "food",
+        "unit_cost_credits": 7839,
+        "signals": 1,
+        "expected_net_profit_credits": 5119,
+        "available": 0,
+        "confirmed_sales_last_hour": 0,
+        "target": 1,
+        "needed": 1,
+        "basis": "initial_observed_demand"
+      }
+    ],
+    "budget": 500000,
+    "gate_problem": null
+  },
+  "counterfactual_not_actual_trade": {
+    "description": "Call archived purchase v3 offline at evaluation time, with unchanged saved evidence; no live HTTP/wallet",
+    "report": {
+      "passed": false,
+      "cases": [
+        {
+          "case": "repeat",
+          "passed": false,
+          "error": "AssertionError",
+          "detail": "one logical purchase/refund must transfer exactly once across retry/restart; payments=0, results=[{'status': 'rejected', 'reason': 'evidence:stale_or_unresolved'}, {'status': 'rejected', 'reason': 'evidence:stale_or_unresolved'}]"
+        },
+        {
+          "case": "uncertain_payment",
+          "passed": false,
+          "error": "AssertionError",
+          "detail": "one logical purchase/refund must transfer exactly once across retry/restart; payments=0, results=[{'status': 'rejected', 'reason': 'evidence:stale_or_unresolved'}, {'status': 'rejected', 'reason': 'evidence:stale_or_unresolved'}]"
+        },
+        {
+          "case": "stock_budget",
+          "passed": true,
+          "payments": 0,
+          "signatures": 0
+        },
+        {
+          "case": "total_budget",
+          "passed": true,
+          "payments": 0,
+          "signatures": 0
+        }
+      ]
+    }
+  },
+  "additional_static_issue": "purchase saves state/shop/purchases.tmp but permission.write allows only state/shop/purchases.json",
+  "conclusion": "Old safety/time fixes applied. Live quote/evaluation completed too late; agent declined to invoke purchase over saved-vs-new quote mismatch. Additionally purchase independently reads unadapted evidence and would reject it."
+}

@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 entity-card에 명시된 GET 계약만 호출한다. chain, catalog, demand, restock, forum, 인증 inventory, supply-prices의 full raw를 evidence_raw.json에 저장하고 카드 응답으로 확인된 값만 Round4 evidence로 정규화한다. Args: {refresh?:bool, raw_chars?:int}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/evidence_raw.json, state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 140
+replaces: shop_evidence@139

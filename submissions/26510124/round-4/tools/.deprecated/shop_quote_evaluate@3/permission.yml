@@ -1,0 +1,9 @@
+name: shop_quote_evaluate
+description: 저장된 미결제 단일 견적을 실제 동일 SKU·등급 공개 정산액, 수수료, 가스 예비액, 보관과 위험 비용으로 보수적으로 평가한다. 송금하지 않는다. Args: 없음.
+permission:
+  write: [state/shop/evidence.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: shop_quote_evaluate@2

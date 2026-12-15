@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 저장된 카드 계약으로 chain/catalog/demand/restock/forum/inventory를 읽고 원문과 Round4 정규화 evidence를 저장한다. 공급창은 opens_at/closes_at에서 다음 미래 시각을 계산하며, 미확인 금융·정산·보관 필드는 오류로 남긴다. Args: {raw_chars?:int,refresh?:bool}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 46
+replaces: shop_evidence@45

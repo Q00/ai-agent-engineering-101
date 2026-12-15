@@ -1,0 +1,29 @@
+{
+  "snapshot_sha256": "bed2f85c23551f74e4f01a47870f000ad03ebee111d2f26d946166c1db1ae05d",
+  "mode": "Offline counterfactual replay; no model, market action or wallet capability. Source snapshot unmodified.",
+  "before_stage": "verify_tools",
+  "before_missing": [
+    "purchase"
+  ],
+  "old_reader_without_nonce_proof_still_blocked": true,
+  "with_synthetic_zero_nonce_observations": {
+    "evidence_issues": [],
+    "bootstrap": true,
+    "launch_counters": {
+      "capital_credits": 5000000,
+      "acquired_units": 0,
+      "spent_credits": 0
+    },
+    "forum_debt_remains_unknown": true
+  },
+  "with_synthetic_demand_and_quote_estimates": {
+    "quote_candidates": 1,
+    "targets": 1,
+    "max_supply_total_credits": 500000
+  },
+  "required_after_deploy": [
+    "Agent must re-forge and pass purchase budget checks.",
+    "Agent must collect real fresh nonce replies and ledger/request demand; this replay does not install tools.",
+    "Agent must obtain a real no-payment quote and evaluate profit before sending anything."
+  ]
+}

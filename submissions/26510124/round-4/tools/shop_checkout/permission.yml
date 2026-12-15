@@ -1,0 +1,13 @@
+name: shop_checkout
+description: Reserve one authenticated inventory unit and issue a shop checkout JWT. Args: unit_id, order_id (local correlation), sku, price, claim, warranty_hours, and runtime-injected _shop_policy. Exact retries reuse the persisted JWT; uncertain reservations require reconciliation.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/reservations.json, state/shop/reservations.json.tmp]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 5
+replaces: shop_checkout@4

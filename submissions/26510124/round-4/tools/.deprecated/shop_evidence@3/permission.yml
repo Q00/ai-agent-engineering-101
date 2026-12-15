@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 저장된 카드 계약의 GET /api/chain, /api/catalog, /api/demand, /api/restock, /api/supply-prices 및 shop 인증 /api/inventory를 조회한다. 전체 응답은 observed.json에 저장하고, 검증된 필드만 evidence.json에 정규화한다. inventory balance는 credits와 credit_wei로 wei를 계산한다. 미확인 필드는 오류로 명시하며 0으로 대체하지 않는다. Args: {raw_chars?:int}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 3
+replaces: shop_evidence@2

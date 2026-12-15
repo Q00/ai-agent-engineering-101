@@ -1,0 +1,11 @@
+name: shop_bank_balance
+description: bank 카드의 GET /api/chain으로 credit_wei와 RPC URL을 확인한 뒤 eth_getBalance로 shop 지갑의 실제 balance_wei를 조회하고 state/shop/balance.json에 원문과 오류를 저장한다. 알 수 없는 잔액은 0으로 대체하지 않는다. Args: 없음.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/shop/balance.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_bank_balance@1

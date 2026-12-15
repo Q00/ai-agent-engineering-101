@@ -1,0 +1,98 @@
+/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_miniapp.py:8: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient
+01:54:11 [maroo] shop_purchase sent 1e-18 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x1111111111111111111111111111111111111111111111111111111111111111
+.01:54:11 [forge] shop_refund v1 passed its test and is ready
+..01:54:11 [forge] shop_purchase v1 passed its test and is ready
+....01:54:12 [forge] shop_checkout v1 passed its test and is ready
+01:54:12 [forge] shop_purchase v1 passed its test and is ready
+01:54:12 [forge] shop_refund v1 passed its test and is ready
+....01:54:12 [forge] shop_refund v1 passed its test and is ready
+....E.................01:54:13 [mind] shop_checkout | offline role fixture
+01:54:13 [mind] reply | [harness] bounded customer response; not a sale confirmation
+01:54:13 [mind] sleeps 30 s: Sales desk ready; inventory has a separate executor
+.........Prepared 5 public source files. Private files, wallets, logs and generated tools excluded.
+..Prepared 1 public source files. Private files, wallets, logs and generated tools excluded.
+...................01:54:18 [forge] shop_fixture v1: test failed: PermissionError: offline fixture file access outside temporary root
+01:54:18 [forge] shop_fixture v1: test failed: PermissionError: offline safety check: real network and process execution are disabled
+.01:54:18 [forge] shop_fixture v1: test failed: AssertionError: unexpected HTTP request; provide a fixture response
+01:54:18 [forge] shop_fixture v1 passed its test and is ready
+.01:54:18 [forge] shop_fixture v1 passed its test and is ready
+...........01:54:19 [forge] shop_launch_fixture v1: test failed: AssertionError: 
+01:54:19 [mind] forge_tool | scripted offline repair, not a live model
+01:54:19 [forge] shop_launch_fixture v1 passed its test and is ready
+01:54:19 [mind] forge_tool | scripted offline repair, not a live model
+01:54:19 [mind] sleeps 30 s: scripted offline repair, not a live model
+...01:54:19 [forge] count_fixture v1 passed its test and is ready
+01:54:19 [forge] count_fixture v2: test failed: AssertionError: 
+...01:54:19 [forge] count_fixture v1: test failed: PermissionError: network: example.com is not in permission.network []
+01:54:19 [forge] count_fixture v1: test failed: PermissionError: starting programs needs permission.exec: true
+01:54:19 [forge] count_fixture v1: test failed: PermissionError: write: /Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/.local/outside.txt is not in permission.write
+..01:54:19 [forge] count_fixture v1 passed its test and is ready
+01:54:19 [forge] count_fixture v2 passed its test and is ready (replaces v1)
+01:54:19 [forge] loaded 1 tools: count_fixture
+01:54:19 [forge] count_fixture: not loaded (no forge record that matches its files; tools come from forge_tool)
+....01:54:19 [maroo] fixture sent 0.5 tOKRW from the buyer wallet: https://explorer-testnet.maroo.io/tx/0x1111111111111111111111111111111111111111111111111111111111111111
+....Model desk available: fixture (health only; authenticated call follows registration)
+..........................................................01:54:21 [forge] shop_policy_fixture v1 passed its test and is ready
+.....OFFLINE OPERATIONS CONSUMPTION: {"before": {"version": 0, "price": 200, "start": 2, "priority": "a"}, "applied": {"version": 1, "price": 198, "start": 1, "priority": "b"}, "expired": {"version": 2, "price": 200, "start": 2, "priority": "a"}}
+01:54:21 [maroo] shop_purchase sent 0.1 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/fake-tx
+.........01:54:22 [forge] shop_purchase v1 passed its test and is ready
+...01:54:22 [forge] shop_purchase v1 passed its test and is ready
+..........................01:54:23 [mind] sleeps 3600 s: Persistent repair cooldown; incoming customers can wake the shop
+01:54:23 [mind] reply | offline role fixture
+01:54:23 [mind] sleeps 3600 s: Persistent repair cooldown; incoming customers can wake the shop
+...01:54:23 [mind] sleeps 30 s: Sales desk ready; inventory has a separate executor
+01:54:23 [mind] sleeps 30 s: offline role fixture
+.......................01:54:23 [mind] reply | offline role fixture
+01:54:23 [mind] sleeps 30 s: offline role fixture
+.01:54:23 [forge] shop_fixture v1 passed its test and is ready
+01:54:23 [forge] loaded 1 tools: shop_fixture
+....01:54:23 [mind] sleeps 30 s: offline role fixture
+...01:54:23 [forge] shop_sale_handler: not loaded (no forge record that matches its files; tools come from forge_tool)
+.01:54:23 [forge] shop_sale_handler: not loaded (no forge record that matches its files; tools come from forge_tool)
+.01:54:24 [forge] shop_sale_handler: not loaded (no forge record that matches its files; tools come from forge_tool)
+.01:54:24 [forge] shop_sale_handler: not loaded (no forge record that matches its files; tools come from forge_tool)
+.01:54:24 [forge] shop_sale_handler: not loaded (no forge record that matches its files; tools come from forge_tool)
+.01:54:24 [forge] shop_sale_handler: not loaded (no forge record that matches its files; tools come from forge_tool)
+.01:54:24 [forge] shop_sale_handler: not loaded (no forge record that matches its files; tools come from forge_tool)
+.01:54:25 [forge] shop_sale_handler: not loaded (no forge record that matches its files; tools come from forge_tool)
+.01:54:25 [forge] shop_sale_handler: not loaded (no forge record that matches its files; tools come from forge_tool)
+................F.......01:54:26 [forge] shop_reader v1 passed its test and is ready
+01:54:26 [forge] shop_reader v2 passed its test and is ready (replaces v1)
+......01:54:28 [forge] shop_checkout v1 passed its test and is ready
+01:54:28 [forge] shop_purchase v1 passed its test and is ready
+01:54:28 [forge] shop_refund v1 passed its test and is ready
+.....01:54:29 [forge] shop_checkout v1 passed its test and is ready
+01:54:29 [forge] shop_purchase v1 passed its test and is ready
+01:54:30 [forge] shop_refund v1 passed its test and is ready
+...01:54:30 [forge] shop_refund v1 passed its test and is ready
+01:54:30 [forge] loaded 1 tools: shop_refund
+01:54:30 [forge] shop_purchase v1 passed its test and is ready
+..
+======================================================================
+ERROR: test_forge_reports_feedback_and_approval_only_after_both_actual_tests (test_checkout_repair.CheckoutRepairTests.test_forge_reports_feedback_and_approval_only_after_both_actual_tests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_checkout_repair.py", line 140, in test_forge_reports_feedback_and_approval_only_after_both_actual_tests
+    self.assertEqual(json.loads((self.root/'.local/checkout-repair-result.json').read_text())['test'], 'failed')
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/pathlib.py", line 1027, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/var/folders/yt/s7lfdhgn5n14wr0ql9_k90880000gn/T/tmpe5mj_b66/.local/checkout-repair-result.json'
+
+======================================================================
+FAIL: test_window_uses_market_time_and_repeat_quote_cap_survives_offset_refresh (test_shop_flow.FlowTests.test_window_uses_market_time_and_repeat_quote_cap_survives_offset_refresh)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_shop_flow.py", line 101, in test_window_uses_market_time_and_repeat_quote_cap_survives_offset_refresh
+    self.assertIsNone(self.flow.plan(c,self.prep,state,2020),'same SKU must not be repeatedly quoted in a window')
+AssertionError: {'wait': 60, 'reason': 'No untried eligible plan target; respect rejected-SKU cooldown'} is not None : same SKU must not be repeatedly quoted in a window
+
+----------------------------------------------------------------------
+Ran 275 tests in 19.533s
+
+FAILED (failures=1, errors=1)

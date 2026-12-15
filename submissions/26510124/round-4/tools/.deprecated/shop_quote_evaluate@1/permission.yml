@@ -1,0 +1,8 @@
+name: shop_quote_evaluate
+description: 저장된 미결제 도매 견적과 동일 스냅샷 원장·시장 수수료를 대조하여 초기 후보의 보수적 예상 순이익을 evidence.json에 기록한다. 지급하지 않는다.
+permission:
+  write: [state/shop/evidence.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

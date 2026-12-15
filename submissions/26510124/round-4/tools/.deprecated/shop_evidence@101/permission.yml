@@ -1,0 +1,11 @@
+name: shop_evidence
+description: 현재 카드 계약의 read-only 응답과 bank balance.json을 읽어 원문 및 엄격한 Round4 evidence를 저장한다. 검증되지 않은 금융·정산·launch 값은 null과 오류로 유지한다. Args: {refresh?:bool, raw_chars?:int}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/shop/evidence_raw.json, state/shop/evidence.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 101
+replaces: shop_evidence@100

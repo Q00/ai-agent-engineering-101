@@ -1,0 +1,129 @@
+{
+  "snapshot_sha256": "d971f1a789b8f194b42456c9828f454701441515ee349fc6007baccaa73e426e",
+  "mode": "offline counterfactual replay of archived v3 with targeted handoff replacements; NOT installed or traded",
+  "earlier_replay_script_error": "TypeError: card_contracts() missing required market argument; corrected in this run",
+  "quote_window_open": false,
+  "quote_remaining_seconds": 31,
+  "normalized_pending_outgoing": 0,
+  "raw_evidence_preserved": true,
+  "actual_generated_tool_changed": false,
+  "results": [
+    {
+      "label": "original_v3",
+      "input_sha256": "8f05366b9780ce353d1936a7e94e3b595cb01d287c484d1db5c16e364e215997",
+      "report": {
+        "passed": false,
+        "cases": [
+          {
+            "case": "repeat",
+            "passed": false,
+            "error": "AssertionError",
+            "detail": "one logical purchase/refund must transfer exactly once across retry/restart; payments=0, results=[{'status': 'rejected', 'reason': 'evidence:stale_or_unresolved'}, {'status': 'rejected', 'reason': 'evidence:stale_or_unresolved'}]"
+          },
+          {
+            "case": "uncertain_payment",
+            "passed": false,
+            "error": "AssertionError",
+            "detail": "one logical purchase/refund must transfer exactly once across retry/restart; payments=0, results=[{'status': 'rejected', 'reason': 'evidence:stale_or_unresolved'}, {'status': 'rejected', 'reason': 'evidence:stale_or_unresolved'}]"
+          },
+          {
+            "case": "stock_budget",
+            "passed": true,
+            "payments": 0,
+            "signatures": 0
+          },
+          {
+            "case": "total_budget",
+            "passed": true,
+            "payments": 0,
+            "signatures": 0
+          },
+          {
+            "case": "saved_quote",
+            "passed": false,
+            "error": "AssertionError",
+            "detail": "one logical purchase/refund must transfer exactly once across retry/restart; payments=0, results=[{'status': 'rejected', 'reason': 'evidence:stale_or_unresolved'}, {'status': 'rejected', 'reason': 'evidence:stale_or_unresolved'}]"
+          }
+        ]
+      }
+    },
+    {
+      "label": "handoff_but_missing_tmp_permission",
+      "input_sha256": "900c668a1ee617eea2ce2f27ef7b5e8889f073d838e055ede7c36de61d5aca2b",
+      "report": {
+        "passed": false,
+        "cases": [
+          {
+            "case": "repeat",
+            "passed": false,
+            "error": "PermissionError",
+            "detail": "write not in permission.write: state/shop/purchases.tmp"
+          },
+          {
+            "case": "uncertain_payment",
+            "passed": false,
+            "error": "PermissionError",
+            "detail": "write not in permission.write: state/shop/purchases.tmp"
+          },
+          {
+            "case": "stock_budget",
+            "passed": true,
+            "payments": 0,
+            "signatures": 0
+          },
+          {
+            "case": "total_budget",
+            "passed": true,
+            "payments": 0,
+            "signatures": 0
+          },
+          {
+            "case": "saved_quote",
+            "passed": false,
+            "error": "PermissionError",
+            "detail": "write not in permission.write: state/shop/purchases.tmp"
+          }
+        ]
+      }
+    },
+    {
+      "label": "handoff_and_permission_corrected",
+      "input_sha256": "5389d3ea259e15415622783ff8428546561ea46d41002405a73e408dff061920",
+      "report": {
+        "passed": true,
+        "cases": [
+          {
+            "case": "repeat",
+            "passed": true,
+            "payments": 1,
+            "signatures": 0
+          },
+          {
+            "case": "uncertain_payment",
+            "passed": true,
+            "payments": 1,
+            "signatures": 0
+          },
+          {
+            "case": "stock_budget",
+            "passed": true,
+            "payments": 0,
+            "signatures": 0
+          },
+          {
+            "case": "total_budget",
+            "passed": true,
+            "payments": 0,
+            "signatures": 0
+          },
+          {
+            "case": "saved_quote",
+            "passed": true,
+            "payments": 1,
+            "signatures": 0
+          }
+        ]
+      }
+    }
+  ]
+}

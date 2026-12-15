@@ -1,0 +1,11 @@
+name: shop_evidence
+description: Fresh compact observations with complete ledger and RPC evidence
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/shop/evidence.json, state/shop/evidence_raw.json, state/shop/observed.json]
+  identity: [shop]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 318
+replaces: shop_evidence@317
