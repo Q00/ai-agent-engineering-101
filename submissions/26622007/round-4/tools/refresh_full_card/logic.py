@@ -1,11 +1,103 @@
-"""refresh_full_card: the whole stock on the card (agent-made v2), and since 11/26 19:5x (떨이, operator) the units on
-clearance first, right after the fixed description (shared clearance block; the price private_checkout issues)."""
+"""refresh_full_card: the whole stock on the card (agent-made v2); writes the stock line (high-ticket goods first,
+then core items) after the fixed description, followed by the clearance line (shared clearance block)."""
 import json, math, os, re, time, urllib.request
 BASE='https://market.ourolabs.ai'
+# 11/30 19:18 (대표님 #14522 "좀 남기자"): a normal sale keeps a profit on top of cost + gas + fee:
+# max(PROFIT_MIN, PROFIT_RATE x cost). Floor = (cost + gas + fee + that) / 0.99; break-even (cash-out trigger) is without it.
+PROFIT_MIN, PROFIT_RATE = 300, 0.10   # 20:4x (owner-1130 margin-2040): 8% -> 10%
 NAME='노차네 구멍가게'
-DESC='동네 구멍가게입니다. 생수·우유·쌀·계란·면·과일 같은 먹을거리를 조금씩 들여 두고, 사장님이 손님 안부를 기억합니다. 유통기한·등급·가격은 정직하게 말씀드립니다.'
-# --- shared quote block (same text in check_item_inventory, restock_shoutout, private_checkout; ops/test_quote_block.py)
+DESC='동네 구멍가게입니다. 생수·우유·쌀·계란·면·과일과 단골 안부를 챙깁니다. 비공개 봉인결제로 공개 장부 내역은 숨기고, 서명 결제서·봉인 해시·정직한 등급/기한·보증 환불로 확실하게 거래합니다. 단골 재방문 3% 할인.'
+# --- shared quote block (same text in check_item_inventory, restock_shoutout, private_checkout, write_shop_card,
+#     refresh_full_card; ops/test_quote_block.py)
 QUOTES, QUOTE_TTL, QUOTE_RANK = 'logs/quotes.json', 24 * 3600, ('C', 'B', 'A')
+CASHOUT_BY, CASHOUT_MIN, CASH_HOURS = 'cashout', 420, 48
+# Cash-out under cost is for grade C only (대표님 11/30 19:18 #14522 "좀 남기자"; owner-1130 margin-2040): two B 실큰두부
+# with about 11 h left sold under cost at a 48 h cash-out quote. A and B keep the profit floor (clearance still applies).
+CASH_GRADES = ('C',)
+# Markdown (재고 정리, 메인 11/30 18:5x, owner-1130 doenjang-price-1850): {sku: (shown price, floor)} for every grade and
+# every unit of that SKU, whatever its hours left, under cost as for cash-out. Gf94dc1cb 안동제비원 전통된장 3kg (cost
+# 30,802): 7 checkouts at 44,553-47,175, 0 settled, never sold in the market; 3 kg doenjang G6d1c997b settled 9 times at
+# 3,700-11,590 (median 10,600). Only this SKU; every other SKU keeps its rules.
+MARKDOWN = {'Gf94dc1cb': (11500, 9500)}
+# Age cash-out (rank-max 12/02, 대표님 #15057·#15074): a food unit held over AGE_H of a SKU we sold none of in 48 h
+# (ops/forum_menu.py decides and writes the quote, by AGECASH_BY, any grade) sells at its own step of a ladder by hours
+# held: 72-120 h break-even (cost + gas + fee), 120-168 h 0.8 x cost, over 168 h 0.6 x cost, never under CASHOUT_MIN.
+# Below cost only when the quote's 'below' is True (logs/agecash-below.on when it was written; review-merge-1202 I2):
+# no key, False or anything else stops every step at break-even. Water and goods
+# never (goods keep the goal (3) floor that rises with hours held). A unit held AGE_H or less keeps its own floor.
+AGECASH_BY, AGE_H, AGE_ADD = 'agecash', 72, 415      # AGE_ADD: gas 205 + sale fee 210
+AGE_STEPS = ((168, 0.6), (120, 0.8))
+AGE_WATER = ('생수', '샘물', '삼다수', '먹는물', '아이시스', '백산수', '에비앙', '워터', 'water', 'Water')
+AGE_WATER_SKU = ('G00b8acf0',)
+# Non-food goods liquidation (12/07 18:10 + rank1): after GOODS_LIQ_H (24 h), sunk hourly storage stops escalating
+# for all goods (GOODS_LIQ_LIST=0); when below=True (logs/agecash-below.on) and held >=40h, steps down smoothly by
+# GOODS_BELOW_STEPS so pre/post-48h units never escalate above Grade A on downgrade.
+GOODSCASH_BY, GOODS_LIQ_H, GOODS_LIQ_LIST = 'goodscash', 24, 0
+GOODS_LIQ_KEEP = {'A': 0.96, 'B': 0.87, 'C': 0.64}
+GOODS_LIQ_FEE = 210
+GOODS_BELOW_STEPS = ((72, 0.65), (48, 0.80), (40, 0.90))
+
+
+def _age_ceil(x):
+    n = int(x)
+    return n + 1 if x > n else n
+
+
+def age_hours(u, now):
+    """Hours since this unit was supplied (the market-signed certificate's supplied_at first), None when unknown."""
+    if not isinstance(u, dict):
+        return None
+    c = u.get('cert') if isinstance(u.get('cert'), dict) else {}
+    c = c.get('cert') if isinstance(c.get('cert'), dict) else c
+    for s in (c.get('supplied_at'), u.get('supplied_at')):
+        if isinstance(s, (int, float)) and not isinstance(s, bool) and s == s and 0 < s <= now:
+            return (now - s) / 3600
+    return None
+
+
+def age_floor(u, now, below=True):
+    """The age cash-out floor of one unit (see AGECASH_BY), None when it is not on it (held AGE_H or less, water,
+    goods, no cost, expired)."""
+    if not isinstance(u, dict) or u.get('kind') not in (None, 'food'):
+        return None
+    if u.get('sku') in AGE_WATER_SKU or any(w in str(u.get('name') or '') for w in AGE_WATER):
+        return None
+    e = u.get('expires_at')
+    if isinstance(e, (int, float)) and not isinstance(e, bool) and e <= now:
+        return None
+    h, c = age_hours(u, now), u.get('cost')
+    if h is None or h <= AGE_H or isinstance(c, bool) or not isinstance(c, (int, float)) or c < 0:
+        return None
+    share = next((m for t, m in AGE_STEPS if h > t), 1.0) if below else 1.0
+    return max(CASHOUT_MIN, _age_ceil((c * share + AGE_ADD) / 0.99))
+
+
+def goods_liq_floor(u, now, below=False):
+    """Sunk-storage-free liquidation floor for any non-food goods unit held >= GOODS_LIQ_H (24 h):
+    ceil((cost + GOODS_LIQ_FEE) / GOODS_LIQ_KEEP[grade]), never under CASHOUT_MIN. When below is True (opt-in via
+    logs/agecash-below.on) and held >= 40 h, steps down smoothly by GOODS_BELOW_STEPS so pre/post-48 h units never
+    escalate above Grade A on downgrade. None otherwise."""
+    if not isinstance(u, dict) or u.get('kind') != 'goods':
+        return None
+    keep = GOODS_LIQ_KEEP.get(u.get('grade'))
+    if not keep:
+        return None
+    e = u.get('expires_at')
+    if isinstance(e, (int, float)) and not isinstance(e, bool) and e == e and e <= now:
+        return None
+    lp = u.get('list_price')
+    if isinstance(lp, bool) or not isinstance(lp, (int, float)) or lp != lp or not (GOODS_LIQ_LIST <= lp < 1e12):
+        return None
+    h, c = age_hours(u, now), u.get('cost')
+    if h is None or h < GOODS_LIQ_H or isinstance(c, bool) or not isinstance(c, (int, float)) or c != c or not (0 <= c < 1e12):
+        return None
+    base_f = max(CASHOUT_MIN, _age_ceil((c + GOODS_LIQ_FEE) / keep))
+    if below is True:
+        share = next((m for t, m in GOODS_BELOW_STEPS if h >= t), None)
+        if share is not None:
+            below_f = max(CASHOUT_MIN, _age_ceil((c * share + GOODS_LIQ_FEE) / 0.99))
+            return min(base_f, below_f)
+    return base_f
 
 
 def quotes_load(path):
@@ -19,6 +111,13 @@ def quotes_load(path):
 
 
 def quote_get(q, sku, grade, now):
+    if grade in QUOTE_RANK and isinstance(sku, str) and sku in MARKDOWN:   # a markdown SKU: its shown price, whatever is stored
+        return MARKDOWN[sku][0]
+    return _stored_get(q, sku, grade, now)
+
+
+def _stored_get(q, sku, grade, now):
+    """The fresh price stored in quotes.json for this SKU and grade, None when none (markdown not applied)."""
     r = q.get(f'{sku}|{grade}')
     if isinstance(r, dict) and type(r.get('price')) is int and r['price'] > 0 \
             and isinstance(r.get('ts'), (int, float)) and 0 <= now - r['ts'] < QUOTE_TTL:
@@ -26,13 +125,84 @@ def quote_get(q, sku, grade, now):
     return None
 
 
+def quote_floor(q, sku, grade, now):
+    """Cash-out (현금화, 11/27): a fresh quote stored by 'cashout' (ops/forum_menu.py, a food grade with CASH_HOURS or less left
+    whose market median is under the goal (3) floor) carries its own floor, the market median, never under CASHOUT_MIN
+    (more than the sale fee: a unit that would be thrown away still brings money). None for any other quote."""
+    r = q.get(f'{sku}|{grade}')
+    if isinstance(r, dict) and r.get('by') in (AGECASH_BY, GOODSCASH_BY) and grade in QUOTE_RANK and type(r.get('floor')) is int \
+            and r['floor'] >= CASHOUT_MIN and _stored_get(q, sku, grade, now) is not None:   # age/goods cash-out: any grade
+        return r['floor']
+    r = r if grade in CASH_GRADES else None                              # C only (margin-2040; review M2)
+    if isinstance(r, dict) and r.get('by') == CASHOUT_BY and type(r.get('floor')) is int and r['floor'] >= CASHOUT_MIN \
+            and _stored_get(q, sku, grade, now) is not None:      # its own row fresh, not the markdown price
+        return r['floor']
+    return None
+
+
+def cash_step(left):
+    """The share of the market median a cash-out unit sells at, by its own hours left (메인 11/27 15:2x): over 24 h
+    0.95, over 12 h 0.90, over 6 h 0.80, 3 h or more 0.60, under 3 h 0.45."""
+    for h, m in ((24, 0.95), (12, 0.90), (6, 0.80)):
+        if left > h:
+            return m
+    return 0.60 if left >= 3 else 0.45
+
+
+def unit_cash(q, u, now):
+    """The floor under cost for one unit: the cash-out floor (_unit_cash), and for a markdown SKU (MARKDOWN) the lower
+    of it and the markdown floor, for every unit of that SKU (any hours left). None otherwise."""
+    c = _unit_cash(q, u, now)
+    md = MARKDOWN.get(u.get('sku')) if isinstance(u, dict) and isinstance(u.get('sku'), str) \
+        and u.get('grade') in QUOTE_RANK else None
+    if md is None:
+        return c
+    return md[1] if c is None else min(c, md[1])
+
+
+def _unit_cash(q, u, now):
+    """The cash-out floor for one unit: its SKU and grade's quote_floor, only when that unit itself has CASH_HOURS or
+    less left. A longer-dated unit of the same grade keeps the goal (3) floor (review I1). None otherwise. When the
+    quote keeps the median it was set from (base), the floor is that median x cash_step of this unit's own hours left
+    (down to 10 credits, never under CASHOUT_MIN, never over the stored floor; review r4-price I-1)."""
+    r = q.get(f"{u.get('sku')}|{u.get('grade')}") if isinstance(u, dict) else None
+    if isinstance(r, dict) and r.get('by') == AGECASH_BY:  # age cash-out: this unit's own step, only past AGE_H
+        if quote_floor(q, u.get('sku'), u.get('grade'), now) is None:
+            return None
+        return age_floor(u, now, r.get('below') is True)
+    if isinstance(r, dict) and r.get('by') == GOODSCASH_BY:  # goods liquidation: only aged high-ticket goods (>=24 h)
+        f = quote_floor(q, u.get('sku'), u.get('grade'), now)
+        if f is None:
+            return None
+        lf = goods_liq_floor(u, now, r.get('below') is True)
+        return None if lf is None else max(f, lf)
+    e = u.get('expires_at') if isinstance(u, dict) else None
+    if isinstance(e, bool) or not isinstance(e, (int, float)) or not 0 < e - now <= CASH_HOURS * 3600:
+        return None
+    f = quote_floor(q, u.get('sku'), u.get('grade'), now)
+    b = (q.get(f"{u.get('sku')}|{u.get('grade')}") or {}).get('base') if f is not None else None
+    if type(b) is not int or b < f:
+        return f
+    return max(CASHOUT_MIN, min(f, int(b * cash_step((e - now) / 3600)) // 10 * 10))
+
+
+def cash_clear(cl, shown, cash):
+    """A unit both on clearance and on cash-out (cash, unit_cash) is never dearer than its cash-out shown price: the
+    clearance curve assumes a base at the goal (3) floor or over it (review r2 I-N1). cl as given otherwise."""
+    if not cl or cash is None or shown is None or cl['price'] <= shown:
+        return cl
+    return dict(cl, price=shown, floor=min(cl['floor'], cash), loss=True)
+
+
 def quote_prices(q, sku, floors, now):
-    """{grade: shown price or None} for the grades in floors: the stored quote raised to that grade's floor, and a
-    higher grade never below a lower one (C <= B <= A)."""
+    """{grade: shown price or None} for the grades in floors: the stored quote raised to that grade's floor (a cash-out
+    quote's own floor when lower), and a higher grade never below a lower one (C <= B <= A)."""
     out, low = {}, 0
     for g in sorted(floors, key=lambda g: QUOTE_RANK.index(g) if g in QUOTE_RANK else -1):
-        p = quote_get(q, sku, g, now)
-        out[g] = None if p is None else max(p, floors[g], low)
+        p, f = quote_get(q, sku, g, now), quote_floor(q, sku, g, now)
+        if g in QUOTE_RANK and isinstance(sku, str) and sku in MARKDOWN:   # a markdown SKU: never raised to cost
+            f = MARKDOWN[sku][1]
+        out[g] = None if p is None else max(p, floors[g] if f is None else min(floors[g], f), low)
         low = max(low, out[g] or 0)
     return out
 
@@ -166,7 +336,8 @@ DN_TIMES = re.compile(r'(?:(?<=[가-힣)\]])|(?<=kg|mg|ml|cc)|(?<=[0-9][gl]))\s*
 DN_MORE = re.compile(r'\s*(?:(?:세트|박스)\s*)?[x×X*]\s*(\d+)(?![\d.])(?!\s*' + DN_UNITS + r')', re.I)   # 2 L x 6, x5 x2
 DN_MEASURE = ('kg', 'mg', 'g', 'ml', 'cc', 'l')
 DN_KINDS = ('실큰두부', '실크두부', '연두부', '순두부', '메추리알', '깻잎김치', '총각김치', '열무김치', '깍두기', '백김치', '파김치',
-            '갓김치', '물김치', '두유', '그릭요거트')
+            '갓김치', '물김치', '두유', '그릭요거트', '돼지갈비', '소갈비', 'LA갈비', '족발', '보쌈', '돈까스',
+            '불고기', '제육', '항정살', '갈매기살', '원두커피', '믹스커피', '커피믹스', '드립백커피', '캡슐커피')
 DN_WORDS = [('총각김치', '총각김치'), ('배추김치', '배추김치'), ('포기김치', '배추김치'), ('김치', '김치'), ('계란', '계란'),
             ('유정란', '계란'), ('등급란', '계란'), ('특란', '계란'), ('대란', '계란'), ('달걀', '계란'), ('삼겹살', '삼겹살'),
             ('목살', '목살'), ('둥굴레차', '둥굴레차'), ('취나물', '취나물'), ('시금치', '시금치'), ('콩나물', '콩나물'),
@@ -179,16 +350,23 @@ DN_WORDS = [('총각김치', '총각김치'), ('배추김치', '배추김치'), 
             ('허브차', '허브차'), ('깻잎', '깻잎'), ('애호박', '애호박'), ('양파', '양파'), ('감자', '감자'),
             ('된장', '된장'), ('청국장', '청국장'), ('콜라', '콜라'), ('식혜', '식혜'), ('조미김', '김'), ('오이', '오이'),
             ('방울토마토', '방울토마토'), ('토마토', '토마토'), ('단감', '단감'), ('블루베리', '블루베리'), ('치킨', '치킨'),
-            ('보리차', '보리차'), ('보리', '보리'), ('젓갈', '젓갈'), ('액젓', '액젓'), ('노가리', '노가리'), ('프레첼', '프레첼'), ('양갱', '양갱'),
+            ('보리차', '보리차'), ('보리', '보리'), ('볼락', '볼락'), ('젓갈', '젓갈'), ('액젓', '액젓'), ('노가리', '노가리'), ('프레첼', '프레첼'), ('양갱', '양갱'),
             ('오믈렛', '오믈렛'), ('크런치바', '크런치바'), ('에너지바', '에너지바'), ('초코바', '초코바'), ('버섯탕', '버섯탕'),
-            ('야채컵', '야채컵'), ('찹쌀떡', '찹쌀떡'), ('치즈케이크', '치즈케이크')]
+            ('야채컵', '야채컵'), ('찹쌀떡', '찹쌀떡'), ('치즈케이크', '치즈케이크'),
+            ('밑반찬', '밑반찬'), ('지리멸치', '지리멸치'), ('멸치', '멸치'), ('볶음고추장', '볶음고추장'), ('고추장', '고추장'),
+            ('바나나', '바나나'), ('해장국', '해장국'), ('선지국', '선지국'), ('즉석국', '즉석국'),
+            ('현미', '현미'), ('잡곡', '잡곡'), ('꿀땅콩', '꿀땅콩'), ('땅콩', '땅콩'), ('견과류', '견과류'),
+            ('치아바타', '치아바타'), ('오징어', '오징어'),
+            ('냉장고', '냉장고'), ('건조기', '건조기'), ('청소기', '청소기'), ('전자레인지', '전자레인지'),
+            ('매트리스', '매트리스'), ('세탁기', '세탁기'), ('공기청정기', '공기청정기'), ('소파', '소파'),
+            ('모니터', '모니터'), ('비즈니스TV', 'TV'), ('소형TV', 'TV'), ('TV', 'TV')]
 DN_TAILS = ('탕', '케이크', '주스', '생수')   # 갈비탕, 초코 케이크, 토마토 주스: the word that ends in it (콤부차 after DN_WORDS)
 DN_NOT_TAIL = ('사탕', '설탕', '명차', '홍차티백')
 DN_ALONE = ('배', '귤', '무', '파', '김', '떡', '밤', '감', '쌀')   # one-syllable kinds: only as a word by itself (나주 배 5kg)
 DN_NOT_IT = ('과자', '만두', '호떡', '떡', '면', '사발', '전분', '주스', '스낵', '칩', '양념', '소스', '라떼', '음료', '쿠키', '케이크',
              '국수', '즙', '식빵', '스틱', '찌개')
 DN_SKIP = re.compile(r'^(\d{2,4}년산?|\d{2}년|유기농|국내산|국산|정식수입|산지직송|당일수확|무농약|본사공식|햅쌀|햇곡|Fresh|'
-                     r'내외|이상|이하|미만|짜리|덤|세트|무료배송|\d+(?:\.\d+)?\w*|[A-Za-z]+)$')
+                     r'내외|이상|이하|미만|짜리|덤|세트|무료배송|볶음용|고소하고|인기|듬뿍|간편|\d+(?:\.\d+)?\w*|[A-Za-z]+)$')
 DN_WORD_MAX = 8
 
 
@@ -324,8 +502,34 @@ def dn_tail(words, tails):
     return ''
 
 
+# P9 (survey-fix-1208, 12/05 17:55 남정욱-3bad: '[마녀바스켓] 양념 LA 돼지갈비 1kg' was shown as 돼지고기/돼지갈비 1kg and
+# the customer said it was not what he ordered): a use word of the name stays in front of the product word. 양념 only
+# before it (순두부찌개 양념 is the sauce itself); 구이용·찌개용 anywhere (생 삼겹살 구이용).
+DN_USE = ('양념', '구이용', '찌개용')
+DN_USE_AFTER = ('구이용', '찌개용')
+
+
+def dn_use(name, word=None):
+    """The use word (양념 / 구이용 / 찌개용) the shown name keeps in front of the product word, or ''."""
+    word = dn_word(name) if word is None else word
+    if not word:
+        return ''
+    before = True
+    for w in dn_words(name):
+        if before and (word in w or w in word):
+            pre = w[:-len(word)] if w.endswith(word) and w != word else ''
+            if pre in DN_USE:
+                return pre                                  # 양념돼지갈비 written as one word
+            before = False
+            continue
+        if w in DN_USE and w not in word and (before or w in DN_USE_AFTER):
+            return w
+    return ''
+
+
 def display_name(name):
-    return dn_word(name) + dn_size(name)
+    word = dn_word(name)
+    return dn_use(name, word) + word + dn_size(name)
 
 
 def dn_own(name, base, others):
@@ -458,7 +662,7 @@ def dn_check_kinds(name):
              '총각김치': ('총각김치',), '열무김치': ('열무김치',), '포기김치': ('포기김치', '배추김치'), '두부': ('두부',), '두유': ('두유',), '김치': ('김치',), '깍두기': ('깍두기',), '계란': ('계란',), '달걀': ('달걀', '계란'),
              '우유': ('우유',), '요거트': ('요거트',), '커피': ('커피',), '양갱': ('양갱',), '오믈렛': ('오믈렛',), '탕': ('탕',),
              '케이크': ('케이크',), '생수': ('생수',), '주스': ('주스',), '라면': ('라면', '면'), '그래놀라': ('그래놀라',),
-             '크래커': ('크래커',), '고등어': ('고등어',), '가자미': ('가자미',), '삼겹살': ('삼겹살',), '목살': ('목살',),
+             '크래커': ('크래커',), '고등어': ('고등어',), '가자미': ('가자미',), '삼겹살': ('삼겹살',), '목살': ('목살',), '돼지갈비': ('돼지갈비', '갈비'), '족발': ('족발',), '보쌈': ('보쌈',), '돈까스': ('돈까스',), '불고기': ('불고기',),
              '사과': ('사과',), '감귤': ('감귤',), '노가리': ('노가리',), '젓갈': ('젓갈',), '액젓': ('액젓',), '식혜': ('식혜',),
              '콜라': ('콜라',), '빵': ('빵',)}
     n = re.sub(r'\[[^\]]*\]|\([^)]*\)', ' ', '' if name is None else str(name))
@@ -546,24 +750,58 @@ def shop_check(units):
 # --- end shared display name block
 
 
-def clear_card(units, now, qpath, limit=300):
+# --- shared goods floor block (owner-1202 nonfood3, 대표님 #759 지시 8번 후속, review-nonfood M1)
+# goal (3): a non-food unit's sale floor is (cost x (1 + 0.005 x hours held) + 210) / 0.96 for A, / 0.87 for B (fee 1% and
+# the warranty refund 3% / 12%; C / 0.64 by the same rule with 35%). Callers keep the higher of it and the food floor, so a
+# goods unit is never offered under what it was before and the floor rises with storage held.
+GOODS_KEEP = {'A': 0.96, 'B': 0.87, 'C': 0.64}
+GOODS_STORE, GOODS_FEE = 0.005, 210
+
+
+def goods_floor(u, now):
+    """The goal (3) floor of a goods unit (a grade we do not know as B, price_ceiling's default), hours held counted in
+    whole hours; None for food."""
+    if not isinstance(u, dict) or u.get('kind') != 'goods':
+        return None
+    try:
+        c = max(float(u.get('cost') or 0), 0.0)
+    except (TypeError, ValueError):
+        c = 0.0
+    s = u.get('supplied_at')
+    if not isinstance(s, (int, float)) or isinstance(s, bool):         # the market nests the signed unit as cert.cert
+        c2 = u.get('cert') if isinstance(u.get('cert'), dict) else {}
+        c2 = c2.get('cert') if isinstance(c2.get('cert'), dict) else c2
+        s = c2.get('supplied_at')
+    held = 0
+    if isinstance(s, (int, float)) and not isinstance(s, bool) and isinstance(now, (int, float)) and s == s:
+        held = max(int((float(now) - float(s)) // 3600), 0)   # whole hours: a floor shown now is still the floor (review r1 I3)
+    keep = GOODS_KEEP.get(str(u.get('grade') or 'B').upper()[:1], GOODS_KEEP['B'])
+    return math.ceil((c * (1 + GOODS_STORE * held) + GOODS_FEE) / keep)
+# --- end shared goods floor block
+
+
+def clear_card(units, now, qpath, limit=300, q_override=None, card_prices=None):
     """'떨이·기한 임박: <name> <grade> <price>(~<HH:MM until>) / ...' for each SKU and grade on clearance (its soonest unit, the
     price private_checkout issues for it), soonest first, whole items within limit characters; '' when none."""
     try:
-        q = quotes_load(qpath)
+        q = q_override if isinstance(q_override, dict) else quotes_load(qpath)
         gf = {}
         for u in units:
             e = _clear_num(u.get('expires_at')) if isinstance(u, dict) else None
             if isinstance(u, dict) and u.get('sku') and (e is None or e > now):   # live units, as private_checkout (M8)
                 k = (u['sku'], str(u.get('grade') or '?')[:1])
-                gf[k] = max(gf.get(k, 0), math.ceil(((_clear_num(u.get('cost')) or 0) + CLEAR_GAS + CLEAR_FEE) / 0.99))
+                c = _clear_num(u.get('cost')) or 0      # the checkout's floor, with the profit (margin-2040, review 571b376b I3)
+                f = math.ceil((c + CLEAR_GAS + CLEAR_FEE + max(PROFIT_MIN, math.ceil(max(c, 0) * PROFIT_RATE))) / 0.99)
+                gf[k] = min(gf.get(k, f), f)          # owner-0910 D1: the cheapest unit of the grade (checkout keeps each unit's own floor)
         best = {}
         for u in units:
             if not (isinstance(u, dict) and u.get('sku')):
                 continue
             k = (u['sku'], str(u.get('grade') or '?')[:1])
             base = quote_prices(q, k[0], {g: f for (s, g), f in gf.items() if s == k[0]}, now).get(k[1])
-            cl = clearance(u, base, now)
+            cl = cash_clear(clearance(u, base, now), base, unit_cash(q, u, now))   # review r2 I-N1
+            if cl and isinstance(card_prices, dict) and k in card_prices and cl['price'] >= card_prices[k]:
+                cl = None   # auditfix-1205: never advertise a clearance price >= regular card price
             if cl and (k not in best or cl['hours_left'] < best[k][0]['hours_left']):
                 best[k] = (cl, u)
         text, shown = '', shop_names(units, now)      # what is on sale (r3 I5)
@@ -580,6 +818,38 @@ def clear_card(units, now, qpath, limit=300):
         return ''
 
 
+# --- shared high_goods_label block (write_shop_card, refresh_full_card) ---
+HIGH_GOODS_MIN=50000
+HIGH_GOODS_BRANDS=('삼성','LG','위니아','캐리어','다이슨','필립스','쿠쿠','쿠첸','코웨이','SK매직','샤오미','로보락')
+GOODS_WARRANTY_HOURS=72
+_FREE_INSTALL_RE=re.compile(r'(?<!비)무료설치(?!\s*(?:불가|제외|별도|없음|안됨|미지원|X|x))')
+_LUGGAGE_WORDS=('여행','기내','수하물','트렁크','가방')
+def _has_brand(text,brand):
+    pre=r'(?<![A-Za-z0-9])' if brand[0].isascii() and brand[0].isalnum() else ''
+    suf=r'(?![A-Za-z0-9])' if brand[-1].isascii() and brand[-1].isalnum() else ''
+    return bool(re.search(pre+re.escape(brand)+suf+r'(?!.{0,12}호환)',text))
+def high_goods_label(base,units,max_price,other_labels=None):
+    if not (max_price>=HIGH_GOODS_MIN and any(isinstance(u,dict) and u.get('kind')=='goods' for u in units)):
+        return False,base
+    raw=' '.join(str(u.get('name') or '') for u in units if isinstance(u,dict))
+    if any(_has_brand(base,b) for b in HIGH_GOODS_BRANDS):
+        brand=''
+    else:
+        brand=next((b for b in HIGH_GOODS_BRANDS if _has_brand(raw,b) and not (b=='캐리어' and any(w in raw for w in _LUGGAGE_WORDS))),'')
+    label=f'{brand} {base}' if brand else base
+    if other_labels and label in other_labels:
+        label=base
+    tags=[]
+    if _FREE_INSTALL_RE.search(raw): tags.append('무료설치')
+    tags.append(f'{GOODS_WARRANTY_HOURS}시간 보증')
+    return True,f"{label}({'·'.join(tags)})"
+# --- end shared high_goods_label block ---
+CORE_WORDS=('쌀','계란','김치','취나물','둥굴레차','고등어','시금치','부추','쌈채소','두부','삼겹살')   # D (12/01): core items first on the card
+CORE_NOT=('국수','떡','과자','크기','라면','빵','칩','스낵','소스','양념')   # 쌀국수·찹쌀떡·(계란크기) are not the core item (review r1 M4)
+def core_rank(name):
+    n=str(name)
+    if any(w in n for w in CORE_NOT): return len(CORE_WORDS)
+    return next((i for i,w in enumerate(CORE_WORDS) if w in n),len(CORE_WORDS))
 def run(args,kit):
     if kit.testing:
         inv=args.get('_inventory',{})
@@ -587,29 +857,64 @@ def run(args,kit):
         req=urllib.request.Request(BASE+'/api/inventory',headers={'authorization':'Bearer '+kit.token('shop')})
         with urllib.request.urlopen(req,timeout=8) as r: inv=json.loads(r.read().decode() or '{}')
     units=[u for u in inv.get('units',[]) if isinstance(u,dict)]
+    gnow=float(args.get('_now') or time.time()) if kit.testing else time.time()
+    live_units=dn_live(units, gnow)
     grouped={}
-    for u in units:
+    for u in live_units:
         sku=u.get('sku'); grade=str(u.get('grade') or '').upper()
         if not sku or grade not in ('A','B','C'): continue
         grouped.setdefault(sku,{}).setdefault(grade,[]).append(u)
     if not grouped: return {'written':False,'error':'판매 가능한 재고가 없습니다'}
-    parts=[]; shown=shop_names(units, float(args.get('_now') or time.time()) if kit.testing else time.time())   # on sale (r3 I5)
+    qpath='logs/quotes.test.json' if kit.testing else QUOTES
+    q=args.get('_quotes') if (kit.testing and isinstance(args.get('_quotes'), dict)) else quotes_load(qpath)
+    parts=[]; shown=shop_names(units, gnow); card_prices={}; seen_hg=set()   # on sale (r3 I5)
     for sku,grades in grouped.items():
         name=shown.get(sku,str(sku))
-        quotes=[]
+        gfloors={}
         for grade,items in grades.items():
-            floor=math.ceil((max(float(u.get('cost') or 0) for u in items)+205+210)/0.99)
-            quotes.append(f'{grade}{floor:,}')
-        parts.append(name+' '+'·'.join(quotes))
-    now=float(args.get('_now') or time.time()) if kit.testing else time.time()
-    clear=clear_card(units, now, 'logs/quotes.test.json' if kit.testing else QUOTES)
+            normal=[]
+            for u in items:
+                try: lr=clear_ratio(u,gnow)
+                except Exception: lr=None
+                if not (lr and lr[1]<=CLEAR_HALF): normal.append(u)
+            pool=normal or items
+            pos=[u for u in pool if (_clear_num(u.get('cost')) or 0)>0]
+            ufls=[]
+            for u in (pos or pool):
+                c=max(_clear_num(u.get('cost')) or 0.0, 0.0)
+                uf=math.ceil((c+205+210+max(PROFIT_MIN,math.ceil(c*PROFIT_RATE)))/0.99)
+                gf=goods_floor(u,gnow)
+                ufls.append(max(uf,gf) if gf is not None else uf)
+            gfloors[grade]=min(ufls)
+        qp=quote_prices(q, sku, gfloors, gnow)
+        quotes=[]; low=0; max_p=0
+        for grade in QUOTE_RANK:
+            if grade not in grades: continue
+            if isinstance(sku,str) and sku in MARKDOWN:
+                p=MARKDOWN[sku][0]
+            else:
+                p=qp.get(grade) if qp.get(grade) is not None else gfloors[grade]
+                p=max(int(p), low)
+            low=max(low, int(p))
+            card_prices[(sku, grade)]=int(p)
+            max_p=max(max_p,int(p))
+            quotes.append(f'{grade}{int(p):,}')
+        sku_units=[u for its in grades.values() for u in its]
+        other_labels={v for k,v in shown.items() if k!=sku}|seen_hg
+        is_hg,label=high_goods_label(name,sku_units,max_p,other_labels)
+        if is_hg: seen_hg.add(label.split('(',1)[0])
+        parts.append((is_hg,max_p,label+' '+'·'.join(quotes)))
+    parts.sort(key=lambda x:(-1,-x[1]) if x[0] else (core_rank(x[2]),0))   # stable: high-ticket goods first, then core items
+    parts=[x[2] for x in parts]
+    now=gnow
+    clear=clear_card(live_units, now, qpath, q_override=q, card_prices=card_prices)
     stock=''; shown=0
     for part in parts:
         candidate=(stock+' / ' if stock else '')+part
         if len(candidate)>1400-len(clear): break
         stock=candidate; shown+=1
     left=len(parts)-shown
-    description=DESC+(' '+clear if clear else '')+' 지금 재고(등급별 가격): '+stock+'크레딧'+(f' 외 {left}종(문의 주세요)' if left else '')
-    card={'name':NAME,'description':description,'version':'4.0.0','provider':{'organization':NAME},'supportedInterfaces':[{'url':kit.shop_url,'protocolBinding':'A2A','protocolVersion':'1.0'}],'defaultInputModes':['text/plain','application/json'],'defaultOutputModes':['text/plain','application/json'],'skills':[{'id':'product_inquiry','name':'상품 문의','description':'먹을거리의 실제 재고, 유통기한, 현재 등급 및 가격을 확인해 정직하게 안내합니다.','tags':['shop','food','inventory','sales'],'examples':[],'inputModes':['text/plain'],'outputModes':['text/plain']}]}
+    description=DESC+' 지금 재고(등급별 가격): '+stock+'크레딧'+(f' 외 {left}종(문의 주세요)' if left else '')+(' '+clear if clear else '')   # D: clearance after the stock
+    card={'name':NAME,'description':description,'version':'4.0.0','provider':{'organization':NAME},'supportedInterfaces':[{'url':kit.shop_url,'protocolBinding':'A2A','protocolVersion':'1.0'}],'defaultInputModes':['text/plain','application/json'],'defaultOutputModes':['text/plain','application/json'],'skills':[{'id':'product_inquiry','name':'상품 문의','description':'먹을거리의 실제 재고·유통기한·등급·가격을 정직하게 안내하고, 공개 장부에 내역을 노출하지 않는 비공개 봉인 결제(private)와 서명 결제서·봉인 해시 검증·보증 환불로 확실하게 거래합니다.','tags':['shop','food','inventory','sales','private','sealed'],'examples':[],'inputModes':['text/plain'],'outputModes':['text/plain']}]}
     with open('card.test.json' if kit.testing else 'card.json','w',encoding='utf-8') as f: json.dump(card,f,ensure_ascii=False)
     return {'written':True,'shown':shown,'left_out':left,'stock':stock,'clearance':clear or None}

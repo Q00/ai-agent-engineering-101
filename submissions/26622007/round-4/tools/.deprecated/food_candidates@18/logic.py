@@ -1,0 +1,1011 @@
+"""food_candidates v3 (operator): the food catalog the shop restocks from, plus customer_asked_out_of_stock -
+foods customers asked for in the last LOOKBACK_H hours that we had none of (logs/lost_deals.jsonl, written by
+log_lost_deal and restock_shoutout), each matched to catalog food SKUs that buy_food_lot can buy.
+Every buy_options SKU we hold now is shown on the ask, which always stays listed (a name match can be wrong, and a
+dropped ask is a buy not made: reviews 1-4): held = the first option, named as asked, in the size asked, or a later
+option whose own name is the asked item (check-0610 7-1: 사과 5kg held as the 2nd option); held_maybe =
+a held option that may be another food (2nd / 3rd, near, name without the asked word); held_not_fit = a held SKU of
+another size / not a small pack when one was asked (that size is stock 0, notes 11/26). (11/27: 흰우유 small-pack ask
+stayed "stock 0" with no mark while we held the 3rd option 190ml x 18, bought 3 times, sold 0.)
+v3 (11/28 R4 Top1): an exact-spec ask (a size or a catalog SKU written) of the last FRESH_H hours is matched on
+its own path before the batch of the most asked and stays listed (lost_deals 473/486: two 1-customer 한돈 1kg asks were
+34th-41st of the groups, past the 30 matched); a name without the asked thing itself ranks after the names with it
+(a 두부 ask got [대림냉장] 어묵 first); the origin / storage / cut words the customer wrote are kept as spec.
+It only reads; it buys nothing and blocks nothing."""
+import json, math, re, time
+import httpx
+
+LOOKBACK_H = 24                      # lost deals this recent count
+MAX_GROUPS = 15                      # asked items returned, most asked first
+FIT = 5900                           # characters of the answer (the kit shows 6,000; the wrapper re-adds cut messages)
+OPTIONS = 3                          # catalog SKUs offered per asked item
+MATCH_SECS = 4                       # matching time budget inside the tool's 20 s (3 requests x 4 s + this)
+HTTP_SECS = 4
+LOST = 'logs/lost_deals.jsonl'
+SOLD = 'ops/best_sellers_data.json'   # market-wide sales (ledger), refreshed by the operator's cron
+OWN = 'logs/sales.jsonl'            # our own settled sales (payment_ledger cron): refill = cover - held
+MSGS = 'logs/messages.jsonl'        # the conversations: who a sale went to (sales checkout_order = task or task-N)
+MSGS_TAIL = 8 << 20                 # bytes of messages.jsonl read for that (2.6 MB on 11/30)
+DECS = 'logs/decisions.jsonl'       # our buy_food_lot results: the units we bought, each with its expires_at
+DECS_TAIL = 32 << 20                # bytes of decisions.jsonl read for that (~12.6 MB per 7 days on 11/30; review M5)
+HIST_H = 7 * 24                     # ours_7d: our own buys, sales and expiries of a SKU this recent
+COVER_H = 6                         # refill holds our sales of the next 6 h (24 h sales x 6/24, up), not a whole day: 11/27
+                                    # 19:02-19:04 tofu sold 22 / held 11 got qty 4 twice in one window (8 bought); supply windows
+                                    # open about every 20 min and C units expire in hours (7 C tofu at 0.7 h, floor < cost)
+REFILL_MAX = 8
+OUT_OF_STOCK = ('재고없음', '재고 없음', '품절')
+STOP = {'국내산', '국산', '수입산', '손질', '두절', '특대', '대용량', '소용량', '소포장', '포장', '내외', '또는', '오늘',
+        '등급', '상품', '일반', '신선', '구이용', '찌개용', '팩', '개입', '세트'}
+_clock = time.time
+_mono = time.monotonic
+# sizes in names / asks: '20kg', '1.4kg', '2L', '30구', '36개입', '100T', '12캔', '4미', '1손' ('4~6미' ranges and '6개국' are not sizes)
+_WEIGHT = {'kg': (1000, 'g'), 'g': (1, 'g'), 'ml': (1, 'ml'), 'l': (1000, 'ml'), '리터': (1000, 'ml')}
+_COUNT = '개입|구|개|입|t|캔|병|팩|미|봉|손|마리|롤'
+_KIND = ('개입', '구', 't', '캔', '병', '미', '손', '롤', '입')     # pack kinds; '개', '팩', '봉', '마리' count how many
+_MULT = ('판', '박스')                                    # only multiply a pack ('30구 2판')
+_SIZE = re.compile(r'(?<![\d.~\-])(\d{1,5}(?:\.\d{1,3})?)\s?(?:(kg|ml|g|l|리터)(?![a-wyz])|(' + _COUNT + r'|판|박스)(?![a-wyz가-힣]))', re.I)
+_X = re.compile(r'\s*[x×*]\s*(\d{1,4})(?![\d.])\s?(kg|ml|g|l|리터)?', re.I)
+# the customer takes only this item: '생깻잎 외 품목은 원치 않음', '다른 채소는 대신 사지 않겠습니다', '대체품 사절', '말고는 안'.
+# Not '애호박만 원해요' / '한 판만 찾아요': that is an amount or the item itself, not a refusal (review r1 C1)
+REFUSE = re.compile(r'외\s*(?:다른\s*)?(?:품목|상품|제품|것)\S{0,2}\s*(?:원치|원하지|사지|안\s?사)'
+                    r'|다른[^.!?\n]{0,24}?(?:사지\s*않|안\s?산|안\s?(?:사|삽|살)|원치\s*않|원하지\s*않)'
+                    r'|대체[^.!?\n]{0,16}?(?:사절|싫|않|말아|말고|원치|원하지|안\s?(?:됨|됩|돼|되|해|함|삼|사|산|받))'
+                    r'|말고는\s*(?:안|않|싫|사지|원치)')
+FILLER = {'좀', '꼭', '것', '도', '더', '등', '요'}         # one-letter words in an ask that are not the item (r16 M-1)
+UNITS = {'kg', 'g', 'ml', 'l', 'mg', 'cc'}
+DISH = ('장아찌', '볶음', '김치', '무침', '조림', '찌개', '칼국수', '어묵', '과자', '스틱', '소시지', '샌드', '튀김', '부침개',
+        '전골', '국밥', '덮밥', '국수', '밀키트', '반찬', '양념', '절임', '소스', '만두', '떡볶이', '케이크', '주스', '젤리', '아이스크림',
+        '빵', '푸딩', '튀밥', '스프', '쿠키', '라떼', '떡', '케익')   # another food after the item: '우유 식빵', '쌀 튀밥' (q4 r1 I1)
+# size / degree words (2+ letters, as tokens): they say which one of the item, never the item itself. They do not rank a
+# name before one with the item ('보통 두부': 떡볶이(보통맛) after 연두부, 11/27 07:43), only among names with it ('중간
+# 계란': 중간 크기 계란 first, review I1). Order only, nothing is left out for it
+MOD = {'보통', '작은', '중간', '소형', '중형', '대형'}
+PIECES = ('개', '구', '입', '개입')    # counts of the same pieces when a held pack is compared with an ask
+SMALL_G = 1000                       # a small pack: the whole pack at most this many g / ml ...
+SMALL_N = 4                          # ... or at most this many pieces; an unknown size is not small (it stays listed)
+FRESH_H = 3                          # an exact-spec ask this recent is matched and listed on its own (v3)
+FRESH_MAX = 5                        # ... at most this many matched, the most recent first
+FRESH_KEEP = 2                       # ... and at most this many kept beside the most asked / in fit() (review I2)
+BOUGHT_FOR_H = 3                     # a held option bought this soon after an item's last ask was bought for it (owner-0020:
+                                    # the 볼락 for '생선' 1.5 h after; review r1 I2: a later buy is not taken as one for it)
+# words that are not the thing itself when last in an ask ('작은 포장', '평소 마시기 좋은 제품', '300g 단품', '저염 양념')
+GENERIC = {'작은', '포장', '제품', '단품', '재료', '종류', '반찬', '양념', '간식', '상품', '정도', '용품', '것들', '종류별',
+           '묶음', '낱개', '한팩', '한개', '세트', '소량', '대용', '위주', '구성', '제외', '오리지널', '평소', '좋은', '모둠', '모듬'}
+SYN = (('국내산', '국산'),)          # spec words that say the same (review M1)
+# origin / storage / cut-or-use words of an ask: written in the item they are the spec asked (must), in the chat only a
+# preference; they order the options (after the thing itself) and an option's name without one is marked spec_miss
+SPEC_WORDS = ('한돈', '한우', '국내산', '국산', '수입', '냉장', '냉동', '상온', '찌개용', '구이용', '수육용', '국거리', '불고기용',
+              '카레용', '보쌈용', '안심', '등심', '목살', '삼겹', '앞다리', '뒷다리', '갈비', '다짐육', '항정')
+SMALL = re.compile(r'소량|소포장|작은|조금|혼자|(?<!\d)1\s?인|한\s?봉지|소용량|적당한\s?양')
+
+
+def _plain(name):
+    """A name without [..] (brand), (..) (contents) and spaces: '[대림냉장] 조기어묵' is not 냉장, '한식교자(…두부…)' not 두부."""
+    return re.sub(r'\s+', '', re.sub(r'\[[^\]]*\]|\([^)]*\)', ' ', str(name)[:160]))
+
+
+def _spec(text):
+    return [w for w in SPEC_WORDS if re.search(r'(?<![가-힣])' + w if w in ('갈비', '삼겹', '안심', '목살', '등심') else w,
+                                               str(text)[:400])]
+
+
+def _heads(item):
+    """The thing itself of each alternative of an ask ('커피(드립백 또는 평소 마시기 좋은 제품)': 커피, 드립백; '국내산
+    고춧가루 500g 또는 저염 양념': 고춧가루): its last word that is not a size / generic / spec word (review I1)."""
+    out = set()
+    for part in re.split(r'또는|[·,/()]|\s혹은\s', str(item)[:120]):
+        ws = [w for w in _item_words(part) if len(w) > 1 and w not in MOD and w not in GENERIC and w not in SPEC_WORDS
+              and not SMALL.search(w) and not w.endswith('용')]
+        if ws:
+            out.add(ws[-1])
+    return out
+
+
+def _has(word, name_full):
+    """A spec word on a name, [..] included ('[한돈] 돼지고기'), 국산 for 국내산 and back (review M1)."""
+    flat = re.sub(r'\s+', '', str(name_full)[:160])
+    return any(w in flat for grp in SYN if word in grp for w in grp) or word in flat
+
+
+def fetch(base, token):
+    """(catalog, supply-prices, inventory) from the market."""
+    h = {'authorization': 'Bearer ' + token}
+    with httpx.Client(timeout=HTTP_SECS, follow_redirects=True) as c:
+        return (c.get(base + '/api/catalog').json(), c.get(base + '/api/supply-prices').json(),
+                c.get(base + '/api/inventory', headers=h).json())
+
+
+def read_lost(path=LOST):
+    rows = []
+    try:
+        lines = open(path, encoding='utf-8', errors='replace').read().splitlines()[-5000:]   # recent rows only
+    except FileNotFoundError:
+        return rows
+    for line in lines:
+        try:
+            r = json.loads(line)
+        except (ValueError, RecursionError):
+            continue
+        if isinstance(r, dict):
+            rows.append(r)
+    return rows
+
+
+def market_sold(path=SOLD):
+    """{sku: market-wide sales in the file's window}; {} when the file is missing or unreadable (ranking only)."""
+    try:
+        rows = json.load(open(path, encoding='utf-8')).get('sales') or []
+    except Exception:
+        return {}
+    if not isinstance(rows, list):
+        return {}
+    out = {}
+    for r in rows:
+        if isinstance(r, list) and len(r) > 1 and isinstance(r[1], str):
+            out[r[1]] = out.get(r[1], 0) + 1
+    return out
+
+
+def own_sold(path=OWN, now=None, hours=LOOKBACK_H):
+    """{sku: our own sales in the last `hours`} from logs/sales.jsonl; {} when missing or unreadable (refill only).
+    11/27 17:30 (대표님 #13855): 16:06~17:30 we bought 12 lots for 203,438 while selling 15,516; eggs 35 bought / 14 sold,
+    tofu 30 / 14 kept being bought. The amount to buy again follows what we sold, per SKU (not a total-stock cap)."""
+    now = _clock() if now is None else now
+    out, seen = {}, set()
+    try:
+        lines = open(path, encoding='utf-8', errors='replace').read().splitlines()[-5000:]
+    except OSError:
+        return out
+    for line in lines:
+        try:
+            r = json.loads(line)
+        except (ValueError, RecursionError):
+            continue
+        if not isinstance(r, dict):
+            continue
+        ts, sku = r.get('ts'), r.get('sku')
+        if type(ts) not in (int, float) or not math.isfinite(ts) or not isinstance(sku, str) or not sku:
+            continue
+        if not now - hours * 3600 <= ts <= now + 60:
+            continue
+        key = r.get('unit') or r.get('order')            # review M1: a unit logged twice is one sale
+        if key:
+            if key in seen:
+                continue
+            seen.add(key)
+        out[sku] = out.get(sku, 0) + 1
+    return out
+
+
+_own_sold_real = own_sold
+
+
+def _tail(path, limit):
+    with open(path, 'rb') as f:
+        f.seek(0, 2)
+        size = f.tell()
+        f.seek(max(0, size - limit))
+        data = f.read().decode('utf-8', 'replace')
+    return data.splitlines()[1 if size > limit else 0:]   # a cut first line is not read
+
+
+def ours(now=None, hours=HIST_H, decs=DECS, sales=OWN):
+    """{sku: {'bought', 'sold', 'expired'[, 'last']}}: our own history of a SKU in the last `hours`, shown beside it as information.
+    check-0310 (11/30): chicken 14 bought -> 6 sold, 8 expired, then 2 bought again for 27,581 on asks alone; the tool
+    showed market_sold and we_hold but not this. bought: units of our ok buy_food_lot results; sold: our sales of the
+    SKU; expired: units bought then whose expires_at passed with no sale of that unit. It limits, blocks or leaves out
+    nothing (대표님 11/26: no new buy guard). {} when a log is missing. last (owner-0020, 12/1): the time of our latest
+    ok buy of the SKU, read by asked_out_of_stock's bought_after_ask mark; ours_7d shows only the three counts."""
+    now = _clock() if now is None else now
+    since = now - hours * 3600
+    bought, last = {}, {}
+    try:
+        lines = _tail(decs, DECS_TAIL)
+    except OSError:
+        return {}
+    for line in lines:
+        if '"buy_food_lot"' not in line:
+            continue
+        try:
+            r = json.loads(line)
+        except (ValueError, RecursionError):
+            continue
+        if not isinstance(r, dict) or r.get('tool') != 'buy_food_lot' or r.get('ok') is not True:
+            continue
+        ts = r.get('ts')
+        if type(ts) not in (int, float) or not math.isfinite(ts) or not since <= ts <= now + 60:
+            continue
+        res = r.get('result')
+        inner = res.get('result') if isinstance(res, dict) and res.get('ok') is True else None
+        for u in (inner.get('units') or []) if isinstance(inner, dict) and isinstance(inner.get('units'), list) else []:
+            if isinstance(u, dict) and isinstance(u.get('unit'), str) and isinstance(u.get('sku'), str) and u['sku']:
+                exp = u.get('expires_at')
+                bought[u['unit']] = (u['sku'], exp if type(exp) in (int, float) and math.isfinite(exp) else None)
+                last[u['sku']] = max(last.get(u['sku'], ts), ts)
+    sold_units, sold, seen = set(), {}, set()
+    try:
+        lines = _tail(sales, DECS_TAIL)
+    except OSError:
+        lines = []
+    for line in lines:
+        try:
+            r = json.loads(line)
+        except (ValueError, RecursionError):
+            continue
+        if not isinstance(r, dict) or not isinstance(r.get('sku'), str) or not r['sku']:
+            continue
+        unit = r.get('unit') if isinstance(r.get('unit'), str) else None
+        if unit:
+            sold_units.add(unit)
+        ts, key = r.get('ts'), unit or r.get('order')
+        if type(ts) not in (int, float) or not math.isfinite(ts) or not since <= ts <= now + 60:
+            continue
+        if key:
+            if key in seen:
+                continue
+            seen.add(key)
+        sold[r['sku']] = sold.get(r['sku'], 0) + 1
+    out = {}
+    for unit, (sku, exp) in bought.items():
+        h = out.setdefault(sku, {'bought': 0, 'sold': 0, 'expired': 0})
+        h['bought'] += 1
+        h['last'] = last[sku]                           # our latest ok buy of it (owner-0020: held asks bought for)
+        if exp is not None and exp <= now and unit not in sold_units:
+            h['expired'] += 1
+    for sku, n in sold.items():
+        out.setdefault(sku, {'bought': 0, 'sold': 0, 'expired': 0})['sold'] = n
+    return out
+
+
+_ours_real = ours
+
+_SAYS = re.compile(r'"from": "an agent that says it is \'([^\'"]{1,60})\'')
+_TASK = re.compile(r'"task": "([0-9A-Za-z][0-9A-Za-z_.:-]{0,79})"')
+
+
+def served(now=None, hours=LOOKBACK_H, sales=OWN, msgs=MSGS):
+    """{customer: [(ts, sku), ...]}: our settled sales of the last `hours` with the customer they went to - the sale's
+    checkout_order is the conversation (task, or task-2 ... for a later checkout in it) and messages.jsonl names who
+    wrote in that conversation. 11/28 20:02 (main repro): one customer's ask stayed in customer_asked_out_of_stock
+    after we bought the item and sold it to that customer (stock 0 -> 1 -> 0 made it a candidate again), so the same
+    ask was bought for again in the next supply window. Only a sale to the customer who asked counts as that ask
+    met; a sale to another customer, or one we cannot link, meets nothing (deploy6 C1). {} when unreadable."""
+    now = _clock() if now is None else now
+    who = {}
+    try:
+        with open(msgs, 'rb') as f:
+            f.seek(0, 2)
+            size = f.tell()
+            f.seek(max(0, size - MSGS_TAIL))
+            data = f.read().decode('utf-8', 'replace')
+    except OSError:
+        return {}
+    for line in data.splitlines():
+        if '"dir": "in"' not in line:
+            continue
+        m, t = _SAYS.search(line), _TASK.search(line)
+        if m and t:
+            who[t.group(1)] = m.group(1)
+    if not who:
+        return {}
+    out = {}
+    try:
+        lines = open(sales, encoding='utf-8', errors='replace').read().splitlines()[-5000:]
+    except OSError:
+        return {}
+    for line in lines:
+        try:
+            r = json.loads(line)
+        except (ValueError, RecursionError):
+            continue
+        if not isinstance(r, dict):
+            continue
+        ts, sku, co = r.get('ts'), r.get('sku'), r.get('checkout_order')
+        if type(ts) not in (int, float) or not math.isfinite(ts) or not isinstance(sku, str) or not sku \
+                or not isinstance(co, str) or not now - hours * 3600 <= ts <= now + 60:
+            continue
+        c = who.get(co)
+        if c is None:
+            base = re.sub(r'-\d{1,3}$', '', co)          # task-2: a later checkout of the same conversation
+            c = who.get(base) if base != co else None
+        if c:
+            out.setdefault(c, []).append((float(ts), sku))
+    return out
+
+
+_served_real = served
+
+
+def out_of_stock(r):
+    reason, stock = str(r.get('reason', '')), str(r.get('grade_stock', ''))
+    return any(k in reason for k in OUT_OF_STOCK) or stock.replace(' ', '') in ('재고0', '0', '0개')
+
+
+QTY = re.compile(r'(?<![가-힣])(?:(?:한|두|세|네|다섯|열)\s*)?(?:개|단|모|판|봉지|봉|박스|포대|통|묶음|팩|마리|손|키로|킬로)(?![가-힣])'
+                 r'|(?<![가-힣])(?:한|두|세|네|다섯|열)(?![가-힣])')
+
+
+def _clean(text):
+    """An ask or name without sizes and quantity words ('5kg', '10키로', '한 포대', '한 박스'): what is left names the
+    thing (review r8 I1)."""
+    t = re.sub(r'(\d)\s*(?:키로|킬로)', r'\1kg', str(text)[:200])
+    return QTY.sub(' ', _SIZE.sub(' ', t))
+
+
+def tokens(text):
+    return [t[:12] for t in re.findall(r'[가-힣A-Za-z]{2,}', str(text)[:40]) if t not in STOP][:8]   # bounded work
+
+
+def common(t, name):
+    """Length of the longest piece of token t (2+ letters) that appears in name."""
+    for n in range(len(t), 1, -1):
+        for i in range(len(t) - n + 1):
+            if t[i:i + n] in name:
+                return n
+    return 0
+
+
+def score(toks, name):
+    name = name.replace(' ', '')
+    return sum(c for c in (common(t, name) for t in toks) if c >= 2)
+
+
+def sizes(text):
+    """[(start, end, number, unit)] of the sizes in text, bounded."""
+    out = []
+    for m in _SIZE.finditer(str(text)[:160]):
+        out.append((m.start(), m.end(), float(m.group(1)), (m.group(2) or m.group(3)).lower()))
+        if len(out) >= 8:
+            break
+    return out
+
+
+def _norm(num, unit):
+    """(value, dimension): g and ml for weights and volumes, the unit itself for counts."""
+    if unit in _WEIGHT:
+        f, dim = _WEIGHT[unit]
+        return round(num * f, 3), dim
+    return round(num, 3), unit
+
+
+def pack_of(name):
+    """('30구 2판', 60, size keys) from a catalog name; (None, None, set()) when it has no size.
+    A count ('36개입') wins over the weight of one piece ('8g x 36개입'); '×N', 'N판', 'N박스', '+same' are applied."""
+    name = str(name)[:160]
+    toks = sizes(name)
+    real = [t for t in toks if t[3] not in _MULT]
+    if not real:
+        return None, None, set()
+    first = real[0]
+    base = first
+    if first[3] in _WEIGHT:                              # '120g 5개입', '2Lx6병': the count is the pack
+        nxt = [t for t in toks if t[0] >= first[1]][:1]
+        if nxt and nxt[0][3] not in _WEIGHT and nxt[0][3] not in _MULT and re.fullmatch(r'\s*[x×*]?\s*\(?', name[first[1]:nxt[0][0]], re.I):
+            base = nxt[0]
+    keys = {_norm(first[2], first[3]), _norm(base[2], base[3])}
+    value, dim = _norm(base[2], base[3])
+    start, end, mult, plus = base[0], base[1], 1, False
+    for _ in range(2):                                   # at most two more pieces: '110개입 x 2개', '30구 2판'
+        m = _X.match(name, end)
+        if m and not m.group(2):
+            mult, end = mult * int(m.group(1)), m.end()
+            u = re.match(r'\s?(?:' + _COUNT + r'|판|박스|통)(?![a-wyz가-힣])', name[end:], re.I)
+            if u:
+                end += u.end()
+            continue
+        nxt = [t for t in toks if t[0] >= end][:1]
+        if not nxt:
+            break
+        t, gap = nxt[0], name[end:nxt[0][0]]
+        if re.fullmatch(r'\s*\+\s*', gap) and t[3] == base[3]:
+            value, end, plus = value + _norm(t[2], t[3])[0], t[1], True
+        elif re.fullmatch(r'\s+', gap) and base[3] not in _WEIGHT and t[3] != base[3] and t[3] in _MULT + ('팩', '봉'):
+            mult, end = mult * int(t[2]), t[1]
+        else:
+            break
+    size = value * mult
+    size = int(size) if float(size).is_integer() else round(size, 3)
+    text = name[start:end] if (mult != 1 or plus) else name[base[0]:base[1]]
+    return re.sub(r'\s+', ' ', text).strip()[:24], size, keys
+
+
+def amount(name):
+    """(kind, total) for the small-pack order (review r5 I2): weight or volume of the whole pack (one piece's g/ml times
+    the counts after it, up to the next weight: '두부 300g×5팩' 1500, '햇반 210g x12개' 2520, '쌀 10kg (5kgX2봉)' 10000);
+    a count-only pack by its count after those; no size last."""
+    toks = sizes(name)
+    w = next((t for t in toks if t[3] in _WEIGHT), None)
+    if w:
+        total, after = _norm(w[2], w[3])[0], w[1]
+        m = _X.match(name, w[1])
+        if m and not m.group(2):                        # '210g x 12', '300g×5팩': the bare multiplier (r6 M2)
+            total, after = total * max(1, int(m.group(1))), m.end()
+        for t in toks:
+            if t[0] < after:
+                continue
+            if t[3] in _WEIGHT:
+                break
+            total *= max(1.0, t[2])
+        return 0, total
+    _, size, _ = pack_of(name)
+    return (1, size) if size else (2, 0)
+
+
+def _pieces(words):
+    """Every 2+ letter piece of the customer's words (bounded: 16 words of up to 12 letters)."""
+    out = set()
+    for t in words:
+        for i in range(len(t)):
+            for j in range(i + 2, len(t) + 1):
+                out.add(t[i:j])
+    return out
+
+
+def _words(name):
+    """Name words without [..]/(..), sizes and STOP words; Korean and Latin apart ('맛있는우유GT': 맛있는우유, GT)."""
+    n = _SIZE.sub(' ', re.sub(r'\[[^\]]*\]|\([^)]*\)', ' ', str(name)[:160]))
+    return [w[:20] for w in re.findall(r'[가-힣]{2,}|[A-Za-z]{2,}', n) if w not in STOP][:12]
+
+
+def _item_words(item):
+    """The words of a customer's ask with one-letter Korean words kept ('유기농 무': 유기농, 무), sizes, counts, STOP
+    words and lone Latin letters ('x2') left out."""
+    return [w for w in re.findall(r'[가-힣]+|[A-Za-z]{2,}', _clean(item))
+            if w not in STOP and w not in FILLER and w.lower() not in UNITS][:12]
+
+
+def _dish(w):
+    """A name word making it another food ('김치', '식빵'); a use word is not ('제빵용', '떡국용', '찌개용', q4 r2 I1)."""
+    return not w.endswith('용') and any(d in w for d in DISH)
+
+
+def name_fit(name, pieces):
+    """(extra letters glued to matched words, unmatched words, letters glued after the matched part) for a catalog name.
+    Korean puts the thing itself last: 흰우유·깐마늘 are milk and garlic, 깻잎김치·애호박전 are other foods.
+    Words in [..] / (..), STOP words and sizes do not count: '[마녀바스켓]', '국내산', '1kg'."""
+    words = _words(name)
+    extra = other = tail = 0
+    hit_at = [k for k, w in enumerate(words) if any(w[i:j] in pieces for i in range(len(w)) for j in range(i + 2, len(w) + 1))]
+    if hit_at:                                          # a dish word after the item makes it another food (r3 I1, r4):
+        tail += sum(1 for w in words[hit_at[-1] + 1:] if _dish(w))   # '생깻잎 장아찌', '애호박 볶음'
+    for w in words:
+        mark = [False] * len(w)
+        for i in range(len(w)):
+            for j in range(len(w), i + 1, -1):
+                if w[i:j] in pieces:
+                    mark[i:j] = [True] * (j - i)
+                    break
+        c = sum(mark)
+        if c == 0:
+            other += 1
+        else:
+            extra += len(w) - c
+            tail += len(w) - 1 - max(i for i, m in enumerate(mark) if m)   # after the customer's word: '김치' in 생깻잎김치
+    return extra, other, tail
+
+
+def cover(n):
+    """our sales of the next COVER_H h from n sold in LOOKBACK_H h, rounded up (integers, no float)."""
+    return -(-n * COVER_H // LOOKBACK_H)
+
+
+def held_by_sku(inv, now):
+    out = {}
+    for u in (inv.get('units') or []) if isinstance(inv, dict) else []:
+        if not isinstance(u, dict):
+            continue
+        exp = u.get('expires_at')
+        if isinstance(exp, (int, float)) and not isinstance(exp, bool) and 0 < exp <= now:
+            continue                                    # past its date: not stock
+        s = u.get('sku') or u.get('id') or u.get('item')
+        if isinstance(s, str) and s:
+            out[s] = out.get(s, 0) + 1
+    return out
+
+
+def asked_out_of_stock(lost, foods, held, now, sold=None, served_to=None, bought=None):
+    """Group recent out-of-stock asks by the item text (asks refusing substitutes apart) and attach the catalog food
+    SKUs that match it best: matching letters minus letters glued on that the customer did not write ('생깻잎김치' for
+    '생깻잎'); then a size the customer wrote; then fewer unmatched name words; [small amount asked: smaller known
+    pack, unknown size last]; then the ones the market sells most; then the shortest name. An ask refusing substitutes
+    only gets names where nothing is glued after the customer's words (origin, brand, words before it are fine:
+    '충남 금산 생깻잎 200g', '흰우유' yes, '생깻잎김치' no); one refusal counts for that customer's every ask of the item, else buy_options [] (substitutes_refused)."""
+    sold = sold or {}
+    served_to = served_to if isinstance(served_to, dict) else {}
+    bought = bought if isinstance(bought, dict) else {}  # {sku: our latest ok buy time} (owner-0020)
+    foods = [x for x in foods if isinstance(x.get('sku'), str)]
+    by_sku = {x['sku']: x for x in foods}
+    groups, rows = {}, []
+    for r in lost:
+        try:
+            ts = r.get('ts')
+            if isinstance(ts, bool) or not isinstance(ts, (int, float)): continue
+            ts = float(ts)
+            if not math.isfinite(ts) or not 0 <= now - ts <= LOOKBACK_H * 3600 or not out_of_stock(r): continue
+        except (OverflowError, ValueError, TypeError):
+            continue                                    # one bad row is skipped, not the whole list
+        item = re.sub(r'\s+', ' ', str(r.get('item') or r.get('sku') or '')).strip()[:60]
+        sku = str(r.get('sku') or '')
+        wanted = str(r.get('wanted') or '')[:200]
+        if re.fullmatch(r'\s*\d{1,4}\s*개\s*', wanted):
+            wanted = ''                                 # restock_shoutout's unit count ('3개'), not a pack size (r2 M-3)
+        # the item by its words and the sizes the customer wrote: '고등어 1손' and '손질 고등어 한 마리' meet (r11),
+        # '백미 20kg' and '백미 2kg' stay two items, each buying its own size (r12 I-1)
+        words = ' '.join(_item_words(item)) or item     # '유기농 쌀' and '유기농 무' are two items (r14 I-1, r15 I-1)
+        # the first weight / volume / pack kind written; how many ('2마리', '2봉', '3팩') is not a different item (r13 M-1)
+        rsz = [_norm(t[2], t[3]) for t in sizes(re.sub(r'(\d)\s*(?:키로|킬로)', r'\1kg', item + ' ' + wanted))
+               if t[3] in _WEIGHT or t[3] in _KIND][:1]
+        key = sku if sku in by_sku else (words + ''.join(f' |{v:g}{u}' for v, u in rsz) if words else '')
+        if not key:
+            continue
+        said = ' '.join((item, wanted, str(r.get('last_message') or '')[:400]))
+        rows.append([r, ts, item, sku, key, wanted, said, bool(REFUSE.search(said)), words, bool(rsz)])
+        r = dict(r, _exact=bool(rsz) or sku in by_sku,
+                 _size=[m.group(0).replace(' ', '') for m in _SIZE.finditer(re.sub(r'(\d)\s*(?:키로|킬로)', r'\1kg', item))
+                        if (m.group(2) or m.group(3) or '').lower() in _WEIGHT or (m.group(3) or '').lower() in _KIND][:2])
+        rows[-1][0] = r
+    sized = {}                                          # words -> the sized keys asked for them
+    for x in rows:
+        if x[9] and x[3] not in by_sku:
+            sized.setdefault(x[8], set()).add(x[4])
+    for x in rows:                                      # no size written: joins the one size asked for, if only one
+        if not x[9] and x[3] not in by_sku and len(sized.get(x[8], ())) == 1:
+            x[4] = next(iter(sized[x[8]]))
+    # what a refusal covers: the item by its words, every size of it (r13 I-1); a catalog SKU by itself
+    rows = [tuple(x[:8]) + ({x[4], x[8]} if x[3] in by_sku else {x[8]},) for x in rows]     # a SKU row: by both (r14 M-1)
+    refusers = {(str(x[0].get('customer')), k) for x in rows if x[7] and x[0].get('customer') for k in x[8]}
+    for r, ts, item, sku, key, wanted, said, refused, rkeys in rows:
+        # one refusal stands for that customer's every ask of the item, earlier rows too (review r2 I-3)
+        refused = refused or any((str(r.get('customer')), k) in refusers for k in rkeys)
+        g = groups.setdefault((key, refused), {'asks': 0, 'customers': set(), 'last': 0, 'items': [], 'sku': sku if sku in by_sku else None,
+                                               'refused': refused, 'small': False, 'words': [], 'sizes': set(), 'heads': set(),
+                                               'key': key, 'exact': False, 'must': set(), 'prefer': set(),
+                                               'size': [], 'exact_last': 0, 'heads2': set(), 'when': {}})
+        g['exact'] = g['exact'] or r['_exact']
+        if r['_exact']:                                 # review M2: the time of the exact ask itself
+            g['exact_last'] = max(g['exact_last'], ts)
+        g['heads2'] |= _heads(item)
+        must = _spec(item)
+        g['must'] |= set(must)
+        g['prefer'] |= set(_spec(wanted + ' ' + str(r.get('last_message') or ''))) - set(must)
+        g['size'] = list(dict.fromkeys(g['size'] + r['_size']))[:3]
+        g['small'] = g['small'] or bool(SMALL.search(said))
+        g['heads'] |= set(_item_words(item)[-1:])       # the thing itself: the last word of the item ('유기농 무': 무)
+        if len(g['words']) < 16:                        # the customer's own words / sizes (item and wanted, not the chat)
+            g['words'] = list(dict.fromkeys(g['words'] + tokens(_clean(item)) + tokens(_clean(wanted))))[:16]
+        if len(g['sizes']) < 8:
+            g['sizes'] |= {_norm(t[2], t[3]) for t in sizes(re.sub(r'(\d)\s*(?:키로|킬로)', r'\1kg', item + ' ' + wanted))
+                           if t[3] not in _MULT}
+        g['asks'] += 1
+        if r.get('customer'):
+            g['customers'].add(str(r['customer']))
+            c = str(r['customer'])
+            g['when'][c] = max(g['when'].get(c, 0), ts)   # met only by a sale after this customer's last ask of it
+        g['last'] = max(g['last'], ts)
+        if item and item not in g['items'] and len(g['items']) < 3:
+            g['items'].append(item)
+    out, seen = [], {}
+    both = {}                                           # an item counts all who asked it, refusing or not (r9 I1)
+    for (k, _), g in groups.items():
+        both.setdefault(k, set()).update(g['customers'])
+    order = [g for _, g in sorted(groups.items(), key=lambda kv: (-len(both[kv[0][0]]), -len(kv[1]['customers']),
+                                                                 -kv[1]['asks'], -kv[1]['last']))]
+    stop = _mono() + MATCH_SECS
+    # v3: the recent exact-spec asks first, each on its own (a 1-customer ask never reached the 30 below), then the
+    # batch of the most asked as before
+    fresh = sorted((g for g in order if g['exact'] and g['exact_last'] >= now - FRESH_H * 3600),
+                   key=lambda g: -g['exact_last'])[:FRESH_MAX]
+    fid = {id(g) for g in fresh}
+    for g in fresh + [g for g in order[:MAX_GROUPS * 2] if id(g) not in fid]:   # bounded work: only the most asked are matched
+        if _mono() > stop:
+            break                                       # the tool must answer well inside its 20 s limit
+        syl, one = [], False
+        if g['sku']:
+            ranked = [(99, by_sku[g['sku']])]
+        else:
+            toks = list(dict.fromkeys(t for it in g['items'] for t in tokens(_clean(it))
+                                      if t.lower() not in UNITS))[:8]          # '쌀 10kg 한 포대': only 쌀 (r7 I1, r8 I1)
+            syl = list(dict.fromkeys(w for it in g['items'] for w in re.findall(r'[가-힣]+', _clean(it)) if len(w) == 1))[:2]
+            if not toks and not syl:
+                continue
+            # the ask written without spaces too: '유기농 쌀' is in '유기농쌀 4kg' (r17 I-2)
+            joined = [j for j in (''.join(_item_words(it))[:24] for it in g['items']) if len(j) > 1]
+            pieces = _pieces((g['words'] or toks) + joined)
+            core = [t for t in toks if t not in MOD] or toks       # '보통 두부': rank by 두부, not by 보통
+            # letters glued after a size word ('대형급', '보통맛') are no tail of the item itself (review 2 I1)
+            cpieces = None if core == toks else _pieces([w for w in (g['words'] or toks) if w not in MOD] + [
+                j for j in (''.join(w for w in _item_words(it) if w not in MOD)[:24] for it in g['items']) if len(j) > 1])
+            scored = []
+            # the thing itself ('두부'), only a word the search uses: a generic last word never ranks (review I1)
+            heads2 = [h for h in g['heads2'] if any(h in t or t in h for t in toks)]
+            for i, x in enumerate(foods if toks else ()):
+                if i % 200 == 0 and _mono() > stop:
+                    break
+                name = str(x.get('name', ''))
+                s = score(toks, name)
+                if s < 2:
+                    continue
+                extra, other, tail = name_fit(name, pieces)
+                nws = re.findall(r'[가-힣]+|[A-Za-z]{2,}', _clean(re.sub(r'\[[^\]]*\]|\([^)]*\)', ' ', name[:160])))
+                if g['refused'] and (tail or (g['heads'] and not any((h == w or any(w.endswith(j) for j in joined)
+                                                                      if len(h) == 1 else h in w)
+                                                                     for h in g['heads']
+                                                                     for w in nws + [a + b for a, b in zip(nws, nws[1:])
+                                                                                     if a + b in g['heads']]))):
+                    continue                            # only this item: no other food glued after it ('생깻잎김치'), and
+                                                        # the customer's word whole in a name word (양념깻잎 is not 생깻잎);
+                                                        # a one-letter word is the word itself (단무지 is not 무, r16 I-1);
+                                                        # '깐 마늘' is '깐마늘' only as the whole pair, never
+                                                        # '배 추석' for 배추 (r17 I-1, r18 I-1)
+                pack, size, keys = pack_of(name)
+                hit = 1 if keys & g['sizes'] else 0
+                small = amount(name) if g['small'] else ()
+                # a one-letter word asked next to longer ones ('유기농 무'): names with a word ending in it first (r15 I-1)
+                miss = 1 if syl and not any(w.endswith(c) for c in syl for w in re.findall(r'[가-힣]+', _clean(name[:160]))) else 0
+                # letters after the customer's word make another food (생깻잎김치); letters before it do not (자반고등어,
+                # 흰우유) (review r10 I2)
+                # small amount asked: the smaller pack before brand / extra words ('오뚜기 마열라면 8개' before
+                # '맛있는라면 x 20개', r19 follow-up)
+                # a brand or two before the item is fine ('오뚜기 마열라면'), a name full of other words is not the item
+                # asked ('보리차 디카페인 보리 커피' for 커피, bought 15:02): those stay behind whatever their size (q5)
+                ctail = tail if cpieces is None else name_fit(name, cpieces)[2]
+                plain = _plain(name)
+                # v3: a name without the asked thing itself (or with another food glued after it) goes after the names with it ('냉장' of [대림냉장] 어묵 is not
+                # 두부), then the more of the spec words written in the item (한돈, 냉장, 찌개용)
+                nohead = 1 if heads2 and (ctail or not any(h in plain for h in heads2)) else 0   # 두부과자: another food
+                scored.append(((nohead, -(score(core, name) - ctail), -sum(1 for w in g['must'] if w in plain), -(s - tail), miss, -hit) + ((other > 2,) if g['small'] else ()) + small
+                               + (other, -sold.get(x['sku'], 0), extra, len(name)), x, pack, size))
+            one = bool(syl) and not scored              # no word of 2+ letters matched: the one-letter staple (쌀, 무, 파)
+            for i, x in enumerate(foods if one else ()):  # the name word is it or ends with it (햅쌀, 백미쌀),
+                if i % 200 == 0 and _mono() > stop:        # never starts with it (쌀국수) (r6 I1)
+                    break
+                name = str(x.get('name', ''))
+                ws = re.findall(r'[가-힣]+', _clean(re.sub(r'\[[^\]]*\]|\([^)]*\)', ' ', name[:160])))
+                at = [k for k, w in enumerate(ws) if any(w.endswith(c) for c in syl)]
+                if not at:
+                    continue
+                dish = sum(1 for w in ws[at[-1] + 1:] if _dish(w))
+                if g['refused'] and dish:
+                    continue
+                exact = 0 if any(ws[k] in syl for k in at) else 1
+                if exact and g['refused']:
+                    continue                            # refused: the word itself only (양파 is not 파, r7 I2)
+                pack, size, keys = pack_of(name)
+                hit = 1 if keys & g['sizes'] else 0
+                small = amount(name) if g['small'] else ()
+                many = sum(1 for k, w in enumerate(ws) if k not in at and len(w) > 1 and w not in STOP) > 2   # as `other`
+                scored.append(((exact + dish, -hit) + ((many,) if g['small'] else ()) + small
+                               + (len(ws), -sold.get(x['sku'], 0), len(name)), x, pack, size))
+            if one and any(p[0][0] == 0 for p in scored):
+                scored = [p for p in scored if p[0][0] == 0]   # the word itself is sold: no 'ends with' (새청무, 양파)
+            scored.sort(key=lambda p: p[0])
+            ranked = scored
+        if not ranked and not g['refused']:
+            continue
+        opts = []
+        for n, p in enumerate(ranked[:OPTIONS]):
+            x = p[1]
+            pack, size = (p[2], p[3]) if len(p) > 2 else pack_of(x.get('name', ''))[:2]
+            o = {'sku': x.get('sku'), 'name': str(x.get('name'))[:60 if n == 0 else 40], 'pack': pack, 'pack_size': size,
+                 'market_sold': sold.get(x.get('sku'), 0), 'we_hold': held.get(x.get('sku'), 0),
+                 **({'near': True} if one and p[0][0] else {})}             # only a word ending in it: check the name
+            if n == 0:                                  # the one to buy in full; the others short so more asks fit (r10, r11)
+                o.update(list_price=x.get('list_price'), shelf_hours=x.get('shelf_hours'))
+            else:
+                o = {k: v for k, v in o.items() if k != 'pack_size' and v not in (None, 0)}
+            opts.append(o)
+        top = opts[0]['sku'] if opts else None          # the same first SKU: one entry, whoever refused or not (r9 I1);
+        if opts and top in seen:                        # a refusing ask's first SKU already passed its filter
+            e = seen[top]
+            if g['refused'] and not e.get('substitutes_refused'):
+                e['substitutes_refused_customers'] = e.get('substitutes_refused_customers', 0) + len(g['customers'] - e['_who'])
+            elif not g['refused'] and e.get('substitutes_refused'):
+                e.pop('substitutes_refused')            # one plain ask among them: the first option is still the item
+                e['substitutes_refused_customers'] = len(e['_who'])
+            e['asked'] = (e['asked'] + [i for i in g['items'] if i not in e['asked']])[:3]
+            e['asks'] += g['asks']
+            e['_last'] = max(e['_last'], g['last'])
+            e['_who'] |= g['customers']
+            for c, t in g['when'].items():
+                e['_when'][c] = max(e['_when'].get(c, 0), t)
+            e['_sizes'] |= g['sizes']
+            e['_iw'] |= _ask_words(g)
+            e['_exact'] = e['_exact'] and bool(g['sku'])
+            e['_must'] |= g['must']
+            e['_prefer'] |= g['prefer']
+            e['_size'] = list(dict.fromkeys(e['_size'] + g['size']))[:3]
+            if id(g) in fid:
+                e['recent_exact'] = True
+            e['customers'] = len(e['_who'])
+            if g['small']:
+                e['small_pack_asked'] = True
+            continue
+        e = {'asked': g['items'][:3], 'asks': g['asks'], 'customers': len(g['customers']), '_who': set(g['customers']),
+             '_both': len(both.get(g['key'], ())), '_when': dict(g['when']),
+             '_last': g['last'], '_sizes': set(g['sizes']), '_iw': _ask_words(g), '_exact': bool(g['sku']),
+             '_must': set(g['must']), '_prefer': set(g['prefer']), '_size': list(g['size']),
+             'buy_options': opts}
+        if id(g) in fid:
+            e['recent_exact'] = True
+        if g['small']:
+            e['small_pack_asked'] = True
+        if g['refused']:
+            e['substitutes_refused'] = True
+            if not opts:
+                e['note'] = 'substitutes_refused: no catalog item is exactly what was asked; do not buy a substitute'
+        if opts:
+            seen[top] = e
+        out.append(e)
+    met_all = []
+    for e in out:
+        when = e.pop('_when', {})
+        skus = {o.get('sku') for o in e.get('buy_options') or [] if o.get('sku')}
+        met = {c for c in e['_who'] if any(s in skus and t >= when.get(c, float('inf')) for t, s in served_to.get(c, ()))}
+        if met:                                         # sold to that customer after the ask: that ask is met
+            e['_who'] -= met
+            if e['_who'] and all(c in when for c in e['_who']):   # review r1 M1: the open asks' time for bought_after_ask
+                e['_open_last'] = max(when[c] for c in e['_who'])
+            e['customers'] = len(e['_who'])
+            e['_both'] = max(0, e.get('_both', 0) - len(met))
+            e['met_customers'] = len(met)
+            if not e['_who']:
+                met_all.append(e)                       # every customer who asked it has bought it since: not listed
+    if met_all:
+        out = [e for e in out if not any(e is m for m in met_all)]
+    out.sort(key=lambda x: (-max(x['customers'], x.get('_both', 0)), -x['asks']))   # all who asked the item (r10 M2)
+    listed = []
+    for e in out:
+        e.pop('_who', None)
+        e.pop('_both', None)
+        last = e.pop('_last')
+        e['last_asked'] = time.strftime('%m-%d %H:%M', time.localtime(last))
+        last = e.pop('_open_last', last)
+        must, pref, sz = e.pop('_must', set()), e.pop('_prefer', set()), e.pop('_size', [])
+        if must or sz:                                  # v3: the spec the customer wrote (must) / said in the chat (prefer)
+            e['spec'] = {k: v for k, v in (('must', [w for w in SPEC_WORDS if w in must]),
+                                           ('prefer', [w for w in SPEC_WORDS if w in pref - must]), ('size', sz)) if v}
+            for o in e.get('buy_options') or []:
+                miss = [w for w in e['spec'].get('must', [])
+                        if not _has(w, (by_sku.get(o.get('sku')) or {}).get('name') or o.get('name') or '')]
+                if miss:
+                    o['spec_miss'] = miss
+        fits, unfit = held_fit(e, by_sku, e.pop('_sizes', set()))
+        # marks only, the ask stays listed whatever is held. held: the first option (or a later one, below), not 'near', its name carrying the
+        # asked item (양념치킨 is not '풀무원 저당소스 5종 (…양념치킨…)') or the catalog SKU asked itself; any other held
+        # option may be another food (양념치킨 -> 닭볶음탕양념, 파 -> 양파): held_maybe
+        first = (e.get('buy_options') or [{}])[0]
+        iw, exact = e.pop('_iw', set()), e.pop('_exact', False)
+        named = exact or _names_item(str((by_sku.get(first.get('sku')) or {}).get('name') or first.get('name') or ''), iw)
+        held_now = [h for h in fits if h['sku'] == first.get('sku') and not first.get('near') and named]
+        # check-0610 7-1 (11/30 05:03:59 사과): the 1st option was a drink and the held 2nd, [장길영사과] 사과 중과 5kg,
+        # was held_maybe -> 4 more bought. A later held option whose own name is the asked item (not 'near') is held too;
+        # one whose name is not (사과즙, 닭볶음탕양념, a word only inside [..] / (..)) stays held_maybe.
+        opt = {o.get('sku'): o for o in e.get('buy_options') or []}
+        held_now += [h for h in fits if h not in held_now and h['sku'] != first.get('sku') and iw
+                     and not (opt.get(h['sku']) or {}).get('near')
+                     and _names_item(str((by_sku.get(h['sku']) or {}).get('name') or (opt.get(h['sku']) or {}).get('name') or ''), iw)]
+        # owner-0020 (12/1 23:05): '생선' asked by 2 before 19:03, when we bought 2 반건조 볼락 (the 2nd option, 생선
+        # only in [바다생선가게]) for them; held_maybe -> 2 more bought, the SKU sold 0 all round. A held option we
+        # bought within BOUGHT_FOR_H after the item's last open ask, not a 'near' option, was bought for it: held,
+        # bought_after_ask. A mark only: held_first() does not count it, so the ask's rank and cuts stay (review r1 I1, I2)
+        for h in fits:
+            t = bought.get(h['sku'])
+            if (h not in held_now and not (opt.get(h['sku']) or {}).get('near') and type(t) in (int, float)
+                    and math.isfinite(t) and last < t <= last + BOUGHT_FOR_H * 3600):
+                h['bought_after_ask'] = True
+                held_now.append(h)
+        if held_now:                                    # we look to hold what was asked: sell it first
+            e['held'] = held_now
+        maybe = [h for h in fits if h not in held_now]
+        if maybe:
+            e['held_maybe'] = maybe
+        if unfit:                                       # we hold another size only: that size is still stock 0
+            e['held_not_fit'] = unfit
+        listed.append(e)
+    # asks held by their first option go last (stable; a later held option does not move the ask): the MAX_GROUPS cut and fit()'s cut from the end take them before any stock-0 ask, so
+    # no ask prod listed is pushed out by one we hold (review 5 I1); held_maybe / held_not_fit are stock 0, not moved
+    listed.sort(key=held_first)
+    # v3: the MAX_GROUPS most asked as before, and beside them the recent exact-spec asks (not held) cut below that
+    keep = {id(x) for x in listed[:MAX_GROUPS]}
+    keep |= {id(x) for x in [x for x in listed[MAX_GROUPS:] if x.get('recent_exact') and not held_first(x)][:FRESH_KEEP]}
+    return [x for x in listed if id(x) in keep]
+
+
+def held_first(e):
+    """The ask's first option is held (the rule of the rank and the cuts before check-0610 7-1): a later held option
+    marked held changes the mark only, never where the ask goes or whether it is kept; nor does a hold marked only
+    bought_after_ask (owner-0020 review r1 I1)."""
+    opts = e.get('buy_options') if isinstance(e, dict) else None
+    first = opts[0].get('sku') if isinstance(opts, list) and opts and isinstance(opts[0], dict) else None
+    held = e.get('held') if isinstance(e, dict) else None
+    return bool(first) and isinstance(held, list) and any(isinstance(h, dict) and h.get('sku') == first
+                                                          and not h.get('bought_after_ask') for h in held)
+
+
+def _ask_words(g):
+    """The thing itself of each ask: its last word without size / amount words (보통, 소량): '유기농 쌀' 쌀, '서울우유
+    체다치즈' 체다치즈, '흰우유 한 통 또는 소량 포장' 흰우유 (review 3 I1: a brand or a modifier is not the item)."""
+    out = set()
+    for it in g['items']:
+        ws = [w for w in _item_words(it) if w not in MOD and not SMALL.search(w)]
+        if ws:
+            out.add(ws[-1])
+    return out
+
+
+def _names_item(name, heads):
+    """True when a name word (outside [..] / (..)) is the item or ends with it: Korean puts the thing last ('흰우유' for
+    우유, '햅쌀' for 쌀, '대파' for 파); '우유식빵', '두유', '현미', '청양 매운 고추' are not 우유 / 두부 / 쌀 / 라면."""
+    ws = re.findall(r'[가-힣]+|[A-Za-z]{2,}', _clean(re.sub(r'\[[^\]]*\]|\([^)]*\)', ' ', str(name)[:160])))
+    return any(w == h or w.endswith(h) for h in heads for w in ws)
+
+
+def small_pack(name):
+    """True only for a pack of known size that is small: at most SMALL_G g/ml in all, or SMALL_N pieces."""
+    kind, total = amount(name)
+    return bool(total) and ((kind == 0 and total <= SMALL_G) or (kind == 1 and total <= SMALL_N))
+
+
+def held_fit(e, by_sku, asked_sizes):
+    """(held options that are what was asked, held options of another size). By SKU (held = inventory units of that
+    SKU, live); a size the customer wrote must all be on the held name ('200g' is not '300g'); a small-pack ask
+    needs a small pack. Every buy_options SKU is looked at, not only the first (11/27 G22fcdb90 was the 3rd)."""
+    fits, unfit = [], []
+    for o in e.get('buy_options') or []:
+        n = o.get('we_hold') or 0
+        if not n:
+            continue
+        name = str((by_sku.get(o.get('sku')) or {}).get('name') or o.get('name') or '')
+        why = None
+        on_name = pack_of(name)[2] | {_norm(t[2], t[3]) for t in sizes(name) if t[3] not in _MULT}
+        # weights / volumes / pack kinds; a count ('2개', '1팩') only when the held name counts in that unit too:
+        # '우유 2개' fits '우유 1L', '두부 300g 1팩' does not fit '300g×5팩' (review 1 M3, review 2 M1)
+        # one count family: '계란 10개' and '30구' / '24개입' count the same things (review 3 M2)
+        fam = lambda k: (k[0], '개') if k[1] in PIECES else k
+        on_name = {fam(k) for k in on_name}
+        units = {u for _, u in on_name}
+        want = {fam(k) for k in asked_sizes if k[1] in ('g', 'ml') or k[1] in _KIND or fam(k)[1] in units}
+        if want and not want <= on_name:
+            why = 'other_size'
+        elif e.get('small_pack_asked') and not small_pack(name):
+            why = 'not_small_pack'
+        h = {'sku': o.get('sku'), 'pack': o.get('pack'), 'we_hold': n}
+        if why:
+            h['why'] = why
+            unfit.append(h)
+        else:
+            fits.append(h)
+    return fits, unfit
+
+
+def run(args, kit):
+    base = kit.market.rstrip('/')
+    cat, prices, inv = fetch(base, kit.token('shop'))
+    surge = set()
+    if isinstance(prices, dict):
+        rows = prices.get('surge', [])
+        if isinstance(rows, list): surge = {str(x.get('sku')) for x in rows if isinstance(x, dict)}
+    foods = [x for x in cat if isinstance(x, dict) and x.get('kind') == 'food'] if isinstance(cat, list) else []
+    # 11/27 (purchase-gate-audit D-4, 대표님 최소 기준 "식품만"): every food is a candidate. The six words only order
+    # the list (essentials first, as before); they and the old list price > 3,000 cut no longer leave anything out.
+    wanted = ('생수', '우유', '두유', '쌀', '계란', '국수', '면', '과일')
+    out = []
+    for x in foods:
+        text = str(x.get('name', '')) + ' ' + str(x.get('category', ''))
+        p = x.get('list_price')
+        if type(p) not in (int, float) or p <= 0: continue   # no price: the market cannot quote it (buy_food_lot refuses it too)
+        out.append({'sku': x.get('sku'), 'name': x.get('name'), 'category': x.get('category'), 'list_price': p, 'shelf_hours': x.get('shelf_hours'), 'surge': str(x.get('sku')) in surge,
+                    '_main': any(w in text for w in wanted) and p > 3000})
+    # essentials as before (surge last, dearest first); every third row is another food, the market's best sellers first
+    sold = market_sold()
+    main = sorted((x for x in out if x['_main']), key=lambda x: (x['surge'], -x['list_price']))
+    rest = sorted((x for x in out if not x['_main']), key=lambda x: (x['surge'], -sold.get(x['sku'], 0), -x['list_price']))
+    mixed = []
+    while main or rest:
+        mixed += main[:2] + rest[:1]
+        main, rest = main[2:], rest[1:]
+    out = sorted(mixed, key=lambda x: x['surge'])           # stable: surge stays last
+    n_food = len(out)
+    for x in out:
+        del x['_main']
+    inv = inv if isinstance(inv, dict) else {}
+    held = held_by_sku(inv, _clock())
+    names = {x.get('sku'): x.get('name') for x in foods}
+    try:
+        hist = ours(now=_clock())                       # our 7-day history: ours_7d and the bought_after_ask mark
+    except Exception:                                   # information only: a bad log shows none
+        hist = {}
+    try:
+        mine = own_sold(now=_clock())
+    except Exception:                                   # refill is advice; a bad file never hides the rest
+        mine = {}
+    try:
+        try:
+            met = served(now=_clock())
+        except Exception:                               # advice only: an unreadable log meets nothing
+            met = {}
+        bought = {k: v.get('last') for k, v in hist.items() if isinstance(v, dict)} if isinstance(hist, dict) else {}
+        asked = asked_out_of_stock(read_lost(), foods, held, _clock(), market_sold(), met, bought)
+    except Exception as e:                              # a bad log line must not hide the catalog
+        asked = {'error': type(e).__name__ + ': ' + str(e)[:120]}
+    # refill (review M2): food SKUs of the catalog only; a SKU an asked item lists is marked asked (re-review I-2)
+    in_asked = {o.get('sku') for e in (asked if isinstance(asked, list) else []) for o in (e.get('buy_options') or [])}
+    refill = sorted(({'sku': k, 'name': str(names[k] or '')[:30], 'sold_24h': n, 'held': held.get(k, 0),
+                      'cover': cover(n), 'qty': max(0, min(4, cover(n) - held.get(k, 0))), **({'asked': True} if k in in_asked else {})}
+                     for k, n in mine.items() if n > 0 and k in names),
+                    key=lambda x: (-x['qty'], -x['sold_24h']))[:REFILL_MAX]
+    res = fit({'balance': inv.get('balance'), 'restock': inv.get('restock'), 'surge_skus': sorted(surge),
+            'inventory_ok': isinstance(inv.get('units'), list),
+            'note': ('customer_asked_out_of_stock: 최근 %dh 손님이 찾았는데 재고 0이었던 식품. 공급 창이 열리면 항목마다 '
+                     'buy_options 1~3번째에서 손님이 쓴 것과 같은 식품·규격(포장이 달라도 같은 식품, 쇼콜라≠콜라, 일반 두부≠멸균 실큰두부, 닭고기≠죽 묶음)을 골라 buy_food_lot {sku, qty}로 먼저 산다(셋 다 다르면 건너뜀). '
+                     'small_pack_asked: true이면 pack/pack_size가 작은 것(크기를 아는 소포장)을 고른다. '
+                     'buy_options가 빈 항목(substitutes_refused: 손님이 대체품 거부)은 사지 않는다. '
+                     'near: true는 손님이 쓴 한 글자로 끝나는 다른 이름(양파 등)이니 이름을 보고 같은 것일 때만 산다. '
+                     '수량은 찾은 손님 수: customers 1명 1개, 2명 2개, 3명+ 3~4개(customers 0이면 1개). held: 찾은 식품·규격 보유(먼저 판다, 다르면 산다. bought_after_ask: 문의 뒤 산 것), held_maybe: 다른 식품일 수 있는 보유(다르면 산다), '
+                     'held_not_fit: 다른 규격 보유(그 규격은 재고 0, 맞는 SKU가 없으면 같은 SKU도 산다). 표시는 매입을 막지 않는다. '
+                     'refill: 그 밖의 품목은 qty(다음 %d시간 판매 cover − held, sold_24h로 직접 빼지 않음)만큼만 다시 채우고, qty 0이면 그 품목은 이번 창에 건너뛰고 가진 것을 먼저 판다(asked: true는 손님 항목으로 산 수를 qty에서 뺀다). '
+                     'candidates는 카탈로그일 뿐 매입 근거가 아니다(우리 판매·손님 문의가 없는 품목은 1개만 시험). '
+                     '한 창 3품목·품목당 4개는 최대치이지 채울 목표가 아니다: 근거 있는 품목이 없으면 그 창은 건너뛴다.') % (LOOKBACK_H, COVER_H),
+            'customer_asked_out_of_stock': asked,
+            'refill': refill,
+            'candidates': out[:80], 'food_skus': n_food})
+    try:
+        with_history(res, hist)
+    except Exception:                                   # information only: a bad log shows none
+        pass
+    return res
+
+
+OURS_IS = '[매입,판매,만료] 우리 가게 7일 개수. 정보일 뿐 매입 규칙 아님'
+
+
+def with_history(res, hist, limit=FIT):
+    """ours_7d [bought, sold, expired] beside a SKU, only in the room fit() left: review c1130b r1 C1 (315 of 315 live
+    answers were at the limit; tags first would have pushed 1-2 asks out of 310). Nothing already kept is cut for it:
+    the asks' first options first, then refill, then the other options, each only while the answer stays within limit."""
+    if not isinstance(hist, dict) or not hist:
+        return res
+    size = lambda: len(json.dumps(res, ensure_ascii=False, default=str))
+    asked = res.get('customer_asked_out_of_stock')
+    asked = [e for e in asked if isinstance(e, dict)] if isinstance(asked, list) else []
+    refill = [x for x in res.get('refill') or [] if isinstance(x, dict)]
+    opts = lambda e: [o for o in (e.get('buy_options') or []) if isinstance(o, dict)]
+    order = [opts(e)[0] for e in asked if opts(e)] + refill + [o for e in asked for o in opts(e)[1:]]
+    tagged = False
+    for o in order:
+        h = hist.get(o.get('sku'))
+        if not isinstance(h, dict) or 'ours_7d' in o:
+            continue
+        if not tagged:
+            res['ours_7d_is'] = OURS_IS
+            if size() > limit:
+                del res['ours_7d_is']
+                return res
+            tagged = True
+        o['ours_7d'] = [h.get('bought', 0), h.get('sold', 0), h.get('expired', 0)]
+        if size() > limit:
+            del o['ours_7d']
+    if tagged and not any('ours_7d' in o for o in order):
+        del res['ours_7d_is']
+    return res
+
+
+def fit(res, limit=FIT):
+    """The kit cuts a tool result at 6,000 characters, so the end of a long answer was never read (and messages
+    that came meanwhile were cut with it: 11/26 10:01 bread, 11:24 rice; the wrapper re-adds those). The answer stays
+    under limit: the note is kept and comes first, then the catalog candidates go, then the least asked items; what
+    was left out is counted."""
+    size = lambda: len(json.dumps(res, ensure_ascii=False, default=str))
+    while size() > limit and res.get('candidates'):
+        res['candidates'] = res['candidates'][:len(res['candidates']) * 2 // 3]
+        res['more_candidates'] = True
+    if size() > limit and isinstance(res.get('refill'), list) and len(res['refill']) > 3:
+        res['refill'] = res['refill'][:3]               # review I1: refill gives room before any asked item
+    asked = res.get('customer_asked_out_of_stock')
+    # v3: the least asked batch ask goes first; at most FRESH_KEEP recent exact-spec asks wait until nothing else is left
+    keep = [id(x) for x in (asked if isinstance(asked, list) else [])
+            if isinstance(x, dict) and x.get('recent_exact') and not held_first(x)][:FRESH_KEEP]
+    while size() > limit and isinstance(asked, list) and asked:
+        asked.pop(next((k for k in range(len(asked) - 1, -1, -1) if id(asked[k]) not in keep), len(asked) - 1))
+        res['more_asked'] = res.get('more_asked', 0) + 1
+    return res

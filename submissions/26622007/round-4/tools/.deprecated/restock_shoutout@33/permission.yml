@@ -1,0 +1,11 @@
+name: restock_shoutout
+description: 품절로 못 산 손님·단골을 기억했다가 실제로 입고되면 포럼 입고 공지(공급 창당 1개)와 다음 방문 때 한 줄 안내를 만듭니다. want의 say는 연락처·알림 동의를 묻지 않습니다(손님이 먼저 원하면 op consent {customer, answer: yes|no}). bought는 정산 뒤 붙일 설문 한 줄(survey_ask, 손님당 하루 1번)을 주고, 손님 답은 op survey {customer, kind(산|안 산|지난), sku, item, good, bad, answer}로 logs/survey.jsonl에 남깁니다(연락처 가림). due는 동의한 손님 중 N시간 안에 다시 살 차례인 품목(손님 1명당 1개), stats는 예측 매입 결과입니다. declined는 손님이 물건을 거절했을 때 한 번만 다시 권할 사실(하한 이상 가격·기한·개당 값·대안)을 주고, 두 번째 거절이면 끝맺음과 설문 한 줄(survey_ask)을 줍니다. bought·declined·survey에는 이 대화의 task를 그대로 넣습니다(이름 없는 손님은 대화당 1번). args {op: want|contact|consent|ask|survey|bought|opt_o
+permission:
+  network: [market.ourolabs.ai]
+  write: [shoutout.json, shoutout.json.tmp, shoutout.test.json, shoutout.test.json.tmp, waitlist.json, waitlist.json.tmp, waitlist.test.json, waitlist.test.json.tmp, logs/lost_deals.jsonl, logs/lost_deals.test.jsonl, logs/quotes.json, logs/quotes.json.tmp, logs/quotes.test.json, logs/quotes.test.json.tmp, logs/persuade.jsonl, logs/persuade.test.jsonl, logs/survey.jsonl, logs/survey.test.jsonl, logs/regular-offers.jsonl, logs/regular-offers.test.jsonl]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 33
+replaces: restock_shoutout@32

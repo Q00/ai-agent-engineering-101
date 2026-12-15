@@ -1,0 +1,10 @@
+name: refund_check_payer
+description: 환불 2단계(읽기): 원래 결제 트랜잭션에서 보낸 사람과 우리 지갑에 들어온 금액을 체인으로 확인합니다. args {order, plan_id, tx_hash}. 1단계 next_args를 사용하고, 성공하면 반환된 next_args를 refund_send에 그대로 전달합니다.
+permission:
+  network: [rpc-testnet.maroo.io]
+  write: [logs/refund-plans.jsonl, logs/refund-plans.test.jsonl]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 4
+replaces: refund_check_payer@3

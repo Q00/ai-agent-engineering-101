@@ -100,7 +100,7 @@ def main():
         ok, text = ask(mind, '계란 sku G2 얼마예요', 't-same')
         assert ok and text == '계란20구 7,000원이에요', text
         whole = [c for c in tools.calls if not c.get('sku')]
-        assert len(whole) == 1 and [c for c in tools.calls if c.get('sku')] == [{'sku': 'G2'}] * 2, tools.calls
+        assert len(whole) == 1 and [c for c in tools.calls if c.get('sku')] == [{'sku': 'G2', 'holder': 't-same'}] * 2, tools.calls
         # 2) the price moves on every look-up: back once with 7,500, then (once is the limit) sent with 8,000 added
         tools.calls.clear()
         tools.bump = 500

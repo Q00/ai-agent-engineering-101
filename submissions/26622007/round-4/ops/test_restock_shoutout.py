@@ -331,7 +331,7 @@ class Live(unittest.TestCase):
         self.assertEqual(s['predict'][0]['price'], 24700)               # 26,000 - 5%, over the floor 22,644
         self.assertEqual(self.call(op='due')['buy'], [])                # kept: not bought again for the same round
         n = self.call(op='notice', customer='가씨')
-        self.assertIn('하나 챙겨 뒀어요', n['notice'])
+        self.assertIn('지난번에 사 가신', n['notice']); self.assertNotIn('챙겨', n['notice'])   # facts only (fix-v2 I1)
         self.assertIn('단골가 A등급 24,700크레딧', n['notice'])
         self.assertEqual(n['offers'][0]['price'], 24700)
         self.assertGreaterEqual(n['offers'][0]['price'], n['offers'][0]['floor'])
@@ -347,7 +347,7 @@ class Live(unittest.TestCase):
             self.assertNotIn(other, n['notice'])
         self.assertIsNone(self.call(op='notice', customer='다씨')['notice'])     # no consent: nothing kept
         a = self.call(op='announce')
-        self.assertIn('@가씨님', a['text']); self.assertIn('다시 찾으실 때쯤이라 하나 챙겨 뒀어요', a['text'])
+        self.assertIn('@가씨님', a['text']); self.assertIn('지난번에 사 가신 품목이 다시 들어와서 알려 드려요', a['text'])
         self.assertNotIn('다씨', a['text']); self.assertNotIn('라씨', a['text'])
 
     def test_due_keeps_held_stock_first_and_buys_only_the_rest(self):
@@ -402,10 +402,10 @@ class Live(unittest.TestCase):
         self.m.inv = {'units': [MILK, RICE], 'restock': {'open': False}}
         self.assertEqual(self.call(op='due')['kept_from_stock'], 2)
         n1 = self.call(op='notice', customer='가씨')['notice']
-        self.assertEqual(n1.count('챙겨 뒀어요'), 1)
+        self.assertEqual(n1.count('지난번에 사 가신'), 1)
         self.assertIsNone(self.call(op='notice', customer='가씨')['notice'])     # the other one: tomorrow
         self.at(T0 + 86400 + 60)
-        self.assertEqual(self.call(op='notice', customer='가씨')['notice'].count('챙겨 뒀어요'), 1)
+        self.assertEqual(self.call(op='notice', customer='가씨')['notice'].count('지난번에 사 가신'), 1)
 
     def test_contact_is_saved_beside_the_ledger_and_never_echoed(self):
         self.call(op='want', customer='진주댁', sku='MILK', name='흰우유 1L')
@@ -1268,6 +1268,224 @@ class Live(unittest.TestCase):
         self.assertEqual(rows[-1]['customer'], '산손님-0004')
 
 
+    def test_declined_wrong_item_or_no_substitute_closes_immediately(self):
+        # 12/06 김민영-7a21: customer asked for instant soup, rejected bulk 된장3kgx2 as not what they looked for
+        self.shop()
+        d = self.call(
+            op='declined', customer='김민영-7a21', task='t-soup', sku='APPLE', unit='a1', price=7333,
+            last_message='아니요, 된장 3kg 두 개는 양이 많고 찾던 즉석국도 아니라 이번엔 사지 않을게요. 다음엔 찾던 상품으로 들를게요.',
+        )
+        self.assertTrue(d['ok'], d)
+        self.assertFalse(d['persuade'], d)
+        self.assertTrue(d.get('close'), d)
+        self.assertNotIn('say_hint', d)
+        # Follow-up declined call on same SKU stays closed and never double-logs lost_deals
+        def lost_rows():
+            p = Path('logs/lost_deals.jsonl')
+            return [json.loads(l) for l in p.read_text(encoding='utf-8').splitlines()] if p.exists() else []
+        n_lost = len(lost_rows())
+        d_rep = self.call(
+            op='declined', customer='김민영-7a21', task='t-soup', sku='APPLE', unit='a1', price=7333,
+            last_message='그냥 안 살게요.',
+        )
+        self.assertTrue(d_rep['ok'] and not d_rep['persuade'] and d_rep.get('close'), d_rep)
+        self.assertEqual(len(lost_rows()), n_lost)
+        # Explicit substitute decline also closes immediately without bulk re-pitch
+        d2 = self.call(
+            op='declined', customer='김민영-7a22', task='t-sub', sku='APPLE', unit='a1', price=7333,
+            last_message='대체품은 괜찮습니다, 이번엔 안 살게요.',
+        )
+        self.assertTrue(d2['ok'] and not d2['persuade'] and d2.get('close'), d2)
+        # Missing SKU in inventory falls back to args['name'] or sku (never None)
+        d_miss = self.call(
+            op='declined', customer='김민영-7a23', task='t-miss', sku='GONE99', name='된장3kg', price=7333,
+            last_message='대체품은 괜찮습니다.',
+        )
+        self.assertTrue(d_miss['ok'] and d_miss.get('close'), d_miss)
+        self.assertEqual(lost_rows()[-1]['item'], '된장3kg')
+        # Normal price/grade/qty objections & positive substitute acceptance MUST still persuade once!
+        for idx, msg in enumerate((
+            '원하던 가격대가 아니라서요, 좀 비싸네요.',
+            '원하던 등급이 아니라서요.',
+            '원하던 용량이 아니라서요, 양이 많아요.',
+            '찾던 게 대용량이 아니라 소포장이에요.',
+            '대체품도 괜찮아요, 좀 비싸서 저렴한 거 있나요?',
+        )):
+            dp = self.call(
+                op='declined', customer=f'정상거절-{idx:04d}', task=f't-ok-{idx}', sku='APPLE', unit='a1', price=23381,
+                last_message=msg,
+            )
+            self.assertTrue(dp['ok'] and dp['persuade'], (msg, dp))
+
+    # --- 12/08 survey-fix (대표님 12/08 19:47): 안C+B2, D1-A, P4
+
+    # rows of the market catalog copy 12/08 19:50 (5,629 rows): tofu only as 실큰·연두부·snacks, no detergent at all
+    CAT = [{'sku': 'G5c96ee78', 'name': '[풀무원] 실큰두부 300g'}, {'sku': 'G1a2b3c4d', 'name': '국산콩 연두부 5팩'},
+           {'sku': 'G0f0f0f0f', 'name': '[오리온] 두부과자 300g'}, {'sku': 'G2d703bf8', 'name': '유한젠 과탄산소다 표백제 2kg'},
+           {'sku': 'G7d7d7d7d', 'name': '[삼립] 단팥빵 6개입'}, {'sku': 'G0e0e0e0e', 'name': '무항생제 계란 20구'}]
+    BLEACH = {'unit': 'b1', 'sku': 'G2d703bf8', 'name': '유한젠 과탄산소다 표백제 2kg', 'kind': 'goods', 'cost': 5200,
+              'grade': 'A', 'expires_at': T0 + 300 * 86400}
+
+    def lost_rows(self):
+        p = Path('logs/lost_deals.jsonl')
+        return [json.loads(l) for l in p.read_text(encoding='utf-8').splitlines()] if p.exists() else []
+
+    def waits(self):
+        p = Path('waitlist.json')
+        return json.loads(p.read_text(encoding='utf-8')).get('entries', []) if p.exists() else []
+
+    def test_want_of_plain_tofu_or_detergent_says_the_market_does_not_supply_it(self):
+        # 송진철 asked 보통 두부 four times and heard '들어오면 알려 드릴게요'; 세탁세제 askers the same (sec-A §4, sec-B §4)
+        self.m.cat = self.CAT
+        self.m.inv = {'units': [], 'restock': {'open': False}}
+        self.call(op='consent', customer='송진철-1a2b', answer='yes')          # agreed before: a want would go on the list
+        for sku, name, msg in (('두부', '일반 두부', '찌개용 일반 두부 한 모 있나요?'),
+                               ('세탁세제', '세탁세제', '세탁세제 있으면 하나 주세요')):
+            r = self.call(op='want', customer='송진철-1a2b', sku=sku, name=name, last_message=msg)
+            self.assertTrue(r['ok'], r)
+            self.assertIn('시장 공급처에 없는 품목이라 저희 가게가 들여올 수 없어요', r['say'])
+            self.assertNotIn('들어오면', r['say'])
+            self.assertFalse(r['wait_kept'])
+            self.assertNotIn('표백제', r['say'])                              # no bleach held
+            self.assertEqual(self.lost_rows()[-1]['reason'], '시장 공급 없음')  # never '재고없음' (food_candidates)
+        self.assertEqual(self.waits(), [])
+        wants = (self.shout()['customers'].get('송진철-1a2b') or {}).get('wants') or {}
+        self.assertFalse({'두부', '세탁세제'} & set(wants), wants)
+        c = self.call(op='contact', customer='송진철-1a2b', sku='세탁세제', name='세탁세제', contact='송진철-1a2b')
+        self.assertFalse(c['saved'], c)
+        self.assertEqual(c['not_supplied'], '세제')
+        self.assertEqual(self.waits(), [])
+
+    def test_detergent_want_with_bleach_in_stock_adds_the_bleach_line(self):
+        self.m.cat = self.CAT
+        self.m.inv = {'units': [self.BLEACH], 'restock': {'open': False}}
+        r = self.call(op='want', customer='진주댁', sku='세탁세제', name='세탁세제', last_message='빨래 세제 있어요?')
+        self.assertTrue(r['ok'], r)
+        self.assertIn('들여올 수 없어요', r['say'])
+        self.assertIn('과탄산 표백제', r['say'])
+        self.assertIn('세제가 아니라', r['say'])
+        self.assertEqual(r['bleach_sku'], 'G2d703bf8')
+        t = self.call(op='want', customer='진주댁', sku='치약', name='치약')     # not laundry: no bleach line
+        self.assertIn('들여올 수 없어요', t['say'])
+        self.assertNotIn('표백제', t['say'])
+
+    def test_want_the_market_lists_or_unsure_keeps_the_restock_promise(self):
+        self.m.cat = self.CAT
+        self.m.inv = {'units': [], 'restock': {'open': False}}
+        for sku, name in (('단팥빵', '단팥빵'), ('두부', '두부'), ('연두부', '연두부')):   # listed, or a bare 두부 (연두부?)
+            r = self.call(op='want', customer='진주댁', sku=sku, name=name)
+            self.assertIn('들어오면', r['say'], (sku, r))
+            self.assertNotIn('not_supplied', r)
+        self.m.cat = []                                                       # no catalog read: as before
+        self.assertIn('들어오면', self.call(op='want', customer='박씨', sku='세탁세제', name='세탁세제')['say'])
+
+    def test_d1a_another_kind_declined_for_quantity_closes_without_the_bulk_lines(self):
+        # 12/03 16:51-16:52 김경천-019d: 청국장 asked, 된장3kg×2 offered; '3kg 두 통은 너무 많아' got '나눠 드셔도 넉넉 … 꼴'
+        self.shop()
+        for i, kw in enumerate(({'wanted': '청국장', 'last_message': '3kg 두 통은 저희 집에 너무 많아서 이번엔 안 살게요.'},
+                                {'last_message': '청국장 대신 된장 대용량은 괜찮습니다.'},
+                                {'last_message': '청국장 대신 된장 3kg 두 통은 너무 많아요.'})):
+            d = self.call(op='declined', customer=f'김경천-019{i}', task=f't-d1-{i}', sku='DOEN', unit='d1', price=7333, **kw)
+            self.assertTrue(d['ok'] and not d['persuade'] and d.get('close'), (kw, d))
+            text = json.dumps(d, ensure_ascii=False)
+            self.assertNotIn('나눠 드셔도', text)
+            self.assertNotIn('꼴', text)
+            self.assertNotIn('alternatives', d)
+
+    def test_d1a_same_item_bigger_pack_declined_keeps_the_one_persuasion(self):   # owner 12/1 18:57
+        self.shop()
+        d = self.call(op='declined', customer='손님된-0001', task='t-same', sku='DOEN', unit='d1', price=17925, wanted='된장',
+                      last_message='된장 3kg 두 개는 너무 많아서 이번엔 안 살게요.')
+        self.assertTrue(d['ok'] and d['persuade'], d)
+        self.assertIn('나눠 드셔도 넉넉해요', d['say_hint'])
+        self.assertIn('하나에 8,962크레딧꼴', d['say_hint'])
+
+    def test_d1a_size_or_manner_word_before_daesin_keeps_the_one_persuasion(self):   # review r1 #2
+        self.shop()
+        for i, kw in enumerate(({'last_message': '된장 3kg 대신 500g 없나요? 너무 많아서 이번엔 안 살게요.'},
+                                {'last_message': '대용량 대신 소포장은요? 너무 많아서 안 살게요.'},
+                                {'last_message': '이번엔 대신 다음에 살게요. 3kg은 너무 많아요.'},
+                                {'wanted': '이번엔', 'last_message': '3kg 두 통은 너무 많아서 안 살게요.'},
+                                {'last_message': '한통 대신 두통은 너무 많아요.'},                  # review r2 I1
+                                {'last_message': 'A등급 대신 B등급은 싫고 3kg은 너무 많아요.'},
+                                {'last_message': '소량 대신 대량은 너무 많아서 부담돼요.'},
+                                {'wanted': '소량', 'last_message': '3kg 두 통은 너무 많아요.'},
+                                {'wanted': 'B등급', 'last_message': '3kg 두 통은 너무 많아요.'},
+                                {'last_message': '내일 대신 오늘 주세요. 3kg은 너무 많아요.'},     # review r3 I1
+                                {'last_message': '만오천원 대신 만원이면 몰라도 너무 많아요.'},
+                                {'last_message': '할인 대신 덤은 없나요? 너무 많아서요.'},
+                                {'wanted': '반값', 'last_message': '3kg 두 통은 너무 많아요.'})):
+            d = self.call(op='declined', customer=f'손님크기-{i:04d}', task=f't-sz-{i}', sku='DOEN', unit='d1',
+                          price=17925, **kw)
+            self.assertTrue(d['ok'] and d['persuade'] and not d.get('substitute_declined'), (kw, d))
+
+    def test_d1a_with_a_catalog_only_a_market_item_name_is_another_kind(self):   # review r4 I1
+        self.shop()
+        # rows of the market catalog copy 12/08 19:50 (names as they are: keyword-stuffed)
+        real = ['영광 냉동 모시송편(통동부) 25개입 1.3kg', '굿스푼 고기 도시락 9종 9팩 덮밥 반찬 점심 직장인 간편 냉동',
+                '[으뜸한돈] 국내산 한돈 냉장 사태 500g+500g (수육용,찜용)', '코스트코 다담 된장찌개 양념 530gx2 냉장',
+                '2026년 햇곡 국산 귀리 2kg (1kgx2봉)', '국산 고소한 당일 착유 생들기름 300ml x 2병 가정용 / 저온압착',
+                '정식수입 사토노유키 실큰두부 300g 8팩 상온보관 멸균두부 연두부 순두부 단백질 식단관리',
+                '프리미엄 유러피안 샐러드 채소 1kg내외(3-6종랜덤)', '[간편식사] 소소락 우리쌀 일반미떡국떡 1kg x 4봉 (오색/발아현미/새싹보리 외)',
+                '2026년 국내산 햇 예천고춧가루 매운맛 2kg', '[매일유업] 소화가 잘되는 우유 미니 125ml 48팩(24팩 2박스)',
+                '뽀로로와 함께먹는 순살 연어 구이 240g', '2026년 햅쌀 씻어나온쌀 5kg 상등급', '미도식품 부산 옛날어묵(상천) 800g',
+                '달콤한 씨 없는 감 청도반시 5kg(50-60과)', '국내산 햇배 신고배 A급 가정용 5kg(박스포함) 6-14과',
+                '우리콩 안동낫또 생청국장 흑태 36개 (49.5g/개)', '[담가] 전통 청국장 200g', '김수미 김치 1949 엘레강스 총각김치 2kg',
+                '배추김치 2kg', '[호랑이김치] 전라도식 쌈배추 겉절이 김치 2kg', '시골아빠 난각번호1번 계란 자연방사 유정란 무항생제 대란 40구', '전통된장 3kg']
+        self.m.cat = [{'sku': f'G{i:04d}', 'name': n} for i, n in enumerate(real)] + [{'sku': 'X1'}, {'sku': 'X2', 'name': None}]
+        for i, msg in enumerate(('픽업 대신 배송으로 주세요. 너무 많아요.', '월요일 대신 화요일이요. 3kg은 너무 많아요.',
+                                 '냉장 대신 냉동은요? 너무 많아서요.', '프리미엄 대신 일반은 없나요? 너무 많아요.',
+                                 '국산 대신 수입은 없어요? 너무 많아요.', '매운 대신 순한 거는요? 너무 많아요.',
+                                 '일반 대신 저염은요? 너무 많아요.', '가정용 대신 미니는요? 너무 많아요.',
+                                 '순살 대신 통으로요. 너무 많아요.', '햅쌀 대신 옛날 거요. 너무 많아요.')):
+            d = self.call(op='declined', customer=f'손님카탈-{i:04d}', task=f't-cat-{i}', sku='DOEN', unit='d1',
+                          price=17925, last_message=msg)
+            self.assertTrue(d['ok'] and d['persuade'] and not d.get('substitute_declined'), (msg, d))
+        for i, kw in enumerate(({'last_message': '청국장 대신 된장 3kg 두 통은 너무 많아요.'},
+                                {'last_message': '김치 대신으로 된장은 너무 많아요.'},
+                                {'wanted': '청국장', 'last_message': '3kg 두 통은 너무 많아서 안 살게요.'})):
+            d = self.call(op='declined', customer=f'손님다른-{i:04d}', task=f't-oth-{i}', sku='DOEN', unit='d1',
+                          price=7333, **kw)
+            self.assertTrue(d['ok'] and not d['persuade'] and d.get('close'), (kw, d))
+        # an unreadable or empty catalog: the word checks only (청국장 still closes, 냉동 still persuades)
+        for j, cat in enumerate(('unreadable', [])):
+            if cat == 'unreadable':
+                def gone(kit, args):
+                    raise RuntimeError('catalog unreadable (0)')
+                self.ns['catalog'] = gone
+            else:
+                self.ns['catalog'] = lambda kit, args: []
+            d = self.call(op='declined', customer=f'손님무카-{j}', task=f't-nc-{j}', sku='DOEN', unit='d1', price=7333,
+                          last_message='청국장 대신 된장 3kg 두 통은 너무 많아요.')
+            self.assertTrue(d['ok'] and not d['persuade'] and d.get('close'), (cat, d))
+            d = self.call(op='declined', customer=f'손님무카냉-{j}', task=f't-ncf-{j}', sku='DOEN', unit='d1',
+                          price=17925, last_message='냉장 대신 냉동은요? 너무 많아서요.')
+            self.assertTrue(d['ok'] and d['persuade'], (cat, d))
+
+    def test_p4_reoffer_without_a_unit_takes_the_unit_of_the_price_said(self):
+        # 12/04 07:18-07:19 장길자-4a19: 배추김치 2kg B 10,560 (12/09) said; declined with price only; the re-offer took
+        # the cheapest C unit (6,581, 12/05) and said its date as if it were the same unit
+        DAY = self.DAY
+        k = lambda unit, g, days: {'unit': unit, 'sku': 'KIMCHI', 'name': '배추김치 2kg', 'kind': 'food', 'cost': 4000,
+                                   'grade': g, 'expires_at': T0 + days * DAY}
+        self.quote('KIMCHI', 'B', 10560)
+        self.quote('KIMCHI', 'C', 6581)
+        self.m.inv = {'units': [k('kc', 'C', 1.5), k('kb', 'B', 5.5)], 'restock': {'open': False}}
+        d = self.call(op='declined', customer='장길자-4a19', task='t-p4', sku='KIMCHI', price=10560,
+                      last_message='2kg은 양이 많아서 이번엔 안 살게요.')
+        self.assertTrue(d['persuade'], d)
+        self.assertEqual((d['item']['unit'], d['item']['grade'], d['item']['price']), ('kb', 'B', 10560), d)
+        self.assertFalse(d['item'].get('switched'), d)
+        c_until = self.ns['_until'](k('kc', 'C', 1.5))
+        self.assertNotIn(c_until, d['say_hint'])                              # the C unit's date is never said
+        # nothing said fits that one unit (a grade said, two units of it): the hint names the grade and date
+        self.m.inv = {'units': [k('kc', 'C', 1.5), k('kb', 'B', 5.5), k('kb2', 'B', 3)], 'restock': {'open': False}}
+        e = self.call(op='declined', customer='장길자-4a20', task='t-p4b', sku='KIMCHI', grade='B',
+                      last_message='2kg은 양이 많아서 이번엔 안 살게요.')
+        self.assertEqual(e['item']['grade'], 'B', e)
+        self.assertTrue(e['item']['switched'], e)
+        self.assertIn(f"B등급 {e['item']['until']}", e['say_hint'])
+
 def dry_run():
     """Print what a restock of milk and rice would say, using the tool in test mode (nothing is posted)."""
     tmp = tempfile.TemporaryDirectory()
@@ -1313,6 +1531,155 @@ class Names(unittest.TestCase):
         self.assertEqual(names, [ns['shop_names'](inv['units'])[k] for k in skus])
         self.assertIn(names[0], ns['notice_text']('k', '계란', {'count': 1, 'grades': ['B'], 'floors': {'B': 1}, 'floor': 1},
                                                    7000, shown=names[0]))
+
+
+class HttpCatalogResilienceTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.cwd = os.getcwd()
+        os.chdir(self.tmp.name)
+        Path('logs').mkdir()
+        self.ns = load()
+
+    def tearDown(self):
+        os.chdir(self.cwd)
+        self.tmp.cleanup()
+
+    def test_http_gzip_plain_corrupt_httperror_and_wallclock_want_fallback(self):
+        import gzip
+        import threading
+        import time as real_time
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+        state = {'mode': 'gzip', 'cat_hits': 0, 'accept_enc': []}
+        cat_payload = json.dumps([
+            {'sku': 'G2320dc52', 'name': '유기농 건취나물 100g', 'kind': 'food'},
+            {'sku': 'G5c96ee78', 'name': '정식수입 사토노유키 실큰두부 300g 1팩', 'kind': 'food'},
+        ]).encode('utf-8')
+
+        class Handler(BaseHTTPRequestHandler):
+            protocol_version = 'HTTP/1.1'
+            def log_message(self, *a):
+                pass
+            def do_GET(self):
+                state['accept_enc'].append(self.headers.get('Accept-Encoding') or '')
+                if self.path.startswith('/api/inventory'):
+                    body = b'{"units":[],"restock":{"open":false}}'
+                    self.send_response(200)
+                    self.send_header('Content-Type', 'application/json')
+                    self.send_header('Content-Length', str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return
+                if self.path.startswith('/api/catalog'):
+                    state['cat_hits'] += 1
+                    m = state['mode']
+                    if m == 'gzip':
+                        gz = gzip.compress(cat_payload)
+                        self.send_response(200)
+                        self.send_header('Content-Type', 'application/json')
+                        self.send_header('Content-Encoding', 'gzip')
+                        self.send_header('Content-Length', str(len(gz)))
+                        self.end_headers()
+                        self.wfile.write(gz)
+                    elif m == 'plain':
+                        self.send_response(200)
+                        self.send_header('Content-Type', 'application/json')
+                        self.send_header('Content-Length', str(len(cat_payload)))
+                        self.end_headers()
+                        self.wfile.write(cat_payload)
+                    elif m == 'corrupt_gzip':
+                        bad = b'\x1f\x8b\x08\x00broken-stream'
+                        self.send_response(200)
+                        self.send_header('Content-Type', 'application/json')
+                        self.send_header('Content-Encoding', 'gzip')
+                        self.send_header('Content-Length', str(len(bad)))
+                        self.end_headers()
+                        self.wfile.write(bad)
+                    elif m == 'http_502_gzip':
+                        gz_err = gzip.compress(b'{"error":"upstream_busy"}')
+                        self.send_response(502)
+                        self.send_header('Content-Type', 'application/json')
+                        self.send_header('Content-Encoding', 'gzip')
+                        self.send_header('Content-Length', str(len(gz_err)))
+                        self.end_headers()
+                        self.wfile.write(gz_err)
+                    elif m == 'http_502_corrupt':
+                        bad = b'\x1f\x8bnot-valid'
+                        self.send_response(502)
+                        self.send_header('Content-Encoding', 'gzip')
+                        self.send_header('Content-Length', str(len(bad)))
+                        self.end_headers()
+                        self.wfile.write(bad)
+                    elif m == 'chunked_hang':
+                        self.send_response(200)
+                        self.send_header('Content-Type', 'application/json')
+                        self.send_header('Transfer-Encoding', 'chunked')
+                        self.end_headers()
+                        try:
+                            self.wfile.write(b'2\r\n[{\r\n')
+                            self.wfile.flush()
+                            real_time.sleep(2.0)
+                        except OSError:
+                            pass
+                    return
+
+        srv = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            self.ns['BASE'] = f'http://127.0.0.1:{srv.server_port}'
+            self.ns['HTTP_DEADLINE_S'] = 0.25
+            kit = Kit(False)
+
+            # 1) Gzipped /api/catalog succeeds and sends Accept-Encoding: gzip
+            r_gz = self.ns['run']({'op': 'want', 'customer': '박손님-1111', 'sku': '건취나물 100g',
+                                   'name': '건취나물 100g', 'last_message': '건취나물 100g 있나요?'}, kit)
+            self.assertTrue(r_gz['ok'], r_gz)
+            self.assertEqual(r_gz['restock_skus'], 1)
+            self.assertTrue(any('gzip' in h.lower() for h in state['accept_enc']), state['accept_enc'])
+
+            # 2) Plain uncompressed /api/catalog remains backward compatible
+            state['mode'] = 'plain'
+            r_pl = self.ns['run']({'op': 'want', 'customer': '박손님-1111', 'sku': '실큰두부 300g 1팩',
+                                   'name': '실큰두부 300g 1팩'}, kit)
+            self.assertTrue(r_pl['ok'] and r_pl['restock_skus'] == 1, r_pl)
+
+            # 3) HTTPError with gzipped JSON and corrupted gzip body
+            state['mode'] = 'http_502_gzip'
+            self.assertEqual(self.ns['_http'](kit, 'GET', '/api/catalog'), (502, {'error': 'upstream_busy'}))
+            state['mode'] = 'http_502_corrupt'
+            self.assertEqual(self.ns['_http'](kit, 'GET', '/api/catalog'), (502, None))
+
+            # 4) Corrupted gzip 200 falls back safely to restock_skus=0 while recording want!
+            state['mode'] = 'corrupt_gzip'
+            r_bad = self.ns['run']({'op': 'want', 'customer': '이손님-2222', 'sku': '건취나물 100g',
+                                    'name': '건취나물 100g'}, kit)
+            self.assertTrue(r_bad['ok'] and r_bad['restock_skus'] == 0, r_bad)
+
+            # 5) Consented customer + chunked /api/catalog hang: cuts off in ~0.25s (1 catalog hit, not 3!),
+            # and saves wants (shoutout.json) + waitlist.json + lost_deals.jsonl 100%!
+            self.assertTrue(self.ns['run']({'op': 'consent', 'customer': '송진철-224b', 'answer': 'yes'}, kit)['ok'])
+            state['mode'] = 'chunked_hang'
+            state['cat_hits'] = 0
+            t0 = real_time.monotonic()
+            r_hang = self.ns['run']({'op': 'want', 'customer': '송진철-224b', 'sku': '소포장 흰우유',
+                                     'name': '소포장 흰우유', 'qty': 1, 'last_message': '소포장 흰우유 있나요?'}, kit)
+            elapsed = real_time.monotonic() - t0
+            self.assertTrue(r_hang['ok'], r_hang)
+            self.assertTrue(r_hang.get('consent'), r_hang)
+            self.assertLess(elapsed, 0.9, f'wall-clock timeout did not cut chunked hang quickly: {elapsed:.3f}s')
+            self.assertEqual(state['cat_hits'], 1, 'op=want+consent must not wait on broken /api/catalog multiple times')
+
+            shout = json.loads(Path('shoutout.json').read_text(encoding='utf-8'))
+            self.assertIn('소포장 흰우유', shout['customers']['송진철-224b']['wants'])
+            wl = json.loads(Path('waitlist.json').read_text(encoding='utf-8'))
+            self.assertTrue(any(e['customer'] == '송진철-224b' and e['sku'] == '소포장 흰우유' for e in wl['entries']), wl)
+            ld = [json.loads(l) for l in Path('logs/lost_deals.jsonl').read_text(encoding='utf-8').splitlines() if l.strip()]
+            self.assertEqual((ld[-1]['customer'], ld[-1]['sku'], ld[-1]['reason']), ('송진철-224b', '소포장 흰우유', '재고없음'))
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
 
 if __name__ == '__main__':
     if '--dry-run' in sys.argv:

@@ -97,6 +97,17 @@ class Plan(unittest.TestCase):
         self.assertEqual(cb.push_plan(cards, {'customers': {}}, {'sent': {}}, T0, None, survey=[], lost=[], past=set(),
                                       pending=old), [])
 
+    def test_no_push_survey_to_a_customer_in_a_dispute(self):                # 12/05 ec9e1ea2
+        card = {'name': '박진호-0753', 'roles': ['buyer'], 'card': 'https://market.ourolabs.ai/agents/p/.well-known/agent-card.json'}
+        cards = cb.card_buyers(agents(card))
+        pend = [{'ref': 'sale:o-1', 'kind': '산', 'customer': '박진호-0753', 'ts': T0 - 600}]
+        args = ({'customers': {}}, {'sent': {}}, T0, None)
+        kw = dict(survey=[], lost=[], past=set(), pending=pend)
+        self.assertEqual(len(cb.push_plan(cards, *args, **kw)), 1)
+        self.assertEqual(cb.push_plan(cards, *args, disputing={'박진호-0753'}, **kw), [])
+        self.assertEqual(cb.push_plan(cards, *args, disputing='*', **kw), [])        # history unreadable: nobody
+        self.assertEqual(len(cb.push_plan(cards, *args, disputing={'이씨-0002'}, **kw)), 1)
+
     def test_survey_stop_also_stops_the_repurchase_offer(self):              # review N3
         card = {'name': '박진호-0753', 'roles': ['buyer'], 'card': 'https://market.ourolabs.ai/agents/p/.well-known/agent-card.json'}
         cards = cb.card_buyers(agents(card))
@@ -232,6 +243,37 @@ class Book(unittest.TestCase):
         sv = [json.loads(l) for l in (self.d / 'logs' / 'survey.jsonl').read_text(encoding='utf-8').splitlines()]
         self.assertEqual([(r['status'], r.get('kind'), r.get('ref')) for r in sv],
                          [('asked', '산', 'sale:o-1'), ('answered', '산', 'sale:o-1'), ('opt_out', None, None)])
+
+    def test_once_sends_no_survey_to_a_customer_in_a_dispute_or_who_enters_one_meanwhile(self):   # 12/05
+        (self.d / 'logs' / 'survey-pending.json').write_text(json.dumps({'pending': [
+            {'ref': 'sale:o-1', 'kind': '산', 'customer': '아이패드 손님', 'ts': T0 - 600}]}, ensure_ascii=False), encoding='utf-8')
+        (self.d / 'shoutout.json').write_text('{"customers": {}}', encoding='utf-8')
+        msg = {'dir': 'in', 'kind': 'a2a', 'from': "an agent that says it is '아이패드 손님' (unverified), over A2A",
+               'task': 't1', 'ts': T0 - 60, 'text': '결제가 두 번 됐어요 환불해 주세요'}
+        (self.d / 'logs' / 'messages.jsonl').write_text(json.dumps(msg, ensure_ascii=False) + '\n', encoding='utf-8')
+        sent = []
+        bk = cb.Book(self.d, market=None, clock=lambda: T0)
+        bk.get_json = lambda url, auth=False, timeout=10: (200, agents()) if url.endswith('/api/agents') else (404, None)
+        bk.send = lambda card, text: sent.append(text) or (200, '')
+        bk.once()
+        self.assertEqual(sent, [])
+        self.assertFalse((self.d / 'logs' / 'survey.jsonl').exists())
+        # clean at planning time, a dispute arrives before the send: skipped at the last check
+        (self.d / 'logs' / 'messages.jsonl').write_text('', encoding='utf-8')
+        (self.d / 'logs' / 'contact-push.json').unlink()
+        real, calls = cb._st.disputing_names, []
+        def late(root, now):
+            calls.append(1)
+            return (set(), True) if len(calls) == 1 else ({'아이패드 손님'}, True)
+        cb._st.disputing_names = late
+        try:
+            bk2 = cb.Book(self.d, market=None, clock=lambda: T0)
+            bk2.get_json, bk2.send = bk.get_json, bk.send
+            bk2.once()
+        finally:
+            cb._st.disputing_names = real
+        self.assertEqual((sent, len(calls)), ([], 2))
+        self.assertFalse((self.d / 'logs' / 'survey.jsonl').exists())
 
     def test_unreadable_record_sends_nothing_and_is_kept(self):          # review r1 M1: fail closed
         (self.d / 'logs' / 'contact-push.json').write_text('{broken', encoding='utf-8')

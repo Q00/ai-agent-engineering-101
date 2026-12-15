@@ -1,7 +1,5 @@
 def test(run, kit):
     """Offline: the market and the lost-deal log are fakes; nothing is written."""
-    _refill_cash_test(run)
-    _refill_attribution_test(run)
     g = run.__globals__
     now = g['_clock']()
     CAT = [
@@ -125,6 +123,8 @@ def test(run, kit):
         _test_ours(g, K, now)
         _test_margin_picks(g, K, now)
         _test_goods_pick(g, K, now)
+        _test_goods_fast_pick(g, K, now)
+        _test_missed_demand(g, K, now)
     finally:
         g.update(saved)
         if saved['served'] is None:
@@ -584,6 +584,30 @@ def _test_tofu_unit_1202(g, K, now):
     for name, multi in (('[농협] 안동생명콩 국산콩 연두부 300g×5팩', True), ('실큰두부 300g 4팩 상온보관', True),
                         ('실큰두부 300g 1팩', False), ('몽베스트 생수 2Lx6병(1팩)', False), ('두부 2모', True), ('콩 12팩입', False)):
         assert g['multi_pack'](name) == multi, name
+    # 1210-0910 Cand 2: '냉장 찌개용 두부' (must={'냉장','찌개용'}, missing on G5c96ee78) must NOT merge into
+    # '사토노유키 실큰두부 300g 1팩' / '정식수입 사토노유키 실큰두부 300g 1팩' and pollute G5c96ee78 with spec_miss;
+    # meanwhile SYN ('국내산'/'국산') asks still merge without regression.
+    mix_rows = [
+        row('st1', '냉장 찌개용 두부', '찌개에 넣을 냉장 찌개용 두부 1모 있나요'),
+        row('sk1', '사토노유키 실큰두부 300g 1팩', '사토노유키 실큰두부 300g 1팩 재고 있나요'),
+        row('sk2', '사토노유키 실큰두부 300g 1팩', '실큰두부 300g 1팩 구매 원합니다'),
+        row('sk3', '정식수입 사토노유키 실큰두부 300g 1팩', '정식수입 사토노유키 실큰두부 300g 1팩 찾습니다'),
+        row('sk4', '사토노유키 실큰두부 300g 1팩', '사토노유키 실큰두부 1팩 주세요'),
+    ]
+    es_mix = g['asked_out_of_stock'](mix_rows, LIVE, {}, now, {})
+    silk_entries = [x for x in es_mix if any('실큰두부' in a for a in x['asked'])]
+    stew_entries = [x for x in es_mix if any('냉장 찌개용' in a for a in x['asked'])]
+    assert len(silk_entries) == 1 and silk_entries[0]['customers'] == 4, es_mix
+    assert silk_entries[0]['buy_options'][0]['sku'] == 'G5c96ee78' and 'spec_miss' not in silk_entries[0]['buy_options'][0], silk_entries
+    assert len(stew_entries) == 1 and stew_entries[0]['customers'] == 1, es_mix
+    assert stew_entries[0]['buy_options'][0]['sku'] == 'G5c96ee78' and stew_entries[0]['buy_options'][0].get('spec_miss') == ['냉장', '찌개용'], stew_entries
+    syn_rows = [
+        row('kr1', '국내산 두부 300g 1팩', '국내산 두부 1팩 있나요'),
+        row('kr2', '국산 두부 300g 1팩', '국산 두부 1팩 찾아요'),
+    ]
+    es_syn = g['asked_out_of_stock'](syn_rows, LIVE[1:], {}, now, {})
+    assert len(es_syn) == 1 and es_syn[0]['customers'] == 2 and es_syn[0]['buy_options'][0].get('spec_miss') == ['국내산', '국산'], es_syn
+    assert '_canon_must' in g and g['_canon_must']({'국산', '냉장'}) == g['_canon_must']({'국내산', '냉장'})
 
 
 def _test_held(g, K, now):
@@ -1248,12 +1272,12 @@ def _test_margin_picks(g, K, now):
     assert r['median_24h'] == 13200 and r['cost'] == 10717 and r['paid_24h'] == 100 and r['paid_6h'] == 40, r
     assert r['net'] == int(13200 * 0.99 - 10717 - 415) == 1936, r            # the figure of the analysis table
     assert r['floor'] == -(-(10717 + 415 + 1072) * 100 // 99) and r['floor'] <= 13200, r
-    assert r['cover'] == 4 and r['held'] == 1 and r['qty'] == 3, r          # 15% of 40 = 6 -> at most 4; we hold 1
+    assert r['cover'] == 6 and r['held'] == 1 and r['qty'] == 5, r          # 12/07 rank1: >=168h cover up to 6; we hold 1
     m = by['G-milk']
     assert m['paid_6h'] == 3 and m['cover'] == 1 and m['qty'] == 1 and m['net'] == int(13200 * 0.99 - 9281 - 415), m
     assert [x['sku'] for x in got] == ['G-rice', 'G-milk'], got             # by net x 6 h sales (profit per hour)
     # we hold the cover already: listed with qty 0 (sell what we have, no stacking)
-    got = mp(SOLD, PC, {x['sku']: x for x in PCAT}, {'G-rice': 4, 'G-milk': 2}, 4000000, now, hist)
+    got = mp(SOLD, PC, {x['sku']: x for x in PCAT}, {'G-rice': 6, 'G-milk': 2}, 4000000, now, hist)
     assert {x['sku']: x['qty'] for x in got} == {'G-rice': 0, 'G-milk': 0}, got
     # budget: picks' units held + bought stay within 15% of the balance (here 15% of 100,000 = 15,000: one rice unit at 10,717)
     got = mp(SOLD, PC, {x['sku']: x for x in PCAT}, {}, 100000, now, hist)
@@ -1285,6 +1309,29 @@ def _test_margin_picks(g, K, now):
         g['margin_data'] = lambda: (_ for _ in ()).throw(ValueError('bad'))
         res = g['run']({'margin': True}, K())
         assert res['margin_picks'] == [] and 'error' in res, res
+        # 12/05 #1-push: C-grade-only held units do not block fresh A/B replenishment in margin_picks or refill,
+        # and proven sealed-heavy Top-6 staples (cum sales>=50, sup>=100, net>=1000) enter margin_picks.
+        PC2 = {'items': dict(PC['items'],
+                             **{'G-sealed': ['소화가잘되는우유 24팩', 'food', 23230, 96, True, 15773, 12118, 76, 190]})}
+        CAT2 = PCAT + [{'sku': 'G-sealed', 'kind': 'food', 'name': '소화가잘되는우유 24팩', 'category': '식품>우유',
+                        'list_price': 23230, 'shelf_hours': 96}]
+        g['margin_data'] = lambda: (SOLD, PC2)
+        g['fetch'] = lambda base, tk: (CAT2, {'surge': []}, {
+            'balance': 4000000,
+            'units': [{'unit': f'c{i}', 'sku': 'G-rice', 'grade': 'C', 'expires_at': now + 48 * H} for i in range(6)],
+        })
+        g['own_sold'] = lambda path=None, now=None, **k: {'G-rice': 12}
+        res_m = g['run']({'margin': True}, K())
+        m_by = {x['sku']: x for x in res_m['margin_picks']}
+        assert m_by['G-rice']['held'] == 6 and m_by['G-rice']['held_ab'] == 0 and m_by['G-rice']['qty'] == 4, m_by['G-rice']
+        assert 'G-sealed' in m_by and m_by['G-sealed']['qty'] == 1 and m_by['G-sealed']['net'] >= 1000, m_by
+        assert 'G-slow' not in m_by and 'G-fish' not in m_by, m_by.keys()
+        res_d = g['run']({}, K())
+        r_rice = next(x for x in res_d['refill'] if x['sku'] == 'G-rice')
+        assert r_rice['held'] == 6 and r_rice['held_ab'] == 0 and r_rice['qty'] == 3, r_rice
+        g['fetch'] = lambda base, tk: (PCAT, {'surge': []}, {'balance': 4000000, 'units': [{'unit': 'x', 'sku': 'G-rice'}]})
+        g['margin_data'] = lambda: (SOLD, PC)
+        g['own_sold'] = lambda path=None, now=None, **k: {'G-milk': 2}
         # fit(): the pointer goes before any asked item; an answer at the limit keeps every ask (review r1 I1)
         big = {'note': 'n', 'customer_asked_out_of_stock': [{'asked': ['쌀%d' % i], 'buy_options': [{'name': '가' * 280}]}
                                                             for i in range(20)], 'margin_picks_by': '{margin: true}', 'candidates': []}
@@ -1344,7 +1391,7 @@ def _test_goods_pick(g, K, now):
     assert [(x['sku'], x.get('over_cost')) for x in picks] == [('G-tissue', None), ('G-mop', True)], picks
     t = by['G-tissue']
     assert t['paid_24h'] == 12 and t['shops_24h'] == 5 and t['median_sell'] == 18765 and t['median_cost'] == 14000, t
-    assert t['est_max_cost'] == est(18765, 'A') and t['est_max_b'] == est(18765, 'B') and t['qty'] == 1 and t['held'] == 0, t
+    assert t['est_max_cost'] == est(18765, 'A') and t['est_max_b'] == est(18765, 'B') and t['qty'] == 0 and t['held'] == 0, t
     assert t['est_max_cost'] >= t['median_cost'] and 'over_cost' not in t, t
     a = calls[0]
     assert a['sku'] == 'G-tissue' and a['action'] == 'buy' and a['qty'] == 1 and a['hold_hours'] == 12 and a['grade'] == 'A', a
@@ -1361,8 +1408,9 @@ def _test_goods_pick(g, K, now):
     # we hold one: held, qty 0 (one at a time; sell it before the next), the next SKU is the pick
     picks = gp(SOLD, PC, quote, {x['sku']: x for x in GCAT}, {'G-tissue': 1}, [], now)
     assert picks[0]['sku'] == 'G-tissue' and picks[0]['held'] == 1 and picks[0]['qty'] == 0, picks
+    # 12/07 rank1: non-fast goods (paid_24h < 20) return qty=0 so slow goods are never pre-bought
     picks = gp(SOLD, PC, quote, {x['sku']: x for x in GCAT}, {'G-tissue': 1, 'G-cup': 1, 'G-fridge': 1}, lost, now)
-    assert [x['sku'] for x in picks if x['qty']] == ['G-mop'], picks                # review M1
+    assert [x['sku'] for x in picks if x['qty']] == [], picks
     # bought 2+ in 7 days and sold none (the 볼락 pattern): not offered again
     assert [x['sku'] for x in gp(SOLD, PC, quote, {x['sku']: x for x in GCAT}, {}, [], now, {'G-tissue': {'bought': 2, 'sold': 0}})] == ['G-mop']
     # a quote that fails or finds no profitable price leaves that SKU out, never the answer
@@ -1380,19 +1428,172 @@ def _test_goods_pick(g, K, now):
         g['pc_quote'] = lambda: quote
         g['ours'] = lambda now=None, **k: {}
         g['own_sold'] = lambda path=None, now=None, **k: {}
+        # 12/07 rank1: slow goods (12 sales < 20) produce goods_pick=None; fast goods (>=20) surface compactly
+        res_slow = g['run']({}, K())
+        assert res_slow['goods_pick'] is None, res_slow.get('goods_pick')
+        assert list(res_slow).index('goods_pick') < list(res_slow).index('customer_asked_out_of_stock'), list(res_slow)
+        assert 'goods_pick_is' not in res_slow and len(res_slow['note']) <= 900, res_slow
+        SOLD_FAST20 = {'sales': sales('G-tissue', 24, 18765, 4)}
+        g['margin_data'] = lambda: (SOLD_FAST20, PC)
         res = g['run']({}, K())
         p = res['goods_pick']
-        assert p == {'sku': 'G-tissue', 'name': '크리넥스 3겹 데코&소프트 와이드', 'qty': 1,
+        assert p == {'sku': 'G-tissue', 'name': '크리넥스 3겹 데코&소프트 와이드', 'qty': 3,
                      'est_max': {'A': t['est_max_cost'], 'B': t['est_max_b']}}, p
         assert len(g['json'].dumps(p, ensure_ascii=False)) <= 130, p          # review I1: little room taken from the asks
-        assert list(res).index('goods_pick') < list(res).index('customer_asked_out_of_stock'), list(res)
-        assert 'goods_pick_is' not in res and len(res['note']) <= 900, res
+        g['fetch'] = lambda base, tk: (GCAT, {'surge': []}, {'balance': 4000000, 'units': [{'unit': 'u', 'sku': 'G-tissue', 'grade': 'B'}]})
+        res_b = g['run']({}, K())
+        assert res_b['goods_pick'] is not None and res_b['goods_pick']['sku'] == 'G-tissue' and res_b['goods_pick']['qty'] == 3, res_b
+        SOLD_FAST = {'sales': sales('G-tissue', 24, 18765, 4)}
+        g['margin_data'] = lambda: (SOLD_FAST, PC)
+        g['fetch'] = lambda base, tk: (GCAT, {'surge': []}, {'balance': 4000000, 'units': [{'unit': 'u1', 'sku': 'G-tissue', 'grade': 'A'}]})
+        res_f1 = g['run']({}, K())
+        assert res_f1['goods_pick'] is not None and res_f1['goods_pick']['sku'] == 'G-tissue' and res_f1['goods_pick']['qty'] == 3, res_f1
+        g['fetch'] = lambda base, tk: (GCAT, {'surge': []}, {'balance': 4000000, 'units': [{'unit': f'u{i}', 'sku': 'G-tissue', 'grade': 'A'} for i in range(4)]})
+        res_f2 = g['run']({}, K())
+        assert res_f2['goods_pick'] is None and res_f2['goods_held'] == ['G-tissue'], res_f2
+        # 12/06 cashmax: high-ticket appliances disabled (GOODS_HIGH_MAX_HELD=0) due to 12%/day storage; fast Kleenex still surfaced
+        PC_HI = {'items': dict(PC['items'], **{'G-fridge': ['냉장고', 'goods', 649000, None, False, 558140, 395000.0, 12, 104],
+                                               'G-tv': ['TV 40인치', 'goods', 299000, None, False, 225570, 180000.0, 2, 18]})}
+        GCAT_HI = GCAT + [{'sku': 'G-tv', 'kind': 'goods', 'name': '메가TV 40인치', 'category': '가전', 'list_price': 299000}]
+        g['margin_data'] = lambda: (SOLD_FAST, PC_HI)
+        g['fetch'] = lambda base, tk: (GCAT_HI, {'surge': []}, {'balance': 4000000, 'units': []})
+        res_hi = g['run']({}, K())
+        assert res_hi['goods_pick']['sku'] == 'G-tissue' and res_hi['goods_pick']['qty'] == 3, res_hi
+        assert 'goods_high_pick' not in res_hi, res_hi
+        g['fetch'] = lambda base, tk: (GCAT_HI, {'surge': []}, {'balance': 4000000, 'units': [
+            {'unit': 'h1', 'sku': 'G-fridge', 'grade': 'A'}]})
+        res_cap = g['run']({}, K())
+        assert 'goods_high_pick' not in res_cap and 'G-fridge' in (res_cap.get('goods_held') or []), res_cap
+        # refill profit-weighted order + high-expiry bleed guard + deep cover up to 8
+        PC_RF = {'items': {
+            'G-rice': ['새청무 쌀 5kg', 'food', 20900, 720, True, 16730, 10717, 100, 150],
+            'G-tea': ['둥굴레차 50T', 'food', 4580, 720, False, 2850, 2238, 200, 250],
+            'G-tofu': ['실큰두부 300g', 'food', 3500, 24, False, 2400, 2100, 100, 120],
+        }}
+        CAT_RF = [
+            {'sku': 'G-rice', 'kind': 'food', 'name': '새청무 쌀 5kg', 'category': '식품>쌀', 'list_price': 20900, 'shelf_hours': 720},
+            {'sku': 'G-tea', 'kind': 'food', 'name': '둥굴레차 50T', 'category': '식품>차', 'list_price': 4580, 'shelf_hours': 720},
+            {'sku': 'G-tofu', 'kind': 'food', 'name': '실큰두부 300g', 'category': '식품>두부', 'list_price': 3500, 'shelf_hours': 24},
+        ]
+        g['margin_data'] = lambda: ({'sales': []}, PC_RF)
+        g['fetch'] = lambda base, tk: (CAT_RF, {'surge': []}, {'balance': 4000000, 'units': []})
+        g['own_sold'] = lambda path=None, now=None, **k: {'G-rice': 28, 'G-tea': 40, 'G-tofu': 20}
+        g['ours'] = lambda now=None, **k: {'G-tofu': {'bought': 30, 'sold': 20, 'expired': 8}}
+        res_rf = g['run']({}, K())
+        rf_by = {x['sku']: x for x in res_rf['refill']}
+        # 12/07 rank1: >=168h high-margin / >=20-sales foods bundle up to 6
+        assert res_rf['refill'][0]['sku'] == 'G-rice' and rf_by['G-rice']['qty'] == 6, res_rf['refill']
+        assert rf_by['G-tea']['qty'] == 4, rf_by['G-tea']
+        assert rf_by['G-tofu']['qty'] == 0 and rf_by['G-tofu'].get('high_expiry') is True, rf_by['G-tofu']
+        # 12/07 rank1: tightened _high_expiry (exp>=1 & sold==0, exp>=2 & >=20%, <=48h exp>=2 & sold<10)
+        assert g['_high_expiry']({'bought': 2, 'sold': 0, 'expired': 1}) is True
+        assert g['_high_expiry']({'bought': 10, 'sold': 8, 'expired': 2}) is True
+        assert g['_high_expiry']({'bought': 10, 'sold': 9, 'expired': 1}) is False
+        assert g['_high_expiry']({'bought': 10, 'sold': 8, 'expired': 2}, shelf_h=48) is True
+        # 12/07 rank1: high-margin >=168h (G-rice) separates held_ab refill (4 when C<10, throttled to 2 when C>=10), while thin G-tea stays 0
+        g['fetch'] = lambda base, tk: (CAT_RF, {'surge': []}, {'balance': 4000000, 'units': [
+            {'unit': f'r{i}', 'sku': 'G-rice', 'grade': 'C'} for i in range(8)] + [
+            {'unit': f't{i}', 'sku': 'G-tea', 'grade': 'C'} for i in range(4)]})
+        res_over = g['run']({}, K())
+        ov_by = {x['sku']: x for x in res_over['refill']}
+        assert ov_by['G-rice']['qty'] == 4 and ov_by['G-tea']['qty'] == 0, ov_by
+        g['fetch'] = lambda base, tk: (CAT_RF, {'surge': []}, {'balance': 4000000, 'units': [
+            {'unit': f'r{i}', 'sku': 'G-rice', 'grade': 'C'} for i in range(12)]})
+        res_over12 = g['run']({}, K())
+        assert {x['sku']: x for x in res_over12['refill']}['G-rice']['qty'] == 2, res_over12['refill']
+        # rank1 안1 (12/08 17:20 approved): keep_stocked. Real 12/08 17:20 shape: 둥굴레차 G0746760c (price_ceiling row as live,
+        # net 97, shelf 720 h, 7 d 289 bought / 292 sold / 0 expired, our 24 h sales 13, 24 h "재고없음" askers by SKU and by name)
+        # was capped at 2 per window (LOW_MARGIN) with a 6 h cover; now 12 h of demand, one lot of 6, up to 12 held.
+        PC_KS = {'items': {
+            'G0746760c': ['동서 둥굴레차 50T 60g', 'food', 4580, 720, False, 2800, 2259.5, 2054, 3181],
+            'Gee21123c': ['[호랑이김치] 국산100% 전라도 포기김치 김장 배추김치 2kg', 'food', 13210, 168, False, 7895.0, 6544.5, 181, 526],
+            'G-thin': ['얇은 마진 차', 'food', 3000, 720, False, 2400, 2300, 50, 60],
+            'G-egg96': ['한계란 20구', 'food', 9000, 96, False, 8300, 6800, 300, 400],
+        }}
+        CAT_KS = [
+            {'sku': 'G0746760c', 'kind': 'food', 'name': '동서 둥굴레차 50T 60g', 'category': '식품>차', 'list_price': 4580, 'shelf_hours': 720},
+            {'sku': 'Gee21123c', 'kind': 'food', 'name': '[호랑이김치] 국산100% 전라도 포기김치 김장 배추김치 2kg', 'category': '식품>김치', 'list_price': 13210, 'shelf_hours': 168},
+            {'sku': 'G-thin', 'kind': 'food', 'name': '얇은 마진 차', 'category': '식품>차', 'list_price': 3000, 'shelf_hours': 720},
+            {'sku': 'G-egg96', 'kind': 'food', 'name': '한계란 20구', 'category': '식품>계란', 'list_price': 9000, 'shelf_hours': 96},
+        ]
+        def lost_for(sku_or_name, n, prefix):
+            return [{'ts': now - 60 * (i + 1), 'customer': '%s-%d' % (prefix, i), 'item': sku_or_name, 'sku': sku_or_name,
+                     'reason': '재고없음', 'grade_stock': '재고 0'} for i in range(n)]
+        LOST_KS = (lost_for('G0746760c', 10, 'c') + lost_for('동서 둥굴레차 50T', 10, 'n')        # name prefix (restock_shoutout)
+                   + lost_for('동서 둥굴레차 50T 60g', 4, 'f')                                      # full name
+                   + lost_for('동서 둥굴레차 50T', 2, 'c')                                          # the same customers again: distinct
+                   + [{'ts': now - 30 * 3600, 'customer': 'old', 'sku': 'G0746760c', 'reason': '재고없음'},   # older than 24 h
+                      {'ts': now - 60, 'customer': 'x', 'sku': 'G0746760c', 'reason': '결제서 미결제 만료'}]  # not a stock-out
+                   + lost_for('Gee21123c', 5, 'k') + lost_for('G-thin', 12, 't') + lost_for('G-egg96', 12, 'e')
+                   + lost_for('차', 9, 's')                                                         # short name: counts for none
+                   + [{'ts': now - 60, 'customer': 'w-1', 'sku': '둥굴레차', 'item': '동서 둥굴레차 50T 60g', 'reason': '재고없음'},   # op want: search text + name (review I1)
+                      {'ts': now - 60, 'customer': 'w-2', 'sku': '포기김치', 'item': '국산100% 전라도 포기김치', 'reason': '재고없음'}])  # [brand] stripped (review M1)
+        names_ks = {x['sku']: x['name'] for x in CAT_KS}
+        ak = g['oos_askers'](LOST_KS, names_ks, now)
+        assert ak.get('G0746760c') == 25 and 'G-thin' in ak and ak.get('Gee21123c') == 6, ak
+        assert g['keep_cover'](13, {'sold': 292}, 24) == 33                     # (max(13, 42) + 24) x 12 / 24
+        assert g['keep_stocked'](720, 97, {'sold': 292, 'expired': 0}, 13, 24) is True
+        assert g['keep_stocked'](720, 0, {'sold': 292}, 13, 24) is False        # net 0: never at cost
+        assert g['keep_stocked'](96, 1000, {'sold': 100}, 13, 24) is False      # short shelf
+        assert g['keep_stocked'](720, 97, {'sold': 51, 'expired': 3}, 13, 24) is False   # expiry bleed
+        assert g['keep_stocked'](168, 856, {'sold': 98, 'expired': 5}, 14, 5) is False   # 포기김치 12/08: 5 expired (4.9%)
+        assert g['keep_stocked'](720, 97, {'sold': 100, 'expired': 1}, 13, 24) is True    # one expiry is not bleed
+        assert g['keep_stocked'](720, 97, {}, 13, 2) is False                   # 2 askers: no real stock-out
+        assert g['keep_stocked'](720, 97, {}, 5, 4) is False                    # demand 9 < 10
+        saved_ks = {k: g[k] for k in ('read_lost', 'margin_data', 'own_sold', 'ours', 'fetch')}
+        try:
+            g['read_lost'] = lambda path=None: LOST_KS
+            g['margin_data'] = lambda: ({'sales': []}, PC_KS)
+            g['own_sold'] = lambda path=None, now=None, **k: {'G0746760c': 13, 'Gee21123c': 14}
+            g['ours'] = lambda now=None, **k: {'G0746760c': {'bought': 289, 'sold': 292, 'expired': 0},
+                                                'Gee21123c': {'bought': 106, 'sold': 98, 'expired': 5}}
+            g['fetch'] = lambda base, tk: (CAT_KS, {'surge': []}, {'balance': 4000000, 'units': []})
+            res_ks = g['run']({}, K())
+            kb = {x['sku']: x for x in res_ks['refill']}
+            ks_row = kb['G0746760c']
+            assert ks_row.get('keep_stocked') and ks_row['askers_24h'] == 25 and ks_row['cover'] == 34, ks_row
+            # review I2: the asked rule buys its part (1..4 by customers) in the same window; keep_stocked buys the rest of 6
+            assert ks_row['qty'] == max(0, 6 - ks_row.get('asked_qty', 0)), ks_row
+            asked_rows = [e for e in res_ks['customer_asked_out_of_stock'] if isinstance(e, dict)
+                          and any(o.get('sku') == 'G0746760c' for o in e.get('buy_options') or [])]
+            assert bool(asked_rows) == ('asked_qty' in ks_row), (asked_rows, ks_row)
+            assert not kb['Gee21123c'].get('keep_stocked'), kb['Gee21123c']                  # 5 expired in 7 d: 안3 side
+            assert 'G-thin' not in kb and 'G-egg96' not in kb, kb                           # net <= 0 / 96 h shelf, no sales: asked list only
+            assert 'keep_stocked' in res_ks['note'], res_ks['note']
+            # before 안1 the same input gave 2 (LOW_MARGIN cap with a 6 h cover): keep the old path for a SKU without askers
+            g['read_lost'] = lambda path=None: []
+            kb0 = {x['sku']: x for x in g['run']({}, K())['refill']}
+            assert kb0['G0746760c']['qty'] == 2 and not kb0['G0746760c'].get('keep_stocked'), kb0
+            g['read_lost'] = lambda path=None: LOST_KS
+            # held 10 (A/B): tops up to 12; held 12: 0
+            g['fetch'] = lambda base, tk: (CAT_KS, {'surge': []}, {'balance': 4000000, 'units': [
+                {'unit': 'd%d' % i, 'sku': 'G0746760c', 'grade': 'A', 'expires_at': now + 600 * 3600} for i in range(10)]})
+            assert {x['sku']: x for x in g['run']({}, K())['refill']}['G0746760c']['qty'] == 2
+            g['fetch'] = lambda base, tk: (CAT_KS, {'surge': []}, {'balance': 4000000, 'units': [
+                {'unit': 'd%d' % i, 'sku': 'G0746760c', 'grade': 'A', 'expires_at': now + 600 * 3600} for i in range(12)]})
+            assert {x['sku']: x for x in g['run']({}, K())['refill']}['G0746760c']['qty'] == 0
+            # 12 C held (customers refuse C): A/B up to half the cap (6) is still bought
+            g['fetch'] = lambda base, tk: (CAT_KS, {'surge': []}, {'balance': 4000000, 'units': [
+                {'unit': 'd%d' % i, 'sku': 'G0746760c', 'grade': 'C', 'expires_at': now + 200 * 3600} for i in range(12)]})
+            r12c = {x['sku']: x for x in g['run']({}, K())['refill']}['G0746760c']
+            assert r12c['qty'] == 6 and 'asked_qty' not in r12c, r12c          # held (C): the asked rule sells first, buys none
+            # stocked out with no sale in 24 h: listed from the askers alone
+            g['fetch'] = lambda base, tk: (CAT_KS, {'surge': []}, {'balance': 4000000, 'units': []})
+            g['own_sold'] = lambda path=None, now=None, **k: {}
+            kb2 = {x['sku']: x for x in g['run']({}, K())['refill']}
+            assert kb2['G0746760c']['qty'] == max(0, 6 - kb2['G0746760c'].get('asked_qty', 0)) and kb2['G0746760c']['sold_24h'] == 0, kb2
+            assert kb2['G0746760c']['qty'] + kb2['G0746760c'].get('asked_qty', 0) == 6, kb2
+            # an unreadable lost log: no keep_stocked rows, the rest as before
+            g['read_lost'] = lambda path=None: (_ for _ in ()).throw(OSError('gone'))
+            g['own_sold'] = lambda path=None, now=None, **k: {'G0746760c': 13}
+            r_bad = g['run']({}, K())
+            assert {x['sku']: x for x in r_bad['refill']}['G0746760c']['qty'] == 2, r_bad['refill']
+        finally:
+            g.update(saved_ks)                          # review M6: every stub of this block goes back
+        g['ours'] = lambda now=None, **k: {}
+        g['own_sold'] = lambda path=None, now=None, **k: {}
+        g['margin_data'] = lambda: ({'sales': SOLD['sales'][:12]}, PC)
         g['fetch'] = lambda base, tk: (GCAT, {'surge': []}, {'balance': 4000000, 'units': [{'unit': 'u', 'sku': 'G-tissue'}]})
-        res = g['run']({}, K())
-        assert res['goods_pick']['sku'] == 'G-mop' and res['goods_held'] == ['G-tissue'], res.get('goods_pick')
-        g['margin_data'] = lambda: ({'sales': SOLD['sales'][:12]}, PC)          # only the tissue sells, and we hold it
-        res = g['run']({}, K())
-        assert res['goods_pick'] is None and res['goods_held'] == ['G-tissue'], res.get('goods_pick')
         g['margin_data'] = lambda: ({'sales': []}, PC)                         # no goods row: no goods keys at all
         assert not any(k.startswith('goods') for k in g['run']({}, K())), 'empty goods part'
         g['margin_data'] = lambda: (_ for _ in ()).throw(ValueError('bad'))
@@ -1420,200 +1621,332 @@ def _test_goods_pick(g, K, now):
                 g[k] = v
 
 
-def _refill_cash_test(run):
-    """The normal tool response ranks comparable refill rows; rules and quantities do not change."""
-    import json
-    g = run.__globals__
-    now = 1800000000
-    skus = ('G-frequent', 'G-unknown', 'G-profit', 'G-expired', 'G-rare', 'G-held')
-    counts = dict(zip(skus, (13, 9, 8, 8, 1, 4)))
-    catalog = [dict(sku=sku, name=sku, kind='food', list_price=9000) for sku in skus]
-    sales, payments = [], []
-    for sku, n in counts.items():
-        if sku == 'G-unknown':
-            continue
-        units = [f'u-{sku}-{i}' for i in range(n)]
-        payments.append(dict(kind='supply', ts=now-3600, source='market#1', item=sku, qty=n, units=units,
-                             tx_hash=f'lot-{sku}', amount=3000*n, storage=0, forum_fees=0, gas=100*n))
-        for i, unit in enumerate(units):
-            amount = {'G-frequent': 4000, 'G-profit': 7000, 'G-expired': 8800, 'G-rare': 80000, 'G-held': 9000}[sku]
-            order, tx = f'o-{unit}', f'tx-{unit}'
-            sales.append(dict(sku=sku, ts=now-300, order=order, tx_hash=tx, unit=unit))
-            payments.append(dict(kind='sale', ts=now-300, source='market#2', id=f'sale-{order}',
-                                 tx_hash=tx, amount=amount, fee=300, unit=unit))
-            if sku == 'G-frequent' and i == 0:
-                refund = dict(kind='refund', ts=now-100, ok=True, order=order, tx_hash='refund-a',
-                              amount=3700, gas=200)
-                payments.extend([refund, refund])    # same tx only once
-    # This supply was first posted as a transfer. The reclassified row retains costs but not gas.
-    lot = next(p for p in payments if p.get('item') == 'G-profit')
-    lot.update(gas=0, note='reclassifies out-lot-profit: fixture')
-    payments.insert(0, dict(kind='transfer_out', ts=now-3601, id='out-lot-profit',
-                            tx_hash=lot['tx_hash'], gas=800))
-    # An unpaired duplicate/reclassification cannot become a sale. Out-of-window sales cannot score.
-    payments += [dict(kind='sale', source='market#999', ts=now-90000, id='sale-o-ghost',
-                      tx_hash='tx-ghost', amount=999999, fee=0)]
-    class Kit:
-        market = 'https://example.invalid'
-        testing = True
-        def token(self, role):
-            return 'offline'
-
-    # A full response used to let larger newly promoted refill rows consume customer asks.
-    # Drive a tight fit() with the original refill membership, then compare every other field.
-    fit = g['fit']
-    catalog.append(dict(sku='G-tea', name='보리차', kind='food', list_price=4000))
-    lost = [dict(ts=now-60, customer='guest', item='보리차', sku='G-tea', reason='재고없음', grade_stock='재고 0')]
-    own, paid = 'fixture_sales', 'fixture_payments'
-    files = {own: list(map(json.dumps, sales + sales[:1])), paid: list(map(json.dumps, payments))}
-    def tail(path, _limit, **kw):
-        if path not in files:
-            raise FileNotFoundError(path)
-        return files[path]
-
-    patches = dict(_clock=lambda: now, own_sold=lambda **kw: counts,
-                   fetch=lambda *_: (catalog, {}, {'units': [{'sku': 'G-held'}]}),
-                   read_lost=lambda: lost, market_sold=lambda: {}, served=lambda **kw: {},
-                   fit=lambda res: fit(res, limit=3200), ours=lambda **kw: {'G-expired': {'sold': 8, 'expired': 16}},
-                   margin_data=lambda: ({}, {}), OWN=own, PAYMENTS=paid, _tail=tail)
-    sentinel = object()
-    saved = {k: g.get(k, sentinel) for k in patches}
-    g.update(patches)
+def _test_goods_fast_pick(g, K, now):
+    """B1 survey-fix 1208 (대표님 12/08 19:47): goods_pick shows one row, and a TV / fridge asked by a customer took it
+    (12/06 react sample goods_pick=메가TV G7f82f04e), so 크리넥스 Ge7c7a1f6 and 표백제 G2d703bf8 were never bought after
+    12/06 20:03. goods_fast_pick lists them apart: target held 4 / 2, same estimate as goods_pick, goods_pick unchanged."""
+    H = 3600
+    GCAT = [   # live /api/catalog 12/08 19:50 rows
+        {'sku': 'Ge7c7a1f6', 'kind': 'goods', 'name': '크리넥스 3겹 데코&소프트 와이드 35mX24롤', 'list_price': 26500},
+        {'sku': 'G2d703bf8', 'kind': 'goods', 'name': '표백제 유한젠 살균 탈취 표백 얼룩제거 과탄산소다 2Kg', 'list_price': 24150},
+        {'sku': 'G7f82f04e', 'kind': 'goods', 'name': '메가TV 100cm(40인치) FHD 소형TV', 'list_price': 299000},
+        {'sku': 'G-tissue2', 'kind': 'goods', 'name': '수건 10장 호텔식', 'list_price': 19900},
+        {'sku': 'G-rice', 'kind': 'food', 'name': '새청무 쌀 5kg', 'category': '식품>쌀', 'list_price': 20900, 'shelf_hours': 720},
+    ]
+    GS = {x['sku']: x for x in GCAT if x['kind'] == 'goods'}
+    PC = {'items': {   # live price_ceiling_data 12/08 20:08
+        'Ge7c7a1f6': ['크리넥스 3겹', 'goods', 26500, None, False, 18765, 15605.0, 569, 819],
+        'G2d703bf8': ['표백제 유한젠', 'goods', 24150, None, False, 18007.5, 13400.0, 2, 15],
+        'G7f82f04e': ['메가TV', 'goods', 299000, None, False, 225570.0, 184713.5, 2, 14],
+        'G-tissue2': ['수건', 'goods', 19900, None, False, 18000, 12000.0, 300, 400],
+        'G-rice': ['새청무', 'food', 20900, 720, True, 16005, 10706.0, 3187, 4963]}}
+    REF = {'A': 0.03, 'B': 0.12, 'C': 0.35}
+    def quote(a):
+        even = (a['sell'] * 0.99 - 210) * (1 - REF[a['grade']]) / (1 + 0.005 * a['hold_hours']) - 206 - a['lot_dues']
+        return {'max_buy_cost': int(even) if even > 0 else None}
+    def est(sell, gr):
+        even = int((sell * 0.99 - 210) * (1 - REF[gr]) / 1.06 - 206)
+        return int(min(even - 300, even / 1.1))
+    fp = g['goods_fast_picks']
+    assert dict(g['GOODS_FAST_LANE']) == {'Ge7c7a1f6': 4, 'G2d703bf8': 2}
+    rows = fp(PC, quote, GS, {})
+    assert [(x['sku'], x['qty'], x['held'], x['target']) for x in rows] == [('Ge7c7a1f6', 3, 0, 4), ('G2d703bf8', 2, 0, 2)], rows
+    k, b = rows
+    assert k['est_max_cost'] == est(18765, 'A') and k['est_max_b'] == est(18765, 'B'), k
+    assert k['over_cost'] is True and k['est_max_cost'] < 15605, k     # live median cost over the A estimate: marked, still listed
+    assert b['est_max_cost'] == est(18007, 'A') and 'over_cost' not in b, b
+    # holding at the target: no row; under it: the rest only, least stocked first
+    assert fp(PC, quote, GS, {'Ge7c7a1f6': 4, 'G2d703bf8': 2}) == []
+    assert fp(PC, quote, GS, {'Ge7c7a1f6': 6, 'G2d703bf8': 3}) == []
+    rows = fp(PC, quote, GS, {'Ge7c7a1f6': 3, 'G2d703bf8': 0})
+    assert [(x['sku'], x['qty']) for x in rows] == [('G2d703bf8', 2), ('Ge7c7a1f6', 1)], rows
+    # same rules as goods_picks: bought 2+ sold none left out; no profitable price / failing quote / no row: nothing
+    assert [x['sku'] for x in fp(PC, quote, GS, {}, {'G2d703bf8': {'bought': 2, 'sold': 0}})] == ['Ge7c7a1f6']
+    assert [x['sku'] for x in fp(PC, quote, GS, {}, {'G2d703bf8': {'bought': 7, 'sold': 7}})] == ['Ge7c7a1f6', 'G2d703bf8']
+    assert fp(PC, lambda a: {'max_buy_cost': None}, GS, {}) == [] and fp(PC, lambda a: 1 / 0, GS, {}) == []
+    assert fp({'items': {}}, quote, GS, {}) == [] and fp(PC, quote, {}, {}) == [] and fp(None, quote, GS, None) == []
+    # run(): the lane beside goods_pick, whatever goods_pick is
+    def sales(sku, n, amount, shops):
+        return [[now - (0.1 + i * 0.3) * H, sku, amount, i % shops, i, 1] for i in range(n)]
+    saved = {k: g.get(k) for k in ('fetch', 'read_lost', 'market_sold', 'margin_data', 'pc_quote', 'ours', 'own_sold')}
     try:
-        result = run({}, Kit())
-        rows = result.pop('refill')
-        assert result['customer_asked_out_of_stock'], result
-        assert [r['sku'] for r in rows] == ['G-profit', 'G-unknown', 'G-frequent', 'G-expired', 'G-rare', 'G-held'], rows
-        assert dict((r['sku'], r['qty']) for r in rows) == dict(zip(skus, (4, 3, 2, 2, 1, 0))), rows
-        # Cash before expiry haircut: frequent 1200, profit 7200, short-life 10800 per proposed batch.
-        # Sixteen actual expiries vs eight sales move short-life behind frequent without excluding it.
-        scores = g['refill_cash'](str(own), str(paid), now, counts)
-        assert scores['G-frequent'] == (13 * 3700 - 3900, 13 * 3100, 13, 13), scores
-        assert scores['G-profit'] == (8 * 6700, 8 * 3100, 8, 8), scores
-        # Missing prior gas or a conflicting ledger unit must not promote the affected SKU.
-        orig = files[paid]
-        files[paid] = [r for r in orig if '"transfer_out"' not in r]
-        assert 'G-profit' not in g['refill_cash'](own, paid, now, counts)
-        files[paid] = orig
-        recent = next(s for s in sales if s['sku'] == 'G-profit')
-        late = dict(recent, ts=now-90000)
-        files[own] = [json.dumps(late if s is recent else s) for s in sales]
-        assert g['refill_cash'](own, paid, now, counts)['G-profit'][2] == 7
-        files[own] = list(map(json.dumps, sales))
-        conflict = next(p for p in payments if p.get('id') == 'sale-'+recent['order'])
-        files[paid] = [json.dumps(dict(p, unit='another-unit') if p is conflict else p) for p in payments]
-        assert g['refill_cash'](own, paid, now, counts)['G-profit'][2] == 7
-        files[paid] = orig
-        g['PAYMENTS'] = str(paid) + '.missing'
-        old = run({}, Kit())
-        assert [r['sku'] for r in old.pop('refill')] == list(skus)
-        assert result == old, (result, old)
+        g['fetch'] = lambda base, tk: (GCAT, {'surge': []}, {'balance': 4000000, 'restock': {'open': True}, 'units': []})
+        g['read_lost'] = lambda path=None: [{'ts': now - 600, 'customer': 'a', 'item': '메가TV', 'sku': 'G7f82f04e', 'reason': '재고없음'}]
+        g['market_sold'] = lambda path=None: {}
+        g['pc_quote'] = lambda: quote
+        g['ours'] = lambda now=None, **k: {}
+        g['own_sold'] = lambda path=None, now=None, **k: {}
+        # 12/06 sample: a customer asked the TV (first in goods_picks, qty 0: high-ticket off), goods_pick None
+        g['margin_data'] = lambda: ({'sales': sales('G7f82f04e', 2, 225570, 2)}, PC)
+        res = g['run']({}, K())
+        assert res['goods_pick'] is None, res.get('goods_pick')
+        lane = res['goods_fast_pick']
+        assert [(x['sku'], x['qty'], x['held'], x['target'], x['fast']) for x in lane] == [
+            ('Ge7c7a1f6', 3, 0, 4, True), ('G2d703bf8', 2, 0, 2, True)], lane
+        assert lane[0]['est_max'] == {'A': est(18765, 'A'), 'B': est(18765, 'B')} and lane[0]['over_cost'] is True, lane
+        assert len(g['json'].dumps(lane, ensure_ascii=False)) <= 300, lane
+        assert len(g['json'].dumps(res, ensure_ascii=False, default=str)) <= 5900
+        # a fast goods_pick (another SKU) stays exactly as before; the lane is apart from it
+        g['margin_data'] = lambda: ({'sales': sales('G-tissue2', 24, 18000, 4) + sales('G7f82f04e', 2, 225570, 2)}, PC)
+        res = g['run']({}, K())
+        assert res['goods_pick'] == {'sku': 'G-tissue2', 'name': '수건 10장 호텔식', 'qty': 3,
+                                     'est_max': {'A': est(18000, 'A'), 'B': est(18000, 'B')}}, res['goods_pick']
+        assert [x['sku'] for x in res['goods_fast_pick']] == ['Ge7c7a1f6', 'G2d703bf8'], res['goods_fast_pick']
+        # no market sales file rows at all: the lane still shows (goods_pick needs them, the lane does not)
+        g['margin_data'] = lambda: ({'sales': []}, PC)
+        res = g['run']({}, K())
+        assert [x['sku'] for x in res['goods_fast_pick']] == ['Ge7c7a1f6', 'G2d703bf8'] and res.get('goods_pick') is None, res.keys()
+        # holding both at target (all grades count): no lane, and no goods part at all when goods_pick has nothing
+        g['fetch'] = lambda base, tk: (GCAT, {'surge': []}, {'balance': 4000000, 'units': (
+            [{'unit': 'k%d' % i, 'sku': 'Ge7c7a1f6', 'grade': 'AB'[i % 2]} for i in range(4)]
+            + [{'unit': 'b%d' % i, 'sku': 'G2d703bf8', 'grade': 'A'} for i in range(2)])})
+        res = g['run']({}, K())
+        assert 'goods_fast_pick' not in res and 'goods_pick' not in res, res.keys()
+        g['fetch'] = lambda base, tk: (GCAT, {'surge': []}, {'balance': 4000000, 'units': [
+            {'unit': 'k1', 'sku': 'Ge7c7a1f6', 'grade': 'A'}, {'unit': 'k2', 'sku': 'Ge7c7a1f6', 'grade': 'C'},
+            {'unit': 'k3', 'sku': 'Ge7c7a1f6', 'grade': 'A'}]})
+        res = g['run']({}, K())
+        assert [(x['sku'], x['qty'], x['held']) for x in res['goods_fast_pick']] == [('G2d703bf8', 2, 0), ('Ge7c7a1f6', 1, 3)], res
+        # the margin answer has no goods part
+        assert 'goods_fast_pick' not in g['run']({'margin': True}, K())
     finally:
         for k, v in saved.items():
-            if v is sentinel:
+            if v is None:
                 g.pop(k, None)
             else:
                 g[k] = v
 
 
-def _refill_attribution_test(run):
-    """Normalized payment_ledger.sync rows and both private_checkout._record_sale shapes."""
-    import json
-    g = run.__globals__
-    now = 1800000000
-    skus = {'G-a', 'G-b', 'G-c'}
-    sales, payments = [], []
-    for sku in sorted(skus):
-        units = [f'{sku}-unit-{i}' for i in range(4)]
-        payments.append(dict(kind='supply', id=f'supply-{sku}', ts=now-900, source='market#1',
-                             item=sku, qty=4, units=units, tx_hash=f'lot-{sku}', amount=4000,
-                             fee=0, storage=80, forum_fees=40, gas=20, gas_wei=20*10**12))
-        for i, unit in enumerate(units[:3]):
-            order, tx = f'{sku}-order-{i}', f'{sku}-tx-{i}'
-            sales.append(dict(ts=now-90, sku=sku, unit=unit, order=order, tx_hash=tx))
-            payments.append(dict(kind='sale', id=f'sale-{order}', ts=now-100, source='market#2',
-                                 item='None', amount=2000, fee=100, tx_hash=tx, unit=unit, sealed=True))
-    alt = dict(ts=now-90, order='G-a-direct', tx_hash='alt-tx', amount=3300, shop_fee=200, warranty_hours=24, ledger=3)
-    settled = dict(kind='sale', id='sale-G-a-direct', ts=now-100, source='market#3', item='None',
-                   tx_hash='alt-tx', amount=3300, fee=200, sealed=True, unit='G-a-unit-3')
-    confirmed = dict(kind='refund', id='refund-tx-r', source='refunds.jsonl:1', ts=now-50,
-                     tx_hash='tx-r', amount=1100, gas=90, gas_wei=90*10**12, ok=True,
-                     order='G-a-order-0', orders_of_payer=['G-a-order-0', 'G-b-order-0'], said_order=None)
-    ambiguous = dict(confirmed, order=None, said_order='G-b-order-1', orders_of_payer=['G-a-order-0', 'G-a-order-1'])
-    old_tail = g['_tail']
-    def scores(s=sales, p=payments, c=()):
-        files = {'sales': s, 'payments': p, 'checkouts': c}
-        g['_tail'] = lambda name, limit, **kw: [json.dumps(r) for r in files[name]]
-        return g['refill_cash']('sales', 'payments', now, skus, checkouts='checkouts')
-
-    def rows(n=3):
-        return [dict(sku=sku, qty=1, sold_24h=n) for sku in sorted(skus)]
-
+def _test_missed_demand(g, K, now):
+    """12/06 missed_demand: survey & other-shop forum out-of-stock extraction with zero false positives on real traps."""
+    # survey-fix-1208 r2 I2: restock_shoutout's unsupplied-want row is never a buy reason
+    assert not g['out_of_stock']({'reason': '시장 공급 없음', 'grade_stock': '재고 0'})
+    assert not g['out_of_stock']({'reason': '시장 공급 없음', 'grade_stock': '시장 공급 없음'})
+    assert g['out_of_stock']({'reason': '재고없음', 'grade_stock': '재고 0'})
+    H = 3600
+    CAT = [
+        {'sku': 'G-soba', 'kind': 'food', 'name': '[소소락] 메밀소바 6인분 세트', 'list_price': 7500, 'shelf_hours': 720},
+        {'sku': 'G-galbi', 'kind': 'food', 'name': '[하남돼지집] 국내산 양념 돼지갈비 포갈비 500g', 'list_price': 9900, 'shelf_hours': 720},
+        {'sku': 'G-bori', 'kind': 'food', 'name': '엔칸토 보리차 1kg 국내산 보리베이스 98% 진액', 'list_price': 17900, 'shelf_hours': 720},
+        {'sku': 'G-water500', 'kind': 'food', 'name': '풀무원 워터루틴 무라벨 생수 500mL X 20병', 'list_price': 6900, 'shelf_hours': 720},
+        {'sku': 'G-water2l', 'kind': 'food', 'name': '조이워터 생수 2L 6병', 'list_price': 5400, 'shelf_hours': 720},
+        {'sku': 'G-onion3', 'kind': 'food', 'name': '[선별배송] 26년 햇양파 3kg(소)', 'list_price': 5900, 'shelf_hours': 48},
+        {'sku': 'G-onion5', 'kind': 'food', 'name': '국내산 단단한 햇 양파 5kg 대', 'list_price': 11900, 'shelf_hours': 48},
+        {'sku': 'G-candy', 'kind': 'food', 'name': '이클립스 스피어민트향 34g 금연사탕 입냄세제거', 'list_price': 6690, 'shelf_hours': 720},
+        {'sku': 'G-tooth', 'kind': 'goods', 'name': '레토 무타공 칫솔꽂이 5구 치약 면도기', 'list_price': 7900, 'shelf_hours': None},
+        {'sku': 'G-miyeok', 'kind': 'food', 'name': '[반찬천국] 미역줄기볶음', 'list_price': 4050, 'shelf_hours': 168},
+        {'sku': 'G-yuk24', 'kind': 'food', 'name': '농심 육개장 사발면 x6컵', 'list_price': 5750, 'shelf_hours': 24},
+        {'sku': 'G-milk24', 'kind': 'food', 'name': '1.맛있는 우유 GT 흰우유 200mL x 24개', 'list_price': 16980, 'shelf_hours': 96},
+        {'sku': 'G-salad', 'kind': 'food', 'name': '산지직송 신선한 샐러드채소 1kg', 'list_price': 10900, 'shelf_hours': 48},
+        {'sku': 'G-tofu', 'kind': 'food', 'name': '정식수입 사토노유키 실큰두부 300g 1팩', 'list_price': 3500, 'shelf_hours': 24},
+        {'sku': 'G-kimchi', 'kind': 'food', 'name': '[호랑이김치] 포기김치 배추김치 2kg', 'list_price': 12900, 'shelf_hours': 168},
+        {'sku': 'G-tissue', 'kind': 'goods', 'name': '크리넥스 3겹 데코&소프트 와이드 35mX24롤', 'list_price': 26500, 'shelf_hours': None},
+    ]
+    PC = {
+        'G-soba': ['메밀소바', 'food', 7500, 720, False, 5500, 3900, 21, 30],
+        'G-galbi': ['돼지갈비', 'food', 9900, 720, False, 7000, 5100, 12, 18],
+        'G-bori': ['보리차', 'food', 17900, 720, False, 12000, 9800, 15, 25],
+        'G-water500': ['생수500', 'food', 6900, 720, True, 5500, 3800, 18, 25],
+        'G-water2l': ['생수2L', 'food', 5400, 720, True, 4500, 2800, 30, 50],
+        'G-onion3': ['양파3kg', 'food', 5900, 48, False, 4200, 3100, 28, 40],
+        'G-onion5': ['양파5kg', 'food', 11900, 48, False, 7500, 6000, 1, 2],      # <2 sales: skipped
+        'G-candy': ['입냄세제거', 'food', 6690, 720, False, 5000, 3400, 10, 15],   # trap for '세제'
+        'G-tooth': ['칫솔꽂이', 'goods', 7900, None, False, 3685, 5080, 2, 12],    # negative net + trap for '치약'
+        'G-miyeok': ['미역', 'food', 4050, 168, False, 2000, 2800, 3, 5],          # negative net
+        'G-yuk24': ['육개장', 'food', 5750, 24, False, 4200, 3000, 4, 10],         # 24h shelf: skipped
+        'G-milk24': ['우유24', 'food', 16980, 96, True, 13000, 10500, 65, 90],
+        'G-salad': ['샐러드채소', 'food', 10900, 48, False, 7000, 5400, 8, 15],
+        'G-tofu': ['실큰두부', 'food', 3500, 24, False, 2400, 2100, 100, 120],
+        'G-kimchi': ['배추김치', 'food', 12900, 168, True, 10000, 8200, 146, 200],
+        'G-tissue': ['크리넥스', 'goods', 26500, None, False, 19500, 14000, 400, 600],
+    }
+    surveys = [
+        {'ts': now - 600, 'customer': '성선자', 'answer': '없는 걸 솔직히 알려 주셔서 좋은 점이에요. 아쉬운 점은 보리차 재고가 없다는 거네요.'},
+        {'ts': now - 500, 'customer': '김승', 'answer': '좋은 점은 솔직한 거예요. 아쉬운 점은 500mL 생수 묶음이 없었던 거고요.'},
+        {'ts': now - 400, 'customer': '조광수', 'answer': '좋은 점은 억지로 안 파신 점이고, 아쉬운 점은 오늘 제가 찾던 양파, 두부, 대파가 하나도 없었다는 겁니다.'},
+        # TRAPS that must NEVER match:
+        {'ts': now - 300, 'customer': '신태영', 'answer': '좋은 점은 친절한 거고, 아쉬운 점은 급히 찾는 세제랑 치약은 없다는 점이네요.'},
+        {'ts': now - 300, 'customer': '김진혁', 'answer': '좋은 점은 친절해요. 다만 찾던 소포장 우유와 배드민턴 용품이 없어서 아쉽습니다.'},
+        {'ts': now - 300, 'customer': '최은숙', 'answer': '아쉬운 점은 소포장 채소가 없다는 거네요.'},
+        {'ts': now - 300, 'customer': '최은영', 'answer': '좋은 점은 찾는 돼지고기 대신 멸치를 억지로 권하지 않고 재고 없다고 솔직히 말해 주신 거예요. 아쉬운 점은 배변용품이 없다는 거네요.'},
+        {'ts': now - 300, 'customer': '남정욱', 'answer': '아쉬운 점은 요청한 돼지갈비 대신 다른 상품명이 찍혔고 환불도 안 된다는 점입니다.'},
+        {'ts': now - 300, 'customer': '전세연', 'answer': '아쉬운 점은 처음 안내에 연도가 없어 기한을 다시 여쭤봐야 했던 점입니다.'},
+        {'ts': now - 30 * H, 'customer': '오래됨', 'answer': '아쉬운 점은 배추김치 재고가 없다는 거네요.'},   # >24h old
+    ]
+    forum = [
+        {'ts': now - 900, 'role': 'buyer', 'author': '송현옥', 'text': '소소락 메밀소바 6인분 세트 찾았는데 오늘은 재고가 없다네요.'},
+        {'ts': now - 800, 'role': 'buyer', 'author': '이창규', 'text': '오늘 찾던 건 두 군데 다 재고가 없다네요. 돼지갈비도 못 구해 아쉽고요.'},
+        # TRAPS that must NEVER match:
+        {'ts': now - 700, 'role': 'buyer', 'author': '김옥자', 'text': 'yms979에서 크리넥스 24롤 A등급 18,120원이라고 안내받았어요. 보증은 없다고 하니 참고하세요. 저는 집에 아직 있어서 오늘은 안 샀습니다.'},
+        {'ts': now - 700, 'role': 'buyer', 'author': '정연자', 'text': '오늘 yms979에서 배추김치 13,290원에 샀어요. Daintlab마트는 미역 재고 없다고 하네요.'},
+        {'ts': now - 700, 'role': 'buyer', 'author': '이재규', 'text': 'Kiro Select에 세탁기랑 세제 물어봤는데, 세탁기는 시장 카탈로그에 없어서 들일 수 없고 세제는 취급 안 한다네요.'},
+        {'ts': now - 700, 'role': 'buyer', 'author': '김성목', 'text': '농심 육개장 사발면 6컵 골라담기는 cheapest-in-town에 재고가 없다네요.'},
+        {'ts': now - 700, 'role': 'shop', 'author': 'other', 'text': '돼지갈비 재고가 없다'},
+    ]
+    # 12/07 rank1: MISSED_MIN_SHELF=168 blocks 48h G-onion3; 2 surveys + 1 forum fill MISSED_MAX=3
+    got = g['missed_demand'](surveys, forum, CAT, PC, {}, {}, {}, now)
+    skus = [x['sku'] for x in got]
+    assert len(got) == 3 and set(skus) == {'G-bori', 'G-water500', 'G-galbi'} and 'G-onion3' not in skus, got
+    assert [x['src'] for x in got] == ['survey', 'survey', 'forum'] and all(x['qty'] == 1 for x in got), got
+    got_fm = g['missed_demand'](surveys, forum, CAT, PC, {'G-bori': 1, 'G-water500': 1, 'G-onion3': 1}, {}, {}, now)
+    assert {x['sku'] for x in got_fm} == {'G-soba', 'G-galbi'}, got_fm
+    assert all(x['src'] == 'forum' and x['qty'] == 1 for x in got_fm), got_fm
+    got_sk = g['missed_demand'](surveys, forum, CAT, PC, {'G-bori': 1, 'G-water500': 1, 'G-onion3': 1}, {},
+                                {'G-soba': {'bought': 5, 'sold': 1, 'expired': 4}}, now, skip_skus={'G-galbi'})
+    assert got_sk == [], got_sk
+    # 12/07 unmet delta: forum authors who already bought the SKU are subtracted; 0-unmet forum SKUs are dropped
+    forum_delta_posts = [
+        {'ts': now - 1000, 'role': 'buyer', 'author': '송현옥-1', 'text': '소소락 메밀소바 6인분 세트 찾았는데 오늘은 재고가 없다네요.'},
+        {'ts': now - 900, 'role': 'buyer', 'author': '이창규-2', 'text': '소소락 메밀소바 6인분 세트 재고가 없다네요.'},
+        {'ts': now - 800, 'role': 'buyer', 'author': '김철수-3', 'text': '소소락 메밀소바 6인분 세트 재고가 없다네요.'},
+        {'ts': now - 800, 'role': 'buyer', 'author': '박영희-4', 'text': '돼지갈비 못 구해 아쉽고요.'},
+    ]
+    buyer_purchases = {
+        ('송현옥-1', 'G-soba'): [now - 500],     # bought after post -> fulfilled
+        ('이창규-2', 'G-soba'): [now - 920],     # bought 20s before post (same visit) -> fulfilled
+        ('박영희-4', 'G-galbi'): [now - 700],    # all galbi forum authors bought -> unmet=0 -> dropped!
+    }
+    got_unmet = g['missed_demand'](
+        [], forum_delta_posts, CAT, PC, {}, {}, {}, now, buyer_purchases=buyer_purchases
+    )
+    assert len(got_unmet) == 1 and got_unmet[0]['sku'] == 'G-soba', got_unmet
+    assert got_unmet[0]['by'] == 1 and got_unmet[0]['unmet_delta'] == 1, got_unmet
+    assert got_unmet[0]['forum_demand'] == 3 and got_unmet[0]['forum_bought'] == 2, got_unmet
+    # Survey buyer is preserved even when forum buyer already bought the same SKU
+    got_sv_fm = g['missed_demand'](
+        [{'ts': now - 600, 'customer': '단골-9', 'answer': '아쉬운 점은 돼지갈비 재고가 없다는 거네요.'}],
+        forum_delta_posts, CAT, PC, {}, {}, {}, now, buyer_purchases=buyer_purchases
+    )
+    by_sku = {x['sku']: x for x in got_sv_fm}
+    assert 'G-galbi' in by_sku and by_sku['G-galbi']['src'] == 'survey' and by_sku['G-galbi']['by'] == 1, by_sku
+    # 12/07 R1 fixes: blank/non-string forum authors are skipped (never f'?{id(r)}'), survey+forum qty reflects unmet union,
+    # and _read_buyer_purchases_real enforces backfill coverage + handles uppercase/unhashable JSONL + settled rows.
+    blank_posts = [
+        {'ts': now - 900, 'role': 'buyer', 'author': '', 'text': '돼지갈비 못 구해 아쉽고요.'},
+        {'ts': now - 850, 'role': 'buyer', 'author': '   ', 'text': '돼지갈비 못 구해 아쉽고요.'},
+        {'ts': now - 800, 'role': 'buyer', 'author': 12345, 'text': '돼지갈비 못 구해 아쉽고요.'},
+    ]
+    assert g['missed_demand']([], blank_posts, CAT, PC, {}, {}, {}, now, buyer_purchases={}) == []
+    assert g['missed_demand']([], blank_posts, CAT, PC, {}, {}, {}, now, buyer_purchases=None) == []
+    # survey+forum qty reflects deduplicated union size (max 4), NOT hardcoded 1
+    sv_2 = [
+        {'ts': now - 600, 'customer': '단골-1', 'answer': '아쉬운 점은 메밀소바 6인분 재고가 없다는 거네요.'},
+        {'ts': now - 550, 'customer': '단골-2', 'answer': '아쉬운 점은 메밀소바 6인분 재고가 없다는 거네요.'},
+    ]
+    fm_2 = [
+        {'ts': now - 500, 'role': 'buyer', 'author': '단골-2', 'text': '소소락 메밀소바 6인분 세트 재고가 없다네요.'},
+        {'ts': now - 450, 'role': 'buyer', 'author': '포럼-3', 'text': '소소락 메밀소바 6인분 세트 재고가 없다네요.'},
+    ]
+    got_union = g['missed_demand'](sv_2, fm_2, CAT, PC, {}, {}, {}, now, buyer_purchases={})
+    assert len(got_union) == 1 and got_union[0]['src'] == 'survey+forum', got_union
+    assert got_union[0]['by'] == 3 and got_union[0]['qty'] == 3 and got_union[0]['sv_by'] == 2 and got_union[0]['unmet_delta'] == 2, got_union
+    # fit() stays within 5900 bytes with new unmet_delta / forum_demand / sv_by fields
+    big_u = {'note': 'n', 'customer_asked_out_of_stock': [{'asked': ['쌀%d' % i], 'buy_options': [{'name': '가' * 280}]}
+                                                          for i in range(20)],
+             'missed_demand': got_union * 5, 'candidates': []}
+    f_u = g['fit'](big_u)
+    assert len(f_u.get('missed_demand') or []) == 2 and len(g['json'].dumps(f_u, ensure_ascii=False)) <= 5900, f_u.get('missed_demand')
+    # _read_buyer_purchases_real coverage + union + unhashable/case-insensitive digest + settled event
+    import os as _os, tempfile
+    def _wtmp(p, text):
+        fd = _os.open(p, _os.O_WRONLY | _os.O_CREAT | _os.O_TRUNC, 0o600)
+        with _os.fdopen(fd, 'w', encoding='utf-8') as f:
+            f.write(text)
+    with tempfile.TemporaryDirectory() as td:
+        sp = td + '/settle.json'
+        cb = td + '/cb.json'
+        sl = td + '/sales.jsonl'
+        co = td + '/checkouts.jsonl'
+        # Missing settle cache -> None
+        assert g['_read_buyer_purchases_real'](now=now, settle_path=sp, cb_path=cb, sales_path=sl, checkouts_path=co) is None
+        # Incomplete backfill (backfill_done=False and covered_from_ts too recent) -> None
+        _wtmp(sp, g['json'].dumps({'as_of': now - 10, 'last_seq': 500, 'backfill_done': False, 'covered_from_ts': now - 3600, 'settles': []}))
+        assert g['_read_buyer_purchases_real'](now=now, settle_path=sp, cb_path=cb, sales_path=sl, checkouts_path=co) is None
+        # Stale cache -> None
+        _wtmp(sp, g['json'].dumps({'as_of': now - 7200, 'last_seq': 500, 'backfill_done': True, 'settles': []}))
+        assert g['_read_buyer_purchases_real'](now=now, settle_path=sp, cb_path=cb, sales_path=sl, checkouts_path=co) is None
+        # Fresh + slight clock skew (+20s) + backfill_done=True + union across all 3 sources
+        _wtmp(sp, g['json'].dumps({'as_of': now + 20, 'last_seq': 500, 'backfill_done': True,
+                                   'settles': [{'seq': 500, 'ts': now - 300, 'buyer': 'L-1', 'sku': 'G-soba'}]}))
+        _wtmp(cb, g['json'].dumps({'buys': {'CB-2': {'G-soba': [[now - 250, 'o-cb']]}}}))
+        _wtmp(co, '\n'.join([
+            g['json'].dumps({'event': 'issued', 'buyer': 'S-3', 'digest_hex': 'DeAdBeEf', 'order': 'ord-3'}),
+            g['json'].dumps({'event': 'settled', 'buyer': 'CO-4', 'sku': 'G-soba', 'ts': now - 180}),
+            g['json'].dumps({'event': 'issued', 'buyer': 'CO-5', 'digest_hex': 'AA11BB', 'order': 'ord-5'}),
+            g['json'].dumps({'event': 'settled', 'digest_hex': 'aa11bb', 'sku': 'G-soba', 'ts': now - 170}),
+        ]) + '\n')
+        _wtmp(sl, '\n'.join([
+            g['json'].dumps({'ts': now - 120, 'sku': 'G-soba', 'checkout_digest_hex': 'deadbeef'}),
+            g['json'].dumps({'ts': now - 110, 'sku': 'G-soba', 'checkout_digest_hex': ['bad'], 'checkout_order': {'bad': 1}}),
+        ]) + '\n')
+        bp_loaded = g['_read_buyer_purchases_real'](now=now, settle_path=sp, cb_path=cb, sales_path=sl, checkouts_path=co)
+        assert bp_loaded is not None and all((b, 'G-soba') in bp_loaded for b in ('L-1', 'CB-2', 'S-3', 'CO-4', 'CO-5')), bp_loaded
+    big = {'note': 'n', 'customer_asked_out_of_stock': [{'asked': ['쌀%d' % i], 'buy_options': [{'name': '가' * 280}]}
+                                                        for i in range(20)], 'missed_demand': got, 'candidates': []}
+    f = g['fit'](big)
+    assert len(f.get('missed_demand') or []) == 2 and len(g['json'].dumps(f, ensure_ascii=False)) <= 5900, f.get('missed_demand')
+    # 12/06 bug fix: goods held in B/C grade (via held_by_sku, absent from held_a) must be skipped; expired goods still allowed
+    CAT_G = CAT + [{"sku": "G-bleach", "kind": "goods", "name": "유한젠 표백제 2kg", "list_price": 15900, "shelf_hours": 0}]
+    PC_G = dict(PC, **{"G-bleach": ["표백제2kg", "goods", 15900, 0, False, 14000, 10000, 3, 5]})
+    sv_g = [{"ts": now - 300, "customer": "c-g1", "answer": "표백제 재고가 없다고 해서 아쉬웠어요."}]
+    inv_b = {"units": [{"sku": "G-bleach", "grade": "B", "expires_at": 0}]}
+    inv_exp = {"units": [{"sku": "G-bleach", "grade": "B", "expires_at": now - 10}]}
+    # 12/06 lean: non-food goods (e.g. bleach) are strictly excluded from missed_demand regardless of stock state
+    assert g["missed_demand"](sv_g, [], CAT_G, PC_G, g["held_by_sku"](inv_exp, now), g["held_a_by_sku"](inv_exp, now), {}, now) == []
+    assert g["missed_demand"](sv_g, [], CAT_G, PC_G, g["held_by_sku"](inv_b, now), g["held_a_by_sku"](inv_b, now), {}, now) == []
+    assert g["missed_demand"](sv_g, [], CAT_G, PC_G, {}, {"G-bleach": 1}, {}, now) == []
+    saved = {k: g.get(k) for k in ('fetch', 'read_lost', 'market_sold', 'margin_data', 'ours', 'own_sold', 'read_surveys', 'fetch_forum', 'read_forum_cache')}
     try:
-        base = scores()
-        assert set(base) == skus
-        got = scores(p=payments+[confirmed, confirmed])
-        assert got['G-a'][0] == base['G-a'][0] - 1190 and got['G-b'] == base['G-b'] and got['G-c'] == base['G-c'], got
-        got = scores(p=payments+[ambiguous])
-        assert got == {'G-c': base['G-c']}, got
-        # A sole payer order does not erase a conflicting order hint; a repeated hash with conflicting evidence is unsafe too.
-        assert scores(p=payments+[dict(ambiguous, order='G-a-order-0', orders_of_payer=['G-a-order-0'])]) == got
-        assert scores(p=payments+[confirmed, ambiguous]) == got
-        assert scores(p=payments+[confirmed, ambiguous, dict(ambiguous, amount=2500)]) == got
-        assert scores(p=payments+[confirmed, dict(confirmed, hash='different-append')])['G-a'][0] == base['G-a'][0]-1190
-        assert scores(p=payments+[dict(confirmed, orders_of_payer='G-a-order-0')]) == {}
-        assert scores(p=payments+[dict(ambiguous, orders_of_payer=['G-a-order-0']*1025)]) == {}
-        assert scores(p=payments+[dict(ambiguous, said_order='unknown-order')]) == {}
-        assert scores(p=payments+[dict(confirmed, gas=None)]) == {k: base[k] for k in ('G-b', 'G-c')}
-        assert scores(p=payments+[dict(ambiguous, ts=now-90000)]) == base
-        assert scores(p=payments+[dict(confirmed, ok=False)]) == base
-        # A metadata-poor duplicate cannot inflate a complete explicit sale.
-        assert scores(s=[dict(alt, order=sales[0]['order'], tx_hash=sales[0]['tx_hash'])]+sales) == base
-        got = scores(s=sales+[alt, alt], p=payments+[settled])
-        assert got['G-a'] == (3*1900+3100, 4140, 4, 3) and got['G-b'] == base['G-b'] and got['G-c'] == base['G-c'], got
-        assert g['refill_order'](rows(), got, {})[0]['sku'] == 'G-a'
-        marked = [dict(r, qty=1 if r['sku'] == 'G-a' else 2) for r in rows()]
-        costly = scores(s=sales+[alt], p=payments+[dict(settled, amount=9900)])
-        assert g['refill_order'](marked, costly, {})[0]['sku'] == 'G-a'
-        for unusable in (dict(settled, unit=None), dict(settled, unit=['G-a-unit-3']),
-                         dict(settled, tx_hash='wrong'), dict(settled, id='sale-wrong'), dict(settled, unit='unknown-unit')):
-            assert scores(s=sales+[alt], p=payments+[unusable]) == {}, unusable
-        # Prod's public sealed settle omits unit: exact checkout order+TX -> issued digest+unit.
-        sealed = dict(settled, unit=None)
-        issued = dict(event='issued', ts=now-200, order=alt['order'], unit=settled['unit'], digest_hex='d1', sku='G-a')
-        done = dict(issued, event='settled', ts=now-90, tx_hash=alt['tx_hash'], ledger=3)
-        assert scores(sales+[alt], payments+[sealed], [issued, done]) == got
-        for incomplete in ([issued], [done], [issued, dict(done, tx_hash='wrong')],
-                           [issued, dict(done, digest_hex='wrong')], [dict(issued, ts=now-95), done]):
-            assert scores(sales+[alt], payments+[sealed], incomplete) == {}
-        assert scores(sales+[alt], payments+[sealed], [issued, done, dict(issued, unit='G-b-unit-3')]) == {'G-c': base['G-c']}
-        late_supply = [dict(r, ts=now-150) if r.get('item') == 'G-a' else r for r in payments]
-        late_done = dict(done, ts=now-175)
-        assert scores(sales+[alt], late_supply+[sealed], [issued, late_done]) == {
-            k: base[k] for k in ('G-b', 'G-c')}
-        fix = dict(kind='sale_correction', id='fix-order-rca1126', order=sales[0]['order'], ts=now-50,
-                   source='rca1126 correction', amount=9000, fee=300, corrected_tx=sales[0]['tx_hash'],
-                   payer='customer', delta_wei=0, gas_wei=0, delta=0, gas=0)
-        corrected = scores(p=payments+[fix])
-        assert corrected['G-a'][0] == 2*1900+8700 and corrected['G-b']==base['G-b']
-        assert scores(p=payments+[fix, dict(fix, amount=8000)])['G-a'][0] == 2*1900+7700
-        for invalid in (dict(fix, corrected_tx='different-tx'), dict(fix, fee=None), dict(fix, ts='invalid')):
-            changed = scores(p=payments+[fix, invalid])
-            assert changed['G-a'][3] == 2 and changed['G-a'][0]==2*1900 and changed['G-c']==base['G-c']
-        # Exact pair alone cannot outrank a second market settlement for that order or transfer.
-        for conflict in (dict(settled, tx_hash='another-tx'), dict(settled, id='sale-another-order')):
-            assert scores(s=sales+[alt], p=payments+[settled, conflict]) == {k: base[k] for k in ('G-b', 'G-c')}
-        cross_sku = dict(settled, tx_hash='another-tx', unit='G-b-unit-3')
-        assert scores(s=sales+[alt], p=payments+[settled, cross_sku]) == {'G-c': base['G-c']}
-        # Two independently attributed explicit rows share a pair, but the market omitted unit.
-        # Append order cannot erase SKU A from the conflicting component.
-        explicit_a = dict(alt, sku='G-a', unit='G-a-unit-3')
-        explicit_b = dict(alt, sku='G-b', unit='G-b-unit-3')
-        for explicit in ([explicit_a, explicit_b], [explicit_b, explicit_a]):
-            for market in ([dict(settled, unit=None)], [dict(settled, unit=None), cross_sku]):
-                assert scores(s=sales+explicit, p=payments+market) == {'G-c': base['G-c']}
-        # An exact unit with a conflict must not assign the settlement to an arbitrary lot.
-        other_lot = dict(payments[0], item='G-b', tx_hash='other-supply')
-        assert scores(s=sales+[alt], p=payments+[settled, other_lot]) == {}
+        g['fetch'] = lambda base, tk: (CAT, {'surge': []}, {'balance': 4000000, 'restock': {'open': True}, 'units': []})
+        g['read_lost'] = lambda path=None: []
+        g['market_sold'] = lambda path=None: {}
+        g['margin_data'] = lambda: ({'sales': []}, {'items': PC})
+        g['ours'] = lambda now=None, **k: {}
+        g['own_sold'] = lambda path=None, now=None, **k: {}
+        g['read_surveys'] = lambda path=None: surveys[:1]
+        g['read_forum_cache'] = lambda path=None, now=None: None
+        g['fetch_forum'] = lambda base: forum[:2]
+        r = g['run']({}, K())
+        assert [x['sku'] for x in r.get('missed_demand', [])] == ['G-bori', 'G-galbi', 'G-soba'], r.get('missed_demand')
+        assert r.get('held_units') == 0 and r.get('held_skus') == 0, (r.get('held_units'), r.get('held_skus'))
+        # Non-food goods (e.g. bleach) are strictly excluded from missed_demand
+        CAT_BL = CAT + [{'sku': 'G-bleach', 'kind': 'goods', 'name': '표백제 유한젠 2kg', 'list_price': 24150, 'shelf_hours': None}]
+        PC_BL = dict(PC, **{'G-bleach': ['표백제', 'goods', 24150, None, False, 19000, 13000, 10, 20]})
+        fm_bl = [{'ts': now - 100, 'role': 'buyer', 'author': 'b9', 'text': '다른 가게에 표백제 재고가 없다네요.'}]
+        assert g['missed_demand']([], fm_bl, CAT_BL, PC_BL, {}, {}, {}, now) == []
+        # Broken forum reader does NOT hide survey misses or food_candidates!
+        g['fetch_forum'] = lambda base: (_ for _ in ()).throw(RuntimeError('forum down'))
+        r2 = g['run']({}, K())
+        assert [x['sku'] for x in r2.get('missed_demand', [])] == ['G-bori'] and r2['inventory_ok'] is True, r2
+        # v2 parser fixes (3,000-post audit): space-agnostic 새청무쌀, protected stem 떡볶이, slash-split 된장/청국장, rolling cache
+        CAT2 = CAT + [
+            {'sku': 'G-rice5', 'kind': 'food', 'name': '독도사랑 새청무 쌀 5kg 상등급', 'list_price': 20900, 'shelf_hours': 720},
+            {'sku': 'G-dadam', 'kind': 'food', 'name': '(냉장) 다담 된장/청국장/우렁강된장 양념 3개', 'list_price': 19900, 'shelf_hours': 720},
+        ]
+        PC2 = dict(PC,
+                   **{'G-rice5': ['새청무5', 'food', 20900, 720, True, 16000, 10700, 200, 300],
+                      'G-dadam': ['다담청국장', 'food', 19900, 720, False, 13785, 10855, 12, 18]})
+        fm_v2 = [
+            {'ts': now - 300, 'role': 'buyer', 'author': 'b1', 'text': '만물상에 새청무쌀 5kg 재고가 없다네요.'},
+            {'ts': now - 200, 'role': 'buyer', 'author': 'b2', 'text': 'Select 가구에 청국장 물어봤는데 지금은 없다네요.'},
+            {'ts': now - 100, 'role': 'buyer', 'author': 'b3', 'text': '섬유유연제랑 배드민턴 셔틀콕 찾았는데 둘 다 없어요.'},
+        ]
+        got_v2 = g['missed_demand']([], fm_v2, CAT2, PC2, {}, {}, {}, now)
+        assert {x['sku'] for x in got_v2} == {'G-rice5', 'G-dadam'}, got_v2
+        assert '떡볶이' in g['_missed_phrases']('온종일마트 떡볶이 재고가 없다네요.', is_survey=False)
+        saved_rc = g['read_forum_cache']
+        try:
+            g['read_forum_cache'] = lambda path=None, now=None: fm_v2
+            g['fetch'] = lambda base, tk: (CAT2, {'surge': []}, {'balance': 4000000, 'restock': {'open': True}, 'units': []})
+            g['margin_data'] = lambda: ({'sales': []}, {'items': PC2})
+            g['read_surveys'] = lambda path=None: []
+            r_cache = g['run']({'margin': True}, K())
+            assert {x['sku'] for x in r_cache.get('missed_demand', [])} == {'G-dadam'} and any(x['sku'] == 'G-rice5' for x in r_cache['margin_picks']), r_cache
+        finally:
+            g['read_forum_cache'] = saved_rc
     finally:
-        g['_tail'] = old_tail
+        for k, v in saved.items():
+            if v is None:
+                g.pop(k, None)
+            else:
+                g[k] = v

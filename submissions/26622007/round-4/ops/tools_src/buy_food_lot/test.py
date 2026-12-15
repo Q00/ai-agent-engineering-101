@@ -142,18 +142,31 @@ def test(run, kit):
             assert again or r['status'] == 429, r
             clean(); del asks[:], slept[:]
         g['_sleep'] = lambda s: None
-        # 12/01 #759: non-food (goods) goes to the same quote and break-even check; another kind is still refused
+        # 12/07 rank1 + 12/10 09:10 Cand 2: slow non-food goods are blocked (goods_slow_blocked); verified fast consumables
+        # (Ge7c7a1f6, G2d703bf8) reach break-even and keep the break-even ceiling intact
+        assert g['GOODS_FAST_SKUS'] == ('Ge7c7a1f6', 'G2d703bf8'), g['GOODS_FAST_SKUS']
         CAT.append({'sku': 'chair', 'kind': 'goods', 'name': '의자', 'category': '가구', 'list_price': 50000})
+        CAT.append({'sku': 'Ge7c7a1f6', 'kind': 'goods', 'name': '크리넥스 24롤', 'category': '생활용품', 'list_price': 26500})
+        CAT.append({'sku': 'G2d703bf8', 'kind': 'goods', 'name': '유한젠 멀티액션 과탄산 표백제 2kg', 'category': '생활용품', 'list_price': 24150})
         seen = []
         g['break_even'] = lambda *a, **k: (seen.append(k.get('kind')), (8999, 'test'))[1]
         g['post'] = market([(200, {'units': ['u-1']})])
         w = Wallet()
-        r = run({'sku': 'chair', 'qty': 2}, w)
+        r_slow = run({'sku': 'chair', 'qty': 2}, w)
+        assert 'goods_slow_blocked' in r_slow['error'] and seen == [] and not w.paid, (r_slow, seen)
+        r = run({'sku': 'Ge7c7a1f6', 'qty': 2}, w)
         assert 'break-even' in r['error'] and seen == ['goods'] and not w.paid, (r, seen)
+        r_bl = run({'sku': 'G2d703bf8', 'qty': 2}, w)
+        assert r_bl['error'] == 'quote exceeds break-even ceiling' and seen == ['goods', 'goods'] and not w.paid, (r_bl, seen)
         g['break_even'] = lambda *a, **k: (10 ** 9, 'test')
+        g['post'] = market([(200, {'units': ['u-bl1', 'u-bl2']})])
+        w_bl = Wallet()
+        r_bl_ok = run({'sku': 'G2d703bf8', 'qty': 2}, w_bl)
+        assert r_bl_ok['ok'] and len(w_bl.paid) == 1, r_bl_ok
+        clean()
         CAT.append({'sku': 'svc', 'kind': 'service', 'name': '배달', 'category': '?', 'list_price': 5000})
         assert run({'sku': 'svc', 'qty': 1}, w)['error'] == 'food or goods only' and not w.paid
-        del CAT[-2:]
+        del CAT[-4:]
         clean()
         # 1. confirm fails once (chain not readable), then the lot is handed over: one payment, same quote+tx
         g['post'] = market([(503, {'error': 'the chain cannot be read right now'}), (200, {'units': ['u-1', 'u-2']})])
@@ -272,19 +285,31 @@ def test(run, kit):
         assert r['ok'] and len(w.paid) == 1 and 'held' not in r, r
         INV['units'] = []
         clean()
-        # 대표님 02:25: at most 4 of an item per lot
+        # 12/07 rank1: MAX_QTY=6 for long-shelf food (>=168h bundle buying), SHORT_SHELF_MAX_QTY=4 for <=48h food
+        CAT.append({'sku': 'bread48', 'kind': 'food', 'name': '단팥빵 6개입', 'category': '식품>빵', 'list_price': 9900, 'shelf_hours': 48})
+        CAT.append({'sku': 'rice720', 'kind': 'food', 'name': '새청무 쌀 5kg', 'category': '식품>쌀', 'list_price': 20900, 'shelf_hours': 720})
         w = Wallet()
-        r = run({'sku': 'egg', 'qty': 5}, w)
-        assert 'qty must be 1 to 4' in r['error'] and not w.paid, r
-        assert 'qty must be 1 to 4' in run({'sku': 'egg', 'qty': 17}, Wallet())['error']
+        r_sh = run({'sku': 'bread48', 'qty': 5}, w)
+        assert not r_sh['ok'] and '최대 4개' in r_sh['error'] and not w.paid, r_sh
+        r_ok6 = run({'sku': 'rice720', 'qty': 6}, Wallet())
+        assert r_ok6['ok'], r_ok6
+        clean()
+        assert 'qty must be 1 to 6' in run({'sku': 'egg', 'qty': 7}, Wallet())['error']
+        assert 'qty must be 1 to 6' in run({'sku': 'egg', 'qty': 17}, Wallet())['error']
+        del CAT[-2:]
         # the real break_even: unknown SKU -> list x0.6 rule; a unit about to expire -> nothing is worth paying
         be = saved['break_even']
         q = {'total': 9000, 'goods': 8000, 'storage': 900, 'forum_fees': 100, 'units': [{'expires_at': g['_clock']() + 1800}]}
         if os.path.exists('ops/price_ceiling.py'):      # the kit runs this test in the shop root
             from runpy import run_path
             m, src = be('not-a-sku', 2, q, 12000, g['_clock']())
-            even = (12000 * 0.6 * 0.99 * 2 - 420 - 206 - 1000) / 2          # break-even per unit, 6,315
+            even = (12000 * 0.6 * 0.99 * 2 - 420 - 206) / 2                 # 12/07: normal sunk dues (1000 <= SUNK_DUES_CAP) excluded from single-lot break-even
             assert src.startswith('list') and abs(m - min(even - 300, even / 1.10) * 2) < 1e-6, (m, src)   # 11/30 margin-2040: + max(300, 10%)
+            m_cap, _ = be('not-a-sku', 2, dict(q, storage=5000, forum_fees=0), 12000, g['_clock']())
+            assert abs(m_cap - m) < 1e-6, (m_cap, m)                        # exact cap boundary (5000) still excluded
+            m_big, _ = be('not-a-sku', 2, dict(q, storage=6000, forum_fees=0), 12000, g['_clock']())
+            even_big = (12000 * 0.6 * 0.99 * 2 - 420 - 206 - 6000) / 2      # > SUNK_DUES_CAP (e.g. legacy 81k) still deducted
+            assert abs(m_big - min(even_big - 300, even_big / 1.10) * 2) < 1e-6 and m_big < m, (m_big, m)
             mc, _ = be('not-a-sku', 2, dict(q, units=[{'grade': 'C'}, {'grade': 'C'}]), 12000, g['_clock']())
             assert mc < m, (mc, m)                      # owner-2215: a C unit is expected to sell under the B price
             sku = next(k for k, v in run_path('ops/price_ceiling.py')['DATA']['items'].items() if v[1] == 'food')   # 12/01: the first item can be goods (no expiry)
@@ -308,13 +333,13 @@ def test(run, kit):
                     {'unit': 'u-x2', 'sku': 'not-a-sku', 'expires_at': now + 3600}]}}}  # still held: left out
                 mem['decisions'] = 'not json not-a-sku buy_food_lot\n' + json.dumps(buy) + '\n'
                 far = dict(q, units=[{'expires_at': now + 86400}] * 2)
-                m0, _ = be('not-a-sku', 2, far, 12000, now)                      # sales empty: 1 outcome (0)
-                even = (3600 * 0.99 * 2 - 420 - 206 - 1000) / 2
+                m0, _ = be('not-a-sku', 2, far, 12000, now)                      # sales empty: 1 outcome (0); normal sunk dues (1000) excluded
+                even = (3600 * 0.99 * 2 - 420 - 206) / 2
                 assert abs(m0 - min(even - 300, even / 1.10) * 2) < 1e-6, m0
                 mem['sales'] = json.dumps({'sku': 'not-a-sku', 'unit': 'u-x3', 'grade': 'B', 'amount': 10800,
                                              'ts': now}) + '\n'
                 m1, _ = be('not-a-sku', 2, far, 12000, now)                      # a sold unit at 10,800 lifts it
-                even = ((7200 + 0 + 10800) / 3 * 0.99 * 2 - 420 - 206 - 1000) / 2
+                even = ((7200 + 0 + 10800) / 3 * 0.99 * 2 - 420 - 206) / 2
                 assert abs(m1 - min(even - 300, even / 1.10) * 2) < 1e-6 and m1 > m0, (m1, m0)
                 mem['sales'] += json.dumps({'sku': 'not-a-sku', 'unit': 'u-x1', 'grade': 'C', 'amount': 3000,
                                               'ts': now - 90}) + '\n'
@@ -339,6 +364,101 @@ def test(run, kit):
                 g.update(paths)
                 if not had_open:
                     g.pop('open', None)
+        # rank1 안3 (12/08 17:20 approved): pace on C units. Real 72 h expiries to 12/08 17:20: 포기김치 Gee21123c lots of C at 26.3 h
+        # left (our 7 d sales of it A 7 / B 66 / C 25, 5 expired); 연두부 Gd0204ca5 C lots at 38-44 h (7 d: B 9 / C 3, 4 expired).
+        import io
+        mem2 = {'sales': '', 'decisions': ''}
+
+        def fake_open2(path, *a, **k):
+            if path in mem2:
+                return io.StringIO(mem2[path])
+            raise OSError(path)
+        paths2 = {k: g.get(k) for k in ('SALES_PATH', 'DECISIONS_PATH', 'run_path')}
+        had_open2 = 'open' in g
+        try:
+            now = g['_clock']()
+            g['SALES_PATH'], g['DECISIONS_PATH'], g['open'] = 'sales', 'decisions', fake_open2
+            def sales_rows(sku, grades, start=0):
+                rows, i = [], start
+                for gr, n in grades.items():
+                    for _ in range(n):
+                        rows.append(json.dumps({'sku': sku, 'unit': 'u-%s-%d' % (sku, i), 'grade': gr, 'amount': 7000, 'ts': now - 3600 * (1 + i % 160)}))
+                        i += 1
+                return rows
+            def buys(sku, n, exp_at):
+                return json.dumps({'tool': 'buy_food_lot', 'ok': True, 'result': {'result': {'units': [
+                    {'unit': 'e-%s-%d' % (sku, i), 'sku': sku, 'expires_at': exp_at} for i in range(n)]}}})
+            mem2['sales'] = '\n'.join(sales_rows('Gee21123c', {'A': 7, 'B': 66, 'C': 25}) + sales_rows('Gd0204ca5', {'B': 9, 'C': 3})
+                                      + [json.dumps({'sku': 'Gee21123c', 'unit': 'u-old', 'grade': 'C', 'amount': 5000, 'ts': now - 9 * 86400})]) + '\n'
+            mem2['decisions'] = '\n'.join([buys('Gee21123c', 5, now - 3 * 86400), buys('Gd0204ca5', 4, now - 86400),
+                                           buys('Gold', 3, now - 10 * 86400)]) + '\n'
+            exp, by = g['own_pace']('Gee21123c', now)
+            assert exp == 5 and by == {'A': 7, 'B': 66, 'C': 25}, (exp, by)            # the 9-day-old sale is outside 7 d
+            assert g['own_pace']('Gold', now)[0] == 0                                   # expired 10 days ago: outside
+            kim = [{'unit': 'k1', 'grade': 'C', 'expires_at': now + 26.3 * 3600}, {'unit': 'k2', 'grade': 'C', 'expires_at': now + 26.3 * 3600}]
+            g['_basis'].clear()
+            assert g['late_units']('Gee21123c', kim, ['C', 'C'], [], now) == set()      # none held: 2 <= 25/168 x 26.3 x 0.9 = 3.5
+            ahead3 = [now + 20 * 3600] * 3                                              # 3 units of it held, expiring sooner
+            assert g['late_units']('Gee21123c', kim, ['C', 'C'], ahead3, now) == {0, 1}
+            assert g['_basis']['pace']['late'] == 2 and g['_basis']['pace']['ok'] == 0 and g['_basis']['pace']['expired_7d'] == 5, g['_basis']
+            later = [now + 100 * 3600] * 3                                              # held units expiring later are not ahead
+            assert g['late_units']('Gee21123c', kim, ['C', 'C'], later, now) == set()
+            kimb = [dict(u, grade='B') for u in kim]
+            assert g['late_units']('Gee21123c', kimb, ['B', 'B'], ahead3 * 10, now) == set()   # A/B units: never
+            tofu = [{'unit': 't1', 'grade': 'C', 'expires_at': now + 38 * 3600}, {'unit': 't2', 'grade': 'B', 'expires_at': now + 60 * 3600}]
+            g['_basis'].clear()
+            assert g['late_units']('Gd0204ca5', tofu, ['C', 'B'], [], now) == {0}       # 3/168 x 38 x 0.9 = 0.6 < 1, even with none ahead
+            assert g['_basis']['pace']['ok'] == 1, g['_basis']
+            assert g['late_units']('Gd0204ca5', tofu, ['C', 'B'], None, now) == set()   # held not known: as before
+            assert g['late_units']('G-none', tofu, ['C', 'B'], [], now) == set()        # no expiry in 7 d: as before
+            g['DECISIONS_PATH'] = 'missing'
+            assert g['late_units']('Gd0204ca5', tofu, ['C', 'B'], [], now) == set()     # unreadable: as before
+            g['DECISIONS_PATH'] = 'decisions'
+            # break_even: the late C unit is priced 0, nothing else changes (stub price_ceiling: ceiling = sell - 1,000)
+            got = []
+            def fake_pc(path):
+                return {'DATA': {'items': {'Gd0204ca5': ['연두부', 'food', 4000, 168, False, 3500, 2200, 50, 90]},
+                                 'fallback': {'sell_list_multiplier': 0.6}},
+                        'quote': lambda d: (got.append(d['sell']), {'max_buy_cost': d['sell'] - 1000})[1]}
+            g['run_path'] = fake_pc
+            qt = {'total': 4400, 'goods': 4400, 'storage': 0, 'forum_fees': 0, 'units': tofu}
+            m_before, _ = saved['break_even']('Gd0204ca5', 2, qt, 4000, now)
+            m_after, _ = saved['break_even']('Gd0204ca5', 2, qt, 4000, now, held_exp=[])
+            assert got[1] < got[0] and m_after < m_before, (got, m_before, m_after)
+            assert g['_basis']['sells'][0] == 0 and g['_basis']['sells'][1] > 0 and g['_basis']['pace']['late'] == 1, g['_basis']
+            saved['break_even']('Gd0204ca5', 1, dict(qt, goods=2200, units=tofu[1:]), 4000, now)
+            saved['break_even']('Gd0204ca5', 1, dict(qt, goods=2200, units=tofu[1:]), 4000, now, held_exp=[])
+            assert got[3] == got[2], got                                               # the B unit alone: priced as before
+        finally:
+            g.update(paths2)
+            if not had_open2:
+                g.pop('open', None)
+        # run passes the held expiries of this SKU and, refused with late units, says how many fit (no other hint)
+        seen_be = []
+        def be_pace(s, q, *a, **k):                     # the lot of 2 is under the line with its late unit; 1 unit passes
+            seen_be.append(k.get('held_exp'))
+            if q == 2:
+                g['_basis'].update(pace={'late': 1, 'ok': 1, 'expired_7d': 1, 'sold_7d': {}, 'held_ahead': 0, 'late_units': [1]})
+                return 0, 'test'
+            return 10 ** 9, 'test'
+        prev_be, prev_units = g['break_even'], INV['units']
+        INV['units'] = [{'unit': 'h1', 'sku': 'egg', 'expires_at': g['_clock']() + 7200}, {'unit': 'h2', 'sku': 'other', 'expires_at': 1}]
+        try:
+            g['break_even'] = be_pace
+            g['post'] = market([(200, {'units': ['u-1', 'u-2']})])
+            w = Wallet()
+            r = run({'sku': 'egg', 'qty': 2}, w)
+            assert not r['ok'] and not w.paid and 'qty: 1' in r.get('retry', '') and '이익선은 그대로' in r['retry'], r
+            assert seen_be[0] is not None and len(seen_be[0]) == 1, seen_be               # only this SKU's units
+            assert r['expected']['pace']['late'] == 1, r
+            del seen_be[:]                               # review M4: no hint when the rest would not pass either
+            g['break_even'] = lambda s, q, *a, **k: (seen_be.append(q), g['_basis'].update(pace={'late': 1, 'ok': 1, 'late_units': [0]}), (0, 'test'))[2]
+            r = run({'sku': 'egg', 'qty': 2}, Wallet())
+            assert not r['ok'] and 'retry' not in r and seen_be == [2, 1], (r, seen_be)
+        finally:
+            INV['units'] = prev_units
+            g['break_even'] = prev_be
+            clean()
         g['append'](files[0], {'quote': 'q9', 'state': 'paying'})     # an operator 'resolved' row closes an open one
         g['append'](files[0], {'quote': 'q9', 'state': 'resolved'})
         assert g['unconfirmed'](files[0]) == {}
@@ -504,6 +624,104 @@ def test(run, kit):
         r = run({'sku': 'egg', 'qty': 2}, w)
         assert not r['ok'] and 'uncertain' in r['error'] and list(g['unconfirmed'](files[0])) == ['q1'], r
         nonce.update(latest=5, pending=5)
+        # 12/05 #1-push: RECENT_CAP=1.35 honors proven 24h realized prices (e.g. 0.80 x list) while LIST_SELL_CAP=0.85 caps outliers
+        orig_own = g['own_prices']
+        t_now = g['_clock']()
+        try:
+            g['own_prices'] = lambda sku, now_: {'A': (16720, True), 'B': (15700, True)}
+            s_ok = g['expected_sells']('G08f8a849', [{'grade': 'A'}, {'grade': 'B'}], t_now, 720, 12300, list_price=20900)
+            assert abs(s_ok[0] - 12300 * 1.35) < 1e-6 and abs(s_ok[1] - 15700) < 1e-6, s_ok
+            g['own_prices'] = lambda sku, now_: {'A': (25000, True)}
+            s_cap = g['expected_sells']('G08f8a849', [{'grade': 'A'}], t_now, 720, 18000, list_price=20900)
+            assert abs(s_cap[0] - 20900 * 0.85) < 1e-6, s_cap
+        finally:
+            g['own_prices'] = orig_own
+        clean()
+        g['break_even'] = lambda *a, **k: (10 ** 9, 'test')
+        # 12/07 rank1: food MAX_QTY=6, fast goods (Ge7c7a1f6) GOODS_MAX_QTY=4, slow goods blocked, high-ticket goods disabled
+        assert not run({'sku': 'egg', 'qty': 7}, Wallet())['ok']
+        q4f = dict(QUOTE, quote='q-four', units=[{'unit': f'u-{i}', 'grade': 'A'} for i in range(4)])
+        g['post'] = lambda c, url, obj, headers: (402, q4f) if 'sku' in obj else (200, {'units': [f'u-{i}' for i in range(4)]})
+        w = Wallet()
+        r = run({'sku': 'egg', 'qty': 4}, w)
+        assert r['ok'] and len(w.paid) == 1, r
+        clean()
+        # fast consumable goods (Ge7c7a1f6): qty 4 allowed, qty 5 refused
+        CAT.append({'sku': 'Ge7c7a1f6', 'kind': 'goods', 'name': '크리넥스 24롤', 'category': '생활', 'list_price': 26500})
+        r = run({'sku': 'Ge7c7a1f6', 'qty': 5}, Wallet())
+        assert not r['ok'] and ('최대 4개' in r['error']), r
+        q4 = dict(QUOTE, quote='q-tis', goods=60000, total=60000,
+                  pay=dict(QUOTE['pay'], wei=str(60000 * 10 ** 15)),
+                  units=[{'unit': f't-{i}', 'grade': 'A'} for i in range(4)])
+        g['post'] = lambda c, url, obj, headers: (402, q4) if 'sku' in obj else (200, {'units': [f't-{i}' for i in range(4)]})
+        w = Wallet()
+        r = run({'sku': 'Ge7c7a1f6', 'qty': 4}, w)
+        assert r['ok'] and len(w.paid) == 1, r
+        CAT.pop()
+        clean()
+        # high-ticket goods (>= 50k cost / >= 80k list): blocked by goods_slow_blocked and HIGH_GOODS_MAX_HELD=0
+        CAT.append({'sku': 'fridge', 'kind': 'goods', 'name': '삼성 냉장고 298L', 'category': '가전', 'list_price': 649000})
+        r_sl = run({'sku': 'fridge', 'qty': 1}, Wallet())
+        assert not r_sl['ok'] and 'goods_slow_blocked' in r_sl['error'], r_sl
+        orig_fast = g['_goods_is_fast']
+        try:
+            g['_goods_is_fast'] = lambda sku, now: True
+            r = run({'sku': 'fridge', 'qty': 2}, Wallet())
+            assert not r['ok'] and '1개씩' in r['error'], r
+            w = Wallet()
+            r = run({'sku': 'fridge', 'qty': 1}, w)
+            assert not r['ok'] and '동시 보유 상한(0개)' in r['error'] and not w.paid, r
+        finally:
+            g['_goods_is_fast'] = orig_fast
+        CAT.pop()
+        clean()
+        # 12/07 cand1: refusal & success observability (storage, forum_fees, total, dues_applied, quoted_at) + SUNK_DUES_CAP
+        g['break_even'] = saved['break_even']
+        if os.path.exists('ops/price_ceiling.py'):
+            q_sunk_ok = dict(QUOTE, quote='q-sunk-ok', goods=4000, storage=1500, forum_fees=200, total=5700,
+                             pay=dict(QUOTE['pay'], wei=str(5700 * 10 ** 15)),
+                             units=[{'unit': 'u-s1', 'grade': 'B', 'expires_at': g['_clock']() + 86400},
+                                    {'unit': 'u-s2', 'grade': 'B', 'expires_at': g['_clock']() + 86400}])
+            g['post'] = lambda c, url, obj, headers: (402, q_sunk_ok) if 'sku' in obj else (200, {'units': ['u-s1', 'u-s2']})
+            w = Wallet()
+            r = run({'sku': 'egg', 'qty': 2}, w)
+            assert r['ok'] and r.get('storage') == 1500 and r.get('forum_fees') == 200 and r.get('total') == 5700, r
+            assert r.get('dues_applied') == 0 and isinstance(r.get('quoted_at'), (int, float)), r
+            clean()
+            # Full total (goods + storage + forum_fees) must still be covered by wallet balance
+            INV['balance'] = 5000
+            r_low = run({'sku': 'egg', 'qty': 2}, Wallet())
+            assert not r_low['ok'] and 'balance' in r_low['error'] and r_low.get('total') == 5700 and isinstance(r_low.get('quoted_at'), (int, float)), r_low
+            INV['balance'] = 500000
+            clean()
+            # Huge accumulated dues (> SUNK_DUES_CAP, e.g. legacy 81,622 storage) stays in break_even and logs explicit dues fields
+            q_sunk_big = dict(QUOTE, quote='q-sunk-big', goods=10288, storage=81622, forum_fees=0, total=91910,
+                              pay=dict(QUOTE['pay'], wei=str(91910 * 10 ** 15)),
+                              units=[{'unit': 'u-b1', 'grade': 'B', 'expires_at': g['_clock']() + 86400},
+                                     {'unit': 'u-b2', 'grade': 'B', 'expires_at': g['_clock']() + 86400}])
+            g['post'] = lambda c, url, obj, headers: (402, q_sunk_big) if 'sku' in obj else (200, {'units': ['u-b1', 'u-b2']})
+            w = Wallet()
+            r_big = run({'sku': 'egg', 'qty': 2}, w)
+            assert not r_big['ok'] and r_big['error'] == 'quote exceeds break-even ceiling' and not w.paid, r_big
+            assert r_big.get('storage') == 81622 and r_big.get('forum_fees') == 0 and r_big.get('total') == 91910, r_big
+            assert r_big.get('dues_applied') == 81622 and isinstance(r_big.get('quoted_at'), (int, float)), r_big
+            clean()
+        # 12/07 I2 regression: NaN / Inf / bool total or goods must be refused before break-even/payment
+        for bad_field, bad_val, exp_err in (
+            ('total', float('nan'), 'unexpected quote format'),
+            ('total', True, 'unexpected quote format'),
+            ('total', float('inf'), 'unexpected quote format'),
+            ('goods', float('nan'), 'quote has no goods price'),
+            ('goods', False, 'quote has no goods price'),
+            ('goods', float('inf'), 'quote has no goods price'),
+        ):
+            q_bad = dict(QUOTE, quote='q-bad-' + bad_field)
+            q_bad[bad_field] = bad_val
+            g['post'] = lambda c, url, obj, headers, _qb=q_bad: (402, _qb) if 'sku' in obj else (200, {'units': []})
+            w_bad = Wallet()
+            r_bad = run({'sku': 'egg', 'qty': 2}, w_bad)
+            assert not r_bad['ok'] and r_bad.get('error') == exp_err and not w_bad.paid, (bad_field, bad_val, r_bad)
+            clean()
     finally:
         g.update(saved)
         clean()

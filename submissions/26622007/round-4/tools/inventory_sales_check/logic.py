@@ -13,6 +13,9 @@ import httpx
 RECENT = 1500                  # ledger rows read, counted back from the newest
 PAGE = 500                     # rows /api/ledger gives a call
 GAS, FEE = 205, 210
+# 11/30 19:18 (대표님 #14522 "좀 남기자"): a normal sale keeps a profit on top of cost + gas + fee:
+# max(PROFIT_MIN, PROFIT_RATE x cost). Floor = (cost + gas + fee + that) / 0.99; break-even (cash-out trigger) is without it.
+PROFIT_MIN, PROFIT_RATE = 300, 0.10   # 20:4x (owner-1130 margin-2040): 8% -> 10%
 LIMIT = 5200
 
 
@@ -99,7 +102,7 @@ def answer(args, kit):
         for (sku, grade), h in held.items():
             vals = sorted(prices.get((sku, grade), []))
             row = by_sku.setdefault(sku, {'sku': sku, 'name': short(h['name'], name_len), 'grades': {}})
-            row['grades'][str(grade or '?')] = {'n': h['n'], 'floor': math.ceil((h['cost'] + GAS + FEE) / 0.99),
+            row['grades'][str(grade or '?')] = {'n': h['n'], 'floor': math.ceil((h['cost'] + GAS + FEE + max(PROFIT_MIN, math.ceil(max(h['cost'], 0) * PROFIT_RATE))) / 0.99),
                                                 'median_price': vals[len(vals) // 2] if vals else None, 'settles': len(vals)}
             if not name_len:
                 row.pop('name', None)

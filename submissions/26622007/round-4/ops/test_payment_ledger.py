@@ -670,6 +670,7 @@ class InflowGap(unittest.TestCase):
         e = self.lines()[-1]
         self.assertEqual((e["kind"], e["order"], e["counterparty"], e["amount"], e["checkout_order"], e["tx_hash"]),
                          ("paid_unsettled", "o-kim", "kim-d1c2", 13126, "7c30", "0x" + "f2" * 32))
+        self.assertEqual(e["checkout_digest_hex"], "6c" * 32)
         kinds = {a["kind"]: a for a in rec["alerts"]}
         self.assertIn("paid_unsettled", kinds)
         self.assertIn("o-kim", kinds["paid_unsettled"]["text"])

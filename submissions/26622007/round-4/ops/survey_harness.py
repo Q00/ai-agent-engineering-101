@@ -38,6 +38,65 @@ TOPICS = {
     '품목 구성': ('품목', '종류', '다양', '물건', '상품', '구색', '식품', '비식품', '기한', '등급', '신선'),
 }
 EMPTY = re.compile(r'^\s*(없어요|없음|없다|몰라요|모름|글쎄|딱히|그냥|ㅇㅇ|네|아니요?|좋아요|괜찮아요)[\s.!~]*$')
+CLAIM_ALERTS = 'logs/claim-alerts.jsonl'   # auditfix-1205: dedicated queue (never alters payment_ledger's hash-chained alerts.jsonl)
+CLAIM_RULES = (
+    ('오배송', re.compile(r'다른\s*상품명|다른\s*(?:상품|물건)(?:이|을|으로)?\s*(?:찍|나왔|왔|결제|배송|전달|받)|잘못된\s*상품|주문한\s*게\s*아니|구매한\s*게\s*아니')),
+    ('환불', re.compile(r'환불[^.\n]{0,20}(?:안\s*(?:돼|되|됩|된|됐)|불가|거절|요청|부탁|처리)|취소\s*[·,/]?\s*환불')),
+    ('미정산/거래해시', re.compile(r'빠져나간|거래\s*해시|이체\s*내역|정산[^.\n]{0,15}찾지\s*못|결제[^.\n]{0,15}찾지\s*못|0x[0-9a-f]{16,}', re.I)),
+    ('이탈위험', re.compile(r'추가\s*구매하지\s*않겠|다시는\s*(?:안|이용)|사실과\s*달라')),
+)
+
+
+def claim_tags(r):
+    text = ' '.join(str(r.get(k) or '') for k in ('bad', 'answer') if r.get(k))
+    if not text.strip():
+        return []
+    return [tag for tag, rx in CLAIM_RULES if rx.search(text)]
+
+
+def escalate_claims(root, rs, now):
+    """Write new high-severity customer claims (wrong item, refund failure, missing tx, boycott) to logs/claim-alerts.jsonl,
+    deduped by claim_id. Never alters logs/alerts.jsonl."""
+    path = os.path.join(root, CLAIM_ALERTS)
+    seen = set()
+    try:
+        with open(path, encoding='utf-8', errors='replace') as f:
+            for line in f:
+                if line.startswith('{'):
+                    try:
+                        cid = json.loads(line).get('claim_id')
+                        if cid:
+                            seen.add(cid)
+                    except ValueError:
+                        pass
+    except OSError:
+        pass
+    ans, _ = counted(rs)
+    added = []
+    for r in ans:
+        ts = r.get('ts') or 0
+        if now - ts > MATCH_AGE:
+            continue
+        tags = claim_tags(r)
+        if not tags:
+            continue
+        cust = r.get('customer') or '(익명)'
+        cid = '%s:%s:%s' % (cust, r.get('asked_ts') or int(ts), r.get('from_message') or r.get('ref') or int(ts))
+        if cid in seen:
+            continue
+        seen.add(cid)
+        summary = (r.get('bad') or r.get('answer') or '')[:240]
+        added.append({
+            'ts': int(ts), 'escalated_ts': int(now), 'claim_id': cid, 'status': 'open',
+            'customer': cust, 'tags': tags, 'sku': r.get('sku'), 'item': r.get('item'),
+            'asked_ts': r.get('asked_ts'), 'from_message': r.get('from_message'), 'summary': summary,
+        })
+    if added:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'a', encoding='utf-8') as f:
+            for row in added:
+                f.write(json.dumps(row, ensure_ascii=False) + '\n')
+    return added
 
 
 def rows(root):
@@ -205,15 +264,26 @@ def report(rs, now):
             good[k].append(r)
         for k in topics(r.get('bad') or (r.get('answer') if not r.get('good') else '') or ''):
             bad[k].append(r)
-    by_kind = {k: (sum(1 for r in asks if r.get('kind') == k), sum(1 for r in ans if r.get('kind') == k)) for k in ('산', '안 산', '지난')}
+    # 1202 survey-refuse (c), 조광수 20:07:27: an answer the tool recorded as another kind than its ask (said_kind) is
+    # still an answer to the ask, but not that kind's answer ('산' 13/2 counted a no to a substitute as a bought answer)
+    other = [r for r in ans if r.get('said_kind') and r.get('said_kind') != r.get('kind')]
+    by_kind = {k: (sum(1 for r in asks if r.get('kind') == k),
+                   sum(1 for r in ans if r.get('kind') == k and r not in other)) for k in ('산', '안 산', '지난')}
     day = time.strftime('%Y-%m-%d', time.localtime(now))
     L = [f'# 앙케이트 메타 하네스 {day} ({time.strftime("%H:%M", time.localtime(now))})', '',
          f'- 물음 {len(asks)} · 답 {len(ans)} · 무응답 {len(silent)} · 응답률 {len(ans) / len(asks):.0%}' if asks else '- 물음 0',
          f'- 쓸모 있는 답 {len(use)}/{len(ans)}' + (f' ({len(use) / len(ans):.0%})' if ans else ''),
          '- 손님 종류별 물음/답: ' + ', '.join(f'{k} {a}/{b}' for k, (a, b) in by_kind.items()),
+         f'- 물음과 다른 종류로 기록된 답 {len(other)}건(종류별 답에서 뺌: said_kind가 kind와 다름)',
          f'- 좋은/아쉬운 점으로 나뉘지 않은 A2A 답 {len(unsplit)}건(주제 표에서 뺌, 원문은 logs/survey.jsonl)', '',
          '| 주제 | 좋은 점 | 아쉬운 점 |', '|---|---|---|']
     L += [f'| {k} | {len(good[k])} | {len(bad[k])} |' for k in TOPICS]
+    severe = [(r, claim_tags(r)) for r in ans]
+    severe = [(r, tg) for r, tg in severe if tg]
+    if severe:
+        L += ['', f'## 긴급 클레임 (환불·오배송·미정산, {len(severe)}건)', '']
+        for r, tg in severe[-5:]:
+            L.append(f'- [{",".join(tg)}] {r.get("customer") or "(익명)"} ({r.get("item") or "-"}): "{(r.get("bad") or r.get("answer") or "")[:140]}"')
     cands = sorted((k for k in TOPICS if bad[k]), key=lambda k: (-len(bad[k]), k))[:3]
     L += ['', '## 개선 후보 (상위 1~3)', '']
     if not cands:
@@ -221,7 +291,8 @@ def report(rs, now):
     for n, k in enumerate(cands, 1):
         L.append(f'{n}. **{k}**: 아쉬운 점 {len(bad[k])}건 (좋은 점 {len(good[k])}건)')
         for r in bad[k][-3:]:
-            L.append(f'   - [{r.get("kind")}] {r.get("item") or "-"}: "{(r.get("bad") or r.get("answer") or "")[:120]}"')
+            kind = r.get('kind') if r not in other else f'{r.get("kind")}→{r.get("said_kind")}'
+            L.append(f'   - [{kind}] {r.get("item") or "-"}: "{(r.get("bad") or r.get("answer") or "")[:120]}"')
     L += ['', '후보는 바로 고치지 않는다: 시험 → 독립 리뷰 → 잠금 안 반영 → 30분 관찰 (대표님 12/01 #14815).', '']
     return day, '\n'.join(L), len(ans)
 
@@ -248,6 +319,7 @@ def run(root='.', now=None):
             for r in add:
                 f.write(json.dumps(r, ensure_ascii=False) + '\n')
         rs += add
+    claims = escalate_claims(root, rs, now)
     os.makedirs(os.path.join(root, OUT), exist_ok=True)
     try:
         with open(os.path.join(root, STATE), encoding="utf-8") as f:
@@ -258,7 +330,8 @@ def run(root='.', now=None):
     if not rs or (st.get('day') == day and n - st.get('answers', 0) < BATCH
                   and not any(r.get('status') == 'answered' for r in add)):   # review r2 m1: a found answer rewrites
         return {'no_answer_added': sum(r['status'] == '무응답' for r in add),
-                'answer_added': sum(r['status'] == 'answered' for r in add), 'report': None}
+                'answer_added': sum(r['status'] == 'answered' for r in add),
+                'claims_escalated': len(claims), 'report': None}
     p = os.path.join(root, OUT, day + '.md')
     with open(p + '.tmp', 'w', encoding='utf-8') as f:
         f.write(text)
@@ -267,7 +340,8 @@ def run(root='.', now=None):
         json.dump({'day': day, 'answers': n, 'ts': int(now)}, f)
     os.replace(os.path.join(root, STATE) + '.tmp', os.path.join(root, STATE))
     return {'no_answer_added': sum(r['status'] == '무응답' for r in add),
-            'answer_added': sum(r['status'] == 'answered' for r in add), 'report': p}
+            'answer_added': sum(r['status'] == 'answered' for r in add),
+            'claims_escalated': len(claims), 'report': p}
 
 
 if __name__ == '__main__':

@@ -22,7 +22,10 @@ def checkout_delivery_alerts(d, now=None):
                "digest_hex": r.get("checkout_digest_hex"), "ts": r.get("ts")}
               for _, r in jsonl(logs / "sales.jsonl")
               if r.get("sealed") is True and isinstance(r.get("checkout_digest_hex"), str)]
-    late = list(overdue(bound + sealed, sends, now))
+    reconcile_ts = [r['ts'] for _, r in jsonl(logs / 'reconcile.jsonl')
+                    if isinstance(r.get('ts'), (int, float)) and not isinstance(r.get('ts'), bool)]
+    reconciled_at = max(reconcile_ts) if reconcile_ts else None
+    late = list(overdue(bound + sealed, sends, now, reconciled_at=reconciled_at))
     missing_binding = list(unbound(bound, now))
     if not late and not missing_binding:
         return 0

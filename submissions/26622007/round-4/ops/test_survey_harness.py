@@ -55,8 +55,51 @@ class T(unittest.TestCase):
         self.assertIn('| 가격 | 0 | 0 |', text)
         self.assertIn('나뉘지 않은 A2A 답 1건', text)
 
+    def test_an_answer_said_as_another_kind_is_not_a_bought_answer(self):   # 1202 survey-refuse (c), 조광수 20:07:27
+        self.put({'ts': T0, 'status': 'asked', 'customer': '조광수-b49f', 'kind': '산', 'sku': 'G08f8a849'},
+                 {'ts': T0 + 4, 'status': 'answered', 'customer': '조광수-b49f', 'kind': '산', 'sku': 'G5c96ee78',
+                  'said_kind': '안 산', 'good': '쌀 품종과 등급, 가격을 먼저 알려줘서 좋았고', 'bad': '두부와 채소 재고가 없는 점',
+                  'answer': 'x'},
+                 {'ts': T0, 'status': 'asked', 'customer': '김씨', 'kind': '산', 'sku': 'MILK'},
+                 {'ts': T0 + 5, 'status': 'answered', 'customer': '김씨', 'kind': '산', 'good': '빨라요', 'bad': '비싸요', 'answer': 'y'})
+        text = open(h.run(self.d, T0 + 100)['report'], encoding='utf-8').read()
+        self.assertIn('산 2/1', text)                                       # the 산 answer is 김씨's only
+        self.assertIn('물음과 다른 종류로 기록된 답 1건', text)
+        self.assertIn('- 물음 2 · 답 2', text)                               # still an answer to the ask
+
     def test_empty_log_writes_nothing(self):
         self.assertIsNone(h.run(self.d, T0)['report'])
+
+
+    def test_severe_claim_auto_escalation_and_report_section(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, 'logs'), exist_ok=True)
+            t = 1_800_000_000
+            rows = [
+                {'ts': t - 120, 'status': 'asked', 'customer': '남정욱-3bad', 'kind': '안 산'},
+                {'ts': t - 60, 'status': 'answered', 'customer': '남정욱-3bad', 'kind': '안 산',
+                 'asked_ts': t - 120, 'from_message': 'm91214b', 'item': '돼지고기1kg',
+                 'good': '가격 안내',
+                 'bad': '다른 상품명이 구매 결과에 찍혔고 환불도 안 된다는 점입니다.',
+                 'answer': '다른 상품명이 구매 결과에 찍혔고 환불도 안 된다는 점입니다. 해결 전까지는 추가 구매하지 않겠습니다.'},
+            ]
+            with open(os.path.join(d, 'logs/survey.jsonl'), 'w', encoding='utf-8') as f:
+                for r in rows:
+                    f.write(json.dumps(r, ensure_ascii=False) + '\n')
+            out1 = h.run(d, now=t)
+            self.assertEqual(out1['claims_escalated'], 1)
+            alerts = [json.loads(l) for l in open(os.path.join(d, 'logs/claim-alerts.jsonl'), encoding='utf-8')]
+            self.assertEqual(len(alerts), 1)
+            self.assertEqual(alerts[0]['customer'], '남정욱-3bad')
+            self.assertIn('오배송', alerts[0]['tags'])
+            self.assertIn('환불', alerts[0]['tags'])
+            self.assertIn('이탈위험', alerts[0]['tags'])
+            md = open(out1['report'], encoding='utf-8').read()
+            self.assertIn('## 긴급 클레임', md)
+            # idempotent on rerun
+            out2 = h.run(d, now=t + 60)
+            self.assertEqual(out2['claims_escalated'], 0)
+            self.assertFalse(os.path.exists(os.path.join(d, 'logs/alerts.jsonl')))
 
 
 if __name__ == '__main__':

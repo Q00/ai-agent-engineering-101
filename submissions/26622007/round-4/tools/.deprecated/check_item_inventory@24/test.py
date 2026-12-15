@@ -1,0 +1,391 @@
+def test(run, kit):
+    import json
+    import os
+    QF = 'logs/quotes.test.json'
+    if os.path.exists(QF):
+        os.remove(QF)
+    now = 1_800_000_000
+    inv = {'units': [{'unit': 'u1', 'sku': 'EGG', 'grade': 'B', 'cost': 6300}, {'unit': 'u2', 'sku': 'W', 'grade': 'A'}]}
+    r = run({'sku': 'EGG', '_inventory': inv}, kit)
+    assert r['ok'] and r['count'] == 1 and r['items'][0]['unit'] == 'u1', r
+    assert run({'sku': 'X', '_inventory': inv}, kit)['count'] == 0
+    # the whole shop in one answer the agent can read: the kit shows a tool result up to 6,000 characters, and
+    # shop_snapshot's raw list (about 500 per unit, certificates included) showed only the first 10 of 60 units
+    blob = {'cert': {'unit': 'u', 'sku': 's', 'shop': 'nocha12', 'kind': 'food', 'grade': None}, 'sig': 'x' * 88}
+    units = []
+    for i in range(20):                                      # 20 SKUs x 3 units, long names
+        for j, g in enumerate('ABC'):
+            units.append({'unit': 'u-%02d%d' % (i, j), 'sku': 'G%08x' % i, 'grade': g, 'cost': 2000 + 100 * i + j,
+                          'name': '정식수입 아주 긴 이름의 먹을거리 %d번 500g 1팩 상온보관 단백질 식단관리' % i, 'kind': 'food',
+                          'list_price': 5000, 'expires_at': now + 3600 * (5 + j), 'cert': blob})
+    units.append({'unit': 'u-old', 'sku': 'G%08x' % 0, 'grade': 'C', 'cost': 1, 'name': 'x', 'expires_at': now - 60})
+    big = {'balance': 4632038, 'restock': {'open': False, 'opens_at': now + 600}, 'units': units}
+    r = run({'_inventory': big, '_now': now}, kit)
+    assert r['ok'] and r['units'] == 60 and r['expired'] == 1 and r['balance'] == 4632038, r
+    assert len(json.dumps(r, ensure_ascii=False)) < 5000, len(json.dumps(r, ensure_ascii=False))
+    assert len(r['skus']) == 20 and all(s['count'] == 3 and set(s['grades']) == set('ABC') for s in r['skus']), r['skus'][:2]
+    first = [s for s in r['skus'] if s['sku'] == 'G00000000'][0]
+    assert first['grades']['C'] == {'n': 1, 'floor': 2745, 'hours_left': 7.0}, first        # 2745 x 0.99 = 2717.55 >= 2002+205+210+300 (11/30 profit), 2744 x 0.99 is not; the expired unit is not stock
+    # by item name, the way customers and the agent say it; details stay short
+    one = run({'sku': '먹을거리 7번', '_inventory': big, '_now': now}, kit)
+    assert one['count'] == 3 and {i['sku'] for i in one['items']} == {'G00000007'} and 'cert' not in one['items'][0], one
+    assert one['items'][0]['floor'] == 3450 and one['items'][0]['hours_left'] == 5.0, one['items'][0]
+    # 11/27 0b2461b6: the minute of the signed certificate, not the hour (1_800_000_000 is 01/15 17:00 KST; + 5 h)
+    assert one['items'][0]['until'] == '01/15 22:00 KST', one['items'][0]
+    odd = run({'sku': 'EGG', '_inventory': {'units': [dict(inv['units'][0], expires_at=1_800_000_000 + 7 * 3600 + 27 * 60 + 59)]}, '_now': now}, kit)
+    assert odd['items'][0]['until'] == '01/16 00:27 KST' and odd['items'][0]['hours_left'] == 7.5, odd['items'][0]
+    undated = {'units': [{'unit': 'u1', 'sku': 'EGG', 'grade': 'B', 'cost': 6300, 'expires_at': 0}]}
+    assert 'until' not in run({'sku': 'EGG', '_inventory': undated, '_now': now}, kit)['items'][0]
+    assert run({'sku': 'G00000000', '_inventory': big, '_now': now}, kit)['count'] == 3    # expired unit left out
+    many = {'units': [{'unit': 'u%d' % i, 'sku': 'G%08x' % i, 'grade': 'A', 'cost': 1000} for i in range(300)]}
+    r = run({'_inventory': many, '_now': now}, kit)                      # more SKUs than fit: cut, and said so
+    assert len(json.dumps(r, ensure_ascii=False)) < 5000 and r['units'] == 300 and r['more_skus'] == 300 - len(r['skus']) > 0, r['more_skus']
+    # review af47eb54 C1: one-letter staples by name; a miss says how to look again
+    shelf = {'units': [{'unit': 'r1', 'sku': 'G0000aaaa', 'grade': 'B', 'cost': 59000, 'name': '[안동농협] 백진주쌀 10kg'},
+                       {'unit': 'n1', 'sku': 'G0000bbbb', 'grade': 'A', 'cost': 2000, 'name': '오뚜기 옛날 소면 900g'},
+                       {'unit': 's1', 'sku': 'G0000cccc', 'grade': 'A', 'cost': 2000, 'name': '무농약 콩나물 500g', 'expires_at': 0}]}
+    assert [i['unit'] for i in run({'sku': '쌀', '_inventory': shelf, '_now': now}, kit)['items']] == ['r1']
+    assert [i['unit'] for i in run({'sku': '면', '_inventory': shelf, '_now': now}, kit)['items']] == ['n1']
+    miss = run({'sku': '무', '_inventory': shelf, '_now': now}, kit)                  # 무농약 is not 무
+    assert miss['count'] == 0 and 'args {}' in miss['note'], miss
+    assert run({'_inventory': shelf, '_now': now}, kit)['units'] == 3              # expires_at 0: no date, not expired
+    # q8 11/26: the customer's '2L×6병' is the shelf's '2Lx6병(1팩)'; a near name is offered, never counted as a match
+    water = {'units': [{'unit': 'w%d' % i, 'sku': 'G00b8acf0', 'grade': 'B', 'cost': 2500,
+                        'name': '[본사공식] 몽베스트 무라벨 생수 2Lx6병(1팩)'} for i in range(3)]
+             + [{'unit': 'm1', 'sku': 'GMILK', 'grade': 'B', 'cost': 9000, 'name': '소화가잘되는우유 오리지널 190ML 24팩'}]}
+    for ask in ('몽베스트 무라벨 생수 2L×6병', '몽베스트 무라벨 생수 2L x 6병', '몽베스트 무라벨 생수 2L*6병', '생수 2L 6병'):
+        assert run({'sku': ask, '_inventory': water, '_now': now}, kit)['count'] == 3, ask
+    near = run({'sku': '몽베스트 생수 2L 12병', '_inventory': water, '_now': now}, kit)
+    assert near['count'] == 0 and near['similar'][0]['sku'] == 'G00b8acf0' and near['similar'][0]['count'] == 3, near
+    assert '품절' in near['note'] and 'similar' in near['note'], near
+    # 11/27 aa298e19 15:04: the customer's '실크두부 300g' found nothing while 실큰두부 300g x 11 was in stock (check-1510 6-3)
+    tofu = {'units': [{'unit': 't%d' % i, 'sku': 'G5c96ee78', 'grade': 'A', 'cost': 2500,
+                       'name': '정식수입 사토노유키 실큰두부 300g 1팩 상온보관 멸균두부 연두부 순두부 단백질 식단관리'} for i in range(3)]
+            + [{'unit': 'k1', 'sku': 'GSILKY', 'grade': 'A', 'cost': 9000, 'name': '실크 스카프 1매'}]}
+    for ask in ('실크두부', '실크두부 300g', '실크 두부', '실큰두부', '실큰두부 300g'):
+        got = run({'sku': ask, '_inventory': tofu, '_now': now}, kit)
+        assert got['count'] == 3 and {i['sku'] for i in got['items']} == {'G5c96ee78'}, (ask, got)
+    silk = {'units': [{'unit': 's1', 'sku': 'GSILK2', 'grade': 'A', 'cost': 2500, 'name': '모리나가 실크두부 300g'}]}
+    assert run({'sku': '실큰두부', '_inventory': silk, '_now': now}, kit)['count'] == 1       # the other way round too
+    assert run({'sku': '실크 스카프', '_inventory': tofu, '_now': now}, kit)['count'] == 1    # unrelated names as before
+    assert run({'sku': '연두부', '_inventory': silk, '_now': now}, kit)['count'] == 0         # 연두부 is not 실크두부
+    none = run({'sku': '샘표 쌀소면 400g x 3개', '_inventory': water, '_now': now}, kit)
+    assert none['count'] == 0 and 'similar' not in none and 'args {}' in none['note'], none
+    milk = run({'sku': '우유 190ml 24팩', '_inventory': water, '_now': now}, kit)     # 11/29: every word is in the name: matched
+    assert milk['count'] == 1 and milk['items'][0]['name'] == '우유190ml×24팩' and 'similar' not in milk, milk   # (was similar only:
+    assert near['similar'][0]['name'] == '생수2L×6병,1팩', near   # 87 such answers in 48 h were told '없어요' without a SKU look)
+    assert run({'sku': '400g x 3', '_inventory': {'units': [{'unit': 'a', 'sku': 'S', 'grade': 'A', 'cost': 1,
+                'name': '샘표 쌀소면 400g x 3개'}]}, '_now': now}, kit)['count'] == 1
+    cola = {'units': [{'unit': 'c1', 'sku': 'PEP', 'grade': 'A', 'cost': 1, 'name': '펩시콜라 제로슈거 MAX 2'}]}
+    assert run({'sku': 'max', '_inventory': cola, '_now': now}, kit)['count'] == 1           # review I4: x of a word stays
+    assert run({'sku': '생수 2L 6병', '_inventory': {'units': [{'unit': 'f', 'sku': 'FW', 'grade': 'A', 'cost': 1,
+               'name': '생수 2Lｘ6병'}]}, '_now': now}, kit)['count'] == 1                   # full-width x (review N1)
+    # odd market answers never raise and never grow past what the agent can read
+    odd = {'restock': {'open': True, 'x': 'y' * 9000}, 'units': [
+        {'unit': 'u' * 5000, 'sku': 'G0000dddd', 'grade': 'A' * 300, 'cost': '12,000원', 'name': '이상한 값', 'list_price': 'z' * 9000},
+        {'unit': 'u2', 'sku': 'G0000dddd', 'grade': None, 'cost': None, 'name': None, 'expires_at': True}]}
+    for a in ({}, {'sku': 'G0000dddd'}):
+        r = run(dict(a, _inventory=odd, _now=now), kit)
+        assert r['ok'] and len(json.dumps(r, ensure_ascii=False)) < 5000, (a, len(json.dumps(r, ensure_ascii=False)))
+    assert run({'sku': 'g', '_inventory': shelf, '_now': now}, kit)['count'] == 0     # one letter: Korean only (not "900g")
+    huge = {'balance': 10 ** 400, 'restock': {'open': True, 'opens_at': float('inf')},
+            'units': [{'unit': 'u', 'sku': 'G0000dddd', 'grade': 'A', 'cost': 10 ** 400, 'name': 'x'}]}
+    r = run({'_inventory': huge, '_now': now}, kit)
+    assert r['ok'] and r['units'] == 1 and r['restock'] == {'open': True}, r
+    # one shown price per SKU and grade (operator 11/26 12:40): set once, kept in grade order, shown everywhere
+    os.makedirs('logs', exist_ok=True)
+    try:
+        rice = {'units': [{'unit': 'k1', 'sku': 'R5', 'grade': 'C', 'cost': 9000, 'name': '쌀 5kg'},
+                          {'unit': 'k2', 'sku': 'R5', 'grade': 'B', 'cost': 9500, 'name': '쌀 5kg'},
+                          {'unit': 'k3', 'sku': 'R5', 'grade': 'B', 'cost': 12000, 'name': '쌀 5kg'}]}
+        r0 = run({'sku': 'R5', '_inventory': rice, '_now': now}, kit)
+        assert all(i['price'] is None for i in r0['items']) and 'quote_error' not in r0, r0
+        r1 = run({'sku': 'R5', 'quote': {'C': 13760, 'B': 13000}, '_inventory': rice, '_now': now}, kit)
+        assert 'quote_error' not in r1 and r1['quoted_sku'] == 'R5', r1           # review r1 I3
+        pr = {i['grade']: i['price'] for i in r1['items']}
+        assert pr == {'C': 13760, 'B': 13760}, pr                         # B never below C (식혜 C 9,000 > B 8,900)
+        r2 = run({'sku': 'R5', 'quote': {'C': 17175}, '_inventory': rice, '_now': now}, kit)
+        assert {i['grade']: i['price'] for i in r2['items']}['C'] == 13760, r2   # first price stays (9,004→13,760→17,175)
+        assert r2['quote_kept'] == {'C': 13760} and 'requote' in r2['quote_kept_note'], r2   # r2 M-5: said, not silent
+        r3 = run({'sku': 'R5', 'quote': {'B': 15000}, 'requote': True, '_inventory': rice, '_now': now}, kit)
+        assert {i['grade']: i['price'] for i in r3['items']} == {'C': 13760, 'B': 15000}, r3
+        whole = run({'_inventory': rice, '_now': now}, kit)
+        g = whole['skus'][0]['grades']
+        assert g['C']['price'] == 13760 and g['B']['price'] == 15000 and g['B']['floor'] == 13753, g
+        low = run({'sku': 'R5', 'quote': {'X': 1}, '_inventory': rice, '_now': now}, kit)
+        assert low['ok'] and 'quote_error' in low, low                    # unknown grade: said, stock still shown
+        fl = run({'sku': 'R5', 'quote': {'C': 100}, 'requote': True, '_inventory': rice, '_now': now + 1}, kit)
+        assert {i['grade']: i['price'] for i in fl['items']}['C'] == 10420, fl     # never below the grade floor (11/30: with profit)
+        # owner-0620 (12/1 04:56 단팥빵 G78043c87): stored A 7,464 (stale, under B) and B 7,573; a C quote of 8,175 was
+        # cut to A's 7,464 and stored, so C sold at A's price. A lower grade asked at or over a higher grade's quote is
+        # not stored and the answer says the price it must stay under; under it is stored as asked.
+        with open(QF, encoding='utf-8') as f:
+            qq = json.load(f)
+        qq['BUN|A'] = {'price': 7464, 'ts': now - 36000, 'by': 'restock_shoutout'}
+        qq['BUN|B'] = {'price': 7573, 'ts': now - 3600, 'by': 'private_checkout'}
+        with open(QF, 'w', encoding='utf-8') as f:
+            json.dump(qq, f)
+        bun = {'units': [{'unit': 'b1', 'sku': 'BUN', 'grade': 'C', 'cost': 4275, 'name': '단팥빵90g×6개입'},
+                         {'unit': 'b2', 'sku': 'BUN', 'grade': 'C', 'cost': 2852, 'name': '단팥빵90g×6개입'}]}
+        hi = run({'sku': 'BUN', 'quote': {'C': 8175}, '_inventory': bun, '_now': now}, kit)
+        assert hi['ok'] and all(i['price'] is None for i in hi['items']), hi           # not stored, not shown
+        assert 'quoted_sku' not in hi and 'quote_kept' not in hi and '7,464' in hi['quote_error'], hi
+        with open(QF, encoding='utf-8') as f:
+            assert 'BUN|C' not in json.load(f)
+        eq = run({'sku': 'BUN', 'quote': {'C': 7464}, '_inventory': bun, '_now': now}, kit)
+        assert all(i['price'] is None for i in eq['items']) and '7,464' in eq['quote_error'], eq   # equal: not stored either
+        ok = run({'sku': 'BUN', 'quote': {'C': 6400}, '_inventory': bun, '_now': now}, kit)
+        assert 'quote_error' not in ok and ok['quoted_sku'] == 'BUN', ok
+        assert {i['price'] for i in ok['items']} == {6400}, ok
+        assert '3,604~7,463' in hi['quote_error'], hi                         # r1 M1: the range to ask again (owner-0910 D1:
+                                                                              # from the cheapest C unit's floor)
+        rq = run({'sku': 'BUN', 'quote': {'C': 9000}, 'requote': True, '_inventory': bun, '_now': now}, kit)
+        assert '기존 C 6,400 유지' in rq['quote_error'] and {i['price'] for i in rq['items']} == {6400}, rq   # r1 M3
+        # review r1 I1: a floor at or over the cap cannot go under it; the old path stores the floor, nothing refused
+        dear = {'units': [{'unit': 'd1', 'sku': 'BUN2', 'grade': 'C', 'cost': 7000, 'name': '단팥빵90g×6개입'}]}
+        with open(QF, encoding='utf-8') as f:
+            qq = json.load(f)
+        qq['BUN2|A'] = {'price': 7464, 'ts': now - 36000, 'by': 'restock_shoutout'}
+        with open(QF, 'w', encoding='utf-8') as f:
+            json.dump(qq, f)
+        fd = run({'sku': 'BUN2', 'quote': {'C': 8000}, '_inventory': dear, '_now': now}, kit)
+        assert 'quote_error' not in fd and fd['items'][0]['price'] == 8197, fd
+        two = {'units': rice['units'] + [{'unit': 'k9', 'sku': 'R10', 'grade': 'B', 'cost': 9000, 'name': '쌀 10kg'}]}
+        amb = run({'sku': '쌀', 'quote': {'B': 20000}, '_inventory': two, '_now': now + 2}, kit)
+        assert 'R10' in amb['quote_error'] and 'quoted_sku' not in amb, amb         # review r1 M9: no silent pick
+        # 떨이 11/26 19:05: r = hours left / min(shelf life, 48 h); r <= 0.5 on clearance, r <= 0.25 may go under cost
+        egg = {'kind': 'food', 'category': '식품>계란/유제품>계란', 'list_price': 12900, 'name': '계란 20구', 'sku': 'EG'}
+        cl = {'units': [dict(egg, unit='e1', grade='C', cost=5000, expires_at=now + 6 * 3600),
+                        dict(egg, unit='e2', grade='C', cost=5000, expires_at=now + 2 * 3600),
+                        dict(egg, unit='e3', grade='A', cost=7000, expires_at=now + 47 * 3600),
+                        dict(egg, unit='w1', sku='G00b8acf0', name='몽베스트 생수 2Lx6병', grade='C', cost=2500,
+                             category='식품>음료>주스/코코아/생수', expires_at=now + 3600)]}
+        one = run({'sku': 'EG', '_inventory': cl, '_now': now}, kit)
+        by = {i['unit']: i.get('clearance') for i in one['items']}
+        assert by['e2'] == {'price': 4190, 'floor': 1261} and by['e1'] == {'price': 4840, 'floor': 2945}, by
+        assert by['e3'] is None and '기한 임박 할인' in one['note_clearance'], one   # 47 h of 48: not on clearance
+        whole = run({'_inventory': cl, '_now': now}, kit)
+        assert whole['clearance'] == ['EG C 4190/1261 2.0h'], whole   # soonest unit per grade; no water
+        assert list(whole)[:6] == ['ok', 'balance', 'restock', 'units', 'expired', 'clearance'], list(whole)
+        assert 'clearance' not in run({'_inventory': rice, '_now': now}, kit)
+        with open(QF) as f:
+            assert '"EG|' not in f.read()                                  # never stored as the shown price
+    finally:
+        if os.path.exists(QF):
+            os.remove(QF)
+    # 11/26 23:40 14d1f0cb: '…유정란 20구' cut at 24 lost '20구'; a cut name keeps its size and pack count
+    eggs = {'units': [{'unit': 'e1', 'sku': 'G0000eeee', 'grade': 'A', 'cost': 7000, 'name': '한계란 난각번호 1번 계란 무항생제 유정란 20구'},
+                      {'unit': 't1', 'sku': 'G0000tttt', 'grade': 'C', 'cost': 2000, 'name': '[농협] 안동생명콩 국산콩 연두부 300g×5팩'}]}
+    e = run({'sku': 'G0000eeee', '_inventory': eggs, '_now': now}, kit)
+    assert e['count'] == 1 and e['items'][0]['name'] == '계란20구', e['items']
+    t = run({'sku': '연두부', '_inventory': eggs, '_now': now}, kit)
+    assert t['count'] == 1 and t['items'][0]['name'] == '연두부300g×5팩', t['items']
+    names = run.__globals__['display_names']                # 대표님 11/27 01:26: one rule, never cut by characters
+    tofu = {'S': '정식수입 사토노유키 실큰두부 300g 1팩 상온보관 멸균두부 연두부 순두부 단백질 식단관리', 'Y': '[농협] 안동생명콩 국산콩 연두부 300g×5팩'}
+    assert names(tofu) == {'S': '실큰두부300g×1팩', 'Y': '연두부300g×5팩'}, names(tofu)
+    whole = run({'_inventory': eggs, '_now': now}, kit)
+    assert any('20구' in s['name'] for s in whole['skus']), whole['skus']
+    bad = run({'_inventory': 'not a dict'}, kit)
+    assert bad['ok'] is False and '재고 0이 아님' in bad['error'], bad
+    # 11/27 05fcd1d5: the forum post named u-b ('고등어 C6,845(~22:51)'), two C units were listed and the checkout went
+    # out on u-a; the posted unit is marked with the KST minute of the newest post that named it (1_800_000_000 = 17:00)
+    fish = {'units': [{'unit': 'u-a', 'sku': 'MK', 'grade': 'C', 'cost': 3000, 'name': '고등어 2미 800g', 'expires_at': now + 9000},
+                      {'unit': 'u-b', 'sku': 'MK', 'grade': 'C', 'cost': 3000, 'name': '고등어 2미 800g', 'expires_at': now + 37800}]}
+    forum = {'posts': [{'ts': now - 4000, 'post': 1, 'lines': [{'sku': 'MK', 'grade': 'C', 'price': 6900, 'unit': 'u-b', 'until': now + 37800}]},
+                       {'ts': now - 300, 'post': 2, 'lines': [{'sku': 'MK', 'grade': 'C', 'price': 6845, 'unit': 'u-b', 'until': now + 37800},
+                                                              {'sku': 'EGG', 'grade': 'B', 'price': 10000, 'unit': None, 'until': None}]}]}
+    f = run({'sku': 'MK', '_inventory': fish, '_now': now, '_forum': forum}, kit)
+    by = {i['unit']: i for i in f['items']}
+    assert by['u-b']['forum'] == '포럼 공지 단위(16:55 게시)' and 'forum' not in by['u-a'], f['items']
+    assert '표시된 공지 단위로 결제서' in f['note_forum'], f
+    assert [i['unit'] for i in f['items']] == [i['unit'] for i in run({'sku': 'MK', '_inventory': fish, '_now': now}, kit)['items']]
+    for stale in ({'posts': [dict(forum['posts'][0], ts=now - 3 * 3600)]}, {'posts': 'x'}, 'x', None,
+                  {'posts': [{'ts': True, 'lines': [{'unit': 'u-b'}]}, {'ts': now + 60, 'lines': [{'unit': 'u-b'}]}]}):
+        g = run({'sku': 'MK', '_inventory': fish, '_now': now, '_forum': stale}, kit)   # old, odd or none: no mark
+        assert g['ok'] and not any('forum' in i for i in g['items']) and 'note_forum' not in g, (stale, g)
+    # review r1 I1: an older post named the short unit (before it dropped under 3 h); only the newest post's unit
+    moved = {'posts': [{'ts': now - 5400, 'lines': [{'sku': 'MK', 'grade': 'C', 'price': 4460, 'unit': 'u-a', 'until': now + 9000}]},
+                       {'ts': now - 1800, 'lines': [{'sku': 'MK', 'grade': 'C', 'price': 4300, 'unit': 'u-a', 'until': now + 9000}]}]
+             + forum['posts'][1:]}
+    m = {i['unit']: i.get('forum') for i in run({'sku': 'MK', '_inventory': fish, '_now': now, '_forum': moved}, kit)['items']}
+    assert m == {'u-a': None, 'u-b': '포럼 공지 단위(16:55 게시)'}, m
+    graded = {'posts': forum['posts'] + [{'ts': now - 60, 'lines': [{'sku': 'MK', 'grade': 'C', 'price': 7000, 'unit': None, 'until': None}]}]}
+    g = run({'sku': 'MK', '_inventory': fish, '_now': now, '_forum': graded}, kit)   # newest line names no unit
+    assert not any('forum' in i for i in g['items']) and 'note_forum' not in g, g
+    w = run({'_inventory': fish, '_now': now, '_forum': forum}, kit)                    # whole shop: unchanged
+    assert 'note_forum' not in w and 'forum' not in json.dumps(w, ensure_ascii=False), w
+    # cash-out (11/27): a quote stored by 'cashout' shows its price and its own floor, under cost; other quotes do not
+    cm = {'units': [{'unit': 'c1', 'sku': 'G0000cash', 'grade': 'C', 'cost': 12235, 'name': '우유 190ml 24팩', 'kind': 'food',
+                     'expires_at': now + 29 * 3600},
+                    {'unit': 'c2', 'sku': 'G0000cash', 'grade': 'B', 'cost': 12235, 'name': '우유 190ml 24팩', 'kind': 'food',
+                     'expires_at': now + 60 * 3600}]}
+    with open(QF, 'w') as f:
+        json.dump({'G0000cash|C': {'price': 11790, 'ts': now - 60, 'by': 'cashout', 'floor': 11790},
+                   'G0000cash|B': {'price': 11790, 'ts': now - 60, 'by': 'forum_menu', 'floor': 100}}, f)
+    one = run({'sku': 'G0000cash', '_inventory': cm, '_now': now}, kit)
+    byg = {i['grade']: i for i in one['items']}
+    assert byg['C']['price'] == 11790 and byg['C']['floor'] == 11790, byg     # goal (3) floor would be 14,015
+    assert byg['B']['price'] == 14015 and byg['B']['floor'] == 14015, byg     # floor key without by cashout: ignored
+    # rebase onto 77364a49: the forum unit mark (A-2) and the cash-out floor sit on the same item, neither drops the other
+    cf = run({'sku': 'G0000cash', '_inventory': cm, '_now': now, '_forum': {'posts': [{'ts': now - 300, 'lines': [
+        {'sku': 'G0000cash', 'grade': 'C', 'price': 11790, 'unit': 'c1', 'until': now + 29 * 3600}]}]}}, kit)
+    byc = {i['unit']: i for i in cf['items']}
+    assert byc['c1']['forum'] == '포럼 공지 단위(16:55 게시)' and byc['c1']['floor'] == 11790 == byc['c1']['price'], byc
+    assert 'forum' not in byc['c2'] and byc['c2']['floor'] == 14015 and '표시된 공지 단위로 결제서' in cf['note_forum'], cf
+    whole = run({'_inventory': cm, '_now': now}, kit)
+    g = [s for s in whole['skus'] if s['sku'] == 'G0000cash'][0]['grades']
+    assert g['C']['floor'] == 11790 and g['C']['price'] == 11790 and g['B']['floor'] == 14015, g
+    cl = dict(cm, units=cm['units'] + [dict(cm['units'][0], unit='c3', expires_at=now + 200 * 3600)])   # review I1
+    two = {i['unit']: i for i in run({'sku': 'G0000cash', '_inventory': cl, '_now': now}, kit)['items'] if 'unit' in i}
+    assert two['c1']['floor'] == 11790 and two['c3']['floor'] == 14015 and two['c3']['price'] == 14015, two
+    old = run({'sku': 'G0000cash', '_inventory': cm, '_now': now + 25 * 3600}, kit)   # a day old: usual floor, no quote
+    assert {i['grade']: i['floor'] for i in old['items']}.get('C') == 14015, old['items']
+    os.remove(QF)
+    # 11/29 e8dc1f1b: the customer asked for 상온보관 멸균두부; the shown name had dropped it and the checkout was taken back
+    sato = '정식수입 사토노유키 실큰두부 300g 1팩 상온보관 멸균두부 연두부 순두부 단백질 식단관리'
+    tf = {'units': [{'unit': 'k%d' % i, 'sku': 'G5c96ee78', 'grade': 'C', 'cost': 1476, 'name': sato, 'kind': 'food',
+                     'expires_at': now + (8 + i) * 3600} for i in range(3)]
+          + [{'unit': 'y1', 'sku': 'Gd0204ca5', 'grade': 'B', 'cost': 5319, 'name': '[농협] 안동생명콩 국산콩 연두부 300g×5팩'}]}
+    k = run({'sku': '두부', '_inventory': tf, '_now': now}, kit)
+    assert {i['name'] for i in k['items']} == {'실큰두부300g×1팩', '연두부300g×5팩'}, k['items']   # shown names unchanged
+    assert k['full_names'] == {'G5c96ee78': sato, 'Gd0204ca5': '[농협] 안동생명콩 국산콩 연두부 300g×5팩'}, k['full_names']
+    assert '상온보관 멸균두부' in k['full_names']['G5c96ee78'] and '확인되지 않았다' in k['note_full_name'], k
+    assert '먼저 내지 말고' in k['note_condition'] and '바로 냅니다' in k['note_condition'], k
+    assert '권하지 않고' in k['note_condition'] and 'items의 name만' in k['note_full_name'], k     # review r1 I2, M3
+    assert len(json.dumps(k, ensure_ascii=False)) <= 4800
+    assert 'full_names' not in run({'sku': '없는것', '_inventory': tf, '_now': now}, kit)   # nothing listed: no notes
+    nameless = run({'sku': 'EGG', '_inventory': inv, '_now': now}, kit)    # no catalog name: size note only (r1 M1)
+    assert 'full_names' not in nameless and 'note_full_name' not in nameless and 'note_condition' in nameless, nameless
+    w = run({'_inventory': tf, '_now': now}, kit)                                           # whole shop: unchanged
+    assert 'full_names' not in w and 'note_condition' not in w, w
+    lots = {'units': [{'unit': 'L%02d' % i, 'sku': 'G%08x' % i, 'grade': 'A', 'cost': 1000, 'expires_at': now + 9000,
+                       'name': '아주 긴 이름의 국수 %d번 ' % i + '가' * 120} for i in range(25)]}
+    cut = run({'sku': '국수', '_inventory': lots, '_now': now}, kit)       # 20 listed, names 120+: SKUs at 50 then fewer
+    assert len(json.dumps(cut, ensure_ascii=False)) <= 4800 and len(cut['items']) == 20 and cut['more'] == 5, len(cut['items'])
+    assert cut['full_names'] and '단정하지 않습니다' in cut['note_full_cut'], list(cut)
+    listed = list(dict.fromkeys(i['sku'] for i in cut['items']))
+    assert list(cut['full_names']) == listed[:len(cut['full_names'])], cut['full_names']     # the first-listed kept
+    # review r1 I1 / r2 I1 / r3: no unit is ever cut for the new fields; the most SKUs at the longest name that fits
+    for skus, per, kept, ln in ((1, 20, 1, 200), (4, 5, 4, 200), (10, 2, 4, 200), (20, 1, 4, 200)):
+        full = {'units': [{'unit': 'f%02d%d' % (i, j), 'sku': 'G%08x' % (0x100 + i), 'grade': 'B', 'cost': 2000,
+                           'expires_at': now + (10 + j) * 3600, 'name': sato.replace('300g', '%dg' % (300 + i)) + ' 대용량 가정용 묶음'}
+                          for i in range(skus) for j in range(per)]}
+        got = run({'sku': '두부', '_inventory': full, '_now': now}, kit)
+        assert len(json.dumps(got, ensure_ascii=False)) <= 4800 and len(got['items']) == 20 and got['more'] == 0, (skus, len(got['items']))
+        assert 'note_condition' in got and len(got['full_names']) == kept, (skus, len(got.get('full_names', {})))
+        assert max(len(v) for v in got['full_names'].values()) <= ln and '상온보관 멸균두부' in list(got['full_names'].values())[0], got['full_names']
+        assert ('note_full_cut' in got) == (kept < skus), (skus, list(got))       # 61-char names: cut only by leaving SKUs out
+    lone = {'units': [{'unit': 'u-' + 'z' * 30 + str(j), 'sku': 'G5c96ee78', 'grade': 'B', 'cost': 2000,
+                       'expires_at': now + (10 + j) * 3600, 'name': sato + ' 대용량 가정용 묶음'} for j in range(20)]}
+    for idl in range(20, 40, 2):                                        # review r3 I1: one SKU near the limit keeps a name
+        lone_n = {'units': [dict(u, unit=u['unit'][:idl]) for u in lone['units']]}
+        got = run({'sku': 'G5c96ee78', '_inventory': lone_n, '_now': now}, kit)
+        assert len(json.dumps(got, ensure_ascii=False)) <= 4800 and len(got['items']) + got['more'] == 20, idl
+        g = run.__globals__
+        if 'full_names' in got:
+            assert '멸균두부' in got['full_names']['G5c96ee78'], (idl, got['full_names'])
+        else:                                                           # left out only when even 50 chars do not fit
+            least = dict(got, full_names={'G5c96ee78': g['cut_words'](sato + ' 대용량 가정용 묶음', 50)},
+                         note_full_name=g['FULL_NOTE'], note_full_cut=g['FULL_CUT_NOTE'])
+            assert len(json.dumps(least, ensure_ascii=False)) > 4800, idl
+    longname = {'units': [{'unit': 'q1', 'sku': 'GQ', 'grade': 'B', 'cost': 2000, 'name': ('긴이름 ' * 60) + '상온보관 멸균두부'}]}
+    q = run({'sku': 'GQ', '_inventory': longname, '_now': now}, kit)    # review r3 I2: a name cut at 200 says so
+    assert len(q['full_names']['GQ']) <= 200 and '단정하지 않습니다' in q['note_full_cut'], q
+    cw = run.__globals__['cut_words']                                   # never half a word, a whole one kept (r3 M1)
+    assert cw(sato, 28) == '정식수입 사토노유키 실큰두부 300g 1팩 상온보관' and cw(sato, 27) == '정식수입 사토노유키 실큰두부 300g 1팩'
+    assert cw('aaa bbb ccc', 7) == 'aaa bbb' and cw('짧은 이름', 30) == '짧은 이름' and cw('가' * 40, 30) == '가' * 30
+    assert 'note_full_cut' not in k, k                                  # nothing cut: no cut note
+    # 11/29 retention: a shown name or the customer's words must find the stock we hold (19:30 m86a423 asked
+    # '둥굴레차 60g', the agent looked up its own shown name '둥굴레차60g', got 0 and said '지금은 이 물건이 없어요' with 3 held)
+    dg = {'units': [{'unit': 'd%d' % i, 'sku': 'G0746760c', 'grade': 'C', 'cost': 1161, 'name': '동서 둥굴레차 50T 60g',
+                     'expires_at': now + (100 + i) * 3600} for i in range(3)]
+          + [{'unit': 'e%d' % i, 'sku': 'Gab7c8b3d', 'grade': 'B', 'cost': 4000,
+              'name': '한계란 난각번호 1번 계란 무항생제 유정란 20구', 'expires_at': now + 50 * 3600} for i in range(2)]}
+    for ask, sku, n in (('둥굴레차60g', 'G0746760c', 3), ('둥굴레차 60g', 'G0746760c', 3), ('동서 둥굴레차 50T', 'G0746760c', 3),
+                        ('둥굴레차 동서 50T 60g', 'G0746760c', 3), ('계란20구', 'Gab7c8b3d', 2), ('달걀 20구', 'Gab7c8b3d', 2),
+                        ('달걀', 'Gab7c8b3d', 2), ('유정란 달걀 20구', 'Gab7c8b3d', 2)):
+        got = run({'sku': ask, '_inventory': dg, '_now': now}, kit)
+        assert got['count'] == n and {i['sku'] for i in got['items']} == {sku}, (ask, got.get('count'), got.get('note'))
+    for ask in ('둥굴레차 100g', '녹차 60g', '달걀 30구', '무'):           # a word we do not hold still finds nothing
+        assert run({'sku': ask, '_inventory': dg, '_now': now}, kit)['count'] == 0, ask
+    assert run({'sku': '먹을거리 7번', '_inventory': big, '_now': now}, kit)['count'] == 3     # a name hit stays as it was
+    words_hit = run({'sku': '둥굴레차 동서 50T 60g', '_inventory': dg, '_now': now}, kit)
+    assert words_hit['match'] == 'words' and '사실대로' in words_hit['note_match'], words_hit      # words: the agent checks
+    assert run({'sku': '둥굴레차60g', '_inventory': dg, '_now': now}, kit)['match'] == 'shown'        # the whole shown name
+    # review r1 C1: a size word is the size, never part of another one; I1: never a shorter shown name or another product
+    sz = {'units': [{'unit': 's%d' % i, 'sku': 'GS%d' % i, 'grade': 'B', 'cost': 3000, 'name': n, 'expires_at': now + 90 * 3600}
+                    for i, n in enumerate(('고메 소바바 양념순살치킨 1.1kg', '돼지고기 앞다리 1.1kg', '순살고등어 1.2kg', '시금치 1.5kg',
+                                           '신라면 120g 15개', '포기김치 3kg (5만원이상 구매시 1kg 증정)', '고춧가루 3kg(1kgx3개)',
+                                           '양념 돼지갈비 500g', '족발 150g×4팩', '맥심 모카골드 제로슈거 100T'))]}
+    for ask in ('치킨 1kg', '돼지고기 1kg', '고등어 2kg', '시금치 5kg', '라면 5개', '김치 1kg', '고춧가루 1kg', '돼지고기 150g'):
+        got = run({'sku': ask, '_inventory': sz, '_now': now}, kit)
+        assert got['count'] == 0, (ask, [i['name'] for i in got['items']])
+    for ask, n in (('순살치킨 1.1kg', 'GS0'), ('고등어 1.2kg', 'GS2'), ('라면 15개', 'GS4'), ('김치 3kg', 'GS5'),
+                   ('족발 150g', 'GS8')):
+        got = run({'sku': ask, '_inventory': sz, '_now': now}, kit)
+        assert {i['sku'] for i in got['items']} == {n}, (ask, got.get('count'))
+    pork = run({'sku': '돼지고기 500g', '_inventory': sz, '_now': now}, kit)   # all of a name we show: found, and said so
+    assert pork['count'] == 1 and pork['match'] == 'shown' and '양념 돼지갈비' in pork['full_names']['GS7'], pork
+    sauce = run({'sku': '갈비 양념', '_inventory': sz, '_now': now}, kit)       # every word is in it: found, said to be words
+    assert sauce['match'] == 'words' and '양념 돼지갈비' in sauce['full_names']['GS7'], sauce
+    mx = run({'sku': '맥심 모카골드 100T', '_inventory': sz, '_now': now}, kit)    # another taste: found, but said to be words
+    assert mx['count'] == 1 and mx['match'] == 'words' and '제로슈거' in mx['full_names']['GS9'], mx
+    # review r1 M1: 달걀 = 계란 widens an old 계란 ask to a 달걀 SKU, on purpose (11/27 m069607); a 달걀-only name is found
+    eggs = {'units': [{'unit': 'k1', 'sku': 'GK1', 'grade': 'B', 'cost': 3000, 'name': '계란 20구', 'expires_at': now + 90 * 3600},
+                      {'unit': 'k2', 'sku': 'GK2', 'grade': 'B', 'cost': 3000, 'name': '달걀 대란 30구', 'expires_at': now + 90 * 3600}]}
+    assert run({'sku': '계란', '_inventory': eggs, '_now': now}, kit)['count'] == 2
+    assert {i['sku'] for i in run({'sku': '계란 30구', '_inventory': eggs, '_now': now}, kit)['items']} == {'GK2'}
+    # 11/29 retention: a customer who leaves out C or short dates hears the unit that fits first (15:16 meebce2 '기한
+    # 넉넉한 걸로' got a C egg with 6 h left while a 12/01 one was held)
+    eg = {'units': [{'unit': 'g1', 'sku': 'GE', 'grade': 'C', 'cost': 3000, 'name': '계란 20구', 'expires_at': now + 6 * 3600},
+                    {'unit': 'g2', 'sku': 'GE', 'grade': 'C', 'cost': 3000, 'name': '계란 20구', 'expires_at': now + 60 * 3600},
+                    {'unit': 'g3', 'sku': 'GE', 'grade': 'B', 'cost': 3000, 'name': '계란 20구', 'expires_at': now + 30 * 3600},
+                    {'unit': 'g4', 'sku': 'GE', 'grade': 'B', 'cost': 3000, 'name': '계란 20구', 'expires_at': now + 70 * 3600},
+                    {'unit': 'g5', 'sku': 'GE', 'grade': 'A', 'cost': 3000, 'name': '계란 20구', 'expires_at': now + 8 * 3600}]}
+    plain = run({'sku': 'GE', '_inventory': eg, '_now': now}, kit)
+    order0 = [i['unit'] for i in plain['items']]
+    assert plain['longest']['unit'] == 'g4' and plain['longest']['grade'] == 'B' and 'until' in plain['longest'], plain.get('longest')
+    assert 'longest' in plain['note_longest'] and 'C' in plain['note_longest'], plain
+    assert not any('fits' in i for i in plain['items']) and 'fit' not in plain, plain
+    f = run({'sku': 'GE', 'not_grades': ['C'], 'min_hours': 24, '_inventory': eg, '_now': now}, kit)
+    assert [i['unit'] for i in f['items']][:2] == ['g4', 'g3'], [i['unit'] for i in f['items']]   # fits first, longest first
+    assert [i.get('fits', True) for i in f['items']] == [True, True, False, False, False], f['items']
+    assert f['fit'] == {'not_grades': ['C'], 'min_hours': 24, 'n': 2} and '먼저 내지' in f['note_fit'], f
+    assert 'longest' not in f, f                                       # the fit order already says it
+    lg = run({'sku': 'GE', 'longest': True, '_inventory': eg, '_now': now}, kit)
+    assert [i['unit'] for i in lg['items']] == ['g4', 'g2', 'g3', 'g5', 'g1'] and lg['fit']['n'] == 5, lg['items']
+    none = run({'sku': 'GE', 'not_grades': 'C,B,A', '_inventory': eg, '_now': now}, kit)
+    assert none['fit']['n'] == 0 and all(i.get('fits') is False for i in none['items']), none
+    for bad in ({'not_grades': 5}, {'min_hours': 'x'}, {'min_hours': -3}, {'longest': 'yes'}, {'not_grades': ['D']}):
+        r = run(dict({'sku': 'GE', '_inventory': eg, '_now': now}, **bad), kit)            # odd args: not used, and said (r1 M3)
+        assert r['ok'] and [i['unit'] for i in r['items']] == order0 and 'fit' not in r, (bad, r)
+        assert r['cond_ignored'] == sorted(bad) and 'note_cond_ignored' in r, (bad, r.get('cond_ignored'))
+    wr = run({'sku': 'GE', 'not_grades': ['C등급'], 'min_hours': '24시간', '_inventory': eg, '_now': now}, kit)
+    assert wr['fit'] == {'not_grades': ['C'], 'min_hours': 24, 'n': 2} and 'cond_ignored' not in wr, wr   # read as written
+    nd = {'units': [{'unit': 'n1', 'sku': 'GN', 'grade': 'B', 'cost': 3000, 'name': '두부'},
+                    {'unit': 'n2', 'sku': 'GN', 'grade': 'C', 'cost': 3000, 'name': '두부', 'expires_at': now + 5 * 3600},
+                    {'unit': 'n3', 'sku': 'GN', 'grade': 'B', 'cost': 3000, 'name': '두부', 'expires_at': now + 20 * 3600}]}
+    ndp = run({'sku': 'GN', '_inventory': nd, '_now': now}, kit)          # review r1 M2: undated is never 'longest'
+    assert ndp['longest']['unit'] == 'n3', ndp.get('longest')
+    ndf = run({'sku': 'GN', 'min_hours': 48, '_inventory': nd, '_now': now}, kit)
+    assert ndf['fit']['n'] == 0 and all(i.get('fits') is False for i in ndf['items']), ndf['items']
+    tie = {'units': [{'unit': 't%s' % g, 'sku': 'GT', 'grade': g, 'cost': 3000, 'name': '두부', 'expires_at': now + 40 * 3600}
+                     for g in 'BA'] + [{'unit': 'tc', 'sku': 'GT', 'grade': 'C', 'cost': 3000, 'name': '두부', 'expires_at': now + 3600}]}
+    assert run({'sku': 'GT', '_inventory': tie, '_now': now}, kit)['longest']['unit'] == 'tA'      # a tie: grade A (r1 M4)
+    allgood = {'units': [dict(u, grade='B') for u in eg['units'] if u['unit'] in ('g3', 'g4')]}
+    assert 'longest' not in run({'sku': 'GE', '_inventory': allgood, '_now': now}, kit)   # nothing to leave out: no pointer
+    onlyc = {'units': [u for u in eg['units'] if u['grade'] == 'C']}
+    assert 'longest' not in run({'sku': 'GE', '_inventory': onlyc, '_now': now}, kit)     # no good unit: no pointer
+    many_c = {'units': [{'unit': 'mc%02d' % i, 'sku': 'GM', 'grade': 'A', 'cost': 2000, 'name': '두부', 'expires_at': now + 3 * 3600 + i * 600}
+                        for i in range(30)] + [{'unit': 'mbest', 'sku': 'GM', 'grade': 'B', 'cost': 2000, 'name': '두부', 'expires_at': now + 90 * 3600}]}
+    mc = run({'sku': 'GM', '_inventory': many_c, '_now': now}, kit)
+    assert mc['longest']['unit'] == 'mbest' and 'mbest' not in [i['unit'] for i in mc['items']], mc.get('longest')   # past the 20 listed
+    mf = run({'sku': 'GM', 'min_hours': 12, '_inventory': many_c, '_now': now}, kit)
+    assert mf['items'][0]['unit'] == 'mbest' and mf['fit'] == {'min_hours': 12, 'n': 1} and mf['more'] == 11, mf['items'][0]
+    for big_one, sk in ((lone, 'G5c96ee78'), (lots, '국수')):          # the new fields never cost a unit or a name (r1 I2)
+        for extra in ({'not_grades': ['C'], 'min_hours': 1}, {'not_grades': ['A', 'B', 'C']}, {'min_hours': 'x'}):
+            a = run(dict({'sku': sk, '_inventory': big_one, '_now': now}, **extra), kit)
+            assert len(json.dumps(a, ensure_ascii=False)) <= 4800 and len(a['items']) == 20, (sk, len(a['items']))
+            b0 = run({'sku': sk, '_inventory': big_one, '_now': now}, kit)
+            assert set(a.get('full_names', {})) == set(b0.get('full_names', {})), (sk, extra)
+    return 'ok'

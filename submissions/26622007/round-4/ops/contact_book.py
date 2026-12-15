@@ -205,7 +205,7 @@ def survey_plan(name, c, survey, lost, past, now, pending=None):
     return None
 
 
-def push_plan(cards, shout, state, now, units=None, survey=None, lost=None, past=None, pending=None):
+def push_plan(cards, shout, state, now, units=None, survey=None, lost=None, past=None, pending=None, disputing=None):
     """[(name, card, kind, text, key)]: what may be sent now. Pure: the caller records each key before it sends.
     A repurchase offer goes once per notice event (review r1 I2), only while its unit is still on sale (units: on_sale()).
     The survey question is planned before the repurchase offer and takes the customer's one message of the day."""
@@ -219,14 +219,15 @@ def push_plan(cards, shout, state, now, units=None, survey=None, lost=None, past
             continue
         if any(k.startswith(f'{name}|') and now - _num((v or {}).get('ts')) < PUSH_DAY_CAP for k, v in sent.items()):
             continue                                    # one message a customer per day
-        sv = survey_plan(name, c, survey, lost, past, now, pending)
+        # 12/05: no survey to a customer in a refund / payment-error / hash dispute (disputing: names, or '*' = unknown)
+        sv = None if disputing == '*' or name in (disputing or ()) else survey_plan(name, c, survey, lost, past, now, pending)
         if sv:
             kind = 'survey:' + sv[0] + (':' + str(sv[1] or '') if sv[1] or sv[2] else '') + (':' + sv[2] if sv[2] else '')
             out.append((name, card, kind, SURVEY_Q, f'{name}|{day(now)}|survey'))
             continue
         if not c.get('consent'):                        # no consent: no offer
             continue
-        if units is None:                               # stock unknown: say nothing about a unit kept aside
+        if units is None:                               # stock unknown: say nothing about it being in stock
             continue
         offer = next((n for n in c.get('notices') or [] if isinstance(n, dict) and n.get('why') == 'repurchase'
                       and isinstance(n.get('offer'), dict) and n['offer'].get('price')
@@ -236,8 +237,8 @@ def push_plan(cards, shout, state, now, units=None, survey=None, lost=None, past
             continue
         o = offer['offer']
         item = str(offer.get('shown') or offer.get('name') or offer.get('sku'))[:40]
-        text = (f"{name}님, 노차네 구멍가게(nocha12)예요. 지난번 {item} 떨어질 때쯤이라 하나 챙겨 뒀어요. "
-                f"단골가 {o.get('grade', '')}등급 {int(o['price']):,}크레딧이에요. 필요하시면 저희 가게로 말씀만 주세요, 바로 결제서 드릴게요. "
+        text = (f"{name}님, 노차네 구멍가게(nocha12)예요. 지난번에 사 가신 {item} 지금 있어요. "   # facts only (review-merge-1202 I1)
+                f"단골가 {o.get('grade', '')}등급 {int(o['price']):,}크레딧이에요(재고가 있는 동안). 필요하시면 저희 가게로 말씀만 주세요, 바로 결제서 드릴게요. "
                 "이런 안내를 그만 받으시려면 '그만'이라고 해 주세요.")
         out.append((name, card, 'repurchase', text, f"{name}|{offer.get('event') or offer.get('sku')}|repurchase"))
     return out
@@ -391,9 +392,10 @@ class Book:
                 past = set((book.get('buys') or {}).keys())
             except (OSError, ValueError, AttributeError):
                 past = set()
+            names, ok = _st.disputing_names(self.dir, now) if _st and hasattr(_st, 'disputing_names') else (None, True)
             plan = push_plan(cards, self.shoutout(), state, now, units, survey=self._rows('logs/survey.jsonl'),
                              lost=self._rows('logs/lost_deals.jsonl'), past=past,
-                             pending=_st.read_pending(self.dir) if _st else None)
+                             pending=_st.read_pending(self.dir) if _st else None, disputing=names if ok else '*')
         write_json(str(self.state_path), state)
         self._write({'ts': now, 'cards': len(cards), 'card_names': state['cards'][:20], 'plan': len(plan)})
         for name, card, kind, text, key in plan:
@@ -411,6 +413,11 @@ class Book:
                         rows = self._rows('logs/survey.jsonl')
                         if _st.asked_today(name, None, rows, self.shoutout(), now) or _st.opted_out(name, rows, self.shoutout()):
                             state['sent'][key] = {'ts': now, 'status': 'skipped: asked today'}
+                            write_json(str(self.state_path), state)
+                            continue
+                        dnames, dok = _st.disputing_names(self.dir, self.clock()) if hasattr(_st, 'disputing_names') else (set(), True)
+                        if not dok or name in dnames:             # 12/05: a dispute may have come in while we were sending
+                            state['sent'][key] = {'ts': now, 'status': 'skipped: dispute'}
                             write_json(str(self.state_path), state)
                             continue
                         self._survey_write({'ts': int(now), 'status': 'asked', 'customer': name, 'conversation': None,

@@ -341,7 +341,7 @@ class Text(unittest.TestCase):
         self.assertLessEqual(len(text), 160)
         self.assertTrue(text.endswith(fm.TAIL))
         # 11/27 18:10: the egg holds a B unit, so it shows B (not its cheaper C) and, 24 h left, leads with the tea
-        self.assertEqual(skus[:3], [EGG, TEA, WATER])
+        self.assertEqual(skus[:3], [EGG, WATER, TEA])
         self.assertIn('계란20구 B7,975', text)
         self.assertNotIn('C7,000', text)
 
@@ -385,7 +385,7 @@ class Text(unittest.TestCase):
         inv = {'units': INV['units'] + [old]}
         failed = {}
         text, skus = fm.build_text(QB, inv, self.QUOTES, settles(MARKET_SETTLES), NOW, 0, failed=failed)
-        self.assertEqual(skus[:3], [EGG, TEA, WATER])      # 11/27 18:10: the egg's B unit, 24 h left, leads
+        self.assertEqual(skus[:3], [EGG, WATER, TEA])      # 11/27 18:10: the egg's B unit, 24 h left, leads
         self.assertIn('계란20구 B7,975', text)
         self.assertNotIn('GEGG3', skus)
         self.assertEqual(failed, {})
@@ -396,6 +396,36 @@ class Text(unittest.TestCase):
         self.assertEqual(skus, [])
         text, skus = fm.build_text(QB, INV, self.QUOTES, settles([]), NOW, 0)
         self.assertNotIn('Gdead0001', skus)
+
+
+    def test_price_descending_leads_with_high_ticket_appliance(self):
+        # 12/06: A·B stock is ordered by price descending so high-ticket appliances & top-margin staples lead every turn.
+        fridge = 'G4e4eabdb'
+        tissue = 'G01105c09'
+        inv = {'units': [
+            dict(unit('f1', fridge, '[삼성무료설치] 일반형 냉장고 RT31CG5624S9 298L 2도어 1등급', 'A', 413405, exp=None), kind='goods'),
+            unit('k1', tissue, '크리넥스 3겹 데코앤소프트 24롤', 'B', 15000, exp=None),
+            unit('r1', RICE, '독도사랑 새청무 쌀 5kg / 26년산 햅쌀', 'B', 11000, exp=NOW + 500 * 3600),
+            unit('t1', TEA, '동서 둥굴레차 50T 60g', 'B', 1800, exp=NOW + 500 * 3600),
+            unit('e1', EGG, '한계란 난각번호 1번 계란 무항생제 유정란 20구', 'B', 6000, exp=NOW + 120 * 3600),
+            unit('w1', WATER, '제주 삼다수 생수 2L 6병', 'A', 3000, exp=NOW + 500 * 3600),
+        ]}
+        q = {
+            f'{fridge}|A': {'price': 519200, 'ts': NOW, 'by': 'x'},
+            f'{tissue}|B': {'price': 22520, 'ts': NOW, 'by': 'x'},
+            f'{RICE}|B': {'price': 18810, 'ts': NOW, 'by': 'x'},
+            f'{EGG}|B': {'price': 7975, 'ts': NOW, 'by': 'x'},
+            f'{WATER}|A': {'price': 4830, 'ts': NOW, 'by': 'x'},
+            f'{TEA}|B': {'price': 4120, 'ts': NOW, 'by': 'x'},
+        }
+        text0, skus0 = fm.build_text(QB, inv, q, settles(MARKET_SETTLES), NOW, 0)
+        self.assertEqual(skus0[:3], [EGG, TEA, fridge], (text0, skus0))
+        self.assertIn('냉장고298L', text0)
+        self.assertIn('A519,200', text0)
+        self.assertLessEqual(len(text0), fm.VIEW)
+        for t in (1, 2):
+            text_t, skus_t = fm.build_text(QB, inv, q, settles(MARKET_SETTLES), NOW, t)
+            self.assertEqual(skus_t[:3], [EGG, TEA, fridge], (t, text_t, skus_t))
 
     def test_rotation(self):
         many = {'units': [unit(f'v{i}', f'G{i:08x}', f'품목{i}번 상품', 'B', 1000) for i in range(30)]}
@@ -993,11 +1023,11 @@ class Clearance(unittest.TestCase):
         text, skus = fm.build_text(QB, inv, q, settles(MARKET_SETTLES), NOW, 0)
         # 메인 11/27 03:5x: 2 h (egg) and 1 h (water) are under SHORT: both after tea, in the old order among themselves;
         # 11/27 18:10: one C·떨이 line a post, so the C water (the second of them) is left out
-        self.assertEqual(skus, [TEA, EGG])
+        self.assertEqual(skus, [TEA, EGG, WATER])  # rank-max 12/02: a second low line with <= LOW_SECOND_H (6) h left; water at its own price
         until = time.strftime('%H:%M', time.localtime(NOW + 2 * 3600))
         self.assertTrue(text.startswith('[노차네 구멍가게(nocha12) 지금 재고]'), text)   # 11/27 12:40: tea B leads
         self.assertIn(f' · 계란20구 C4,190(~{until})', text)
-        self.assertNotIn('생수', text)
+        self.assertIn("생수2L C4,830", text)
         self.assertLessEqual(len(text), fm.VIEW)
 
     def test_three_hours_or_more_first_short_last_in_the_same_post(self):
@@ -1009,8 +1039,8 @@ class Clearance(unittest.TestCase):
                          unit('t1', TEA, '동서 둥굴레차 50T 60g', 'B', 1800, exp=NOW + 300 * 3600)]}
         q = {f'{TEA}|B': {'price': 2900, 'ts': NOW, 'by': 'x'}}
         text, skus = fm.build_text(QB, inv, q, settles(MARKET_SETTLES), NOW, 0)
-        self.assertEqual(skus, [TEA, 'G5c96ee78'])         # 11/27 06:40: 300 h tea leads, then 5 h clearance; 18:10:
-        for u in inv['units'][1:2]:                        # the 1 h egg is a second C·떨이 line: left out. Own price kept
+        self.assertEqual(skus, [TEA, "G5c96ee78", EGG])       # 11/27 06:40: 300 h tea leads, then 5 h clearance; 12/02:
+        for u in inv['units'][:2]:                         # the 1 h egg is a second C·떨이 line (<=6 h): shown. Own price kept
             cl = fm.clearance(u, None, NOW)
             self.assertIsNotNone(cl)
             self.assertIn(f"C{cl['price']:,}(~", text)
@@ -1064,10 +1094,10 @@ class Clearance(unittest.TestCase):
             text, skus = fm.build_text(QB, inv, q, settles(MARKET_SETTLES), NOW, 0)
         finally:
             fm.clear_item = real
-        self.assertEqual(skus[:2], [RICE, TEA])           # 30 h and 300 h first (in the old order between them)
+        self.assertEqual(skus[:2], [TEA, RICE])           # 300 h TEA (settled) and 30 h RICE lead
         self.assertIn(EGG, skus)                           # the 9 h line is not long: it keeps its old place
         self.assertEqual(skus[-1], 'G5c96ee78')            # 12/1 D: the 4 h clearance line is the last one of the post
-        self.assertTrue(text.startswith('[노차네 구멍가게(nocha12) 지금 재고]'), text)   # 11/27 12:40: rice B leads
+        self.assertTrue(text.startswith('[노차네 구멍가게(nocha12) 지금 재고]'), text)   # 11/27 12:40: A·B >=24h leads
         cl = fm.clearance(inv['units'][0], None, NOW)
         self.assertIn(f"C{cl['price']:,}(~", text)         # clearance price unchanged
         self.assertLessEqual(len(text), fm.VIEW)
@@ -1109,9 +1139,9 @@ class Lead(unittest.TestCase):
         for u in self.clear_units():
             self.assertIsNotNone(fm.clearance(u, None, NOW))
         text, skus = fm.build_text(QB, inv, q, settles(MARKET_SETTLES), NOW, 0)
-        self.assertEqual(skus[:2], [RICE, TEA])            # A·B 24 h+, old order between them (30 h rice is urgent)
+        self.assertEqual(skus[:2], [TEA, RICE])            # A·B 24 h+, higher 24h market revenue first
         self.assertEqual(skus[2], self.CITR)               # clearance right after, soonest first, as before
-        self.assertTrue(text.startswith('[노차네 구멍가게(nocha12) 지금 재고] 쌀2kg B4,700 · 둥굴레차60g B2,900 · '), text)
+        self.assertTrue(text.startswith('[노차네 구멍가게(nocha12) 지금 재고] 둥굴레차60g B2,900 · 쌀2kg B4,700 · '), text)
         for u in self.clear_units():                       # clearance lines that fit keep their unit's clearance price
             if u['sku'] in skus:
                 self.assertIn(f"{u['grade']}{fm.clearance(u, None, NOW)['price']:,}(~", text)
@@ -1319,10 +1349,25 @@ class Core(unittest.TestCase):
 
     def test_kinds(self):
         self.assertEqual(fm.core_price_kind('2026년 햅쌀 국산 백미 쌀 5kg'), '쌀')
-        self.assertEqual(fm.core_price_kind('동서 둥굴레차 50T 60g'), '둥굴레차')
+        # 12/06 cashmax: 둥굴레차 uses competitive market median instead of premium CORE_STEPS to clear overstock
+        self.assertIsNone(fm.core_price_kind('동서 둥굴레차 50T 60g'))
+        self.assertEqual(fm.core_price_kind('[도드람한돈] 생 삼겹살 구이용 500g'), '삼겹살')
+        self.assertEqual(fm.core_price_kind('후디스 고단백 무가당 그릭요거트 플레인 400g 2개'), '그릭요거트')
+        self.assertEqual(fm.core_price_kind('1.맛있는 우유 GT 흰우유 200mL x 24개'), '우유')
+        self.assertEqual(fm.core_price_kind('크리넥스 3겹 데코&소프트 와이드 35mX24롤'), '크리넥스')
         self.assertIsNone(fm.core_price_kind('쌀국수12개'))
         self.assertIsNone(fm.core_price_kind('신선 고등어 2마리'))          # core for the post order, not for C prices
         self.assertEqual(fm.core_kind('신선 고등어 2마리'), '고등어')
+        self.assertEqual(fm.core_kind('손질 가자미 특대 4~6미 1.4kg내외'), '가자미')
+        self.assertEqual(fm.core_price_kind('[신라명과] 단팥빵 90g 6개입 무료배송'), '단팥빵')
+        self.assertEqual(fm.core_kind('[신라명과] 단팥빵 90g 6개입 무료배송'), '단팥빵')
+        self.assertEqual(fm.core_price_kind('정식수입 사토노유키 실큰두부 300g 1팩'), '실큰두부')
+        self.assertEqual(fm.core_price_kind('[농협] 안동생명콩 국산콩 두부 300g'), '두부')
+        self.assertEqual(fm.core_price_kind('[100프로 국산콩] 무농약 산소 콩나물 1kg'), '콩나물')
+        self.assertEqual(fm.core_kind('[100프로 국산콩] 무농약 산소 콩나물 1kg'), '콩나물')
+        for fp in ('담백한 두부과자 200g', '삼립 호빵 4입', '고소한 식빵 400g'):
+            self.assertIsNone(fm.core_price_kind(fp), fp)
+            self.assertIsNone(fm.core_kind(fp), fp)
 
     def test_steps_up_on_two_sales_down_on_two_noes(self):
         inv = {'units': [self.rice()]}
@@ -1337,10 +1382,19 @@ class Core(unittest.TestCase):
         self.assertEqual(fm.core_steps(st, inv, sold + late, {'o0', 'o1'}, NOW + 300), [])   # not 30 min yet
         self.assertEqual(fm.core_steps(st, inv, sold + late, {'o0', 'o1'}, NOW + 200 + fm.CORE_MISS_AFTER),
                          [(RICE, 1, 0, 0, 2)])                                 # two noes since the step: down
+        # Balance-max 12/05: steps climb adaptively 0.80 -> 0.85 -> 0.90 on 2 sales and cap at 0.90
         st[RICE] = {'step': 2, 'since': NOW}
-        more = [{'order': f'm{i}', 'sku': RICE, 'grade': 'B', 'ts': NOW + i} for i in range(3)]
-        self.assertEqual(fm.core_steps(st, inv, more, {'m0', 'm1', 'm2'}, NOW + 9), [])   # 80% is the top
-        self.assertEqual(st[RICE], {'step': 2, 'since': NOW + 9})      # ... and the count starts again
+        more = [{'order': f'm{i}', 'sku': RICE, 'grade': 'B', 'ts': NOW + i} for i in range(2)]
+        self.assertEqual(fm.core_steps(st, inv, more, {'m0', 'm1'}, NOW + 9), [(RICE, 2, 3, 2, 0)])
+        self.assertEqual(fm.core_prices(st, inv), {RICE: 17760})       # 20,900 x 0.85
+        more2 = [{'order': f'p{i}', 'sku': RICE, 'grade': 'B', 'ts': NOW + 20 + i} for i in range(2)]
+        self.assertEqual(fm.core_steps(st, inv, more2, {'p0', 'p1'}, NOW + 30), [(RICE, 3, 4, 2, 0)])
+        self.assertEqual(fm.core_prices(st, inv), {RICE: 18810})       # 20,900 x 0.90
+        top = len(fm.CORE_STEPS) - 1
+        st[RICE] = {'step': top, 'since': NOW}
+        more3 = [{'order': f't{i}', 'sku': RICE, 'grade': 'B', 'ts': NOW + i} for i in range(3)]
+        self.assertEqual(fm.core_steps(st, inv, more3, {'t0', 't1', 't2'}, NOW + 9), [])   # 90% is the top
+        self.assertEqual(st[RICE], {'step': top, 'since': NOW + 9})    # ... and the count starts again
         st[RICE] = {'step': 0, 'since': NOW}
         noes = [{'order': f'q{i}', 'sku': RICE, 'grade': 'B', 'ts': NOW + i} for i in range(2)]
         self.assertEqual(fm.core_steps(st, inv, noes, set(), NOW + 9999), [])   # 70% is the bottom
@@ -1382,6 +1436,725 @@ class Core(unittest.TestCase):
         self.assertLessEqual(len(text), fm.VIEW)
         self.assertTrue(text.startswith('[노차네 구멍가게(nocha12) 지금 재고]'), text)
         self.assertIn('14,630', text[:fm.VIEW])
+
+    def test_grade_a_core_price_premium_and_requote(self):
+        inv = {'units': [self.rice('r1', 'A', 10000), self.rice('r2', 'B', 9000), self.rice('r3', 'C', 8000)]}
+        st = {RICE: {'step': 0, 'since': NOW}}
+        self.assertEqual(fm.core_grade_prices(st, inv), {RICE: {'A': 15670, 'B': 14630}})      # 0.75 / 0.70
+        st[RICE]['step'] = 2
+        self.assertEqual(fm.core_grade_prices(st, inv), {RICE: {'A': 17760, 'B': 16720}})      # 0.85 / 0.80
+        st[RICE]['step'] = 4
+        self.assertEqual(fm.core_grade_prices(st, inv), {RICE: {'A': 19850, 'B': 18810}})      # 0.95 / 0.90
+        # requote_plan applies per-grade core prices for A and B while keeping C on median rule
+        st[RICE]['step'] = 2
+        plan = fm.requote_plan(QB, inv, {}, settles([(RICE, 'A', 15000)] * 3 + [(RICE, 'B', 13000)] * 3 + [(RICE, 'C', 9900)] * 3),
+                               NOW, True, fm.core_grade_prices(st, inv))
+        self.assertEqual(plan[RICE]['B'], 16720)
+        self.assertEqual(plan[RICE]['A'], 17760)
+        self.assertEqual(plan[RICE]['C'], max(9900, QB['stock'](inv, RICE, NOW)['floors']['C']))
+        # Invalid/bool core values fall back cleanly to normal median/floor
+        plan_bad = fm.requote_plan(QB, inv, {}, settles([(RICE, 'A', 15000)] * 3 + [(RICE, 'B', 13000)] * 3),
+                                   NOW, True, {RICE: {'A': True, 'B': -5}})
+        self.assertEqual(plan_bad[RICE]['A'], max(15000, QB['stock'](inv, RICE, NOW)['floors']['A']))
+        self.assertEqual(plan_bad[RICE]['B'], max(13000, QB['stock'](inv, RICE, NOW)['floors']['B']))
+
+    def test_core_update_returns_per_grade_prices_and_persists_steps(self):
+        with tempfile.TemporaryDirectory() as d:
+            logs = Path(d) / 'logs'
+            logs.mkdir()
+            (logs / 'core-price.json').write_text(json.dumps({RICE: {'step': 2, 'since': NOW - 100}}), encoding='utf-8')
+            (logs / 'checkouts.jsonl').write_text(
+                '\n'.join(json.dumps({'event': 'issued', 'order': f'o{i}', 'sku': RICE, 'grade': 'B', 'ts': NOW - 50 + i})
+                          for i in range(2)) + '\n', encoding='utf-8')
+            (logs / 'sales.jsonl').write_text(
+                '\n'.join(json.dumps({'checkout_order': f'o{i}', 'sku': RICE, 'ts': NOW - 10 + i})
+                          for i in range(2)) + '\n', encoding='utf-8')
+            menu = fm.Menu(d, 'http://127.0.0.1:0', str(QB_PATH), clock=lambda: NOW)
+            inv = {'units': [self.rice('r1', 'A', 10000), self.rice('r2', 'B', 9000)]}
+            got = menu.core_update(inv, NOW)
+            self.assertEqual(got, {RICE: {'A': 18810, 'B': 17760}})    # stepped 2 -> 3: A=0.90, B=0.85
+            saved = json.loads((logs / 'core-price.json').read_text(encoding='utf-8'))
+            self.assertEqual(saved[RICE]['step'], 3)
+            ev = json.loads((logs / 'forum-menu.jsonl').read_text(encoding='utf-8').splitlines()[-1])
+            self.assertEqual((ev['from'], ev['to'], ev['a_from'], ev['a_to']), (0.80, 0.85, 0.85, 0.90))
+
+    def test_core_steps_idle_decay_breaks_high_step_starvation(self):
+        # High step (4 = 90% B / 95% A) with held A/B stock and 0 sales for CORE_IDLE_DOWN (4h) steps down 4 -> 3
+        inv_b = {'units': [self.rice('r1', 'B', 9000, hours=300)]}
+        st = {RICE: {'step': 4, 'since': NOW}}
+        # Just under 4h -> no move
+        self.assertEqual(fm.core_steps(st, inv_b, [], set(), NOW + fm.CORE_IDLE_DOWN - 1), [])
+        self.assertEqual(st[RICE]['step'], 4)
+        # At 4h -> steps down 4 -> 3 and resets since
+        self.assertEqual(fm.core_steps(st, inv_b, [], set(), NOW + fm.CORE_IDLE_DOWN), [(RICE, 4, 3, 0, 0)])
+        self.assertEqual(st[RICE], {'step': 3, 'since': NOW + fm.CORE_IDLE_DOWN})
+        # Step 0 never goes negative
+        st0 = {RICE: {'step': 0, 'since': NOW}}
+        self.assertEqual(fm.core_steps(st0, inv_b, [], set(), NOW + fm.CORE_IDLE_DOWN * 3), [])
+        self.assertEqual(st0[RICE]['step'], 0)
+        # C-grade only held (no A/B stock) -> must NOT idle-decay
+        inv_c = {'units': [self.rice('rc', 'C', 9000, hours=300)]}
+        stc = {RICE: {'step': 4, 'since': NOW}}
+        self.assertEqual(fm.core_steps(stc, inv_c, [], set(), NOW + fm.CORE_IDLE_DOWN * 2), [])
+        self.assertEqual(stc[RICE]['step'], 4)
+        # Expired B unit only -> must NOT idle-decay
+        inv_exp = {'units': [dict(self.rice('re', 'B', 9000, hours=1), expires_at=NOW)]}
+        ste = {RICE: {'step': 4, 'since': NOW}}
+        self.assertEqual(fm.core_steps(ste, inv_exp, [], set(), NOW + fm.CORE_IDLE_DOWN * 2), [])
+        self.assertEqual(ste[RICE]['step'], 4)
+        # In-flight A/B checkout (< CORE_MISS_AFTER) -> pause decay until settled or missed
+        stp = {RICE: {'step': 4, 'since': NOW}}
+        t_chk = NOW + fm.CORE_IDLE_DOWN
+        pending_ck = [{'order': 'p1', 'sku': RICE, 'grade': 'B', 'ts': t_chk - 60}]
+        self.assertEqual(fm.core_steps(stp, inv_b, pending_ck, set(), t_chk), [])
+        self.assertEqual(stp[RICE]['step'], 4)
+        # Once that checkout becomes missed (>= CORE_MISS_AFTER) and 4h elapsed -> decays 4 -> 3
+        self.assertEqual(fm.core_steps(stp, inv_b, pending_ck, set(), t_chk - 60 + fm.CORE_MISS_AFTER),
+                         [(RICE, 4, 3, 0, 1)])
+        # 1 sale < CORE_IDLE_DOWN ago keeps anchor fresh -> no decay; >= CORE_IDLE_DOWN ago -> decays 4 -> 3
+        st1 = {RICE: {'step': 4, 'since': NOW}}
+        t_sale = NOW + 3 * 3600
+        one_sale = [{'order': 's1', 'sku': RICE, 'grade': 'B', 'ts': t_sale}]
+        self.assertEqual(fm.core_steps(st1, inv_b, one_sale, {'s1'}, t_sale + fm.CORE_IDLE_DOWN - 600), [])
+        self.assertEqual(fm.core_steps(st1, inv_b, one_sale, {'s1'}, t_sale + fm.CORE_IDLE_DOWN), [(RICE, 4, 3, 1, 0)])
+        # Future since (clock skew) -> never decays
+        stf = {RICE: {'step': 4, 'since': NOW + 1000}}
+        self.assertEqual(fm.core_steps(stf, inv_b, [], set(), NOW), [])
+        # Cascade-decay prevention: right after 4 -> 3 decay, stays at 3; after another 4h, decays 3 -> 2
+        self.assertEqual(fm.core_steps(st, inv_b, [], set(), NOW + fm.CORE_IDLE_DOWN + 60), [])
+        self.assertEqual(st[RICE]['step'], 3)
+        self.assertEqual(fm.core_steps(st, inv_b, [], set(), NOW + 2 * fm.CORE_IDLE_DOWN), [(RICE, 3, 2, 0, 0)])
+        self.assertEqual(st[RICE], {'step': 2, 'since': NOW + 2 * fm.CORE_IDLE_DOWN})
+        # Grade A-only stock idle-decays; pending C-grade checkout does NOT block A/B idle decay
+        inv_a = {'units': [self.rice('ra', 'A', 10000, hours=300)]}
+        sta = {RICE: {'step': 4, 'since': NOW}}
+        c_pending = [{'order': 'pc1', 'sku': RICE, 'grade': 'C', 'ts': NOW + fm.CORE_IDLE_DOWN - 30}]
+        self.assertEqual(fm.core_steps(sta, inv_a, c_pending, set(), NOW + fm.CORE_IDLE_DOWN), [(RICE, 4, 3, 0, 0)])
+        # Corrupt since (None / 0 / NaN / bool) -> self-heals to now without immediate decay, then decays after 4h
+        for bad in (None, 0, -1, float('nan'), True, 'bad'):
+            stb = {RICE: {'step': 4, 'since': bad}}
+            t0 = NOW + fm.CORE_IDLE_DOWN * 2
+            self.assertEqual(fm.core_steps(stb, inv_b, [], set(), t0), [], f'bad={bad!r}')
+            self.assertEqual(stb[RICE], {'step': 4, 'since': t0}, f'bad={bad!r}')
+            self.assertEqual(fm.core_steps(stb, inv_b, [], set(), t0 + fm.CORE_IDLE_DOWN), [(RICE, 4, 3, 0, 0)], f'bad={bad!r}')
+        # Non-finite now/ts/expires_at safely guarded without crashing or decaying
+        st_nf = {RICE: {'step': 4, 'since': NOW}}
+        bad_ck = [{'order': 'nf1', 'sku': RICE, 'grade': 'B', 'ts': float('nan')},
+                  {'order': 'nf2', 'sku': RICE, 'grade': 'B', 'ts': True}]
+        self.assertEqual(fm.core_steps(st_nf, inv_b, bad_ck, set(), float('nan')), [])
+        inv_nf_exp = {'units': [dict(self.rice('rnfe', 'B', 9000, hours=300), expires_at=float('nan'))]}
+        self.assertEqual(fm.core_steps(st_nf, inv_nf_exp, bad_ck, set(), NOW + fm.CORE_IDLE_DOWN), [(RICE, 4, 3, 0, 0)])
+        # Out-of-stock gap then fresh restock (all A/B units supplied_at > since) -> waits CORE_IDLE_DOWN from restock
+        t_restock = NOW + fm.CORE_IDLE_DOWN + 600
+        inv_fresh = {'units': [dict(self.rice('rf', 'B', 9000, hours=300), cert={'supplied_at': t_restock})]}
+        strk = {RICE: {'step': 4, 'since': NOW}}
+        self.assertEqual(fm.core_steps(strk, inv_fresh, [], set(), t_restock + 600), [])
+        self.assertEqual(fm.core_steps(strk, inv_fresh, [], set(), t_restock + fm.CORE_IDLE_DOWN), [(RICE, 4, 3, 0, 0)])
+        # Mix of old unsold unit + newly restocked unit -> oldest unit still triggers decay
+        inv_mix = {'units': [
+            dict(self.rice('ro', 'B', 9000, hours=300), cert={'supplied_at': NOW - 3600}),
+            dict(self.rice('rn', 'B', 9000, hours=300), cert={'supplied_at': t_restock}),
+        ]}
+        stm = {RICE: {'step': 4, 'since': NOW}}
+        self.assertEqual(fm.core_steps(stm, inv_mix, [], set(), t_restock + 600), [(RICE, 4, 3, 0, 0)])
+        # core_update logs reason='idle' and lowers returned A/B prices
+        with tempfile.TemporaryDirectory() as d:
+            logs = Path(d) / 'logs'
+            logs.mkdir()
+            (logs / 'core-price.json').write_text(json.dumps({RICE: {'step': 4, 'since': NOW - fm.CORE_IDLE_DOWN}}), encoding='utf-8')
+            menu = fm.Menu(d, 'http://127.0.0.1:0', str(QB_PATH), clock=lambda: NOW)
+            got = menu.core_update(inv_b, NOW)
+            self.assertEqual(got, {RICE: {'A': 18810, 'B': 17760}})
+            ev = json.loads((logs / 'forum-menu.jsonl').read_text(encoding='utf-8').splitlines()[-1])
+            self.assertEqual((ev['from'], ev['to'], ev.get('reason')), (0.90, 0.85, 'idle'))
+        # Partial supplied_at + nested cert fallback (inner missing -> outer cert.supplied_at -> top-level supplied_at)
+        inv_partial = {'units': [
+            dict(self.rice('rp1', 'B', 9000, hours=300), cert={'cert': {'other': 1}, 'supplied_at': t_restock}),
+            self.rice('rp2', 'B', 9000, hours=300),
+        ]}
+        st_part = {RICE: {'step': 4, 'since': NOW}}
+        self.assertEqual(fm.core_steps(st_part, inv_partial, [], set(), t_restock + 600), [])
+        self.assertEqual(fm.core_steps(st_part, inv_partial, [], set(), t_restock + fm.CORE_IDLE_DOWN), [(RICE, 4, 3, 0, 0)])
+        inv_top = {'units': [dict(self.rice('rt1', 'B', 9000, hours=300), supplied_at=t_restock)]}
+        st_top = {RICE: {'step': 4, 'since': NOW}}
+        self.assertEqual(fm.core_steps(st_top, inv_top, [], set(), t_restock + 600), [])
+        # Precedence: when missed >= CORE_MOVE after 4h, core_update does NOT emit reason='idle'
+        with tempfile.TemporaryDirectory() as d:
+            logs = Path(d) / 'logs'
+            logs.mkdir()
+            t_old = NOW - fm.CORE_IDLE_DOWN - 600
+            (logs / 'core-price.json').write_text(json.dumps({RICE: {'step': 4, 'since': t_old}}), encoding='utf-8')
+            (logs / 'checkouts.jsonl').write_text(
+                '\n'.join(json.dumps({'event': 'issued', 'order': f'm{i}', 'sku': RICE, 'grade': 'B', 'ts': t_old + 60 + i})
+                          for i in range(2)) + '\n', encoding='utf-8')
+            menu = fm.Menu(d, 'http://127.0.0.1:0', str(QB_PATH), clock=lambda: NOW)
+            menu.core_update(inv_b, NOW)
+            ev = json.loads((logs / 'forum-menu.jsonl').read_text(encoding='utf-8').splitlines()[-1])
+            self.assertEqual((ev['from'], ev['to'], ev['missed']), (0.90, 0.85, 2))
+            self.assertNotIn('reason', ev)
+
+    def test_clearance_items_rotate_across_turns_keeping_short_last(self):
+        eggcat = {'category': '식품>계란/유제품>계란', 'list_price': 12900}
+        inv = {'units': [
+            self.rice('r1', 'B', 9000),
+            dict(unit('c1', 'GCLR00001', '단팥빵 90g 6개입', 'C', 5000, exp=NOW + 10 * 3600), **eggcat),
+            dict(unit('c2', 'GCLR00002', '초코케이크 800g', 'A', 26000, exp=NOW + 12 * 3600), **eggcat),
+            dict(unit('c3', 'GCLR00003', '총각김치 2kg', 'C', 4500, exp=NOW + 14 * 3600), **eggcat),
+            dict(unit('cs', 'GCLRSHORT', '시금치 1kg', 'C', 2000, exp=NOW + 1 * 3600), **eggcat),
+        ]}
+        q = {f'{RICE}|B': {'price': 16720, 'ts': NOW, 'by': 'x'}}
+        seen_clr = []
+        for t in range(3):
+            posted = []
+            text, skus = fm.build_text(QB, inv, q, settles([]), NOW, t, posted=posted)
+            self.assertLessEqual(len(text), fm.VIEW)
+            clrs = [r['sku'] for r in posted if r.get('unit') is not None]
+            self.assertEqual(clrs[-1], 'GCLRSHORT', (t, clrs))         # <3h stays after >=3h (2nd low line via <=6h)
+            seen_clr.append(clrs[0])
+        self.assertEqual(seen_clr, ['GCLR00001', 'GCLR00002', 'GCLR00003'])  # turn=0 keeps soonest; turns 1,2 rotate
+
+
+    def test_core_yields_to_expiry_cashout_and_agecash_fallthrough(self):
+        qb = dict(QB, CASH_GRADES=('C', 'B', 'A'))
+        s_old = NOW - (qb['AGE_H'] + 12) * 3600
+        u_exp = self.rice('r1', 'B', 10000)
+        u_exp['expires_at'] = NOW + 2 * 3600
+        u_exp['supplied_at'] = s_old
+        u_exp['cert'] = {'cert': {'unit': 'r1', 'sku': RICE, 'supplied_at': s_old, 'expires_at': u_exp['expires_at']}}
+        inv = {'units': [u_exp]}
+        st_b = qb['stock'](inv, RICE, NOW)
+        ev = int((st_b.get('even') or st_b['floors'])['B'])
+        cmed = int(ev * 0.85)
+        core = {RICE: {'A': 17760, 'B': 16720}}
+        # Direct expiry cashout (at is None) must beat core when g in CASH_GRADES
+        plan = fm.requote_plan(qb, inv, {}, settles([(RICE, 'B', cmed)] * 3), NOW, True, core)
+        self.assertIsInstance(plan[RICE]['B'], dict, plan)
+        self.assertIn('base', plan[RICE]['B'])
+        self.assertLess(plan[RICE]['B']['price'], ev)
+        # agecash -> cashout fallthrough (ct < at[0]) must emit cashout, not core
+        age = {'on': True, 'below': False, 'sold': set()}
+        at = fm.age_target(qb, inv, RICE, 'B', NOW, age, [])
+        self.assertIsNotNone(at)
+        ct_low = int(ev * 0.65)
+        plan2 = fm.requote_plan(qb, inv, {}, settles([(RICE, 'B', ct_low)] * 3), NOW, True, core, age=age)
+        self.assertIsInstance(plan2[RICE]['B'], dict, plan2)
+        self.assertIn('base', plan2[RICE]['B'])
+        self.assertLess(plan2[RICE]['B']['price'], at[0])
+
+    def test_core_grade_prices_apply_plan_step_up_and_down_preserves_order(self):
+        inv = {'units': [self.rice('r1', 'A', 10000), self.rice('r2', 'B', 9000), self.rice('r3', 'C', 8000)]}
+        bad_inv = {'units': [
+            dict(self.rice('b1', 'A', 10000), list_price=float('nan')),
+            dict(self.rice('b2', 'B', 9000), list_price=float('inf')),
+        ]}
+        self.assertEqual(fm.core_grade_prices({RICE: {'step': 2, 'since': NOW}}, bad_inv), {})
+        self.assertEqual(fm.core_grade_prices({RICE: {'step': 99, 'since': NOW}}, inv), {RICE: {'A': 15670, 'B': 14630}})
+        with tempfile.TemporaryDirectory() as d:
+            qpath = Path(d) / 'quotes.json'
+            # Pre-existing quotes at step 2: C=9900, B=16720, A=17760
+            init_q = {
+                f'{RICE}|C': {'price': 9900, 'ts': NOW - 60, 'by': 'forum_menu'},
+                f'{RICE}|B': {'price': 16720, 'ts': NOW - 60, 'by': 'forum_menu'},
+                f'{RICE}|A': {'price': 17760, 'ts': NOW - 60, 'by': 'forum_menu'},
+            }
+            qpath.write_text(json.dumps(init_q), encoding='utf-8')
+            s = settles([(RICE, 'C', 9900)] * 3 + [(RICE, 'B', 13000)] * 3 + [(RICE, 'A', 15000)] * 3)
+            # Step UP 2 -> 3: B=17760, A=18810 in one tick; C <= B <= A holds
+            p_up = fm.requote_plan(QB, inv, init_q, s, NOW, True, fm.core_grade_prices({RICE: {'step': 3, 'since': NOW}}, inv))
+            fm.apply_plan(QB, qpath, inv, p_up, NOW)
+            q_up = json.loads(qpath.read_text(encoding='utf-8'))
+            self.assertEqual(q_up[f'{RICE}|B']['price'], 17760)
+            self.assertEqual(q_up[f'{RICE}|A']['price'], 18810)
+            self.assertLessEqual(q_up[f'{RICE}|C']['price'], q_up[f'{RICE}|B']['price'])
+            self.assertLessEqual(q_up[f'{RICE}|B']['price'], q_up[f'{RICE}|A']['price'])
+            # Step DOWN 3 -> 1: B=15670, A=16720 in one tick; C <= B <= A holds
+            p_dn = fm.requote_plan(QB, inv, q_up, s, NOW + 10, True, fm.core_grade_prices({RICE: {'step': 1, 'since': NOW}}, inv))
+            fm.apply_plan(QB, qpath, inv, p_dn, NOW + 10)
+            q_dn = json.loads(qpath.read_text(encoding='utf-8'))
+            self.assertEqual(q_dn[f'{RICE}|B']['price'], 15670)
+            self.assertEqual(q_dn[f'{RICE}|A']['price'], 16720)
+            self.assertLessEqual(q_dn[f'{RICE}|C']['price'], q_dn[f'{RICE}|B']['price'])
+            self.assertLessEqual(q_dn[f'{RICE}|B']['price'], q_dn[f'{RICE}|A']['price'])
+
+    def test_clearance_short_items_rotate_across_turns(self):
+        eggcat = {'category': '식품>계란/유제품>계란', 'list_price': 12900}
+        inv = {'units': [
+            self.rice('r1', 'B', 9000),
+            dict(unit('s1', 'GCLRSH001', '시금치 1kg', 'C', 2000, exp=NOW + 1 * 3600), **eggcat),
+            dict(unit('s2', 'GCLRSH002', '부추 500g', 'C', 2000, exp=NOW + 2 * 3600), **eggcat),
+        ]}
+        q = {f'{RICE}|B': {'price': 16720, 'ts': NOW, 'by': 'x'}}
+        first_short = []
+        for t in (0, 1):
+            posted = []
+            text, _ = fm.build_text(QB, inv, q, settles([]), NOW, t, posted=posted)
+            self.assertLessEqual(len(text), fm.VIEW)
+            clrs = [r['sku'] for r in posted if r.get('unit') is not None]
+            self.assertGreaterEqual(len(clrs), 1)
+            first_short.append(clrs[0])
+        self.assertEqual(first_short, ['GCLRSH001', 'GCLRSH002'])
+
+
+class HighGoodsForumPinTest(unittest.TestCase):
+    def _fridge(self, uid='fg1', sku='G4e4eabdb', grade='A', cost=380000, lp=620000,
+                name='[삼성전자] 냉장고 298L 무료설치'):
+        return {'unit': uid, 'sku': sku, 'name': name, 'grade': grade, 'kind': 'goods',
+                'cost': cost, 'list_price': lp, 'expires_at': None}
+
+    def test_high_goods_pinned_first_every_turn_even_with_urgent_c_and_rotation(self):
+        tofu = {'category': '식품>야채/과일>신선야채(부패주의)', 'list_price': 3000}
+        units = [self._fridge()]
+        # 3 urgent C-grade food items (<= EXPIRING=48h) that used to steal items[:2]
+        for i, nm in enumerate(['양파 3kg', '감자 2kg', '배추김치 2kg']):
+            units.append(unit(f'uc{i}', f'GURG{i:04d}', nm, 'C', 2000 + i * 100, exp=NOW + (20 + i * 5) * 3600))
+        # 8 normal A/B food items
+        for i, nm in enumerate(['씻어나온쌀 5kg', '계란 20구', '우유 190ml 24팩', '삼겹살 500g',
+                                '보리차 1kg', '김치 1kg', '칼국수 3팩', '단팥빵 90g 6개입']):
+            units.append(unit(f'ab{i}', f'GNRM{i:04d}', nm, 'B', 5000 + i * 500, exp=NOW + 200 * 3600))
+        # 1 clearance item
+        units.append(dict(unit('cl1', 'G5c96ee78', '정식수입 사토노유키 실큰두부 300g', 'C', 1200, exp=NOW + 4 * 3600), **tofu))
+        q = {'G4e4eabdb|A': {'price': 467200, 'ts': NOW, 'by': 'x'}}
+        for i in range(3):
+            q[f'GURG{i:04d}|C'] = {'price': 3500 + i * 200, 'ts': NOW, 'by': 'x'}
+        for i in range(8):
+            q[f'GNRM{i:04d}|B'] = {'price': 8000 + i * 1000, 'ts': NOW, 'by': 'x'}
+        real = fm.clear_item
+        fm.clear_item = lambda inv_, sku, shown, now, *r: real(inv_, sku, shown, now, *r) if sku == 'G5c96ee78' else None
+        try:
+            for turn in range(12):
+                posted = []
+                text, skus = fm.build_text(QB, {'units': units}, q, settles(MARKET_SETTLES), NOW, turn, posted=posted)
+                self.assertIsNotNone(text, f'turn={turn}')
+                # 12/07 cand3: normal A/B food leads positions 0..1 so 0-inquiry appliances never monopolize slot 0
+                self.assertTrue(skus[0].startswith('GNRM') and skus[1].startswith('GNRM'), f'turn={turn} skus={skus} text={text}')
+                self.assertIn('G4e4eabdb', skus, f'turn={turn} high_goods missing: {text}')
+                self.assertEqual(skus.index('G4e4eabdb'), 2, f'turn={turn} skus={skus} text={text}')
+                self.assertIn('삼성 냉장고298L(무료설치·72시간 보증) A467,200', text, f'turn={turn} text={text}')
+                self.assertLessEqual(len(text), fm.VIEW, f'turn={turn} len={len(text)}')
+                hg_posted = next(p for p in posted if p['sku'] == 'G4e4eabdb')
+                self.assertEqual((hg_posted['grade'], hg_posted['price'], hg_posted['unit']), ('A', 467200, None))
+                self.assertEqual(skus[-1], 'G5c96ee78', f'turn={turn} clearance missing: {text}')
+        finally:
+            fm.clear_item = real
+
+    def test_high_goods_threshold_and_non_goods_not_pinned_or_badged(self):
+        # Cheap goods (< 50,000) and expensive food (>= 50,000) must NOT get high_goods badge or pin
+        units = [
+            {'unit': 'g1', 'sku': 'GKLX0001', 'name': '[크리넥스] 3겹 화장지 24롤', 'grade': 'A', 'kind': 'goods',
+             'cost': 14000, 'list_price': 30000, 'expires_at': None},
+            unit('f1', 'GHNW0001', '한우 선물세트 1kg', 'A', 40000, exp=NOW + 200 * 3600),
+        ]
+        q = {
+            'GKLX0001|A': {'price': 25170, 'ts': NOW, 'by': 'x'},
+            'GHNW0001|A': {'price': 65000, 'ts': NOW, 'by': 'x'},
+        }
+        text, skus = fm.build_text(QB, {'units': units}, q, settles([]), NOW, 0)
+        self.assertNotIn('72시간 보증', text)
+        self.assertEqual(skus[0], 'GHNW0001')
+
+    def test_high_goods_only_inventory_and_free_install_negation(self):
+        # Shop holds ONLY high-ticket goods; one has 무료설치 불가 so no 무료설치 tag
+        units = [
+            self._fridge('fg1', 'G4e4eabdb', 'A', 380000, 620000, '[삼성전자] 냉장고 298L 무료설치'),
+            self._fridge('fg2', 'GDRY0001', 'A', 90000, 180000, '[LG] 건조기 9kg 무료설치 불가'),
+        ]
+        q = {
+            'G4e4eabdb|A': {'price': 467200, 'ts': NOW, 'by': 'x'},
+            'GDRY0001|A': {'price': 135000, 'ts': NOW, 'by': 'x'},
+        }
+        text, skus = fm.build_text(QB, {'units': units}, q, settles([]), NOW, 3)
+        self.assertEqual(skus, ['G4e4eabdb', 'GDRY0001'])
+        self.assertIn('삼성 냉장고298L(무료설치·72시간 보증) A467,200', text)
+        self.assertIn('LG 건조기9kg(72시간 보증) A135,000', text)
+        self.assertLessEqual(len(text), fm.VIEW)
+
+    def test_high_goods_grade_c_pinned_without_blocking_clearance(self):
+        tofu = {'category': '식품>야채/과일>신선야채(부패주의)', 'list_price': 3000}
+        units = [
+            self._fridge('fgc', 'G4e4eabdb', 'C', 200000, 620000, '[삼성전자] 냉장고 298L 무료설치'),
+            dict(unit('cl1', 'G5c96ee78', '정식수입 사토노유키 실큰두부 300g', 'C', 1200, exp=NOW + 4 * 3600), **tofu),
+        ]
+        q = {'G4e4eabdb|C': {'price': 320000, 'ts': NOW, 'by': 'x'}}
+        real = fm.clear_item
+        fm.clear_item = lambda inv_, sku, shown, now, *r: real(inv_, sku, shown, now, *r) if sku == 'G5c96ee78' else None
+        try:
+            text, skus = fm.build_text(QB, {'units': units}, q, settles([]), NOW, 5)
+        finally:
+            fm.clear_item = real
+        self.assertEqual(skus[0], 'G4e4eabdb')
+        self.assertEqual(skus[-1], 'G5c96ee78')
+        self.assertIn('삼성 냉장고298L(무료설치·72시간 보증) C320,000', text)
+
+
+
+class RankMax1206Test(unittest.TestCase):
+    def _rice5(self, uid='r5a', grade='B', cost=10500, lp=20900):
+        return {
+            'unit': uid, 'sku': 'G08f8a849',
+            'name': '독도사랑 새청무 쌀 5kg / 26년산 햅쌀',
+            'grade': grade, 'kind': 'food', 'cost': cost,
+            'list_price': lp, 'expires_at': NOW + 400 * 3600,
+        }
+
+    def test_core_grade_prices_caps_by_live_market_median_and_keeps_a_ge_b(self):
+        self.assertEqual(fm.CORE_MED_STEPS, (1.00, 1.03, 1.06, 1.09, 1.12))
+        self.assertEqual(fm.CORE_IDLE_DOWN, 2 * 3600)
+        inv = {'units': [self._rice5('ra', 'A', 12000), self._rice5('rb', 'B', 10500)]}
+        st = {'G08f8a849': {'step': 4, 'since': NOW}}
+        # Backward compatibility when settles=None
+        self.assertEqual(fm.core_grade_prices(st, inv), {'G08f8a849': {'A': 17970, 'B': 17130}})
+        # Live 24h medians cap step=4 at med * 1.12 (floored to 10s)
+        s = settles([('G08f8a849', 'B', 14259)] * 5 + [('G08f8a849', 'A', 17385)] * 5)
+        self.assertEqual(fm.core_grade_prices(st, inv, settles=s), {'G08f8a849': {'A': 17970, 'B': 15970}})
+        # Step 0 caps at 1.00x median
+        st0 = {'G08f8a849': {'step': 0, 'since': NOW}}
+        self.assertEqual(fm.core_grade_prices(st0, inv, settles=s), {'G08f8a849': {'A': 15670, 'B': 14250}})
+        # Noisy lower A median never drops below B
+        s_inv = settles([('G08f8a849', 'B', 16000)] * 5 + [('G08f8a849', 'A', 15000)] * 5)
+        got_inv = fm.core_grade_prices(st, inv, settles=s_inv)['G08f8a849']
+        self.assertEqual(got_inv['B'], 17130)
+        self.assertEqual(got_inv['A'], 17130)
+        # Fewer than MIN_SETTLES falls back cleanly to list share
+        s_thin = settles([('G08f8a849', 'B', 14259)] * 2)
+        self.assertEqual(fm.core_grade_prices(st, inv, settles=s_thin), {'G08f8a849': {'A': 17970, 'B': 17130}})
+        # Floor protection: even when med * 1.00 < floor, requote_plan NEVER goes under floor
+        dear_inv = {'units': [self._rice5('rb_dear', 'B', 15500)]}
+        floor_b = QB['stock'](dear_inv, 'G08f8a849', NOW)['floors']['B']
+        plan = fm.requote_plan(QB, dear_inv, {}, s, NOW, True, fm.core_grade_prices(st0, dear_inv, settles=s))
+        self.assertEqual(plan['G08f8a849']['B'], floor_b)
+        self.assertGreater(floor_b, 15500)
+
+    def test_core_update_accepts_settles_and_caps_quotes(self):
+        with tempfile.TemporaryDirectory() as d:
+            logs = Path(d) / 'logs'
+            logs.mkdir()
+            (logs / 'core-price.json').write_text(json.dumps({'G08f8a849': {'step': 4, 'since': NOW - 60}}), encoding='utf-8')
+            menu = fm.Menu(d, 'http://127.0.0.1:0', str(QB_PATH), clock=lambda: NOW)
+            inv = {'units': [self._rice5('ra', 'A', 12000), self._rice5('rb', 'B', 10500)]}
+            s = settles([('G08f8a849', 'B', 14259)] * 4 + [('G08f8a849', 'A', 17385)] * 4)
+            got = menu.core_update(inv, NOW, settles=s)
+            self.assertEqual(got, {'G08f8a849': {'A': 17970, 'B': 15970}})
+
+    def test_build_text_orders_normal_ab_by_24h_revenue_velocity(self):
+        # Expensive zero-demand junk MUST NOT displace high-velocity bestsellers
+        units = [
+            unit('j1', 'GJUNK001', '표백제 2kg', 'B', 12000, exp=NOW + 300 * 3600),
+            unit('j2', 'GJUNK002', '보리차 1kg', 'B', 8000, exp=NOW + 300 * 3600),
+            unit('j3', 'GJUNK003', '치킨 1kg', 'B', 7000, exp=NOW + 300 * 3600),
+            self._rice5('rb', 'B', 10500),
+            unit('e1', EGG, '한계란 난각번호 1번 계란 무항생제 유정란 20구', 'B', 6361, exp=NOW + 200 * 3600),
+            unit('k1', 'G02f9f99c', '한상궁김치 총각김치 2kg', 'B', 6500, exp=NOW + 200 * 3600),
+        ]
+        q = {
+            'GJUNK001|B': {'price': 17650, 'ts': NOW, 'by': 'x'},
+            'GJUNK002|B': {'price': 12100, 'ts': NOW, 'by': 'x'},
+            'GJUNK003|B': {'price': 9210, 'ts': NOW, 'by': 'x'},
+            'G08f8a849|B': {'price': 15970, 'ts': NOW, 'by': 'x'},
+            f'{EGG}|B': {'price': 8690, 'ts': NOW, 'by': 'x'},
+            'G02f9f99c|B': {'price': 9330, 'ts': NOW, 'by': 'x'},
+        }
+        s = settles([('G08f8a849', 'B', 15000)] * 40 + [(EGG, 'B', 8000)] * 30 + [('G02f9f99c', 'B', 8500)] * 15)
+        text, skus = fm.build_text(QB, {'units': units}, q, s, NOW, 0)
+        self.assertEqual(skus[:3], ['G08f8a849', EGG, 'G02f9f99c'], (skus, text))
+        self.assertNotIn('GJUNK001', skus[:3])
+        self.assertLessEqual(len(text), fm.VIEW)
+
+
+    def test_core_grade_prices_handles_nonfinite_negative_and_onesided_medians(self):
+        inv = {'units': [self._rice5('ra', 'A', 12000), self._rice5('rb', 'B', 10500)]}
+        st = {'G08f8a849': {'step': 4, 'since': NOW}}
+        # One-sided B settles only (A thin -> falls back to list share 19850, B capped at 15970)
+        s_b = settles([('G08f8a849', 'B', 14259)] * 4)
+        self.assertEqual(fm.core_grade_prices(st, inv, settles=s_b), {'G08f8a849': {'A': 17970, 'B': 15970}})
+        # Fake settles returning NaN / 0 / -100 / bool must be ignored safely
+        class WeirdSettles:
+            def __init__(self, vals): self.vals = vals
+            def median(self, sku, g): return self.vals.get(g)
+        for bad_v in (float('nan'), float('inf'), 0, -500, True):
+            got = fm.core_grade_prices(st, inv, settles=WeirdSettles({'A': bad_v, 'B': bad_v}))
+            self.assertEqual(got, {'G08f8a849': {'A': 17970, 'B': 17130}})
+
+    def test_build_text_tiebreakers_and_alt_revenue_ordering(self):
+        # Equal 24h revenue (2*10000 == 4*5000): higher count (-cnt) wins
+        units = [
+            unit('a1', 'GTIE0001', '보리차 1kg', 'B', 5000, exp=NOW + 200 * 3600),
+            unit('b1', 'GTIE0002', '취나물 500g', 'B', 2000, exp=NOW + 200 * 3600),
+        ]
+        q = {'GTIE0001|B': {'price': 10000, 'ts': NOW, 'by': 'x'}, 'GTIE0002|B': {'price': 5000, 'ts': NOW, 'by': 'x'}}
+        s = settles([('GTIE0001', 'B', 10000)] * 2 + [('GTIE0002', 'B', 5000)] * 4)
+        _, skus = fm.build_text(QB, {'units': units}, q, s, NOW, 0)
+        self.assertEqual(skus[:2], ['GTIE0002', 'GTIE0001'])
+        # Equal count=0, equal price: higher stock count (-st['count']) wins
+        units2 = [
+            unit('x1', 'GSTK0001', '보리차 1kg', 'B', 4000, exp=NOW + 200 * 3600),
+            unit('y1', 'GSTK0002', '취나물 500g', 'B', 4000, exp=NOW + 200 * 3600),
+            unit('y2', 'GSTK0002', '취나물 500g', 'B', 4000, exp=NOW + 200 * 3600),
+        ]
+        q2 = {'GSTK0001|B': {'price': 6000, 'ts': NOW, 'by': 'x'}, 'GSTK0002|B': {'price': 6000, 'ts': NOW, 'by': 'x'}}
+        _, skus2 = fm.build_text(QB, {'units': units2}, q2, settles([]), NOW, 0)
+        self.assertEqual(skus2[:2], ['GSTK0002', 'GSTK0001'])
+
+    def test_core_grade_prices_short_window_downward_tracking_and_guards(self):
+        # 12/07 cand3: when step==0 or overstocked (held>=8 or held_ab>=6), track 3h (else 6h) median downward
+        # if n>=5 and med_short < med_24; ignore <5 outlier samples; never raise above 24h; keep A>=B and target>=floor.
+        def timed_settles(entries):
+            s = fm.Settles()
+            rows = []
+            for i, (sku, g, amt, age_s) in enumerate(entries, 1):
+                rows.append({'seq': i, 'ts': NOW - age_s, 'kind': 'settle',
+                             'data': {'sku': sku, 'grade': g, 'amount': amt}})
+            s.add(rows, NOW)
+            return s
+
+        # 24h median is 15500 (10 old settles @ 10h ago), 3h median dropped to 13900 (5 recent settles @ 1h ago)
+        s_drop3 = timed_settles(
+            [('G08f8a849', 'B', 15500, 10 * 3600)] * 10
+            + [('G08f8a849', 'B', 13900, 1 * 3600)] * 5
+            + [('G08f8a849', 'A', 17500, 10 * 3600)] * 10
+            + [('G08f8a849', 'A', 16200, 1 * 3600)] * 5
+        )
+        # Normal low-stock step=1 (2 units): does NOT trigger short-window downward cap (uses 24h med * 1.03)
+        inv_low = {'units': [self._rice5('ra', 'A', 10500), self._rice5('rb', 'B', 10500)]}
+        st1 = {'G08f8a849': {'step': 1, 'since': NOW}}
+        got_low = fm.core_grade_prices(st1, inv_low, settles=s_drop3, now=NOW)['G08f8a849']
+        self.assertEqual(got_low['B'], 15670)   # min(20900*0.75=15670, 15500*1.03=15960)
+
+        # Step=0 (even with low stock): triggers 3h downward cap -> B=13900, A=16200 (capped at list*0.75=15670)
+        st0 = {'G08f8a849': {'step': 0, 'since': NOW}}
+        got_s0 = fm.core_grade_prices(st0, inv_low, settles=s_drop3, now=NOW)['G08f8a849']
+        self.assertEqual(got_s0['B'], 13900)
+        self.assertEqual(got_s0['A'], 15670)
+
+        # Overstocked at step=1 (8 live units, or 6 A/B units): triggers 3h downward cap even when step > 0
+        inv_over = {'units': [self._rice5(f'rb{i}', 'B', 10500) for i in range(6)] + [self._rice5('ra', 'A', 10500)]}
+        got_over = fm.core_grade_prices(st1, inv_over, settles=s_drop3, now=NOW)['G08f8a849']
+        self.assertEqual(got_over['B'], 13900)
+        self.assertEqual(got_over['A'], 16200)
+
+        # Expired units do NOT inflate live overstock count when `now` is passed
+        inv_exp = {'units': [self._rice5('rb0', 'B', 10500)] + [
+            dict(self._rice5(f'rx{i}', 'B', 10500), expires_at=NOW - 60) for i in range(10)
+        ]}
+        got_exp = fm.core_grade_prices(st1, inv_exp, settles=s_drop3, now=NOW)['G08f8a849']
+        self.assertEqual(got_exp['B'], 15670)
+
+        # 3h has only 4 samples (<5), 6h has 5 samples (4 in 3h + 1 at 4h ago) -> falls back cleanly to 6h median
+        s_drop6 = timed_settles(
+            [('G08f8a849', 'B', 15500, 10 * 3600)] * 10
+            + [('G08f8a849', 'B', 14100, 4 * 3600)] * 2
+            + [('G08f8a849', 'B', 14100, 1 * 3600)] * 3
+        )
+        got_6h = fm.core_grade_prices(st1, inv_over, settles=s_drop6, now=NOW)['G08f8a849']
+        self.assertEqual(got_6h['B'], 14100)
+
+        # Fewer than 5 samples even in 6h (e.g. 4 low outliers) -> ignored (keeps 24h cap)
+        s_outlier = timed_settles(
+            [('G08f8a849', 'B', 15500, 10 * 3600)] * 10
+            + [('G08f8a849', 'B', 11000, 1 * 3600)] * 4
+        )
+        got_out = fm.core_grade_prices(st1, inv_over, settles=s_outlier, now=NOW)['G08f8a849']
+        self.assertEqual(got_out['B'], 15670)
+
+        # Short-window median HIGHER than 24h median (market bounced up) -> never raises price, no stale 6h fallback
+        s_bounce = timed_settles(
+            [('G08f8a849', 'B', 14000, 10 * 3600)] * 10
+            + [('G08f8a849', 'B', 13000, 5 * 3600)] * 6
+            + [('G08f8a849', 'B', 16500, 1 * 3600)] * 5
+        )
+        got_bounce = fm.core_grade_prices(st1, inv_over, settles=s_bounce, now=NOW)['G08f8a849']
+        # 24h med is 14000 -> step1 cap is int(round(14000*1.03))//10*10 = 14420 (not 16500 and not stale 13000)
+        self.assertEqual(got_bounce['B'], 14420)
+
+        # A >= B invariant preserved even if A short-window drops below B
+        s_inv_short = timed_settles(
+            [('G08f8a849', 'B', 15500, 10 * 3600)] * 10
+            + [('G08f8a849', 'B', 14800, 1 * 3600)] * 5
+            + [('G08f8a849', 'A', 17000, 10 * 3600)] * 10
+            + [('G08f8a849', 'A', 14200, 1 * 3600)] * 5
+        )
+        got_inv = fm.core_grade_prices(st1, inv_over, settles=s_inv_short, now=NOW)['G08f8a849']
+        self.assertEqual(got_inv['B'], 14800)
+        self.assertEqual(got_inv['A'], 14800)
+
+        # Floor protection: requote_plan NEVER drops under floor even if short median is below floor
+        inv_dear = {'units': [self._rice5(f'rb{i}', 'B', 15000) for i in range(8)]}
+        floor_b = QB['stock'](inv_dear, 'G08f8a849', NOW)['floors']['B']
+        core_map = fm.core_grade_prices(st1, inv_dear, settles=s_drop3, now=NOW)
+        self.assertEqual(core_map['G08f8a849']['B'], 13900)
+        plan = fm.requote_plan(QB, inv_dear, {}, s_drop3, NOW, True, core_map)
+        self.assertEqual(plan['G08f8a849']['B'], floor_b)
+        self.assertGreater(floor_b, 13900)
+
+        # Review r1 M2 & M3: median_n(min_n=0) on empty data does not crash; expires_at==0 is undated live unit
+        self.assertEqual(fm.Settles().median_n('G08f8a849', 'B', min_n=0), (None, 0))
+        inv_undated = {'units': [dict(self._rice5(f'ru{i}', 'B', 10500), expires_at=0) for i in range(6)]}
+        got_undated = fm.core_grade_prices(st1, inv_undated, settles=s_drop3, now=NOW)['G08f8a849']
+        self.assertEqual(got_undated['B'], 13900)
+
+
+
+class Rank1Push1207Test(unittest.TestCase):
+    def _rice5(self, uid='r5c', grade='C', cost=9500, lp=20900, exp_h=400):
+        return {
+            'unit': uid, 'sku': 'G08f8a849',
+            'name': '독도사랑 새청무 쌀 5kg / 26년산 햅쌀',
+            'grade': grade, 'kind': 'food', 'cost': cost,
+            'list_price': lp, 'expires_at': NOW + exp_h * 3600,
+        }
+
+    def test_core_sku_caps_and_c_thrift_pricing_and_forum_slot(self):
+        # 1) CORE_SKU_CAPS cap egg/kimchi/rice step-4 prices to Top-1..2 competitive ceilings
+        inv_ab = {'units': [
+            unit('e1', 'Gab7c8b3d', '한계란 난각번호 1번 계란 20구', 'A', 6300, exp=NOW + 90 * 3600),
+            unit('e2', 'Gab7c8b3d', '한계란 난각번호 1번 계란 20구', 'B', 5800, exp=NOW + 90 * 3600),
+        ]}
+        for u in inv_ab['units']:
+            u['list_price'] = 12900
+        st = {'Gab7c8b3d': {'step': 4, 'since': NOW}}
+        cp = fm.core_grade_prices(st, inv_ab)
+        self.assertEqual(cp['Gab7c8b3d'], {'A': 10060, 'B': 8770})
+
+        # 2) Long-shelf C-grade rice (12 units) requotes to 58% list (12,120) >= floor and surfaces in build_text
+        inv_c = {'units': [self._rice5(f'rc{i}', 'C', cost=9500) for i in range(12)] + [
+            unit('t1', 'G0746760c', '동서 둥굴레차 50T', 'A', 2200, exp=NOW + 500 * 3600),
+            unit('b1', 'G78043c87', '신라명과 단팥빵 90g 6개입', 'A', 5200, exp=NOW + 40 * 3600),
+            unit('e1', 'Gab7c8b3d', '한계란 20구', 'A', 6300, exp=NOW + 80 * 3600),
+            unit('c1', 'G159be1f8', '국내산 취나물 500g', 'A', 2300, exp=NOW + 120 * 3600),
+        ]}
+        plan_c = fm.requote_plan(QB, inv_c, {}, settles([]), NOW, True, None)
+        self.assertEqual(plan_c['G08f8a849']['C'], 12120)
+        q_c = {
+            'G08f8a849|C': {'price': 12120, 'ts': NOW, 'by': 'forum_menu'},
+            'G0746760c|A': {'price': 2850, 'ts': NOW, 'by': 'forum_menu'},
+            'G78043c87|A': {'price': 8500, 'ts': NOW, 'by': 'forum_menu'},
+            'Gab7c8b3d|A': {'price': 9900, 'ts': NOW, 'by': 'forum_menu'},
+            'G159be1f8|A': {'price': 3100, 'ts': NOW, 'by': 'forum_menu'},
+        }
+        text, skus = fm.build_text(QB, inv_c, q_c, settles([]), NOW, 0)
+        self.assertIn('C12,120(12개)', text)
+        self.assertEqual(skus.count('G08f8a849'), 1)
+        self.assertLessEqual(len(text), fm.VIEW)
+
+    def test_c_thrift_cap_steps_down_by_hours_since_our_last_c_sale(self):
+        # 12/09 owner + 12/10 09:10 Cand 1: pile of C (>=8 units) steps cap down 5 steps (1.00..0.65), clamped by floor
+        self.assertEqual(fm.C_IDLE_SHARES, (1.00, 0.93, 0.86, 0.79, 0.72, 0.65))
+        old_epoch = fm.C_IDLE_EPOCH
+        fm.C_IDLE_EPOCH = NOW - 1000 * 3600
+        try:
+            inv_low = {'units': [self._rice5(f'rl{i}', 'C', cost=6000, exp_h=150) for i in range(12)]}
+            inv_c = {'units': [self._rice5(f'rc{i}', 'C', cost=7000, exp_h=150) for i in range(12)]}
+            fl_c = QB['stock'](inv_c, 'G08f8a849', NOW)['floors']['C']          # 8,197: between step 4 (8,720) & step 5 (7,870)
+            self.assertTrue(7870 < fl_c < 8720, fl_c)
+            row = lambda h, **k: dict({'ts': NOW - h * 3600, 'sku': 'G08f8a849', 'grade': 'C', 'amount': 12120}, **k)
+            other = {'ts': NOW - 3600, 'sku': 'G0746760c', 'grade': 'A', 'amount': 2800}
+            with tempfile.TemporaryDirectory() as d:
+                (Path(d) / 'logs').mkdir()
+
+                def plan_at(rows, inv=inv_low, sku='G08f8a849'):
+                    age = fm.age_state(Path(d), rows, NOW)
+                    return fm.requote_plan(QB, inv, {}, settles([]), NOW, True, None, age)[sku]['C']
+                for idle_h, want in ((3.9, 12120), (4, 11270), (7, 10420), (10, 9570), (13, 8720), (16, 7870), (100, 7870)):
+                    fm.C_IDLE_EPOCH = NOW - idle_h * 3600                       # idle since the epoch, no C sale
+                    self.assertEqual(plan_at([other]), want, idle_h)            # 0.58 x 1.00..0.65 x 20,900
+                # cost=7,000 (floor 8,197): step 4 reaches 8,720, step 5 clamps strictly at floor 8,197 (never below fl)
+                fm.C_IDLE_EPOCH = NOW - 13 * 3600
+                self.assertEqual(plan_at([other], inv_c), 8720)
+                fm.C_IDLE_EPOCH = NOW - 16 * 3600
+                self.assertEqual(plan_at([other], inv_c), fl_c)
+                # pork belly 500g (G6e208aec, list 15,000, 13 C units): 6,870 -> 6,260 -> 5,650, clamped at floor when high-cost
+                pork_low = {'units': [dict(unit(f'pk{i}', 'G6e208aec', '삼겹살 500g', 'C', 4000, exp=NOW + 120 * 3600),
+                                           list_price=15000) for i in range(13)]}
+                for idle_h, want in ((10, 6870), (13, 6260), (16, 5650)):
+                    fm.C_IDLE_EPOCH = NOW - idle_h * 3600
+                    self.assertEqual(plan_at([other], pork_low, 'G6e208aec'), want, idle_h)
+                pork_dear = {'units': [dict(unit(f'pd{i}', 'G6e208aec', '삼겹살 500g', 'C', 5500, exp=NOW + 120 * 3600),
+                                            list_price=15000) for i in range(13)]}
+                fl_pk = QB['stock'](pork_dear, 'G6e208aec', NOW)['floors']['C']
+                self.assertGreater(fl_pk, 5650)
+                self.assertEqual(plan_at([other], pork_dear, 'G6e208aec'), fl_pk)
+                fm.C_IDLE_EPOCH = NOW - 1000 * 3600
+                self.assertEqual(plan_at([row(31)]), 7870)
+                self.assertEqual(plan_at([row(0.5)]), 8720)                      # one sale after a long idle: up one step (5 -> 4)
+                self.assertEqual(plan_at([other]), 7870)                         # no C sale in the tail: idle since the epoch
+                self.assertEqual(plan_at([other, dict(row(0.1), grade='B')]), 7870)   # an A/B sale does not reset C
+                # a sale lifts one step only: gap 31 h before a sale 0.5 h ago -> step 5 - 1 = 4
+                self.assertEqual(plan_at([row(31), row(0.5)]), 8720)
+                self.assertEqual(plan_at([row(1.5), row(0.5)]), 9570)            # two quick sales: two steps up (5 -> 3)
+                self.assertEqual(plan_at([row(31), row(0.5), row(0.4), row(0.3)]), 10420)   # three quick sales: 5 -> 2
+                self.assertEqual(plan_at([row(31), row(0.5), row(0.4), row(0.3), row(0.2), row(0.1)]), 12120)   # five: the cap
+                # from a lifted step it goes down one step every C_IDLE_STEP_H (r2 I1), not the whole ladder again
+                self.assertEqual(plan_at([row(31), row(3.5)]), 7870)             # lifted to 4 at -3.5 h, 3 h later: 5
+                self.assertEqual(plan_at([row(31), row(2.5)]), 8720)
+                self.assertEqual(plan_at([row(31), row(16)]), 7870)              # idle again since that sale
+                # every sale since the epoch is replayed (r3 I1): steady sales at the cap every 3 h keep the cap
+                self.assertEqual(plan_at([row(32.5), row(32), row(31)] + [row(3 * k) for k in range(12)]), 12120)
+                self.assertEqual(plan_at([row(32.5), row(32), row(31)] + [row(3 * k + 0.5) for k in range(12)]), 12120)
+                # sales before the epoch, at it, or in the future are not replayed
+                fm.C_IDLE_EPOCH = NOW - 2 * 3600
+                self.assertEqual(plan_at([row(30), row(-1)]), 12120)            # idle 2 h since the epoch: step 0
+                fm.C_IDLE_EPOCH = NOW - 1000 * 3600
+                # correction rows and zero amounts are not sales (r1 M2)
+                self.assertEqual(plan_at([row(31), row(0.5, corrects='o-x')]), 7870)
+                self.assertEqual(plan_at([row(31), row(0.5, amount=0)]), 7870)
+                # sales not read (None) or emptied: no step (r1 I3)
+                self.assertEqual(plan_at(None), 12120)
+                self.assertEqual(plan_at([]), 12120)
+                # under C_IDLE_MIN_UNITS live C units (kimchi-like, r1 I1): the flat cap as before
+                few = {'units': [self._rice5(f'rf{i}', 'C', cost=6000, exp_h=150) for i in range(fm.C_IDLE_MIN_UNITS - 1)]}
+                self.assertEqual(plan_at([row(31)], few), 12120)
+            # the epoch: idle counts from it at the latest (no jump to the last step at deploy; r1 I2)
+            fm.C_IDLE_EPOCH = NOW - 5 * 3600
+            age = {'on': True, 'below': False, 'sold': set(), 'c_last': {'G08f8a849': [NOW - 31 * 3600]}}
+            self.assertEqual(fm.c_idle_step(age, 'G08f8a849', NOW), 1)
+            self.assertEqual(fm.c_idle_step(age, 'G08f8a849', NOW + 3 * 3600), 2)
+            fm.C_IDLE_EPOCH = NOW + 3600
+            self.assertEqual(fm.c_idle_step(age, 'G08f8a849', NOW), 0)
+            fm.C_IDLE_EPOCH = NOW - 1000 * 3600
+            # never under the C floor (the cheapest C unit's profit floor)
+            dear = {'units': [self._rice5(f'rd{i}', 'C', cost=10500, exp_h=150) for i in range(fm.C_IDLE_MIN_UNITS)]}
+            fl = QB['stock'](dear, 'G08f8a849', NOW)['floors']['C']
+            self.assertGreater(fl, 9570)
+            idle = {'on': True, 'below': False, 'sold': set(), 'c_last': {}}
+            self.assertEqual(fm.requote_plan(QB, dear, {}, settles([]), NOW, True, None, idle)['G08f8a849']['C'], fl)
+            # age None (old callers): the flat cap
+            self.assertEqual(fm.requote_plan(QB, inv_c, {}, settles([]), NOW, True, None)['G08f8a849']['C'], 12120)
+            # the market C median under the stepped cap (step 4 -> 8,720) still wins (min of median and cap), never under floor
+            p3 = fm.requote_plan(QB, inv_c, {}, settles([('G08f8a849', 'C', 8500)] * 5), NOW, True, None,
+                                 {'on': True, 'below': False, 'sold': set(), 'c_last': {'G08f8a849': [NOW - 60]}})
+            self.assertEqual(p3['G08f8a849']['C'], max(8500, QB['stock'](inv_c, 'G08f8a849', NOW)['floors']['C']))
+            # C <= B <= A kept: a B quote under the stepped C is not crossed (quote_fit)
+            mix = {'units': inv_c['units'] + [self._rice5('rb', 'B', cost=9000, exp_h=500)]}
+            pm = fm.requote_plan(QB, mix, {}, settles([('G08f8a849', 'B', 14700)] * 5), NOW, True, None, idle)['G08f8a849']
+            self.assertIsInstance(pm.get('B'), int)
+            self.assertLessEqual(pm['C'], pm['B'])
+            # the menu reads sales.jsonl with fail_none: an unreadable file is None (no step), not [] (r1 I3)
+            m = fm.Menu.__new__(fm.Menu)
+            m.dir = Path(tempfile.mkdtemp())
+            self.assertIsNone(m._tail_rows('sales.jsonl', fail_none=True))
+            self.assertEqual(m._tail_rows('sales.jsonl'), [])
+            self.assertNotIn('c_last', fm.age_state(m.dir, m._tail_rows('sales.jsonl', fail_none=True), NOW))
+        finally:
+            fm.C_IDLE_EPOCH = old_epoch
+
+    def test_endgame_stage_loader_and_pricing_modes(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(fm.load_endgame_stage(d), 'off')
+            logs = Path(d) / 'logs'
+            logs.mkdir()
+            (logs / 'endgame-mode.json').write_text(json.dumps({'stage': 't24'}), encoding='utf-8')
+            self.assertEqual(fm.load_endgame_stage(d), 't24')
+            (logs / 'endgame-mode.json').write_text(json.dumps({'stage': 'bogus'}), encoding='utf-8')
+            self.assertEqual(fm.load_endgame_stage(d), 'off')
+        inv = {'units': [self._rice5('ra', 'A', 10000), self._rice5('rb', 'B', 9500)]}
+        st = {'G08f8a849': {'step': 4, 'since': NOW}}
+        normal = fm.core_grade_prices(st, inv, endgame='off')['G08f8a849']
+        t24 = fm.core_grade_prices(st, inv, endgame='t24')['G08f8a849']
+        self.assertLess(t24['A'], normal['A'])
+        self.assertLess(t24['B'], normal['B'])
+        plan_t6 = fm.requote_plan(QB, inv, {}, settles([]), NOW, True, None, endgame='t6')
+        floors = QB['stock'](inv, 'G08f8a849', NOW)['floors']
+        self.assertEqual(plan_t6['G08f8a849']['A'], floors['A'])
+        self.assertEqual(plan_t6['G08f8a849']['B'], floors['B'])
 
 
 if __name__ == '__main__':

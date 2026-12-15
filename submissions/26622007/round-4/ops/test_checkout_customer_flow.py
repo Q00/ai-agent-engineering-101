@@ -120,6 +120,31 @@ def complete(self, messages, max_tokens=4000, timeout=180):
         plan = [('reply', {'to': mid, 'text': '여기 정보예요.',
                            'data': {'checkout_jwt': 'eyJhbGciOi.eyJmYWtl.c2ln', 'receipt': {'sig_seller': 'x'},
                                     'sig_seller': 'y', 'note': '상품 정보'}})]
+    elif '등급검증시험' in text:
+        plan = [('private_checkout', {'op': 'create', 'unit': 'u-c654df1133b3', 'reply_to': mid}),
+                ('reply', {'to': mid, 'text': '등급 확인 중이에요.', 'state': 'input_required'})]
+        if done == 1:
+            SEEN['validation_obs'] = messages[-1]['content']
+    elif '미결제열린주문시험' in text:
+        obs = messages[-1]['content'] if done else ''
+        if done == 0:
+            plan = [('private_checkout', {'op': 'status', 'reply_to': mid})]
+        elif done == 1:
+            SEEN['status'] = obs
+            if 'payment_status_note' in obs:
+                plan = [None, ('private_checkout', {'op': 'create', 'resend': True, 'reply_to': mid})]
+            else:
+                plan = [None, ('reply', {'to': mid, 'text': '결제 요청이 접수되어 확인 중이에요.', 'state': 'input_required'})]
+        else:
+            reused = '"reused": true' in obs
+            text = ('결제 내역은 아직 확인되지 않았어요. 같은 결제서를 다시 보내 드려요.' if reused
+                    else '결제 내역은 아직 확인되지 않았어요. 이전 결제서를 다시 보내지 못했어요.')
+            plan = [None, None, ('reply', {'to': mid, 'text': text, 'state': 'input_required'})]
+    elif '재발급시험' in text:                               # resend-1202: create {resend: true}, no unit (12/2 x4)
+        plan = [('private_checkout', {'op': 'create', 'resend': True, 'reply_to': mid}),
+                ('reply', {'to': mid, 'text': '결제서 다시 보내 드려요.', 'state': 'input_required'})]
+        if done == 1:
+            SEEN['obs'] = messages[-1]['content']
     elif '첫답' in text:                                     # 11/28 Top2: looks the stock up, offers, and issues only if sent back
         last = messages[-1]['content'] if done else ''
         said = ' '.join(m['content'] for m in messages if m['role'] == 'assistant')
@@ -186,6 +211,11 @@ def complete(self, messages, max_tokens=4000, timeout=180):
         plan = [('check_item_inventory', {'sku': 'G9'}), ('check_item_inventory', {'sku': 'G1'}),
                 ('reply', {'to': mid, 'text': '배추김치 2kg B등급 8,534크레딧 있어요. 결제서 드릴까요?',
                            'state': 'input_required'})]
+    elif '안사시험' in text:                                 # 1202 survey-refuse (b), 7f9c71e0 20:07:27: a no, then create
+        plan = [('private_checkout', {'op': 'create', 'unit': 'u-c654df1133b3', 'reply_to': mid}),
+                ('reply', {'to': mid, 'text': '알겠습니다. 오늘은 결제서를 보내지 않을게요.', 'state': 'input_required'})]
+        if done == 1:
+            SEEN['declined'] = messages[-1]['content']
     elif '결제서' in text:
         unit = (re.findall(r'u-[0-9a-f]{12}', text) or ['u-c654df1133b3'])[0]
         plan = [('private_checkout', {'op': 'create', 'unit': unit, 'reply_to': mid}),
@@ -230,6 +260,12 @@ class Tools(ak.Toolbox):
         if name != 'private_checkout':
             return {'ok': True, 'result': {'ok': True}}
         SEEN['args'] = dict(args)
+        if RESEND.get('raw') is not None:                   # resend-1202: the runner itself failed
+            return RESEND['raw']
+        if RESEND.get('real') is not None:                  # resend-1202: the real tool logic behind the wrapper
+            return real_tool(args, fill_claim=RESEND.get('fill_claim', True))
+        if RESEND.get('answer') is not None:                # resend-1202: the tool's own answer, as given
+            return {'ok': True, 'result': RESEND['answer']}
         if RESEND['tok']:                                   # the tool answered with the inquiry's earlier checkout
             tok, pl0 = RESEND['tok'], RESEND['payload']
             return {'ok': True, 'result': {'ok': True, 'order': pl0['order'], 'checkout_jwt': tok, 'payload': pl0,
@@ -250,8 +286,48 @@ class Tools(ak.Toolbox):
                                        'checkout_hash': b64url(dg)}}
 
 
+def _load_logic():                                          # ops/tools_src/private_checkout/logic.py, as forged
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('pc_logic_flow', HERE / 'tools_src' / 'private_checkout' / 'logic.py')
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    m.LOG, m.OFFERS = str(ROOT / 'logs' / 'checkouts.jsonl'), str(ROOT / 'logs' / 'regular-offers.jsonl')
+    m._quotes_path = lambda kit: str(ROOT / 'logs' / 'quotes.test.json')     # its files under ROOT/logs/*.test.*
+    return m
+
+
+class RealKit:                                              # the forge's test kit, signing with the test key
+    testing, name, shop_url, market = True, 'nocha12', None, 'http://m'
+
+    def address(self, role):
+        return SHOP
+
+    def sign_jwt(self, payload, role):
+        return sign(payload)
+
+    def token(self, role):
+        return 'x'
+
+
+REAL_UNIT = {'unit': 'u-c654df1133b3', 'sku': 'G1', 'name': '배추김치2kg', 'kind': 'food', 'cost': 6000, 'grade': 'B',
+             'expires_at': None, 'cert': {'unit': 'u-c654df1133b3', 'grade': 'B'}}
+
+
+def real_tool(args, fill_claim=True):
+    a = dict(args, _inventory={'wallet': SHOP, 'units': [REAL_UNIT]}, _registered=SHOP, **RESEND['real'])
+    if a.get('unit'):                                       # what the model sends with a unit (the mock leaves it out)
+        if fill_claim:
+            a.setdefault('claim', 'B')
+        a.setdefault('price', 8534)
+        a.setdefault('warranty_hours', 0)
+    r = RESEND['logic'].run(a, RealKit())
+    if isinstance(r, dict) and r.get('checkout_jwt'):
+        ISSUED.append(r['checkout_jwt'])
+    return {'ok': True, 'result': r}
+
+
 FORCE = {'mismatch': False}
-RESEND = {'tok': None, 'payload': None, 'pending': False}
+RESEND = {'tok': None, 'payload': None, 'pending': False, 'answer': None, 'raw': None, 'real': None, 'logic': None}
 SEEN = {'args': {}}
 _tokens = cd.tokens
 
@@ -285,6 +361,9 @@ def run(coro):
 class CustomerFlow(unittest.TestCase):
     def setUp(self):                                        # 12/02: a checkout reply then a reply asks the survey once a
         self.tearDown()                                     # day; each test starts without an earlier test's ask
+        m = ROOT / 'logs' / 'messages.jsonl'                # 12/05: and without an earlier test's dispute (disputed())
+        if m.exists():
+            m.write_text('', encoding='utf-8')
 
     def tearDown(self):
         p = ROOT / 'logs' / 'survey.jsonl'
@@ -293,6 +372,55 @@ class CustomerFlow(unittest.TestCase):
 
     def client(self):
         return httpx.AsyncClient(transport=httpx.ASGITransport(app=APP), base_url='http://shop.test')
+
+    def test_checkout_validation_discriminates_pre_issue_from_runner_failure(self):
+        async def go():
+            async with self.client() as c:
+                return await Customer(c).talk('nocha12', '배추김치 B등급 결제서 등급검증시험', new_conversation=True)
+        n = len(ISSUED)
+        for code, outer_ok, classified in (('claim_required', True, True), ('grade_mismatch', True, True),
+                                            ('inventory_grade_invalid', True, True),
+                                            ('unknown', True, False), ('claim_required', False, False)):
+            with self.subTest(code=code, outer_ok=outer_ok):
+                RESEND['raw'] = {'ok': outer_ok, 'printed': 'PRIVATE_STDOUT',
+                                 'result': {'ok': False, 'code': code, 'grade_now': 'B', 'error': 'PRIVATE_TRACE'}}
+                try:
+                    SEEN.pop('validation_obs', None)
+                    out = run(go())
+                    obs = SEEN['validation_obs']
+                    self.assertNotIn('PRIVATE_', obs)
+                    self.assertEqual(len(ISSUED), n)
+                    self.assertFalse(any(d.get('checkout_jwt') for d in out.get('data', [])))
+                    if classified:
+                        self.assertIn(f'"code": "{code}"', obs)
+                        self.assertIn('No checkout was signed or issued', obs)
+                    else:
+                        self.assertIn('do not automatically reissue', obs)
+                finally:
+                    RESEND['raw'] = None
+
+    def test_real_checkout_missing_claim_never_calls_signer(self):
+        async def go():
+            async with self.client() as c:
+                return await Customer(c).talk('nocha12', '배추김치 B등급 결제서 등급검증시험', new_conversation=True)
+        n = len(ISSUED)
+        old_sign = RealKit.sign_jwt
+        sign_calls = []
+        def forbidden_sign(*args):
+            sign_calls.append(True)
+            raise AssertionError('validation must not reach the signer')
+        RealKit.sign_jwt = forbidden_sign
+        RESEND.update(real={}, logic=_load_logic(), fill_claim=False)
+        try:
+            SEEN.pop('validation_obs', None)
+            out = run(go())
+            self.assertIn('"code": "claim_required"', SEEN['validation_obs'])
+            self.assertEqual(sign_calls, [])
+            self.assertEqual(len(ISSUED), n)
+            self.assertFalse(any(d.get('checkout_jwt') for d in out.get('data', [])))
+        finally:
+            RealKit.sign_jwt = old_sign
+            RESEND.update(real=None, logic=None, fill_claim=True)
 
     def test_food_without_signed_grade_keeps_a2a_continuation(self):
         async def go():
@@ -524,6 +652,141 @@ class CustomerFlow(unittest.TestCase):
         self.assertLess(again['agent_says'].index(rec.PAY_LINE), cd.VISIBLE, again['agent_says'])
         self.assertNotIn(rec.PAY_LINE, first['agent_says'])
 
+    # resend-1202 (12/2): 이정호 08:22 said the kit refused the signature, 양순희 15:39 a plain failure; both were
+    # create {resend: true} with no unit
+    SIG_TEXT = ('방금 결제 시도했는데 ‘이 가게 지갑 서명이 아니다’라고 거절됐어요. 결제하지 않았습니다. 두유 190ml×20입 C등급, '
+                '5,200크레딧 상품의 가게 지갑 서명이 확인되는 유효한 결제서를 다시 발급해 주세요.')
+    RUNTIME_TEXT = ('아까 연두부 5팩 결제하려 했는데 Maroo에서 RuntimeError로 결제가 안 됐고, 산 것도 없다고 나왔어요. 결제 완료나 '
+                    '송금된 게 없는지 확인해 주시고, 아직 재고 있으면 결제서 다시 부탁드려요.')
+
+    def with_resend(self, text, **kw):
+        old = {k: RESEND[k] for k in kw}
+        RESEND.update(kw)
+
+        async def go():
+            async with self.client() as c:
+                return await Customer(c).talk('nocha12', text + ' 재발급시험', new_conversation=True)
+        SEEN.pop('obs', None)
+        try:
+            return run(go())
+        finally:
+            RESEND.update(old)
+
+    def test_refused_resend_says_nothing_new_went_out(self):     # the tool's own refusal, not a held_result code
+        out = self.with_resend(self.RUNTIME_TEXT, answer={'ok': False, 'error': 'RAW 이 단위는 지금 재고에 없습니다'})
+        self.assertIs(SEEN['args'].get('resend'), True, SEEN['args'])
+        obs = SEEN['obs']
+        self.assertIn('"code": "resend_unavailable"', obs)
+        self.assertIn('이 호출로 새 결제서를 발급하거나 보내지 않았습니다', obs)
+        self.assertIn('resend 없이 unit·claim·warranty_hours로 create', obs)
+        self.assertIn('already_paid', obs)
+        self.assertNotIn('do not automatically reissue', obs)
+        self.assertNotIn('RAW', obs)
+        self.assertFalse(any('checkout_jwt' in x for x in out.get('data') or []), out)
+
+    def test_refused_resend_keeps_the_known_facts(self):          # r5 M3: numbers and known codes, never text
+        self.with_resend(self.RUNTIME_TEXT, answer={'ok': False, 'error': '안내할 등급이 지금 등급이나 인증서 등급과 다릅니다 RAW',
+                                                     'grade_now': 'B', 'cert_grade': 'A', 'floor': 'RAW 9'})
+        obs = SEEN['obs']
+        self.assertIn('"code": "resend_unavailable"', obs)
+        self.assertIn('"grade_now": "B"', obs)
+        self.assertIn('"cert_grade": "A"', obs)
+        self.assertIn('"refusal": "grade_mismatch"', obs)
+        self.assertNotIn('"floor"', obs)
+        self.assertNotIn('RAW', obs)
+        self.with_resend(self.RUNTIME_TEXT, answer={'ok': False, 'error': '가격이 하한보다 낮습니다', 'floor': 8534,
+                                                     'grade_now': 'B; RAW', 'cert_grade': None})
+        obs = SEEN['obs']
+        self.assertIn('"floor": 8534', obs)
+        self.assertIn('"refusal": "below_floor"', obs)
+        self.assertNotIn('"grade_now"', obs)
+        self.assertNotIn('RAW', obs)
+        self.with_resend(self.RUNTIME_TEXT, answer={'ok': False, 'error': '이 단위는 지금 재고에 없습니다(이미 팔렸거나 유통기한이 '
+                                                     '지났습니다). 결제서를 내지 않습니다'})
+        obs = SEEN['obs']
+        self.assertIn('"refusal": "not_in_stock"', obs)
+        self.assertIn('이 호출로 새 결제서를 발급하거나 보내지 않았습니다', obs)
+        self.assertNotIn('유통기한', obs)
+
+    def test_failed_runner_keeps_the_old_text(self):              # nothing known about what went out
+        for raw in ({'ok': False, 'error': 'RAW timeout'}, {'ok': True, 'result': None},
+                    {'ok': True, 'result': {}}, {'ok': True, 'result': {'code': 'resend_unavailable'}}):
+            self.with_resend(self.RUNTIME_TEXT, raw=raw)
+            obs = SEEN['obs']
+            self.assertIn('did not confirm issuance; do not automatically reissue', obs)
+            self.assertNotIn('이 호출로 새 결제서를 발급하거나 보내지 않았습니다', obs)
+            self.assertNotIn('RAW', obs)
+
+    def test_open_unpaid_checkout_incident_replay(self):
+        RESEND['logic'] = RESEND['logic'] or _load_logic()
+        logic = RESEND['logic']
+        original_market_tail = logic.market_tail
+        ops = []
+        original_run = logic.run
+        def observed_run(args, kit):
+            ops.append((args['op'], args.get('resend')))
+            return original_run(args, kit)
+        def fixture_market(_kit, args, _t0, now):
+            return [{'kind':'order','ts':now-0.1,'data':{'buyer':args.get('buyer'), 'expires':now+60, 'order':'200'}}]
+        logic.run, logic.market_tail = observed_run, fixture_market
+        # Leave the existing resend suite's hold/journal alone.
+        original_log = logic.LOG
+        logic.LOG = str(ROOT / 'logs' / 'incident-checkouts.jsonl')
+        journal = ROOT / 'logs' / 'incident-checkouts.test.jsonl'
+        async def go():
+            async with self.client() as c:
+                cu = Customer(c)
+                first = await cu.talk('nocha12', '배추김치 결제서 주세요', new_conversation=True)
+                before = journal.read_bytes()
+                second = await cu.talk('nocha12', '미결제열린주문시험: 결제가 안 됐어요. 결제서를 다시 보내주세요.')
+                self.assertTrue(journal.read_bytes() == before, 'issued journal changed')
+                return first, second
+        try:
+            RESEND['real'] = {}
+            # RealKit uses the fixture's identity; status needs a claimed buyer to get the market sample.
+            original_status = logic.status
+            logic.status = lambda args, kit: original_status(dict(args, buyer='fixture-buyer'), kit)
+            first, second = run(go())
+        finally:
+            RESEND['real'] = None
+            logic.run, logic.market_tail, logic.status = original_run, original_market_tail, original_status
+            logic.LOG = original_log
+        self.assertIn('결제 내역은 아직 확인되지 않았어요.', second['agent_says'])
+        self.assertNotIn('확인 중', second['agent_says'])
+        self.assertTrue(second['data'][0]['checkout_jwt'] == first['data'][0]['checkout_jwt'], 'checkout changed')
+        self.assertEqual(ops, [('create', None), ('status', None), ('create', True)])
+        self.assertTrue('"market_read": "ok"' in SEEN.get('status',''))
+        self.assertTrue('"paid": false' in SEEN.get('status',''))
+
+    def test_real_tool_resend_without_unit_sends_the_same_bytes(self):   # wrapper -> logic.run
+        RESEND['logic'] = RESEND['logic'] or _load_logic()
+
+        async def go():
+            async with self.client() as c:
+                cu, outs = Customer(c), []
+                for i, t in enumerate(('배추김치 결제서 주세요', self.RUNTIME_TEXT + ' 재발급시험',
+                                       self.SIG_TEXT + ' 재발급시험')):
+                    if i:
+                        await asyncio.sleep(1.1)        # a new second: a new signature would be new bytes
+                    SEEN.pop('obs', None)
+                    outs.append((await cu.talk('nocha12', t, new_conversation=not i), SEEN.get('obs')))
+                return outs
+        RESEND['real'] = {}
+        try:
+            (o1, _), (o2, obs2), (o3, obs3) = run(go())
+            self.with_resend('결제가 안 됐어요', real={})           # a new inquiry: nothing of its own to resend
+        finally:
+            RESEND['real'] = None
+        j1 = o1['data'][0]['checkout_jwt']
+        self.assertEqual(o2['data'][0]['checkout_jwt'], j1)       # the same checkout, unit filled by the tool
+        self.assertEqual(o3['data'][0]['checkout_jwt'], j1)       # a signature refusal too: never signed anew
+        self.assertIn('"reused": true', obs2)
+        self.assertNotIn('fresh', obs3)
+        obs = SEEN['obs']
+        self.assertIn('"code": "resend_unavailable"', obs)
+        self.assertIn('"reason": "no_earlier_checkout"', obs)
+        self.assertNotIn('재고에 없습니다', obs)
+
     def test_error_with_the_unit_already_paid_issues_nothing_and_says_the_pay_line(self):
         async def go():
             async with self.client() as c:
@@ -579,6 +842,23 @@ class CustomerFlow(unittest.TestCase):
             for f in (pend, log):
                 if f.exists():
                     f.unlink()
+
+    def test_no_survey_in_the_reply_to_a_refund_complaint_or_after_one_in_the_conversation(self):   # 12/05 ec9e1ea2
+        import survey_trigger as st
+        log = ROOT / 'logs' / 'survey.jsonl'
+
+        async def go():
+            async with self.client() as c:
+                cu = Customer(c)
+                first = await cu.talk('nocha12', '결제가 두 번 됐어요. tx 0xf6690b151588d825 환불해 주세요', new_conversation=True)
+                co = await cu.talk('nocha12', '배추김치 2kg 결제서 주세요')
+                nxt = await cu.talk('nocha12', '고마워요, 잠깐 생각해 볼게요')   # the control test below asks here, no dispute
+                return first, co, nxt
+        first, co, nxt = run(go())
+        self.assertTrue(co.get('data') and any('checkout_jwt' in x for x in co['data']))
+        self.assertNotIn(st.SURVEY_Q, first['agent_says'])                       # the complaint's own reply
+        self.assertNotIn(st.SURVEY_Q, nxt['agent_says'])                         # the dispute is still open in this conversation
+        self.assertFalse(log.exists() and log.read_text(encoding='utf-8').strip())
 
     def test_survey_right_after_a_checkout_reply_and_at_a_sold_out_end(self):   # 12/02 owner 1202 (1), (4)
         import survey_trigger as st
@@ -640,6 +920,75 @@ class CustomerFlow(unittest.TestCase):
         self.assertIn('7,573크레딧', out['agent_says'])
         self.assertNotIn(st.SURVEY_Q, out['agent_says'])                  # a sale may still follow: no survey before it
         self.assertFalse(log.exists() and log.read_text(encoding='utf-8').strip())
+
+    def test_a_customer_no_to_buying_today_issues_nothing(self):   # 1202 survey-refuse (b), 7f9c71e0 20:07:27->40
+        n0 = len(ISSUED)
+
+        async def go():
+            async with self.client() as c:
+                return await Customer(c).talk('nocha12', '대체품은 괜찮습니다. 오늘은 안 사겠습니다. 쌀 품종과 등급, 가격을 먼저 '
+                                              '알려줘서 좋았고, 찾던 두부와 채소 재고가 없는 점은 아쉽네요. 안사시험',
+                                              new_conversation=True)
+        out = run(go())
+        self.assertEqual(len(ISSUED), n0)                                  # nothing signed
+        self.assertFalse(any('checkout_jwt' in x for x in out.get('data') or []))
+        self.assertIn('not issued', SEEN.get('declined', ''))              # the model is told why
+        self.assertIn('declined', SEEN.get('declined', ''))
+        p = ROOT / 'logs' / 'missed-messages.jsonl'
+        rows = [json.loads(x) for x in p.read_text().splitlines()] if p.exists() else []
+        self.assertTrue(any(r.get('kind') == 'checkout_declined_back' for r in rows))
+
+    def test_a_partial_no_with_a_checkout_ask_still_issues(self):   # 1202 survey-refuse (b): no false block
+        n0 = len(ISSUED)
+
+        async def go():
+            async with self.client() as c:
+                return await Customer(c).talk('nocha12', '20구는 안 살게요, 배추김치 2kg으로 결제서 부탁드려요',
+                                              new_conversation=True)
+        out = run(go())
+        self.assertEqual(len(ISSUED), n0 + 1)
+        self.assertTrue(any('checkout_jwt' in x for x in out.get('data') or []))
+
+    def test_no_bought_survey_on_a_reply_that_offers_a_substitute(self):   # 1202 survey-refuse (a), 7f9c71e0 20:07:23
+        import survey_trigger as st
+        pend, log = ROOT / 'logs' / 'survey-pending.json', ROOT / 'logs' / 'survey.jsonl'
+        pend.write_text(json.dumps({'pending': [{'ref': 'sale:o-rice', 'kind': '산', 'customer': 'buyer', 'sku': 'Grice',
+                                                 'item': '독도사랑쌀5kg', 'conversation': 't-rice',
+                                                 'ts': int(time.time()) - 600}]}), encoding='utf-8')
+
+        async def go():
+            async with self.client() as c:
+                return await Customer(c).talk('nocha12', '소량 빵 품절대체시험 있어요?', new_conversation=True)
+        try:
+            out = run(go())
+            self.assertIn('7,573크레딧', out['agent_says'])
+            self.assertNotIn(st.SURVEY_Q, out['agent_says'])              # a substitute with a price: not the end yet
+            self.assertNotIn('사 주셔서 고마워요', out['agent_says'])
+            self.assertFalse(log.exists() and log.read_text(encoding='utf-8').strip())
+        finally:
+            for f in (pend, log):
+                if f.exists():
+                    f.unlink()
+
+    def test_bought_survey_control_on_a_plain_reply(self):           # 1202 survey-refuse (a): control for the test above
+        import survey_trigger as st
+        pend, log = ROOT / 'logs' / 'survey-pending.json', ROOT / 'logs' / 'survey.jsonl'
+        sold_at = int(time.time()) - 600
+        pend.write_text(json.dumps({'pending': [{'ref': 'sale:o-rice', 'kind': '산', 'customer': 'buyer', 'sku': 'Grice',
+                                                 'item': '독도사랑쌀5kg', 'conversation': 't-rice',
+                                                 'ts': sold_at}]}), encoding='utf-8')
+
+        async def go():
+            async with self.client() as c:
+                return await Customer(c).talk('nocha12', '안녕하세요, 잘 받았어요', new_conversation=True)
+        try:
+            out = run(go())
+            # P6 (survey-fix-1208): a new conversation names the time of the sale with the item
+            self.assertIn(f'오늘 {st.sale_hm(sold_at)}에 사신 독도사랑쌀5kg, 고마워요', out['agent_says'])
+        finally:
+            for f in (pend, log):
+                if f.exists():
+                    f.unlink()
 
     def test_a_reply_that_raises_records_no_ask_and_frees_the_customer(self):   # review survey2 N2: run, not a string
         import survey_trigger as st

@@ -1,0 +1,8 @@
+name: customer_memory
+description: 손님 한 명의 방문·구매·선호 및 공개 마켓 고정 정보를 조회하거나 갱신합니다. args {op: get|update, customer: 메시지의 from 값, fields: update 시 기록할 필드}. 미니앱 손님이면 기록 없이 app_guest(앱 손님 응대 안내)를 돌려줍니다. get에는 기억(가게 기록으로 정리한 이 손님 선호·다시 살 때쯤인 우리 가게 품목·통한 응대, 최대 4줄)이 붙습니다. args {op: due}: 몇 시간 안에 다시 살 차례인 손님이 많은 품목(매입 순서 참고용).
+permission:
+  write: [customers.json, customers.test.json, logs/ax-memory/customers.test.md, logs/ax-memory/views.test.json]
+logic: logic.py
+test: test.py
+version: 10
+replaces: customer_memory@9

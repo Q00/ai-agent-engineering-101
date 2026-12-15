@@ -41,13 +41,13 @@ def main():
     assert dn('[본사공식] 몽베스트 무라벨 생수 2Lx6병(1팩)') == '생수2L×6병,1팩'
     assert dn('스테비아 대추방울토마토 레드 스윗마토 1.5kg (500gx3팩)') == '방울토마토1.5kg,500g×3팩'
     assert dn('바로먹는 직화 을지로 노가리 28마리 내외 (50g x 2봉)') == '노가리28마리,50g×2봉'
-    assert dn('핸드드립커피 드립백커피 6개국 모듬 8g x 36개입') == '커피8g×36개입'     # 6개국 is not a count
+    assert dn('핸드드립커피 드립백커피 6개국 모듬 8g x 36개입') == '드립백커피8g×36개입'     # 6개국 is not a count
     assert dn('소화가잘되는우유 오리지널 190ML 24팩') == '우유190ml×24팩'
     assert dn('[브랜드] 처음보는물건이름길다아주길다 1개') == '처음보는물건이름1개'     # only the word is shortened
     # review r1 I4: a size followed by Hangul, a digit or SET is still a size, and the check reads names on its own
     assert dn('손질 가자미 특대 4~6미 1.4kg내외') == '가자미4~6미,1.4kg'
     assert dn('국내산 양배추 5kg이상') == '양배추5kg'
-    assert dn('세일즈카페 케냐AA 200g원두커피') == '커피200g'
+    assert dn('세일즈카페 케냐AA 200g원두커피') == '원두커피200g'
     assert dn('생수2L6병') == '생수2L×6병'
     assert dn('[본죽] 파우치죽 200g 4종 5팩SET(전복2+쇠고기+삼계+낙지김치)') == '파우치죽200g,5팩'
     assert dn('HACCP인증 무항생제 농장직송 달걀 생계란 대란 30구 2판') == '계란30구×2판'    # 60 eggs, not 30 (r1 M3)
@@ -55,6 +55,13 @@ def main():
     # owner-0020 (12/1): 반건조 볼락 read '쫄깃10미,900g' in every post and card, sold 0 all round; the fish is the word
     assert dn('[바다생선가게] 쫄깃 고소한 반건조 두절열기 볼락 10미 (900g내외)') == '볼락10미,900g'
     assert dn('무무 가시제거 99.9% 순살 볼락 필렛 600G -2팩') == '볼락600g,2팩'
+    # auditfix-1205: marinated LA ribs and jokbal must never collapse to plain 돼지고기
+    # P9 (survey-fix-1208, 12/05 17:55 남정욱-3bad): the use word 양념 stays, so it never reads as plain ribs or pork
+    assert dn('[2세트 구매 시 증정이벤트][마녀바스켓] 양념 LA 돼지갈비 1kg') == '양념돼지갈비1kg', dn('[2세트 구매 시 증정이벤트][마녀바스켓] 양념 LA 돼지갈비 1kg')
+    assert dn('[TV홈쇼핑상품] 한국민속촌 한돈 앞다리 순살 족발 150g x 4팩') == '족발150g×4팩', dn('[TV홈쇼핑상품] 한국민속촌 한돈 앞다리 순살 족발 150g x 4팩')
+    assert dn('[으뜸한돈] 국내산 한돈 냉장 찌개용 돼지고기 1kg (500gX2팩)') == '찌개용돼지고기1kg,500g×2팩'
+    assert dn('[도드람한돈] 생 삼겹살 구이용 500g') == '구이용삼겹살500g' and dn('양념돼지갈비 1kg') == '양념돼지갈비1kg'
+    assert dn('[풀무원] 찌개용 두부 300g') == '찌개용두부300g' and dn('양념 치킨 1kg') == '양념치킨1kg'
     assert check({'a': '국내산 양배추 5kg이상'}, {'a': '양배추'}) == {'a': ['용량·묶음 빠짐 5kg']}
     assert check({'a': '손질 가자미 1.4kg내외'}, {'a': '가자미'}) == {'a': ['용량·묶음 빠짐 1.4kg']}
     # r1 M2: a word that only contains a kind word is another thing
@@ -153,6 +160,33 @@ def main():
     t0 = _t.time()                                                                                 # M3: the count chain
     dn('1g' + 'x1' * 1000), dn('1gx1x1 ' * 280), names({'a': '1+' * 1000 + '가', 'b': '1+' * 1000 + '나'})
     assert _t.time() - t0 < 1, 'the count chain is slow'
+    # cand2-1207-1210: recover 9 broken live catalog display names without regressing existing kinds/words
+    for raw, want in (
+        ('BADAM 볶음용 지리멸치 150g x 2봉 (소포장으로 보관이 용이한)', '지리멸치150g×2봉'),
+        ('비비고 멸치볶음/장조림 외 밑반찬 2+2+2 총 6개 골라담기(총 4종 택 3)', '밑반찬6개'),
+        ('순창문옥례식품 한우소고기 볶음고추장 250g', '볶음고추장250g'),
+        ('포미식탁 고당도 델몬트 바나나 2송이 2.6kg내외', '바나나2.6kg'),
+        ('[5개] 선봉 자연깃든 양평해장국 선지국 간편 즉석국 600g', '해장국5개,600g'),
+        ('더알찬곡물 국산 현미 2kg 1봉 26년산 잡곡', '현미2kg×1봉'),
+        ('[머거본] 인기 안주/간식 용량업 견과류 꿀땅콩 270g', '꿀땅콩270g'),
+        ('듬뿍 든든한 한끼 식사대용 치아바타 6종 2개 골라담기', '치아바타2개'),
+        ('[더주] 고소하고 달콤한 촉촉 콘버터 전기구이오징어 180g (6-9미)', '오징어180g,6~9미'),
+        # collision guards: existing kind/word precedence preserved
+        ('[호랑이김치] 국산100% 토굴숙성 멸치액젓 1kg', '액젓1kg'),
+        ('빙그레 바나나 우유 240ml x 4개', '우유240ml×4개'),
+        ('한돈 고추장 불고기 500g', '불고기500g'),
+        ('멸치맛 톳 쌀국수 92g 12개', '쌀국수92g×12개'),
+        # 1210-0610 Candidate 3: coffee subtype differentiation (원두커피/믹스커피/커피믹스/드립백커피/캡슐커피 vs plain 커피)
+        ('세일즈카페 에티오피아 시다모 G2 원두커피 200g', '원두커피200g'),
+        ('[이디야] 믹스커피 1L x12', '믹스커피1L×12'),
+        ('G7 3in1 커피믹스 16g 100개입', '커피믹스16g×100개입'),
+        ('[이디야] 스페셜 골드블렌드 커피믹스 120T', '커피믹스'),
+        ('스타벅스 네스프레소 캡슐커피 10캡슐 x 5박스', '캡슐커피5박스'),
+        ('UCC 하와이 코나 커피 337ml 12개입', '커피337ml×12개입'),
+    ):
+        assert dn(raw) == want and check({'a': raw}, {'a': want}) == {}, (raw, dn(raw), want)
+    coffees = {'C1': '세일즈카페 에티오피아 시다모 G2 원두커피 200g', 'C2': 'G7 3in1 커피믹스 16g 100개입'}
+    assert names(coffees) == {'C1': '원두커피200g', 'C2': '커피믹스16g×100개입'} and check(coffees, names(coffees)) == {}
     return 'ok'
 
 

@@ -15,14 +15,18 @@ ops (args.op):
                                                   question (kind: the last ask's when not given; a stop is an opt_out)
   due       {}                                      consented customers due to buy again within N h: what to buy
   stats     {}                                      predicted buys, how many of those customers bought, cost left
-  declined  {customer, sku, unit?, price?, reason?, last_message}  the customer turned an item down: one re-offer, then a close
+  declined  {customer, sku, unit?, price?, grade?, wanted?, reason?, last_message}  the customer turned an item down: one
+                                                  re-offer, then a close (no unit: the unit of the price/grade said;
+                                                  a substitute of another kind than wanted, or '○○ 대신': a close)
+  (want of a kind the market's catalog does not carry: '들여올 수 없어요', no restock promise, no wait)
 
 Contact book and repurchase (대표님 12/1 18:24 / 18:31 / 18:34 "슬슬 떨어졌을 때쯤 사서 먼저 연락해서 팔자, 이 연락처를
 모아 놔야 해"): the name a customer writes with is the name the forum and the ledger use, so it is never asked again;
 consent is no longer asked (12/01 #14815: one survey question after a sale or a last no instead, once a day). Each
 customer's purchase times per SKU come from logs/contact-book.json (ops/contact_book.py: our own sales joined to the
 conversation) and op bought. The repurchase interval is the customer's own median gap, else the SKU's median gap
-over our customers, else REP_DEFAULT_H. op due lists consented customers whose next purchase falls within N hours
+over our customers, else REP_DEFAULT_H. op due lists consented customers, and regulars (the same SKU bought
+REGULAR_MIN or more times; rank-max 12/02, 대표님 #14706 "먼저 연락해서 팔기") who never opted out, whose next purchase falls within N hours
 (s['predict_n'], PREDICT_N_H by default) and the units to buy for them (one each, minus free stock); it adds a
 reason to buy and blocks nothing. A restocked SKU with such a plan keeps one unit for each of them: a repurchase
 notice with the regular price (REG_DISCOUNT under the checkout price, never under the goal floor), told at their
@@ -50,6 +54,8 @@ prices. The post and the notices name every grade at the price the checkout sign
 and the checkout say the same number. price and prices may be left out when every grade in stock already has a shown
 price.
 """
+import gzip
+import io
 import json
 import math
 import os
@@ -57,6 +63,12 @@ import re
 import time
 import urllib.error
 import urllib.request
+import zlib
+
+_MONOTONIC = time.monotonic
+HTTP_DEADLINE_S = 5.0
+_HTTP_CHUNK = 16384
+_HTTP_MAX_BYTES = 16 * 1024 * 1024
 
 BASE = 'https://market.ourolabs.ai'
 REGULAR_MIN = 2              # buys of the same SKU that make a regular
@@ -108,6 +120,85 @@ CASH_GRADES = ('C',)
 # 30,802): 7 checkouts at 44,553-47,175, 0 settled, never sold in the market; 3 kg doenjang G6d1c997b settled 9 times at
 # 3,700-11,590 (median 10,600). Only this SKU; every other SKU keeps its rules.
 MARKDOWN = {'Gf94dc1cb': (11500, 9500)}
+# Age cash-out (rank-max 12/02, 대표님 #15057·#15074): a food unit held over AGE_H of a SKU we sold none of in 48 h
+# (ops/forum_menu.py decides and writes the quote, by AGECASH_BY, any grade) sells at its own step of a ladder by hours
+# held: 72-120 h break-even (cost + gas + fee), 120-168 h 0.8 x cost, over 168 h 0.6 x cost, never under CASHOUT_MIN.
+# Below cost only when the quote's 'below' is True (logs/agecash-below.on when it was written; review-merge-1202 I2):
+# no key, False or anything else stops every step at break-even. Water and goods
+# never (goods keep the goal (3) floor that rises with hours held). A unit held AGE_H or less keeps its own floor.
+AGECASH_BY, AGE_H, AGE_ADD = 'agecash', 72, 415      # AGE_ADD: gas 205 + sale fee 210
+AGE_STEPS = ((168, 0.6), (120, 0.8))
+AGE_WATER = ('생수', '샘물', '삼다수', '먹는물', '아이시스', '백산수', '에비앙', '워터', 'water', 'Water')
+AGE_WATER_SKU = ('G00b8acf0',)
+# Non-food goods liquidation (12/07 18:10 + rank1): after GOODS_LIQ_H (24 h), sunk hourly storage stops escalating
+# for all goods (GOODS_LIQ_LIST=0); when below=True (logs/agecash-below.on) and held >=40h, steps down smoothly by
+# GOODS_BELOW_STEPS so pre/post-48h units never escalate above Grade A on downgrade.
+GOODSCASH_BY, GOODS_LIQ_H, GOODS_LIQ_LIST = 'goodscash', 24, 0
+GOODS_LIQ_KEEP = {'A': 0.96, 'B': 0.87, 'C': 0.64}
+GOODS_LIQ_FEE = 210
+GOODS_BELOW_STEPS = ((72, 0.65), (48, 0.80), (40, 0.90))
+
+
+def _age_ceil(x):
+    n = int(x)
+    return n + 1 if x > n else n
+
+
+def age_hours(u, now):
+    """Hours since this unit was supplied (the market-signed certificate's supplied_at first), None when unknown."""
+    if not isinstance(u, dict):
+        return None
+    c = u.get('cert') if isinstance(u.get('cert'), dict) else {}
+    c = c.get('cert') if isinstance(c.get('cert'), dict) else c
+    for s in (c.get('supplied_at'), u.get('supplied_at')):
+        if isinstance(s, (int, float)) and not isinstance(s, bool) and s == s and 0 < s <= now:
+            return (now - s) / 3600
+    return None
+
+
+def age_floor(u, now, below=True):
+    """The age cash-out floor of one unit (see AGECASH_BY), None when it is not on it (held AGE_H or less, water,
+    goods, no cost, expired)."""
+    if not isinstance(u, dict) or u.get('kind') not in (None, 'food'):
+        return None
+    if u.get('sku') in AGE_WATER_SKU or any(w in str(u.get('name') or '') for w in AGE_WATER):
+        return None
+    e = u.get('expires_at')
+    if isinstance(e, (int, float)) and not isinstance(e, bool) and e <= now:
+        return None
+    h, c = age_hours(u, now), u.get('cost')
+    if h is None or h <= AGE_H or isinstance(c, bool) or not isinstance(c, (int, float)) or c < 0:
+        return None
+    share = next((m for t, m in AGE_STEPS if h > t), 1.0) if below else 1.0
+    return max(CASHOUT_MIN, _age_ceil((c * share + AGE_ADD) / 0.99))
+
+
+def goods_liq_floor(u, now, below=False):
+    """Sunk-storage-free liquidation floor for any non-food goods unit held >= GOODS_LIQ_H (24 h):
+    ceil((cost + GOODS_LIQ_FEE) / GOODS_LIQ_KEEP[grade]), never under CASHOUT_MIN. When below is True (opt-in via
+    logs/agecash-below.on) and held >= 40 h, steps down smoothly by GOODS_BELOW_STEPS so pre/post-48 h units never
+    escalate above Grade A on downgrade. None otherwise."""
+    if not isinstance(u, dict) or u.get('kind') != 'goods':
+        return None
+    keep = GOODS_LIQ_KEEP.get(u.get('grade'))
+    if not keep:
+        return None
+    e = u.get('expires_at')
+    if isinstance(e, (int, float)) and not isinstance(e, bool) and e == e and e <= now:
+        return None
+    lp = u.get('list_price')
+    if isinstance(lp, bool) or not isinstance(lp, (int, float)) or lp != lp or not (GOODS_LIQ_LIST <= lp < 1e12):
+        return None
+    h, c = age_hours(u, now), u.get('cost')
+    if h is None or h < GOODS_LIQ_H or isinstance(c, bool) or not isinstance(c, (int, float)) or c != c or not (0 <= c < 1e12):
+        return None
+    base_f = max(CASHOUT_MIN, _age_ceil((c + GOODS_LIQ_FEE) / keep))
+    if below is True:
+        share = next((m for t, m in GOODS_BELOW_STEPS if h >= t), None)
+        if share is not None:
+            below_f = max(CASHOUT_MIN, _age_ceil((c * share + GOODS_LIQ_FEE) / 0.99))
+            return min(base_f, below_f)
+    return base_f
 
 
 def quotes_load(path):
@@ -139,7 +230,11 @@ def quote_floor(q, sku, grade, now):
     """Cash-out (현금화, 11/27): a fresh quote stored by 'cashout' (ops/forum_menu.py, a food grade with CASH_HOURS or less left
     whose market median is under the goal (3) floor) carries its own floor, the market median, never under CASHOUT_MIN
     (more than the sale fee: a unit that would be thrown away still brings money). None for any other quote."""
-    r = q.get(f'{sku}|{grade}') if grade in CASH_GRADES else None      # C only (margin-2040; review M2)
+    r = q.get(f'{sku}|{grade}')
+    if isinstance(r, dict) and r.get('by') in (AGECASH_BY, GOODSCASH_BY) and grade in QUOTE_RANK and type(r.get('floor')) is int \
+            and r['floor'] >= CASHOUT_MIN and _stored_get(q, sku, grade, now) is not None:   # age/goods cash-out: any grade
+        return r['floor']
+    r = r if grade in CASH_GRADES else None                              # C only (margin-2040; review M2)
     if isinstance(r, dict) and r.get('by') == CASHOUT_BY and type(r.get('floor')) is int and r['floor'] >= CASHOUT_MIN \
             and _stored_get(q, sku, grade, now) is not None:      # its own row fresh, not the markdown price
         return r['floor']
@@ -171,6 +266,17 @@ def _unit_cash(q, u, now):
     less left. A longer-dated unit of the same grade keeps the goal (3) floor (review I1). None otherwise. When the
     quote keeps the median it was set from (base), the floor is that median x cash_step of this unit's own hours left
     (down to 10 credits, never under CASHOUT_MIN, never over the stored floor; review r4-price I-1)."""
+    r = q.get(f"{u.get('sku')}|{u.get('grade')}") if isinstance(u, dict) else None
+    if isinstance(r, dict) and r.get('by') == AGECASH_BY:  # age cash-out: this unit's own step, only past AGE_H
+        if quote_floor(q, u.get('sku'), u.get('grade'), now) is None:
+            return None
+        return age_floor(u, now, r.get('below') is True)
+    if isinstance(r, dict) and r.get('by') == GOODSCASH_BY:  # goods liquidation: only aged high-ticket goods (>=24 h)
+        f = quote_floor(q, u.get('sku'), u.get('grade'), now)
+        if f is None:
+            return None
+        lf = goods_liq_floor(u, now, r.get('below') is True)
+        return None if lf is None else max(f, lf)
     e = u.get('expires_at') if isinstance(u, dict) else None
     if isinstance(e, bool) or not isinstance(e, (int, float)) or not 0 < e - now <= CASH_HOURS * 3600:
         return None
@@ -255,7 +361,8 @@ DN_TIMES = re.compile(r'(?:(?<=[가-힣)\]])|(?<=kg|mg|ml|cc)|(?<=[0-9][gl]))\s*
 DN_MORE = re.compile(r'\s*(?:(?:세트|박스)\s*)?[x×X*]\s*(\d+)(?![\d.])(?!\s*' + DN_UNITS + r')', re.I)   # 2 L x 6, x5 x2
 DN_MEASURE = ('kg', 'mg', 'g', 'ml', 'cc', 'l')
 DN_KINDS = ('실큰두부', '실크두부', '연두부', '순두부', '메추리알', '깻잎김치', '총각김치', '열무김치', '깍두기', '백김치', '파김치',
-            '갓김치', '물김치', '두유', '그릭요거트')
+            '갓김치', '물김치', '두유', '그릭요거트', '돼지갈비', '소갈비', 'LA갈비', '족발', '보쌈', '돈까스',
+            '불고기', '제육', '항정살', '갈매기살', '원두커피', '믹스커피', '커피믹스', '드립백커피', '캡슐커피')
 DN_WORDS = [('총각김치', '총각김치'), ('배추김치', '배추김치'), ('포기김치', '배추김치'), ('김치', '김치'), ('계란', '계란'),
             ('유정란', '계란'), ('등급란', '계란'), ('특란', '계란'), ('대란', '계란'), ('달걀', '계란'), ('삼겹살', '삼겹살'),
             ('목살', '목살'), ('둥굴레차', '둥굴레차'), ('취나물', '취나물'), ('시금치', '시금치'), ('콩나물', '콩나물'),
@@ -270,14 +377,21 @@ DN_WORDS = [('총각김치', '총각김치'), ('배추김치', '배추김치'), 
             ('방울토마토', '방울토마토'), ('토마토', '토마토'), ('단감', '단감'), ('블루베리', '블루베리'), ('치킨', '치킨'),
             ('보리차', '보리차'), ('보리', '보리'), ('볼락', '볼락'), ('젓갈', '젓갈'), ('액젓', '액젓'), ('노가리', '노가리'), ('프레첼', '프레첼'), ('양갱', '양갱'),
             ('오믈렛', '오믈렛'), ('크런치바', '크런치바'), ('에너지바', '에너지바'), ('초코바', '초코바'), ('버섯탕', '버섯탕'),
-            ('야채컵', '야채컵'), ('찹쌀떡', '찹쌀떡'), ('치즈케이크', '치즈케이크')]
+            ('야채컵', '야채컵'), ('찹쌀떡', '찹쌀떡'), ('치즈케이크', '치즈케이크'),
+            ('밑반찬', '밑반찬'), ('지리멸치', '지리멸치'), ('멸치', '멸치'), ('볶음고추장', '볶음고추장'), ('고추장', '고추장'),
+            ('바나나', '바나나'), ('해장국', '해장국'), ('선지국', '선지국'), ('즉석국', '즉석국'),
+            ('현미', '현미'), ('잡곡', '잡곡'), ('꿀땅콩', '꿀땅콩'), ('땅콩', '땅콩'), ('견과류', '견과류'),
+            ('치아바타', '치아바타'), ('오징어', '오징어'),
+            ('냉장고', '냉장고'), ('건조기', '건조기'), ('청소기', '청소기'), ('전자레인지', '전자레인지'),
+            ('매트리스', '매트리스'), ('세탁기', '세탁기'), ('공기청정기', '공기청정기'), ('소파', '소파'),
+            ('모니터', '모니터'), ('비즈니스TV', 'TV'), ('소형TV', 'TV'), ('TV', 'TV')]
 DN_TAILS = ('탕', '케이크', '주스', '생수')   # 갈비탕, 초코 케이크, 토마토 주스: the word that ends in it (콤부차 after DN_WORDS)
 DN_NOT_TAIL = ('사탕', '설탕', '명차', '홍차티백')
 DN_ALONE = ('배', '귤', '무', '파', '김', '떡', '밤', '감', '쌀')   # one-syllable kinds: only as a word by itself (나주 배 5kg)
 DN_NOT_IT = ('과자', '만두', '호떡', '떡', '면', '사발', '전분', '주스', '스낵', '칩', '양념', '소스', '라떼', '음료', '쿠키', '케이크',
              '국수', '즙', '식빵', '스틱', '찌개')
 DN_SKIP = re.compile(r'^(\d{2,4}년산?|\d{2}년|유기농|국내산|국산|정식수입|산지직송|당일수확|무농약|본사공식|햅쌀|햇곡|Fresh|'
-                     r'내외|이상|이하|미만|짜리|덤|세트|무료배송|\d+(?:\.\d+)?\w*|[A-Za-z]+)$')
+                     r'내외|이상|이하|미만|짜리|덤|세트|무료배송|볶음용|고소하고|인기|듬뿍|간편|\d+(?:\.\d+)?\w*|[A-Za-z]+)$')
 DN_WORD_MAX = 8
 
 
@@ -413,8 +527,34 @@ def dn_tail(words, tails):
     return ''
 
 
+# P9 (survey-fix-1208, 12/05 17:55 남정욱-3bad: '[마녀바스켓] 양념 LA 돼지갈비 1kg' was shown as 돼지고기/돼지갈비 1kg and
+# the customer said it was not what he ordered): a use word of the name stays in front of the product word. 양념 only
+# before it (순두부찌개 양념 is the sauce itself); 구이용·찌개용 anywhere (생 삼겹살 구이용).
+DN_USE = ('양념', '구이용', '찌개용')
+DN_USE_AFTER = ('구이용', '찌개용')
+
+
+def dn_use(name, word=None):
+    """The use word (양념 / 구이용 / 찌개용) the shown name keeps in front of the product word, or ''."""
+    word = dn_word(name) if word is None else word
+    if not word:
+        return ''
+    before = True
+    for w in dn_words(name):
+        if before and (word in w or w in word):
+            pre = w[:-len(word)] if w.endswith(word) and w != word else ''
+            if pre in DN_USE:
+                return pre                                  # 양념돼지갈비 written as one word
+            before = False
+            continue
+        if w in DN_USE and w not in word and (before or w in DN_USE_AFTER):
+            return w
+    return ''
+
+
 def display_name(name):
-    return dn_word(name) + dn_size(name)
+    word = dn_word(name)
+    return dn_use(name, word) + word + dn_size(name)
 
 
 def dn_own(name, base, others):
@@ -547,7 +687,7 @@ def dn_check_kinds(name):
              '총각김치': ('총각김치',), '열무김치': ('열무김치',), '포기김치': ('포기김치', '배추김치'), '두부': ('두부',), '두유': ('두유',), '김치': ('김치',), '깍두기': ('깍두기',), '계란': ('계란',), '달걀': ('달걀', '계란'),
              '우유': ('우유',), '요거트': ('요거트',), '커피': ('커피',), '양갱': ('양갱',), '오믈렛': ('오믈렛',), '탕': ('탕',),
              '케이크': ('케이크',), '생수': ('생수',), '주스': ('주스',), '라면': ('라면', '면'), '그래놀라': ('그래놀라',),
-             '크래커': ('크래커',), '고등어': ('고등어',), '가자미': ('가자미',), '삼겹살': ('삼겹살',), '목살': ('목살',),
+             '크래커': ('크래커',), '고등어': ('고등어',), '가자미': ('가자미',), '삼겹살': ('삼겹살',), '목살': ('목살',), '돼지갈비': ('돼지갈비', '갈비'), '족발': ('족발',), '보쌈': ('보쌈',), '돈까스': ('돈까스',), '불고기': ('불고기',),
              '사과': ('사과',), '감귤': ('감귤',), '노가리': ('노가리',), '젓갈': ('젓갈',), '액젓': ('액젓',), '식혜': ('식혜',),
              '콜라': ('콜라',), '빵': ('빵',)}
     n = re.sub(r'\[[^\]]*\]|\([^)]*\)', ' ', '' if name is None else str(name))
@@ -827,6 +967,61 @@ def same_item(asked, sku, stock_name):
     return bool(re.fullmatch('[가-힣]', q)) and any(t.endswith(q) for t in TOKEN.findall(str(stock_name or '').lower()))
 
 
+# 12/08 survey-fix 안C+B2 (대표님 12/08 19:47): kinds the market's supply catalog does not carry at all (catalog copy 12/08
+# 19:50, 5,629 rows). A want for one of them got "들어오면 알려 드릴게요", a restock that never comes (송진철 asked 보통 두부
+# four times). Each row: (label, the ask names it, a catalog row that WOULD be it). The ask must match (the item key and
+# name only, never the whole message: it may name other items) and no catalog row may match, or the want stays as before.
+# 두부 needs the customer's spec word (일반·보통·찌개·부침·냉장·신선·모두부·한 모): a bare 두부 may be 연두부 or 실큰,
+# which the market lists.
+_TOFU_NOT_PLAIN = ('실큰', '실크', '연두부', '순두부', '과자', '두부칩', '두부면', '두부봉', '와플', '쉐이크', '어묵', '순대',
+                   '교자', '덮밥소스', '강된장', '마파', '유부', '두부밀')
+UNSUPPLIED = (
+    ('일반 두부',
+     lambda t: '두부' in t and not any(w in t for w in _TOFU_NOT_PLAIN)
+     and bool(re.search(r'일반|보통|찌개|부침|냉장|신선|모두부|생두부|판두부|한\s*모', t)),
+     lambda n: '두부' in n and not any(w in n for w in _TOFU_NOT_PLAIN)),
+    ('세제', lambda t: bool(re.search(r'세제(?!거)|유연제', t)), lambda n: bool(re.search(r'세제(?!거)|유연제', n))),
+    ('치약', lambda t: '치약' in t and not re.search(r'교정|칫솔\s*(?:꽂이|걸이|거치)', t),
+     lambda n: '치약' in n and not re.search(r'교정|세척|칫솔\s*(?:꽂이|걸이|거치)', n)),
+    ('칫솔', lambda t: bool(re.search(r'칫솔(?!\s*(?:꽂이|걸이|거치|살균))', t)),
+     lambda n: bool(re.search(r'칫솔(?!\s*(?:꽂이|걸이|거치|살균))', n))),
+    ('물티슈', lambda t: '물티슈' in t, lambda n: '물티슈' in n),
+    ('소금빵', lambda t: '소금빵' in t, lambda n: '소금빵' in n),
+    ('밤식빵', lambda t: '밤식빵' in t, lambda n: '밤식빵' in n),
+    ('애호박', lambda t: '애호박' in t, lambda n: '애호박' in n),
+    ('대파', lambda t: '대파' in t, lambda n: '대파' in n),
+    ('소주', lambda t: bool(re.search(r'소주(?!잔)', t)), lambda n: '소주' in n),
+)
+LAUNDRY = re.compile(r'세탁|빨래|유연제')
+BLEACH_SKU = 'G2d703bf8'        # 유한젠 과탄산소다 표백제 2kg: a laundry aid, not a detergent (sec-B: 세제 askers bought it)
+UNSUPPLIED_SAY = '찾으신 {label}{p} 시장 공급처에 없는 품목이라 저희 가게가 들여올 수 없어요. 입고 알림도 드릴 수 없어 미리 솔직하게 말씀드려요.'
+BLEACH_SAY = ' 세탁 보조용으로는 과탄산 표백제(유한젠 2kg)가 있어요. 세제가 아니라 표백·얼룩 제거용이에요.'
+
+
+def unsupplied(asked, cat):
+    """The label of a kind the market does not supply when the ask (item key + name) is one and the catalog has no row
+    that would be it; None when unsure (a SKU id, no rule, a catalog row that fits, an empty or unreadable catalog)."""
+    t = str(asked or '').strip()
+    if not t or SKU_ID.search(t) or not isinstance(cat, list) or not cat:
+        return None
+    for label, ask, fits in UNSUPPLIED:
+        try:
+            if not ask(t):
+                continue
+            if any(fits(str(c.get('name') or '')) for c in cat if isinstance(c, dict)):
+                return None                             # the market lists something that may be it: keep the promise
+        except Exception:
+            return None
+        return label
+    return None
+
+
+def _josa(label):
+    """은/는 after the label."""
+    ch = label[-1:]
+    return '은' if ch and '가' <= ch <= '힣' and (ord(ch) - 0xAC00) % 28 else '는'
+
+
 def _outside(name):
     return re.sub(r'\([^)]*\)|\[[^\]]*\]', ' ', str(name or ''))
 
@@ -890,9 +1085,25 @@ def entry_meets(s, e, sku, stock_name):
     return meets(str(e.get('sku') or ''), {'skus': skus} if isinstance(skus, list) and skus else {}, sku, stock_name)
 
 
-def _skus_for(kit, args, sku):
+def _catalog_once(kit, args, memo=None):
+    if isinstance(memo, dict) and 'done' in memo:
+        if memo.get('err') is not None:
+            raise memo['err']
+        return memo['cat']
     try:
         cat = catalog(kit, args)
+    except Exception as e:
+        if isinstance(memo, dict):
+            memo['done'], memo['err'] = True, e
+        raise
+    if isinstance(memo, dict):
+        memo['done'], memo['cat'], memo['err'] = True, cat, None
+    return cat
+
+
+def _skus_for(kit, args, sku, memo=None):
+    try:
+        cat = _catalog_once(kit, args, memo)
         skus = want_skus(sku, cat)
         if not skus and args.get('name') and str(args.get('name')) != sku:
             skus = want_skus(args.get('name'), cat)
@@ -996,20 +1207,103 @@ def speakable(key):
     return k if SAFE_NAME.fullmatch(k) and not any(w in k for w in RISKY) else None
 
 
-def _http(kit, method, path, body=None, query=''):
+def _content_encoding(resp):
+    hdrs = getattr(resp, 'headers', None)
+    if hdrs is None and callable(getattr(resp, 'info', None)):
+        hdrs = resp.info()
+    if isinstance(hdrs, dict):
+        for k, v in hdrs.items():
+            if str(k).lower() == 'content-encoding':
+                return str(v or '').lower()
+        return ''
+    if hdrs is not None and callable(getattr(hdrs, 'get', None)):
+        return str(hdrs.get('Content-Encoding') or hdrs.get('content-encoding') or '').lower()
+    return ''
+
+
+def _set_resp_timeout(resp, timeout_s):
+    seen = set()
+    cur = resp
+    for _ in range(6):
+        if cur is None or id(cur) in seen:
+            break
+        seen.add(id(cur))
+        sock = getattr(cur, '_sock', None) or getattr(cur, 'sock', None)
+        if sock is not None and callable(getattr(sock, 'settimeout', None)):
+            sock.settimeout(timeout_s)
+            return
+        cur = getattr(cur, 'fp', None) or getattr(cur, 'raw', None)
+
+
+def _read_http_bounded(resp, deadline):
+    chunks = []
+    total = 0
+    reader = getattr(resp, 'read1', None) or resp.read
+    while True:
+        rem = deadline - _MONOTONIC()
+        if rem <= 0:
+            raise TimeoutError('http wall-clock deadline exceeded')
+        _set_resp_timeout(resp, max(0.02, rem))
+        chunk = reader(_HTTP_CHUNK)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > _HTTP_MAX_BYTES:
+            raise ValueError('http response exceeds size cap')
+        chunks.append(chunk)
+    return b''.join(chunks)
+
+
+def _decode_http_json(resp, raw):
+    tokens = [t.strip() for t in _content_encoding(resp).split(',') if t.strip()]
+    if tokens in (['gzip'], ['x-gzip']):
+        if not raw:
+            raw = b''
+        else:
+            out = []
+            total = 0
+            with gzip.GzipFile(fileobj=io.BytesIO(raw)) as gf:
+                while True:
+                    part = gf.read(_HTTP_CHUNK * 4)
+                    if not part:
+                        break
+                    total += len(part)
+                    if total > _HTTP_MAX_BYTES:
+                        raise ValueError('decompressed gzip exceeds size cap')
+                    out.append(part)
+            raw = b''.join(out)
+    elif any(t != 'identity' for t in tokens):
+        raise ValueError('unsupported content-encoding')
+    return json.loads(raw.decode('utf-8') or 'null')
+
+
+def _http(kit, method, path, body=None, query='', deadline_s=None):
+    limit_s = float(HTTP_DEADLINE_S if deadline_s is None else deadline_s)
+    deadline = _MONOTONIC() + max(0.05, limit_s)
     req = urllib.request.Request(BASE + path + query, method=method,
                                  data=json.dumps(body).encode() if body is not None else None,
                                  headers={'authorization': 'Bearer ' + kit.token('shop'),
-                                          'content-type': 'application/json'})
+                                          'content-type': 'application/json',
+                                          'accept-encoding': 'gzip'})
     try:
-        with urllib.request.urlopen(req, timeout=8) as r:
-            return r.status, json.loads(r.read().decode() or 'null')
+        rem = deadline - _MONOTONIC()
+        if rem <= 0:
+            return 0, None
+        with urllib.request.urlopen(req, timeout=max(0.05, rem)) as r:
+            raw = _read_http_bounded(r, deadline)
+            return r.status, _decode_http_json(r, raw)
     except urllib.error.HTTPError as e:
         try:
-            return e.code, json.loads(e.read().decode() or 'null')
-        except ValueError:
+            raw = _read_http_bounded(e, deadline)
+            return e.code, _decode_http_json(e, raw)
+        except (OSError, EOFError, zlib.error, ValueError, TimeoutError):
             return e.code, None
-    except (urllib.error.URLError, OSError, ValueError):
+        finally:
+            try:
+                e.close()
+            except Exception:
+                pass
+    except (urllib.error.URLError, OSError, EOFError, zlib.error, ValueError, TimeoutError):
         return 0, None                                  # unknown outcome (a POST may still have landed)
 
 
@@ -1144,7 +1438,8 @@ def _window(inv, s, now):
 def _prune(s, now):
     for c in s['customers'].values():
         c['wants'] = {k: v for k, v in (c.get('wants') or {}).items() if now - _num(v.get('ts')) < WANT_TTL}
-        c['notices'] = [n for n in c.get('notices') or [] if now - _num(n.get('ts')) < NOTICE_TTL]
+        c['notices'] = [n for n in c.get('notices') or [] if now - _num(n.get('ts')) < NOTICE_TTL
+                        and not _lapsed(n, now)]
         c['events'] = [e for e in c.get('events') or [] if now - _num(e.get('ts')) < 86400]
         c.setdefault('buys', {})
     s['posts'] = [p for p in s['posts'] if now - _num(p.get('ts')) < 7 * 86400]
@@ -1414,20 +1709,37 @@ def _held(inv, now):
     return out
 
 
+def _lapsed(n, now):
+    """rank-max 12/02: a repurchase notice kept for a regular without consent is let go after PREDICT_GRACE_H (the unit
+    goes back to everyone, the near-expiry rules sell it)."""
+    return isinstance(n, dict) and n.get('why') == 'repurchase' and n.get('basis') == 'regular' \
+        and now - _num(n.get('ts')) >= PREDICT_GRACE_H * 3600
+
+
 def _promised(s, sku, now):
     """Units of this SKU kept for customers and not yet told."""
     return sum(1 for c in s['customers'].values() for n in c.get('notices') or []
-               if isinstance(n, dict) and n.get('why') == 'repurchase' and n.get('sku') == sku)
+               if isinstance(n, dict) and n.get('why') == 'repurchase' and n.get('sku') == sku and not _lapsed(n, now))
 
 
-def _keep(kit, inv, s, key, sku, last, now, name):
+def _due_ok(c, times):
+    """op due takes this customer for this SKU: never after a stop; consent, or a regular of the SKU (rank-max 12/02)."""
+    c = c if isinstance(c, dict) else {}
+    if c.get('opt_out'):
+        return None
+    if c.get('consent'):
+        return 'consent'
+    return 'regular' if len(times) >= REGULAR_MIN else None
+
+
+def _keep(kit, inv, s, key, sku, last, now, name, basis='consent'):
     """Keep one unit of this SKU for this customer's repurchase: a notice with the regular price offer."""
     c = _cust(s, key)
     offer = regular_offer(kit, inv, sku, now)
     c.setdefault('rep', {})[sku] = {'last': last, 'kept': now}
     c['notices'] = [n for n in c['notices'] if n.get('sku') != sku] + [
         {'ts': now, 'sku': sku, 'event': f'rep:{sku}:{int(last)}', 'name': name, 'why': 'repurchase',
-         **({'offer': offer} if offer else {})}]
+         **({'basis': 'regular'} if basis == 'regular' else {}), **({'offer': offer} if offer else {})}]
     return offer
 
 
@@ -1609,6 +1921,100 @@ PACK_N = re.compile(r'(\d+)\s*(?:개입|구|입|팩|개|병|봉|캔|매|장|롤|
 PACK_KG = re.compile(r'(\d+(?:\.\d+)?)\s*kg', re.I)
 _STRFTIME, _LOCALTIME = time.strftime, time.localtime   # bound at load: a date is the wall clock's format
 CLOSE_SAY = '알겠습니다. 무리해서 권하지 않을게요. 필요하실 때 편하게 들러 주세요.'
+_ATTR_WORD_RE = r'(?:가격|금액|예산|등급|기한|유통|소비기한|용량|대용량|소포장|크기|포장|단위|무게|개수|수량|양)'
+WRONG_ITEM_RE = re.compile(
+    r'(?:찾던|원하던|찾는)\s*(?!' + _ATTR_WORD_RE + r')(?:(?!' + _ATTR_WORD_RE + r')[가-힣A-Za-z0-9]{1,10}\s*){1,2}(?:도\s*|은\s*|는\s*|이\s*|가\s*)?아니'
+    r'|대체(?:품|상품|제)?(?:은|는)\s*괜찮'
+    r'|대체(?:품|상품|제)?(?:은|는|을|를|\s)+(?:[^\s,.!?]+\s+){0,2}?(?:사절|필요\s*없|안\s*살|안\s*사|원치|원하지|안\s*받)'
+    r'|다른\s*(?:대체품|상품|물건|품목|종류|건)(?:은|는)\s*괜찮'
+    r'|다른\s*(?:대체품|상품|물건|품목|종류|건)(?:은|는|을|를|\s)+(?:[^\s,.!?]+\s+){0,2}?(?:사절|필요\s*없|안\s*살|안\s*사|원치|원하지|안\s*받)'
+    # 12/08 D1-A (12/03 16:51 김경천-019d): '청국장 대신 된장 대용량은 괜찮습니다', '… 대체가 안 된다': a substitute turned down.
+    # '대체품도 괜찮아요' (도: an acceptance) and a question ('…은 괜찮아요?') are not.
+    r'|(?:대신|대체)[^.?!,\n]{0,24}?(?:은|는)\s*괜찮(?:습니다|아요|어요)(?!\s*[?？])'
+    r'|대신\s+[^.?!,\n]{0,24}?(?:사절|필요\s*없|안\s*살|안\s*사|원치|원하지)'
+    r'|대체(?:가|는)\s*안\s*된|대체가\s*어렵|대체할\s*수\s*없'
+    r'|대체(?:품|상품|제)?\s*(?:권유|추천)?(?:이나|나)\s*대용량[^.?!,\n]{0,10}?(?:은|는)\s*괜찮'
+)
+# '청국장 대신 된장 3kg 두 통은 너무 많아': the word before 대신 is what they wanted; a unit of another kind is a substitute
+INSTEAD_OF = re.compile(r'([가-힣A-Za-z0-9]{2,12})\s*대신(?:에|으로)?(?=[\s.,!?]|$)')
+NOT_A_WANT = ('이거', '그거', '저거', '이것', '그것', '저것', '그걸', '이걸', '그런', '이런', '저런', '그럼')
+# review r1 #2: words before 대신 / in wanted that are not a product kind (time, manner, size, pack) or a category that
+# holds the unit (고기 holds 삼겹살): unsure, so the one re-offer of the same kind stays
+NOT_A_KIND = re.compile(
+    r'^(?:이번|이번엔|이번에는|오늘|지금|그냥|차라리|대신|다음|나중|요번|일단|우선|혹시|그러면|그러니까|아니면'
+    r'|대용량|소용량|소포장|대포장|큰\s*거|작은\s*거|큰것|작은것|큰|작은|많은|적은|한\s*개|두\s*개|낱개|묶음|세트|박스|봉지|팩'
+    r'|할인|할인가|세일|덤|덤으로|반값|정가|행사가|행사|특가|사은품|서비스|선물|포장|택배|퀵'
+    r'|내일|모레|어제|아침|점심|저녁|밤|새벽|오전|오후|주말|평일|이따|다음주|이번주|이번달|다음달|당일|낮'
+    r'|냉동|냉장|상온|실온|생물|해동|국산|국내산|수입|수입산|외국산|직구|일반|보통|프리미엄|고급|특급|상급|중급|하급|정품'
+    r'|오리지널|클래식|골드|제로|라이트|신상|신제품|한정|리뉴얼|추천|인기|매운|매운맛|순한|순한맛|달콤|달달한|짠|싱거운'
+    r'|저염|무설탕|무가당|저지방|무지방|세척|손질|순살|슬라이스|다진|깐|통째|가루|분말|액상|원액|농축|스틱|티백|파우치'
+    r'|페트|캔|병|유리병|가정용|업소용|어린이|유아|아이|성인|여성|남성|미니|대형|중형|소형|특대|햅쌀|옛날|수제|신선|간편|즉석'
+    r'|단품|벌크|리필|하나|둘|셋|한번에|나눠서|따로|같이|이쪽|저쪽|여기|거기|픽업|방문|매장|수령|이체|계좌이체|송금|포인트'
+    r'|적립|쿠폰|월초|월말|연말|연초|[월화수목금토일]요일|주문|환불|반품|교환|친환경|유기농|무농약|블랙|화이트|레드|핑크|블루|그린'
+    r'|소량|대량|중량|적게|많이|조금|넉넉|싼\s*거|비싼\s*거|싼것|비싼것|등급|기한|가격|값|배달|배송|직접|현금|크레딧|카드'
+    r'|고기|반찬|과일|채소|야채|음식|식품|먹거리|간식|생선|해산물|수산물|소스|양념|음료|식재료|상품|제품|물건|이것저것)'
+    r'(?:은|는|이|가|을|를|도|엔|에는|에)?$')
+
+
+# r2 I1: counts (한통·두 병·반 모), grades (A등급·B급), amounts of money (천원·만원), sizes said in words
+NOT_A_KIND_ANY = re.compile(
+    r'^(?:한|두|세|네|다섯|반|몇|여러)\s*(?:통|병|봉|봉지|개|팩|모|판|상자|박스|묶음|단|포기|kg|g|키로|그램|리터)(?![가-힣])'
+    r'|^[A-Da-d]\s*(?:등급|급)|^등급|등급$|^[일이삼사오육칠팔구십백천만]{1,8}\s*원|원짜리|짜리$|^(?:큰|작은|대|중|소)(?:\s*(?:거|것|사이즈|용량|포장))')
+
+
+def _not_a_kind(w):
+    w = re.sub(r'(?:은|는|이|가|을|를|도|엔|에는|에)$', '', str(w or '').strip())
+    return (bool(NOT_A_KIND.match(w)) or bool(re.search(r'[\dA-Za-z]', w)) or bool(NOT_A_KIND_ANY.search(w)))
+
+
+def _kind_of(text):
+    try:
+        return dn_word(str(text or '')) or ''
+    except Exception:
+        return ''
+
+
+def other_kind(wanted, sku, item_name, names=None):
+    """The unit turned down is not the kind the customer asked for (D1-A): both kinds known, neither one inside the
+    other (김치 is 배추김치), and the asked words are not the unit's own name. Unsure: False."""
+    w = re.sub(r'(?:은|는|이|가|을|를|도)$', '', str(wanted or '').strip())
+    name = str(item_name or '')
+    if len(w) < 2 or w in NOT_A_WANT or _not_a_kind(w) or not name:
+        return False
+    try:
+        if same_item(w, sku, name):
+            return False
+    except Exception:
+        return False
+    a, b = _kind_of(w), _kind_of(name)
+    if not a or not b:
+        return False
+    if not (a not in b and b not in a and _norm(a) not in _norm(name)):
+        return False
+    # review r4 I1: a word is a kind only when it is some other item's name in the market catalog.
+    # `names` is a callable giving the catalog's [(sku, normalized product word)]; unreadable or empty: the word
+    # checks above only.
+    try:
+        rows = names() if callable(names) else names
+    except Exception:
+        rows = None
+    if rows:                                   # r5 I1: the same product word as another catalog item's, not a substring
+        k = _norm(a)
+        return bool(k) and any(s_ != sku and k_ == k for s_, k_ in rows)
+    return True
+
+
+def substitute_declined(args, item_name, sku, names=None):
+    """(why, wanted) when the unit turned down is a substitute of another kind: the agent's wanted (what the customer
+    asked for) or the customer's own '○○ 대신'; (None, None) otherwise (a bigger pack of the same item keeps its
+    one re-offer, owner 12/1 18:57)."""
+    wanted = str(args.get('wanted') or '').strip()
+    if wanted and other_kind(wanted, sku, item_name, names):
+        return 'wanted', wanted
+    for m in INSTEAD_OF.finditer(str(args.get('last_message') or '')):
+        if other_kind(m.group(1), sku, item_name, names):
+            return 'instead', m.group(1)
+    return None, None
 
 
 def decline_reasons(text, given=None):
@@ -1656,7 +2062,7 @@ def _unit_row(kit, inv, u, up, shown, now):
             **pack_facts(u.get('name'), p)}
 
 
-def persuade_plan(kit, inv, sku, unit, said, reasons, now, past=()):
+def persuade_plan(kit, inv, sku, unit, said, reasons, now, past=(), grade=None):
     """The one re-offer for an item a customer turned down: facts of the unit, a price offer (price reason; at or over
     the goal floor, units already on clearance or cash-out keep their price), up to two alternatives we hold (a smaller
     or cheaper pack of the same kind for quantity, a better grade or a longer date for grade, cheaper for price) and,
@@ -1677,12 +2083,34 @@ def persuade_plan(kit, inv, sku, unit, said, reasons, now, past=()):
 
     mine = [u for u in live if u.get('sku') == sku]
     pick = next((u for u in mine if u.get('unit') == unit), None)
-    if pick is None and mine:                           # the unit said is gone or none was named: its cheapest unit
-        pick = min(mine, key=lambda u: (up(sku).get(u['unit'], ('', 1 << 60))[1], u['unit']))
+    given = pick is not None
+    unsure = False
+    if pick is None and mine:
+        # P4 (12/04 07:19 장길자-4a19): no unit named: the unit of the price (and grade) said, not the cheapest one (that
+        # was another grade and date). Ties: the grade said, then the longest date. Nothing said fits: as before.
+        def gp(u):
+            return up(sku).get(u['unit'], (str(u.get('grade') or '?'), None))
+        def late(u):
+            e = u.get('expires_at')
+            return -(e if isinstance(e, (int, float)) and not isinstance(e, bool) and e > 0 else 1 << 60)
+        cands = [u for u in mine if type(said) is int and gp(u)[1] == said]
+        if grade and len(cands) > 1 and any(gp(u)[0] == grade for u in cands):
+            cands = [u for u in cands if gp(u)[0] == grade]
+        if not cands and grade:
+            cands = [u for u in mine if gp(u)[0] == grade]
+        if cands:
+            pick = min(cands, key=lambda u: (late(u), u['unit']))
+            unsure = len({(gp(u)[0], _until(u)) for u in cands}) > 1
+        else:                                           # nothing said matches: its cheapest unit (as before)
+            pick = min(mine, key=lambda u: (up(sku).get(u['unit'], ('', 1 << 60))[1], u['unit']))
     out = {'reasons': reasons, 'item': None, 'offer': None, 'alternatives': [], 'other': None}
     if pick is None:
         return out
     row = _unit_row(kit, inv, pick, up(sku), shown, now)
+    # the unit is not the one the customer heard of (another price or grade, or one of several that fit): the hint names
+    # its grade and date, so a second date is never said as if it were the same unit
+    row['switched'] = bool(not given and (type(said) is int or grade) and (
+        unsure or (type(said) is int and row['price'] != said) or (grade and row['grade'] != grade)))
     out['item'] = row
     if 'price' in reasons and type(row['price']) is int:
         try:
@@ -1740,6 +2168,10 @@ def persuade_hint(plan):
     it, says = plan.get('item') or {}, []
     if not it:
         return None
+    if it.get('switched'):                              # P4: another unit than the one said: its grade and date first
+        says.append(f"지금 드릴 수 있는 단위는 {it['name']} {it['grade']}등급 "
+                    + (f"{it['until']}까지" if it.get('until') else '기한 표시 없음')
+                    + (f", {it['price']:,}크레딧" if type(it.get('price')) is int else '') + '이에요.')
     if plan.get('offer'):
         says.append(f"{it['name']} {plan['offer']['grade']}등급을 {plan['offer']['price']:,}크레딧으로 다시 드릴 수 있어요.")
     elif 'price' in plan['reasons'] and plan.get('at_floor'):
@@ -1751,7 +2183,7 @@ def persuade_hint(plan):
             says.append(f"{it['pack']}개 묶음이라 하나에 {it['per_piece']:,}크레딧꼴이에요.")
         elif it.get('per_kg'):
             says.append(f"1kg에 {it['per_kg']:,}크레딧꼴이에요.")
-    if 'grade' in plan['reasons']:
+    if 'grade' in plan['reasons'] and not it.get('switched'):   # switched: its grade and date are said above
         says.append(f"지금 {it['grade']}등급" + (f", {it['until']}까지예요." if it.get('until') else '이에요.'))
     for a in plan.get('alternatives') or []:
         says.append(f"대신 {a['name']} {a['grade']}등급" + (f"({a['until']}까지)" if a.get('until') else '')
@@ -1826,8 +2258,40 @@ def _declined(args, kit, s, now, key, c):
                 'note': '같은 물건은 더 권하지 않는다. 결제서는 새로 내지 않는다. 손님이 앙케이트에 답하면 '
                         "op survey {customer, kind: '안 산', sku, item, good, bad, answer}"}
     inv = inventory(kit, args)
+    it_name = (next((u.get('name') for u in (inv.get('units') or [])
+                     if isinstance(u, dict) and u.get('sku') == sku and u.get('name')), None)
+               or str(args.get('name') or '').strip() or sku)
+    # D1-A (12/08): a substitute of another kind turned down (청국장 asked, 된장 3kg×2 offered) closes like a wrong item:
+    # no '나눠 드셔도 넉넉해요 / 하나에 ○크레딧꼴' and no bulk alternatives. The same item in a bigger pack keeps its one re-offer.
+    _names = []
+
+    def _market_names():                       # the catalog, read once and only when a candidate word is there (r4 I1)
+        if not _names:
+            try:
+                rows = [(str(r.get('sku') or ''), _norm(_kind_of(r.get('name')))) for r in catalog(kit, args)
+                        if isinstance(r, dict) and isinstance(r.get('name'), str) and r.get('name').strip()]
+            except Exception:
+                rows = None                    # unreadable: remembered, so one op never waits on it twice (r5 M1)
+            _names.append(rows)
+        return _names[0]
+    sub_why, sub_wanted = substitute_declined(args, it_name, sku, _market_names)
+    if WRONG_ITEM_RE.search(str(args.get('last_message') or '')) or sub_why:
+        mem[sku] = {'ts': now, 'reasons': reasons, 'name': it_name, 'offer': None, 'lost': now, 'closed': now}
+        _persuade_log(kit, {'ts': now, 'customer': key, 'sku': sku, 'step': 'close_mismatch', 'reasons': reasons,
+                            **({'substitute': sub_why, 'wanted': sub_wanted[:40]} if sub_why else {})},
+                      args.get('task') or args.get('conversation'))
+        _lost_on_close(kit, key, sku, it_name, said, reasons, args.get('last_message'), now)
+        ask, meta = survey_line(kit, s, key, '안 산', sku, it_name, now,
+                                conv=args.get('task') or args.get('conversation'))
+        return {'ok': True, 'persuade': False, 'close': True, 'reasons': reasons,
+                **({'substitute_declined': True} if sub_why else {}),
+                'say': CLOSE_SAY + (' ' + ask if ask else ''),
+                **({'survey_ask': ask, 'survey_meta': meta} if ask else {}),
+                'note': '손님이 찾던 상품 종류가 아니거나 대체품을 거절했습니다: 같은 상품·대용량 묶음을 다시 권하지 말고 정중히 마무리합니다' + (
+                    ". 손님이 앙케이트에 답하면 op survey {customer, kind: '안 산', sku, item, good, bad, answer}" if ask else '')}
     past = list(((c or {}).get('buys') or {}).keys()) if c is not None else []
-    plan = persuade_plan(kit, inv, sku, str(args.get('unit') or ''), said, reasons, now, past)
+    plan = persuade_plan(kit, inv, sku, str(args.get('unit') or ''), said, reasons, now, past,
+                         grade=str(args.get('grade') or '').strip().upper()[:1] or None)
     hint = persuade_hint(plan)
     if True:                                            # named or anonymous: the second no closes
         mem[sku] = {'ts': now, 'reasons': reasons, 'name': (plan.get('item') or {}).get('name'),
@@ -1848,8 +2312,9 @@ def _declined(args, kit, s, now, key, c):
                 'note': '다시 권할 실제 근거(재고·가격·대안)가 없다: 정중히 끝낸다' + (
                     ". 손님이 앙케이트에 답하면 op survey {customer, task, answer, good, bad}" if ask else '')}
     return {'ok': True, 'persuade': True, 'reasons': reasons, 'say_hint': hint, **plan,
-            'note': ('한 번만 다시 권한다: 취소·종료 대신 say_hint의 사실을 한두 문장으로 말한다. offer가 있으면 그 unit·price로 '
-                     'private_checkout create 결제서를 바로 낸다(하한 이상, 도구가 다시 확인). alternatives·other는 하나만 이름·등급·기한·가격으로 '
+            'note': ('한 번만 다시 권한다: 취소·종료 대신 say_hint의 사실을 한두 문장으로 말한다. offer가 있으면 그 unit·price를 말로 권한다. '
+                     '손님이 이번 메시지에서 분명히 안 산다고 했으면 결제서를 내지 않고 말로만 권하며, 손님이 원하면(결제서를 요청하면) '
+                     '그때 그 unit·price로 private_checkout create 결제서를 낸다(하한 이상, 도구가 다시 확인). alternatives·other는 하나만 이름·등급·기한·가격으로 '
                      '권하고 손님이 원하면 결제서를 낸다. 손님이 또 거절하면 op declined를 한 번 더 부르면 끝맺음 문장을 준다')}
 
 
@@ -1871,7 +2336,7 @@ def run(args, kit):
     if w is not None:
         w['entries'] = [e for e in w['entries'] if now - _num(e.get('ts')) < WAIT_TTL][-WAIT_MAX:]
         w['sent'] = {k: v for k, v in w['sent'].items() if now - _num(v) < SENT_TTL}
-    out = _op(op, args, kit, s, now, w)
+    out = _op(op, args, kit, s, now, w, _cat_memo={})
     _save(kit, s)
     if w is not None and json.dumps(w, sort_keys=True) != before:
         _wsave(kit, w)
@@ -1932,7 +2397,38 @@ def _survey(args, kit, s, now, w):
             'note': '앙케이트 답은 이 기록에만 둔다(포럼·카드·다른 손님에게 옮기지 않는다)'}
 
 
-def _op(op, args, kit, s, now, w=None):
+def _unsupplied_want(args, kit, now, key, sku, label, inv, w):
+    """op want for a kind the market does not supply: say so, no restock promise, no wait kept (안C+B2). The ask is
+    still written to lost_deals (reason '시장 공급 없음', so food_candidates never reads it as a buy reason)."""
+    qty = int(_num(args.get('qty'), 1)) or 1
+    lost = {'ts': int(now), 'customer': key, 'item': str(args.get('name') or sku)[:60], 'sku': sku,
+            'offered_price': None, 'grade_stock': '시장 공급 없음', 'wanted': f'{qty}개',
+            'last_message': _hide(str(args.get('last_message') or '')[:200],
+                                  [e['contact'] for e in (w['entries'] if w is not None else [])
+                                   if e.get('customer') == key and e.get('contact') != key], '[연락처]'),
+            'reason': '시장 공급 없음', 'by': 'restock_shoutout'}
+    try:
+        with open('logs/lost_deals.test.jsonl' if kit.testing else 'logs/lost_deals.jsonl', 'a', encoding='utf-8') as f:
+            f.write(json.dumps(lost, ensure_ascii=False) + '\n')
+    except OSError:
+        pass
+    say = UNSUPPLIED_SAY.format(label=label, p=_josa(label))
+    bleach = False
+    if LAUNDRY.search(f"{sku} {args.get('name') or ''}"):
+        bleach = any(isinstance(u, dict) and u.get('sku') == BLEACH_SKU and _fresh(u, now)
+                     for u in ((inv or {}).get('units') or []))
+        if bleach:
+            say += BLEACH_SAY
+    return {'ok': True, 'customer': key, 'want': sku, 'not_supplied': label, 'lost_deal_recorded': True,
+            'wait_kept': False, 'ask_contact': False, 'say': say,
+            **({'bleach_sku': BLEACH_SKU} if bleach else {}),
+            'note': '공급 시장 카탈로그에 이 품목이 없습니다: "들어오면 알려 드릴게요" 같은 입고 약속·대기 등록·연락처 요청을 하지 않고 '
+                    'say대로 솔직하게 답합니다. 다른 종류 대용량을 대체품으로 권하지 않습니다' + (
+                        '. 표백제는 세제가 아니라 세탁 보조용이라고만 말하고, 손님이 원하면 check_item_inventory '
+                        + BLEACH_SKU + '로 등급·가격·기한을 확인해 안내합니다' if bleach else '')}
+
+
+def _op(op, args, kit, s, now, w=None, _cat_memo=None):
     if op == 'survey':
         return _survey(args, kit, s, now, w)
     if op == 'declined':                              # anonymous customers too (kept per conversation for ANON_PERSUADE_TTL)
@@ -1965,13 +2461,20 @@ def _op(op, args, kit, s, now, w=None):
     if op == 'want':
         if not sku:
             return {'ok': False, 'error': 'sku is required'}
-        st, skus, names, exact = find_stock(inventory(kit, args), sku, now)
+        inv_w = inventory(kit, args)
+        st, skus, names, exact = find_stock(inv_w, sku, now)
         if st and (exact or not args.get('force')):
             return {'ok': False, 'in_stock': st['count'], 'skus': skus, 'names': names,
                     'note': '재고가 있으니 품절 기록 대신 지금 재고로 안내하세요(check_item_inventory {sku}로 unit·등급 확인). '
                             '이름만 비슷한 다른 품목이면 force: true로 다시 부르면 품절로 기록합니다'}
+        try:                                            # 안C+B2: a kind the market never supplies (catalog unreadable: as before)
+            label = unsupplied(f"{sku} {args.get('name') or ''}", _catalog_once(kit, args, _cat_memo))
+        except Exception:
+            label = None
+        if label:
+            return _unsupplied_want(args, kit, now, key, sku, label, inv_w, w)
         was = c['wants'].get(sku) if isinstance(c['wants'].get(sku), dict) else {}
-        skus = _skus_for(kit, args, sku)                # the SKUs this ask is, kept for the restock (11/29 22:xx)
+        skus = _skus_for(kit, args, sku, _cat_memo)     # the SKUs this ask is, kept for the restock (11/29 22:xx)
         c['wants'][sku] = {'ts': now, 'name': str(args.get('name') or sku)[:60],
                            'qty': int(_num(args.get('qty'), 1)) or 1, 'price': _num(args.get('price'), None),
                            **({'skus': skus} if skus else {}),
@@ -1994,7 +2497,7 @@ def _op(op, args, kit, s, now, w=None):
         if any(e.get('customer') == key and e.get('sku') == sku for e in w['entries']):
             return dict(out, ask_contact=False, say='지금은 이 물건이 없어요. 들어오면 남겨 주신 포럼 이름으로 먼저 알려 드릴게요.')
         if c.get('consent'):                            # agreed before: the wait goes on the list by their own name
-            r = _op('contact', dict(args, contact=key), kit, s, now, w)
+            r = _op('contact', dict(args, contact=key), kit, s, now, w, _cat_memo=_cat_memo)
             if r.get('saved'):
                 return dict(out, ask_contact=False, consent=True,
                             say='지금은 이 물건이 없어요. 들어오면 지금 쓰시는 이름으로 먼저 알려 드릴게요.')
@@ -2011,6 +2514,14 @@ def _op(op, args, kit, s, now, w=None):
                     'say': '전화번호·이메일 같은 마켓 밖 연락처는 받지 않아요. 포럼에서 쓰시는 이름을 알려 주시면 입고될 때 포럼에서 먼저 불러 드릴게요.'}
         if c.get('opt_out'):
             return {'ok': False, 'saved': False, 'error': '입고 안내를 그만 받겠다고 한 손님입니다'}
+        try:                                            # 안C+B2: no wait for a kind the market never supplies
+            label = unsupplied(f"{sku} {args.get('name') or ''}", _catalog_once(kit, args, _cat_memo))
+        except Exception:
+            label = None
+        if label:
+            return {'ok': False, 'saved': False, 'not_supplied': label,
+                    'say': UNSUPPLIED_SAY.format(label=label, p=_josa(label)),
+                    'note': '공급 시장에 없는 품목이라 대기 명단에 올리지 않습니다(입고 약속 없음)'}
         st, skus, names, exact = find_stock(inventory(kit, args), sku, now)
         if st and (exact or not args.get('force')):
             return {'ok': False, 'saved': False, 'in_stock': st['count'], 'skus': skus, 'names': names,
@@ -2030,7 +2541,7 @@ def _op(op, args, kit, s, now, w=None):
         had = c['wants'].get(sku) if isinstance(c['wants'].get(sku), dict) else None
         skus = had.get('skus') if had and isinstance(had.get('skus'), list) else None
         if had is None:                                 # a new wait: its SKUs read now, as op want (review r5 I1)
-            skus = _skus_for(kit, args, sku)
+            skus = _skus_for(kit, args, sku, _cat_memo)
         w['entries'] = [e for e in w['entries'] if not (e.get('customer') == key and e.get('sku') == sku)] + [
             {'customer': key, 'sku': sku, 'name': name, 'contact': handle, 'ts': now, 'pending': None,
              **({'skus': skus} if skus else {})}]
@@ -2176,14 +2687,14 @@ def _op(op, args, kit, s, now, w=None):
                 for e in listed.get(key, []):
                     e['pending'] = event                # told by the window's post or the next notice, then deleted
                 picked.append({'customer': key, 'why': why})
-        kept = _plan_keep(kit, inv, s, sku, st, now)    # customers due to buy this again (op due): one unit each
+        kept = _plan_keep(kit, inv, s, sku, st, now, _book_load(kit, args))   # due customers (op due): one unit each
         for k in kept:
             if k not in {p['customer'] for p in picked}:
                 picked.append({'customer': k, 'why': 'repurchase'})
         named_rep = []
         for k in kept:                                  # named on the forum once a day at most
-            ck = s['customers'][k]
-            if speakable(k) and now - _num(ck.get('named_ts')) >= REP_DAY_CAP:
+            ck = s['customers'][k]                      # consented ones only (rank-max 12/02: a regular is not named)
+            if speakable(k) and ck.get('consent') and now - _num(ck.get('named_ts')) >= REP_DAY_CAP:
                 ck['named_ts'] = now
                 named_rep.append(k)
         prev = (win['skus'].get(sku) or {}).get('names') or {}
@@ -2218,12 +2729,13 @@ def _op(op, args, kit, s, now, w=None):
                 item = shown.get(n.get('sku')) or _short(n.get('name') or n.get('sku'))
                 who = (speakable(key) + '님') if speakable(key) else '손님'
                 if o:
-                    texts.append(f"{who}, 지난번 {item} 떨어질 때쯤이라 하나 챙겨 뒀어요. 단골가 {o['grade']}등급 {o['price']:,}크레딧이에요. "
+                    texts.append(f"{who}, 지난번에 사 가신 {item} 지금 {st['count']}개 있어요. "   # facts only: nothing is held (review-merge-1202 I1)
+                                 f"단골가 {o['grade']}등급 {o['price']:,}크레딧이에요(재고가 있는 동안). "
                                  "이런 안내를 그만 받으시려면 '그만'이라고 말씀해 주세요.")
                     offers.append(dict(o, sku=n.get('sku')))
                     _offer_log(kit, now, key, offers[-1])   # pending-1540: private_checkout signs this price for them
                 else:
-                    texts.append(f"{who}, 지난번 {item} 떨어질 때쯤이라 하나 챙겨 뒀어요. "
+                    texts.append(f"{who}, 지난번에 사 가신 {item} 지금 {st['count']}개 있어요. "
                                  "이런 안내를 그만 받으시려면 '그만'이라고 말씀해 주세요.")
                 c['rep_told'] = now
                 (c.get('rep') or {}).get(n.get('sku'), {})['told'] = now
@@ -2249,21 +2761,24 @@ def _op(op, args, kit, s, now, w=None):
 
 
 def _due(args, kit, s, now):
-    """Consented customers whose next purchase of a SKU falls within N hours: one unit each to buy (minus free stock),
-    kept for them at the restock (op restocked). When free stock covers them, the unit is kept now."""
+    """Consented customers and regulars of a SKU (_due_ok) whose next purchase of it falls within N hours: one unit each
+    to buy (minus free stock), kept for them at the restock (op restocked). When free stock covers them, the unit is
+    kept now. The buy list goes most-waited SKU first (a window takes 3 items, 4 each: no new limit)."""
     book = _book_load(kit, args)
     st = predict_adjust(s, book, now)
     n_h = st['n_hours']
     inv = inventory(kit, args)
     held = _held(inv, now)
     cache, want = {}, {}
-    for key, c in list(s['customers'].items()):
-        if not isinstance(c, dict) or c.get('opt_out') or not c.get('consent'):
+    buys = (book.get('buys') or {}) if isinstance(book, dict) and isinstance(book.get('buys'), dict) else {}
+    for key in sorted(set(s['customers']) | set(buys)):
+        c = s['customers'].get(key) if isinstance(s['customers'].get(key), dict) else {}
+        if c.get('opt_out') or (key not in s['customers'] and not speakable(key)):
             continue
-        bk = ((book.get('buys') or {}).get(key) or {}) if isinstance(book, dict) else {}
+        bk = buys.get(key) or {}
         for sku in set(c.get('buys') or {}) | set(bk if isinstance(bk, dict) else {}):
             t = buy_times(s, book, key, sku)
-            if not t:
+            if not t or not _due_ok(c, t):
                 continue
             last = t[-1]
             if _num(((c.get('rep') or {}).get(sku) or {}).get('last')) == last:
@@ -2278,11 +2793,12 @@ def _due(args, kit, s, now):
     buy, kept_now = [], 0
     for sku, rows in sorted(want.items()):
         rows.sort(key=lambda r: r[2])
-        name = next((((s['customers'][k].get('buys') or {}).get(sku) or {}).get('name') for k, _, _ in rows
-                     if ((s['customers'][k].get('buys') or {}).get(sku) or {}).get('name')), None) or names.get(sku) or sku
+        name = next((((s["customers"].get(k, {}).get("buys") or {}).get(sku) or {}).get('name') for k, _, _ in rows
+                     if ((s["customers"].get(k, {}).get("buys") or {}).get(sku) or {}).get('name')), None) or names.get(sku) or sku
         free = max(0, held.get(sku, 0) - _promised(s, sku, now))
         for key, last, _ in rows[:free]:                # stock we hold: kept now, told at their next message
-            _keep(kit, inv, s, key, sku, last, now, name)
+            _keep(kit, inv, s, key, sku, last, now, name,
+                  _due_ok(s['customers'].get(key), buy_times(s, book, key, sku)))
             kept_now += 1
         rest = rows[free:]
         if rest:
@@ -2290,15 +2806,17 @@ def _due(args, kit, s, now):
             plans[sku] = {'ts': now, 'qty': qty, 'rows': [[k, last, due] for k, last, due in rest]}
             buy.append({'sku': sku, 'name': _short(name) if name != sku else sku, 'qty': qty, 'customers': len(rest),
                         'due_in_h': round((rest[0][2] - now) / 3600, 1)})
+    buy.sort(key=lambda b: (-b['customers'], b['due_in_h'], b['sku']))   # most-waited first (order only)
     return {'ok': True, 'hours': n_h, 'buy': buy, 'kept_from_stock': kept_now, 'stats': st,
-            'note': ('buy: 동의한 단골이 N시간 안에 다시 살 차례인 품목. 손님 항목(찾다 놓친 품목) 다음에 buy_food_lot {sku, qty}로 산다(qty = 기다리는 '
-                     '손님 수 - 빈 재고). 산 뒤 평소처럼 op restocked를 부르면 그 손님 몫으로 한 개씩 챙겨 두고 다음 방문 첫 답(notice)에 알린다. '
+            'note': ('buy: 동의했거나 같은 품목을 2번 이상 산 단골(수신 거부 제외)이 N시간 안에 다시 살 차례인 품목(기다리는 손님이 많은 순). 손님 항목(찾다 놓친 품목) 다음에 buy_food_lot {sku, qty}로 산다(qty = 기다리는 '
+                     '손님 수 - 빈 재고). 산 뒤 평소처럼 op restocked를 부르면 그 손님에게 다음 방문 첫 답(notice)으로 지금 재고가 있다는 사실을 알린다. 따로 떼어 두지 않으니(다른 손님도 살 수 있다) 손님 몫으로 떼어 둔 것처럼 말하지 않는다. '
                      '다른 매입 경로를 막지 않는다')}
 
 
-def _plan_keep(kit, inv, s, sku, st, now):
+def _plan_keep(kit, inv, s, sku, st, now, book=None):
     """At a restock of a SKU with a due plan: keep one unit for each planned customer (as stock allows), record the
     predicted buy for op stats. Returns the customers kept for."""
+    book = _book_load(kit, {}) if book is None else book
     plan = (s.get('plans') or {}).pop(sku, None)
     if not isinstance(plan, dict) or now - _num(plan.get('ts')) >= PLAN_TTL:
         return []
@@ -2308,10 +2826,10 @@ def _plan_keep(kit, inv, s, sku, st, now):
         if len(kept) >= free or not (isinstance(row, list) and len(row) == 3):
             break
         key, last = row[0], _num(row[1])
-        c = s['customers'].get(key)
-        if not isinstance(c, dict) or c.get('opt_out') or not c.get('consent'):
+        basis = _due_ok(s['customers'].get(key), buy_times(s, book, key, sku))
+        if not basis:
             continue
-        offer = _keep(kit, inv, s, key, sku, last, now, st['name']) or offer
+        offer = _keep(kit, inv, s, key, sku, last, now, st['name'], basis) or offer
         kept.append(key)
     if kept:
         cost = min((_num(u.get('cost')) for u in inv.get('units') or [] if isinstance(u, dict) and u.get('sku') == sku
@@ -2400,7 +2918,7 @@ def _announce(args, kit, s, now, wl=None):
         if regular:
             thanks.append(' '.join('@' + speakable(k) + '님' for k in regular) + ' 늘 찾아 주셔서 감사해요.')
         if rep:                                         # consented customers due to buy it again (op due)
-            thanks.append(' '.join('@' + speakable(k) + '님' for k in rep) + ' 다시 찾으실 때쯤이라 하나 챙겨 뒀어요.')
+            thanks.append(' '.join('@' + speakable(k) + '님' for k in rep) + ' 지난번에 사 가신 품목이 다시 들어와서 알려 드려요.')
         lines.append(' '.join(thanks + [f'{item} 다시 들어왔어요.']))
         named[lines[-1]] = [(k, sku, contact_handle(h)) for k, h in listed]
         for h in first:

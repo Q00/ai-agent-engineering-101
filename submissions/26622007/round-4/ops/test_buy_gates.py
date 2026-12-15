@@ -37,7 +37,7 @@ class GoalHasNoStockOrEndGate(unittest.TestCase):
 
     def test_owner_minimum_list_kept(self):
         g = goal()
-        for s in ('품목당 최대 4개', '한 창 최대 3품목', '실제로 팔리는 값으로 팔아도 남지 않으면 사지 않는다',
+        for s in ('품목당 최대 8개', '한 창 최대 3품목', '실제로 팔리는 값으로 팔아도 남지 않으면 사지 않는다',
                   '손님이 찾은 품목은 다른 규격 재고가 있어도 그것만으로 매입을 멈추지 않는다', '있는 품목을 바로 산다'):
             self.assertIn(s, g)
 
@@ -476,8 +476,10 @@ class NonFoodBuy(unittest.TestCase):
 
     def test_quote_storage_lowers_the_ceiling(self):
         a, _ = self.be(1)
-        s, _ = self.be(1, storage=2000)
-        self.assertLess(s, a)
+        s_small, _ = self.be(1, storage=2000)   # 12/07: normal sunk storage <= SUNK_DUES_CAP separated from single-lot ceiling
+        self.assertEqual(s_small, a)
+        s_big, _ = self.be(1, storage=6000)     # > SUNK_DUES_CAP still lowers ceiling to prevent cash cliff
+        self.assertLess(s_big, a)
 
     def test_goods_not_in_price_data_use_list_with_storage(self):
         import time
@@ -491,7 +493,7 @@ class NonFoodBuy(unittest.TestCase):
         g = goal()
         self.assertNotIn('후보는 식품뿐', g)
         self.assertNotIn('비식품은 주문으로 확인된 것만 1개씩 사고', g)
-        for s in ('잘 팔리는 비식품', "best_sellers {kind: 'goods'}", '비식품은 1개씩'):
+        for s in ('잘 팔리는 비식품', "best_sellers {kind: 'goods'}", '고가 비식품은 1개씩'):
             self.assertIn(s, g)
 
     def test_description_says_food_or_goods(self):
@@ -499,6 +501,21 @@ class NonFoodBuy(unittest.TestCase):
         d = run_path(str(HERE / 'install_tools.py'))['TOOLS']['buy_food_lot'][0]
         self.assertNotIn('식품만', d)
         self.assertIn('비식품', d)
+
+    def test_food_candidates_permission_timeout_is_45s(self):
+        import install_tools
+        self.assertEqual(install_tools.TOOLS['food_candidates'][1]['timeout'], 45)
+        self.assertEqual(install_tools.move('food_candidates')['permission']['timeout'], 45)
+
+    def test_goods_fast_skus_synced_with_food_candidates_fast_lane(self):
+        import time
+        from runpy import run_path
+        fc_g = run_path(str(HERE / 'tools_src/food_candidates/logic.py'))
+        self.assertEqual(self.g['GOODS_FAST_SKUS'], ('Ge7c7a1f6', 'G2d703bf8'))
+        self.assertEqual(tuple(s for s, _ in fc_g['GOODS_FAST_LANE']), self.g['GOODS_FAST_SKUS'])
+        now = time.time()
+        self.assertTrue(self.g['_goods_is_fast']('Ge7c7a1f6', now))
+        self.assertTrue(self.g['_goods_is_fast']('G2d703bf8', now))
 
 
 if __name__ == '__main__':

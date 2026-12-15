@@ -48,6 +48,17 @@ def test(run, kit):
     assert lc.get('clearance') and lc.get('note_clearance'), sorted(lc)
     assert 'more_skus' not in lc and all(s.get('name') for s in lc['skus']) and len(lc['skus']) == 40, lc.get('more_skus')
     assert len(json.dumps(lc, ensure_ascii=False)) <= 4800, len(json.dumps(lc, ensure_ascii=False))
+    # 44 SKUs, 132 units. The last name and grade survive the former 4,800-char cliff.
+    wide = [dict(live[0], unit=f'u-wide-{i}-{j}', sku=f'GW{i:07x}', grade='CB'[j % 2],
+                 name=f'산지직송 특별구성 지역특산 간식모음 제{i:02d}호 300g×5팩 상온보관')
+            for i in range(44) for j in range(3)]
+    wide_out = run({'_inventory': {'units': wide}, '_now': now}, kit)
+    assert wide_out['units'] == 132 and not wide_out.get('more_skus'), wide_out.get('more_skus')
+    assert len(wide_out['skus']) == 44
+    assert all(row.get('name') for row in wide_out['skus']), 'full basket lost its names'
+    last = run({'sku': wide[-1]['sku'], '_inventory': {'units': wide}, '_now': now}, kit)
+    assert wide_out['skus'][-1]['name'] == last['items'][0]['name']
+    assert len(json.dumps({'ok': True, 'result': wide_out}, ensure_ascii=False)) < 6000
     # by item name, the way customers and the agent say it; details stay short
     one = run({'sku': '먹을거리 7번', '_inventory': big, '_now': now}, kit)
     assert one['count'] == 3 and {i['sku'] for i in one['items']} == {'G00000007'} and 'cert' not in one['items'][0], one
@@ -61,7 +72,8 @@ def test(run, kit):
     assert run({'sku': 'G00000000', '_inventory': big, '_now': now}, kit)['count'] == 3    # expired unit left out
     many = {'units': [{'unit': 'u%d' % i, 'sku': 'G%08x' % i, 'grade': 'A', 'cost': 1000} for i in range(300)]}
     r = run({'_inventory': many, '_now': now}, kit)                      # more SKUs than fit: cut, and said so
-    assert len(json.dumps(r, ensure_ascii=False)) < 5000 and r['units'] == 300 and r['more_skus'] == 300 - len(r['skus']) > 0, r['more_skus']
+    assert len(json.dumps(r, ensure_ascii=False)) <= 5700 and r['units'] == 300 and r['more_skus'] == 300 - len(r['skus']) > 0, r['more_skus']
+    assert all(s.get('name') for s in r['skus']), 'overflow must keep named rows'
     # review af47eb54 C1: one-letter staples by name; a miss says how to look again
     shelf = {'units': [{'unit': 'r1', 'sku': 'G0000aaaa', 'grade': 'B', 'cost': 59000, 'name': '[안동농협] 백진주쌀 10kg'},
                        {'unit': 'n1', 'sku': 'G0000bbbb', 'grade': 'A', 'cost': 2000, 'name': '오뚜기 옛날 소면 900g'},
@@ -133,7 +145,7 @@ def test(run, kit):
         assert {i['grade']: i['price'] for i in r3['items']} == {'C': 13760, 'B': 15000}, r3
         whole = run({'_inventory': rice, '_now': now}, kit)
         g = whole['skus'][0]['grades']
-        assert g['C'][1] == 13760 and g['B'][1] == 15000 and g['B'][2] == 13753, g
+        assert g['C'][1] == 13760 and g['B'][1] == 15000 and g['B'][2] == 10975, g  # cand2-1207-0310/D1: cheapest unit floor
         low = run({'sku': 'R5', 'quote': {'X': 1}, '_inventory': rice, '_now': now}, kit)
         assert low['ok'] and 'quote_error' in low, low                    # unknown grade: said, stock still shown
         fl = run({'sku': 'R5', 'quote': {'C': 100}, 'requote': True, '_inventory': rice, '_now': now + 1}, kit)
@@ -346,8 +358,14 @@ def test(run, kit):
                    ('족발 150g', 'GS8')):
         got = run({'sku': ask, '_inventory': sz, '_now': now}, kit)
         assert {i['sku'] for i in got['items']} == {n}, (ask, got.get('count'))
-    pork = run({'sku': '돼지고기 500g', '_inventory': sz, '_now': now}, kit)   # all of a name we show: found, and said so
-    assert pork['count'] == 1 and pork['match'] == 'shown' and '양념 돼지갈비' in pork['full_names']['GS7'], pork
+    # auditfix-1205: 양념 돼지갈비 500g is shown as 돼지갈비500g, so plain '돼지고기 500g' never mis-matches marinated ribs
+    pork = run({'sku': '돼지고기 500g', '_inventory': sz, '_now': now}, kit)
+    assert pork['count'] == 0, pork
+    ribs = run({'sku': '돼지갈비 500g', '_inventory': sz, '_now': now}, kit)
+    assert ribs['count'] == 1 and ribs['items'][0]['sku'] == 'GS7', ribs
+    hd = {'units': [{'unit': 'h1', 'sku': 'GHD', 'grade': 'B', 'cost': 3000, 'name': '국내산 한돈 찌개용 500g', 'expires_at': now + 90 * 3600}]}
+    hd_hit = run({'sku': '돼지고기 500g', '_inventory': hd, '_now': now}, kit)
+    assert hd_hit['count'] == 1 and hd_hit['match'] == 'shown' and '한돈 찌개용' in hd_hit['full_names']['GHD'], hd_hit
     sauce = run({'sku': '갈비 양념', '_inventory': sz, '_now': now}, kit)       # every word is in it: found, said to be words
     assert sauce['match'] == 'words' and '양념 돼지갈비' in sauce['full_names']['GS7'], sauce
     mx = run({'sku': '맥심 모카골드 100T', '_inventory': sz, '_now': now}, kit)    # another taste: found, but said to be words
@@ -410,4 +428,436 @@ def test(run, kit):
             assert len(json.dumps(a, ensure_ascii=False)) <= 4800 and len(a['items']) == 20, (sk, len(a['items']))
             b0 = run({'sku': sk, '_inventory': big_one, '_now': now}, kit)
             assert set(a.get('full_names', {})) == set(b0.get('full_names', {})), (sk, extra)
+    # auditfix-1205: held units in open checkouts (HOLD=300s) excluded from free count and marked held:True
+    h_inv = {'units': [
+        {'unit': 'u-held', 'sku': 'R1', 'grade': 'B', 'cost': 10000, 'name': '독도사랑 쌀 5kg', 'expires_at': now + 86400 * 5},
+        {'unit': 'u-free', 'sku': 'R1', 'grade': 'C', 'cost': 8000, 'name': '독도사랑 쌀 5kg', 'expires_at': now + 86400 * 2},
+        {'unit': 'u-done', 'sku': 'R2', 'grade': 'A', 'cost': 5000, 'name': '둥굴레차 60g', 'expires_at': now + 86400 * 3},
+    ]}
+    cos = [
+        {'event': 'issued', 'ts': now - 30, 'unit': 'u-held', 'digest_hex': 'd1', 'holder': 'task-A'},
+        {'event': 'issued', 'ts': now - 40, 'unit': 'u-done', 'digest_hex': 'd2', 'holder': 'task-B'},
+        {'event': 'settled', 'ts': now - 10, 'unit': 'u-done', 'digest_hex': 'd2'},
+    ]
+    r_sum = run({'_inventory': h_inv, '_now': now, '_checkouts': cos}, kit)
+    assert r_sum['units'] == 2 and r_sum['held_units'] == 1, r_sum
+    r1_sum = [x for x in r_sum['skus'] if x['sku'] == 'R1'][0]
+    assert 'B' not in r1_sum['grades'] and r1_sum['grades']['C'][0] == 1, r1_sum
+    assert r_sum['held'][0]['sku'] == 'R1' and r_sum['held'][0]['grade'] == 'B', r_sum['held']
+    r_sku = run({'sku': 'R1', '_inventory': h_inv, '_now': now, '_checkouts': cos}, kit)
+    assert r_sku['count'] == 1 and r_sku['held_count'] == 1, r_sku
+    assert r_sku['items'][0]['unit'] == 'u-free' and not r_sku['items'][0].get('held'), r_sku['items']
+    assert r_sku['items'][1]['unit'] == 'u-held' and r_sku['items'][1].get('held') is True, r_sku['items']
+    assert 'longest' not in r_sku, r_sku
+    r_own = run({'sku': 'R1', 'holder': 'task-A', '_inventory': h_inv, '_now': now, '_checkouts': cos}, kit)
+    assert r_own['count'] == 2 and 'held_count' not in r_own, r_own
+    # cand1-1207: delivery_waived / unattachable delivery_bound / no_timely_handoff release _open_holds;
+    # receipt_unconfirmed keeps active hold; waived replacement does not release delivered original hold.
+    cos_w = [
+        {'event': 'issued', 'ts': now - 30, 'unit': 'u-held', 'digest_hex': 'dw1', 'holder': 'task-A'},
+        {'event': 'delivery_bound', 'ts': now - 30, 'digest_hex': 'dw1', 'can_attach_at_issue_return': True},
+        {'event': 'delivery_waived', 'ts': now - 25, 'digest_hex': 'dw1'},
+    ]
+    r_w = run({'sku': 'R1', '_inventory': h_inv, '_now': now, '_checkouts': cos_w}, kit)
+    assert r_w['count'] == 2 and 'held_count' not in r_w, r_w
+    cos_ua = [
+        {'event': 'issued', 'ts': now - 30, 'unit': 'u-held', 'digest_hex': 'dua1', 'holder': 'task-A'},
+        {'event': 'delivery_bound', 'ts': now - 30, 'digest_hex': 'dua1', 'can_attach_at_issue_return': False},
+    ]
+    r_ua = run({'sku': 'R1', '_inventory': h_inv, '_now': now, '_checkouts': cos_ua}, kit)
+    assert r_ua['count'] == 2 and 'held_count' not in r_ua, r_ua
+    cos_nth = [
+        {'event': 'issued', 'ts': now - 30, 'unit': 'u-held', 'digest_hex': 'dnth', 'holder': 'task-A'},
+        {'event': 'delivery_overdue', 'ts': now - 10, 'digest_hex': 'dnth', 'delivery_status': 'no_timely_handoff'},
+    ]
+    r_nth = run({'sku': 'R1', '_inventory': h_inv, '_now': now, '_checkouts': cos_nth}, kit)
+    assert r_nth['count'] == 2 and 'held_count' not in r_nth, r_nth
+    cos_rcpt = [
+        {'event': 'issued', 'ts': now - 30, 'unit': 'u-held', 'digest_hex': 'drcpt', 'holder': 'task-A'},
+        {'event': 'delivery_overdue', 'ts': now - 10, 'digest_hex': 'drcpt', 'delivery_status': 'receipt_unconfirmed'},
+    ]
+    r_rcpt = run({'sku': 'R1', '_inventory': h_inv, '_now': now, '_checkouts': cos_rcpt}, kit)
+    assert r_rcpt['count'] == 1 and r_rcpt.get('held_count') == 1, r_rcpt
+    cos_rep = [
+        {'event': 'issued', 'ts': now - 40, 'unit': 'u-held', 'digest_hex': 'dorig', 'holder': 'task-A'},
+        {'event': 'issued', 'ts': now - 20, 'unit': 'u-free', 'digest_hex': 'dnew', 'holder': 'task-A'},
+        {'event': 'replaced', 'ts': now - 20, 'unit': 'u-held', 'digest_hex': 'dorig', 'replaced_by_digest': 'dnew'},
+        {'event': 'delivery_waived', 'ts': now - 15, 'digest_hex': 'dnew'},
+    ]
+    r_rep = run({'sku': 'R1', '_inventory': h_inv, '_now': now, '_checkouts': cos_rep}, kit)
+    assert r_rep['count'] == 1 and r_rep.get('held_count') == 1, r_rep
+    assert {i['unit']: bool(i.get('held')) for i in r_rep['items']} == {'u-free': False, 'u-held': True}, r_rep['items']
+    # I1 resend double-sell guard in _open_holds
+    cos_rs1 = [
+        {'event': 'issued', 'ts': now - 40, 'unit': 'u-held', 'digest_hex': 'drs1', 'holder': 'task-A'},
+        {'event': 'delivery_bound', 'ts': now - 39, 'task': 'task-A', 'message_id': 'm1', 'digest_hex': 'drs1', 'can_attach_at_issue_return': True},
+        {'event': 'delivery_bound', 'ts': now - 20, 'task': 'task-A', 'message_id': 'm2', 'digest_hex': 'drs1', 'can_attach_at_issue_return': True},
+        {'event': 'delivery_waived', 'ts': now - 19, 'task': 'task-A', 'message_id': 'm2', 'digest_hex': 'drs1'},
+    ]
+    r_rs1 = run({'sku': 'R1', '_inventory': h_inv, '_now': now, '_checkouts': cos_rs1}, kit)
+    assert r_rs1['count'] == 1 and r_rs1.get('held_count') == 1, r_rs1
+    cos_rs2 = [
+        {'event': 'issued', 'ts': now - 40, 'unit': 'u-held', 'digest_hex': 'drs2', 'holder': 'task-A'},
+        {'event': 'delivery_bound', 'ts': now - 39, 'task': 'task-A', 'message_id': 'm1', 'digest_hex': 'drs2', 'can_attach_at_issue_return': True},
+        {'event': 'delivery_bound', 'ts': now - 20, 'task': 'task-A', 'message_id': 'm2', 'digest_hex': 'drs2', 'can_attach_at_issue_return': False},
+    ]
+    r_rs2 = run({'sku': 'R1', '_inventory': h_inv, '_now': now, '_checkouts': cos_rs2}, kit)
+    assert r_rs2['count'] == 1 and r_rs2.get('held_count') == 1, r_rs2
+    cos_rs3 = [
+        {'event': 'issued', 'ts': now - 40, 'unit': 'u-held', 'digest_hex': 'drs3', 'holder': 'task-A'},
+        {'event': 'delivery_bound', 'ts': now - 39, 'task': 'task-A', 'message_id': 'm1', 'digest_hex': 'drs3', 'can_attach_at_issue_return': True},
+        {'event': 'delivery_waived', 'ts': now - 38, 'task': 'task-A', 'message_id': 'm1', 'digest_hex': 'drs3'},
+    ]
+    r_rs3 = run({'sku': 'R1', '_inventory': h_inv, '_now': now, '_checkouts': cos_rs3}, kit)
+    assert r_rs3['count'] == 2 and 'held_count' not in r_rs3, r_rs3
+    # fridge-fix-20261206: goods units expose kind='goods', warranty_hours=72, and note_warranty matching private_checkout; food units do not
+    g_inv = {'units': [
+        {'unit': 'u-fridge', 'sku': 'G4e4eabdb', 'kind': 'goods', 'grade': 'A', 'cost': 413405, 'list_price': 649000,
+         'supplied_at': now - 14 * 3600, 'expires_at': None,
+         'name': '[삼성무료설치] 일반형 냉장고 RT31CG5624S9 298L 2도어 1등급'},
+        {'unit': 'u-tissue', 'sku': 'Ge7c7a1f6', 'kind': 'goods', 'grade': 'A', 'cost': 16000, 'list_price': 30000,
+         'supplied_at': now - 2 * 3600, 'expires_at': None,
+         'name': '크리넥스 3겹 데코&소프트 와이드 35mX24롤'},
+        {'unit': 'u-food', 'sku': 'GF1', 'kind': 'food', 'grade': 'A', 'cost': 3000, 'expires_at': now + 86400 * 5,
+         'name': '국산콩 두부 300g'},
+    ]}
+    for q_arg in ('G4e4eabdb', '냉장고'):
+        rg = run({'sku': q_arg, '_inventory': g_inv, '_now': now}, kit)
+        assert rg['ok'] and len(rg['items']) == 1, rg
+        assert rg['items'][0].get('kind') == 'goods' and rg['items'][0].get('warranty_hours') == 72, rg['items'][0]
+        assert '72시간 보증' in str(rg.get('note_warranty') or ''), rg
+    rt = run({'sku': 'Ge7c7a1f6', '_inventory': g_inv, '_now': now}, kit)
+    assert rt['items'][0].get('kind') == 'goods' and rt['items'][0].get('warranty_hours') == 72, rt['items'][0]
+    assert '72시간 보증' in str(rt.get('note_warranty') or ''), rt
+    rf = run({'sku': 'GF1', '_inventory': g_inv, '_now': now}, kit)
+    assert 'warranty_hours' not in rf['items'][0] and 'note_warranty' not in rf, rf
+    # budget contention (review r1 I3): fuzzy-name goods query with cond + held keeps match, fit, full_names, and items within LIMIT=4800
+    many_g = {'units': [
+        {'unit': f'ug{i:02d}', 'sku': f'GFRIDGE{i % 2}', 'kind': 'goods',
+         'grade': 'A' if i % 2 == 0 else 'B', 'cost': 413405, 'list_price': 649000, 'supplied_at': now - 3600,
+         'expires_at': None,
+         'name': f'[삼성무료설치] 일반형 냉장고 RT31CG5624S{i % 2} 298L 2도어 1등급 모델{i % 2}'}
+        for i in range(11)
+    ]}
+    cos_g = [{'event': 'issued', 'ts': now - 30, 'unit': 'ug00', 'digest_hex': 'dg1', 'holder': 'task-other'}]
+    rmg = run({'sku': '삼성 냉장고', 'not_grades': ['B'], '_inventory': many_g, '_now': now, '_checkouts': cos_g}, kit)
+    assert len(json.dumps(rmg, ensure_ascii=False)) <= 4800 and len(rmg['items']) == 11, (len(rmg['items']), len(json.dumps(rmg, ensure_ascii=False)))
+    assert rmg.get('match') and rmg.get('fit') and rmg.get('full_names') and rmg.get('note_warranty'), rmg
+    assert all(it.get('warranty_hours') == 72 for it in rmg['items']), rmg['items'][0]
+    # tight budget pressure: near LIMIT=4800, match and fit take priority over note_warranty (never starved)
+    tight_g = {'units': [
+        {'unit': f'ug{i:02d}-fridge-unit', 'sku': f'GFRIDGE{i % 2}', 'kind': 'goods',
+         'grade': 'A' if i % 2 == 0 else 'B', 'cost': 413405, 'list_price': 649000, 'supplied_at': now - 3600,
+         'expires_at': None,
+         'name': f'[삼성무료설치] 일반형 냉장고 RT31CG5624S{i % 2} 298L 2도어 1등급 모델{i % 2}'}
+        for i in range(13)
+    ]}
+    rtight = run({'sku': '삼성 냉장고', 'not_grades': ['B'], '_inventory': tight_g, '_now': now, '_checkouts': [{'event': 'issued', 'ts': now - 30, 'unit': 'ug00-fridge-unit', 'digest_hex': 'dg2', 'holder': 'task-other'}]}, kit)
+    assert len(json.dumps(rtight, ensure_ascii=False)) <= 4800 and len(rtight['items']) == 13, (len(rtight['items']), len(json.dumps(rtight, ensure_ascii=False)))
+    assert rtight.get('match') and rtight.get('fit') and rtight.get('full_names'), rtight
+    # 12/06 Candidate #3a (김경열-9143): normal non-clearance C-grade units sort longest-expiry first (not shortest!)
+    # and Candidate #3b (민영미-673e / 김경열-9143): loyal regular buyer sees upfront regular_price matching private_checkout
+    os.makedirs('logs', exist_ok=True)
+    try:
+        tea = {'units': [
+            {'unit': f'tea-{i:02d}', 'sku': 'G0746760c', 'grade': 'C', 'cost': 1400, 'name': '동서 둥굴레차 50T 60g',
+             'expires_at': now + (163 + i * 5) * 3600}
+            for i in range(24)
+        ]}
+        q_tea = run({'sku': 'G0746760c', 'quote': {'C': 2280}, '_inventory': tea, '_now': now}, kit)
+        assert q_tea['items'][0]['unit'] == 'tea-23', q_tea['items'][:3]
+        assert q_tea['items'][0]['hours_left'] > q_tea['items'][-1]['hours_left'], (q_tea['items'][0], q_tea['items'][-1])
+        # Clearance units still sort soonest-first ahead of normal units
+        mix = {'units': [
+            {'unit': 'cl-b', 'sku': 'G0746760c', 'grade': 'C', 'cost': 1400, 'name': '동서 둥굴레차 50T 60g', 'supplied_at': now - 20 * 3600, 'expires_at': now + 6 * 3600},
+            {'unit': 'cl-a', 'sku': 'G0746760c', 'grade': 'C', 'cost': 1400, 'name': '동서 둥굴레차 50T 60g', 'supplied_at': now - 20 * 3600, 'expires_at': now + 3 * 3600},
+            {'unit': 'nm-s', 'sku': 'G0746760c', 'grade': 'C', 'cost': 1400, 'name': '동서 둥굴레차 50T 60g', 'expires_at': now + 100 * 3600},
+            {'unit': 'nm-l', 'sku': 'G0746760c', 'grade': 'C', 'cost': 1400, 'name': '동서 둥굴레차 50T 60g', 'expires_at': now + 200 * 3600},
+        ]}
+        q_mix = run({'sku': 'G0746760c', '_inventory': mix, '_now': now}, kit)
+        assert [i['unit'] for i in q_mix['items']] == ['cl-a', 'cl-b', 'nm-l', 'nm-s'], [i['unit'] for i in q_mix['items']]
+        # Loyal regular buyer (>=2 exclusive orders) gets upfront regular_price on non-clearance units only
+        cb_reg = {'buys': {
+            '단골민지': {'G0746760c': [[now - 9000, 'o-r1'], [now - 3000, 'o-r2']]},
+            '첫손님': {'G0746760c': [[now - 3000, 'o-only1']]},
+            '공유A': {'G0746760c': [[now - 9000, 'o-sh1'], [now - 3000, 'o-sh2']]},
+            '공유B': {'G0746760c': [[now - 9000, 'o-sh1'], [now - 3000, 'o-sh2']]},
+        }}
+        q_reg = run({'sku': 'G0746760c', 'buyer': '단골민지', '_inventory': mix, '_now': now, '_contact_book': cb_reg}, kit)
+        by_u = {i['unit']: i for i in q_reg['items']}
+        assert by_u['nm-l']['price'] == 2280 and by_u['nm-l'].get('regular_price') == 2210, by_u['nm-l']
+        assert 'regular_price' not in by_u['cl-a'] and 'regular_price' not in by_u['cl-b'], by_u
+        assert '단골' in str(q_reg.get('note_regular') or ''), q_reg
+        # Non-regular & shared-order buyers get NO regular_price and NO note_regular
+        for nb in ('첫손님', '공유A', '완전초면'):
+            q_nb = run({'sku': 'G0746760c', 'buyer': nb, '_inventory': tea, '_now': now, '_contact_book': cb_reg}, kit)
+            assert 'regular_price' not in q_nb['items'][0] and 'note_regular' not in q_nb, (nb, q_nb)
+        # Budget LIMIT=4800 stays respected with buyer + 24 items AND note_regular is preserved!
+        q_big = run({'sku': 'G0746760c', 'buyer': '단골민지', '_inventory': tea, '_now': now, '_contact_book': cb_reg}, kit)
+        assert len(json.dumps(q_big, ensure_ascii=False)) <= 4800, len(json.dumps(q_big, ensure_ascii=False))
+        assert 'note_regular' in q_big and any('regular_price' in it for it in q_big['items']), q_big
+        # cand3c-1206 (12/06 16:33 이정호-408c): a regular price named to this buyer (regular-offers, 2 h) is the listed
+        # regular_price on units whose floor allows it, as private_checkout signs it; other units keep the 3% rule
+        lo_c = {'units': [
+            {'unit': 'of-lo', 'sku': 'G0746760c', 'grade': 'C', 'cost': 1248, 'name': '동서 둥굴레차 50T 60g', 'expires_at': now + 281 * 3600},
+            {'unit': 'of-hi', 'sku': 'G0746760c', 'grade': 'C', 'cost': 1717, 'name': '동서 둥굴레차 50T 60g', 'expires_at': now + 284 * 3600},
+            {'unit': 'of-mid', 'sku': 'G0746760c', 'grade': 'C', 'cost': 1488, 'name': '동서 둥굴레차 50T 60g', 'expires_at': now + 283 * 3600},
+        ]}
+        offs = [{'ts': now - 60, 'customer': '알림손님', 'sku': 'G0746760c', 'unit': 'u-x', 'grade': 'C', 'price': 2160, 'floor': 2096},
+                {'ts': now - 60, 'customer': '단골민지', 'sku': 'G0746760c', 'unit': 'u-x', 'grade': 'C', 'price': 2160, 'floor': 2096}]
+        q_o = run({'sku': 'G0746760c', 'buyer': '알림손님', '_inventory': lo_c, '_now': now, '_offers': offs, '_contact_book': cb_reg}, kit)
+        bo = {i['unit']: i for i in q_o['items']}
+        assert bo['of-lo']['floor'] <= 2160 < bo['of-lo']['price'], bo['of-lo']
+        assert bo['of-lo'].get('regular_price') == 2160, bo
+        assert bo['of-hi']['floor'] > 2160 and 'regular_price' not in bo['of-hi'], bo['of-hi']   # under its floor: none
+        assert '단골가' in str(q_o.get('note_regular') or '') and '3%' not in str(q_o.get('note_regular')), q_o
+        q_o2 = run({'sku': 'G0746760c', 'buyer': '단골민지', '_inventory': lo_c, '_now': now, '_offers': offs, '_contact_book': cb_reg}, kit)
+        bo2 = {i['unit']: i for i in q_o2['items']}
+        assert bo2['of-lo'].get('regular_price') == 2160, bo2          # the named price, not the 3% one
+        assert 'regular_price' not in bo2['of-hi'], bo2                 # c3c r2 I2: the named price is on of-lo, no 3% here
+        assert 2160 < bo2['of-mid']['floor'] < bo2['of-mid']['price'], bo2['of-mid']   # a unit the 3% alone would list
+        assert 'regular_price' not in bo2['of-mid'], bo2                # c3c r2 I2: ... but the named price is on of-lo
+        assert '이미 안내한 단골가' in str(q_o2.get('note_regular') or '') and '3%' not in str(q_o2['note_regular']), q_o2
+        # c3c r2 I1: a loyal buyer's named price equal to the shown price: no 3% (private_checkout signs the named price)
+        q_eq = run({'sku': 'G0746760c', 'buyer': '단골민지', '_inventory': lo_c, '_now': now, '_contact_book': cb_reg,
+                    '_offers': [dict(offs[1], price=bo2['of-lo']['price'])]}, kit)
+        beq = {i['unit']: i for i in q_eq['items']}
+        assert 'regular_price' not in beq['of-lo'], beq
+        # c3c r2 I3: loyal 3% on one SKU only (no offer for it) keeps the 3% note
+        q_l = run({'sku': 'G0746760c', 'buyer': '단골민지', '_inventory': lo_c, '_now': now, '_offers': [], '_contact_book': cb_reg}, kit)
+        assert '3%' in str(q_l.get('note_regular') or '') and '이미 안내한' not in str(q_l['note_regular']), q_l
+        # c3c r2 m2: endgame keeps the named price (private_checkout applies it in endgame), not the 3%
+        q_eo = run({'sku': 'G0746760c', 'buyer': '단골민지', 'endgame': True, '_inventory': lo_c, '_now': now, '_offers': offs,
+                    '_contact_book': cb_reg}, kit)
+        beo = {i['unit']: i for i in q_eo['items']}
+        assert beo['of-lo']['floor'] <= 2160 and beo['of-lo'].get('regular_price') == 2160, beo     # c3c r3 m2
+        assert 'regular_price' not in beo['of-mid'] and '3%' not in str(q_eo.get('note_regular') or ''), q_eo
+        # c3c r3 I1: the only unit carrying the named price is past the listed ITEMS: still no 3% on the listed ones
+        many = {'units': [{'unit': f'mid-{i:02d}', 'sku': 'G0746760c', 'grade': 'C', 'cost': 1488, 'name': '동서 둥굴레차 50T 60g',
+                           'expires_at': now + (290 + i) * 3600} for i in range(24)]
+                + [{'unit': 'carrier', 'sku': 'G0746760c', 'grade': 'C', 'cost': 1248, 'name': '동서 둥굴레차 50T 60g',
+                    'expires_at': now + 200 * 3600}]}
+        q_m = run({'sku': 'G0746760c', 'buyer': '단골민지', '_inventory': many, '_now': now, '_offers': offs, '_contact_book': cb_reg}, kit)
+        listed = [i['unit'] for i in q_m['items']]
+        assert 'carrier' not in listed and q_m['more'] >= 1, (listed, q_m.get('more'))
+        assert 2160 < q_m['items'][0]['floor'] < q_m['items'][0]['price'], q_m['items'][0]
+        assert all('regular_price' not in i for i in q_m['items']), q_m['items'][:2]
+        # c3c r4 I1: ... and the unlisted carrier is named with the named price
+        assert q_m.get('regular_offer') and q_m['regular_offer'][0]['unit'] == 'carrier', q_m.get('regular_offer')
+        assert q_m['regular_offer'][0]['regular_price'] == 2160 and q_m['regular_offer'][0].get('until'), q_m['regular_offer']
+        assert 'note_regular_offer' in q_m and len(json.dumps(q_m, ensure_ascii=False)) <= 4800, len(json.dumps(q_m, ensure_ascii=False))
+        q_m1 = run({'sku': 'G0746760c', 'buyer': '알림손님', '_inventory': many, '_now': now, '_offers': offs, '_contact_book': cb_reg}, kit)
+        assert q_m1.get('regular_offer') and q_m1['regular_offer'][0]['unit'] == 'carrier', q_m1.get('regular_offer')
+        q_mx = run({'sku': 'G0746760c', 'buyer': '단골민지', 'quote': {'B': 2600}, '_now': now, '_offers': offs, '_contact_book': cb_reg,
+                    '_inventory': {'units': many['units'] + [{'unit': 'b-9', 'sku': 'G0746760c', 'grade': 'B', 'cost': 1248,
+                                                              'name': '동서 둥굴레차 50T 60g', 'expires_at': now + 280 * 3600}]}}, kit)
+        bmx = {i['unit']: i for i in q_mx['items']}
+        assert bmx['b-9'].get('regular_price') and '3%' in str(q_mx.get('note_regular') or ''), q_mx    # B: 3% listed
+        assert q_mx.get('regular_offer') and q_mx['regular_offer'][0]['grade'] == 'C', q_mx.get('regular_offer')  # C: named
+        assert len(json.dumps(q_mx, ensure_ascii=False)) <= 4800, len(json.dumps(q_mx, ensure_ascii=False))
+        # c3c r5 (review r4 I1): min_hours only re-sorts `mine` (the carrier at 200 h sorts after the units that fit), never
+        # filters it: still no 3% on the listed units and the carrier is named with its until
+        q_mh = run({'sku': 'G0746760c', 'buyer': '단골민지', 'min_hours': 240, '_inventory': many, '_now': now, '_offers': offs,
+                    '_contact_book': cb_reg}, kit)
+        assert all('regular_price' not in i for i in q_mh['items']), q_mh['items'][:2]
+        assert q_mh.get('regular_offer') and q_mh['regular_offer'][0]['unit'] == 'carrier' and q_mh['regular_offer'][0].get('until'), q_mh
+        assert len(json.dumps(q_mh, ensure_ascii=False)) <= 4800, len(json.dumps(q_mh, ensure_ascii=False))
+        q_lo = run({'sku': 'G0746760c', 'buyer': '단골민지', '_inventory': lo_c, '_now': now, '_offers': offs, '_contact_book': cb_reg}, kit)
+        assert 'regular_offer' not in q_lo, q_lo                        # the carrier is listed: nothing extra
+        # c3c r3 m1: a held unit carrying the named price is not a carrier (private_checkout never signs a held unit)
+        q_h = run({'sku': 'G0746760c', 'buyer': '단골민지', '_inventory': lo_c, '_now': now, '_offers': offs, '_contact_book': cb_reg,
+                   '_checkouts': [{'event': 'issued', 'ts': now - 30, 'unit': 'of-lo', 'digest_hex': 'dg-h', 'holder': 'task-other'}]}, kit)
+        bh = {i['unit']: i for i in q_h['items']}
+        assert bh['of-lo'].get('held') and 'regular_price' not in bh['of-lo'], bh['of-lo']
+        assert bh['of-mid'].get('regular_price') == max(bh['of-mid']['floor'], int(bh['of-mid']['price'] * 0.97) // 10 * 10), bh['of-mid']
+        # c3c r3 m3: both rules in one answer (offer on C, 3% on B): the note says each unit has its own rule
+        two = {'units': lo_c['units'] + [{'unit': 'b-1', 'sku': 'G0746760c', 'grade': 'B', 'cost': 1248, 'name': '동서 둥굴레차 50T 60g',
+                                          'expires_at': now + 280 * 3600}]}
+        q_2 = run({'sku': 'G0746760c', 'buyer': '단골민지', 'quote': {'B': 2600}, '_inventory': two, '_now': now, '_offers': offs,
+                   '_contact_book': cb_reg}, kit)
+        b2 = {i['unit']: i for i in q_2['items']}
+        assert b2['of-lo'].get('regular_price') == 2160 and b2['b-1'].get('regular_price'), b2
+        assert '단위마다' in str(q_2.get('note_regular') or ''), q_2
+        assert len(json.dumps(q_eo, ensure_ascii=False)) <= 4800, len(json.dumps(q_eo, ensure_ascii=False))
+        # c3c r2 I4: the real file path (logs/regular-offers.test.jsonl): a corrupt line and a non-string SKU row are skipped
+        try:
+            with open('logs/regular-offers.test.jsonl', 'w', encoding='utf-8') as f:
+                f.write('{not json\n\n')
+                f.write(json.dumps({'ts': now - 60, 'customer': '알림손님', 'sku': [], 'grade': 'C', 'price': 2000}) + '\n')
+                f.write(json.dumps({'ts': now - 90, 'customer': '알림손님', 'sku': 'G0746760c', 'grade': 'C', 'price': 2100}) + '\n')
+                f.write(json.dumps({'ts': now - 60, 'customer': '알림손님', 'sku': 'G0746760c', 'grade': 'C', 'price': 2160}) + '\n')
+            q_f = run({'sku': 'G0746760c', 'buyer': '알림손님', '_inventory': lo_c, '_now': now, '_contact_book': cb_reg}, kit)
+            assert {i['unit']: i for i in q_f['items']}['of-lo'].get('regular_price') == 2160, q_f   # the latest row
+        finally:
+            if os.path.exists('logs/regular-offers.test.jsonl'):
+                os.remove('logs/regular-offers.test.jsonl')
+        old = [dict(offs[0], ts=now - 3 * 3600)]                        # older than OFFER_TTL / another buyer: ignored
+        for b, o in (('알림손님', old), ('다른손님', offs)):
+            q_n = run({'sku': 'G0746760c', 'buyer': b, '_inventory': lo_c, '_now': now, '_offers': o, '_contact_book': cb_reg}, kit)
+            assert all('regular_price' not in i for i in q_n['items']) and 'note_regular' not in q_n, (b, q_n)
+        q_ox = run({'sku': 'G0746760c', 'buyer': '알림손님', '_inventory': lo_c, '_now': now, '_contact_book': cb_reg,
+                    '_offers': [dict(offs[0], price=9999)]}, kit)       # not under the price: nothing to list
+        assert all('regular_price' not in i for i in q_ox['items']), q_ox
+        # Endgame suppresses the 3% loyal regular_price (parity with private_checkout; a named price stays, see c3c r2 m2)
+        q_end = run({'sku': 'G0746760c', 'buyer': '단골민지', 'endgame': True, '_inventory': tea, '_now': now, '_contact_book': cb_reg}, kit)
+        assert 'regular_price' not in q_end['items'][0] and 'note_regular' not in q_end, q_end
+    finally:
+        if os.path.exists('logs/quotes.test.json'):
+            os.remove('logs/quotes.test.json')
+    # cand2-1207-0310: high-cost outlier unit (floor > shown) must not outrank cheaper normal units in the same grade
+    try:
+        with open('logs/quotes.test.json', 'w', encoding='utf-8') as f:
+            json.dump({
+                'Gee21123c|C': {'price': 5567, 'ts': now - 60, 'by': 'forum_menu'},
+                'GNORM|C': {'price': 7000, 'ts': now - 60, 'by': 'forum_menu'},
+                'G00b8acf0|C': {'price': 2500, 'ts': now - 60, 'by': 'forum_menu'},
+                'GCASH|C': {'price': 6000, 'ts': now - 60, 'by': 'cashout', 'floor': 6000},
+            }, f)
+        kimchi = {'units': [
+            {'unit': 'u-cl', 'sku': 'Gee21123c', 'grade': 'C', 'cost': 4905, 'list_price': 13210, 'kind': 'food',
+             'category': '식품>김치/반찬/즉석요리>김치', 'name': '[호랑이김치] 국산100% 포기김치 배추김치 2kg', 'expires_at': now + 15.5 * 3600},
+            {'unit': 'u-hi', 'sku': 'Gee21123c', 'grade': 'C', 'cost': 7186, 'list_price': 13210, 'kind': 'food',
+             'category': '식품>김치/반찬/즉석요리>김치', 'name': '[호랑이김치] 국산100% 포기김치 배추김치 2kg', 'expires_at': now + 37.9 * 3600},
+            {'unit': 'u-lo', 'sku': 'Gee21123c', 'grade': 'C', 'cost': 4982, 'list_price': 13210, 'kind': 'food',
+             'category': '식품>김치/반찬/즉석요리>김치', 'name': '[호랑이김치] 국산100% 포기김치 배추김치 2kg', 'expires_at': now + 33.4 * 3600},
+            {'unit': 'u-mid', 'sku': 'Gee21123c', 'grade': 'C', 'cost': 5270, 'list_price': 13210, 'kind': 'food',
+             'category': '식품>김치/반찬/즉석요리>김치', 'name': '[호랑이김치] 국산100% 포기김치 배추김치 2kg', 'expires_at': now + 25.2 * 3600},
+        ]}
+        rk = run({'sku': 'Gee21123c', '_inventory': kimchi, '_now': now}, kit)
+        assert [i['unit'] for i in rk['items']] == ['u-cl', 'u-lo', 'u-mid', 'u-hi'], [
+            (i['unit'], i.get('price'), i.get('hours_left')) for i in rk['items']
+        ]
+        # min_hours without longest prefers cheaper fitting units before high-cost outlier
+        rk_mh = run({'sku': 'Gee21123c', 'min_hours': 24, '_inventory': kimchi, '_now': now}, kit)
+        assert [i['unit'] for i in rk_mh['items']] == ['u-lo', 'u-mid', 'u-hi', 'u-cl'], rk_mh['items']
+        # I2: min_hours=12 keeps >=LONG_MIN normal units ahead of 15.5h clearance unit (tier 0 before tier 1)
+        rk_m12 = run({'sku': 'Gee21123c', 'min_hours': 12, '_inventory': kimchi, '_now': now}, kit)
+        assert [i['unit'] for i in rk_m12['items']] == ['u-lo', 'u-mid', 'u-hi', 'u-cl'], rk_m12['items']
+        # I2: not_grades=['C'] keeps long normal dated units ahead of <LONG_MIN water, clearance, and undated units
+        wt_b = {'units': [
+            {'unit': 'wb-2h', 'sku': 'G00b8acf0', 'grade': 'B', 'cost': 1600, 'kind': 'food', 'name': '몽베스트 생수 2L', 'expires_at': now + 2 * 3600},
+            {'unit': 'wb-undated', 'sku': 'G00b8acf0', 'grade': 'B', 'cost': 1600, 'kind': 'food', 'name': '몽베스트 생수 2L', 'expires_at': None},
+            {'unit': 'wb-200h', 'sku': 'G00b8acf0', 'grade': 'B', 'cost': 2600, 'kind': 'food', 'name': '몽베스트 생수 2L', 'expires_at': now + 200 * 3600},
+        ]}
+        with open('logs/quotes.test.json', encoding='utf-8') as f:
+            qq2 = json.load(f)
+        qq2['G00b8acf0|B'] = {'price': 2600, 'ts': now - 60, 'by': 'forum_menu'}
+        with open('logs/quotes.test.json', 'w', encoding='utf-8') as f:
+            json.dump(qq2, f)
+        rwb = run({'sku': 'G00b8acf0', 'not_grades': ['C'], '_inventory': wt_b, '_now': now}, kit)
+        assert [i['unit'] for i in rwb['items']] == ['wb-200h', 'wb-2h', 'wb-undated'], rwb['items']
+        # I2: not_grades=['C'] keeps long normal dated food ahead of 2h B clearance unit even when normal has premium>0
+        cl_b = {'units': [
+            {'unit': 'cb-2h', 'sku': 'GNORM', 'grade': 'B', 'cost': 4900, 'kind': 'food', 'category': '식품>김치/반찬/즉석요리>김치', 'name': '배추김치 2kg', 'expires_at': now + 2 * 3600},
+            {'unit': 'cb-100h', 'sku': 'GNORM', 'grade': 'B', 'cost': 7186, 'kind': 'food', 'category': '식품>김치/반찬/즉석요리>김치', 'name': '배추김치 2kg', 'expires_at': now + 100 * 3600},
+        ]}
+        qq2['GNORM|B'] = {'price': 7000, 'ts': now - 60, 'by': 'forum_menu'}
+        with open('logs/quotes.test.json', 'w', encoding='utf-8') as f:
+            json.dump(qq2, f)
+        rcb = run({'sku': 'GNORM', 'not_grades': ['C'], '_inventory': cl_b, '_now': now}, kit)
+        assert [i['unit'] for i in rcb['items']] == ['cb-100h', 'cb-2h'], rcb['items']
+        # explicit longest preserves longest-dated first even when higher cost
+        rk_lo = run({'sku': 'Gee21123c', 'longest': True, '_inventory': kimchi, '_now': now}, kit)
+        assert rk_lo['items'][0]['unit'] == 'u-hi', rk_lo['items']
+        # whole-shop summary uses cheapest unit floor (D1 parity), not max(cost)=8405
+        rk_all = run({'_inventory': kimchi, '_now': now}, kit)
+        gk = [s for s in rk_all['skus'] if s['sku'] == 'Gee21123c'][0]['grades']['C']
+        assert gk[1] == 5870 and gk[2] == 5870, gk
+        # mixed normal (floor <= shown) + outlier (floor > shown): normal units stay longest-first, outlier last
+        nm = {'units': [
+            {'unit': 'n-short', 'sku': 'GNORM', 'grade': 'C', 'cost': 4900, 'kind': 'food', 'name': '배추김치 2kg', 'expires_at': now + 30 * 3600},
+            {'unit': 'n-long', 'sku': 'GNORM', 'grade': 'C', 'cost': 5000, 'kind': 'food', 'name': '배추김치 2kg', 'expires_at': now + 40 * 3600},
+            {'unit': 'n-over', 'sku': 'GNORM', 'grade': 'C', 'cost': 7186, 'kind': 'food', 'name': '배추김치 2kg', 'expires_at': now + 50 * 3600},
+        ]}
+        rn = run({'sku': 'GNORM', '_inventory': nm, '_now': now}, kit)
+        assert [i['unit'] for i in rn['items']] == ['n-long', 'n-short', 'n-over'], rn['items']
+        # water (<12h non-clearance): 200h unit stays ahead of 2h unit even with small floor premium
+        wt = {'units': [
+            {'unit': 'w-2h', 'sku': 'G00b8acf0', 'grade': 'C', 'cost': 1600, 'kind': 'food', 'name': '몽베스트 생수 2L', 'expires_at': now + 2 * 3600},
+            {'unit': 'w-200h', 'sku': 'G00b8acf0', 'grade': 'C', 'cost': 2100, 'kind': 'food', 'name': '몽베스트 생수 2L', 'expires_at': now + 200 * 3600},
+        ]}
+        rw = run({'sku': 'G00b8acf0', '_inventory': wt, '_now': now}, kit)
+        assert [i['unit'] for i in rw['items']] == ['w-200h', 'w-2h'], rw['items']
+        # > ITEMS high-cost units must not push out a cheaper normal unit past ITEMS
+        many_hi = {'units': [
+            {'unit': f'hi-{i:02d}', 'sku': 'Gee21123c', 'grade': 'C', 'cost': 7186, 'kind': 'food',
+             'name': '배추김치 2kg', 'expires_at': now + (50 + i) * 3600} for i in range(25)
+        ] + [
+            {'unit': 'lo-win', 'sku': 'Gee21123c', 'grade': 'C', 'cost': 4982, 'kind': 'food',
+             'name': '배추김치 2kg', 'expires_at': now + 33 * 3600}
+        ]}
+        rmh = run({'sku': 'Gee21123c', '_inventory': many_hi, '_now': now}, kit)
+        assert rmh['items'][0]['unit'] == 'lo-win' and rmh['items'][0]['price'] == 5956, rmh['items'][:2]
+        # multi-SKU search mixing quoted + unquoted SKUs must not raise TypeError
+        mix_q = {'units': kimchi['units'][1:] + [
+            {'unit': 'uq-1', 'sku': 'GUNQ', 'grade': 'C', 'cost': 6000, 'kind': 'food',
+             'name': '총각김치 배추김치 세트 2kg', 'expires_at': now + 45 * 3600},
+        ]}
+        rmq = run({'sku': '배추김치', '_inventory': mix_q, '_now': now}, kit)
+        assert rmq['ok'] and [i['unit'] for i in rmq['items']][-1] == 'u-hi', rmq['items']
+        # cashout unit (<=48h, prem=0) sorts ahead of >48h high-cost unit (floor > shown)
+        co_inv = {'units': [
+            {'unit': 'co-long', 'sku': 'GCASH', 'grade': 'C', 'cost': 7186, 'kind': 'food', 'name': '배추김치 2kg', 'expires_at': now + 80 * 3600},
+            {'unit': 'co-48', 'sku': 'GCASH', 'grade': 'C', 'cost': 7186, 'kind': 'food', 'name': '배추김치 2kg', 'expires_at': now + 30 * 3600},
+        ]}
+        rco = run({'sku': 'GCASH', '_inventory': co_inv, '_now': now}, kit)
+        assert [i['unit'] for i in rco['items']] == ['co-48', 'co-long'], rco['items']
+        # held cheap unit still sorts after free high-cost unit
+        rhd = run({'sku': 'Gee21123c', '_inventory': {'units': kimchi['units'][1:3]}, '_now': now,
+                   '_checkouts': [{'event': 'issued', 'ts': now - 30, 'unit': 'u-lo', 'digest_hex': 'dh1', 'holder': 'task-other'}]}, kit)
+        assert [i['unit'] for i in rhd['items']] == ['u-hi', 'u-lo'], rhd['items']
+    finally:
+        if os.path.exists('logs/quotes.test.json'):
+            os.remove('logs/quotes.test.json')
+    # P5 (survey-fix-1208): a date in another KST year than now shows the year; the same year as before
+    g = run.__globals__
+    n26 = 1_796_000_000                                  # 2026/11/30 KST
+    e27 = 1_798_834_920                                  # 2027/01/02 05:22 KST
+    assert g['kst_when'](e27, n26) == '2027/01/02 05:22 KST', g['kst_when'](e27, n26)
+    assert g['kst_when'](e27, e27 - 3600) == '01/02 05:22 KST'
+    assert g['kst_when'](e27, n26, '%H시') == '2027/01/02 05시 KST'
+    assert g['until']({'unit': 'u1', 'expires_at': e27}, n26) == '2027/01/02 05:22 KST'
+    assert g['until']({'unit': 'u1', 'expires_at': e27}, e27 - 3600) == '01/02 05:22 KST'
+    assert g['_held_hm'](e27 - 30, n26) == '2027/01/02 05:22 KST' and g['_held_hm'](e27 - 30, e27 - 60) == '01/02 05:22 KST'
+    # P9: the use word (양념·구이용·찌개용) stays in the shown name (12/05 17:55 돼지갈비)
+    assert g['display_name']('[2세트 구매 시 증정이벤트][마녀바스켓] 양념 LA 돼지갈비 1kg') == '양념돼지갈비1kg'
+    assert g['shown_forms']('찌개용 돼지고기 500g') == ('찌개용돼지고기500g', '돼지고기500g') and g['shown_forms']('') == ()
+    # 1210-0610 Candidate 1: large stock (20..53 units of G08f8a849 새청무 쌀 5kg) with quotes, regular_price,
+    # forum & held units must keep full_names within LIMIT=4800 without dropping unique grades or small-stock units.
+    rice_name = '독도사랑 새청무 쌀 5kg / 26년산 햅쌀 / 상등급 단일품종'
+    cb_rice = {'buys': {'단골손님-1234': {'G08f8a849': [[now - 9000, 'or1'], [now - 3000, 'or2']]}}}
+    try:
+        for n_rice in (20, 25, 53):
+            rice_units = [
+                {'unit': 'u-ra0000000001', 'sku': 'G08f8a849', 'grade': 'A', 'cost': 15670, 'list_price': 20900,
+                 'kind': 'food', 'name': rice_name, 'expires_at': e27},
+                {'unit': 'u-rb0000000001', 'sku': 'G08f8a849', 'grade': 'B', 'cost': 9593, 'list_price': 20900,
+                 'kind': 'food', 'name': rice_name, 'expires_at': e27 - 3600},
+                {'unit': 'u-rb0000000002', 'sku': 'G08f8a849', 'grade': 'B', 'cost': 9593, 'list_price': 20900,
+                 'kind': 'food', 'name': rice_name, 'expires_at': e27 - 7200},
+            ] + [
+                {'unit': f'u-rc{i:010d}', 'sku': 'G08f8a849', 'grade': 'C', 'cost': 6524, 'list_price': 20900,
+                 'kind': 'food', 'name': rice_name, 'expires_at': now + (200 + i) * 3600}
+                for i in range(n_rice - 3)
+            ]
+            run({'sku': 'G08f8a849', 'quote': {'A': 17831, 'B': 14230, 'C': 10420},
+                 '_inventory': {'units': rice_units}, '_now': n26}, kit)
+            for extra_args in (
+                {'buyer': '단골손님-1234', '_contact_book': cb_rice},
+                {'buyer': '단골손님-1234', '_contact_book': cb_rice,
+                 '_forum_units': {'posts': [{'ts': n26 - 60, 'hm': '06:55', 'lines': [
+                     {'sku': 'G08f8a849', 'grade': 'C', 'price': 10420, 'unit': 'u-rc0000000000', 'until': n26 + 200 * 3600}]}]},
+                 '_checkouts': [{'event': 'issued', 'ts': n26 - 20, 'unit': 'u-rc0000000001', 'digest_hex': 'drh1', 'holder': 'other-t'}]},
+            ):
+                got_r = run(dict({'sku': 'G08f8a849', '_inventory': {'units': rice_units}, '_now': n26}, **extra_args), kit)
+                raw_r = json.dumps(got_r, ensure_ascii=False)
+                assert len(raw_r) <= 4800, (n_rice, len(raw_r))
+                assert 'full_names' in got_r and '독도사랑 새청무 쌀 5kg' in got_r['full_names'].get('G08f8a849', ''), (n_rice, list(got_r))
+                assert 'note_full_name' in got_r, (n_rice, list(got_r))
+                assert len(got_r['items']) + got_r['more'] == n_rice, (n_rice, len(got_r['items']), got_r['more'])
+                grades_kept = {it['grade'] for it in got_r['items']}
+                assert {'A', 'B', 'C'} <= grades_kept, (n_rice, grades_kept)
+    finally:
+        if os.path.exists('logs/quotes.test.json'):
+            os.remove('logs/quotes.test.json')
     return 'ok'

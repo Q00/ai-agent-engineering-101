@@ -24,6 +24,13 @@ class Checkout:
 
     held_unit: str = ''
     held_until: int = 0
+    # P9 / D2-A (survey-fix-1208): the market's original product name, and the price the customer heard before (the
+    # price they wrote in this message, else the shop's 안내가) with the reason the signed price differs from it.
+    # Words of the reply only; the signed checkout is not changed.
+    full_name: str = ''
+    quoted: int = 0
+    quoted_label: str = ''
+    why: str = ''
 
     @property
     def digest(self):
@@ -83,7 +90,13 @@ def compose(text, issued, cancelled, now, agent=None, item_names=None, continuat
     head = lines[0]
     if len(head) > VISIBLE:
         raise ValueError('결제서 줄이 손님 도구가 읽는 답장 앞 2,000자보다 깁니다. 이 결제서는 checkout_cancel로 빼고 손님께 사실대로 말하세요')
-    canonical = grade_free_reply(active.values(), cancelled, now, item_names, continuation)
+    # P9 / D2-A: the original name and the price reason go in only while the signed terms still fit in VISIBLE with
+    # the checkout line (the reason before the name); never at the cost of the terms that were there before.
+    for extras in (('why', 'full'), ('why',), ()):
+        food = grade_free_reply(active.values(), cancelled, now, item_names, continuation, extras)
+        canonical = food if food is not None else signed_reply(active.values(), cancelled, now, item_names, extras)
+        if canonical is None or len(head) + 2 + len(canonical) <= VISIBLE:
+            break
     lead = body
     if canonical is not None:
         # signed terms first, then the shop's own prose (check-0010: replacing the prose lost other items' offers)
@@ -92,7 +105,7 @@ def compose(text, issued, cancelled, now, agent=None, item_names=None, continuat
     hint = buy_hint(agent)
     if hint and len(head) + 2 + len(hint) + (2 + len(lead) if lead else 0) <= VISIBLE:
         head += '\n\n' + hint
-    notes = '\n'.join(c.note for c in active.values() if c.note) if canonical is None else ''
+    notes = '\n'.join(c.note for c in active.values() if c.note) if food is None else ''
     rest = REPLY_MAX - len(head) - 2
     if notes and len(body) + 2 + len(notes) <= rest:   # grade notes give way to prose, prose to the originals
         tail = (body + '\n\n' if body else '') + notes
@@ -128,12 +141,76 @@ FOLLOWUP = '이어서 결제서가 필요하면 이 대화에서 말씀해 주�
 # check-0010 (11/27 22:22~00:10): with no grade anywhere in the reply, 5/28 food checkouts drew "등급 null·안내 없음"
 # refusals (0 paid) against 6/118 while the reply still said the grade. Food certificates carry no grade by market design
 # (notes 21·27·51), so the reply names the grade the shop signed into the checkout (claim) and says why the cert is empty.
-CERT_GRADE_LINE = '시장 인증서는 설계상 식품 등급(grade)을 항상 비워 둡니다. 위 등급은 가게가 이 결제서에 서명한 값이고, 인증서에는 소비기한이 적혀 있어요.'
+# owner-1208-1510: 2 of 2 refusals that read this line (039b4e9b 15:05, 2dc8e1a9 09:40) said 'only the shop says B'. The
+# rules page (Food: 'The shelf life left is the grade: A plenty, B some, C near its date') makes the expiry on the market-
+# signed certificate the grade's evidence, so the line now says so (words only; nothing about the checkout changes).
+CERT_RULE = '시장 규칙상 식품 등급은 남은 소비기한으로 정해지므로(A 넉넉·B 어느 정도·C 임박), 시장이 서명한 인증서의 소비기한이 그 등급의 근거예요.'
+CERT_GRADE_LINE = '시장 플랫폼 공통 설계상 모든 가게의 식품 인증서에는 소비기한만 기록되고 등급 항목은 비어 있습니다. 위 등급은 가게가 이 결제서에 서명한 값이에요. ' + CERT_RULE
 GRADES = ('A', 'B', 'C')
 
 
-def grade_free_reply(issued, cancelled, now, item_names=None, continuation=False):
-    """Use only issued terms and the catalog name if the certificate does not state a grade."""
+FULL_MAX = 100       # characters of the original name line (cut between words)
+
+
+def _full_line(checkout, shown):
+    """P9 (12/05 17:55 남정욱-3bad: '돼지고기 1kg' was said, '[마녀바스켓] 양념 LA 돼지갈비 1kg' was signed and came): the
+    market's own product name of the signed item, one line; '' when unknown or the same as the shown name."""
+    n = ' '.join(str(checkout.full_name or '').split())
+    if not n or not n.isprintable() or n == shown:
+        return ''
+    if len(n) > FULL_MAX:
+        n = n[:FULL_MAX].rsplit(' ', 1)[0] + '…'
+    return f'시장 상품명: {n}'
+
+
+def _why_line(checkout, price):
+    """D2-A (sec-D D2: 63 of 504 checkouts asked at a price the customer had heard were signed at another, mostly the
+    regular 3% discount; paid 77.8% against 85.7%): when the signed price differs from the price heard before, one
+    line with both and the reason; '' otherwise."""
+    q, why = checkout.quoted, ' '.join(str(checkout.why or '').split())
+    if type(q) is not int or type(price) is not int or not 0 < q < 10 ** 9 or q == price or not why:
+        return ''
+    label = checkout.quoted_label if checkout.quoted_label in ('말씀하신 가격', '안내가') else '안내가'
+    return f'결제서 가격 {price:,}크레딧은 {label} {q:,}크레딧과 달라요. 이유: {why[:120]}'
+
+
+def _extra_lines(checkout, payload, shown, extras):
+    out = []
+    if 'full' in extras:
+        out.append(_full_line(checkout, shown))
+    if 'why' in extras:
+        out.append(_why_line(checkout, payload.get('price')))
+    return [x for x in out if x]
+
+
+def signed_reply(issued, cancelled, now, item_names=None, extras=()):
+    """D2-A: a checkout that is not ungraded food (goods, or a certificate with a grade) gets the signed terms in a
+    fixed line too: name, signed grade, price, warranty, plus the original name and the price reason (P9). None when
+    the payload has no valid price (the reply stays as written)."""
+    active = {c.digest: c for c in issued if c.order not in cancelled and 0 <= now - c.at < HOLD_SECONDS}
+    if len(active) != 1:
+        return None
+    checkout = next(iter(active.values()))
+    payload = _payload(checkout.token)
+    price = payload.get('price')
+    if type(price) is not int or not 0 < price < 10 ** 9:
+        return None
+    sku = payload.get('item')
+    name = (item_names or {}).get(sku) if isinstance(sku, str) else None
+    name = name if isinstance(name, str) and 0 < len(name) <= 120 and name.isprintable() else None
+    terms = [name] if name else []
+    if payload.get('claim') in GRADES:
+        terms.append(f"{payload['claim']}등급")
+    terms.append(f'가격 {price:,}크레딧')
+    w = payload.get('warranty_hours')
+    if type(w) is int and 0 < w <= 10 ** 4:
+        terms.append(f'보증 {w}시간')
+    return '\n'.join(['결제서 내용: ' + ' · '.join(terms)] + _extra_lines(checkout, payload, name, extras))
+
+
+def grade_free_reply(issued, cancelled, now, item_names=None, continuation=False, extras=()):
+    """Use only issued terms and the catalog name if the certificate does not state a grade. extras ('full', 'why'):
+    the original product name line (P9) and the price reason line (D2-A) right under the terms."""
     active = {c.digest: c for c in issued if c.order not in cancelled and 0 <= now - c.at < HOLD_SECONDS}
     if len(active) != 1:
         return None
@@ -155,14 +232,16 @@ def grade_free_reply(issued, cancelled, now, item_names=None, continuation=False
         terms.append(f'가격 {price:,}크레딧')
     end = cert.get('expires_at')
     if type(end) in (int, float) and 1e9 < end < 1e11 and end > now:
-        terms.append(f"소비기한 {datetime.fromtimestamp(end, KST):%m/%d %H:%M KST}까지")
+        terms.append(f"소비기한 {kst_when(end, now)}까지")
     text = ' · '.join(terms) or '결제서를 발급했어요.'
+    shown = terms[0] if terms and terms[0] == name else None
+    text = '\n'.join([text] + _extra_lines(checkout, payload, shown, extras))
     if claim in GRADES and cert:            # {} = the certificate is not this unit's (review M3): no line about it
         text += '\n' + CERT_GRADE_LINE
     if (isinstance(checkout.held_unit, str) and UNIT.fullmatch(checkout.held_unit) and checkout.held_unit != unit
             and type(checkout.held_until) is int and now < checkout.held_until < 1e11):
         text += (f"\n앞서 찾으신 재고 {checkout.held_unit}의 예약은 "
-                 f"{datetime.fromtimestamp(checkout.held_until, KST):%m/%d %H:%M KST}까지예요.")
+                 f"{kst_when(checkout.held_until, now)}까지예요.")
     if continuation:
         text += '\n' + FOLLOWUP
     return text
@@ -177,7 +256,7 @@ def _fields(token, now, continuation):
     if cert is not None:
         end = cert.get('expires_at')
         if type(end) in (int, float) and 1e9 < end < 1e11 and end > now:
-            fields['until'] = datetime.fromtimestamp(end, KST).strftime('%m/%d %H:%M KST')
+            fields['until'] = kst_when(end, now)
         if continuation:
             fields['next_message'] = FOLLOWUP
     return fields
@@ -228,6 +307,54 @@ FIRST_BACK = ("error: not sent. This customer's first message asks for the check
               "grade and date the customer wrote, issue ONE private_checkout for that unit now (reply_to this message) and "
               "send your reply with it. If it is a substitute, another size, or misses a condition the customer wrote, do not "
               "issue: send this same reply again as it is (it goes this time). Never issue a second checkout for it.")
+
+
+# 1202 survey-refuse (b) (7f9c71e0 20:07:27 '대체품은 괜찮습니다. 오늘은 안 사겠습니다.' -> 20:07:40 a 3,260 checkout, never
+# paid, its unit held meanwhile): a plain no to buying in the customer's message, with no checkout asked for in that
+# same message, issues nothing. '괜찮습니다' alone is not a no (it can accept a substitute). A no that is reported
+# ('안 사겠다고 했던 ...'), a no to one item next to a checkout ask ('20구는 안 살게요, 10구로 결제서 부탁'), and a later
+# yes in the message ('지금은 살게요') are not a no either.
+# v2 (scan of all logs: 3 of 9 checkouts the first rule would have held back were paid, ea17d464 '준비해 주세요. 계란 20구는
+# 안 살게요', d6254b85, f55b13e8): only a no with nothing else asked in the message - no question, no stock or info ask,
+# no checkout word, no '...면' condition before it in its sentence, not a past no ('사지 않았어요').
+NO_BUY_WORDS = (r'안\s*(?:사(?:겠|요|려|기로)|살(?:게|래|\s*거|께))|사지\s*않|구매(?:하지|는|를|도)?\s*(?:않|안\s*(?:하|할|함))'
+                r'|다음에\s*(?:살|사겠|사러|구매|주문)')
+NO_BUY = re.compile(r'(?:' + NO_BUY_WORDS + r')(?!\s*(?:다고|다는|단|던|었|았|라고|라는|란))')
+NO_BUY_ANY = re.compile(NO_BUY_WORDS)                    # the same words, reported ones too (not a yes below)
+YES_BUY = re.compile(r'(?:살|사)(?:게요|겠습니다|겠어요|래요|ㄹ게요)|구매(?:할|하겠)|주문(?:할|하겠)')
+THANKED = re.compile(r'보내\s*주(?:셔서|신|셨)\S*')
+ASKS_MORE = re.compile(r'\?|있나|있을까|있는지|있으면|있소|있슈|있어요\s*$|알려\s*주(?:세요|시오|이소|셔유|십시오|실래|시겠|시고|세)'
+                       r'|확인(?:해|하여)\s*주|준비해|결제서|checkout|체크아웃|줄\s*수\s*있|주세요|주시오|주이소|주셔유|부탁', re.I)
+IF_CLAUSE = re.compile(r'[가-힣]면[\s,]')
+# fix-v2 (review-merge-1202 M1): a yes to another item in the same message ('두부로 할게요. 계란은 안 살게요', '그 두부
+# 하나만 담아 줘요', '네, 그 두부로요!', '두부 한 팩만 살게요') is not a no. '여기까지/다음으로 할게요', '이만 갈게요' stay nos.
+ITEM_YES = re.compile(r'(?<![가-힣])(?!(?:여기|다음|나중|그만|이만|이번|오늘|기회|다음\s*기회)(?:으로|로))[가-힣0-9]+(?:으로|로)\s*'
+                      r'(?:할게요|할께요|하겠습니다|하겠어요|할래요|주문|요(?=[\s!.~]|$))'
+                      r'|(?<![가-힣])(?!(?:그|이|구경|여기|보기|둘러보기|일단|이번)만)[가-힣0-9]+만\s*(?:담아|주(?:세|시|어|셔)|줘|살게요|사겠|할게요)')
+DECLINED_BACK = ("not issued. The customer declined to buy today in this very message ({words}) and asked for nothing "
+                 "else in it. Nothing was signed or held. Reply without a checkout and do not say one was issued. A "
+                 "re-offer (op declined) may still be said in words with its price; issue a checkout only when they ask "
+                 "for it in a later message.")
+
+
+def declined_now(text):
+    """1202 survey-refuse (b): the customer's message says no to buying now, and asks for no checkout in it."""
+    t = str(text or '')[:2000]
+    m = NO_BUY.search(t)
+    if not m or ASK_NOW.search(THANKED.sub('', t)) or ASKS_MORE.search(THANKED.sub('', t)):
+        return False
+    start = max(t.rfind(c, 0, m.start()) for c in '.!?\n')
+    if IF_CLAUSE.search(t[max(start + 1, m.start() - 15):m.start()]):   # the condition right before it, not '..원이면 비싸고'
+        return False                                    # 'C등급이면 안 살게요', '없으면 오늘은 안 살게요'
+    spans = [x.span() for x in NO_BUY_ANY.finditer(t)]
+    if any(not any(a <= y.start() < b for a, b in spans) for y in ITEM_YES.finditer(t)):
+        return False                                    # a yes to another item (M1)
+    return not any(not any(a <= y.start() < b for a, b in spans) for y in YES_BUY.finditer(t))
+
+
+def declined_words(text):
+    m = NO_BUY.search(str(text or '')[:2000])
+    return m.group(0) if m else ''
 
 
 def buy_now(text):
@@ -315,6 +442,17 @@ UNIT = re.compile(r'u-[0-9a-f]{6,32}')
 KST = timezone(timedelta(hours=9))
 
 
+def kst_when(t, now=None, clock='%H:%M'):
+    """P5 (survey-fix-1208, 12/05 16:24 전세연-5774: '01/02 05:22까지' and the customer asked which year): one date
+    format for every place that shows a signed time to a customer. 'MM/DD HH:MM KST' when the time falls in the
+    current KST year (now), else 'YYYY/MM/DD HH:MM KST'. The same function, byte for byte in its output, is in
+    tools_src/check_item_inventory (a forged tool cannot import this module; test_checkout_delivery compares them);
+    agent_kit_records imports this one. Customers compare these strings word for word, so all places use it."""
+    d = datetime.fromtimestamp(t, KST)
+    n = datetime.fromtimestamp(time.time() if now is None else now, KST)
+    return d.strftime(('%m/%d ' if d.year == n.year else '%Y/%m/%d ') + clock + ' KST')
+
+
 def grade_note(order, ev, now):
     """One line from checked fields of the market-signed food certificate (private_checkout grade_evidence), in a
     fixed template: no tool text reaches the customer. '' when anything does not check; it never raises."""
@@ -325,7 +463,7 @@ def grade_note(order, ev, now):
         if not (isinstance(unit, str) and UNIT.fullmatch(unit) and claim in ('A', 'B', 'C')
                 and all(type(x) in (int, float) and 1e9 < x < 1e11 for x in (sa, ea)) and sa < ea):
             return ''
-        day = lambda t: datetime.fromtimestamp(t, KST).strftime('%m/%d %H:%M KST')
+        day = lambda t: kst_when(t, now)
         if ea <= now:                                # already past: no line that says time is left (review 3 M4)
             return ''
         sold, ends, hours = day(sa), day(ea), int((ea - now) // 3600)
@@ -342,8 +480,14 @@ def key(row, digest_field='digest_hex'):
     return row.get('task'), row.get('message_id'), row.get(digest_field)
 
 
-def overdue(checkouts, sends, now):
-    """Distinguish a missing local handoff from one without independent receipt evidence."""
+RECEIPT_GRACE = 1500  # s: max wait for 10-min payment_ledger reconcile when HTTP handoff succeeded
+
+
+def overdue(checkouts, sends, now, *, reconciled_at=None, receipt_grace=RECEIPT_GRACE):
+    """Distinguish a missing local handoff from one without independent receipt evidence.
+    When HTTP handoff succeeded (`timely`) and `reconciled_at` is supplied (latest payment_ledger reconcile ts),
+    defer `receipt_unconfirmed` until reconcile has covered `issued_at + DEADLINE` (bounded by `receipt_grace`)
+    so sealed sales written by the 10-minute payment_ledger cron do not fire false alarms at the 10-minute mark."""
     resolved = {key(row) for row in checkouts if row.get('event') == 'delivery_waived'}
     recorded = {key(row) for row in checkouts if row.get('event') == 'delivery_overdue'}
     handoffs, settlements = {}, {}
@@ -364,8 +508,12 @@ def overdue(checkouts, sends, now):
         sent_at = handoffs.get(k)
         timely = sent_at is not None and at <= sent_at <= at + DEADLINE
         paid_at = settlements.get((row.get('order'), row['digest_hex']))
-        if timely and paid_at is not None and at <= paid_at <= at + DEADLINE:
-            continue  # exact body handoff + authenticated checkout use, not ASGI alone
+        if timely and paid_at is not None and paid_at >= at:
+            continue  # exact body handoff + authenticated checkout use (sealed sales may sync past DEADLINE)
+        if (timely and paid_at is None and isinstance(reconciled_at, (int, float))
+                and not isinstance(reconciled_at, bool)
+                and reconciled_at < at + DEADLINE and now - at < receipt_grace):
+            continue  # wait for payment_ledger reconcile to cover DEADLINE before raising receipt_unconfirmed
         recorded.add(k)
         yield {**row, 'delivery_status': 'receipt_unconfirmed' if timely else 'no_timely_handoff'}
 

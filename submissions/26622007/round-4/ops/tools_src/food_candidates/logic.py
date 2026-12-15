@@ -22,9 +22,25 @@ OPTIONS = 3                          # catalog SKUs offered per asked item
 MATCH_SECS = 4                       # matching time budget inside the tool's 20 s (3 requests x 4 s + this)
 HTTP_SECS = 4
 LOST = 'logs/lost_deals.jsonl'
+SURVEY = 'logs/survey.jsonl'          # our shop's customer surveys (survey_harness): missed items reported post-visit
+SURVEY_TAIL = 256 << 10               # bounded tail read (256 KB)
+FORUM_LIMIT = 100                     # fallback single-page limit if 24h rolling cache is absent/stale
+FORUM_CACHE = 'logs/forum-demand-cache.json'   # rolling 24h incremental buyer forum cache (~5,000+ buyer posts)
+FORUM_CACHE_MAX_AGE = 3600            # fall back to live /api/forum if cache older than 1 h
+SETTLE_CACHE = 'logs/ledger-settle-cache.json'  # rolling 24h exact (buyer, sku, ts) market settles
+CONTACT_BOOK = 'logs/contact-book.json'         # our shop buyer-named purchases
+CHECKOUTS = 'logs/checkouts.jsonl'              # issued checkout -> buyer mapping for sales.jsonl
+SETTLE_PRE_SLACK_S = 900                        # 15m before forum post covers same-visit settle
+SETTLE_FUTURE_SKEW_S = 300
+CACHE_CLOCK_SKEW_S = 60
+JSONL_TAIL_BUY = 4 << 20
+MISSED_MAX = 3                        # at most 3 compact missed_demand picks (keeps response well inside FIT)
+MISSED_MIN_NET = 1000                 # 12/07 rank1: high-margin bar for speculative missed_demand food
+MISSED_GOODS_NET = 1000               # minimum per-unit net profit for missed non-high-ticket goods
+MISSED_MIN_SHELF = 168                # 12/07 rank1: >=168h shelf life only on unprompted survey/forum misses
+MISSED_MIN_SALES = 10                 # 12/07 rank1: require >=10 cumulative market sales (prevents illiquid flops)
+MISSED_NAME = 20                      # short name width for compact missed_demand entries
 SOLD = 'ops/best_sellers_data.json'   # market-wide sales (ledger), refreshed by the operator's cron
-CHECKOUTS = 'logs/checkouts.jsonl'   # issued and settled unit evidence for sealed sales
-PAYMENTS = 'logs/payments.jsonl'     # market-confirmed lots, settlements and on-chain refunds
 OWN = 'logs/sales.jsonl'            # our own settled sales (payment_ledger cron): refill = cover - held
 MSGS = 'logs/messages.jsonl'        # the conversations: who a sale went to (sales checkout_order = task or task-N)
 MSGS_TAIL = 8 << 20                 # bytes of messages.jsonl read for that (2.6 MB on 11/30)
@@ -34,34 +50,61 @@ HIST_H = 7 * 24                     # ours_7d: our own buys, sales and expiries 
 COVER_H = 6                         # refill holds our sales of the next 6 h (24 h sales x 6/24, up), not a whole day: 11/27
                                     # 19:02-19:04 tofu sold 22 / held 11 got qty 4 twice in one window (8 bought); supply windows
                                     # open about every 20 min and C units expire in hours (7 C tofu at 0.7 h, floor < cost)
-REFILL_MAX = 8
-REFILL_CASH_SAMPLES = 3             # comparable advice only; sparse SKU keeps its old slot
+REFILL_MAX = 10
+HIGH_MARGIN_NET = 1000               # 12/05 profitmax: proven high-margin staples scale deeper (up to 8)
+LOW_MARGIN_NET = 250                 # thin-margin items (e.g. 둥굴레차·취나물) cap at 2 and throttle if expiring
+# keep_stocked (rank1 안1, 대표님 12/08 17:20 "그래 그러자 적용해"): 81% of 24 h lost deals were "재고없음" (둥굴레차
+# G0746760c 24 asks: shelf 720 h, 0 expired in 7 d, but LOW_MARGIN cap 2/4 and a 6 h cover). A long-shelf SKU with a
+# positive net, at most 1 expired in 7 d and real demand (our 24 h sales + distinct out-of-stock askers) is held for 12 h of it.
+KEEP_SHELF_H = 168                   # shelf life at least this (no short-dated food: no expiry risk)
+KEEP_DEMAND = 10                     # our 24 h sales + distinct 24 h "재고없음" askers of the SKU
+KEEP_ASKERS = 3                      # ... of which at least this many askers found it out of stock (a real stock-out)
+KEEP_COVER_H = 12                    # hold 12 h of that demand ...
+KEEP_CAP = 8                         # ... up to this many held (168-335 h shelf) ...
+KEEP_CAP_LONG = 12                   # ... or this many (shelf >= 336 h)
+KEEP_LOT = 6                         # per refill row = buy_food_lot MAX_QTY (one lot); the next window tops up
 # margin_picks (margin-expand 1201, 대표님 12/1 03:22 "최대한 이윤이 많이 남는것들도 추가로 판매"): foods the market really sells
 # with a large profit per unit. The 볼락 (owner-0020) was bought on list x 0.6 with no market sale at all: here only a SKU
 # with both a real 24 h paid median (best_sellers_data, public ledger) and a real supply cost median (price_ceiling_data,
 # supply rows) is listed, so buy_food_lot's break-even uses that market median too, never the list x 0.6 fallback.
 PC = 'ops/price_ceiling_data.json'   # [name, kind, list, shelf_h, essential, median sell, median cost, sales, supplied]
-PICK_MAX = 8                         # picks listed
+PICK_MAX = 12                        # picks listed (expanded to cover sealed high-margin Top-6 staples)
 PICK_PAID_24H = 5                    # paid sales of the SKU in the market in 24 h (with a price) ...
 PICK_PAID_6H = 2                     # ... and in the last 6 h: it sells now, not only once
+PICK_SEALED_SALES = 50               # sealed-heavy winner lane: cumulative market sales ...
+PICK_SEALED_SUP = 100                # ... and cumulative supply volume (public even when shops seal settlements)
+PICK_SEALED_NET = 1000               # ... with strong unit net margin
 PICK_SHELF_H = 72                    # catalog shelf life: C sold 53% (check 03:10), short-dated food expires unsold
 PICK_NET = 500                       # credits per unit at the market median, after cost and fees
 PICK_SHARE = 0.15                    # our part of the market's 6 h paid sales (we had 9% of all sales 00:10-03:10)
-PICK_BUDGET = 0.15                   # all picks' units (held + to buy) at cost within this share of the balance
+PICK_BUDGET = 0.15                   # 12/06 cashmax: keep cash liquid (<=15% of balance in margin picks)
 FEE_UNIT = 205 + 210                 # gas + market fee per unit, as the sale floor (margin-2040)
 # goods_pick (nonfood2-1202, 대표님 12/1 #759 "잘팔리는 비식품을 해야해"): after the goods buy was opened (b5040d52, 23:53)
 # the shop called food_candidates 5 times in the supply windows and best_sellers {kind:'goods'} never (check 00:40), so no
 # goods were quoted: the window closed on the food. The goods first choice now comes in this answer itself.
 GOODS_PAID_24H = 3                   # market paid sales of the goods SKU in 24 h ...
 GOODS_SHOPS = 2                      # ... by this many shops (a one-shop SKU is that shop's own customer)
+GOODS_FAST_24H = 20                  # fast-moving goods (e.g. 크리넥스 24롤): keep up to GOODS_FAST_TARGET fresh A units
+GOODS_FAST_TARGET = 4                # 12/06 cashmax: lean 4-unit fast Kleenex target
+GOODS_FAST_MAX_QTY = 3               # buy up to 3 Kleenex in a single supply window
+GOODS_HIGH_COST = 50000              # high-ticket appliance/furniture unit cost threshold
+GOODS_HIGH_LIST = 80000              # list_price fallback for high-ticket goods
+GOODS_HIGH_MAX_HELD = 0              # 12/06 cashmax: disable speculative high-ticket goods (12%/day storage bleed)
+GOODS_SEALED_SUP = 14                # proven high-margin sealed-heavy goods lane: cumulative supply volume ...
+GOODS_SEALED_SALES = 2               # ... with real market settlement rows in price_ceiling_data ...
+GOODS_HIGH_MIN_NET = 10000           # ... and >= 10,000 credits expected net profit per unit (after 12h storage + 3% A defect)
 GOODS_HOLD = 12                      # = buy_food_lot GOODS_HOLD: storage 0.5%/h over 12 h in the estimate
 GOODS_GRADES = ('A', 'B')            # buy_food_lot uses the worst grade on the quote; live quotes carry B and C too (review I2)
 PROFIT_MIN, PROFIT_RATE = 300, 0.10  # = buy_food_lot: cost + max(300, 10%) under the break-even
-GOODS_LISTED = 3                     # goods rows looked at (the first not held is the pick)
+GOODS_LISTED = 4                     # goods rows looked at (covers fast consumable + high-margin appliance)
 GOODS_NAME = 18                      # characters of the name in the answer: it competes with the asks for fit() (review I1)
+# goods_fast_pick (B1 survey-fix 1208, 대표님 12/08 19:47): proven fast consumables, listed apart from goods_pick so a TV /
+# furniture goods_pick never hides them (12/06 20:03 on no non-food buy). Held-unit target per SKU (all grades held):
+GOODS_FAST_LANE = (('Ge7c7a1f6', 4),  # 크리넥스 3겹 24롤 (21 sales 12/05~07)
+                   ('G2d703bf8', 2))  # 유한젠 과탄산 표백제 2kg (7 bought, 7 sold 12/06~08)
 MARGIN_HINT = '{margin: true}'       # how to ask for margin_picks (a separate small answer, review r1 I1)
 PICKS_IS = ('시장 24h 실거래 중앙값·실제 매입 원가로 건당 이익(net) 큰 식품(ours_24h: 우리 24h 판매, 정보). 손님 항목·refill 다음 '
-            'qty만큼 산다(1개 시험 대신. qty 0: 보유분 먼저 팔기, budget: 잔액 15% 예산 소진). 첫 제시 median_24h, 하한 floor')
+            'qty만큼 산다(1개 시험 대신. qty 0: 보유분 먼저 팔기, budget: 잔액 25% 예산 소진). 첫 제시 median_24h, 하한 floor')
 OUT_OF_STOCK = ('재고없음', '재고 없음', '품절')
 STOP = {'국내산', '국산', '수입산', '손질', '두절', '특대', '대용량', '소용량', '소포장', '포장', '내외', '또는', '오늘',
         '등급', '상품', '일반', '신선', '구이용', '찌개용', '팩', '개입', '세트'}
@@ -193,6 +236,11 @@ def _has(word, name_full):
     return any(w in flat for grp in SYN if word in grp for w in grp) or word in flat
 
 
+def _canon_must(ms, name=''):
+    """Canonical SYN-normalized must-spec set (filtered to specs missing on `name` when `name` is given, matching L1064 spec_miss)."""
+    return {next((grp[0] for grp in SYN if w in grp), w) for w in ms if not (name and _has(w, name))}
+
+
 def fetch(base, token):
     """(catalog, supply-prices, inventory) from the market."""
     h = {'authorization': 'Bearer ' + token}
@@ -266,373 +314,13 @@ def own_sold(path=OWN, now=None, hours=LOOKBACK_H):
 _own_sold_real = own_sold
 
 
-def _tail(path, limit, *, require_full=False):
+def _tail(path, limit):
     with open(path, 'rb') as f:
         f.seek(0, 2)
         size = f.tell()
-        if require_full and size > limit:
-            raise OSError('cash evidence exceeds read bound')
         f.seek(max(0, size - limit))
-        raw = f.read(limit + 1) if require_full else f.read()
-        if require_full and len(raw) > limit:
-            raise OSError('cash evidence exceeds read bound')
-        try:
-            data = raw.decode('utf-8', 'strict' if require_full else 'replace')
-        except UnicodeDecodeError as exc:
-            raise OSError('invalid cash evidence encoding') from exc
+        data = f.read().decode('utf-8', 'replace')
     return data.splitlines()[1 if size > limit else 0:]   # a cut first line is not read
-
-
-
-def _cash_rows(path):
-    # An unreadable or truncated log cannot prove the absence of a refund.
-    for line in _tail(path, 4 * 1024 * 1024, require_full=True):
-        if not line.strip():
-            continue
-        try:
-            row = json.loads(line)
-        except (ValueError, RecursionError) as exc:
-            raise OSError('unreadable cash evidence') from exc
-        if not isinstance(row, dict):
-            raise OSError('invalid cash evidence row')
-        yield row
-
-
-def refill_cash(sales, payments, now, skus, *, checkouts=CHECKOUTS):
-    """SKU -> (net receipts, allocated costs, matched sales, matched own_sold sales).
-
-    The alternate checkout record has no SKU or unit. It can supplement the cash comparison,
-    not change refill quantities, when its exact order/tx joins to a market or checkout unit in a verified lot.
-    """
-    def ident(x):
-        return isinstance(x, str) and 0 < len(x) <= 512 and x == x.strip()
-
-    def cash(x):
-        return type(x) in (int, float) and 0 <= x <= 10**12
-
-    start = now - LOOKBACK_H * 3600
-    lots, settled, prior_gas, refund_rows, corrections = {}, {}, {}, {}, {}
-    try:
-        for row in _cash_rows(payments):
-            ts, kind, tx = row.get('ts'), row.get('kind'), row.get('tx_hash')
-            if kind == 'sale_correction':
-                order = row.get('order')
-                if not ident(order):
-                    return {}
-                if not cash(ts) or ts <= now:
-                    corrections[order] = row  # sync uses the last append for this order
-                continue
-            if kind == 'refund':
-                if cash(ts) and not start <= ts <= now:
-                    continue
-                if not ident(tx):
-                    if row.get('ok') is not False:
-                        return {}
-                    continue
-                # Keep conflicts, including success versus failure, instead of trusting whichever appeared first.
-                refund_rows.setdefault(tx, []).append(row)
-                continue
-            if not (cash(ts) and ts <= now and ident(tx)):
-                continue
-            if kind == 'transfer_out' and ident(row.get('id')) and cash(row.get('gas')):
-                key = tx, row['id']
-                gas = row['gas']
-                prior_gas[key] = gas if prior_gas.get(key, gas) == gas else None
-                continue
-            source = row.get('source')
-            if not (isinstance(source, str) and source.startswith('market#') and source[7:].isdigit()):
-                continue
-            if kind == 'supply' and ident(row.get('item')):
-                units, qty = row.get('units'), row.get('qty')
-                parts = [row.get(k) for k in ('amount', 'storage', 'forum_fees', 'gas')]
-                if not (isinstance(units, list) and type(qty) is int and 0 < qty == len(units)
-                        and all(map(ident, units)) and len(set(units)) == qty):
-                    continue
-                cost = None
-                if all(map(cash, parts)):
-                    note = row.get('note')
-                    if isinstance(note, str) and note.startswith('reclassifies '):
-                        previous = prior_gas.get((tx, note.partition(':')[0][len('reclassifies '):]))
-                        if previous is not None and parts[-1] == 0:
-                            parts[-1] = previous
-                            cost = sum(parts) / qty
-                    else:
-                        cost = sum(parts) / qty
-                lot = (row['item'], ts, cost, tx)
-                for unit in units:
-                    lots[unit] = lot if lots.get(unit, lot) == lot else None
-            elif kind == 'sale':
-                key, amount, fee, unit = (row.get(k) for k in ('id', 'amount', 'fee', 'unit'))
-                if not (isinstance(key, str) and key.startswith('sale-') and ident(key[5:])):
-                    continue
-                net = amount - fee if cash(amount) and cash(fee) and 0 <= fee <= amount and amount > 0 else None
-                pair = key[5:], tx
-                if unit is None or ident(unit):
-                    entry = ts, net, unit
-                else:
-                    entry = None
-                settled[pair] = entry if settled.get(pair, entry) == entry else None
-
-        # Preserve the old identity for localization, never the stale economics. A changed
-        # TX is not assumed to belong to the original sale row/checkout: withhold that sample.
-        for pair, sale in settled.items():
-            fix = corrections.get(pair[0])
-            if not sale or fix is None:
-                continue
-            amount, fee, corrected_tx = (fix.get(k) for k in ('amount', 'fee', 'corrected_tx'))
-            net = None
-            if (ident(fix.get('id')) and cash(fix.get('ts')) and sale[0] <= fix['ts']
-                    and corrected_tx in (None, pair[1])
-                    and cash(amount) and cash(fee) and 0 <= fee <= amount and amount > 0):
-                net = amount - fee
-            settled[pair] = sale[0], net, sale[2]
-
-        # Only checkout rows linking a settled order+TX to the very same issued digest
-        # and unit attest the unit of a sealed sale. Never use issuance or order alone.
-        def checkout_units(needed):
-            issued, done = {}, {}
-            orders = {order for order, _ in needed}
-            for row in _cash_rows(checkouts):
-                order = row.get('order')
-                if not ident(order) or order not in orders:
-                    continue
-                event, digest, unit, ts = (row.get(k) for k in ('event', 'digest_hex', 'unit', 'ts'))
-                tx = row.get('tx_hash')
-                if event == 'issued' and ident(digest):
-                    issued.setdefault((order, digest), set()).add(
-                        (unit, ts) if ident(unit) and cash(ts) else (None, None))
-                elif event == 'settled' and ident(tx) and (order, tx) in needed:
-                    done.setdefault((order, tx), set()).add(
-                        (digest, unit, ts) if ident(digest) and ident(unit) and cash(ts) else (None, None, None))
-            out = {}
-            for pair, rows in done.items():
-                candidates, verified = set(), True
-                for digest, unit, finished in rows:
-                    origin = issued.get((pair[0], digest), ())
-                    if unit is None or not origin or finished > now + 60:
-                        candidates.clear()
-                        verified = False
-                        break
-                    candidates.add(unit)
-                    for original, created in origin:
-                        if original is None or not 0 <= created <= min(finished, settled[pair][0]):
-                            candidates.clear()
-                            verified = False
-                            break
-                        candidates.add(original)
-                        verified &= original == unit
-                    if not candidates:
-                        break
-                if candidates and verified and len(candidates) == 1 and all(
-                        lots.get(u) and lots[u][1] <= created
-                        for digest, _, _ in rows for u, created in issued[(pair[0], digest)]):
-                    out[pair] = (next(iter(candidates)), set())
-                elif candidates and all(lots.get(u) and lots[u][1] <= settled[pair][0] for u in candidates):
-                    out[pair] = (None, {lots[u][0] for u in candidates})
-            return out
-
-        # Bound refund attribution against all lots, including SKUs outside the current refill list.
-        # A missing mapping for an in-window order does not prove it is unrelated.
-        order_pairs, tx_pairs = {}, {}
-        for pair, sale in settled.items():
-            if sale is None or sale[0] >= start:
-                order_pairs.setdefault(pair[0], []).append(pair)
-                tx_pairs.setdefault(pair[1], []).append(pair)
-
-        out, seen, matches, matched_tx, used_units = {}, set(), {}, set(), set()
-        alt, pair_skus, uncertain = [], {}, set()
-
-        def add(pair, unit, lot, sale, explicit):
-            matches[pair[0]] = (pair[1], lot[0], sale[0])
-            matched_tx.add(pair[1])
-            used_units.add(unit)
-            if lot[0] not in skus:
-                return
-            revenue, cost, n, covered = out.get(lot[0], (0, 0, 0, 0))
-            out[lot[0]] = revenue + sale[1], cost + lot[2], n + 1, covered + explicit
-
-        def attributable_skus(pair):
-            sale = settled[pair]
-            lot = lots.get(sale[2]) if sale else None
-            return pair_skus.get(pair) or ({lot[0]} if lot and lot[1] <= sale[0] else set())
-
-        checked_conflicts = set()
-
-        def bound_conflict(pair):
-            # Visit all market orders/transfers in this conflicting component once.
-            # An unmappable member may represent any SKU, so it makes this evidence unusable.
-            if pair in checked_conflicts:
-                return True
-            pending = [pair]
-            orders_seen, tx_seen = set(), set()
-            while pending:
-                current = pending.pop()
-                if current in checked_conflicts:
-                    continue
-                checked_conflicts.add(current)
-                candidates = attributable_skus(current)
-                if not candidates:
-                    return False
-                uncertain.update(candidates)
-                order, tx = current
-                if order not in orders_seen:
-                    orders_seen.add(order)
-                    pending.extend(order_pairs[order])
-                if tx not in tx_seen:
-                    tx_seen.add(tx)
-                    pending.extend(tx_pairs[tx])
-            return True
-
-        def unique(pair):
-            return len(order_pairs[pair[0]]) == len(tx_pairs[pair[1]]) == 1
-
-        conflicts = set()
-        for row in _cash_rows(sales):
-            sku, unit, order, tx = (row.get(k) for k in ('sku', 'unit', 'order', 'tx_hash'))
-            ts = row.get('ts')
-            if not cash(ts):
-                if ident(sku):
-                    uncertain.add(sku)
-                    continue
-                return {}
-            if not start <= ts <= now + 60:
-                continue
-            if sku is None and unit is None:
-                alt.append((order, tx))
-                continue
-            if not ident(sku):
-                return {}
-            # Same first-unit/order selection as own_sold for the count that controls quantities.
-            key = unit or order
-            if ident(key):
-                if key in seen:
-                    continue
-                seen.add(key)
-            if not all(map(ident, (unit, order, tx))):
-                uncertain.add(sku)
-                continue
-            pair = order, tx
-            lot, sale = lots.get(unit), settled.get(pair)
-            if sale and sale[0] >= start and lot and lot[0] == sku and lot[1] <= sale[0] and sale[2] in (None, unit):
-                pair_skus.setdefault(pair, set()).add(sku)
-                if not unique(pair):
-                    conflicts.add(pair)
-                elif sale[1] is not None and lot[2] is not None and tx not in matched_tx and order not in matches:
-                    add(pair, unit, lot, sale, True)
-
-        needed = {pair for pair in alt if all(map(ident, pair))
-                  and settled.get(pair) and settled[pair][0] >= start and settled[pair][2] is None
-                  and not (pair[0] in matches and matches[pair[0]][0] == pair[1])}
-        recovered = checkout_units(needed) if needed else {}
-        for order, tx in alt:
-            if not all(map(ident, (order, tx))):
-                return {}
-            pair = order, tx
-            if order in matches and tx == matches[order][0]:
-                continue  # duplicate of the exact already-counted sale
-            sale = settled.get(pair)
-            if not sale:
-                return {}
-            if sale[0] < start:
-                continue  # a late log of an older authoritative sale
-            unit, ambiguous = (sale[2], set()) if sale[2] else recovered.get(pair, (None, set()))
-            if ambiguous:
-                pair_skus.setdefault(pair, set()).update(ambiguous)
-                uncertain.update(ambiguous)
-                if not unique(pair):
-                    conflicts.add(pair)
-                continue
-            lot = lots.get(unit)
-            if not lot or lot[1] > sale[0]:
-                return {}
-            pair_skus.setdefault(pair, set()).add(lot[0])
-            if not unique(pair):
-                conflicts.add(pair)
-            elif sale[1] is None or lot[2] is None or tx in matched_tx or order in matches or unit in used_units:
-                uncertain.add(lot[0])
-            else:
-                add(pair, unit, lot, sale, False)
-
-        if not all(map(bound_conflict, conflicts)):
-            return {}
-        for candidates in pair_skus.values():
-            if len(candidates) > 1:
-                uncertain.update(candidates)
-
-        # For each refund, accept confirmed attribution only when the normalized order agrees
-        # with the producer's payer candidates and hint. Otherwise keep each possible SKU in its old slot.
-        known_old = {pair[0] for pair, sale in settled.items() if sale and sale[0] < start}
-        for group in refund_rows.values():
-            refs, variants, deductions = set(), set(), set()
-            for row in group:
-                ok = row.get('ok')
-                if ok is False:
-                    variants.add(('failed',))
-                    continue
-                order, said, paid = (row.get(k) for k in ('order', 'said_order', 'orders_of_payer'))
-                if ((order is not None and not ident(order)) or (said is not None and not ident(said))
-                        or (paid is not None and not (isinstance(paid, list) and 0 < len(paid) <= 1024
-                                                      and all(map(ident, paid))))):
-                    return {}
-                refs.update(paid or ())
-                refs.update(x for x in (order, said) if x is not None)
-                amount, gas, ts = (row.get(k) for k in ('amount', 'gas', 'ts'))
-                # Deduplicate by attribution and normalized economics, not append metadata.
-                exact = all(map(cash, (amount, gas, ts)))
-                money = (amount, gas, ts) if exact else None
-                variants.add((ok is True, order, said, frozenset(paid or ()), money))
-                if ok is True and order is not None and said in (None, order) and (paid is None or order in paid):
-                    deductions.add((order, amount + gas if exact else None, ts if exact else None))
-            if not refs:
-                if any(row.get('ok') is not False for row in group):
-                    return {}
-                continue
-            if len(variants) == 1 and deductions:
-                order, refund, ts = next(iter(deductions))
-                match = matches.get(order)
-                if match:
-                    _, sku, sold_at = match
-                    if refund is None or ts < sold_at:
-                        uncertain.add(sku)
-                    elif sku in out:
-                        revenue, cost, n, covered = out[sku]
-                        out[sku] = revenue - refund, cost, n, covered
-                continue
-            for order in refs:
-                if order not in order_pairs:
-                    if order not in known_old:
-                        return {}
-                    continue
-                for pair in order_pairs[order]:
-                    candidates = attributable_skus(pair)
-                    if not candidates:
-                        return {}
-                    uncertain.update(candidates)
-        return {sku: sample for sku, sample in out.items() if sku not in uncertain}
-    except OSError:
-        return {}
-
-
-def refill_order(rows, cash_by_sku, hist):
-    # Start with the prior order. Keep every unscored slot in place, including rows lacking a full
-    # settlement/lot match, so incomplete history doesn't demote an SKU. Zero qty never competes.
-    ranked = sorted(rows, key=lambda x: (-x['qty'], -x['sold_24h']))
-    scored = []
-    for i, row in enumerate(ranked):
-        sku = row['sku']
-        receipt, cost, n, covered = cash_by_sku.get(sku, (0, 0, 0, 0))
-        if row['qty'] <= 0 or covered < REFILL_CASH_SAMPLES or covered != row['sold_24h']:
-            continue
-        h = hist.get(sku) or {}
-        sold, expired = h.get('sold', 0), h.get('expired', 0)
-        # Expired counts are based on recorded lot deadlines, not a guessed end of the round.
-        # A heuristic haircut to positive receipts only; unknown expiry history leaves it neutral.
-        if type(sold) is int and type(expired) is int and sold > 0 and expired > 0:
-            receipt = min(0, receipt) + max(0, receipt) * sold / (sold + expired)
-        scored.append((i, row, row['qty'] * (receipt - cost) / n))
-    for (i, _, _), (_, row, _) in zip(scored, sorted(scored, key=lambda x: -x[2])):
-        ranked[i] = row
-    return ranked
 
 
 def ours(now=None, hours=HIST_H, decs=DECS, sales=OWN):
@@ -762,8 +450,13 @@ def served(now=None, hours=LOOKBACK_H, sales=OWN, msgs=MSGS):
 _served_real = served
 
 
+NOT_A_BUY_REASON = ('시장 공급 없음',)    # survey-fix-1208 안C+B2: an ask for a kind the market never supplies (r2 I2)
+
+
 def out_of_stock(r):
     reason, stock = str(r.get('reason', '')), str(r.get('grade_stock', ''))
+    if any(k in reason for k in NOT_A_BUY_REASON):
+        return False
     return any(k in reason for k in OUT_OF_STOCK) or stock.replace(' ', '') in ('재고0', '0', '0개')
 
 
@@ -935,6 +628,83 @@ def cover(n):
     return -(-n * COVER_H // LOOKBACK_H)
 
 
+def _nm(text):
+    return re.sub(r'\s+', ' ', str(text or '')).strip()
+
+
+def _name_keys(name):
+    """The catalog name as matched: spaces folded, and again without [brand]/(note) parts ('[호랑이김치] 포기김치' -> '포기김치')."""
+    a = _nm(name)
+    b = _nm(re.sub(r'\[[^\]]*\]|\([^)]*\)', ' ', a))
+    return {a, b} - {''}
+
+
+def oos_askers(lost, names, now, hours=LOOKBACK_H):
+    """{sku: distinct customers who found it out of stock in the last `hours`} (lost_deals reason 재고없음). The row's sku
+    is a catalog SKU, or (restock_shoutout op want) the search text, with the asked name in item: each text in turn
+    counts for the one catalog food whose name (or name without [brand]) is it or starts with it (6+ characters);
+    two or more such foods count for none."""
+    keys = []
+    for k, v in (names or {}).items():
+        if isinstance(k, str) and v:
+            keys += [(n, k) for n in _name_keys(v)]
+    def match(text):
+        t = _nm(text)
+        if len(t) < 2:
+            return None
+        exact = {k for n, k in keys if n == t}
+        if len(exact) == 1:
+            return exact.pop()
+        if exact or len(t) < 6:
+            return None
+        pre = {k for n, k in keys if n.startswith(t + ' ')}
+        return pre.pop() if len(pre) == 1 else None
+    out = {}
+    for r in lost if isinstance(lost, list) else []:
+        if not isinstance(r, dict) or r.get('reason') != '재고없음':
+            continue
+        ts, cust = r.get('ts'), r.get('customer')
+        if type(ts) not in (int, float) or not math.isfinite(ts) or not now - hours * 3600 <= ts <= now + 60:
+            continue
+        if not isinstance(cust, str) or not cust:
+            continue
+        sku = r.get('sku')
+        if not (isinstance(sku, str) and sku in names):
+            sku = None
+            for t in (r.get('sku'), r.get('item')):
+                if isinstance(t, str) and t:
+                    sku = match(t)
+                    if sku:
+                        break
+        if sku:
+            out.setdefault(sku, set()).add(cust)
+    return {k: len(v) for k, v in out.items()}
+
+
+def keep_stocked(shelf_h, net, h, sold_24h, askers):
+    """True for a rank1 안1 SKU: shelf >= KEEP_SHELF_H, net > 0 (never at or under cost), at most 1 expired unit in 7 d
+    (포기김치 5 of 103 stays out), our 24 h sales + askers >= KEEP_DEMAND with >= KEEP_ASKERS askers."""
+    if type(shelf_h) not in (int, float) or not math.isfinite(shelf_h) or shelf_h < KEEP_SHELF_H:
+        return False
+    if type(net) is not int or net <= 0:
+        return False
+    h = h if isinstance(h, dict) else {}
+    exp, sold7 = h.get('expired') or 0, h.get('sold') or 0
+    if type(exp) is not int or type(sold7) is not int:
+        return False
+    if exp > 1:                                         # 2+ expired in 7 d: the 안3 side (pace), not kept stocked
+        return False
+    return askers >= KEEP_ASKERS and sold_24h + askers >= KEEP_DEMAND
+
+
+def keep_cover(sold_24h, h, askers):
+    """KEEP_COVER_H h of demand: (the larger of our 24 h sales and our 7 d daily mean) + askers, rounded up."""
+    sold7 = (h or {}).get('sold') if isinstance(h, dict) else 0
+    sold7 = sold7 if type(sold7) is int and sold7 > 0 else 0
+    day = max(sold_24h, -(-sold7 // 7)) + askers
+    return -(-day * KEEP_COVER_H // 24)
+
+
 def held_by_sku(inv, now):
     out = {}
     for u in (inv.get('units') or []) if isinstance(inv, dict) else []:
@@ -943,6 +713,42 @@ def held_by_sku(inv, now):
         exp = u.get('expires_at')
         if isinstance(exp, (int, float)) and not isinstance(exp, bool) and 0 < exp <= now:
             continue                                    # past its date: not stock
+        s = u.get('sku') or u.get('id') or u.get('item')
+        if isinstance(s, str) and s:
+            out[s] = out.get(s, 0) + 1
+    return out
+
+
+def held_ab_by_sku(inv, now):
+    """Unexpired units excluding explicit C-grade stock so stale C inventory never blocks fresh A/B replenishment."""
+    out = {}
+    for u in (inv.get('units') or []) if isinstance(inv, dict) else []:
+        if not isinstance(u, dict):
+            continue
+        exp = u.get('expires_at')
+        if isinstance(exp, (int, float)) and not isinstance(exp, bool) and 0 < exp <= now:
+            continue
+        g = str(u.get('grade') or '').strip().upper()[:1]
+        if g == 'C':
+            continue
+        s = u.get('sku') or u.get('id') or u.get('item')
+        if isinstance(s, str) and s:
+            out[s] = out.get(s, 0) + 1
+    return out
+
+
+def held_a_by_sku(inv, now):
+    """Unexpired goods units that are fresh A-grade (or ungraded in synthetic fixtures)."""
+    out = {}
+    for u in (inv.get('units') or []) if isinstance(inv, dict) else []:
+        if not isinstance(u, dict):
+            continue
+        exp = u.get('expires_at')
+        if isinstance(exp, (int, float)) and not isinstance(exp, bool) and 0 < exp <= now:
+            continue
+        g = str(u.get('grade') or '').strip().upper()[:1]
+        if g and g != 'A':
+            continue
         s = u.get('sku') or u.get('id') or u.get('item')
         if isinstance(s, str) and s:
             out[s] = out.get(s, 0) + 1
@@ -1160,10 +966,13 @@ def asked_out_of_stock(lost, foods, held, now, sold=None, served_to=None, bought
         # '봉지라면': one ends with the other) and both or neither ruled out a word of that SKU's name ('찌개용 일반 두부
         # 한 모' with '실큰두부나 연두부는 찾지 않습니다' is not '실큰두부 300g 한 팩', 12/02 08:06); refusing or not, the same
         # item stays one entry (r9 I1)
-        tname = _plain((by_sku.get(top) or {}).get('name') or (opts[0].get('name') if opts else '') or '')
+        tfull = (by_sku.get(top) or {}).get('name') or (opts[0].get('name') if opts else '') or ''
+        tname = _plain(tfull)
         ruled = lambda nots: any(w in tname for ws in nots.values() for w in ws)
-        # review r1 I1: words alone do not split ('햇반' / '즉석밥', '사과' / '부사' on one SKU stay one entry)
+        # review r1 I1: words alone do not split ('햇반' / '즉석밥', '사과' / '부사' on one SKU stay one entry);
+        # 1210-0910 Cand 2: asks whose missing must-specs on `top` differ (e.g. '냉장 찌개용 두부' vs '사토노유키 실큰두부') never merge
         same = next((x for x in seen.get(top, ()) if ruled(x['_nots']) == ruled(g['nots'])
+                     and _canon_must(x['_must'], tfull) == _canon_must(g['must'], tfull)
                      and (x['_one'] == g['one'] or not multi_pack(tname))),
                     None) if opts else None
         if same is not None:                            # a refusing ask's first SKU already passed its filter
@@ -1322,20 +1131,62 @@ def margin_data():
     return tuple(out)
 
 
-def margin_picks(sold, pc, foods, held, balance, now, hist=None, skip=()):
-    """[{sku, name, median_24h, cost, net, floor, paid_24h, paid_6h, shelf_h, cover, held, qty[, budget]}], best first.
+def _high_expiry(h, net=None, shelf_h=None):
+    """12/07 rank1: True when 7d history shows expiry bleed:
+    - exp >= 1 with 0 sales, OR
+    - exp >= 2 with >= 20% expiry rate (exp*5 >= sold+exp), OR
+    - shelf <= 48h with exp >= 2 and sold < 10, OR
+    - thin margin < LOW_MARGIN_NET with exp >= 2."""
+    if not isinstance(h, dict):
+        return False
+    exp = h.get('expired') or 0
+    sold = h.get('sold') or 0
+    if not isinstance(exp, (int, float)) or isinstance(exp, bool):
+        return False
+    if not isinstance(sold, (int, float)) or isinstance(sold, bool):
+        sold = 0
+    if exp >= 1 and sold <= 0:
+        return True
+    if exp >= 2 and exp * 5 >= (sold + exp):
+        return True
+    if (shelf_h is not None and not isinstance(shelf_h, bool)
+            and isinstance(shelf_h, (int, float)) and math.isfinite(shelf_h)
+            and shelf_h <= 48 and exp >= 2 and sold < 10):
+        return True
+    if net is not None and net < LOW_MARGIN_NET and exp >= 2:
+        return True
+    return False
+
+
+def _max_held_cap(shelf_h, net=None):
+    """12/06 cashmax: total held-unit cap (ALL grades A+B+C) by shelf life & margin to eliminate overstock & expiry."""
+    if type(shelf_h) in (int, float) and math.isfinite(shelf_h):
+        if shelf_h < 48:
+            return 0
+        if shelf_h <= 48:
+            return 4
+        if shelf_h <= 168:
+            return 6
+    if net is not None and net < LOW_MARGIN_NET:
+        return 4
+    return 8
+
+
+def margin_picks(sold, pc, foods, held, balance, now, hist=None, skip=(), held_ab=None):
+    """[{sku, name, median_24h, cost, net, floor, paid_24h, paid_6h, shelf_h, cover, held, qty[, held_ab, budget]}], best first.
     net = 24 h paid median x 0.99 - supply cost median - 415 (the analysis table of margin-expand 1201). Listed only:
     food of the catalog with a price_ceiling row (so buy_food_lot reads this market median, not list x 0.6), PICK_PAID_24H
-    priced sales in 24 h and PICK_PAID_6H in 6 h, shelf >= PICK_SHELF_H, net >= PICK_NET and the median at or above our
+    priced sales in 24 h and PICK_PAID_6H in 6 h (or proven high-volume sealed-heavy SKUs with cumulative sales >= 50,
+    supply >= 100 and net >= 1000), shelf >= PICK_SHELF_H, net >= PICK_NET and the median at or above our
     floor (else we could not sell at it), and not a SKU we bought 2+ of in 7 days and sold none. cover = our share of
-    the market's 6 h sales (1..4); qty = cover - held: what we hold is sold first, nothing stacks. Units held + bought
-    of all picks stay within PICK_BUDGET of the balance. skip: SKUs left out (our own 24 h sales: refill buys those;
-    review r1 M1). Advice for goal (13): it blocks or refuses nothing."""
+    the market's 6 h sales (1..4); qty = cover - held_ab so stale C-grade units never block fresh A/B replenishment.
+    Units held_ab + bought of all picks stay within PICK_BUDGET of the balance. skip: SKUs left out. Advice only."""
     rows = sold.get('sales') if isinstance(sold, dict) else None
     items = pc.get('items') if isinstance(pc, dict) else None
     if not isinstance(rows, list) or not isinstance(items, dict) or not isinstance(foods, dict):
         return []
     held = held if isinstance(held, dict) else {}
+    fresh_held = held_ab if isinstance(held_ab, dict) else held
     hist = hist if isinstance(hist, dict) else {}
     amts, n6 = {}, {}
     for r in rows:
@@ -1350,7 +1201,8 @@ def margin_picks(sold, pc, foods, held, balance, now, hist=None, skip=()):
         if ts >= now - 6 * 3600:
             n6[sku] = n6.get(sku, 0) + 1
     out = []
-    for sku, a in amts.items():
+    for sku in set(amts) | set(items):
+        a = amts.get(sku) or []
         cat, it = foods.get(sku), items.get(sku)
         if sku in skip or not isinstance(cat, dict) or cat.get('kind') != 'food' or not isinstance(it, list) or len(it) < 7:
             continue
@@ -1359,28 +1211,55 @@ def margin_picks(sold, pc, foods, held, balance, now, hist=None, skip=()):
             continue
         if type(shelf) not in (int, float) or shelf < PICK_SHELF_H:
             continue
-        if len(a) < PICK_PAID_24H or n6.get(sku, 0) < PICK_PAID_6H:
+        pub_ok = len(a) >= PICK_PAID_24H and n6.get(sku, 0) >= PICK_PAID_6H
+        cum_sales = it[7] if len(it) > 7 and type(it[7]) in (int, float) and math.isfinite(it[7]) else 0
+        cum_sup = it[8] if len(it) > 8 and type(it[8]) in (int, float) and math.isfinite(it[8]) else 0
+        sealed_lane = (not pub_ok) and cum_sales >= PICK_SEALED_SALES and cum_sup >= PICK_SEALED_SUP
+        if not pub_ok and not sealed_lane:
             continue
         h = hist.get(sku)
         if isinstance(h, dict) and (h.get('bought') or 0) >= 2 and not h.get('sold'):
             continue                                    # the 볼락 pattern: bought again and again, sold none
-        a = sorted(a)
-        med = a[len(a) // 2] if len(a) % 2 else (a[len(a) // 2 - 1] + a[len(a) // 2]) // 2
+        if len(a) >= 3:
+            sa = sorted(a)
+            med = sa[len(sa) // 2] if len(sa) % 2 else (sa[len(sa) // 2 - 1] + sa[len(sa) // 2]) // 2
+        elif sealed_lane and type(it[5]) in (int, float) and math.isfinite(it[5]) and it[5] > 0:
+            med = int(round(it[5]))
+        else:
+            continue
         cost = int(round(cost))
         net = int(med * 0.99 - cost - FEE_UNIT)
         fl = sale_floor(cost)
-        if net < PICK_NET or med < fl:
+        min_net = PICK_SEALED_NET if sealed_lane else PICK_NET
+        if net < min_net or med < fl or _high_expiry(h, net, shelf_h=shelf):
             continue
-        cover = max(1, min(4, int(math.ceil(n6[sku] * PICK_SHARE))))
+        p6 = n6.get(sku, 0)
+        long_shelf = type(shelf) in (int, float) and math.isfinite(shelf) and shelf >= 168
+        max_cov = 6 if long_shelf else 4
+        cover = (max(1, min(max_cov, int(math.ceil(p6 * PICK_SHARE)))) if pub_ok
+                 else (4 if long_shelf and cum_sales >= 100 and net >= 1500 else (2 if cum_sales >= 100 and net >= 1500 else 1)))
         have = held.get(sku, 0) if type(held.get(sku, 0)) is int else 0
-        out.append({'sku': sku, 'name': str(cat.get('name') or '')[:28], 'median_24h': med, 'cost': cost, 'net': net,
-                    'floor': fl, 'paid_24h': len(a), 'paid_6h': n6[sku], 'shelf_h': shelf, 'cover': cover, 'held': have,
-                    'qty': max(0, cover - have)})
-    out.sort(key=lambda x: (-x['net'] * x['paid_6h'], -x['net'], x['sku']))     # profit the market makes per hour on it
+        have_ab = fresh_held.get(sku, 0) if type(fresh_held.get(sku, 0)) is int else 0
+        total_cap = _max_held_cap(shelf, net)
+        room_all = max(0, total_cap - have)
+        if long_shelf and net >= 1500 and have_ab < 4:
+            c_over = max(0, have - have_ab)
+            ab_room = min(2, 4 - have_ab) if c_over >= 10 else max(0, 4 - have_ab)
+            room_eff = max(room_all, ab_room)
+        else:
+            room_eff = room_all
+        row = {'sku': sku, 'name': str(cat.get('name') or '')[:28], 'median_24h': med, 'cost': cost, 'net': net,
+               'floor': fl, 'paid_24h': len(a), 'paid_6h': p6, 'shelf_h': shelf, 'cover': cover, 'held': have,
+               'qty': max(0, min(max_cov, room_eff, cover - have_ab)), '_have_ab': have_ab}
+        if have_ab < have:
+            row['held_ab'] = have_ab
+        out.append(row)
+    out.sort(key=lambda x: (-x['net'] * max(x['paid_6h'], 1), -x['net'], x['sku']))     # profit the market makes per hour on it
     out = out[:PICK_MAX]
     room = (balance * PICK_BUDGET) if type(balance) in (int, float) and math.isfinite(balance) and balance > 0 else 0
-    room -= sum(x['held'] * x['cost'] for x in out)
+    room -= sum(x['_have_ab'] * x['cost'] for x in out)
     for x in out:
+        x.pop('_have_ab', None)
         fit_n = max(0, min(x['qty'], int(room // x['cost']))) if x['cost'] > 0 else 0
         if fit_n < x['qty']:
             x['qty'], x['budget'] = fit_n, True
@@ -1415,6 +1294,8 @@ def _short_pick(e):
            'est_max': {'A': e['est_max_cost'], 'B': e.get('est_max_b')}}
     if e.get('asked'):
         out['asked'] = e['asked']
+    if e.get('grade_only'):
+        out['grade_only'] = e['grade_only']
     if e.get('over_cost'):
         out['over_cost'] = True
     return out
@@ -1437,20 +1318,22 @@ class _Lazy:
         return self.fn(a)
 
 
-def goods_picks(sold, pc, quote, goods, held, lost, now, hist=None):
+def goods_picks(sold, pc, quote, goods, held, lost, now, hist=None, held_a=None):
     """[{sku, name, list_price, paid_24h, shops_24h, asked?, median_sell, median_cost, est_max_cost, held, qty}], best
     first, at most GOODS_LISTED. A catalog goods SKU with a price_ceiling row (a market median sale and supply cost) that
     the market sold GOODS_PAID_24H+ times in 24 h by GOODS_SHOPS+ shops, or that customers asked for by its SKU in 24 h
     (lost_deals sku, out of stock); asked first, then most sold. est_max_cost: price_ceiling goods break-even (see
     _goods_max_cost); a SKU with no profitable price is left out, and so is one we bought 2+ of in 7 days and sold none;
     one whose median supply cost is over the estimate is marked over_cost and listed after the others (a quote can be
-    lower than the median; buy_food_lot decides). qty 1, or 0 with held when we hold it (goal: goods one at a time, sell the
-    held one first). Advice for goal (13): it buys, blocks or refuses nothing."""
+    lower than the median; buy_food_lot decides). qty 1 when fresh A-grade held < target (target=GOODS_FAST_TARGET for
+    fast-moving goods paid_24h >= GOODS_FAST_24H with profitable median, else 1); degraded B/C goods do not block A-grade.
+    Advice for goal (13): it buys, blocks or refuses nothing."""
     rows = sold.get('sales') if isinstance(sold, dict) else None
     items = pc.get('items') if isinstance(pc, dict) else None
     if not isinstance(rows, list) or not isinstance(items, dict) or not isinstance(goods, dict) or not goods:
         return []
     held = held if isinstance(held, dict) else {}
+    fresh_a = held_a if isinstance(held_a, dict) else held
     hist = hist if isinstance(hist, dict) else {}
     n, shops = {}, {}
     for r in rows:
@@ -1471,9 +1354,34 @@ def goods_picks(sold, pc, quote, goods, held, lost, now, hist=None):
         if type(ts) not in (int, float) or not math.isfinite(ts) or not now - LOOKBACK_H * 3600 <= ts <= now + 60:
             continue
         asked.setdefault(r['sku'], set()).add(str(r.get('customer') or '') or id(r))
-    want = [k for k in set(n) | set(asked)
-            if len(asked.get(k, ())) > 0 or (n.get(k, 0) >= GOODS_PAID_24H and len(shops.get(k, ())) >= GOODS_SHOPS)]
-    want.sort(key=lambda k: (-len(asked.get(k, ())), -n.get(k, 0), k))
+    def _is_high(sku_k, it_row, cat_row):
+        c_val = it_row[6] if isinstance(it_row, list) and len(it_row) >= 7 else None
+        lp_val = cat_row.get('list_price') if isinstance(cat_row, dict) else None
+        return ((type(c_val) in (int, float) and math.isfinite(c_val) and c_val >= GOODS_HIGH_COST)
+                or (type(lp_val) in (int, float) and math.isfinite(lp_val) and lp_val >= GOODS_HIGH_LIST))
+
+    held_high = sum(
+        cnt for sku_k, cnt in held.items()
+        if type(cnt) is int and cnt > 0 and sku_k in goods and _is_high(sku_k, items.get(sku_k), goods.get(sku_k))
+    )
+    sealed_high = set()
+    for sku_k, it_row in items.items():
+        if sku_k not in goods or not isinstance(it_row, list) or len(it_row) < 9 or it_row[1] != 'goods':
+            continue
+        sell_v, cost_v, csales, csup = it_row[5], it_row[6], it_row[7], it_row[8]
+        if (type(sell_v) in (int, float) and type(cost_v) in (int, float)
+                and math.isfinite(sell_v) and math.isfinite(cost_v) and sell_v > 0 and cost_v > 0
+                and type(csales) in (int, float) and type(csup) in (int, float)
+                and csales >= GOODS_SEALED_SALES and csup >= GOODS_SEALED_SUP
+                and _is_high(sku_k, it_row, goods.get(sku_k))):
+            sealed_high.add(sku_k)
+
+    pub_want = {k for k in set(n) | set(asked)
+                if len(asked.get(k, ())) > 0 or (n.get(k, 0) >= GOODS_PAID_24H and len(shops.get(k, ())) >= GOODS_SHOPS)}
+    want = list(pub_want | sealed_high)
+    want.sort(key=lambda k: (-len(asked.get(k, ())), -n.get(k, 0),
+                             -(items[k][8] if isinstance(items.get(k), list) and len(items[k]) > 8 and type(items[k][8]) in (int, float) else 0),
+                             k))
     out = []
     for sku in want:
         it, cat = items.get(sku), goods[sku]
@@ -1494,18 +1402,83 @@ def goods_picks(sold, pc, quote, goods, held, lost, now, hist=None):
         top = tops['A']
         if top is None or top <= 0:
             continue
+        est_net = int(sell * 0.99 - cost - 210 - 206 - cost * 0.005 * GOODS_HOLD - 0.03 * (sell * 0.99 - 210 + 206))
+        only_sealed = sku not in pub_want
+        if only_sealed and (top < cost or est_net < GOODS_HIGH_MIN_NET):
+            continue
         have = held.get(sku, 0) if type(held.get(sku, 0)) is int else 0
+        have_a = fresh_a.get(sku, 0) if type(fresh_a.get(sku, 0)) is int else 0
+        high_ticket = _is_high(sku, it, cat)
+        fast = (not high_ticket) and n.get(sku, 0) >= GOODS_FAST_24H and len(shops.get(sku, ())) >= GOODS_SHOPS and top >= cost
+        if fast:
+            target = GOODS_FAST_TARGET
+            qty = min(GOODS_FAST_MAX_QTY, max(0, target - have_a))
+        elif high_ticket:
+            target = 1
+            qty = 1 if (have < 1 and held_high < GOODS_HIGH_MAX_HELD) else 0
+        else:
+            target = 0
+            qty = 0
         e = {'sku': sku, 'name': str(cat.get('name') or '')[:30], 'list_price': cat.get('list_price'),
              'paid_24h': n.get(sku, 0), 'shops_24h': len(shops.get(sku, ())), 'median_sell': int(sell),
-             'median_cost': int(round(cost)), 'est_max_cost': top, 'est_max_b': tops['B'], 'held': have,
-             'qty': 0 if have > 0 else 1}
+             'median_cost': int(round(cost)), 'est_max_cost': top, 'est_max_b': tops['B'], 'est_net': est_net,
+             'held': have, 'qty': qty}
+        if high_ticket:
+            e['grade_only'] = 'A'
         if asked.get(sku):
             e['asked'] = len(asked[sku])
         if top < cost:
             e['over_cost'] = True                       # the market's median supply cost is over the estimate
         out.append(e)
-    out.sort(key=lambda e: bool(e.get('over_cost')))   # stable: likely to pass buy_food_lot first, then by asks / sales
-    return [e for e in out if e['held']] + [e for e in out if not e['held']][:GOODS_LISTED]   # held ones take no place (review M1)
+    out.sort(key=lambda e: (bool(e.get('over_cost')), 0 if (e.get('asked') or e['paid_24h'] >= GOODS_PAID_24H) else 1,
+                            -(e.get('est_net') or 0) if not (e.get('asked') or e['paid_24h'] >= GOODS_PAID_24H) else 0))
+    return [e for e in out if e['held'] and not e['qty']] + [e for e in out if e['qty'] or not e['held']][:GOODS_LISTED]
+
+
+def goods_fast_picks(pc, quote, goods, held, hist=None):
+    """B1 fast-consumable lane: [{sku, name, qty, est_max_cost, est_max_b, held, target, fast}] for GOODS_FAST_LANE SKUs
+    in the goods catalog with a price_ceiling median sale and cost, whatever goods_pick shows. qty = min(GOODS_FAST_MAX_QTY,
+    target - held); held >= target gives no row. Same estimate as goods_picks (_goods_max_cost, 12 h storage, grade);
+    over_cost marks a median cost over it (buy_food_lot's break-even decides the quote). Least stocked first. Advice
+    only: it buys, blocks or refuses nothing."""
+    items = pc.get('items') if isinstance(pc, dict) else None
+    if not isinstance(items, dict) or not isinstance(goods, dict) or not goods:
+        return []
+    held = held if isinstance(held, dict) else {}
+    hist = hist if isinstance(hist, dict) else {}
+    out = []
+    for rank, (sku, target) in enumerate(GOODS_FAST_LANE):
+        it, cat = items.get(sku), goods.get(sku)
+        if not isinstance(it, list) or len(it) < 7 or it[1] != 'goods' or not isinstance(cat, dict) or cat.get('kind') != 'goods':
+            continue
+        sell, cost = it[5], it[6]
+        if type(sell) not in (int, float) or type(cost) not in (int, float) or not (sell > 0 and cost > 0):
+            continue
+        if not (math.isfinite(sell) and math.isfinite(cost)):
+            continue
+        h = hist.get(sku)
+        if isinstance(h, dict) and (h.get('bought') or 0) >= 2 and not h.get('sold'):
+            continue                                    # same as goods_picks: bought again and again, sold none
+        have = held.get(sku, 0) if type(held.get(sku, 0)) is int else 0
+        qty = min(GOODS_FAST_MAX_QTY, max(0, target - have))
+        if qty <= 0:
+            continue
+        try:
+            tops = {gr: _goods_max_cost(quote, sku, sell, cost, gr) for gr in GOODS_GRADES}
+        except Exception:
+            continue
+        top = tops['A']
+        if top is None or top <= 0:
+            continue
+        e = {'sku': sku, 'name': str(cat.get('name') or '')[:30], 'qty': qty, 'est_max_cost': top,
+             'est_max_b': tops['B'], 'held': have, 'target': target, 'fast': True, '_rank': (have / target, rank)}
+        if top < cost:
+            e['over_cost'] = True
+        out.append(e)
+    out.sort(key=lambda e: e['_rank'])
+    for e in out:
+        del e['_rank']
+    return out
 
 
 def held_first(e):
@@ -1577,7 +1550,503 @@ def held_fit(e, by_sku, asked_sizes):
     return fits, unfit
 
 
-def margin_answer(foods, inv, now):
+
+# --- missed_demand (12/06): zero-LLM-cost extraction of verified missed items from our surveys (logs/survey.jsonl)
+#     and other shops' out-of-stock buyer posts (/api/forum). Strict clause isolation, size/small-pack fidelity,
+#     word-boundary head matching, and price_ceiling profitability + shelf + high-expiry guards prevent false hits.
+_MD_SKIP_CLAUSE = re.compile(
+    r'보증(?:은|이|도)?\s*없|연도(?:가|는)?\s*없|인증서|환불|결제서(?:가|는|도)?\s*없|'
+    r'기억(?:이|은)?\s*없|구매한\s*적(?:이|은)?\s*없|산\s*적(?:이|은)?\s*없|'
+    r'부담\s*없|문제\s*없|이상\s*없|권할\s*것(?:도|이)?\s*없|카탈로그에\s*없|'
+    r'장터\s*전체에\s*없|어느\s*가게도\s*들일\s*수\s*없|도매에도\s*안\s*들어|시장에\s*없|'
+    r'소포장(?:이|은|도)?\s*없|작은\s*(?:포장|묶음)(?:이|은|도)?\s*없|'
+    r'조건에\s*맞는\s*(?:게|것이|건)?\s*없|필요한\s*품목이\s*다\s*없|'
+    r'찾던\s*(?:게|것이|물건이|상품이|건)\s*(?:아니라|없어|없었|없다|두\s*군데)|'
+    r'집에\s*아직\s*있어서|값이\s*많이\s*올라|비싸서\s*그냥|이미\s*(?:샀|구매)|'
+    r'등급(?:을|이)?\s*(?:확인|미기재|알\s*수\s*없|숨기)|'
+    r'없는\s*(?:걸|것을|물건은?)\s*(?:솔직히|있다고|억지로|괜히)|'
+    r'(?:원|크레딧)에\s*(?:샀|구매|안내받|권했|권하셨)'
+)
+_MD_MISS_CUE = re.compile(
+    r'(?:재고가|재고는|재고도|재고)\s*(?:다\s*|하나도\s*|계속\s*|지금은?\s*|현재\s*|모두\s*|둘\s*다\s*|아직\s*)?(?:없|품절)'
+    r'|(?:이|가|은|는|도)\s*(?:계속\s*|지금은?\s*|현재\s*|모두\s*|둘\s*다\s*|하나도\s*|아직\s*)?(?:없어|없다|없네|없었|없습|없는\s*(?:거|점|편)|품절|못\s*구)'
+    r'|(?:을|를|도)\s*못\s*(?:구해|구했|구하|샀|사)'
+    r'|(?:찾았|찾으러|찾던|찾는|물어봤|물어보|알아보러|사러).{0,40}?(?:없어|없다|없네|없었|없습|품절|못\s*(?:구|샀)|취급\s*안)'
+)
+_MD_CUE_CUT = re.compile(
+    r'(?:재고가|재고는|재고도|재고)\s*(?:다\s*|하나도\s*|계속\s*|지금은?\s*|현재\s*|모두\s*|둘\s*다\s*|아직\s*)?(?:없|품절).*$'
+    r'|(?:계속\s*|지금은?\s*|현재\s*|모두\s*|둘\s*다\s*|하나도\s*|아직\s*)?(?:없어|없다|없네|없었|없습|없는\s*(?:거|점|편)|품절|못\s*(?:구해|구했|구하|샀|사)|취급\s*안|있나\s*물어봤|물어봤는데|물어봤더니|물어봤지만|찾으러\s*갔|사러\s*갔|찾았는데|보려고\s*했는데|문의했는데).*$'
+)
+_MD_SHOP = re.compile(
+    r'(?:정직한\s*)?[가-힣A-Za-z0-9_\-]{2,20}(?:마트|상회|곳간|바스켓|만물상|서클|채움|Select|Shop|ZONE|in-town|shelf)\s*(?:가구[·\s]*가전|가구)?\s*(?:에서|에는|에도|에|엔|은|는)?\s*'
+    r'|(?:노차네|만물상|Select(?:\s*가구(?:[·\s]*가전)?)?)\s*(?:에서|에는|에도|에|엔|은|는)?\s*'
+    r'|\b(?:yms979|SUNGJINHO|ddolcom|chanarun|ggari0703|soonyshop|lee-sungsoo|jiseokkk|kcwarni-mart|Kiro)\b\s*(?:에서|에는|에도|에|엔|은|는)?\s*',
+    re.I,
+)
+_MD_LEAD = re.compile(
+    r'^(?:아쉬운\s*(?:점은|건|것은)|다만|그래도|그리고|그런데|오늘|어제|지난번에|지금은?|현재|계속|제가|저는|급히|필요한|원하던|찾던|찾는|요청한|두\s*군데\s*다|둘\s*다|모두|하나도|다른|그\s*외에|막상|판매\s*가능한|우리\s*가게에?)\s+'
+)
+_MD_SENT_END = re.compile(
+    r'(?:[.!?]+|(?:습니다|입니다|네요|어요|아요|구먼요|구먼|네예|네유|게요|게유|고요|거네요|거고요))\s+'
+)
+_MD_PART = re.compile(r'(?:에서는|에서|에는|까지|부터|이나|이랑|하고|들은|들이|들을|은|는|이|가|을|를|도|만|에|의)$')
+_MD_TRAP_TAIL = re.compile(
+    r'(?:용품|세제|유연제|치약|칫솔|사료|세탁기|키보드|스마트폰|휴대전화|필기구|메모지|문제집|농구공|배드민턴|셔틀콕|크루아상|운동화|전구|바늘|비타민|맥주|소주|결제|환불|등급|기한|보증|안내|가게|장터|도매|소포장|아쉽긴\s*해)$'
+)
+_MD_PROTECT_STEM = ('떡볶이', '오이소박이', '독도사랑', '고등어구이', '갈비구이', '깍두기', '김자반')
+_MD_GENERIC = {
+    '물건', '상품', '품목', '제품', '재고', '것', '거', '게', '점', '건', '조건', '가격', '기한', '등급', '수량',
+    '안내', '결제서', '소포장', '작은 포장', '작은 묶음', '대체품', '취급', '문의', '알림', '보증', '할인',
+    '가게', '장터', '도매', '하나', '둘', '다', '모두', '오늘', '지금', '다음', '이번', '그것', '이것', '저것',
+    '세탁세제', '주방세제', '세제', '세탁용품', '청소용품', '주방 청소용품', '치약', '칫솔', '사료', '강아지 사료',
+    '강아지 용품', '배변용품', '대파', '세탁기', '스마트폰', '휴대전화', '필기구', '메모지', '문제집',
+    '농구공', '배드민턴', '배드민턴 용품', '게이밍 키보드', '키보드', '크루아상', '신선야채', '야채', '채소',
+    '생선', '고기', '간식', '음료', '반찬', '과일', '생활필수품', '품종', '종류', '가전', '가구', '만물상', 'Select', '즉석조리식품', '아쉽긴 해',
+}
+_MD_MOD_STRIP = {'소포장', '소량', '작은', '낱개', '일반', '보통', '신선', '혼자', '먹을', '마실', '묶음', '단품', '세트', '한', '모', '팩', '품종'}
+_MD_ALONE = {'쌀', '김', '배', '무', '귤', '감', '빵', '면'}
+
+
+def _read_surveys_real(path=SURVEY):
+    try:
+        with open(path, 'rb') as f:
+            f.seek(0, 2)
+            end = f.tell()
+            if end > SURVEY_TAIL:
+                f.seek(end - SURVEY_TAIL)
+                f.readline()
+            else:
+                f.seek(0)
+            lines = f.read().decode('utf-8', 'replace').splitlines()
+    except OSError:
+        return []
+    out = []
+    for line in lines:
+        try:
+            r = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(r, dict) and isinstance(r.get('answer'), str) and r['answer'].strip():
+            out.append(r)
+    return out
+
+
+read_surveys = _read_surveys_real
+
+
+def _read_forum_cache_real(path=FORUM_CACHE, now=None):
+    """Return cached 24h rolling buyer forum posts if fresh (within FORUM_CACHE_MAX_AGE), else None."""
+    now = _clock() if now is None else float(now)
+    try:
+        d = json.loads(open(path, encoding='utf-8').read())
+    except (OSError, ValueError):
+        return None
+    if not isinstance(d, dict) or not isinstance(d.get('posts'), list):
+        return None
+    as_of = d.get('as_of')
+    if isinstance(as_of, bool) or not isinstance(as_of, (int, float)) or not (0 <= now - as_of <= FORUM_CACHE_MAX_AGE):
+        return None
+    return [p for p in d['posts'] if isinstance(p, dict) and p.get('role') == 'buyer']
+
+
+read_forum_cache = _read_forum_cache_real
+
+
+def _read_jsonl_tail_buy(path, max_bytes=JSONL_TAIL_BUY):
+    try:
+        with open(path, 'rb') as f:
+            f.seek(0, 2)
+            end = f.tell()
+            if end > max_bytes:
+                f.seek(end - max_bytes)
+                f.readline()
+            else:
+                f.seek(0)
+            lines = f.read().decode('utf-8', 'replace').splitlines()
+    except OSError:
+        return []
+    out = []
+    for line in lines:
+        if not line.strip():
+            continue
+        try:
+            r = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(r, dict):
+            out.append(r)
+    return out
+
+
+def _read_buyer_purchases_real(now=None, settle_path=SETTLE_CACHE, cb_path=CONTACT_BOOK,
+                               sales_path=OWN, checkouts_path=CHECKOUTS):
+    """Load {(buyer, sku): sorted [ts, ...]} from fresh ledger-settle-cache + contact-book + sales/checkouts.
+    Returns None if ledger-settle-cache is missing, stale, or lacks full 24h+pre-slack coverage (fail-closed)."""
+    now = _clock() if now is None else float(now)
+    try:
+        with open(settle_path, encoding='utf-8') as f:
+            sc = json.loads(f.read())
+    except (OSError, ValueError):
+        return None
+    if not isinstance(sc, dict) or not isinstance(sc.get('settles'), list):
+        return None
+    as_of = sc.get('as_of')
+    if isinstance(as_of, bool) or not isinstance(as_of, (int, float)) or not math.isfinite(as_of):
+        return None
+    if not (-CACHE_CLOCK_SKEW_S <= now - float(as_of) <= FORUM_CACHE_MAX_AGE):
+        return None
+    last_seq = sc.get('last_seq')
+    if type(last_seq) is not int or last_seq <= 0:
+        return None
+    cutoff = now - LOOKBACK_H * 3600 - SETTLE_PRE_SLACK_S
+    if sc.get('backfill_done') is not True:
+        cov = sc.get('covered_from_ts')
+        if isinstance(cov, bool) or not isinstance(cov, (int, float)) or not math.isfinite(cov) or float(cov) > cutoff:
+            return None
+    max_ts = now + SETTLE_FUTURE_SKEW_S
+    bag = {}
+
+    def _put(buyer, sku, ts_v):
+        if not isinstance(buyer, str) or not isinstance(sku, str):
+            return
+        b, s = buyer.strip(), sku.strip()
+        if not b or not s:
+            return
+        if isinstance(ts_v, bool) or not isinstance(ts_v, (int, float)) or not math.isfinite(ts_v):
+            return
+        t = float(ts_v)
+        if cutoff <= t <= max_ts:
+            bag.setdefault((b, s), set()).add(t)
+
+    for row in sc['settles']:
+        if isinstance(row, dict):
+            _put(row.get('buyer'), row.get('sku'), row.get('ts'))
+
+    try:
+        with open(cb_path, encoding='utf-8') as f:
+            cb = json.loads(f.read())
+        buys = cb.get('buys') if isinstance(cb, dict) else None
+        if isinstance(buys, dict):
+            for buyer, smap in buys.items():
+                if not isinstance(smap, dict):
+                    continue
+                for sku, rows in smap.items():
+                    if not isinstance(rows, list):
+                        continue
+                    for entry in rows:
+                        if isinstance(entry, (list, tuple)) and entry:
+                            _put(buyer, sku, entry[0])
+                        elif isinstance(entry, dict):
+                            _put(buyer, sku, entry.get('ts'))
+    except (OSError, ValueError):
+        pass
+
+    by_digest, by_order = {}, {}
+    for co in _read_jsonl_tail_buy(checkouts_path):
+        ev = co.get('event')
+        raw_b = co.get('buyer')
+        b = raw_b.strip() if isinstance(raw_b, str) and raw_b.strip() else None
+        if ev == 'issued' and b:
+            dig = co.get('digest_hex')
+            if isinstance(dig, str) and dig.strip():
+                by_digest[dig.strip().lower()] = b
+            ord_id = co.get('order')
+            if isinstance(ord_id, str) and ord_id.strip():
+                by_order[ord_id.strip()] = b
+        elif ev == 'settled':
+            sb = b
+            if not sb:
+                dig = co.get('digest_hex') or co.get('checkout_digest_hex')
+                if isinstance(dig, str) and dig.strip():
+                    sb = by_digest.get(dig.strip().lower())
+            if not sb:
+                ord_id = co.get('order') or co.get('checkout_order')
+                if isinstance(ord_id, str) and ord_id.strip():
+                    sb = by_order.get(ord_id.strip())
+            if sb:
+                _put(sb, co.get('sku'), co.get('ts'))
+    for sale in _read_jsonl_tail_buy(sales_path):
+        sku = sale.get('sku')
+        if not isinstance(sku, str) or not sku.strip():
+            continue
+        raw_sb = sale.get('buyer')
+        buyer = raw_sb.strip() if isinstance(raw_sb, str) and raw_sb.strip() else None
+        if not buyer:
+            cdig = sale.get('checkout_digest_hex')
+            if isinstance(cdig, str) and cdig.strip():
+                buyer = by_digest.get(cdig.strip().lower())
+        if not buyer:
+            cord = sale.get('checkout_order')
+            if isinstance(cord, str) and cord.strip():
+                buyer = by_order.get(cord.strip())
+        if buyer:
+            _put(buyer, sku, sale.get('ts'))
+
+    return {k: sorted(v) for k, v in bag.items()}
+
+
+read_buyer_purchases = _read_buyer_purchases_real
+
+
+def _fetch_forum_real(base):
+    try:
+        r = httpx.get(base + '/api/forum', params={'limit': FORUM_LIMIT}, timeout=HTTP_SECS)
+        if r.status_code != 200:
+            return []
+        data = r.json()
+        rows = data if isinstance(data, list) else (data.get('posts') if isinstance(data, dict) else [])
+        return [p for p in (rows or []) if isinstance(p, dict) and p.get('role') == 'buyer']
+    except Exception:
+        return []
+
+
+fetch_forum = _fetch_forum_real
+
+
+def _missed_clauses(text, is_survey=False):
+    s = re.sub(r'\s+', ' ', str(text or '')).strip()
+    if not s:
+        return []
+    if is_survey:
+        m = re.search(r'아쉬운\s*(?:점은|건|것은)', s)
+        if m:
+            s = s[m.start():]
+        elif re.search(r'좋은\s*점은|장점은', s):
+            m2 = re.search(r'(?:다만|그런데|하지만)\s+', s)
+            if m2:
+                s = s[m2.start():]
+            else:
+                return []
+    marked = _MD_SENT_END.sub(lambda m: m.group(0).strip() + '\n', s)
+    out = []
+    for p in marked.split('\n'):
+        sub = re.split(r',\s*(?=[가-힣A-Za-z0-9_\-]{2,15}(?:에도|엔|에|는|은))', p)
+        out.extend(x.strip() for x in sub if x.strip())
+    return out
+
+
+def _missed_phrases(text, is_survey=False):
+    phrases = []
+    for cl in _missed_clauses(text, is_survey=is_survey):
+        if _MD_SKIP_CLAUSE.search(cl) or not _MD_MISS_CUE.search(cl):
+            continue
+        cl2 = re.sub(r'대신\s+[^,.!?]{1,30}?(?:권하|추천|내주|주)', '', cl)
+        span = _MD_CUE_CUT.sub('', cl2).strip()
+        span = _MD_SHOP.sub(' ', span)
+        prev = None
+        while prev != span:
+            prev = span
+            span = re.sub(r'^[,·/\s]+', '', span)
+            span = _MD_LEAD.sub('', span).strip()
+            span = _MD_SHOP.sub(' ', span).strip()
+        raw_items = re.split(r'\s*(?:뿐\s*아니라|이랑|랑|하고|,|·|/|\s+및\s+|\s+나\s+)\s*|(?<=[가-힣]{2})(?:와|과)\s+', span)
+        for it in raw_items:
+            it = it.strip()
+            prev2 = None
+            while prev2 != it:
+                prev2 = it
+                it = _MD_LEAD.sub('', it).strip()
+                it = _MD_SHOP.sub(' ', it).strip()
+                it = re.sub(r'\s+(?:오늘|지금|계속|다|모두|둘\s*다|하나도|재고|물건|상품|품목|제품|쪽|관련)$', '', it).strip()
+                if not any(it.endswith(st) for st in _MD_PROTECT_STEM):
+                    it = _MD_PART.sub('', it).strip()
+            it = re.sub(r'^.*?(?:찾던|찾는|필요한|원하던|요청한|급히|오늘은|오늘|제가|저는)\s+', '', it).strip()
+            if not any(it.endswith(st) for st in _MD_PROTECT_STEM):
+                it = _MD_PART.sub('', it).strip()
+            if not it or it in _MD_GENERIC or len(it) > 36:
+                continue
+            if len(it) == 1 and it not in _MD_ALONE:
+                continue
+            if _MD_TRAP_TAIL.search(it):
+                continue
+            phrases.append(it)
+    return phrases
+
+
+def _match_missed_sku(phrase, cat_items, pc_items, hist, min_net=500, min_shelf=48, min_sales=2):
+    ws = _item_words(phrase)
+    if not ws:
+        return None
+    want_small = bool(SMALL.search(phrase))
+    want_one = bool(ONE.search(phrase)) and not multi_pack(phrase)
+    clean_ws = [w for w in ws if w not in _MD_MOD_STRIP]
+    if not clean_ws:
+        return None
+    if len(clean_ws) == 1 and clean_ws[0] in _MD_GENERIC:
+        return None
+    toks = [w for w in clean_ws if len(w) >= 2]
+    syl = [w for w in clean_ws if len(w) == 1 and w in _MD_ALONE]
+    if not toks and not syl:
+        return None
+    head = clean_ws[-1]
+    asked_sizes = {_norm(t[2], t[3]) for t in sizes(re.sub(r'(\d)\s*(?:키로|킬로)', r'\1kg', phrase)) if t[3] not in _MULT}
+    fam = lambda k: (k[0], '개') if k[1] in PIECES else k
+    cands = []
+    for x in cat_items:
+        sku = x.get('sku')
+        kind = x.get('kind')
+        if kind not in ('food', 'goods') or not isinstance(sku, str) or not sku:
+            continue
+        it = pc_items.get(sku)
+        if not isinstance(it, list) or len(it) < 9:
+            continue
+        msell, mcost, csales = it[5], it[6], it[7]
+        if (type(msell) not in (int, float) or type(mcost) not in (int, float)
+                or not (math.isfinite(msell) and math.isfinite(mcost) and msell > 0 and mcost > 0)):
+            continue
+        if type(csales) not in (int, float) or csales < min_sales:
+            continue
+        sh = x.get('shelf_hours')
+        if kind != 'food':
+            continue                                    # 12/06 lean: never probe non-food goods via missed_demand (12%/day storage)
+        if type(sh) not in (int, float) or not math.isfinite(sh) or sh < min_shelf:
+            continue
+        net = int(msell * 0.99 - mcost - FEE_UNIT)
+        if net < min_net:
+            continue
+        h = hist.get(sku) if isinstance(hist, dict) else None
+        if _high_expiry(h, net, shelf_h=sh):
+            continue
+        if isinstance(h, dict) and (h.get('bought') or 0) >= 2 and not h.get('sold'):
+            continue
+        name = str(x.get('name') or '')
+        if want_small and not small_pack(name):
+            continue
+        if want_one and multi_pack(name):
+            continue
+        if asked_sizes:
+            on_name = {fam(k) for k in (pack_of(name)[2] | {_norm(t[2], t[3]) for t in sizes(name) if t[3] not in _MULT})}
+            units = {u for _, u in on_name}
+            want_sz = {fam(k) for k in asked_sizes if k[1] in ('g', 'ml') or k[1] in _KIND or fam(k)[1] in units}
+            if want_sz and not want_sz <= on_name:
+                continue
+        body = _clean(re.sub(r'\[[^\]]*\]|\([^)]*\)', ' ', name[:160]).replace('/', ' '))
+        nws = re.findall(r'[가-힣]+|[A-Za-z]{2,}', body)
+        if not nws:
+            continue
+        nws_pairs = nws + [a + b for a, b in zip(nws, nws[1:])]
+        if toks:
+            head_idx = [i for i, w in enumerate(nws) if (w == head if len(head) == 1 else (w == head or w.endswith(head)))]
+            pair_hit = (not head_idx) and len(head) >= 3 and any(w == head or w.endswith(head) for w in nws_pairs[len(nws):])
+            if not head_idx and not pair_hit:
+                continue
+            if head_idx and any(_dish(w) and not (w == '양념' and head in ('된장', '청국장', '고추장', '쌈장', '갈비', '돼지갈비')) for w in nws[head_idx[-1] + 1:]):
+                continue
+            full_nospace = re.sub(r'\s+', '', _clean(name[:160]))
+            if not all(t in full_nospace for t in toks):
+                continue
+            exact_head = 0 if any(nws[i] == head for i in head_idx) else 1
+            cands.append((0 if csales >= 5 else 1, exact_head, -len(toks), -csales, -net, sku, kind, net, name))
+        else:
+            c = syl[0]
+            at = [i for i, w in enumerate(nws) if w == c or w.endswith(c)]
+            if not at or any(_dish(w) for w in nws[at[-1] + 1:]):
+                continue
+            exact = 0 if any(nws[i] == c for i in at) else 1
+            cands.append((0 if csales >= 5 else 1, exact, 0, -csales, -net, sku, kind, net, name))
+    if not cands:
+        return None
+    cands.sort()
+    b = cands[0]
+    return {'sku': b[5], 'kind': b[6], 'net': b[7], 'name': b[8]}
+
+
+def missed_demand(surveys, forum_posts, cat_items, pc_items, held_ab, held_a, hist, now, skip_skus=(),
+                  buyer_purchases=None):
+    """Verify and rank recent (LOOKBACK_H) missed items from our own surveys and other shops' buyer forum posts.
+    When `buyer_purchases` ({(buyer, sku): [settle_ts, ...]}) is supplied, subtracts forum authors who already
+    settled that SKU (settle_ts >= post_ts - SETTLE_PRE_SLACK_S) and drops pure-forum SKUs with 0 unmet demand.
+    Returns at most MISSED_MAX compact entries; skips held or already-listed SKUs."""
+    if not isinstance(cat_items, list) or not isinstance(pc_items, dict) or not pc_items:
+        return []
+    held_ab = held_ab if isinstance(held_ab, dict) else {}
+    held_a = held_a if isinstance(held_a, dict) else {}
+    skip = set(skip_skus or ())
+    use_bp = isinstance(buyer_purchases, dict)
+    max_ts = float(now) + SETTLE_FUTURE_SKEW_S
+    agg = {}
+    def _add(rows, is_survey):
+        for r in rows if isinstance(rows, list) else []:
+            if not isinstance(r, dict):
+                continue
+            ts = r.get('ts')
+            if isinstance(ts, bool) or not isinstance(ts, (int, float)) or not math.isfinite(ts):
+                continue
+            ts_f = float(ts)
+            if not 0 <= now - ts_f <= LOOKBACK_H * 3600:
+                continue
+            if not is_survey and r.get('role') not in (None, 'buyer'):
+                continue
+            text = r.get('answer') if is_survey else r.get('text')
+            if is_survey:
+                raw_who = r.get('customer')
+                who = raw_who.strip() if isinstance(raw_who, str) and raw_who.strip() else f'?{id(r)}'
+            else:
+                raw_author = r.get('author')
+                if not isinstance(raw_author, str) or not raw_author.strip():
+                    continue
+                who = raw_author.strip()
+            for ph in _missed_phrases(text, is_survey=is_survey):
+                m = _match_missed_sku(ph, cat_items, pc_items, hist, min_net=MISSED_MIN_NET, min_shelf=MISSED_MIN_SHELF, min_sales=MISSED_MIN_SALES)
+                if not m:
+                    continue
+                sku = m['sku']
+                if sku in skip:
+                    continue
+                if m['kind'] == 'food' and (held_ab.get(sku) or 0) > 0:
+                    continue
+                if m['kind'] == 'goods' and ((held_ab.get(sku) or 0) > 0 or (held_a.get(sku) or 0) > 0):
+                    continue
+                e = agg.setdefault(sku, {'sku': sku, 'name': m['name'][:MISSED_NAME], 'net': m['net'],
+                                         'sv': set(), 'fm': {}})
+                if is_survey:
+                    e['sv'].add(who)
+                else:
+                    if ts_f > e['fm'].get(who, float('-inf')):
+                        e['fm'][who] = ts_f
+    _add(surveys, True)
+    _add(forum_posts, False)
+    out = []
+    for e in agg.values():
+        sv_set = e['sv']
+        fm_map = e['fm']
+        if use_bp and fm_map:
+            fm_bought = set()
+            for who, post_ts in fm_map.items():
+                tss = buyer_purchases.get((who, e['sku']))
+                if not tss:
+                    continue
+                thr = post_ts - SETTLE_PRE_SLACK_S
+                if any(
+                    not isinstance(x, bool) and isinstance(x, (int, float)) and math.isfinite(x) and thr <= float(x) <= max_ts
+                    for x in tss
+                ):
+                    fm_bought.add(who)
+            fm_unmet = set(fm_map) - fm_bought
+            if not sv_set and not fm_unmet:
+                continue
+            sv_n, fm_u = len(sv_set), len(fm_unmet)
+            src = 'survey+forum' if (sv_n and fm_u) else ('survey' if sv_n else 'forum')
+            union_n = len(sv_set | fm_unmet)
+            row = {
+                'sku': e['sku'], 'name': e['name'], 'src': src, 'by': union_n,
+                'net': e['net'], 'qty': 1 if src == 'survey' else max(1, min(4, union_n)),
+                'forum_demand': len(fm_map), 'forum_bought': len(fm_bought), 'unmet_delta': fm_u,
+                '_sv': sv_n,
+            }
+            if sv_n:
+                row['sv_by'] = sv_n
+            out.append(row)
+        else:
+            sv_n, fm_n = len(sv_set), len(fm_map)
+            src = 'survey+forum' if (sv_n and fm_n) else ('survey' if sv_n else 'forum')
+            out.append({'sku': e['sku'], 'name': e['name'], 'src': src, 'by': len(sv_set | set(fm_map)),
+                        'net': e['net'], 'qty': 1, '_sv': sv_n})
+    out.sort(key=lambda x: (x['_sv'] == 0, -x['by'], -x['net'], x['sku']))
+    return [{k: v for k, v in x.items() if k != '_sv'} for x in out[:MISSED_MAX]]
+
+
+def margin_answer(foods, inv, now, cat_all=None, base='', kit=None):
     """food_candidates {margin: true}: only margin_picks (owner 12/1 03:22), small, never cut against an ask."""
     try:
         hist = ours(now=now)
@@ -1593,15 +2062,44 @@ def margin_answer(foods, inv, now):
         # lists (refill keeps 3 in a full answer); goal (13) calls this after the asks / refill buys, and qty = cover -
         # held then counts what those bought. ours_24h is information only
         picks = margin_picks(bs, pcd, {x.get('sku'): x for x in foods}, held_by_sku(inv, now), inv.get('balance'), now,
-                             hist if isinstance(hist, dict) else {})
+                             hist if isinstance(hist, dict) else {}, held_ab=held_ab_by_sku(inv, now))
         for x in picks:
             if isinstance(mine, dict) and mine.get(x['sku']):
                 x['ours_24h'] = mine[x['sku']]
     except Exception as e:                              # advice only: a bad file shows no picks
         return {'balance': inv.get('balance'), 'restock': inv.get('restock'), 'margin_picks': [],
                 'error': type(e).__name__ + ': ' + str(e)[:120]}
+    md_extra = {}
+    try:
+        pc_it = pcd.get('items') if isinstance(pcd, dict) and isinstance(pcd.get('items'), dict) else {}
+        if pc_it:
+            try:
+                sv_r = read_surveys()
+            except Exception:
+                sv_r = []
+            try:
+                cached_fm = read_forum_cache(now=now)
+                if cached_fm is not None:
+                    fm_r = cached_fm
+                else:
+                    fm_r = ([] if (getattr(kit, 'testing', False) and fetch_forum is _fetch_forum_real)
+                            else fetch_forum(base))
+            except Exception:
+                fm_r = []
+            try:
+                bp_r = read_buyer_purchases(now=now)
+            except Exception:
+                bp_r = None
+            md_l = missed_demand(sv_r, fm_r, cat_all, pc_it, held_by_sku(inv, now), held_a_by_sku(inv, now),
+                                 hist if isinstance(hist, dict) else {}, now,
+                                 skip_skus={x['sku'] for x in picks if (x.get('qty') or 0) > 0},
+                                 buyer_purchases=bp_r)
+            if md_l:
+                md_extra = {'missed_demand': md_l}
+    except Exception:
+        md_extra = {}
     return fit({'balance': inv.get('balance'), 'restock': inv.get('restock'), 'margin_picks_is': PICKS_IS,
-                'margin_picks': picks})
+                'margin_picks': picks, **md_extra})
 
 
 def run(args, kit):
@@ -1609,7 +2107,7 @@ def run(args, kit):
     cat, prices, inv = fetch(base, kit.token('shop'))
     if isinstance(args, dict) and args.get('margin') is True:
         foods = [x for x in cat if isinstance(x, dict) and x.get('kind') == 'food'] if isinstance(cat, list) else []
-        return margin_answer(foods, inv if isinstance(inv, dict) else {}, _clock())
+        return margin_answer(foods, inv if isinstance(inv, dict) else {}, _clock(), cat_all=cat if isinstance(cat, list) else foods, base=base, kit=kit)
     surge = set()
     if isinstance(prices, dict):
         rows = prices.get('surge', [])
@@ -1638,15 +2136,17 @@ def run(args, kit):
     for x in out:
         del x['_main']
     inv = inv if isinstance(inv, dict) else {}
-    held = held_by_sku(inv, _clock())
+    now_t = _clock()
+    held = held_by_sku(inv, now_t)
+    held_ab = held_ab_by_sku(inv, now_t)
+    held_a = held_a_by_sku(inv, now_t)
     names = {x.get('sku'): x.get('name') for x in foods}
     try:
         hist = ours(now=_clock())                       # our 7-day history: ours_7d and the bought_after_ask mark
     except Exception:                                   # information only: a bad log shows none
         hist = {}
     try:
-        cash_now = _clock()
-        mine = own_sold(now=cash_now)
+        mine = own_sold(now=_clock())
     except Exception:                                   # refill is advice; a bad file never hides the rest
         mine = {}
     try:
@@ -1658,58 +2158,170 @@ def run(args, kit):
         asked = asked_out_of_stock(read_lost(), foods, held, _clock(), market_sold(), met, bought)
     except Exception as e:                              # a bad log line must not hide the catalog
         asked = {'error': type(e).__name__ + ': ' + str(e)[:120]}
-    # refill (review M2): food SKUs of the catalog only; a SKU an asked item lists is marked asked (re-review I-2)
-    in_asked = {o.get('sku') for e in (asked if isinstance(asked, list) else []) for o in (e.get('buy_options') or [])}
-    refill = [{'sku': k, 'name': str(names[k] or '')[:30], 'sold_24h': n, 'held': held.get(k, 0),
-               'cover': cover(n), 'qty': max(0, min(4, cover(n) - held.get(k, 0))),
-               **({'asked': True} if k in in_asked else {})}
-              for k, n in mine.items() if n > 0 and k in names]
-    refill = refill_order(refill, {}, {})[:REFILL_MAX]
-    goods_part = {'goods_pick': None}
+    sold_d, pc_d, md_err = None, None, None
     try:
         sold_d, pc_d = margin_data()
+    except Exception as e:
+        md_err = e
+    pc_items = pc_d.get('items') if isinstance(pc_d, dict) and isinstance(pc_d.get('items'), dict) else {}
+    shelves = {x.get('sku'): x.get('shelf_hours') for x in foods}
+    # refill (review M2): food SKUs of the catalog only; a SKU an asked item lists is marked asked (re-review I-2)
+    in_asked = {o.get('sku') for e in (asked if isinstance(asked, list) else []) for o in (e.get('buy_options') or [])}
+    asked_q = {}                                        # 안1 r2 (review I1/I2): what the asked rule buys of a SKU (1..4 by customers)
+    for e in (asked if isinstance(asked, list) else []):
+        if not isinstance(e, dict):
+            continue
+        n_c = e.get('customers') if type(e.get('customers')) is int else 0
+        for o in (e.get('buy_options') or []):
+            if isinstance(o, dict) and isinstance(o.get('sku'), str):
+                asked_q[o['sku']] = max(asked_q.get(o['sku'], 0), min(4, max(1, n_c)))
+    refill_rows = []
+    try:
+        askers_by = oos_askers(read_lost(), names, now_t)
+    except Exception:                                   # advice only: an unreadable log gives no keep_stocked rows
+        askers_by = {}
+    for k in sorted(set(mine) | {x for x, v in askers_by.items() if v >= KEEP_ASKERS}):
+        n = mine.get(k, 0)
+        if k not in names or not (n > 0 or askers_by.get(k, 0) >= KEEP_ASKERS):
+            continue
+        it = pc_items.get(k)
+        net = None
+        if isinstance(it, list) and len(it) >= 7 and type(it[5]) in (int, float) and type(it[6]) in (int, float):
+            if math.isfinite(it[5]) and math.isfinite(it[6]) and it[5] > 0 and it[6] > 0:
+                net = int(it[5] * 0.99 - it[6] - FEE_UNIT)
+        sh = shelves.get(k)
+        if type(sh) not in (int, float) or not math.isfinite(sh):
+            sh = it[3] if isinstance(it, list) and len(it) > 3 and type(it[3]) in (int, float) else None
+        he = _high_expiry(hist.get(k), net, shelf_h=sh)
+        short_24h = type(sh) in (int, float) and math.isfinite(sh) and sh < 48
+        long_shelf = type(sh) in (int, float) and math.isfinite(sh) and sh >= 168
+        total_cap = _max_held_cap(sh, net)
+        ask_n = askers_by.get(k, 0)
+        ks = not he and keep_stocked(sh, net, hist.get(k), n, ask_n)
+        if not ks and n <= 0:
+            continue                                    # asked only, not keep_stocked: the asked list handles it
+        if ks:
+            total_cap = KEEP_CAP_LONG if sh >= 2 * KEEP_SHELF_H else KEEP_CAP
+            cap = KEEP_LOT
+        elif he or short_24h or total_cap <= 0:
+            cap = 0
+        elif long_shelf and ((net is not None and net >= 500) or n >= 20):
+            cap = 6
+        elif net is not None and net < LOW_MARGIN_NET and n < 20:
+            cap = 2
+        else:
+            cap = 4
+        cov = keep_cover(n, hist.get(k), ask_n) if ks else cover(n)
+        have_all = held.get(k, 0)
+        have_ab = held_ab.get(k, 0)
+        room_all = max(0, total_cap - have_all)
+        if ks:                                          # C units customers refuse (둥굴레차 "C등급은 구매하지 않을게요")
+            room_eff = max(room_all, total_cap // 2 - have_ab)   # never block half the cap of A/B
+        elif long_shelf and net is not None and net >= 1500 and have_ab < 4:
+            c_over = max(0, have_all - have_ab)
+            ab_room = min(2, 4 - have_ab) if c_over >= 10 else max(0, 4 - have_ab)
+            room_eff = max(room_all, ab_room)
+        else:
+            room_eff = room_all
+        qty_r = 0 if cap == 0 else max(0, min(cap, room_eff, cov - have_ab))
+        if ks and k in asked_q and have_all == 0:       # stock 0: the asked rule buys its part in the same window, not twice
+            qty_r = max(0, qty_r - asked_q[k])
+        row_r = {'sku': k, 'name': str(names[k] or '')[:30], 'sold_24h': n, 'held': held.get(k, 0),
+                 **({'held_ab': held_ab.get(k, 0)} if held_ab.get(k, 0) < held.get(k, 0) else {}),
+                 'cover': cov, 'qty': qty_r,
+                 **({'net': net} if net is not None else {}),
+                 **({'high_expiry': True} if he else {}),
+                 **({'asked': True} if k in in_asked else {}),
+                 **({'keep_stocked': True, 'askers_24h': ask_n} if ks else {}),
+                 **({'asked_qty': asked_q[k]} if ks and k in asked_q and have_all == 0 else {})}
+        refill_rows.append(row_r)
+    refill = sorted(refill_rows, key=lambda x: (
+        x['qty'] == 0,
+        -((x['net'] if (x.get('net') or 0) > 0 else 400) * x['sold_24h']
+          + (max(x.get('net') or 0, 400) * x.get('askers_24h', 0) if x.get('keep_stocked') else 0)),
+        -x['qty'],
+        -x['sold_24h'],
+    ))[:REFILL_MAX]
+    goods_part = {'goods_pick': None}
+    try:
+        if md_err is not None:
+            raise md_err
         gp = []
+        gs = {x.get('sku'): x for x in cat if isinstance(x, dict) and x.get('kind') == 'goods'} if isinstance(cat, list) else {}
+        lazy = _Lazy(pc_quote)
         if isinstance(sold_d, dict) and sold_d.get('sales'):
-            gs = {x.get('sku'): x for x in cat if isinstance(x, dict) and x.get('kind') == 'goods'} if isinstance(cat, list) else {}
-            lazy = _Lazy(pc_quote)
-            gp = goods_picks(sold_d, pc_d, lazy, gs, held, read_lost(), _clock(), hist)
+            gp = goods_picks(sold_d, pc_d, lazy, gs, held, read_lost(), now_t, hist, held_a=held_a)
             if not gp and lazy.err is not None:
                 raise lazy.err
-        goods_part['goods_pick'] = _short_pick(next((x for x in gp if x['qty'] > 0), None))
-        if any(x['held'] > 0 for x in gp):
-            goods_part['goods_held'] = [x['sku'] for x in gp if x['held'] > 0]
-        if not gp:                                      # nothing to say: no room taken from the asks (fit)
+        first_gp = next((x for x in gp if x['qty'] > 0), None)
+        goods_part['goods_pick'] = _short_pick(first_gp)
+        high_gp = next((x for x in gp if x['qty'] > 0 and x.get('grade_only') == 'A'
+                        and (not first_gp or x['sku'] != first_gp['sku'])), None)
+        if high_gp is not None:
+            goods_part['goods_high_pick'] = _short_pick(high_gp)
+        if any(x['held'] > 0 and not x['qty'] for x in gp):
+            goods_part['goods_held'] = [x['sku'] for x in gp if x['held'] > 0 and not x['qty']]
+        fast = goods_fast_picks(pc_d, lazy, gs, held, hist)   # B1: apart from goods_pick (a TV never hides it)
+        if fast:
+            goods_part['goods_fast_pick'] = [dict(_short_pick(x), held=x['held'], target=x['target'], fast=True)
+                                             for x in fast]
+        if not gp and not fast:                         # nothing to say: no room taken from the asks (fit)
             goods_part = {}
     except Exception as e:                              # advice only: a bad file or price_ceiling shows no pick
         goods_part = {'goods_pick': None, 'goods_error': type(e).__name__ + ': ' + str(e)[:120]}
+    md_part = {}
+    try:
+        if pc_items and isinstance(cat, list):
+            skip_md = {
+                e['buy_options'][0].get('sku')
+                for e in (asked if isinstance(asked, list) else [])
+                if isinstance(e, dict) and isinstance(e.get('buy_options'), list) and e['buy_options']
+                and isinstance(e['buy_options'][0], dict) and e['buy_options'][0].get('sku')
+            } | {x['sku'] for x in refill if isinstance(x, dict) and (x.get('qty') or 0) > 0}
+            try:
+                sv_rows = read_surveys()
+            except Exception:
+                sv_rows = []
+            try:
+                cached_fm = read_forum_cache(now=now_t)
+                if cached_fm is not None:
+                    fm_rows = cached_fm
+                else:
+                    fm_rows = ([] if (getattr(kit, 'testing', False) and fetch_forum is _fetch_forum_real)
+                               else fetch_forum(base))
+            except Exception:
+                fm_rows = []
+            try:
+                bp_rows = read_buyer_purchases(now=now_t)
+            except Exception:
+                bp_rows = None
+            md_list = missed_demand(sv_rows, fm_rows, cat, pc_items, held, held_a, hist, now_t,
+                                    skip_skus=skip_md, buyer_purchases=bp_rows)
+            if md_list:
+                md_part = {'missed_demand': md_list}
+    except Exception:                                   # advice only: a bad survey/forum read never hides food_candidates
+        md_part = {}
     res = fit({'balance': inv.get('balance'), 'restock': inv.get('restock'), 'surge_skus': sorted(surge),
             'inventory_ok': isinstance(inv.get('units'), list),
-            'note': ('customer_asked_out_of_stock: 최근 %dh 손님이 찾았는데 재고 0이었던 식품. 공급 창이 열리면 항목마다 '
-                     'buy_options 1~3번째에서 손님이 쓴 것과 같은 식품·규격(포장이 달라도 같은 식품, 쇼콜라≠콜라, 두부 한 모≠연두부 5팩, 닭고기≠죽 묶음)을 골라 buy_food_lot {sku, qty}로 먼저 산다(셋 다 다르면 건너뜀). '
-                     'small_pack_asked: true면 pack_size 작은 소포장을 고른다. '
-                     'buy_options가 빈 항목(substitutes_refused: 손님이 대체품 거부)은 사지 않는다. '
-                     'near: true는 한 글자로 끝나는 다른 이름(양파 등): 같은 것일 때만 산다. '
-                     '수량: customers 1명 1개, 2명 2개, 3명+ 3~4개(customers 0이면 1개). held: 찾은 식품·규격 보유(먼저 판다, 다르면 산다. bought_after_ask: 문의 뒤 산 것), held_maybe: 다른 식품일 수 있는 보유(다르면 산다), '
+            'held_units': sum(held.values()), 'held_skus': len(held),
+            'note': ('customer_asked_out_of_stock: 최근 %dh 재고 0 식품. buy_options 1~3번째에서 손님이 쓴 것과 같은 식품·규격(두부 한 모≠연두부 5팩)을 '
+                     'buy_food_lot으로 먼저 산다(셋 다 다르면 건너뜀). small_pack_asked: 소포장. buy_options 빈 항목(substitutes_refused: 대체품 거부)은 사지 않는다. near: 같을 때만. '
+                     '수량: customers 1명 1개, 2명 2개, 3명+ 3~4개(customers 0이면 1개). '
+                     'held: 찾은 식품·규격 보유(먼저 판다, 다르면 산다. bought_after_ask: 문의 뒤 산 것), '
+                     'held_maybe: 다른 식품일 수 있는 보유(다르면 산다), '
                      'held_not_fit: 다른 규격 보유(맞는 규격 SKU를 산다, 같은 SKU 재매입 근거 아님). '
-                     'multi_pack: 한 모·낱개 문의에 묶음. not_wanted: 옵션 이름의 말을 원치 않는다고 한 손님 수. 표시는 매입을 막지 않는다. '
-                     'refill: 그 밖의 품목은 qty(다음 %d시간 판매 cover − held, sold_24h로 직접 빼지 않음)만큼만 채우고, qty 0이면 이번 창은 건너뛰고 가진 것을 먼저 판다(asked: true는 손님 항목으로 산 수를 qty에서 뺀다). '
-                     'candidates는 카탈로그일 뿐 매입 근거가 아니다(판매·문의 없는 품목은 1개만 시험). '
-                     '한 창 3품목·품목당 4개는 최대치이지 채울 목표가 아니다: 근거가 없으면 그 창은 건너뛴다.') % (LOOKBACK_H, COVER_H),
+                     'multi_pack: 낱개 문의에 묶음. not_wanted: 비선호 수. 표시는 매입을 막지 않는다. '
+                     'refill: qty(다음 %d시간 cover − held, sold_24h로 직접 빼지 않음, high_expiry 제외)만큼 채움(asked: true 차감). '
+                     'keep_stocked: 품절 방지, qty대로(문의 몫 asked_qty 이미 뺌, 최대 12 보유). '
+                     'candidates는 카탈로그. 한 창 3품목·품목당 최대 8개(단기 4개)는 최대치이지 채울 목표가 아니다.') % (LOOKBACK_H, COVER_H),
             **goods_part,
             'customer_asked_out_of_stock': asked,
-            'refill': refill, 'margin_picks_by': MARGIN_HINT,
+            'refill': refill, **md_part, 'margin_picks_by': MARGIN_HINT,
             'candidates': out[:80], 'food_skus': n_food})
     try:
         with_history(res, hist)
     except Exception:                                   # information only: a bad log shows none
         pass
-    # Keep the original fit/membership and history decoration byte-for-byte outside refill order.
-    # Longer names with higher scores cannot push out customer requests at the forge response cap.
-    visible = res['refill']
-    eligible = {row['sku'] for row in visible if row['qty'] > 0}
-    if len(eligible) > 1:
-        evidence = refill_cash(OWN, PAYMENTS, cash_now, eligible)
-        res['refill'] = refill_order(visible, evidence, hist if isinstance(hist, dict) else {})
     return res
 
 
@@ -1758,6 +2370,8 @@ def fit(res, limit=FIT):
         res['more_candidates'] = True
     if size() > limit and res.get('margin_picks_by'):
         del res['margin_picks_by']                      # the pointer goes before any refill / asked item (review r1 I1)
+    if size() > limit and isinstance(res.get('missed_demand'), list) and len(res['missed_demand']) > 2:
+        res['missed_demand'] = res['missed_demand'][:2]  # keep top-2 verified survey/forum misses beside goods_pick
     if size() > limit and isinstance(res.get('refill'), list) and len(res['refill']) > 3:
         res['refill'] = res['refill'][:3]               # review I1: refill gives room before any asked item
     asked = res.get('customer_asked_out_of_stock')

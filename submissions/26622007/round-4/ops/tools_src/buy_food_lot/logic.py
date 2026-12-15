@@ -25,7 +25,7 @@ keeps a quote 6 h after it ran out). Confirm retries use the same quote and tx_h
 retrying DEADLINE seconds after it started, inside the kit's 180 s limit, so the row is always there. The operator's
 alert cron reads the file and reports open quotes.
 """
-import os, re, json, time, statistics, httpx
+import os, re, json, math, time, statistics, httpx
 from runpy import run_path
 BASE = 'https://market.ourolabs.ai'; RPC = 'https://rpc-testnet.maroo.io'
 CONFIRM_TRIES = 5
@@ -36,13 +36,24 @@ PAY_NEEDS = 120                               # seconds to keep for the payment 
 TX = re.compile(r'0x[0-9a-fA-F]{64}')
 RETRY_STATUS = (402, 429, 500, 502, 503, 504)
 OPEN = ('paying', 'unconfirmed')
-MAX_QTY = 4                                   # 대표님 11/25 02:25: 한 창 3품목·품목당 4개 (the market allows 20 per call)
+MAX_QTY = 6                                   # 12/07 rank1: bundle buying up to 6 for >=168h core foods (cuts fixed ~205 gas/unit)
+SHORT_SHELF_MAX_QTY = 4                       # <=48h short-shelf foods remain capped at 4 per lot
+GOODS_MAX_QTY = 4                             # fast-moving consumables (e.g. 크리넥스 24롤) up to 4 per lot
+GOODS_FAST_SKUS = ('Ge7c7a1f6', 'G2d703bf8')  # verified fast-turnover non-food consumables (크리넥스 24롤, 유한젠 표백제 2kg)
+GOODS_FAST_24H = 20                           # minimum 24h market paid sales required for non-food goods pre-buy
+BEST_SELLERS_PATH = 'ops/best_sellers_data.json'
+HIGH_GOODS_COST = 50000                       # high-ticket appliance/furniture unit cost threshold
+HIGH_GOODS_LIST = 80000                       # list_price fallback for counting held high-ticket goods
+HIGH_GOODS_MAX_HELD = 0                       # 12/06 cashmax: disable speculative high-ticket goods (12%/day storage trap)
 PAY_LIMIT = 5000000                           # 11/27: = permission.pay_limit, the 5,000,000 starting balance; the 500,000
                                               # cap was ours, not a class hard limit (kit default 200,000, set by permission)
 GAS = 1000                                    # credits for gas: the balance must cover the lot and its gas
+SUNK_DUES_CAP = 5000                          # 12/07 cand1: exclude normal sunk storage/forum_fees (<=5,000; 41/41 historical paid <=4,973)
+                                              # from single-lot marginal break-even so pos1 food lots settle cleanly instead of snowballing;
+                                              # anomalous legacy dues (>5,000, e.g. 81k appliance backlog) still apply to protect cash/rank
 PROFIT_MIN, PROFIT_RATE = 300, 0.10           # 11/30 (대표님 #14522): buy only what sells at cost + max(300, 10%) over break-even
 SELL_HOURS = 24                               # the goal sizes qty to about a day of our sales
-NEAR_EXPIRY_QTY = 4                           # a lot that expires inside SELL_HOURS: at most this many
+NEAR_EXPIRY_QTY = 2                           # a lot that expires inside SELL_HOURS: at most this many
 QUOTE_429_WAIT = 8                            # 11/30 (check 00:10 #1): a quote refused with 429 and a 'wait' up to this many seconds
                                               # is asked once more in the same call, after the wait (no payment was made yet)
 HOLD_HOURS = 1                                # the goal sizes qty to about 1 h of our sales: food must last longer
@@ -64,7 +75,8 @@ OWN_RECENT_H, OWN_MIN = 24, 3                 # our last 24 h of a grade when 3+
 # 3 would pass (B/C lots), the A lots and the 1-unit lot stay refused, the market cap did not bind here (the recent 3,550 is 1.003 x the market's 3,538). The profit
 # line (#14522 PROFIT_MIN, PROFIT_RATE, with_profit) is unchanged: only the price.
 OWN_LAST = 5
-RECENT_CAP = 1.10
+RECENT_CAP = 1.35
+LIST_SELL_CAP = 0.85
 # owner-0910 (12/1): a SKU with no market median was priced at list x 0.6 alone. 볼락 G65152ab6 (list 27,900, no market
 # sale): after the first unit expired unsold (11/30 15:18) two more lots were bought at 19:03 and 23:05; 5 bought, 0 sold,
 # 46,961 lost. Its expected sale price now counts what our units of it brought (sold: the amount, expired unsold: 0),
@@ -77,6 +89,20 @@ PRIOR_UNITS = 1
 # 12.6 h, ledger to seq 54272). The goal's target stays a sale inside 24 h. Only the price estimate, not a refusal rule.
 GOODS_HOLD = 12
 GOODS_KINDS = ('food', 'goods')
+# pace (rank1 안3, 대표님 12/08 17:20 "그래 그러자 적용해"): 72 h to 12/08 17:20, 28 of our units expired unsold, 22 of
+# them bought as C (포기김치 Gee21123c 5 C lots, 26-60 h left, while our C sales of it were 25 in 7 d). For a SKU of
+# ours that expired in 7 d, a C unit (the quote's grade) that our 7 d C sales pace cannot reach before its expiry,
+# behind the units of it we hold that expire no later, is expected to bring 0: the break-even (예상 판매가 > 원가 +
+# 수수료) only prices that, as own_outcomes already counts an expired unit 0. A/B units are priced as before. Replay of
+# our buys 12/01-12/06 (outcomes known): 33 of 56 expired units flagged (122,346 cost), 40 of 1,069 sold flagged (their
+# profit 15,086); the all-grade variant flagged 49 sold for 19 expired. Not a sale under cost: nothing lowers a price.
+PACE_H = 7 * 24                               # our sales and expiries of the SKU this recent
+PACE_USE = 0.9                                # a unit must be reached inside 90% of its time left
+PACE_MIN_EXPIRED = 1                          # SKUs with at least this many expired units in PACE_H only
+PACE_TAIL = 32 << 20                          # bytes of decisions.jsonl read (7 days ~ 10 MB on 12/08; review M5)
+# A unit is 0 or full price (not a share): a C unit our C pace cannot reach is the case to stop. Buying fewer C units
+# lowers our C pace, but the rule lasts only while the SKU has an expiry in the last 7 d (review r1 M3).
+_pace_cache = {}                              # (sku, paths, minute) -> own_pace: break_even and c_retry read once
 _basis = {}                                   # the last break_even's unit prices, returned with the buy for the log
 _sleep, _clock = time.sleep, time.time
 
@@ -325,6 +351,93 @@ def own_outcomes(sku, now):
     return out
 
 
+def own_pace(sku, now):
+    """own_pace_read, kept a minute per SKU and files (break_even, then c_retry, read once)."""
+    key = (sku, SALES_PATH, DECISIONS_PATH, int(now // 60))
+    if key not in _pace_cache:
+        if len(_pace_cache) > 64:
+            _pace_cache.clear()
+        _pace_cache[key] = own_pace_read(sku, now)
+    exp, by = _pace_cache[key]
+    return exp, dict(by)
+
+
+def own_pace_read(sku, now):
+    """(expired, {grade: sold}) of our units of the SKU in the last PACE_H h: expired = bought by buy_food_lot, expires_at
+    inside the window, never sold; sold = our sales by grade (one per unit). (0, {}) when a file cannot be read."""
+    sold_units, by_grade, expires = set(), {'A': 0, 'B': 0, 'C': 0}, {}
+    seen = set()
+    try:
+        with open(SALES_PATH, encoding='utf-8', errors='replace') as f:
+            for line in f:
+                if sku not in line:
+                    continue
+                try:
+                    row = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(row, dict) or row.get('sku') != sku:
+                    continue
+                unit = row.get('unit')
+                if isinstance(unit, str) and unit:
+                    sold_units.add(unit)
+                key = unit if isinstance(unit, str) and unit else row.get('order')
+                ts = row.get('ts')
+                if key in seen or not _num(ts) or not now - PACE_H * 3600 <= ts <= now + 60:
+                    continue
+                seen.add(key)
+                if row.get('grade') in by_grade:
+                    by_grade[row['grade']] += 1
+        with open(DECISIONS_PATH, encoding='utf-8', errors='replace') as f:
+            f.seek(0, 2)
+            size = f.tell()
+            f.seek(max(0, size - PACE_TAIL))
+            if size > PACE_TAIL:
+                f.readline()                            # a partial first line
+            for line in f:
+                if sku not in line or 'buy_food_lot' not in line:
+                    continue
+                try:
+                    row = json.loads(line)
+                except ValueError:
+                    continue
+                res = row.get('result') if isinstance(row, dict) and row.get('tool') == 'buy_food_lot' and row.get('ok') else None
+                res = res.get('result') if isinstance(res, dict) else None
+                for u in (res.get('units') if isinstance(res, dict) else None) or []:
+                    if isinstance(u, dict) and u.get('sku') == sku and isinstance(u.get('unit'), str):
+                        expires[u['unit']] = u.get('expires_at')
+    except (OSError, ValueError):
+        return 0, {}
+    exp = sum(1 for u, e in expires.items() if u not in sold_units and _num(e) and now - PACE_H * 3600 <= e < now)
+    return exp, by_grade
+
+
+def late_units(sku, units, grades, held_exp, now):
+    """Indices of the lot's C units (the quote's grade) expected to expire unsold (see PACE_*); set() when the SKU had no
+    expiry in PACE_H, held_exp is None (not known) or the pace cannot be read. grades: unused (kept for the log)."""
+    if held_exp is None:
+        return set()
+    exp, by_grade = own_pace(sku, now)
+    if exp < PACE_MIN_EXPIRED or not by_grade:
+        return set()
+    rate_c = by_grade.get('C', 0) / PACE_H
+    held = [e for e in held_exp if _num(e) and e > now]
+    lot = [i for i, u in enumerate(units) if isinstance(u, dict) and _num(u.get('expires_at'))]
+    lot.sort(key=lambda i: units[i]['expires_at'])
+    late = set()
+    for pos, i in enumerate(lot):
+        if units[i].get('grade') != 'C':
+            continue                                    # A/B: priced as before
+        e = units[i]['expires_at']
+        ahead = sum(1 for x in held if x <= e) + pos
+        if ahead + 1 > rate_c * max(0.0, (e - now) / 3600) * PACE_USE:
+            late.add(i)
+    if late:
+        _basis['pace'] = {'late': len(late), 'ok': len(units) - len(late), 'expired_7d': exp,
+                          'sold_7d': dict(by_grade), 'held_ahead': len(held), 'late_units': sorted(late)}
+    return late
+
+
 def no_median_base(sku, list_base, now):
     """The sale price of a SKU with no market median: list x 0.6 (list_base) as PRIOR_UNITS units, averaged with what
     our resolved units of it brought (own_outcomes)."""
@@ -333,14 +446,15 @@ def no_median_base(sku, list_base, now):
     return (PRIOR_UNITS * list_base + sum(got)) / (PRIOR_UNITS + len(got))
 
 
-def expected_sells(sku, units, now, shelf, base, cap=RECENT_CAP):
+def expected_sells(sku, units, now, shelf, base, cap=RECENT_CAP, list_price=None):
     """Expected sale price of each unit: the grade it will have SALE_HOURS (of its grade now) from now. Its grade now is
     the worse of the quote's grade and the one its share of shelf life left gives; the quote's grade alone when the shelf
     life or expiry is unknown (B when both are). Our own price for that SKU and grade when we have one (own_prices):
-    a recent one up to `cap` x `base`, a whole-round one never above `base` (the market median, or list x 0.6);
-    without one, base, x C_RATIO for C. An A unit is never under our recent B price (pending-1240). cap is 1 for a
-    SKU with no market median (review r2 M1: owner-0910's list x 0.6 rule, where an expired unit counts 0, stays the top)."""
+    a recent one up to min(cap x base, list_price x LIST_SELL_CAP), a whole-round one never above `base` (the market
+    median, or list x 0.6); without one, base, x C_RATIO for C. An A unit is never under our recent B price (pending-1240).
+    cap is 1 for a SKU with no market median (review r2 M1: owner-0910's list x 0.6 rule, where an expired unit counts 0, stays the top)."""
     own, out = None, []
+    lp_cap = list_price * LIST_SELL_CAP if _num(list_price) and list_price == list_price and 0 < list_price < float('inf') else None
     for u in units:
         grade = u.get('grade') if u.get('grade') in ('A', 'B', 'C') else None
         expires = u.get('expires_at')
@@ -352,23 +466,27 @@ def expected_sells(sku, units, now, shelf, base, cap=RECENT_CAP):
         if own is None:
             own = own_prices(sku, now)
         price, recent = own.get(grade) or (None, False)
-        sell = min(base * (cap if recent else 1), price) if price is not None else base * (C_RATIO if grade == 'C' else 1)
+        top = base * (cap if recent else 1)
+        if recent and lp_cap is not None:
+            top = min(top, lp_cap)
+        sell = min(top, price) if price is not None else base * (C_RATIO if grade == 'C' else 1)
         b_price, b_recent = own.get('B') or (None, False)
         if grade == 'A' and b_recent:
-            sell = max(sell, min(base * cap, b_price))
+            b_top = min(base * cap, lp_cap) if lp_cap is not None else base * cap
+            sell = max(sell, min(b_top, b_price))
         out.append(sell)
         _basis.setdefault('grades', []).append(grade)
     return out
 
 
-def lot_sells(sku, qty, quote, now, shelf, base, cap=RECENT_CAP):
+def lot_sells(sku, qty, quote, now, shelf, base, cap=RECENT_CAP, list_price=None):
     """Expected sale price of each of the qty units (units the quote does not describe: base, as before)."""
     outcomes = _basis.get('outcomes')
     _basis.clear()
     if outcomes is not None:
         _basis['outcomes'] = outcomes
     units = [u for u in quote.get('units') or [] if isinstance(u, dict)][:qty]
-    sells = expected_sells(sku, units, now, shelf, base, cap)
+    sells = expected_sells(sku, units, now, shelf, base, cap, list_price=list_price)
     sells += [base] * (qty - len(sells))
     _basis.update(base=round(base, 1), sells=[round(x, 1) for x in sells])
     return sells
@@ -391,7 +509,7 @@ def goods_break_even(sku, qty, quote, list_price, now, pc, item, dues):
         return with_profit((net - 206 - dues) / qty / carrying) * qty, 'list x0.6 (no price_ceiling data; goods, hold %d h)' % GOODS_HOLD
     base = item[5] if item[5] is not None else \
         no_median_base(sku, item[2] * pc['DATA']['fallback']['sell_list_multiplier'], now)
-    sell = int(sum(lot_sells(sku, qty, quote, now, None, base, cap=RECENT_CAP if item[5] is not None else 1)) / qty)
+    sell = int(sum(lot_sells(sku, qty, quote, now, None, base, cap=RECENT_CAP if item[5] is not None else 1, list_price=item[2] or list_price)) / qty)
     r = pc['quote'](dict(sku=sku, action='buy', cost=quote['goods'] / qty, qty=qty, batch_size=qty, lot_dues=dues, unsold=0,
                          sell=sell, hold_hours=GOODS_HOLD, grade=grade))
     if r['max_buy_cost'] is None:
@@ -399,20 +517,58 @@ def goods_break_even(sku, qty, quote, list_price, now, pc, item, dues):
     return with_profit(r['max_buy_cost']) * qty, 'price_ceiling + profit (goods, hold %d h)' % GOODS_HOLD
 
 
-def break_even(sku, qty, quote, list_price, now, kind='food'):
+def _goods_is_fast(sku, now):
+    if sku in GOODS_FAST_SKUS:
+        return True
+    try:
+        with open(BEST_SELLERS_PATH, encoding='utf-8') as f:
+            data = json.load(f)
+        rows = data.get('sales') if isinstance(data, dict) else None
+        if not isinstance(rows, list):
+            return False
+        cut = now - 86400
+        cnt = sum(1 for r in rows if isinstance(r, list) and len(r) >= 2 and r[1] == sku
+                  and isinstance(r[0], (int, float)) and not isinstance(r[0], bool) and cut <= r[0] <= now + 300)
+        return cnt >= GOODS_FAST_24H
+    except Exception:
+        return False
+
+
+def _finite_num(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def _quote_dues(quote):
+    """Return (storage, forum_fees, total_dues, eff_dues) safely parsed from a quote dict."""
+    def _pos_int(v):
+        if not _finite_num(v):
+            return 0
+        return max(0, int(v))
+    if not isinstance(quote, dict):
+        return 0, 0, 0, 0
+    st = _pos_int(quote.get('storage'))
+    ff = _pos_int(quote.get('forum_fees'))
+    total_dues = st + ff
+    eff_dues = 0 if total_dues <= SUNK_DUES_CAP else total_dues
+    return st, ff, total_dues, eff_dues
+
+
+def break_even(sku, qty, quote, list_price, now, kind='food', held_exp=None):
     """Most the goods of this lot may cost: price_ceiling's break-even ceiling per unit (its median paid price, fee 1% +
-    210, gas, this quote's storage + forum fees; unsold 0 because the goal sizes qty to sales speed) x qty.
+    210, gas, effective lot dues; unsold 0 because the goal sizes qty to sales speed) x qty.
+    Normal sunk dues (storage + forum_fees <= SUNK_DUES_CAP) are separated from single-lot marginal break-even;
+    anomalous huge dues (> SUNK_DUES_CAP) still apply so one small lot cannot trigger a cash cliff.
     A SKU price_ceiling has no data for falls back to selling at list x 0.6. Returns (max goods total, source).
     owner-2215: the sale price is each unit's expected price by grade and time left (lot_sells), averaged over the lot."""
-    dues = int(quote.get('storage') or 0) + int(quote.get('forum_fees') or 0)
+    _, _, _, eff_dues = _quote_dues(quote)
     pc = run_path('ops/price_ceiling.py')
     item = pc['DATA']['items'].get(sku)
     _basis.clear()
     if (item[1] if item else kind) == 'goods':
-        return goods_break_even(sku, qty, quote, list_price, now, pc, item, dues)
+        return goods_break_even(sku, qty, quote, list_price, now, pc, item, eff_dues)
     if not item:
         sells = lot_sells(sku, qty, quote, now, None, no_median_base(sku, list_price * 0.6, now), cap=1)
-        even = (sum(sells) * 0.99 - 210 * qty - 206 - dues) / qty
+        even = (sum(sells) * 0.99 - 210 * qty - 206 - eff_dues) / qty
         return with_profit(even) * qty, 'list x0.6 (no price_ceiling data)'
     shelf = item[3]
     left = [(u['expires_at'] - now) / 3600 for u in quote.get('units') or []
@@ -425,15 +581,25 @@ def break_even(sku, qty, quote, list_price, now, kind='food'):
     goods = quote['goods']
     base = item[5] if item[5] is not None else \
         no_median_base(sku, item[2] * pc['DATA']['fallback']['sell_list_multiplier'], now)
-    sell = int(sum(lot_sells(sku, qty, quote, now, shelf, base, cap=RECENT_CAP if item[5] is not None else 1)) / qty)   # floored like price_ceiling's
-    r = pc['quote'](dict(sku=sku, action='buy', cost=goods / qty, qty=qty, batch_size=qty, lot_dues=dues, unsold=0, sell=sell,
+    sells = lot_sells(sku, qty, quote, now, shelf, base, cap=RECENT_CAP if item[5] is not None else 1, list_price=item[2] or list_price)
+    try:                                            # 안3 pace: a unit our pace cannot reach before its expiry brings 0
+        late = late_units(sku, [u for u in quote.get('units') or [] if isinstance(u, dict)][:qty],
+                          list(_basis.get('grades') or []), held_exp, now) if item[5] is not None else set()
+                                                    # no market median: own_outcomes already counts expiries (review M2)
+    except Exception:                               # the pace is extra: a bad file prices as before
+        late = set()
+    if late:
+        sells = [0 if i in late else x for i, x in enumerate(sells)]
+        _basis['sells'] = [round(x, 1) for x in sells]
+    sell = int(sum(sells) / qty)   # floored like price_ceiling's
+    r = pc['quote'](dict(sku=sku, action='buy', cost=goods / qty, qty=qty, batch_size=qty, lot_dues=eff_dues, unsold=0, sell=sell,
                          hold_hours=max(HOLD_HOURS, min(SELL_HOURS, remaining * 0.75)), remaining_hours=remaining))
     if r['max_buy_cost'] is None:
         return -1, 'price_ceiling: no profitable price'
     return with_profit(r['max_buy_cost']) * qty, 'price_ceiling + profit'
 
 
-def c_retry(sku, qty, quote, goods, list_price, kind='food'):
+def c_retry(sku, qty, quote, goods, list_price, kind='food', held_exp=None):
     """owner-1202-0910 (대표님 #14522 "좀 남기자", 두부): 7 days to 12/02 10:05, 실큰두부 G5c96ee78 qty 4 quotes
     carrying a C unit were refused 69 of 70 (a C unit sells at our C median, ~1,480 against ~3,300 for A/B), those
     without one passed 59 of 74. The floor stays: when the lot's units other than C would pass at the same unit cost,
@@ -445,7 +611,8 @@ def c_retry(sku, qty, quote, goods, list_price, kind='food'):
         return None
     saved = dict(_basis)
     try:
-        ceiling, _ = break_even(sku, n, dict(quote, units=keep, goods=goods * n / qty), list_price, _clock(), kind=kind)
+        ceiling, _ = break_even(sku, n, dict(quote, units=keep, goods=goods * n / qty), list_price, _clock(), kind=kind,
+                                **({'held_exp': held_exp} if held_exp is not None else {}))
     finally:
         _basis.clear()
         _basis.update(saved)
@@ -454,6 +621,28 @@ def c_retry(sku, qty, quote, goods, list_price, kind='food'):
     return ('C 등급 %d개가 이 견적을 이익선 아래로 내렸습니다. C를 뺀 %d개는 같은 단가면 이익선 안입니다: '
             '같은 창에서 buy_food_lot {sku, qty: %d}로 새 견적을 한 번 받습니다(새 견적은 등급이 다시 정해집니다). '
             '이익선은 그대로입니다' % (qty - n, n, n))
+
+
+def pace_retry(sku, qty, quote, goods, list_price, pace, held_exp):
+    """안3 (review r1 M4): when the lot without its late C units passes the break-even at the same unit cost, say so, as
+    c_retry does (a new quote draws its grades again). Text only; None otherwise."""
+    units = [u for u in quote.get('units') or [] if isinstance(u, dict)][:qty]
+    late = set(pace.get('late_units') or [])
+    keep = [u for i, u in enumerate(units) if i not in late]
+    n = len(keep)
+    if len(units) != qty or not 1 <= n < qty:
+        return None
+    saved = dict(_basis)
+    try:
+        ceiling, _ = break_even(sku, n, dict(quote, units=keep, goods=goods * n / qty), list_price, _clock(), held_exp=held_exp)
+    finally:
+        _basis.clear()
+        _basis.update(saved)
+    if goods * n / qty > ceiling:
+        return None
+    return ('최근 7일 우리 C등급 판매 속도로는 C %d개가 기한 안에 팔리지 않아 이익선 아래입니다. 나머지 %d개는 같은 단가면 이익선 안입니다: '
+            '같은 창에서 buy_food_lot {sku, qty: %d}로 새 견적을 한 번 받습니다(새 견적은 등급이 다시 정해집니다). 이익선은 그대로입니다'
+            % (len(late), n, n))
 
 
 def with_profit(even):
@@ -573,7 +762,7 @@ def run(args, kit):
         return _confirm_only(args, kit, deadline)
     sku = args.get('sku'); qty = args.get('qty')
     if not isinstance(sku, str) or not sku: return {'ok': False, 'error': 'sku required'}
-    if not isinstance(qty, int) or qty < 1 or qty > MAX_QTY: return {'ok': False, 'error': 'qty must be 1 to %d (대표님: 품목당 4개)' % MAX_QTY}
+    if not isinstance(qty, int) or qty < 1 or qty > MAX_QTY: return {'ok': False, 'error': 'qty must be 1 to %d' % MAX_QTY}
     waiting = unconfirmed(pending_path(kit))
     if waiting:
         return {'ok': False, 'error': 'a paid lot is not confirmed yet: call buy_food_lot {confirm: quote} first, never pay it again',
@@ -590,6 +779,34 @@ def run(args, kit):
         if kind not in GOODS_KINDS: return {'ok': False, 'error': 'food or goods only'}
         list_price = entry.get('list_price')
         if not isinstance(list_price, (int, float)) or list_price <= 0: return {'ok': False, 'error': 'no list price'}
+        if kind == 'food':
+            sh = entry.get('shelf_hours')
+            if isinstance(sh, (int, float)) and not isinstance(sh, bool) and math.isfinite(sh) and sh <= 48 and qty > SHORT_SHELF_MAX_QTY:
+                return {'ok': False, 'error': '단기 식품(<=48h)은 한 번에 최대 %d개까지 매입합니다' % SHORT_SHELF_MAX_QTY}
+        held_high = 0
+        if kind == 'goods':
+            if not _goods_is_fast(sku, _clock()):
+                return {'ok': False, 'error': 'goods_slow_blocked: 저회전 비식품 선매입 차단(고속 소모품만 허용)'}
+            if qty > GOODS_MAX_QTY:
+                return {'ok': False, 'error': '비식품은 한 번에 최대 %d개까지 매입합니다' % GOODS_MAX_QTY}
+            now_h = _clock()
+            for u in inv.get('units') or []:
+                if not isinstance(u, dict) or str(u.get('kind', '')).lower() != 'goods':
+                    continue
+                exp = u.get('expires_at')
+                if isinstance(exp, (int, float)) and not isinstance(exp, bool) and 0 < exp <= now_h:
+                    continue
+                uc = u.get('cost')
+                ulp = u.get('list_price')
+                if (isinstance(uc, (int, float)) and not isinstance(uc, bool) and uc >= HIGH_GOODS_COST) or (
+                        isinstance(ulp, (int, float)) and not isinstance(ulp, bool) and ulp >= HIGH_GOODS_LIST):
+                    held_high += 1
+            if list_price >= HIGH_GOODS_LIST:
+                if qty > 1:
+                    return {'ok': False, 'error': '고가 비식품은 1개씩만 매입합니다'}
+                if held_high >= HIGH_GOODS_MAX_HELD:
+                    return {'ok': False, 'error': '고가 비식품 동시 보유 상한(%d개) 도달: 보관료 누적 방지를 위해 기존 재고를 먼저 판매합니다' % HIGH_GOODS_MAX_HELD,
+                            'held_high': held_high}
         bal = inv.get('balance', 0)
         status, quote = post(c, BASE + '/api/supply', {'sku': sku, 'qty': qty}, headers)
         # 11/30: 9 of 22 quotes refused with 429 in 24 h were never bought (21:25 감홍사과 2kg, 23:41-23:44 보리커피): the
@@ -601,32 +818,58 @@ def run(args, kit):
             status, quote = post(c, BASE + '/api/supply', {'sku': sku, 'qty': qty}, headers)
             if status not in (200, 402): return {'ok': False, 'status': status, 'response': quote, 'asked_again_after_429': True}
         if status not in (200, 402): return {'ok': False, 'status': status, 'response': quote}
+        quoted_at = round(_clock(), 3)
+        st_due, ff_due, _, eff_dues = _quote_dues(quote)
         total = quote.get('total')
         pay = quote.get('pay')
-        if not isinstance(total, (int, float)) or not isinstance(pay, dict): return {'ok': False, 'error': 'unexpected quote format', 'response': quote}
+        if not _finite_num(total) or not isinstance(pay, dict): return {'ok': False, 'error': 'unexpected quote format', 'response': quote, 'quoted_at': quoted_at}
         goods = quote.get('goods')
-        if not isinstance(goods, (int, float)): return {'ok': False, 'error': 'quote has no goods price', 'response': quote}
+        if not _finite_num(goods): return {'ok': False, 'error': 'quote has no goods price', 'response': quote, 'quoted_at': quoted_at}
+        if kind == 'goods' and (goods / qty >= HIGH_GOODS_COST or list_price >= HIGH_GOODS_LIST):
+            if qty > 1:
+                return {'ok': False, 'error': '고가 비식품(단가 5만 이상)은 1개씩만 매입합니다', 'goods': goods, 'quoted_at': quoted_at}
+            if held_high >= HIGH_GOODS_MAX_HELD:
+                return {'ok': False, 'error': '고가 비식품 동시 보유 상한(%d개) 도달: 보관료 누적 방지를 위해 기존 재고를 먼저 판매합니다' % HIGH_GOODS_MAX_HELD,
+                        'held_high': held_high, 'quoted_at': quoted_at}
+            q_grades = [str(u.get('grade') or '').strip().upper()[:1]
+                        for u in (quote.get('units') or []) if isinstance(u, dict) and u.get('grade')]
+            if any(g in ('B', 'C') for g in q_grades):
+                return {'ok': False, 'error': '고가 비식품은 불량률 최소화를 위해 A등급 견적만 매입합니다', 'grades': q_grades, 'quoted_at': quoted_at}
         _basis.clear()
+        held_exp = None
+        if kind == 'food':                          # 안3 pace: the expiries of the units of this SKU we hold now
+            held_exp = [u.get('expires_at') for u in inv.get('units') or []
+                        if isinstance(u, dict) and (u.get('sku') or u.get('id') or u.get('item')) == sku]
         try:
-            ceiling, source = break_even(sku, qty, quote, list_price, _clock(), kind=kind)
+            ceiling, source = break_even(sku, qty, quote, list_price, _clock(), kind=kind,
+                                         **({'held_exp': held_exp} if held_exp is not None else {}))
         except Exception as e:
-            return {'ok': False, 'error': 'break-even check failed: ' + type(e).__name__ + ': ' + str(e)[:120]}
+            return {'ok': False, 'error': 'break-even check failed: ' + type(e).__name__ + ': ' + str(e)[:120], 'quoted_at': quoted_at}
         basis = dict(_basis)
-        if goods > ceiling:
+        if not _finite_num(ceiling) or goods > ceiling:
             out = {'ok': False, 'error': 'quote exceeds break-even ceiling', 'goods': goods, 'max_goods': ceiling, 'source': source,
+                   'storage': st_due, 'forum_fees': ff_due, 'total': total, 'dues_applied': eff_dues, 'quoted_at': quoted_at,
                    'expected': basis}
             try:
-                hint = c_retry(sku, qty, quote, goods, list_price, kind)
+                hint = c_retry(sku, qty, quote, goods, list_price, kind,
+                               **({'held_exp': held_exp} if held_exp is not None else {}))
             except Exception:                           # advice only: the refusal stands as it was
                 hint = None
+            pace = basis.get('pace') if isinstance(basis.get('pace'), dict) else None
+            if not hint and pace:
+                try:
+                    hint = pace_retry(sku, qty, quote, goods, list_price, pace, held_exp)
+                except Exception:                       # advice only
+                    hint = None
             if hint:
                 out['retry'] = hint
             return out
-        if not isinstance(bal, (int, float)) or bal < total + GAS:   # a payment the wallet cannot cover would leave the quote unsettled
-            return {'ok': False, 'error': 'the balance does not cover this lot and its gas', 'balance': bal, 'total': total}
-        if not quote.get('quote') or not pay.get('to') or not pay.get('wei') or not pay.get('data'): return {'ok': False, 'error': 'quote/payment fields incomplete'}
+        if not _finite_num(bal) or bal < total + GAS:   # a payment the wallet cannot cover would leave the quote unsettled
+            return {'ok': False, 'error': 'the balance does not cover this lot and its gas', 'balance': bal, 'total': total,
+                    'storage': st_due, 'forum_fees': ff_due, 'quoted_at': quoted_at}
+        if not quote.get('quote') or not pay.get('to') or not pay.get('wei') or not pay.get('data'): return {'ok': False, 'error': 'quote/payment fields incomplete', 'quoted_at': quoted_at}
         wei = int(str(pay['wei']), 0) if isinstance(pay['wei'], str) else int(pay['wei'])
-        if wei <= 0 or wei > PAY_LIMIT * 10 ** 15: return {'ok': False, 'error': 'payment is above the kit pay_limit (the starting balance)', 'total': total}
+        if wei <= 0 or wei > PAY_LIMIT * 10 ** 15: return {'ok': False, 'error': 'payment is above the kit pay_limit (the starting balance)', 'total': total, 'quoted_at': quoted_at}
         qid = str(quote['quote'])
         seen = latest(pending_path(kit)).get(qid)
         if seen:                                # the market can hand the same quote out again: never pay a quote twice
@@ -634,9 +877,9 @@ def run(args, kit):
                               'its transfer was reverted') + '; the market gives a new quote about 2 minutes after this one',
                    'confirmed': 'it is already ours', 'resolved': 'the operator closed it'}.get(seen.get('state'),
                                                                                           'call buy_food_lot {confirm: quote}')
-            return {'ok': False, 'error': 'this quote was already paid or tried: ' + why, 'quote': qid}
+            return {'ok': False, 'error': 'this quote was already paid or tried: ' + why, 'quote': qid, 'quoted_at': quoted_at}
         if deadline - _clock() < PAY_NEEDS:      # not enough time left to pay and confirm inside the kit's limit
-            return {'ok': False, 'error': 'too little time left in this call to pay and confirm; ask again', 'quote': qid}
+            return {'ok': False, 'error': 'too little time left in this call to pay and confirm; ask again', 'quote': qid, 'quoted_at': quoted_at}
         units = [u.get('unit') for u in quote.get('units') or [] if isinstance(u, dict) and u.get('unit')]
         nonce = int(rpc('eth_getTransactionCount', [kit.address('shop'), 'pending']), 16)
         append(sends_path(kit), {'purpose': 'supply', 'order': qid, 'to': pay['to'], 'amount': total, 'nonce': nonce})
@@ -650,11 +893,11 @@ def run(args, kit):
                 if who in ('foreign', 'other'):
                     return not_ours(kit, qid, found[0], nonce, who, deadline)
                 append(pending_path(kit), {'quote': qid, 'tx_hash': found[0], 'state': 'failed'})
-                return {'ok': False, 'error': 'the transfer was reverted on chain; no credits moved', 'tx_hash': found[0], 'quote': qid}
+                return {'ok': False, 'error': 'the transfer was reverted on chain; no credits moved', 'tx_hash': found[0], 'quote': qid, 'quoted_at': quoted_at}
             if not found:                       # the paying row stays open: no new purchase until it is sorted out
                 print('WARNING buy_food_lot: payment outcome unknown for quote', qid)
                 return {'ok': False, 'error': 'payment outcome uncertain; verify nonce and chain before any retry; new purchases are blocked',
-                        'detail': str(e)[:200], 'quote': qid}
+                        'detail': str(e)[:200], 'quote': qid, 'quoted_at': quoted_at}
             tx = found[0]
         txid = tx if isinstance(tx, str) else str(tx)
         who = whose_tx(kit, txid, pay['to'], wei, pay['data'], deadline)
@@ -667,7 +910,8 @@ def run(args, kit):
             except Exception as e:              # a record that cannot be written must not stop the confirm
                 print('WARNING buy_food_lot: could not write', path, type(e).__name__)
         res = settle_confirm(c, headers, kit, {'quote': qid, 'tx_hash': txid, 'units': units}, deadline)
-    out = {'sku': sku, 'name': name, 'qty': qty, 'total': total, 'tx_hash': txid, 'quote': qid, 'max_goods': ceiling, 'source': source,
+    out = {'sku': sku, 'name': name, 'qty': qty, 'total': total, 'storage': st_due, 'forum_fees': ff_due,
+           'dues_applied': eff_dues, 'quoted_at': quoted_at, 'tx_hash': txid, 'quote': qid, 'max_goods': ceiling, 'source': source,
            'expected': basis,
            'confirm_attempts': res['attempts'], 'status': res['status'], 'result': res['result']}
     if res['confirmed']:

@@ -127,6 +127,46 @@ def main():
             kit.Mind.notes = real
             rec.install(kit, d / 'logs2')
             check(kit, d, real)
+    # 12/05 08:22 tail protection: normal-length line split across -3000 boundary is recovered intact
+    split_lesson = '공급 창 운영 교훈: refill qty는 해당 품목의 목표 총매입 수량이므로 처음부터 그 수량으로 견적한다.'
+    rule_tag = '[고정 규칙 12/05] 정산 완료 전에는 설문을 붙이지 않는다.'
+    filler = '\n'.join(f'기록 {i}: ' + '가' * 90 for i in range(40))
+    tail_body = ('최근 기록 ' + '나' * 88 + '\n') * 30 + ('최근 끝 ' + '나' * 110 + '\n')
+    text_split = '# 메모\n' + rule_tag + '\n' + filler + '\n' + split_lesson + '\n' + tail_body
+    tail_s = text_split[-3000:]
+    assert split_lesson not in tail_s and split_lesson[-15:] in tail_s, 'setup must split lesson'
+    out_split = rec.pinned_notes(text_split, tail_s)
+    assert out_split.endswith(tail_s), 'tail stays last and unchanged'
+    assert split_lesson in out_split[:-len(tail_s)], 'split operational lesson recovered intact'
+    assert rule_tag in out_split[:-len(tail_s)], 'durable [고정 규칙] tag pinned'
+    # Legacy [운영자 지시 ...] line split across -3000 is still NOT recovered
+    old_split = '[운영자 지시 11/25] 오래된 가격 안내 ' + '다' * 60
+    text_old = '# 메모\n' + filler + '\n' + old_split + '\n' + tail_body
+    tail_old = text_old[-3000:]
+    assert old_split not in tail_old and old_split[-15:] in tail_old
+    assert old_split not in rec.pinned_notes(text_old, tail_old)
+    # Cap check + Neon A I3: break on first over-budget line so older shorter directives are never resurrected
+    old_short = '[운영자 최신 지시 11/01] 구형 짧은 지시'
+    mid_long = '[운영자 최신 지시 12/01] ' + '라' * (rec.PIN_MAX_CHARS - 100)
+    newest_med = '[운영자 최신 지시 12/07] ' + '마' * 200
+    chron = old_short + '\n' + mid_long + '\n' + newest_med + '\n' + '바' * 4000 + '\n'
+    out_chron = rec.pinned_notes(chron, chron[-3000:])
+    head_chron = out_chron[:-3000]
+    assert newest_med in head_chron, 'newest directive kept'
+    assert mid_long not in head_chron, 'over-budget mid directive dropped'
+    assert old_short not in head_chron, 'Neon A I3: older shorter directive must NOT resurrect past dropped newer line'
+    many_pins = '\n'.join(f'[운영자 최신 지시 12/{i:02d}] ' + '라' * 250 for i in range(1, 40))
+    big = many_pins + '\n' + '마' * 4000 + '\n'
+    out_big = rec.pinned_notes(big, big[-3000:])
+    assert out_big.endswith(big[-3000:])
+    assert len(out_big[:-3000]) <= rec.PIN_MAX_CHARS + len(rec.PIN_HEAD) + 10
+    assert '[운영자 최신 지시 12/39]' in out_big[:-3000], 'newest pin preserved under cap'
+    # Neon A M3: when cut lands right on '\n', the preceding line was NOT split and must not be pinned
+    prev_line = '이전 일반 메모 줄은 잘리지 않음'
+    exact_text = prev_line + '\n' + '사' * 2999
+    exact_tail = exact_text[-3000:]
+    assert exact_tail.startswith('\n')
+    assert rec.pinned_notes(exact_text, exact_tail) == exact_tail
     print('test_notes_pin ok')
 
 

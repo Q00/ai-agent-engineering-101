@@ -102,6 +102,38 @@ def main():
         assert ns['quote_get'](other, 'G8', 'B', T + 24 * 3600 + 1) is None
         ns['quote_set'](p, D, {'B': 47175}, {'B': cf}, 't', T, replace=True)                          # a requote of D
         assert ns['quote_prices'](ns['quotes_load'](p), D, {'B': cf}, T) == {'B': 11500}              # still 11,500
+        # cand3-1207-0910: goodscash liquidation floor for aged (>=24h) high-ticket goods (>=80k list)
+        fg_old = {'unit': 'fg1', 'sku': 'G4e4eabdb', 'kind': 'goods', 'grade': 'A', 'cost': 413405,
+                  'list_price': 649000, 'supplied_at': T - 30 * 3600, 'expires_at': None}
+        fg_new = dict(fg_old, unit='fg2', supplied_at=T - 20 * 3600)
+        fg_cheap = dict(fg_old, unit='fg3', list_price=30000, cost=14000)
+        fg_food = dict(fg_old, unit='fg4', kind='food')
+        assert ns['goods_liq_floor'](fg_old, T) == 430849
+        assert ns['goods_liq_floor'](dict(fg_old, grade='B'), T) == 475420
+        assert ns['goods_liq_floor'](fg_new, T) is None
+        # 12/07 18:10 + rank1: GOODS_LIQ_LIST=0 covers all goods (>=24h), below=True opt-in steps down smoothly at 40h/48h/72h
+        assert ns['goods_liq_floor'](fg_cheap, T) == 14803
+        assert ns['goods_liq_floor'](fg_food, T) is None
+        fg_42 = dict(fg_old, supplied_at=T - 42.7 * 3600)
+        fg_50b = dict(fg_old, grade='B', supplied_at=T - 50 * 3600)
+        fg_75b = dict(fg_old, grade='B', supplied_at=T - 75 * 3600)
+        assert ns['goods_liq_floor'](fg_42, T, False) == 430849
+        assert ns['goods_liq_floor'](fg_42, T, 'yes') == 430849
+        assert ns['goods_liq_floor'](fg_42, T, True) == 376035
+        assert ns['goods_liq_floor'](fg_50b, T, True) == 334277
+        assert ns['goods_liq_floor'](fg_75b, T, True) == 271640
+        assert ns['goods_liq_floor'](fg_50b, T, True) < ns['goods_liq_floor'](fg_42, T, True)
+        fg_bleach = {'unit': 'bl1', 'sku': 'G2d703bf8', 'kind': 'goods', 'grade': 'A', 'cost': 11343,
+                     'list_price': 24150, 'supplied_at': T - 25 * 3600, 'expires_at': None}
+        assert ns['goods_liq_floor'](fg_bleach, T) == 12035
+        assert ns['goods_liq_floor'](dict(fg_bleach, grade='B', supplied_at=T - 50 * 3600), T, True) == 9379
+        assert ns['goods_liq_floor'](dict(fg_bleach, grade='B', supplied_at=T - 75 * 3600), T, True) == 7660
+        gq = {'G4e4eabdb|A': {'price': 454300, 'ts': T, 'by': 'goodscash', 'floor': 430849}}
+        assert ns['quote_floor'](gq, 'G4e4eabdb', 'A', T) == 430849
+        assert ns['quote_prices'](gq, 'G4e4eabdb', {'A': 501903}, T) == {'A': 454300}
+        assert ns['unit_cash'](gq, fg_old, T) == 430849
+        assert ns['unit_cash'](gq, fg_new, T) is None
+        assert ns['unit_cash'](gq, dict(fg_old, cost=450000), T) > 430849                             # max(quote_floor, liq_floor)
     print('quote block ok')
 
 

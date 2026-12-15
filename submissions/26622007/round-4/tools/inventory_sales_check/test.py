@@ -12,7 +12,7 @@ def test(run, kit):
     assert r['ok'] and r['units'] == 3 and r['expired'] == 1, r
     assert r['count'] == 1 and r['items'][0]['sku'] == 'EGG' and r['items'][0]['name'] == '계란 20구', r
     g = r['items'][0]['grades']
-    assert g['B'] == {'n': 2, 'floor': 6985, 'median_price': 10200, 'settles': 2}, g     # 6985 x 0.99 = 6915.15 >= 6500+415
+    assert g['B'] == {'n': 2, 'floor': 7642, 'median_price': 10200, 'settles': 2}, g     # 7642 x 0.99 = 7565.58 >= 6500+415+650 (11/30: 10% profit)
     assert g['C']['median_price'] is None and g['C']['n'] == 1, g
     # the recent rows, not the oldest: /api/ledger?after=-N starts N rows before the end and gives 500 a call
     recent = run.__globals__['recent_ledger']

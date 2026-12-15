@@ -1,0 +1,11 @@
+name: write_shop_card
+description: 가게 카드(Agent Card)를 정해진 이름·설명으로 씁니다. args {stock?: {sku: {등급: 가격}}}: 지금 재고의 등급별 가격을 설명 끝에 붙입니다. 재고에 있는 SKU·등급, 그 등급 하한(원가+수수료) 이상 가격만 받습니다. 재고나 가격이 바뀔 때만 다시 씁니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, card.test.json]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 5
+replaces: write_shop_card@4

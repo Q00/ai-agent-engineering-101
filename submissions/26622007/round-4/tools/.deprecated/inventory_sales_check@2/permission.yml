@@ -1,0 +1,10 @@
+name: inventory_sales_check
+description: 우리 재고 전부(로그인 /api/inventory)와 공개 장부 최근 같은 SKU·등급 정산가 중앙값을 봅니다. args {}. 조회가 실패하면 ok:false이고 재고 0이 아닙니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: inventory_sales_check@1

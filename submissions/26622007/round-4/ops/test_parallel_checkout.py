@@ -228,7 +228,7 @@ def main():
         assert 'grade_evidence' not in SEEN['t-null'][0] and '"until"' in SEEN['t-null'][0], SEEN['t-null']
         # check-0340 후보 1: the issue result tells the model the one grade answer (signed line, empty cert, expiry)
         assert "'A등급(가게 서명)'" in SEEN['t-null'][0], SEEN['t-null'][0]
-        assert '설계상 식품 등급(grade)을 비워 두고 소비기한(' in SEEN['t-null'][0], SEEN['t-null'][0]
+        assert '시장 플랫폼 공통 설계상 모든 가게의 식품 인증서에는 소비기한(' in SEEN['t-null'][0], SEEN['t-null'][0]
         # The SDK signals the waiter before the wrapper writes the outbound log.
         log = root / 'logs' / 'messages.jsonl'
         until = time.monotonic() + 2

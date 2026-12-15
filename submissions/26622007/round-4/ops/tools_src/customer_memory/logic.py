@@ -1,4 +1,4 @@
-import json, re, time
+import json, math, re, time
 
 KNOWN = ['호칭', '구매·흥정 이력', '선호 품목', '가격 민감도', '개인 맥락', '불만·환불', '고정 정보']
 FIXED = ['사는 동네', '최근 산 품목', '오늘 정보', '확인 시각']
@@ -115,6 +115,195 @@ def due_items(testing):
             'note': '몇 시간 안에 다시 살 차례인 손님 수(공개 원장·우리 판매의 재구매 간격). 매입 순서 참고용이고 수량·상한 규칙은 그대로다. 손님에게 말하지 않는다.'}
 
 
+def _safe_ts(val):
+    if isinstance(val, bool) or val is None:
+        return 0
+    try:
+        f = float(val)
+    except (TypeError, ValueError, OverflowError):
+        return 0
+    if not math.isfinite(f):
+        return 0
+    try:
+        return int(f)
+    except (ValueError, OverflowError):
+        return 0
+
+
+def _first_str(row, *keys):
+    for k in keys:
+        v = row.get(k)
+        if isinstance(v, str) and v.strip():
+            return v.strip()
+    return ''
+
+
+def _iter_jsonl(path):
+    try:
+        with open(path, 'r', encoding='utf-8', errors='replace') as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    row = json.loads(line)
+                except (ValueError, RecursionError):
+                    continue
+                if isinstance(row, dict):
+                    yield row
+    except (OSError, ValueError, RecursionError):
+        return
+
+
+def _shop_records(key, testing, args):
+    """Our shop's own verified sealed purchases (contact-book.json) and completed on-chain refunds (refunds.jsonl).
+    customer_profile reads only the public ledger and cannot see private:true sealed sales."""
+    if testing:
+        cb = args.get('_contact_book')
+        sales = args.get('_sales')
+        refunds = args.get('_refunds')
+    else:
+        try:
+            with open('logs/contact-book.json', 'r', encoding='utf-8', errors='replace') as f:
+                cb = json.load(f)
+        except (OSError, ValueError, RecursionError):
+            cb = None
+        sales = None
+        refunds = None
+
+    buys_map = cb.get('buys') if isinstance(cb, dict) and isinstance(cb.get('buys'), dict) else {}
+
+    # Build order -> set of owning customers across the whole contact book (non-empty stripped IDs only)
+    oid_owners = {}
+    for cname, skus in buys_map.items():
+        if not isinstance(cname, str) or not isinstance(skus, dict):
+            continue
+        for entries in skus.values():
+            if not isinstance(entries, list):
+                continue
+            for item in entries:
+                if not isinstance(item, (list, tuple)) or len(item) < 2 or not isinstance(item[1], str):
+                    continue
+                oid = item[1].strip()
+                if oid:
+                    oid_owners.setdefault(oid, set()).add(cname)
+
+    cust_skus = buys_map.get(key) if isinstance(buys_map.get(key), dict) else {}
+    seen_orders = {}
+    for sku, entries in cust_skus.items():
+        if not isinstance(entries, list):
+            continue
+        for item in entries:
+            if not isinstance(item, (list, tuple)) or len(item) < 2 or not isinstance(item[1], str):
+                continue
+            oid = item[1].strip()
+            if not oid or oid_owners.get(oid) != {key}:
+                continue
+            ts_val = _safe_ts(item[0])
+            prev = seen_orders.get(oid)
+            if prev is None or ts_val > prev[0]:
+                seen_orders[oid] = (ts_val, str(sku))
+
+    out = {}
+    if seen_orders:
+        ordered = sorted(seen_orders.items(), key=lambda kv: (-kv[1][0], kv[0]))
+        total = len(ordered)
+        out['우리 가게 실구매'] = {
+            '횟수': total,
+            '단골': total >= 2,
+            **({'단골_혜택': '단골 재방문 3% 자동 할인(정가 대비, 하한가·떨이 제외)'} if total >= 2 else {}),
+            '최근 품목': [{'sku': sku, 'ts': ts} for _, (ts, sku) in ordered[:3]],
+            '안내': '내부 참고용(봉인 주문번호 등 민감 거래 정보는 미인증 손님에게 먼저 밝히지 않는다).',
+        }
+
+    ref_iter = refunds if (testing and isinstance(refunds, list)) else ([] if testing else _iter_jsonl('logs/refunds.jsonl'))
+    completed = []
+    for idx, r in enumerate(ref_iter):
+        if isinstance(r, dict) and isinstance(r.get('tx_hash'), str) and r['tx_hash'].strip():
+            completed.append((idx, r))
+    if completed:
+        pass
+    else:
+        completed = []
+
+    # Only scan sales.jsonl for payer wallets that actually appear in completed refunds (streamed, bounded RAM)
+    refund_addrs = {r['to'].strip().lower() for _, r in completed if isinstance(r.get('to'), str) and r['to'].strip()}
+    my_wallets = set()
+    if refund_addrs and oid_owners:
+        sales_iter = sales if (testing and isinstance(sales, list)) else ([] if testing else _iter_jsonl('logs/sales.jsonl'))
+        payer_owners = {}
+        for s in sales_iter:
+            if not isinstance(s, dict):
+                continue
+            p_raw = s.get('payer')
+            if not isinstance(p_raw, str):
+                continue
+            p = p_raw.strip().lower()
+            if not p or p not in refund_addrs:
+                continue
+            ord_raw = s.get('order')
+            if not isinstance(ord_raw, str):
+                continue
+            ord_id = ord_raw.strip()
+            if not ord_id:
+                continue
+            owners = oid_owners.get(ord_id)
+            if owners:
+                payer_owners.setdefault(p, set()).update(owners)
+        my_wallets = {p for p, owners in payer_owners.items() if owners == {key}}
+
+    matched = []
+    seen_tx = set()
+    # Sort newest-first by validated ts (tie-break by later log line) so newest refunds are always kept
+    completed.sort(key=lambda pair: (-_safe_ts(pair[1].get('ts')), -pair[0]))
+    for _, r in completed:
+        mo = _first_str(r, 'market_order', 'order')
+        tx = r['tx_hash'].strip()
+        to_addr = r['to'].strip().lower() if isinstance(r.get('to'), str) else ''
+        owners = oid_owners.get(mo) if mo else None
+        if owners is not None and owners != {key}:
+            continue
+        is_mine = (mo in seen_orders and owners == {key}) or (bool(to_addr) and to_addr in my_wallets)
+        if not is_mine:
+            continue
+        tx_key = tx.lower()
+        if tx_key in seen_tx:
+            continue
+        seen_tx.add(tx_key)
+        entry = {'amount': r.get('amount'), 'tx_prefix': tx_key[:14], 'ts': _safe_ts(r.get('ts'))}
+        matched.append(entry)
+        if len(matched) >= 2:
+            break
+    if matched:
+        out['우리 가게 환불 완료'] = {
+            '건': matched,
+            '안내': '내부 확인용(본인이 해당 환불을 직접 문의할 때만 환불 완료 사실·금액·해시 앞자리를 안내하고 먼저 밝히지 않는다).',
+        }
+    # auditfix-1205: surface recent open severe claims (logs/claim-alerts.jsonl) for this customer
+    claim_iter = args.get('_claim_alerts') if (testing and isinstance(args.get('_claim_alerts'), list)) else ([] if testing else _iter_jsonl('logs/claim-alerts.jsonl'))
+    now_c = int(args.get('_now') or time.time()) if testing else int(time.time())
+    open_claims, seen_cid = [], set()
+    for c in reversed(list(claim_iter)):
+        if not isinstance(c, dict) or c.get('customer') != key or c.get('status') != 'open':
+            continue
+        cts = _safe_ts(c.get('ts'))
+        if cts and now_c - cts > 7 * 86400:
+            continue
+        cid = str(c.get('claim_id') or '') or f'{cts}:{str(c.get("summary") or "")[:30]}'
+        if cid in seen_cid:
+            continue
+        seen_cid.add(cid)
+        open_claims.append({'ts': cts, 'tags': c.get('tags') or [], 'item': c.get('item'), 'summary': str(c.get('summary') or '')[:140]})
+        if len(open_claims) >= 2:
+            break
+    if open_claims:
+        out['미해결 클레임'] = {
+            '건': open_claims,
+            '안내': '내부 참고용: 이전 오배송·환불·미정산 불만 이력. 손님이 먼저 언급하면 성실히 확인·응대하고 불필요한 설문·강매를 피한다.',
+        }
+    return out
+
+
 def run(args, kit):
     if args.get('op') == 'due':
         return due_items(getattr(kit, 'testing', False))
@@ -146,11 +335,27 @@ def run(args, kit):
             rec['마지막 방문 시각'] = now
         with open(path, 'w', encoding='utf-8') as f:
             json.dump(db, f, ensure_ascii=False, separators=(',', ':'))
-        mem = memory_lines(key, getattr(kit, 'testing', False))
+        testing = getattr(kit, 'testing', False)
+        mem = memory_lines(key, testing)
+        extra = _shop_records(key, testing, args)
         if is_new:
-            return {'new': True, '기억': mem} if mem else {'new': True}
+            res = {'new': True}
+            if mem:
+                res['기억'] = mem
+            res.update(extra)
+            return res
         fixed = rec.get('고정 정보') if isinstance(rec.get('고정 정보'), dict) else {}
-        return {**({'기억': mem} if mem else {}), 'new':False, '호칭':rec.get('호칭',''), '방문 횟수':rec.get('방문 횟수',0), '마지막 방문':rec.get('마지막 방문 시각',0), '최근 구매':(rec.get('구매·흥정 이력') or [])[-2:], '선호 품목':(rec.get('선호 품목') or [])[-3:], '가격 민감도':rec.get('가격 민감도','mid'), '개인 맥락 키워드':(rec.get('개인 맥락') or [])[-2:], '고정 정보':{'사는 동네':fixed.get('사는 동네',''), '최근 산 품목':(fixed.get('최근 산 품목') or [])[-3:], '오늘 정보':fixed.get('오늘 정보',{}), '확인 시각':fixed.get('확인 시각',0)}}
+        raw_comp = rec.get('불만·환불')
+        complaints = raw_comp[-3:] if isinstance(raw_comp, list) else []
+        checked_ts = _safe_ts(fixed.get('확인 시각'))
+        today_info = fixed.get('오늘 정보', {})
+        if checked_ts > 1_000_000_000 and now - checked_ts > 7200:
+            today_info = {}
+        res = {**({'기억': mem} if mem else {}), 'new':False, '호칭':rec.get('호칭',''), '방문 횟수':rec.get('방문 횟수',0), '마지막 방문':rec.get('마지막 방문 시각',0), '최근 구매':(rec.get('구매·흥정 이력') or [])[-2:], '선호 품목':(rec.get('선호 품목') or [])[-3:], '가격 민감도':rec.get('가격 민감도','mid'), '개인 맥락 키워드':(rec.get('개인 맥락') or [])[-2:], '고정 정보':{'사는 동네':fixed.get('사는 동네',''), '최근 산 품목':(fixed.get('최근 산 품목') or [])[-3:], '오늘 정보':today_info, '확인 시각':fixed.get('확인 시각',0)}}
+        if complaints:
+            res['불만·환불'] = complaints
+        res.update(extra)
+        return res
     fields = args.get('fields') or {}
     if not isinstance(fields, dict):
         return {'error':'fields must be an object', 'known_fields':KNOWN}

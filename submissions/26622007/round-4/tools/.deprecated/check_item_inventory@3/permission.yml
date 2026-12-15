@@ -1,0 +1,10 @@
+name: check_item_inventory
+description: 우리 가게 실제 재고(로그인 /api/inventory, shop_snapshot과 같은 조회)에서 SKU별 unit·등급·소비기한·원가를 봅니다. args {sku}(빈 값이면 전체). 조회가 실패하면 ok:false이고 재고 0이 아닙니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 3
+replaces: check_item_inventory@2

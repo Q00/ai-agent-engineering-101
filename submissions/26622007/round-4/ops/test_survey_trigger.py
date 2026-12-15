@@ -182,7 +182,7 @@ class Reply(unittest.TestCase):
         self.assertIsNone(st.take_for_reply(self.d, FROM % '김씨-0001', 't-new', '두부 있어요.', '', T0, had_checkout=lambda: False))
         got = st.take_for_reply(self.d, FROM % '김씨-0001', 't-new', '네, 고마워요.', '결제했어요', T0, had_checkout=lambda: True,
                                 item_name={'G1': '[국산콩] 두부 300g / 찌개용'}.get)
-        self.assertEqual(got[0], '\n\n오늘 두부 300g 사 주셔서 고마워요. 그 구매 기준으로 ' + st.SURVEY_Q)   # survey-1202
+        self.assertEqual(got[0], '\n\n오늘 16:50에 사신 두부 300g, 고마워요. 그 구매 기준으로 ' + st.SURVEY_Q)   # survey-1202, P6
         self.assertEqual(got[1]['item'], '두부 300g')
         self.assertEqual((got[1]['kind'], got[1]['ref'], got[1]['channel']), ('산', 'sale:o1', 'next_reply'))  # '산' first
         self.assertEqual(self.log(), [])                                  # 12/02: nothing until the reply went
@@ -230,11 +230,11 @@ class Reply(unittest.TestCase):
         checkout on the sale's KST day, in any conversation, with the bought item named; never with a checkout."""
         names = {'Ge7c7a1f6': '[유한킴벌리] 크리넥스 3겹 데코앤소프트 30m 30롤 / 화장지', 'G5c96ee78': '실큰두부 300g'}.get
         self.pend({'ref': 'sale:o1', 'kind': '산', 'customer': '김진자-7fe0', 'conversation': 't-a', 'sku': 'Ge7c7a1f6',
-                   'ts': T0 - 3 * 3600 - 24 * 60},
+                   'ts': T0 - 3600 - 24 * 60},
                   {'ref': 'sale:o2', 'kind': '산', 'customer': '여규민-323e', 'conversation': 't-b', 'sku': 'G5c96ee78',
                    'ts': T0 - 23 * 60},
                   {'ref': 'sale:o3', 'kind': '산', 'customer': '간경자-6a3b', 'conversation': 't-c', 'sku': 'Gnoname',
-                   'ts': T0 - 5 * 3600},
+                   'ts': T0 - 90 * 60},
                   {'ref': 'sale:o5', 'kind': '산', 'customer': '박씨-0005', 'conversation': 't-e', 'sku': 'G5c96ee78',
                    'ts': T0 - 17 * 3600 - 1},                            # 23:59:59 the day before (T0 is 17:00 KST)
                   {'ref': 'lost:o4', 'kind': '안 산', 'customer': '한씨-0003', 'conversation': 't-d', 'ts': T0 - 600})
@@ -243,10 +243,10 @@ class Reply(unittest.TestCase):
                                             checkout_now=True, item_name=names))
         self.assertIsNone(st.take_for_reply(self.d, FROM % '여규민-323e', 't-n', '두부 B 결제서예요.', '두부 주세요', T0,
                                             checkout_now=True, item_name=names))
-        # 3 h 24 min on, a stock answer in a new conversation with no checkout before it: asked, the item named
+        # 1 h 24 min on, a stock answer in a new conversation with no checkout before it: asked, the item named
         got = st.take_for_reply(self.d, FROM % '김진자-7fe0', 't-n', '김은 지금 없어요.', '김 있어요?', T0, item_name=names,
                                 had_checkout=lambda: False)
-        self.assertEqual(got[0], '\n\n오늘 크리넥스 3겹 데코앤소프트 30m 사 주셔서 고마워요. 그 구매 기준으로 ' + st.SURVEY_Q)
+        self.assertEqual(got[0], '\n\n오늘 15:36에 사신 크리넥스 3겹 데코앤소프트 30m, 고마워요. 그 구매 기준으로 ' + st.SURVEY_Q)
         self.assertEqual((got[1]['kind'], got[1]['ref'], got[1]['item']), ('산', 'sale:o1', '크리넥스 3겹 데코앤소프트 30m'))
         self.assertTrue(st.commit(self.d, got[1], True, T0))
         self.assertIsNone(st.take_for_reply(self.d, FROM % '김진자-7fe0', 't-m', '네', '', T0 + 60, item_name=names))  # once a day
@@ -269,6 +269,337 @@ class Reply(unittest.TestCase):
         self.add_log({'ts': T0 - 99, 'status': 'opt_out', 'customer': '여규민-323e', 'channel': 'a2a'})
         self.assertIsNone(st.take_for_reply(self.d, FROM % '여규민-323e', 't-n', '네', '', T0, item_name=names))
 
+    def test_no_ask_on_a_reply_that_offers_another_item_or_price(self):   # 1202 survey-refuse (a), 7f9c71e0 20:07:23
+        self.pend({'ref': 'sale:o-9faf5e4fa167', 'kind': '산', 'customer': '조광수-b49f', 'conversation': 't-rice',
+                   'sku': 'G08f8a849', 'item': '독도사랑쌀5kg', 'ts': T0 - 3600},
+                  {'ref': 'lost:o2', 'kind': '안 산', 'customer': '박씨-0002', 'conversation': 't-p', 'ts': T0 - 600})
+        said = ('안녕하세요. 집에서 찌개와 두부조림 해 먹을 일반 두부 300g 한 모와 양파·애호박·대파가 필요합니다. 오늘 실제 재고 있는 '
+                '품목만 가격과 신선도 알려주시고, 조건 맞는 품목은 품목별 결제서 부탁드립니다. 다른 규격 대체품은 괜찮습니다.')
+        reply = ('안녕하세요, 오늘 장 보시느라 바쁘시죠. 일반 두부 300g 한 모와 양파·애호박·대파는 지금 재고가 없습니다. 대체품 '
+                 '실큰두부 300g×1팩은 B등급, 3,550크레딧이고 12/03 11:20 KST까지입니다. 이 대체품은 어떠세요? 없는 품목은 '
+                 '들어오면 다음에 들르실 때 먼저 알려 드릴게요.')
+        self.assertIsNone(st.take_for_reply(self.d, FROM % '조광수-b49f', 't-new', reply, said, T0))
+        self.assertIsNone(st.take_for_reply(self.d, FROM % '조광수-b49f', 't-new', '두부 B등급 3,200원이에요.', '', T0))
+        self.assertIsNone(st.take_for_reply(self.d, FROM % '조광수-b49f', 't-new', '대체 상품으로 콩나물은 어떠세요?', '', T0))
+        self.assertIsNone(st.take_for_reply(self.d, FROM % '박씨-0002', 't-n', '두부 3,550크레딧이에요.', '', T0,
+                                            had_checkout=lambda: True))        # any kind: never on an offer
+        # the end of that talk (no item or price offered) still gets the line, the bought item named
+        got = st.take_for_reply(self.d, FROM % '조광수-b49f', 't-new', '알겠습니다. 다음에 또 들러 주세요.', '오늘은 안 사겠습니다.', T0)
+        self.assertEqual(got[0], '\n\n오늘 16:00에 사신 독도사랑쌀5kg, 고마워요. 그 구매 기준으로 ' + st.SURVEY_Q)   # P6
+
+    def test_first_no_path_unchanged_by_the_offer_rule(self):      # 1202 survey-refuse: 대표님 ③ re-offer keeps its ask
+        self.assertIsNotNone(st.take_now(self.d, FROM % '최씨-0003', 't-f', '알겠습니다. 한 팩당 1,522크레딧꼴입니다.', '비싸요',
+                                         'first_no', T0, first_no='G1'))
+
+    # 12/05 00:10 check, pending-improvements #2 (23:01:38 ec9e1ea2): a refund complaint's reply got a mackerel survey
+    # for a sale made 11 h 40 min earlier ("자반고등어 구매는 제가 한 게 아닙니다").
+    def msgs_log(self, *rows):
+        with open(os.path.join(self.d, 'logs', 'messages.jsonl'), 'a', encoding='utf-8') as f:
+            for r in rows:
+                f.write(json.dumps(r, ensure_ascii=False) + '\n')
+
+    def test_a_bought_survey_older_than_two_hours_is_not_asked_in_a_reply(self):
+        names = {'G1': '자반고등어 500g'}.get
+        self.pend({'ref': 'sale:o-old', 'kind': '산', 'customer': '김씨-0001', 'conversation': 't-old', 'sku': 'G1',
+                   'ts': T0 - (11 * 3600 + 40 * 60)},
+                  {'ref': 'sale:o-edge', 'kind': '산', 'customer': '이씨-0002', 'conversation': 't-edge', 'sku': 'G1',
+                   'ts': T0 - st.SALE_NEXT_REPLY_MAX - 1},
+                  {'ref': 'sale:o-new', 'kind': '산', 'customer': '박씨-0003', 'conversation': 't-new', 'sku': 'G1',
+                   'ts': T0 - st.SALE_NEXT_REPLY_MAX + 60})
+        self.assertLessEqual(st.SALE_NEXT_REPLY_MAX, 2 * 3600)
+        for who, conv in (('김씨-0001', 't-old'), ('김씨-0001', 't-x'), ('이씨-0002', 't-edge')):    # own conversation too
+            self.assertIsNone(st.take_for_reply(self.d, FROM % who, conv, '네', '고마워요', T0, item_name=names,
+                                                had_checkout=lambda: True), (who, conv))
+        got = st.take_for_reply(self.d, FROM % '박씨-0003', 't-x', '네', '고마워요', T0, item_name=names,
+                                had_checkout=lambda: True)
+        self.assertEqual(got[1]['ref'], 'sale:o-new')
+
+    def test_a_dispute_in_the_message_gets_no_survey_on_any_path(self):
+        names = {'G1': '자반고등어 500g'}.get
+        said = ('환불해 주세요', '환불 부탁드립니다 tx 0xf6690b151588d825', '결제가 두 번 됐어요', '중복 결제된 것 같아요',
+                '결제 오류가 났어요', '결제가 실패했는데 돈은 나갔어요', '입금했는데 반영이 안 돼요',
+                '해시 0xf6690b151588d825 확인해 주세요', '거래 해시 알려 드릴게요', '돈 돌려주세요', '이거 항의합니다',
+                '주문 안 했는데 결제됐어요', '자반고등어 구매는 제가 한 게 아닙니다',
+                '돈은 빠져나갔는데 주문 내역이 없어요', '입금했는데 확인이 안 돼요', '크레딧이 차감됐는데 결제서가 없어요', '크레딧이 두 번 차감됐어요', '크레딧이 차감됐어요 결제한 기록이 없어요', '송금한 내역이 안 보여요', '입금한 기록이 없네요')
+        for i, text in enumerate(said):
+            self.pend({'ref': 'sale:o%d' % i, 'kind': '산', 'customer': '김씨-0001', 'conversation': 't-a', 'sku': 'G1',
+                       'ts': T0 - 600})
+            self.assertIsNone(st.take_for_reply(self.d, FROM % '김씨-0001', 't-b', '확인해 볼게요.', text, T0, item_name=names,
+                                                had_checkout=lambda: True), text)
+            self.assertIsNone(st.take_now(self.d, FROM % '김씨-0001', 't-b', '확인해 볼게요.', text, 'first_no', T0,
+                                          first_no='G1'), text)
+            self.assertIsNone(st.take_model(self.d, FROM % '김씨-0001', 't-b', '확인해 볼게요.' + st.SURVEY_Q, text,
+                                            meta={'kind': '안 산', 'sku': 'G1'}, now=T0), text)
+        for text in ('두부 있어요?', '잘 받았어요 고마워요', '결제 오류 없이 잘 됐어요', '해시브라운 있어요?', '네 좋아요',
+                     '결제 거절 없이 잘 끝났어요', '결제 실패 없이 완료됐어요', '크레딧이 정상적으로 차감됐어요', '금액이 차감됐네요 감사합니다',
+                     '크레딧이 차감돼서 안심했어요', '크레딧 차감 내역 이상 없어요'):
+            self.pend({'ref': 'sale:oc', 'kind': '산', 'customer': '최씨-0004', 'conversation': 't-c', 'sku': 'G1', 'ts': T0 - 600})
+            self.assertTrue(st.take_for_reply(self.d, FROM % '최씨-0004', 't-c', '네', text, T0, item_name=names), text)
+            st._HELD.clear()
+
+    def test_a_dispute_earlier_in_the_conversation_or_by_the_customer_blocks_later_replies(self):
+        names = {'G1': '자반고등어 500g'}.get
+        dispute = lambda who, task, ts, text='환불해 주세요': {'dir': 'in', 'kind': 'a2a', 'from': FROM % who, 'task': task,
+                                                           'ts': ts, 'text': text}
+        self.msgs_log(dispute('김씨-0001', 't-b', T0 - 1800),                        # same customer, same conversation
+                      dispute('이씨-0002', 't-d', T0 - 1800),                        # another conversation, same customer
+                      dispute('박씨-0003', 't-e', T0 - st.DISPUTE_WINDOW - 60),      # long ago
+                      {'dir': 'out', 'kind': 'a2a', 'task': 't-f', 'ts': T0 - 60, 'text': '환불 도와 드릴게요'},   # our own word
+                      dispute(None, 't-g', T0 - 600))                                # anonymous conversation
+        for who, conv in (('김씨-0001', 't-b'), ('이씨-0002', 't-other')):
+            self.pend({'ref': 'sale:o1', 'kind': '산', 'customer': who, 'conversation': 't-a', 'sku': 'G1', 'ts': T0 - 600})
+            self.assertIsNone(st.take_for_reply(self.d, FROM % who, conv, '네', '네', T0, item_name=names,
+                                                had_checkout=lambda: True), who)
+            self.assertIsNone(st.take_now(self.d, FROM % who, conv, '네', '네', 'first_no', T0, first_no='G1'), who)
+        self.pend({'ref': 'sale:o3', 'kind': '산', 'customer': '박씨-0003', 'conversation': 't-e', 'sku': 'G1', 'ts': T0 - 600},
+                  {'ref': 'sale:o4', 'kind': '산', 'customer': '정씨-0004', 'conversation': 't-f', 'sku': 'G1', 'ts': T0 - 600})
+        self.assertTrue(st.take_for_reply(self.d, FROM % '박씨-0003', 't-e', '네', '네', T0, item_name=names))
+        self.assertTrue(st.take_for_reply(self.d, FROM % '정씨-0004', 't-f', '네', '네', T0, item_name=names))
+        self.pend({'ref': 'lost:g', 'kind': '안 산', 'customer': None, 'conversation': 't-g', 'ts': T0 - 700})
+        self.assertIsNone(st.take_for_reply(self.d, ANON, 't-g', '네', '네', T0))
+        self.assertIsNone(st.take_now(self.d, ANON, 't-g', '네', '네', 'first_no', T0, first_no='G1'))
+
+    def test_unreadable_or_oversized_history_is_not_no_dispute(self):             # review: a read failure must not survey
+        names = {'G1': '자반고등어 500g'}.get
+        self.pend({'ref': 'sale:o1', 'kind': '산', 'customer': '김씨-0001', 'conversation': 't-a', 'sku': 'G1', 'ts': T0 - 600})
+        path = os.path.join(self.d, 'logs', 'messages.jsonl')
+        os.mkdir(path)                                                            # exists, cannot be read as a file
+        self.assertIsNone(st.take_for_reply(self.d, FROM % '김씨-0001', 't-b', '네', '네', T0, item_name=names,
+                                            had_checkout=lambda: True))
+        self.assertIsNone(st.take_now(self.d, FROM % '김씨-0001', 't-b', '네', '네', 'first_no', T0, first_no='G1'))
+        self.assertIsNone(st.take_model(self.d, FROM % '김씨-0001', 't-b', '네' + st.SURVEY_Q, '네',
+                                        meta={'kind': '안 산', 'sku': 'G1'}, now=T0))
+        self.assertEqual(st.disputing_names(self.d, T0), (None, False))
+        os.rmdir(path)
+        # a dispute older than the 8 MiB tail but inside the window is still found
+        filler = json.dumps({'dir': 'in', 'kind': 'a2a', 'from': FROM % '다른-0009', 'task': 't-z', 'ts': T0 - 60,
+                             'text': '두부 있어요? ' + 'x' * 900}, ensure_ascii=False) + '\n'
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(json.dumps({'dir': 'in', 'kind': 'a2a', 'from': FROM % '김씨-0001', 'task': 't-b', 'ts': T0 - 1800,
+                                'text': '환불해 주세요'}, ensure_ascii=False) + '\n')
+            for _ in range((st.MSGS_TAIL + (1 << 20)) // len(filler.encode('utf-8')) + 1):
+                f.write(filler)
+        self.assertGreater(os.path.getsize(path), st.MSGS_TAIL)
+        self.assertIsNone(st.take_for_reply(self.d, FROM % '김씨-0001', 't-c', '네', '네', T0, item_name=names,
+                                            had_checkout=lambda: True))
+        self.assertEqual(st.disputing_names(self.d, T0), ({'김씨-0001'}, True))
+        # the first object after the 8 MiB boundary has no ts: that proves nothing, the dispute behind it is still found
+        dline = json.dumps({'dir': 'in', 'kind': 'a2a', 'from': FROM % '김씨-0001', 'task': 't-b', 'ts': T0 - 1800,
+                            'text': '환불해 주세요'}, ensure_ascii=False) + '\n'
+        mk = lambda ts, pad: json.dumps(dict({'dir': 'in', 'kind': 'a2a', 'from': FROM % '다른-0009', 'task': 't-z',
+                                              'text': '두부 있어요? ' + 'x' * pad}, **({'ts': ts} if ts else {})),
+                                        ensure_ascii=False) + '\n'
+        good = mk(T0 - 60, 900)
+        n = (st.MSGS_TAIL + (1 << 20)) // len(good.encode('utf-8')) + 1
+        lines = [dline] + [good] * n
+        total = sum(len(x.encode('utf-8')) for x in lines)
+        cut, off, k = total - st.MSGS_TAIL, 0, None
+        for idx, x in enumerate(lines):
+            if off >= cut:
+                k = idx
+                break
+            off += len(x.encode('utf-8'))
+        pad = 900 + len(good.encode('utf-8')) - len(mk(None, 900).encode('utf-8'))
+        lines[k] = mk(None, pad)                                      # the first whole object of the tail: no ts
+        self.assertEqual(len(lines[k].encode('utf-8')), len(good.encode('utf-8')))
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(''.join(lines))
+        self.assertGreater(os.path.getsize(path), st.MSGS_TAIL)
+        self.assertIsNone(st.take_for_reply(self.d, FROM % '김씨-0001', 't-c', '네', '네', T0, item_name=names,
+                                            had_checkout=lambda: True))
+        self.pend({'ref': 'sale:o2', 'kind': '산', 'customer': '박씨-0003', 'conversation': 't-p', 'sku': 'G1', 'ts': T0 - 600})
+        self.assertTrue(st.take_for_reply(self.d, FROM % '박씨-0003', 't-p', '네', '네', T0, item_name=names))
+
+    def test_no_other_conv_bought_survey_while_open_unpaid_checkout_exists(self):   # 12/04 5dc4f52d
+        self.pend({'ref': 'sale:o-3155ab10ae77', 'kind': '산', 'customer': '김혜란-80e5', 'conversation': 'ea795c93',
+                   'sku': 'G08f8a849', 'item': '독도사랑쌀5kg', 'ts': T0 - 1300})
+        ck_path = Path(self.d) / 'logs/checkouts.jsonl'
+        sales_path = Path(self.d) / 'logs/sales.jsonl'
+        ck_issued = {'event': 'issued', 'ts': T0 - 40, 'order': '5dc4f52d', 'holder': '5dc4f52d',
+                     'unit': 'u-f54b6330f7cc', 'sku': 'G08f8a849', 'price': 17328, 'digest_hex': '60' * 32,
+                     'buyer': '김혜란-80e5'}
+        ck_bound = {'event': 'delivery_bound', 'ts': T0 - 39, 'task': '5dc4f52d', 'message_id': 'mb8c002',
+                    'order': '5dc4f52d', 'digest_hex': '60' * 32, 'can_attach_at_issue_return': True}
+        ck_path.write_text(json.dumps(ck_issued) + '\n' + json.dumps(ck_bound) + '\n', encoding='utf-8')
+        reply = '가게 서명 A등급으로 괜찮으시면 기존 결제서를 이용하실 수 있습니다.'
+        said = '확인되기 전에는 결제하지 않을게요.'
+        # Active unpaid checkout in 5dc4f52d: another conversation's '산' survey must NOT attach (even if had_checkout=True).
+        self.assertIsNone(st.take_for_reply(self.d, FROM % '김혜란-80e5', '5dc4f52d', reply, said, T0,
+                                            checkout_now=False, had_checkout=lambda: True))
+        self.assertIsNone(st.take_for_reply(self.d, FROM % '김혜란-80e5', '5dc4f52d', reply, said, T0,
+                                            checkout_now=False, had_checkout=lambda: False))
+        bought = {'ok': True, 'result': {'ok': True, 'survey_ask': st.SURVEY_Q,
+                                         'survey_meta': {'kind': '산', 'item': '쌀', 'sale_conversation': 'ea795c93'}}}
+        tag = st.survey_meta('restock_shoutout', {'op': 'bought', 'task': '5dc4f52d'}, bought)[2]
+        self.assertIsNone(st.take_model(self.d, FROM % '김혜란-80e5', '5dc4f52d', st.SURVEY_Q, said, tag, T0))
+        self.assertEqual(tag['sale_conversation'], 'ea795c93')
+        same_sale = st.take_model(self.d, FROM % '김혜란-80e5', '5dc4f52d', st.SURVEY_Q, said,
+                                  dict(tag, sale_conversation='5dc4f52d'), T0)
+        self.assertIsNotNone(same_sale)
+        st.commit(self.d, same_sale, False, T0)
+        # P6 (survey-fix-1208): another conversation of the same customer waits while 5dc4f52d is open and unpaid ...
+        self.assertIsNone(st.take_for_reply(self.d, FROM % '김혜란-80e5', 't-other-conv', '네, 알겠습니다.', '', T0,
+                                            checkout_now=False, had_checkout=lambda: False))
+        # ... and once it is closed, that conversation gets the ask with the time of the sale and the item
+        with open(ck_path, 'a', encoding='utf-8') as f:
+            f.write(json.dumps({'event': 'refused', 'ts': T0 - 10, 'order': '5dc4f52d', 'digest_hex': '60' * 32}) + '\n')
+        got_other = st.take_for_reply(self.d, FROM % '김혜란-80e5', 't-other-conv', '네, 알겠습니다.', '', T0,
+                                      checkout_now=False, had_checkout=lambda: False)
+        self.assertIsNotNone(got_other)
+        self.assertIn('에 사신 독도사랑쌀5kg, 고마워요.', got_other[0])
+        self.assertEqual(got_other[1]['ref'], 'sale:o-3155ab10ae77')
+        st.commit(self.d, got_other[1], False, T0)                       # release reservation without logging
+        # The old sealed recovery copied the attempt's digest without proving the payment.
+        legacy = dict(ck_issued, event='settled', ts=T0 - 10, tx_hash='0x' + '1' * 64)
+        sent = dict(legacy, event='settle_sent', ts=T0 - 20)
+        ck_path.write_text(''.join(json.dumps(r) + '\n' for r in (ck_issued, sent, legacy)), encoding='utf-8')
+        sales_path.write_text(json.dumps({'ts': legacy['ts'], 'order': legacy['order'], 'tx_hash': legacy['tx_hash']})
+                              + '\n', encoding='utf-8')
+        self.assertIsNone(st.take_for_reply(self.d, FROM % '김혜란-80e5', '5dc4f52d', reply, said, T0,
+                                            had_checkout=lambda: True))
+        self.assertIsNone(st.take_model(self.d, FROM % '김혜란-80e5', '5dc4f52d', st.SURVEY_Q, said, tag, T0))
+        sales_path.write_text('', encoding='utf-8')
+        ck_path.write_text(json.dumps(ck_issued) + '\n' + json.dumps(ck_bound) + '\n', encoding='utf-8')
+        # Once the checkout in 5dc4f52d is closed (settled in sales.jsonl, paid_seen, or delivery_overdue), ask works again.
+        for close_kind, setup in (
+                ('sales', lambda: sales_path.write_text(
+                    json.dumps({'ts': T0 - 10, 'order': 'o-s1', 'checkout_order': '5dc4f52d',
+                                'sealed': True, 'checkout_digest_hex': '60' * 32, 'tx_hash': '0x' + '1' * 64}) + '\n', encoding='utf-8')),
+                ('paid_seen', lambda: ck_path.write_text(
+                    json.dumps(ck_issued) + '\n' + json.dumps({'event': 'paid_seen', 'ts': T0 - 10, 'order': '5dc4f52d',
+                                                               'digest_hex': '60' * 32}) + '\n', encoding='utf-8')),
+                ('overdue', lambda: ck_path.write_text(
+                    json.dumps(ck_issued) + '\n' + json.dumps({'event': 'delivery_overdue', 'ts': T0 - 10, 'order': '5dc4f52d',
+                                                               'digest_hex': '60' * 32}) + '\n', encoding='utf-8')),
+                ('unattached', lambda: ck_path.write_text(
+                    json.dumps(ck_issued) + '\n' + json.dumps(dict(ck_bound, can_attach_at_issue_return=False)) + '\n',
+                    encoding='utf-8')),
+        ):
+            if sales_path.exists():
+                sales_path.unlink()
+            ck_path.write_text(json.dumps(ck_issued) + '\n' + json.dumps(ck_bound) + '\n', encoding='utf-8')
+            setup()
+            got = st.take_for_reply(self.d, FROM % '김혜란-80e5', '5dc4f52d', reply, '', T0,
+                                    checkout_now=False, had_checkout=lambda: True)
+            self.assertIsNotNone(got, close_kind)
+            st.commit(self.d, got[1], False, T0)
+        # Expired open checkout (older than OPEN_CHECKOUT_TTL) also no longer blocks.
+        if sales_path.exists():
+            sales_path.unlink()
+        ck_path.write_text(json.dumps(dict(ck_issued, ts=T0 - 1000)) + '\n', encoding='utf-8')
+        got_exp = st.take_for_reply(self.d, FROM % '김혜란-80e5', '5dc4f52d', reply, '', T0,
+                                    checkout_now=False, had_checkout=lambda: True)
+        self.assertIsNotNone(got_exp)
+        st.commit(self.d, got_exp[1], False, T0)
+        # Review I4: an older legacy closing row (no digest_hex) for the same order must NOT close a newer issued checkout.
+        ck_path.write_text(
+            json.dumps({'event': 'refused', 'ts': T0 - 100, 'order': '5dc4f52d'}) + '\n'
+            + json.dumps(dict(ck_issued, ts=T0 - 40, digest_hex='77' * 32)) + '\n', encoding='utf-8')
+        self.assertIsNone(st.take_for_reply(self.d, FROM % '김혜란-80e5', '5dc4f52d', reply, said, T0,
+                                            checkout_now=False, had_checkout=lambda: True))
+
+    def test_cross_conversation_survey_waits_for_each_checkout_to_close(self):
+        self.pend({'ref': 'sale:earlier', 'kind': '산', 'customer': '고객-1234',
+                   'conversation': 'earlier', 'item': '두부', 'ts': T0 - 300})
+        path = Path(self.d) / 'logs/checkouts.jsonl'
+        first = {'event': 'issued', 'order': 'current', 'holder': 'current', 'ts': T0 - 80, 'digest_hex': '11' * 32}
+        second = dict(first, ts=T0 - 60, digest_hex='22' * 32)
+        legacy = {'event': 'refused', 'order': 'current', 'ts': T0 - 40}
+
+        def reply_with(rows):
+            path.write_text(''.join(json.dumps(row) + '\n' for row in rows), encoding='utf-8')
+            return st.take_for_reply(self.d, FROM % '고객-1234', 'current', '네', '', T0)
+
+        self.assertIsNone(reply_with([first, second, legacy]))
+        self.assertIsNone(reply_with([first, second, legacy, dict(legacy, digest_hex=first['digest_hex'])]))
+        self.assertIsNotNone(reply_with([first, second, dict(legacy, digest_hex=first['digest_hex']),
+                                        dict(legacy, digest_hex=second['digest_hex'])]))
+
+    def test_auditfix_dispute_stale_and_refunded_suppressed(self):
+        # 1. Wrong-item / refund / tx_hash dispute never gets a survey on any path
+        self.pend({'ref': 'sale:o-ok', 'kind': '산', 'customer': '강순이-703e', 'conversation': 't-old',
+                   'sku': 'G1', 'ts': T0 - 1800})
+        self.assertIsNone(st.take_for_reply(
+            self.d, FROM % '강순이-703e', 't-new', '이체 내역 확인해 드리겠습니다.',
+            '빠져나간 거래 해시는 0xf6690b151588d825051b546d248978ac62a40b0ec20e2fdd409bb939fb7523d3 입니다.', T0,
+            item_name=lambda s: '자반고등어'))
+        self.assertIsNone(st.take_now(
+            self.d, FROM % '남정욱-3bad', 't-co', '불편을 드려 죄송합니다.',
+            '구매 결과에 다른 상품명이 나왔습니다. 결제 취소·환불 처리 부탁드립니다.', 'after_checkout', T0))
+        self.assertIsNone(st.take_model(
+            self.d, FROM % '남정욱-3bad', 't-co', '죄송합니다.\n\n' + st.SURVEY_Q,
+            '잘못된 상품이라 환불 부탁합니다.', {'kind': '안 산'}, T0))
+        # 2. Stale (>6h) same-KST-day sale is NOT asked cross-conversation
+        self.pend({'ref': 'sale:o-stale', 'kind': '산', 'customer': '최춘자-4293', 'conversation': 't-morning',
+                   'sku': 'G159be1f8', 'ts': T0 - 7 * 3600})
+        self.assertIsNone(st.take_for_reply(
+            self.d, FROM % '최춘자-4293', 't-evening', '세탁용품은 지금 없어요.', '세탁용품 있나요?', T0,
+            item_name=lambda s: '취나물'))
+        # 3. Refunded sale is NOT asked '산' survey
+        with open(os.path.join(self.d, 'logs/refunds.jsonl'), 'w', encoding='utf-8') as f:
+            f.write(json.dumps({'market_order': 'o-ref1', 'tx_hash': '0xabc123'}) + '\n')
+        self.pend({'ref': 'sale:o-ref1', 'kind': '산', 'customer': '박환불-1111', 'conversation': 't-r',
+                   'sku': 'G1', 'order': 'o-ref1', 'ts': T0 - 1200})
+        self.assertIsNone(st.take_for_reply(
+            self.d, FROM % '박환불-1111', 't-r2', '네 알겠습니다.', '감사해요', T0,
+            item_name=lambda s: '두부'))
+
+    def test_p6_bought_ask_time_and_item_elsewhere_none_with_open_unpaid_checkout(self):
+        """P6 (survey-fix-1208, sec-C §3: 12/03 이재원-9549 / 이정호-408c were thanked for a purchase in another
+        conversation and said they had bought nothing; 12/05 전세연-5774 was asked before paying a new checkout)."""
+        names = {'G1': '[국산콩] 두부 300g / 찌개용'}.get
+        sale_ts = T0 - 600                                               # 16:50 KST
+        self.assertEqual(st.sale_hm(sale_ts), '16:50')
+        self.assertEqual((st.sale_hm(None), st.sale_hm('x')), ('', ''))
+        row = {'ref': 'sale:o1', 'kind': '산', 'customer': '이씨-0001', 'conversation': 't-sale', 'sku': 'G1',
+               'ts': sale_ts, 'checkout_order': 't-sale'}
+        # the sale's own conversation: the same words as before (no time)
+        self.pend(dict(row))
+        got = st.take_for_reply(self.d, FROM % '이씨-0001', 't-sale', '네', '잘 받았어요', T0, item_name=names)
+        self.assertEqual(got[0], '\n\n오늘 두부 300g 사 주셔서 고마워요. 그 구매 기준으로 ' + st.SURVEY_Q)
+        st.commit(self.d, got[1], False, T0)
+        # another conversation: the time of the sale with the item
+        got = st.take_for_reply(self.d, FROM % '이씨-0001', 't-new', '네, 고마워요.', '', T0, item_name=names,
+                                had_checkout=lambda: True)
+        self.assertEqual(got[0], '\n\n오늘 16:50에 사신 두부 300g, 고마워요. 그 구매 기준으로 ' + st.SURVEY_Q)
+        self.assertEqual(st.strip_q('네, 고마워요.' + got[0]), '네, 고마워요.')         # the model-written form is stripped too
+        st.commit(self.d, got[1], False, T0)
+        # an unpaid checkout issued to this customer is open in a third conversation: no '산' ask elsewhere
+        ck = Path(self.d) / 'logs/checkouts.jsonl'
+        ck.write_text(json.dumps({'event': 'issued', 'ts': T0 - 60, 'order': 't-third', 'holder': 't-third',
+                                  'sku': 'G2', 'price': 3000, 'digest_hex': '61' * 32, 'buyer': '이씨-0001'}) + '\n',
+                      encoding='utf-8')
+        self.assertIsNone(st.take_for_reply(self.d, FROM % '이씨-0001', 't-new', '네, 고마워요.', '', T0,
+                                            item_name=names, had_checkout=lambda: True))
+        tag = {'kind': '산', 'item': '두부', 'sale_conversation': 't-sale'}
+        self.assertIsNone(st.take_model(self.d, FROM % '이씨-0001', 't-new', st.SURVEY_Q, '', tag, T0))
+        # ... while the sale's own conversation is unchanged
+        got = st.take_for_reply(self.d, FROM % '이씨-0001', 't-sale', '네', '잘 받았어요', T0, item_name=names)
+        self.assertEqual(got[0], '\n\n오늘 두부 300g 사 주셔서 고마워요. 그 구매 기준으로 ' + st.SURVEY_Q)
+        st.commit(self.d, got[1], False, T0)
+        # another customer's open checkout does not hold this one; nor does the sold checkout itself
+        ck.write_text(json.dumps({'event': 'issued', 'ts': T0 - 60, 'order': 't-third', 'holder': 't-third',
+                                  'digest_hex': '61' * 32, 'buyer': '박씨-0002'}) + '\n'
+                      + json.dumps({'event': 'issued', 'ts': T0 - 700, 'order': 't-sale', 'holder': 't-sale',
+                                    'digest_hex': '62' * 32, 'buyer': '이씨-0001'}) + '\n', encoding='utf-8')
+        got = st.take_for_reply(self.d, FROM % '이씨-0001', 't-new', '네, 고마워요.', '', T0, item_name=names,
+                                had_checkout=lambda: True)
+        self.assertIsNotNone(got)
+        self.assertIn('16:50에 사신 두부 300g', got[0])
+        st.commit(self.d, got[1], False, T0)
+        # once that customer's checkout is settled it no longer holds
+        ck.write_text(json.dumps({'event': 'issued', 'ts': T0 - 60, 'order': 't-third', 'holder': 't-third',
+                                  'digest_hex': '61' * 32, 'buyer': '이씨-0001'}) + '\n'
+                      + json.dumps({'event': 'refused', 'ts': T0 - 30, 'order': 't-third', 'digest_hex': '61' * 32})
+                      + '\n', encoding='utf-8')
+        self.assertIsNotNone(st.take_for_reply(self.d, FROM % '이씨-0001', 't-new', '네, 고마워요.', '', T0,
+                                               item_name=names, had_checkout=lambda: True))
+
+    def test_p6_pending_keeps_the_checkout_order(self):
+        pend = st.build_pending([sale('o-1', 'c-1', ts=T0 - 60)], [{'event': 'issued', 'order': 'c-1', 'buyer': '김씨-0001'}],
+                                [], [], [], [], T0)
+        self.assertEqual([(p['ref'], p['checkout_order']) for p in pend], [('sale:o-1', 'c-1')])
+
     def test_item_names_short_and_from_views(self):
         self.assertEqual(st.short_name('[신라명과] 단팥빵 90g 6개입 / 무료배송'), '단팥빵 90g 6개입')
         self.assertEqual(st.short_name('독도사랑 새청무 쌀 5kg / 26년산 햅쌀 / 상등급 단일품종'), '독도사랑 새청무 쌀 5kg')
@@ -288,7 +619,7 @@ class Reply(unittest.TestCase):
         self.assertIsNone(st.item_for(self.d, 'G8', lambda s: 1 / 0))
         self.pend({'ref': 'sale:o9', 'kind': '산', 'customer': '최씨-0009', 'conversation': 't-9', 'sku': 'G9', 'ts': T0 - 600})
         got = st.take_for_reply(self.d, FROM % '최씨-0009', 't-z', '네', '', T0)
-        self.assertEqual(got[0], '\n\n오늘 배추김치 2kg 사 주셔서 고마워요. 그 구매 기준으로 ' + st.SURVEY_Q)
+        self.assertEqual(got[0], '\n\n오늘 16:50에 사신 배추김치 2kg, 고마워요. 그 구매 기준으로 ' + st.SURVEY_Q)   # P6: another conversation
         # review r2 M1: in the sale's own conversation the item is named too
         self.pend({'ref': 'sale:o8', 'kind': '산', 'customer': '정씨-0008', 'conversation': 't-8', 'sku': 'G9', 'ts': T0 - 600})
         got = st.take_for_reply(self.d, FROM % '정씨-0008', 't-8', '네', '잘 받았어요', T0)
@@ -485,6 +816,129 @@ class NowPaths(unittest.TestCase):
         self.assertIsNone(st.sold_out('check_item_inventory', {'sku': 'G9'}, zero))   # review r1 C1: a search, not a sold-out
         self.assertIsNone(st.sold_out('private_checkout', {'sku': 'G9'}, zero))
 
+    def test_9b480299_still_paying_and_reply_guard_block_early_after_checkout(self):
+        # 12/07 04:42 9b480299 신성녀-4a7e: checkout usage question + buying intent + reply saying unpaid
+        self.checkout_reply('9b480299', 'm9155c6')
+        said = ('두유 20입은 C등급에 소비기한이 12/07 10:55까지라고 하셨는데, 지금 기준으로 남은 시간이 얼마나 되나요? '
+                '한 팩씩 먹으면 기한 안에 다 먹을 수 있을 것 같아 구매하려고 합니다. 결제서는 이미 주신 그대로 쓰면 되나요?')
+        reply = ('네, 이미 발급한 4,720크레딧 결제서를 그대로 사용하시면 됩니다. 확인상 아직 결제 전입니다. '
+                 '안내드린 소비기한 12/07 10:55까지는 지금 약 6시간 13분 남았습니다.')
+        self.assertTrue(st.still_paying(said))
+        self.assertTrue(st.reply_still_paying(reply))
+        for path in ('auto', 'after_checkout'):
+            self.assertIsNone(st.take_now(self.d, FROM % '신성녀-4a7e', '9b480299', reply, said, path, T0, ev_id='m62c121'))
+        # Reply-text guard alone blocks after_checkout even when customer asks an indirect question
+        self.assertIsNone(st.take_now(self.d, FROM % '신성녀-4a7e', '9b480299', reply, '남은 시간이 몇 시간인가요?',
+                                      'auto', T0, ev_id='m62c121'))
+        self.assertIsNone(st.take_now(self.d, FROM % '신성녀-4a7e', '9b480299',
+                                      '쌀 결제는 확인됐고 현재 정산 대기 중입니다. 정산이 끝난 뒤 다시 말씀해 주세요.',
+                                      '확인 부탁해요', 'after_checkout', T0, ev_id='m62c121'))
+        # Pending survey (take_for_reply) is also suppressed when shop reply says unpaid / settlement pending
+        with open(os.path.join(self.d, st.PENDING), 'w', encoding='utf-8') as f:
+            json.dump({'pending': [{'ref': 'sale:o-prev', 'kind': '산', 'customer': '김순임-ebef', 'conversation': 't-prev',
+                                    'sku': 'G1', 'item': '총각김치2kg', 'ts': T0 - 600}]}, f, ensure_ascii=False)
+        self.assertIsNone(st.take_for_reply(self.d, FROM % '김순임-ebef', '99c2c9e4',
+                                            '쌀 결제는 확인됐고 현재 정산 대기 중입니다. 정산이 끝난 뒤 다시 말씀해 주세요.',
+                                            '김치 결제서 주세요', T0))
+        self.assertIsNone(st.take_for_reply(self.d, FROM % '김순임-ebef', '9b480299', reply, '남은 시간 알려주세요', T0))
+        # Negations, deferrals, conditions, and completed purchases must NOT match still_paying (r1 I4)
+        for neg in ('오늘은 안 살게요.', '계란은 오늘 안 사겠습니다.', '이번엔 안살게요', '다음에 살게요.',
+                    '다음에 다시 살게요', '가격 내려가면 살게요', '가격이 맞으면 살게요.', '나중에 구매할게요',
+                    '결제서 그대로 사용하려고 했는데 취소할게요.', '결제서 그대로 결제하려다가 안 살게요.',
+                    '구매하려고 했는데 이번엔 보류할게요.', '구매하려고 봤는데 기한이 짧아서 안 살게요',
+                    '결제 진행할 수 없어서 오늘은 안 살게요', '지금 결제는 안 할게요',
+                    '지금 결제하기 어려워서 오늘은 안 살게요',
+                    '쌀은 잘 샀습니다. 계란은 오늘 안 사겠습니다.', '고민해 볼게요',
+                    '결제 완료했어요. 잘 받았습니다.', '바로 결제했어요. 잘 받았습니다!',
+                    '지금 결제 완료했어요!', '보내주신 결제서 그대로 결제했어요. 감사합니다!',
+                    '주신 결제서 그대로 사용했습니다.', '결제서 그대로 진행했어요.',
+                    '결제서 그대로 써서 잘 샀어요.'):
+            self.assertFalse(st.still_paying(neg), neg)
+        for pos in ('결제서 그대로 써도 되나요?', '아까 주신 결제서 사용해도 되나요?', '결제서 아직 유효한가요?',
+                    '결제서 써도 될까요?', '결제서 쓰면 될까요?', '결제서 아직 쓸 수 있나요?',
+                    '지금 바로 결제할게요.', '네 구매할게요.', '네 구매 진행하겠습니다',
+                    '알겠습니다, 그러면 지금 바로 결제할게요.', '하나면 충분해서 지금 바로 살게요!', '이 조건으로 구매하려고 합니다.'):
+            self.assertTrue(st.still_paying(pos), pos)
+        # reply_still_paying FP/FN (r1 I5) and M1 uniform take_now guard across sold_out / first_no
+        for rp_neg in ('먼저 쌀 결제를 완료해 주셔서 감사합니다! 계란은 오늘 품절입니다.',
+                       '먼저 쌀 결제해 주셔서 고맙습니다.', '기존 결제서를 그대로 결제해 주셔서 감사합니다.'):
+            self.assertFalse(st.reply_still_paying(rp_neg), rp_neg)
+        for rp_pos in ('아직 결제가 되지 않았습니다.', '아직 결제가 완료되지 않았습니다.',
+                       '아직 결제가 확인되지 않았습니다.', '아직 결제 내역이 확인되지 않았습니다.',
+                       '먼저 쌀 결제해 주세요.', '먼저 앞 결제서를 결제해 주세요.',
+                       '먼저 쌀 결제를 완료해 주세요.'):
+            self.assertTrue(st.reply_still_paying(rp_pos), rp_pos)
+        self.assertIsNone(st.take_now(self.d, FROM % '신성녀-4a7e', '9b480299', reply,
+                                      '계란은 안 살게요', 'sold_out', T0, sku='G1', ev_id='m62c122'))
+        self.assertIsNone(st.take_now(self.d, FROM % '신성녀-4a7e', '9b480299', reply,
+                                      '계란은 안 살게요', 'auto', T0, first_no='G1', ev_id='m62c123'))
+
+    def test_88d28fce_paid_classification_without_sales_jsonl_sync(self):
+        # 12/07 03:21 88d28fce 박장순-cdc9: buyer settled directly before sales.jsonl cron sync
+        self.checkout_reply('88d28fce', 'mfff627')
+        said = ('쌀은 잘 샀습니다. 계란은 20구가 혼자 먹기엔 많고 기한도 짧아 망설여지네요. '
+                '더 작은 포장이나 소비기한이 넉넉한 계란 재고가 있나요? 없다면 계란은 오늘 안 사겠습니다.')
+        reply = '현재 계란은 20구 한 팩만 있고, 더 작은 포장이나 소비기한이 넉넉한 재고는 없습니다. 말씀하신 대로 오늘은 계란 구매 없이 진행하겠습니다.'
+        got = st.take_now(self.d, FROM % '박장순-cdc9', '88d28fce', reply, said, 'auto', T0, ev_id='m794ebc')
+        self.assertIsNotNone(got)
+        self.assertEqual((got[1]['path'], got[1]['kind']), ('after_checkout', '산'))
+        st.commit(self.d, got[1], False, T0)
+        # checkouts.jsonl paid_seen / settled also classifies as '산' without sales.jsonl
+        self.checkout_reply('t-ps', 'm-ps1')
+        self.put('checkouts.jsonl', {'event': 'paid_seen', 'order': 't-ps', 'digest_hex': 'dps1', 'tx_hash': '0xabc'})
+        got_ps = st.take_now(self.d, FROM % '이씨-1001', 't-ps', '네 알겠습니다.', '다른 건 없나요?', 'auto', T0, ev_id='m-ps2')
+        self.assertEqual((got_ps[1]['path'], got_ps[1]['kind']), ('after_checkout', '산'))
+        st.commit(self.d, got_ps[1], False, T0)
+        self.checkout_reply('t-st', 'm-st1')
+        self.put('checkouts.jsonl', {'event': 'settled', 'order': 't-st-2', 'digest_hex': 'dst1', 'tx_hash': '0xdef'})
+        got_st = st.take_now(self.d, FROM % '박씨-1002', 't-st', '네 알겠습니다.', '고맙습니다.', 'auto', T0, ev_id='m-st2')
+        self.assertEqual((got_st[1]['path'], got_st[1]['kind']), ('after_checkout', '산'))
+        st.commit(self.d, got_st[1], False, T0)
+        # paid_seen + unsettled on same digest must NOT classify as '산'
+        self.checkout_reply('t-un', 'm-un1')
+        self.put('checkouts.jsonl',
+                 {'event': 'paid_seen', 'order': 't-un', 'digest_hex': 'dun1', 'tx_hash': '0x999'},
+                 {'event': 'unsettled', 'order': 't-un', 'digest_hex': 'dun1', 'post': True})
+        got_un = st.take_now(self.d, FROM % '최씨-1003', 't-un', '네 알겠습니다.', '오늘은 그만 볼게요.', 'auto', T0, ev_id='m-un2')
+        self.assertEqual((got_un[1]['path'], got_un[1]['kind']), ('after_checkout', '안 산'))
+        st.commit(self.d, got_un[1], False, T0)
+        # _paid edge cases (r1 I7): empty conv, refused, payments.jsonl paid_unsettled, and refunded orders -> False
+        self.assertFalse(st._paid(self.d, ''))
+        self.assertFalse(st._paid(self.d, None))
+        self.checkout_reply('t-ref', 'm-ref1')
+        self.put('checkouts.jsonl',
+                 {'event': 'paid_seen', 'order': 't-ref', 'digest_hex': 'dref1', 'tx_hash': '0x111'},
+                 {'event': 'refused', 'order': 't-ref', 'digest_hex': 'dref1'})
+        self.assertFalse(st._paid(self.d, 't-ref'))
+        self.put('checkouts.jsonl', {'event': 'paid_seen', 'order': 't-pu1', 'digest_hex': 'dpu1', 'tx_hash': '0x222'})
+        self.put('payments.jsonl', {'kind': 'paid_unsettled', 'checkout_order': 't-pu1', 'tx_hash': '0x222'})
+        self.assertFalse(st._paid(self.d, 't-pu1'))
+        self.put('checkouts.jsonl', {'event': 'settled', 'order': 't-rf1', 'digest_hex': 'drf1', 'tx_hash': '0x333'})
+        self.put('refunds.jsonl', {'order': 't-rf1', 'tx_hash': '0x444'})
+        self.assertFalse(st._paid(self.d, 't-rf1'))
+        # Positive said_paid forms (r1 I6): subject particle 가 and 잘 했어요
+        for pos_paid in ('결제가 완료됐어요.', '결제가 끝났습니다.', '쌀 결제 잘 했어요.'):
+            self.assertTrue(st.said_paid(pos_paid), pos_paid)
+        # False-positive safety for said_paid (r1 I6): questions, competitor shops, prior visits, negations
+        for i, not_paid_said in enumerate((
+            '결제서 잘 받았어요. 그런데 기한이 짧아 이번 계란은 안 살게요.',
+            '결제 안 했어요. 오늘은 보류할게요.',
+            '지난번에 쌀 잘 샀어요. 오늘 계란은 비싸서 안 살게요.',
+            '지난주에 쌀 잘 샀어요. 오늘은 안 살게요.',
+            '이전에 여기서 잘 샀습니다. 오늘은 보류할게요.',
+            '다른 가게에서 이미 샀어요. 여기는 안 살게요.',
+            '딴 데서 구매했어요. 오늘은 안 살게요.',
+            '혹시 제 결제 완료됐어요?',
+            '결제 끝났어요?',
+            '결제 완료되면 말씀드릴게요.',
+        )):
+            tid = f't-np{i}'
+            self.checkout_reply(tid, f'm-np{i}')
+            g = st.take_now(self.d, FROM % f'손님-{2000 + i}', tid, '네 알겠습니다.', not_paid_said, 'auto', T0, ev_id=f'n-np{i}')
+            self.assertIsNotNone(g, not_paid_said)
+            self.assertEqual(g[1]['kind'], '안 산', not_paid_said)
+            st.commit(self.d, g[1], False, T0)
+
 
 class SentOnly(unittest.TestCase):
     """12/02 owner 1202 (#14834): an ask is recorded only once the reply carrying it went. 01:06:40 강순옥-a520: op
@@ -672,6 +1126,386 @@ class Wiring(unittest.TestCase):
         goal = json.loads((HERE.parent / 'agent.json').read_text(encoding='utf-8'))['goal']
         self.assertIn('그 대화의 결제서보다 먼저 붙지는 않는다', goal)
         self.assertIsNone(re.search(r'알려 드려도 될까요|연락 동의 한 줄', goal))
+
+    def test_cand2_5fe43bda_reply_and_customer_paying_guards(self):
+        # cand2-1207-0910 (5fe43bda 08:11:05 임태훈-89af): settlement-processing reply & customer asking for next checkout
+        # must both block take_for_reply() without false-positiving on completed past-tense settlement messages.
+        self.assertTrue(st.reply_still_paying('아직 정산 처리 중입니다. 정산이 완료되면 배추김치 결제서를 보내드리겠습니다.'))
+        self.assertTrue(st.reply_still_paying('취나물 정산 확인 중이라 잠시만 기다려 주세요.'))
+        self.assertTrue(st.reply_still_paying('정산이 확인되면 바로 이어서 발급해 드리겠습니다.'))
+        self.assertTrue(st.reply_still_paying('아직 정산이 완료되지 않았습니다.'))
+        self.assertFalse(st.reply_still_paying('취나물 정산이 완료됐습니다. 이용해 주셔서 감사합니다.'))
+        self.assertFalse(st.reply_still_paying('정산이 완료되어 감사합니다. 다음에도 찾아주세요.'))
+        self.assertFalse(st.reply_still_paying('정산이 확인되었습니다. 좋은 하루 되세요.'))
+        # R1 I4: additional pending-settlement phrasings + past-tense ASKING safety
+        self.assertTrue(st.reply_still_paying('현재 정산 중입니다. 잠시만 기다려 주세요.'))
+        self.assertTrue(st.reply_still_paying('결제 확인 중이니 잠시만 기다려 주세요.'))
+        self.assertTrue(st.reply_still_paying('정산 완료되면 바로 보내드리겠습니다.'))
+        self.assertTrue(st.reply_still_paying('정산 끝나면 이어서 발급해 드릴게요.'))
+        self.assertTrue(st.reply_still_paying('정산 확인되는 대로 안내드릴게요.'))
+        self.assertFalse(st.still_paying('아까 결제서 요청했던 거 잘 샀어요, 감사합니다.'))
+        self.assertFalse(st.still_paying('결제서 요청드렸던 상품 잘 받았습니다.'))
+        self.assertTrue(st.still_paying('네, 취나물 정산 완료됐는지 확인하고 김치 결제서 이어서 보내주세요.'))
+
+        with tempfile.TemporaryDirectory() as d:
+            os.mkdir(os.path.join(d, 'logs'))
+            t = 1796600000
+            frm = FROM % '임태훈-89af'
+            st._HELD.clear()
+            with open(os.path.join(d, st.PENDING), 'w', encoding='utf-8') as f:
+                json.dump({'ts': t, 'pending': [{'ts': t - 1800, 'customer': '임태훈-89af', 'conversation': 'conv-old',
+                                                 'kind': '산', 'sku': 'Gkal', 'item': '칼국수3팩', 'ref': 'sale:o-old'}]},
+                          f, ensure_ascii=False)
+            with open(os.path.join(d, 'logs', 'restock-shoutout.json'), 'w', encoding='utf-8') as f:
+                json.dump({'customers': {}}, f)
+            # Blocked by reply_still_paying on exact 08:11:05 wording
+            r1 = st.take_for_reply(d, frm, '5fe43bda',
+                                   '아직 정산 처리 중입니다. 정산이 완료되면 배추김치 결제서를 바로 보내드리겠습니다.',
+                                   said='확인 부탁드려요', now=t)
+            self.assertIsNone(r1)
+            # Blocked by still_paying(said) even if shop reply is neutral
+            r2 = st.take_for_reply(d, frm, '5fe43bda', '네, 잠시만 기다려 주세요.',
+                                   said='네, 취나물 정산 완료됐는지 확인하고 김치 결제서 이어서 보내주세요.', now=t)
+            self.assertIsNone(r2)
+            # Completed past-tense reply with neutral customer thanks still attaches survey cleanly
+            r3 = st.take_for_reply(d, frm, '5fe43bda',
+                                   '취나물 정산이 완료됐습니다. 이용해 주셔서 감사합니다.',
+                                   said='감사합니다', now=t)
+            self.assertIsNotNone(r3)
+            self.assertIn(st.SURVEY_Q, r3[0])
+            # R1 M3b: take_model also blocks pending-settlement replies & active checkout asks
+            st._HELD.clear()
+            m_blk = st.take_model(d, frm, '5fe43bda',
+                                  '정산 완료되면 바로 보내드리겠습니다.\n\n' + st.SURVEY_Q,
+                                  said='확인 부탁드려요', meta={'kind': '산'}, now=t)
+            self.assertIsNone(m_blk)
+
+    def test_cand1_2110_new_visit_sold_out_asks_but_mid_purchase_still_blocked(self):
+        # cand1-1207-2110: a new visit's '서명된 결제서 부탁' answered by a plain sold-out gets the '산' line;
+        # 5fe43bda (same conversation had a checkout), offers, checkouts, refusals and checkout-use questions do not.
+        WON_SAID = ('안녕하세요. 출근할 때 쓸 칫솔이나 일반 치약이 지금 실제 재고로 있나요? 상품명·가격과 살 수 있다면 '
+                    '서명된 결제서를 알려주세요. 무염 소포장 견과류도 있으면 같이 확인 부탁드려요.')
+        WON_REPLY = ('안녕하세요. 확인해 보니 칫솔, 일반 치약, 무염 소포장 견과류는 현재 재고가 없습니다. '
+                     '해당 상품의 서명 결제서도 지금은 발급해 드릴 수 없습니다.')
+        GAN_SAID = ('안녕하세요. 남편이랑 나눠 먹을 단팥빵 6개입 찾는데 오늘 실제 재고랑 등급, 소비기한, 가격 확인해 주세요. '
+                    '셔틀콕도 있으면 알려주시고요. 확인 전에는 결제서 발급하지 말아 주세요.')
+        GAN_REPLY = ('지난번 찾으시던 단팥빵, 이번에도 확인해 봤는데 현재 단팥빵 6개입과 셔틀콕은 재고가 없습니다. '
+                     '확인 전에는 결제서를 발급하지 않겠습니다.')
+        self.assertTrue(st.still_paying(WON_SAID))
+        self.assertTrue(st.still_paying(GAN_SAID))
+        t = 1796644055
+
+        def setup(d, cust, checkouts=()):
+            os.makedirs(os.path.join(d, 'logs'), exist_ok=True)
+            st._HELD.clear()
+            with open(os.path.join(d, st.PENDING), 'w', encoding='utf-8') as f:
+                json.dump({'ts': t, 'pending': [{'ts': t - 2000, 'customer': cust, 'conversation': 'conv-sale',
+                                                 'kind': '산', 'sku': 'Gtb', 'item': '칫솔세트', 'ref': 'sale:o-x'}]},
+                          f, ensure_ascii=False)
+            with open(os.path.join(d, 'logs', 'restock-shoutout.json'), 'w', encoding='utf-8') as f:
+                json.dump({'customers': {}}, f)
+            with open(os.path.join(d, 'logs', 'checkouts.jsonl'), 'w', encoding='utf-8') as f:
+                for r in checkouts:
+                    f.write(json.dumps(r) + '\n')
+
+        yes = lambda: True
+        for cust, said, reply in (('원나연-4531', WON_SAID, WON_REPLY), ('간경자-6a3b', GAN_SAID, GAN_REPLY)):
+            with self.subTest(cust=cust), tempfile.TemporaryDirectory() as d:
+                setup(d, cust)
+                got = st.take_for_reply(d, FROM % cust, 'conv-new', reply, said=said, now=t, had_checkout=yes)
+                self.assertIsNotNone(got)
+                self.assertIn(st.SURVEY_Q, got[0])
+                self.assertIn('칫솔세트', got[0])
+        # BUY_INTENT only + plain sold-out in a new visit: asked
+        with tempfile.TemporaryDirectory() as d:
+            setup(d, '원나연-4531')
+            self.assertIsNotNone(st.take_for_reply(d, FROM % '원나연-4531', 'conv-new',
+                                                   '두부는 지금 재고가 없습니다.', said='두부 있으면 살게요.', now=t,
+                                                   had_checkout=yes))
+        blocked = (
+            # 5fe43bda: the same conversation had a (paid) checkout 30 s before
+            ('5fe43bda', '네, 취나물 정산 완료됐는지 확인하고 김치 결제서 이어서 보내주세요.', '배추김치는 지금 재고가 없습니다.',
+             [{'event': 'issued', 'ts': t - 30, 'order': '5fe43bda', 'holder': '5fe43bda', 'digest_hex': 'cc' * 32},
+              {'event': 'paid_seen', 'ts': t - 8, 'order': '5fe43bda', 'digest_hex': 'cc' * 32}], False),
+            # not a sold-out answer (clarifying question): the purchase goes on
+            ('conv-new', WON_SAID, '어떤 용량을 찾으시는지 알려주시면 확인해 드릴게요.', [], False),
+            # neutral reply (test_cand2 r2 wording)
+            ('conv-new', WON_SAID, '네, 잠시만 기다려 주세요.', [], False),
+            # an offer with a price after the sold-out
+            ('conv-new', WON_SAID, '칫솔은 재고가 없습니다. 대신 치실은 2,100크레딧에 있어요.', [], False),
+            # refusal of an issued checkout
+            ('conv-new', '결제가 거절됐어요. 다시 보내 주세요.', '죄송해요, 지금은 재고가 없습니다.', [], False),
+            # asks whether the issued checkout can still be used
+            ('conv-new', '아까 받은 결제서 그대로 써도 되나요?', '그 상품은 이제 재고가 없습니다.', [], False),
+            # the reply carries a checkout
+            ('conv-new', WON_SAID, '칫솔은 재고가 없고 치약 결제서를 발급했습니다.', [], True),
+        )
+        for task, said, reply, cks, live in blocked:
+            with self.subTest(said=said[:20], reply=reply[:20]), tempfile.TemporaryDirectory() as d:
+                setup(d, '원나연-4531', cks)
+                self.assertIsNone(st.take_for_reply(d, FROM % '원나연-4531', task, reply, said=said, now=t,
+                                                    checkout_now=live, had_checkout=yes))
+        # review r1 I1/I2: partial sold-out with something still on sale, negated / near sold-out wording
+        for reply in ('칫솔은 재고가 없고 치약은 있어요. 결제서 드릴까요?',
+                      '칫솔은 재고가 없지만 치약은 있습니다. 원하시면 결제서 발급해 드릴게요.',
+                      '재고가 없지는 않아요. 치약 2개 남았어요.',
+                      '재고 부족하지만 1개 남았어요. 바로 결제서 보내드릴게요.',
+                      '곧 품절될 수 있어요. 지금 결제서 보내 드릴까요?',
+                      '두부는 재고가 없어요. 대신 순두부가 있는데 그걸로 드릴까요?',
+                      '현재 없는 건 칫솔뿐이고 치약은 있어요.',
+                      '두부는 재고가 없어요. 대신 순두부 있어요.',
+                      '칫솔은 품절 임박이라 하나 남았어요.',
+                      # review r2 I1-r2 / I2-r2 / M3-r2
+                      '칫솔은 재고가 없지만 치약은 3개 남았습니다.', '칫솔은 품절이고 치약은 3개 남았어요.',
+                      '칫솔은 재고가 없습니다. 치약은 오늘 들어왔어요.', '칫솔은 재고가 없습니다. 치약은 구매 가능합니다.',
+                      '칫솔은 재고가 없습니다. 치약 결제서 보내 드려요.', '칫솔은 재고가 없습니다. 치약은 발급해 드립니다.',
+                      '칫솔은 재고가 없습니다. 치약 결제서 발급할게요.', '칫솔은 재고가 없습니다. 치약으로 보내겠습니다.',
+                      '칫솔은 재고가 없습니다. 결제서 만들어 드릴게요.', '칫솔은 재고가 없습니다. 치약으로 바꾸시겠어요?',
+                      '칫솔은 재고가 없습니다. 몇 개 필요하세요?', '칫솔은 재고가 없습니다. 비슷한 치약 보여 드릴게요.',
+                      '현재 없는 건 칫솔뿐이고 치약은 남았습니다.', '지금 재고는 없고 30분 뒤 입고돼요. 그때 결제서 드릴게요.',
+                      '칫솔은 품절 아니에요. 2개 남았어요.', '품절은 아니고 2개 남았습니다.',
+                      '품절됐던 칫솔이 재입고됐어요. 바로 구매 가능합니다.', '다 팔렸다고 생각했는데 하나 남았네요.',
+                      '재고가 없을 줄 알았는데 2개 남았어요.', '칫솔은 재고가 없습니다. 재입고되면 알려 드릴까요?',
+                      '칫솔은 재고가 없습니다. 치약 확인해 볼게요',
+                      # review r3 I1-r3 / M1 / M3
+                      '칫솔은 재고가 없고 치약은 판매 중입니다.',
+                      '칫솔은 품절이지만 치약은 판매 중이에요.',
+                      '칫솔은 재고가 없고 치약은 충분합니다.',
+                      '칫솔은 재고가 없고 치약은 넉넉해요.',
+                      '칫솔은 재고가 없고 치약은 재고 3개입니다.',
+                      '칫솔은 재고가 없지만 치약은 구매하실 수 있어요.',
+                      '칫솔은 품절이고 치약은 1개뿐이에요.',
+                      '칫솔은 재고가 없어요~ 치약은 판매중이에요~',
+                      '칫솔은 재고가 없습니다 치약은 판매 중입니다',
+                      '칫솔은 품절, 치약은 정상 판매합니다.',
+                      '칫솔은 품절 아닙니다.',
+                      '칫솔은 품절이 아닙니다.',
+                      '칫솔은 재고가 없는 건 아니에요.',
+                      '칫솔은 재고가 없는 게 아니라 창고에 보관 중이에요.',
+                      '아직 다 팔렸진 않았어요.',
+                      '곧 품절이에요.',
+                      '칫솔은 거의 품절이에요.',
+                      '재고가 곧 없어질 것 같아요.',
+                      '지금은 재고가 없어지기 직전이라 서두르셔야 해요.',
+                      '품절되지 않았습니다.',
+                      '칫솔은 재고가 없습니다. 치약은 판매 중입니다.',
+                      '칫솔은 재고가 없습니다. 치약은 재고 충분합니다.',
+                      '칫솔은 재고가 없습니다. 치약으로 결제서 발급했습니다.',
+                      '칫솔은 품절입니다. 치약 결제서는 아래에 첨부합니다.',
+                      '칫솔은 품절입니다. 치약은 결제서 함께 보냅니다.',
+                      '칫솔은 품절이라 치약 결제서만 발급해 뒀습니다.',
+                      '칫솔은 재고가 없고 치약 결제서를 보냈습니다.',
+                      '칫솔은 재고가 없어서 치약으로 결제서 만들었어요.',
+                      '칫솔은 품절이고, 치약은 서명된 결제서로 처리했습니다.',
+                      '죄송합니다 칫솔은 품절입니다 치약은 재고 있습니다',
+                      '칫솔은 재고가 없습니다. 치약은 1,200크레딧입니다.',
+                      ):
+            with self.subTest(reply=reply), tempfile.TemporaryDirectory() as d:
+                setup(d, '원나연-4531')
+                self.assertIsNone(st.take_for_reply(d, FROM % '원나연-4531', 'conv-new', reply, said=WON_SAID,
+                                                    now=t, had_checkout=yes))
+        # review r4 I1/I2/M1/M2: structural sentence rule (no predicate before the sold-out words, only a refusal after)
+        R4_BLOCK = (
+            '치약은 판매 중, 칫솔은 품절입니다.',
+            '치약은 판매 중인데, 칫솔은 품절입니다.',
+            '치약은 판매 중이지만, 칫솔은 재고가 없습니다.',
+            '치약은 정상 판매 중이고, 칫솔은 품절입니다.',
+            '치약은 3개뿐, 칫솔은 품절이에요.',
+            '치약은 충분하지만, 칫솔은 재고가 없어요.',
+            '치약은 판매중이나 칫솔은 품절입니다.',
+            '치약은 판매 중이라서 괜찮고 칫솔만 품절입니다.',
+            '치약 말고 칫솔은 품절입니다.',
+            '치약은 구매하실 수 있는데 칫솔은 품절입니다.',
+            '치약은 판매 중이고(1개), 칫솔은 품절입니다.',
+            '치약은 판매 중이에요, 칫솔은 품절이에요.',
+            '치약은 넉넉하고요, 칫솔은 품절이에요.',
+            '치약은 판매 중이니까 칫솔만 품절입니다.',
+            '치약은 판매 중이므로 칫솔만 재고가 없습니다.',
+            '칫솔은 재고가 없고 치약은 판매 중이지만 칫솔 결제서는 발급해 드릴 수 없습니다.',
+            '칫솔은 품절이라 결제서 발급이 어렵습니다만 치약은 판매 중입니다.',
+            '칫솔은 재고가 없어 결제서는 드릴 수 없고 치약으로 결제해 주세요.',
+            '칫솔은 품절입니다. 칫솔 결제서는 발급할 수 없고, 치약 결제서로 결제해 주세요.',
+            '칫솔은 품절입니다. 결제서는 발급할 수 없지만 치약은 판매 중입니다.',
+            '칫솔은 품절입니다. 결제서는 발급해 드릴 수 없으니 매장에서 구매해 주세요.',
+            '칫솔은 품절입니다. 이미 보내 드린 치약 결제서로 결제해 주시면 됩니다.',
+            '칫솔은 품절입니다. 칫솔 결제서는 보내지 않겠습니다만 치약 결제는 진행 중입니다.',
+            '칫솔은 품절입니다 ㅠ 치약은 판매중',
+            '칫솔은 품절입니다; 치약은 판매 중입니다',
+            '칫솔은 품절입니다 / 치약은 판매 중입니다',
+            '칫솔: 품절 / 치약: 판매 중',
+            '칫솔 품절, 치약 판매 중',
+            '- 칫솔: 품절',
+            '칫솔은 품절이라 죄송합니다.',
+            # review r5 I1 / M1
+            '치약은 3개, 칫솔은 품절입니다.',
+            '치약은 2개 남음, 칫솔은 품절입니다.',
+            '치약 3개 보유, 칫솔은 재고가 없습니다.',
+            '치약은 A등급 3개, 칫솔은 품절입니다.',
+            '치약은 정상, 칫솔은 품절입니다.',
+            '치약은 OK, 칫솔은 품절이에요.',
+            '치약 O, 칫솔 품절입니다.',
+            '치약은 바로 발송, 칫솔은 품절이에요.',
+            '치약 제외 전부 품절입니다.',
+            '치약 이외 모두 품절입니다.',
+            '치약 외에는 전부 품절이에요.',
+            '칫솔은 품절이라 치약 결제서 외에는 발급이 어렵습니다.',
+            '기존 결제서 외 추가 발급은 어렵습니다.',
+            '치약 결제서는 내일 오전까지 발급이 어렵습니다.',   # no sold-out sentence; r5 M1 deferral after one is accepted
+            # review r6 I1 / M2
+            '치약은 3개 칫솔은 품절입니다.',
+            '치약 3개 칫솔 품절입니다.',
+            '치약은 정상 칫솔은 품절입니다.',
+            '치약 ○, 칫솔 품절입니다.',
+            '치약 ◯, 칫솔은 품절입니다.',
+            '치약 ✓, 칫솔 품절입니다.',
+            '치약 ✔️, 칫솔 품절입니다.',
+            '치약 세 개, 칫솔은 품절입니다.',
+            '치약 두 개, 칫솔 품절입니다.',
+            '치약 한 개, 칫솔 품절이에요.',
+            '치약 몇 개, 칫솔 품절이에요.',
+            '치약 소량, 칫솔 품절입니다.',
+            '치약 여유, 칫솔 품절입니다.',
+            '치약 넉넉, 칫솔 품절입니다.',
+            '치약 재고 있음, 칫솔 품절입니다.',
+            '치약 즉시 출고, 칫솔 품절입니다.',
+            '치약 출고 가능, 칫솔 품절',
+            '치약 바로 배송, 칫솔 품절입니다.',
+            '치약 당일 출고, 칫솔은 품절입니다.',
+            '치약 팔아요, 칫솔 품절입니다.',
+            '치약 오케이, 칫솔 품절입니다.',
+            '치약 ㅇㅋ, 칫솔 품절입니다.',
+            '치약 OK 칫솔 품절입니다.',
+            '치약 됩니다, 칫솔 품절입니다.',
+            '치약 살 수 있고 칫솔 품절입니다.',
+            '치약 남아, 칫솔 품절',
+            '치약 재고 넉넉, 칫솔 품절입니다.',
+            '치약 재고 많음, 칫솔 품절입니다.',
+            '치약 많아, 칫솔 품절',
+            '치약 많음, 칫솔 품절',
+            '치약은 3개·칫솔은 품절입니다.',
+            '치약 3개 · 칫솔 품절입니다.',
+            '치약은 3개 | 칫솔은 품절입니다.',
+            '치약은 3개 그리고 칫솔은 품절입니다.',
+            '치약은 3개 + 칫솔은 품절입니다.',
+            '치약은 3개 & 칫솔은 품절입니다.',
+            '치약은 3개 → 칫솔은 품절입니다.',
+            '치약은 3개와 칫솔은 품절입니다.',
+            '치약은 3개 ― 칫솔은 품절입니다.',
+            '치약은 3개，칫솔은 품절입니다.',
+            '치약은 3개、칫솔은 품절입니다.',
+            '치약 빼고 전부 품절입니다.',
+            '치약 말고는 전부 품절이에요.',
+            '치약 빼고 다 품절이에요.',
+            '치약만 빼고 모두 품절입니다.',
+            '치약 제하고 전부 품절입니다.',
+            '치약을 뺀 나머지는 품절입니다.',
+            '치약 외 품절입니다.',
+            '치약 외엔 다 품절이에요.',
+            '치약 이외엔 품절입니다.',
+            '치약 빼곤 다 품절이에요.',
+            '치약 뺀 나머지 품절입니다.',
+            '치약 제외하고 품절입니다.',
+            '치약 말곤 품절입니다.',
+            '칫솔은 품절이라 결제서 발급이 어렵습니다 ㅠ 치약',
+            '칫솔은 품절입니다 치약 3개',
+            '칫솔은 품절이고 치약 3개입니다.',
+            '칫솔은 품절이에요 치약은요',
+            '칫솔은 품절입니다. 치약 3개.',
+            '칫솔은 품절입니다. 치약 정상.',
+            '칫솔은 품절입니다. 치약 ○.',
+            '칫솔은 품절입니다. 치약 세 개.',
+            '칫솔은 품절입니다. 앞서 드린 결제서는 그대로 유효합니다.',
+            '칫솔은 품절이라 새 결제서는 발급이 어렵습니다.',
+            '칫솔은 품절이라 추가 결제서는 발급해 드릴 수 없습니다.',
+            '칫솔은 품절이라 칫솔 결제서는 따로 발급해 드릴 수 없습니다.',
+            '칫솔은 품절이라 칫솔분 결제서는 빼고 발급이 어렵습니다.',
+        )
+        R4_PASS = (
+            '안녕하세요. 확인해 보니 칫솔, 일반 치약, 무염 소포장 견과류는 현재 재고가 없습니다. 해당 상품의 서명 결제서도 지금은 발급해 드릴 수 없습니다.',
+            '지난번 찾으시던 단팥빵, 이번에도 확인해 봤는데 현재 단팥빵 6개입과 셔틀콕은 재고가 없습니다. 확인 전에는 결제서를 발급하지 않겠습니다.',
+            '죄송하지만 칫솔은 품절입니다.',
+            '칫솔은 재고가 없어 결제서를 발급해 드릴 수 없습니다.',
+            '칫솔은 품절입니다 :)',
+            '칫솔은 품절이에요 ㅠㅠ',
+            '칫솔은 현재 품절 상태입니다.',
+            '칫솔은 품절된 상태입니다.',
+            '칫솔은 품절되었습니다.',
+            '칫솔은 품절됐어요.',
+            '칫솔은 재고가 없는 상태입니다.',
+            '칫솔은 지금 없어요.',
+            '칫솔은 품절이라 결제서 발급이 어렵습니다.',
+        )
+        for reply in R4_BLOCK:
+            with self.subTest(r4_block=reply):
+                self.assertFalse(st._plain_sold_out(reply), reply)
+        for reply in R4_PASS:
+            with self.subTest(r4_pass=reply):
+                self.assertTrue(st._plain_sold_out(reply), reply)
+        # review r2 M1-r2: '드릴 수가 없습니다' is a refusal; plain sold-out wordings with an apology still ask
+        for reply in ('죄송합니다. 칫솔은 품절입니다. 결제서는 발급해 드릴 수가 없습니다.',
+                      '아쉽지만 칫솔과 치약은 지금 재고가 없어요.', '칫솔은 오늘 다 팔렸습니다.'):
+            with self.subTest(reply=reply), tempfile.TemporaryDirectory() as d:
+                setup(d, '원나연-4531')
+                self.assertIsNotNone(st.take_for_reply(d, FROM % '원나연-4531', 'conv-new', reply, said=WON_SAID,
+                                                       now=t, had_checkout=yes))
+        # review r2 M2-r2: a checkout stamped in the future (clock skew) counts as issued here
+        with tempfile.TemporaryDirectory() as d:
+            setup(d, '원나연-4531', [{'event': 'issued', 'ts': t + 30, 'order': 'conv-new', 'holder': 'conv-new',
+                                     'digest_hex': 'ee' * 32}])
+            self.assertIsNone(st.take_for_reply(d, FROM % '원나연-4531', 'conv-new', WON_REPLY, said=WON_SAID,
+                                                now=t, had_checkout=yes))
+        # a checkout of this conversation older than CONV_CHECKOUT_SPAN no longer holds the line back
+        with tempfile.TemporaryDirectory() as d:
+            setup(d, '원나연-4531', [{'event': 'issued', 'ts': t - st.CONV_CHECKOUT_SPAN - 60, 'order': 'conv-new',
+                                     'holder': 'conv-new', 'digest_hex': 'dd' * 32}])
+            self.assertIsNotNone(st.take_for_reply(d, FROM % '원나연-4531', 'conv-new', WON_REPLY, said=WON_SAID,
+                                                   now=t, had_checkout=yes))
+        # no conversation / unreadable checkout log (a directory in its place): fail closed; no log at all: none issued
+        self.assertTrue(st._conv_had_checkout('/nonexistent-dir-xyz', None, t))
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, 'logs', 'checkouts.jsonl'))
+            self.assertTrue(st._conv_had_checkout(d, 'conv-new', t))
+            self.assertIsNone(st.take_for_reply(d, FROM % '원나연-4531', 'conv-new', WON_REPLY, said=WON_SAID,
+                                                now=t, had_checkout=yes))
+        with tempfile.TemporaryDirectory() as d:
+            self.assertFalse(st._conv_had_checkout(d, 'conv-new', t))
+
+    def test_dispute_benign_shopping_phrases_not_suppressed_and_replaced_closes_open_checkout(self):
+        for benign in (
+            '아직 결정 안 했는데 가격 알려주세요',
+            '어제는 안 샀는데 오늘은 두부 살게요',
+            '생각 안 했는데 괜찮네요',
+            '배추김치 구매는 아직 안 했는데 고민 중이에요',
+            '제가 찾는 게 아니네요, 다음에 살게요',
+            '제가 원하는 게 아니라서 괜찮습니다',
+            '저는 급한 게 아니에요, 재입고되면 알려주세요',
+            '재고 확인 안 되나요?',
+            '유통기한 확인이 안 돼서 여쭤봐요',
+        ):
+            with self.subTest(benign=benign):
+                self.assertFalse(st.is_dispute(benign), benign)
+        for real_dispute in (
+            '결제 확인이 안 돼요',
+            '입금 확인 안 됩니다',
+            '제가 주문한 게 아닌데요',
+            '제가 산 게 아닙니다',
+            '주문 안 했는데 결제됐어요',
+            '안 샀는데 출금됐습니다',
+            '결제 안 한 거 같아요',
+        ):
+            with self.subTest(real_dispute=real_dispute):
+                self.assertTrue(st.is_dispute(real_dispute), real_dispute)
+        # Minor #1: 'replaced' closes the superseded checkout in _has_open_checkout
+        t = 1796510000
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, 'logs'), exist_ok=True)
+            with open(os.path.join(d, 'logs', 'checkouts.jsonl'), 'w', encoding='utf-8') as f:
+                for row in (
+                    {'event': 'issued', 'ts': t - 60, 'order': 'o-old', 'digest_hex': 'aa' * 32, 'holder': 'conv-rep'},
+                    {'event': 'replaced', 'ts': t - 30, 'order': 'o-old', 'digest_hex': 'aa' * 32, 'replaced_by_digest': 'bb' * 32},
+                ):
+                    f.write(json.dumps(row) + '\n')
+            self.assertFalse(st._has_open_checkout(d, 'conv-rep', t))
 
     def test_py39_syntax(self):
         import ast

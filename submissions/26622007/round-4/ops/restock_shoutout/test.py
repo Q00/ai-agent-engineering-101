@@ -244,6 +244,53 @@ def test(run, kit):
         assert [(b['sku'], b['qty']) for b in d['buy']] == [('MILK', 1)], d          # 나씨 stopped, 다씨 never agreed
         r = run({'op': 'bought', 'customer': '다씨', 'sku': 'MILK', 'order': 'o1', '_sales': sales, '_now': t0}, kit)
         assert '좋은 점 하나랑 아쉬운 점' in r['survey_ask'] and '될까요' not in str(r), r
+        # 12/09 15:10 Cand2: _http sends Accept-Encoding: gzip, decompresses gzip, keeps plain JSON,
+        # handles corrupt gzip / HTTPError safely, and enforces wall-clock deadline so _skus_for falls back to []
+        import gzip as _gz, io as _io, time as _tm
+        g = run.__globals__
+        orig_urlopen = g['urllib'].request.urlopen
+        orig_dl = g.get('HTTP_DEADLINE_S')
+        live_kit = type('LK', (), {'testing': False, 'name': kit.name, 'token': lambda self, r: 'tok'})()
+        seen_hdrs = []
+        class _FakeResp:
+            def __init__(self, status, raw, headers=None, drip_s=0.0):
+                self.status = status
+                self._buf = _io.BytesIO(raw)
+                self.headers = headers or {}
+                self._drip_s = drip_s
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read1(self, n=-1):
+                if self._drip_s:
+                    _tm.sleep(self._drip_s)
+                return self._buf.read(16 if self._drip_s else n)
+            def read(self, n=-1):
+                return self.read1(n)
+        try:
+            g['HTTP_DEADLINE_S'] = 0.08
+            gz_body = _gz.compress(b'[{"sku":"G5c96ee78","name":"\xec\x8b\xa4\xed\x81\xb0\xeb\x91\x90\xeb\xb6\x80","kind":"food"}]')
+            def _u_gz(req, timeout=None):
+                seen_hdrs.append({k.lower(): v for k, v in req.header_items()})
+                return _FakeResp(200, gz_body, {'Content-Encoding': 'gzip'})
+            g['urllib'].request.urlopen = _u_gz
+            st, body = g['_http'](live_kit, 'GET', '/api/catalog')
+            assert st == 200 and isinstance(body, list) and body[0]['sku'] == 'G5c96ee78', (st, body)
+            assert seen_hdrs and 'gzip' in seen_hdrs[-1].get('accept-encoding', '').lower(), seen_hdrs
+            # Plain uncompressed JSON backward compatibility
+            g['urllib'].request.urlopen = lambda req, timeout=None: _FakeResp(200, b'{"ok":true}', {})
+            assert g['_http'](live_kit, 'GET', '/api/inventory') == (200, {'ok': True})
+            # Corrupted gzip bytes return (0, None) cleanly
+            g['urllib'].request.urlopen = lambda req, timeout=None: _FakeResp(200, b'\x1f\x8bcorrupt', {'Content-Encoding': 'gzip'})
+            assert g['_http'](live_kit, 'GET', '/api/catalog') == (0, None)
+            # Slow dripping catalog exceeds HTTP_DEADLINE_S -> (0, None) -> _skus_for falls back to []
+            g['urllib'].request.urlopen = lambda req, timeout=None: _FakeResp(200, b'[' + b' ' * 4096 + b']', {}, drip_s=0.03)
+            t_start = _tm.monotonic()
+            assert g['_skus_for'](live_kit, {}, '실큰두부') == []
+            assert _tm.monotonic() - t_start < 0.6
+        finally:
+            g['urllib'].request.urlopen = orig_urlopen
+            if orig_dl is not None:
+                g['HTTP_DEADLINE_S'] = orig_dl
         return 'ok'
     finally:
         for f in ('shoutout.test.json', 'waitlist.test.json', 'logs/quotes.test.json', 'logs/survey.test.jsonl'):

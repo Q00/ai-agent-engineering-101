@@ -701,7 +701,8 @@ def scan_inflows(d, market, name, chain, address, now, scan_blocks, from_ts):
                 continue
             o = mine[-1] if mine else None
             out.append(dict(base, kind="paid_unsettled", id=f"owed-{tx}", counterparty=buyer or frm, item=c.get("sku"),
-                            order=o[1] if o else None, checkout_order=c.get("order"), unit=c.get("unit"),
+                            order=o[1] if o else None, checkout_order=c.get("order"), checkout_digest_hex=data,
+                            unit=c.get("unit"),
                             held_order=held[-1] if held else None,
                             note="a customer paid our checkout and no settle names this payment: owed back or to be "
                                  "settled; this script sends nothing"

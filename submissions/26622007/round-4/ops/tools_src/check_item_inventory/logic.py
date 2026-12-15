@@ -31,7 +31,8 @@ GAS, FEE = 205, 210            # per-lot gas and per-sale fee: the floor write_s
 # 11/30 19:18 (대표님 #14522 "좀 남기자"): a normal sale keeps a profit on top of cost + gas + fee:
 # max(PROFIT_MIN, PROFIT_RATE x cost). Floor = (cost + gas + fee + that) / 0.99; break-even (cash-out trigger) is without it.
 PROFIT_MIN, PROFIT_RATE = 300, 0.10   # 20:4x (owner-1130 margin-2040): 8% -> 10%
-LIMIT = 4800                   # characters of the answer
+LIMIT = 4800                   # characters of an item-detail answer
+SUMMARY_LIMIT = 5700           # keep room for the kit envelope within its 6000-char observation
 ITEMS = 20                     # units listed for one item
 CLEAR_LIST = 12               # clearance lines in the whole-shop answer
 
@@ -48,6 +49,85 @@ CASH_GRADES = ('C',)
 # 30,802): 7 checkouts at 44,553-47,175, 0 settled, never sold in the market; 3 kg doenjang G6d1c997b settled 9 times at
 # 3,700-11,590 (median 10,600). Only this SKU; every other SKU keeps its rules.
 MARKDOWN = {'Gf94dc1cb': (11500, 9500)}
+# Age cash-out (rank-max 12/02, 대표님 #15057·#15074): a food unit held over AGE_H of a SKU we sold none of in 48 h
+# (ops/forum_menu.py decides and writes the quote, by AGECASH_BY, any grade) sells at its own step of a ladder by hours
+# held: 72-120 h break-even (cost + gas + fee), 120-168 h 0.8 x cost, over 168 h 0.6 x cost, never under CASHOUT_MIN.
+# Below cost only when the quote's 'below' is True (logs/agecash-below.on when it was written; review-merge-1202 I2):
+# no key, False or anything else stops every step at break-even. Water and goods
+# never (goods keep the goal (3) floor that rises with hours held). A unit held AGE_H or less keeps its own floor.
+AGECASH_BY, AGE_H, AGE_ADD = 'agecash', 72, 415      # AGE_ADD: gas 205 + sale fee 210
+AGE_STEPS = ((168, 0.6), (120, 0.8))
+AGE_WATER = ('생수', '샘물', '삼다수', '먹는물', '아이시스', '백산수', '에비앙', '워터', 'water', 'Water')
+AGE_WATER_SKU = ('G00b8acf0',)
+# Non-food goods liquidation (12/07 18:10 + rank1): after GOODS_LIQ_H (24 h), sunk hourly storage stops escalating
+# for all goods (GOODS_LIQ_LIST=0); when below=True (logs/agecash-below.on) and held >=40h, steps down smoothly by
+# GOODS_BELOW_STEPS so pre/post-48h units never escalate above Grade A on downgrade.
+GOODSCASH_BY, GOODS_LIQ_H, GOODS_LIQ_LIST = 'goodscash', 24, 0
+GOODS_LIQ_KEEP = {'A': 0.96, 'B': 0.87, 'C': 0.64}
+GOODS_LIQ_FEE = 210
+GOODS_BELOW_STEPS = ((72, 0.65), (48, 0.80), (40, 0.90))
+
+
+def _age_ceil(x):
+    n = int(x)
+    return n + 1 if x > n else n
+
+
+def age_hours(u, now):
+    """Hours since this unit was supplied (the market-signed certificate's supplied_at first), None when unknown."""
+    if not isinstance(u, dict):
+        return None
+    c = u.get('cert') if isinstance(u.get('cert'), dict) else {}
+    c = c.get('cert') if isinstance(c.get('cert'), dict) else c
+    for s in (c.get('supplied_at'), u.get('supplied_at')):
+        if isinstance(s, (int, float)) and not isinstance(s, bool) and s == s and 0 < s <= now:
+            return (now - s) / 3600
+    return None
+
+
+def age_floor(u, now, below=True):
+    """The age cash-out floor of one unit (see AGECASH_BY), None when it is not on it (held AGE_H or less, water,
+    goods, no cost, expired)."""
+    if not isinstance(u, dict) or u.get('kind') not in (None, 'food'):
+        return None
+    if u.get('sku') in AGE_WATER_SKU or any(w in str(u.get('name') or '') for w in AGE_WATER):
+        return None
+    e = u.get('expires_at')
+    if isinstance(e, (int, float)) and not isinstance(e, bool) and e <= now:
+        return None
+    h, c = age_hours(u, now), u.get('cost')
+    if h is None or h <= AGE_H or isinstance(c, bool) or not isinstance(c, (int, float)) or c < 0:
+        return None
+    share = next((m for t, m in AGE_STEPS if h > t), 1.0) if below else 1.0
+    return max(CASHOUT_MIN, _age_ceil((c * share + AGE_ADD) / 0.99))
+
+
+def goods_liq_floor(u, now, below=False):
+    """Sunk-storage-free liquidation floor for any non-food goods unit held >= GOODS_LIQ_H (24 h):
+    ceil((cost + GOODS_LIQ_FEE) / GOODS_LIQ_KEEP[grade]), never under CASHOUT_MIN. When below is True (opt-in via
+    logs/agecash-below.on) and held >= 40 h, steps down smoothly by GOODS_BELOW_STEPS so pre/post-48 h units never
+    escalate above Grade A on downgrade. None otherwise."""
+    if not isinstance(u, dict) or u.get('kind') != 'goods':
+        return None
+    keep = GOODS_LIQ_KEEP.get(u.get('grade'))
+    if not keep:
+        return None
+    e = u.get('expires_at')
+    if isinstance(e, (int, float)) and not isinstance(e, bool) and e == e and e <= now:
+        return None
+    lp = u.get('list_price')
+    if isinstance(lp, bool) or not isinstance(lp, (int, float)) or lp != lp or not (GOODS_LIQ_LIST <= lp < 1e12):
+        return None
+    h, c = age_hours(u, now), u.get('cost')
+    if h is None or h < GOODS_LIQ_H or isinstance(c, bool) or not isinstance(c, (int, float)) or c != c or not (0 <= c < 1e12):
+        return None
+    base_f = max(CASHOUT_MIN, _age_ceil((c + GOODS_LIQ_FEE) / keep))
+    if below is True:
+        share = next((m for t, m in GOODS_BELOW_STEPS if h >= t), None)
+        if share is not None:
+            below_f = max(CASHOUT_MIN, _age_ceil((c * share + GOODS_LIQ_FEE) / 0.99))
+            return min(base_f, below_f)
+    return base_f
 
 
 def quotes_load(path):
@@ -79,7 +159,11 @@ def quote_floor(q, sku, grade, now):
     """Cash-out (현금화, 11/27): a fresh quote stored by 'cashout' (ops/forum_menu.py, a food grade with CASH_HOURS or less left
     whose market median is under the goal (3) floor) carries its own floor, the market median, never under CASHOUT_MIN
     (more than the sale fee: a unit that would be thrown away still brings money). None for any other quote."""
-    r = q.get(f'{sku}|{grade}') if grade in CASH_GRADES else None      # C only (margin-2040; review M2)
+    r = q.get(f'{sku}|{grade}')
+    if isinstance(r, dict) and r.get('by') in (AGECASH_BY, GOODSCASH_BY) and grade in QUOTE_RANK and type(r.get('floor')) is int \
+            and r['floor'] >= CASHOUT_MIN and _stored_get(q, sku, grade, now) is not None:   # age/goods cash-out: any grade
+        return r['floor']
+    r = r if grade in CASH_GRADES else None                              # C only (margin-2040; review M2)
     if isinstance(r, dict) and r.get('by') == CASHOUT_BY and type(r.get('floor')) is int and r['floor'] >= CASHOUT_MIN \
             and _stored_get(q, sku, grade, now) is not None:      # its own row fresh, not the markdown price
         return r['floor']
@@ -111,6 +195,17 @@ def _unit_cash(q, u, now):
     less left. A longer-dated unit of the same grade keeps the goal (3) floor (review I1). None otherwise. When the
     quote keeps the median it was set from (base), the floor is that median x cash_step of this unit's own hours left
     (down to 10 credits, never under CASHOUT_MIN, never over the stored floor; review r4-price I-1)."""
+    r = q.get(f"{u.get('sku')}|{u.get('grade')}") if isinstance(u, dict) else None
+    if isinstance(r, dict) and r.get('by') == AGECASH_BY:  # age cash-out: this unit's own step, only past AGE_H
+        if quote_floor(q, u.get('sku'), u.get('grade'), now) is None:
+            return None
+        return age_floor(u, now, r.get('below') is True)
+    if isinstance(r, dict) and r.get('by') == GOODSCASH_BY:  # goods liquidation: only aged high-ticket goods (>=24 h)
+        f = quote_floor(q, u.get('sku'), u.get('grade'), now)
+        if f is None:
+            return None
+        lf = goods_liq_floor(u, now, r.get('below') is True)
+        return None if lf is None else max(f, lf)
     e = u.get('expires_at') if isinstance(u, dict) else None
     if isinstance(e, bool) or not isinstance(e, (int, float)) or not 0 < e - now <= CASH_HOURS * 3600:
         return None
@@ -325,9 +420,12 @@ def floor(cost, u=None, now=None):
 
 
 def grade_floor(v, now):
-    """A grade's floor in the whole-shop answer: the food floor of its dearest cost, or its goods units' own floors."""
-    gs = [floor(u.get('cost'), u, now) for u in v.get('left') or [] if goods_floor(u, now) is not None]
-    return max([floor(v['cost'])] + gs)
+    """A grade's floor in the whole-shop answer: the cheapest live unit's floor (owner-0910 D1, parity with per-SKU & checkout)."""
+    left = v.get('left') or []
+    pos = [u for u in left if num(u.get('cost')) > 0]
+    pool = pos or left
+    fs = [floor(u.get('cost'), u, now) for u in pool]
+    return min(fs) if fs else floor(v['cost'])
 
 # --- shared goods floor block (owner-1202 nonfood3, 대표님 #759 지시 8번 후속, review-nonfood M1)
 # goal (3): a non-food unit's sale floor is (cost x (1 + 0.005 x hours held) + 210) / 0.96 for A, / 0.87 for B (fee 1% and
@@ -379,7 +477,16 @@ def until(u, now=None):
         e = u.get('expires_at')                         # no certificate of this unit: the inventory's own date
     if not (isinstance(e, (int, float)) and not isinstance(e, bool) and 1e9 < e < 1e11):
         return None
-    return time.strftime('%m/%d %H:%M KST', time.gmtime(int(e) + 9 * 3600))
+    return kst_when(int(e), now)
+
+
+def kst_when(t, now=None, clock='%H:%M'):
+    """P5 (survey-fix-1208, 12/05 16:24: '01/02 05:22까지' and the customer asked which year): 'MM/DD HH:MM KST' when
+    the time falls in the current KST year (now), else 'YYYY/MM/DD HH:MM KST'. The same output as
+    ops/checkout_delivery.kst_when (this forged tool cannot import it; ops/test_checkout_delivery compares the two)."""
+    d = time.gmtime(int(t) + 9 * 3600)
+    n = time.gmtime(int(time.time() if now is None else now) + 9 * 3600)
+    return time.strftime(('%m/%d ' if d.tm_year == n.tm_year else '%Y/%m/%d ') + clock + ' KST', d)
 
 
 FORUM_UNITS, FORUM_KEEP = 'logs/forum-menu-units.json', 3 * 3600   # ops/forum_menu.py writes it after each post
@@ -444,7 +551,8 @@ DN_TIMES = re.compile(r'(?:(?<=[가-힣)\]])|(?<=kg|mg|ml|cc)|(?<=[0-9][gl]))\s*
 DN_MORE = re.compile(r'\s*(?:(?:세트|박스)\s*)?[x×X*]\s*(\d+)(?![\d.])(?!\s*' + DN_UNITS + r')', re.I)   # 2 L x 6, x5 x2
 DN_MEASURE = ('kg', 'mg', 'g', 'ml', 'cc', 'l')
 DN_KINDS = ('실큰두부', '실크두부', '연두부', '순두부', '메추리알', '깻잎김치', '총각김치', '열무김치', '깍두기', '백김치', '파김치',
-            '갓김치', '물김치', '두유', '그릭요거트')
+            '갓김치', '물김치', '두유', '그릭요거트', '돼지갈비', '소갈비', 'LA갈비', '족발', '보쌈', '돈까스',
+            '불고기', '제육', '항정살', '갈매기살', '원두커피', '믹스커피', '커피믹스', '드립백커피', '캡슐커피')
 DN_WORDS = [('총각김치', '총각김치'), ('배추김치', '배추김치'), ('포기김치', '배추김치'), ('김치', '김치'), ('계란', '계란'),
             ('유정란', '계란'), ('등급란', '계란'), ('특란', '계란'), ('대란', '계란'), ('달걀', '계란'), ('삼겹살', '삼겹살'),
             ('목살', '목살'), ('둥굴레차', '둥굴레차'), ('취나물', '취나물'), ('시금치', '시금치'), ('콩나물', '콩나물'),
@@ -459,14 +567,21 @@ DN_WORDS = [('총각김치', '총각김치'), ('배추김치', '배추김치'), 
             ('방울토마토', '방울토마토'), ('토마토', '토마토'), ('단감', '단감'), ('블루베리', '블루베리'), ('치킨', '치킨'),
             ('보리차', '보리차'), ('보리', '보리'), ('볼락', '볼락'), ('젓갈', '젓갈'), ('액젓', '액젓'), ('노가리', '노가리'), ('프레첼', '프레첼'), ('양갱', '양갱'),
             ('오믈렛', '오믈렛'), ('크런치바', '크런치바'), ('에너지바', '에너지바'), ('초코바', '초코바'), ('버섯탕', '버섯탕'),
-            ('야채컵', '야채컵'), ('찹쌀떡', '찹쌀떡'), ('치즈케이크', '치즈케이크')]
+            ('야채컵', '야채컵'), ('찹쌀떡', '찹쌀떡'), ('치즈케이크', '치즈케이크'),
+            ('밑반찬', '밑반찬'), ('지리멸치', '지리멸치'), ('멸치', '멸치'), ('볶음고추장', '볶음고추장'), ('고추장', '고추장'),
+            ('바나나', '바나나'), ('해장국', '해장국'), ('선지국', '선지국'), ('즉석국', '즉석국'),
+            ('현미', '현미'), ('잡곡', '잡곡'), ('꿀땅콩', '꿀땅콩'), ('땅콩', '땅콩'), ('견과류', '견과류'),
+            ('치아바타', '치아바타'), ('오징어', '오징어'),
+            ('냉장고', '냉장고'), ('건조기', '건조기'), ('청소기', '청소기'), ('전자레인지', '전자레인지'),
+            ('매트리스', '매트리스'), ('세탁기', '세탁기'), ('공기청정기', '공기청정기'), ('소파', '소파'),
+            ('모니터', '모니터'), ('비즈니스TV', 'TV'), ('소형TV', 'TV'), ('TV', 'TV')]
 DN_TAILS = ('탕', '케이크', '주스', '생수')   # 갈비탕, 초코 케이크, 토마토 주스: the word that ends in it (콤부차 after DN_WORDS)
 DN_NOT_TAIL = ('사탕', '설탕', '명차', '홍차티백')
 DN_ALONE = ('배', '귤', '무', '파', '김', '떡', '밤', '감', '쌀')   # one-syllable kinds: only as a word by itself (나주 배 5kg)
 DN_NOT_IT = ('과자', '만두', '호떡', '떡', '면', '사발', '전분', '주스', '스낵', '칩', '양념', '소스', '라떼', '음료', '쿠키', '케이크',
              '국수', '즙', '식빵', '스틱', '찌개')
 DN_SKIP = re.compile(r'^(\d{2,4}년산?|\d{2}년|유기농|국내산|국산|정식수입|산지직송|당일수확|무농약|본사공식|햅쌀|햇곡|Fresh|'
-                     r'내외|이상|이하|미만|짜리|덤|세트|무료배송|\d+(?:\.\d+)?\w*|[A-Za-z]+)$')
+                     r'내외|이상|이하|미만|짜리|덤|세트|무료배송|볶음용|고소하고|인기|듬뿍|간편|\d+(?:\.\d+)?\w*|[A-Za-z]+)$')
 DN_WORD_MAX = 8
 
 
@@ -602,8 +717,34 @@ def dn_tail(words, tails):
     return ''
 
 
+# P9 (survey-fix-1208, 12/05 17:55 남정욱-3bad: '[마녀바스켓] 양념 LA 돼지갈비 1kg' was shown as 돼지고기/돼지갈비 1kg and
+# the customer said it was not what he ordered): a use word of the name stays in front of the product word. 양념 only
+# before it (순두부찌개 양념 is the sauce itself); 구이용·찌개용 anywhere (생 삼겹살 구이용).
+DN_USE = ('양념', '구이용', '찌개용')
+DN_USE_AFTER = ('구이용', '찌개용')
+
+
+def dn_use(name, word=None):
+    """The use word (양념 / 구이용 / 찌개용) the shown name keeps in front of the product word, or ''."""
+    word = dn_word(name) if word is None else word
+    if not word:
+        return ''
+    before = True
+    for w in dn_words(name):
+        if before and (word in w or w in word):
+            pre = w[:-len(word)] if w.endswith(word) and w != word else ''
+            if pre in DN_USE:
+                return pre                                  # 양념돼지갈비 written as one word
+            before = False
+            continue
+        if w in DN_USE and w not in word and (before or w in DN_USE_AFTER):
+            return w
+    return ''
+
+
 def display_name(name):
-    return dn_word(name) + dn_size(name)
+    word = dn_word(name)
+    return dn_use(name, word) + word + dn_size(name)
 
 
 def dn_own(name, base, others):
@@ -736,7 +877,7 @@ def dn_check_kinds(name):
              '총각김치': ('총각김치',), '열무김치': ('열무김치',), '포기김치': ('포기김치', '배추김치'), '두부': ('두부',), '두유': ('두유',), '김치': ('김치',), '깍두기': ('깍두기',), '계란': ('계란',), '달걀': ('달걀', '계란'),
              '우유': ('우유',), '요거트': ('요거트',), '커피': ('커피',), '양갱': ('양갱',), '오믈렛': ('오믈렛',), '탕': ('탕',),
              '케이크': ('케이크',), '생수': ('생수',), '주스': ('주스',), '라면': ('라면', '면'), '그래놀라': ('그래놀라',),
-             '크래커': ('크래커',), '고등어': ('고등어',), '가자미': ('가자미',), '삼겹살': ('삼겹살',), '목살': ('목살',),
+             '크래커': ('크래커',), '고등어': ('고등어',), '가자미': ('가자미',), '삼겹살': ('삼겹살',), '목살': ('목살',), '돼지갈비': ('돼지갈비', '갈비'), '족발': ('족발',), '보쌈': ('보쌈',), '돈까스': ('돈까스',), '불고기': ('불고기',),
              '사과': ('사과',), '감귤': ('감귤',), '노가리': ('노가리',), '젓갈': ('젓갈',), '액젓': ('액젓',), '식혜': ('식혜',),
              '콜라': ('콜라',), '빵': ('빵',)}
     n = re.sub(r'\[[^\]]*\]|\([^)]*\)', ' ', '' if name is None else str(name))
@@ -897,6 +1038,15 @@ def all_words(asked, name):
     return all(_has_word(w, h, bare) for w in ws)
 
 
+def shown_forms(name):
+    """The shown name as it is matched (normalized), and without its leading use word (P9: '찌개용돼지고기500g' still
+    answers '돼지고기 500g' as '돼지고기500g' did before the use word was kept)."""
+    n = norm(name)
+    if not n:
+        return ()
+    return (n,) + tuple(n[len(w):] for w in DN_USE if n.startswith(w) and len(n) > len(w))
+
+
 def find(asked, units, shown):
     """(units, how) of the asked item, the first rule that finds any: SKU id or words of the catalog name (as before,
     how None), then the whole name we show (11/29: '둥굴레차60g' is how we name '동서 둥굴레차 50T 60g' and found 0 of it;
@@ -904,7 +1054,7 @@ def find(asked, units, shown):
     product, review r1 I1). A name that found units before finds the same units."""
     q = norm(asked)
     for how, hit in ((None, lambda u: u['sku'] == asked), (None, lambda u: named(asked, u.get('name'))),
-                     ('shown', lambda u: bool(q) and q == norm(shown.get(u['sku']))),
+                     ('shown', lambda u: bool(q) and q in shown_forms(shown.get(u['sku']))),
                      ('words', lambda u: all_words(asked, u.get('name')))):
         mine = [u for u in units if hit(u)]
         if mine:
@@ -918,7 +1068,7 @@ LONG_NOTE = ('longest: C·떨이가 아니고 남은 기한이 가장 긴 unit(�
              '다시 조회하면 맞는 unit부터 나옵니다')
 MATCH_NOTE = ('match: 카탈로그 이름과 똑같지는 않고, 우리가 보여 주는 짧은 이름(shown)이나 손님 말의 단어가 모두 들어간(words) 품목입니다. '
               'full_names로 손님이 말한 것과 같은 상품·맛·포장인지 보고, 다르면 "그건 없고 이건 있다"고 있는 상품을 사실대로 안내합니다')
-FIT_NOTE = ('fit: 손님 조건(not_grades 뺄 등급, min_hours 최소 남은 시간)에 맞는 unit 수 n. 맞는 unit이 앞에 남은 기한이 긴 순서로 '
+FIT_NOTE = ('fit: 손님 조건(not_grades 뺄 등급, min_hours 최소 남은 시간)에 맞는 unit 수 n. 맞는 unit이 앞에 정상가 우선·남은 기한이 긴 순서로 '
             '오고, 조건 밖 unit에는 fits:false가 붙습니다. 맞는 unit이 있으면 그 unit으로 내고, fits:false unit은 결제서를 먼저 내지 '
             '말고 n이 0이면 맞는 게 없다고 사실대로 말한 뒤 손님이 고르면 냅니다')
 
@@ -1015,14 +1165,15 @@ def clear_lines(units, now, qpath):
     return [f"{k[0]} {k[1]} {cl['price']}/{cl['floor']} {cl['hours_left']}h" for k, (cl, u) in rows]   # short: SKUs must still fit
 
 
-def summary(units, with_names, shown):
+def summary(units, shown):
     skus = {}
     for u in units:
         s = skus.setdefault(u['sku'], {'sku': u['sku'], 'name': shown[u['sku']], 'count': 0, 'grades': {}})
         s['count'] += 1
         g = s['grades'].setdefault(str(u.get('grade') or '?')[:8], {'n': 0, 'cost': 0, 'left': []})
         g['n'] += 1
-        g['cost'] = max(g['cost'], num(u.get('cost')))
+        c = num(u.get('cost'))
+        g['cost'] = c if g['n'] == 1 else min(g['cost'], c)
         g['left'].append(u)
     return list(skus.values())
 
@@ -1033,10 +1184,9 @@ FULL_NOTE = ('full_names: SKU별 시장 카탈로그 원래 상품명. 조건 �
              '사실로 답하고 "확인되지 않았다"고 쓰거나 그 이유로 결제서를 거두지 않습니다')
 FULL_CUT_NOTE = ('full_names가 잘렸거나 빠진 SKU는 거기 없는 조건을 없다고 단정하지 않습니다(빠진 SKU는 args {sku: 그 SKU}로 다시 '
                  '조회)')
-COND_NOTE = ('손님이 크기·포장을 빼 달라고 했는데(…말고, 소량·소용량, 작은 포장, 대용량은 부담) items가 그 크기이거나 더 큰 포장뿐이면 '
-             '결제서를 먼저 내지 말고 이름·크기·등급·가격·소비기한을 한 줄로 알린 뒤 손님이 고르면 냅니다. 대체품을 원치 않는다고 '
-             '했으면 다른 상품은 권하지 않고 원하는 상품·크기는 지금 없다고 사실대로 말합니다. 손님이 말한 상품·크기에 맞는 unit이면 '
-             '지금처럼 바로 냅니다')
+COND_NOTE = ('손님이 크기·포장을 빼 달라고 했거나(…말고, 소량, 대용량 부담) 즉석식·소포장을 찾는데 items가 대용량·원재료·다른 종류뿐이면 '
+             '결제서를 먼저 내지 말고, 대체품을 사절했거나 종류가 다르면 억지 대체품은 권하지 않고 원하는 상품·크기는 지금 없다고 사실대로 말합니다. '
+             '같은 상품의 다른 크기만 있을 때는 한 줄로 안내 뒤 고르면 냅니다. 맞는 unit이면 바로 냅니다')
 FULL_KEYS = ('full_names', 'note_full_name', 'note_full_cut')
 
 
@@ -1093,38 +1243,216 @@ def run(args, kit):
         return {'ok': False, 'error': '재고 조회 실패(재고 0이 아님, 잠시 뒤 다시 조회): ' + (type(e).__name__ + ' ' + str(e))[:80]}
 
 
+CHECKOUTS_LOG = 'logs/checkouts.jsonl'
+CHECKOUTS_TAIL = 512 * 1024
+HOLD_SECONDS = 300
+GOODS_WARRANTY_HOURS = 72
+REGULAR_DISCOUNT = 0.03
+REGULAR_MIN_BUYS = 2
+CONTACT_BOOK = 'logs/contact-book.json'
+
+
+def _contact_book_path(kit):
+    """Same relative path convention as QUOTES / private_checkout (CWD is the round-4 dir)."""
+    return 'logs/contact-book.test.json' if kit.testing else CONTACT_BOOK
+
+
+OFFERS, OFFER_TTL = 'logs/regular-offers.jsonl', 2 * 3600     # private_checkout's (pending-1540)
+OFFER_NOTE = ('regular_offer: 목록 밖 단위에 이 손님께 이미 안내한 단골가가 있습니다. 같은 품목·등급의 다른 단위로 결제서를 내도 '
+              '그 단골가 단위로 바뀔 수 있으니, 손님께 그 unit·regular_price·until을 함께 안내하고 결제서도 그 unit으로 냅니다')
+
+
+def _regular_offers(kit, args, buyer, now):
+    """cand3c-1206 (12/06 16:33 이정호-408c 둥굴레차60g C: listed regular_price 2,210 (3%), signed 2,160 from the restock
+    notice's regular price): {(sku, grade): price} of the last regular price named to this buyer per SKU and grade within
+    OFFER_TTL, read the way private_checkout.regular_offer_for reads it (that price is what its checkout signs). Read-only;
+    one forward pass, the latest row per SKU and grade wins (c3c r2 m1); rows without a string SKU are skipped (c3c r2 I4)."""
+    if not isinstance(buyer, str) or not buyer:
+        return {}
+
+    def rows():
+        if kit.testing and '_offers' in args:
+            yield from (args.get('_offers') if isinstance(args.get('_offers'), list) else [])
+            return
+        try:
+            with open(OFFERS.replace('.jsonl', '.test.jsonl') if kit.testing else OFFERS, encoding='utf-8',
+                      errors='replace') as f:
+                for line in f:
+                    if not line.strip():
+                        continue
+                    try:
+                        yield json.loads(line)
+                    except (ValueError, RecursionError):
+                        continue
+        except OSError:
+            return
+
+    out = {}
+    for r in rows():
+        if not isinstance(r, dict) or not isinstance(r.get('sku'), str) or not r['sku']:
+            continue
+        try:
+            fresh = 0 <= now - (r.get('ts') or 0) < OFFER_TTL
+        except TypeError:
+            continue
+        if fresh and r.get('customer') == buyer[:60] and type(r.get('price')) is int and r['price'] > 0:
+            out[(r['sku'], str(r.get('grade')))] = r['price']
+    return out
+
+
+def _regular_buy_count(kit, args, buyer):
+    """Verified exclusive settled purchase count for `buyer` in logs/contact-book.json (matches private_checkout)."""
+    if not isinstance(buyer, str) or not buyer.strip():
+        return 0
+    key = buyer.strip()
+    if kit.testing and '_contact_book' in args:
+        cb = args.get('_contact_book')
+    else:
+        try:
+            with open(_contact_book_path(kit), 'r', encoding='utf-8', errors='replace') as f:
+                cb = json.load(f)
+        except (OSError, ValueError, RecursionError):
+            cb = None
+    buys_map = cb.get('buys') if isinstance(cb, dict) and isinstance(cb.get('buys'), dict) else {}
+    if not buys_map or not isinstance(buys_map.get(key), dict):
+        return 0
+    oid_owners = {}
+    for cname, skus in buys_map.items():
+        if not isinstance(cname, str) or not isinstance(skus, dict):
+            continue
+        for entries in skus.values():
+            if not isinstance(entries, list):
+                continue
+            for item in entries:
+                if not isinstance(item, (list, tuple)) or len(item) < 2 or not isinstance(item[1], str):
+                    continue
+                oid = item[1].strip()
+                if oid:
+                    oid_owners.setdefault(oid, set()).add(cname)
+    owned = set()
+    for entries in buys_map[key].values():
+        if not isinstance(entries, list):
+            continue
+        for item in entries:
+            if not isinstance(item, (list, tuple)) or len(item) < 2 or not isinstance(item[1], str):
+                continue
+            oid = item[1].strip()
+            if oid and oid_owners.get(oid) == {key}:
+                owned.add(oid)
+    return len(owned)
+WARRANTY_NOTE = ('warranty_hours: 비식품·가전(kind:goods)은 72시간 보증 적용(결제서 warranty_hours: 72, '
+                 '보증 내 고장 확인 시 실수령액 환불; 배송·설치는 full_names 기재 내용만 안내).')
+HOLD_NOTE = ('held:true인 unit은 다른 문의 결제 진행 중(최대 5분 보류)이라 지금 바로 팔 수 없습니다. count는 바로 팔 수 있는 수량입니다. '
+             'count가 0이고 held_count가 있으면 지금 바로 드릴 재고는 없고 보류 중인 단위가 held_until까지 미결제 시 다시 안내드릴 수 있다고 사실대로 말합니다(약속 금지).')
+SUMMARY_HELD_NOTE = ('held: 다른 문의 결제 진행 중(최대 5분 보류)인 단위. skus 수량에서 이미 제외돼 있으므로 held에만 있는 품목·등급은 지금 바로 살 수 있다고 약속하지 마세요.')
+
+
+def _held_hm(until_ts, now=None):
+    """MM/DD HH:MM KST rounded up to the minute (matches agent_kit_records.held_kst; the year too in another KST year)."""
+    try:
+        t = int(until_ts)
+        if not 1e9 < t < 1e11:
+            return None
+        return kst_when(-(-t // 60) * 60, now)
+    except Exception:
+        return None
+
+
+def _open_holds(kit, args, now, holder=None):
+    """{unit_id: held_until_epoch} matching private_checkout.open_hold semantics (HOLD=300s).
+    Tests pass _checkouts rows; production reads tail of logs/checkouts.jsonl. Never raises."""
+    try:
+        if kit.testing:
+            rows = args.get('_checkouts')
+            if not isinstance(rows, list) or not rows:
+                return {}
+        else:
+            if not os.path.exists(CHECKOUTS_LOG):
+                return {}
+            with open(CHECKOUTS_LOG, 'rb') as f:
+                f.seek(0, 2)
+                sz = f.tell()
+                f.seek(max(0, sz - CHECKOUTS_TAIL))
+                data = f.read().decode('utf-8', 'replace')
+            rows = []
+            for line in data.splitlines():
+                if not line.startswith('{'):
+                    continue
+                try:
+                    r = json.loads(line)
+                    if isinstance(r, dict):
+                        rows.append(r)
+                except ValueError:
+                    continue
+        live_binds, failed = {}, set()
+        for r in rows:
+            if not isinstance(r, dict):
+                continue
+            ev, d = r.get('event'), r.get('digest_hex')
+            if not d:
+                continue
+            mid = r.get('message_id')
+            bkey = (r.get('task'), mid) if mid else None
+            if ev == 'delivery_bound':
+                if r.get('can_attach_at_issue_return') is False:
+                    if bkey is not None and d in live_binds:
+                        live_binds[d].discard(bkey)
+                    failed.add(d)
+                elif bkey is not None:
+                    live_binds.setdefault(d, set()).add(bkey)
+            elif ev == 'delivery_waived' or (ev == 'delivery_overdue' and r.get('delivery_status') != 'receipt_unconfirmed'):
+                if bkey is not None and d in live_binds:
+                    live_binds[d].discard(bkey)
+                else:
+                    live_binds.pop(d, None)
+                failed.add(d)
+        undeliv = {d for d in failed if not live_binds.get(d)}
+        state = {}
+        for r in rows:
+            if not isinstance(r, dict):
+                continue
+            ev, d = r.get('event'), r.get('digest_hex')
+            if not d:
+                continue
+            if ev == 'issued' and r.get('unit'):
+                state[d] = r
+            elif ev in ('settled', 'refused', 'unsettled'):
+                state.pop(d, None)
+            elif ev == 'replaced':
+                rb = r.get('replaced_by_digest') or r.get('replaced_by')
+                if not rb or rb not in undeliv:
+                    state.pop(d, None)
+        holds = {}
+        for d, r in state.items():
+            if d in undeliv:
+                continue
+            ts = r.get('ts')
+            if isinstance(ts, bool) or not isinstance(ts, (int, float)):
+                continue
+            if not (0 <= now - ts < HOLD_SECONDS):
+                continue
+            if holder and r.get('holder') == holder:
+                continue
+            u = str(r.get('unit') or '')
+            if u:
+                holds[u] = max(holds.get(u, 0), int(ts + HOLD_SECONDS))
+        return holds
+    except Exception:
+        return {}
+
+
 def answer(args, kit):
     now = float(args.get('_now') or time.time()) if kit.testing else time.time()
     asked = str(args.get('sku') or args.get('name') or '').strip()[:60]
+    holder = str(args.get('holder') or '').strip() or None
     inv = inventory(kit, args)
     units, expired = live(inv, now)
+    holds = _open_holds(kit, args, now, holder=holder)
+    is_held = lambda u: str(u.get('unit') or '') in holds
     if asked:
         names_shown = shop_names(units)    # what is on sale, as the forum and the card name it (M4, r3 I5)
         mine, how = find(asked, units, names_shown)
         cond, ignored = cond_args(args)
-        def clear_first(u):
-            try:
-                lr = clear_ratio(u, now)
-            except Exception:
-                lr = None
-            return 0 if lr and lr[1] <= CLEAR_HALF else 1
-        mine.sort(key=lambda u: (clear_first(u), str(u.get('grade') or '?'),     # clearance units are cut last (review M6)
-                                 hours_left(u, now) if hours_left(u, now) is not None else 1e9))
-        if cond:                                        # 11/29 retention: the units that fit the customer come first
-            keep = mine[:]
-            mine.sort(key=lambda u: (not fits(u, cond, now),
-                                     tuple(-x for x in longer(u, now)) if fits(u, cond, now) else (keep.index(u),)))
-        items = [{'unit': str(u.get('unit'))[:40], 'sku': str(u['sku'])[:20], 'name': names_shown[u['sku']],
-                  'grade': str(u.get('grade') or '?')[:8], 'cost': num(u.get('cost')), 'floor': floor(u.get('cost'), u, now),
-                  'hours_left': hours_left(u, now), 'list_price': num(u.get('list_price')) or None} for u in mine[:ITEMS]]
-        for it, u in zip(items, mine):
-            t = until(u, now)
-            if t:
-                it['until'] = t
-        posted = forum_units(kit, args, now) if items else {}
-        for it in items:
-            if it['unit'] in posted:
-                it['forum'] = f'포럼 공지 단위({posted[it["unit"]]} 게시)'
         gf = {}
         for u in mine:
             k = (u['sku'], str(u.get('grade') or '?')[:8])
@@ -1160,6 +1488,62 @@ def answer(args, kit):
         shown = {}
         for (s, g), f in gf.items():
             shown[(s, g)] = quote_prices(q, s, {g2: f2 for (s2, g2), f2 in gf.items() if s2 == s}, now).get(g)
+        def clear_first(u):
+            try:
+                lr = clear_ratio(u, now)
+            except Exception:
+                lr = None
+            return 0 if lr and lr[1] <= CLEAR_HALF else 1
+        def _price_premium(u):
+            # cand2-1207-0310: extra cost above the grade's shown price (0 when floor <= shown, unquoted, cash-out, or clearance)
+            if clear_first(u) == 0:
+                return 0
+            k = (u['sku'], str(u.get('grade') or '?')[:8])
+            p = shown.get(k)
+            if p is None or unit_cash(q, u, now) is not None:
+                return 0
+            f = floor(u.get('cost'), u, now)
+            return max(0, f - p) if f is not None else 0
+        def _unit_sort_key(u):
+            cf = clear_first(u)
+            h = hours_left(u, now)
+            short = 1 if (cf == 1 and h is not None and h < LONG_MIN) else 0
+            prem = 0 if cf == 0 else _price_premium(u)
+            exp_k = (h if h is not None else 1e9) if cf == 0 else ((-h) if h is not None else 1e9)
+            return (1 if is_held(u) else 0, cf, str(u.get('grade') or '?'), short, prem, exp_k)
+        mine.sort(key=_unit_sort_key)                   # free first, clearance soonest-first, normal lowest-premium then longest-first
+        if cond:                                        # 11/29 retention: the units that fit the customer come first (free before held)
+            keep = mine[:]
+            if cond.get('longest'):
+                mine.sort(key=lambda u: (1 if is_held(u) else 0, not fits(u, cond, now),
+                                         tuple(-x for x in longer(u, now)) if fits(u, cond, now) else (keep.index(u),)))
+            else:
+                def _cond_rank(u):
+                    h = hours_left(u, now)
+                    cf = clear_first(u)
+                    tier = 2 if h is None else (1 if (cf == 0 or h < LONG_MIN) else 0)
+                    return (tier, _price_premium(u), *(-x for x in longer(u, now)))
+                mine.sort(key=lambda u: (1 if is_held(u) else 0, not fits(u, cond, now),
+                                         _cond_rank(u) if fits(u, cond, now) else (keep.index(u),)))
+        items = [{'unit': str(u.get('unit'))[:40], 'sku': str(u['sku'])[:20], 'name': names_shown[u['sku']],
+                  'grade': str(u.get('grade') or '?')[:8], 'cost': num(u.get('cost')), 'floor': floor(u.get('cost'), u, now),
+                  'hours_left': hours_left(u, now), 'list_price': num(u.get('list_price')) or None} for u in mine[:ITEMS]]
+        for it, u in zip(items, mine):
+            if u.get('kind') == 'goods':
+                it['kind'] = 'goods'
+                it['warranty_hours'] = GOODS_WARRANTY_HOURS
+            t = until(u, now)
+            if t:
+                it['until'] = t
+            if is_held(u):
+                it['held'] = True
+                hm = _held_hm(holds[str(u.get('unit') or '')], now)
+                if hm:
+                    it['held_until'] = hm
+        posted = forum_units(kit, args, now) if items else {}
+        for it in items:
+            if it['unit'] in posted:
+                it['forum'] = f'포럼 공지 단위({posted[it["unit"]]} 게시)'
         on_clear, cl_units = False, set()
         for u in mine:                                  # 떨이 as the answer shows it, for longest (review r1 M4)
             pr = shown.get((u['sku'], str(u.get('grade') or '?')[:8]))
@@ -1176,8 +1560,46 @@ def answer(args, kit):
             if cl:
                 it['clearance'] = {'price': cl['price'], 'floor': cl['floor']}
                 on_clear = True
-        out = {'ok': True, 'sku': asked, 'count': len(mine), 'items': items, 'more': max(0, len(mine) - ITEMS),
+        reg_buys = 0 if args.get('endgame') else _regular_buy_count(kit, args, args.get('buyer'))
+        offers = _regular_offers(kit, args, args.get('buyer'), now)     # cand3c-1206
+        offer_used = loyal_used = False
+
+        def priced(it, u):                              # c3c r3 m1: a held unit is never signed (private_checkout)
+            return ('clearance' not in it and unit_cash(q, u, now) is None and not is_held(u)
+                    and type(it.get('price')) is int and type(it.get('floor')) is int)
+
+        def carries(u):                                 # c3c r3 I1: any free unit of the SKU and grade, listed or not
+            k = (u['sku'], str(u.get('grade') or '?')[:8])
+            off, f, p = offers.get(k), floor(u.get('cost'), u, now), shown.get(k)
+            if off is None or is_held(u) or id(u) in cl_units or unit_cash(q, u, now) is not None \
+                    or type(f) is not int or type(p) is not int:
+                return False
+            return f <= off < p
+        carriers = {(u['sku'], str(u.get('grade') or '?')[:8]) for u in mine if carries(u)} if offers else set()
+        for it, u in zip(items, mine):
+            if not priced(it, u):
+                continue
+            key = (it.get('sku'), str(it.get('grade')))
+            off = offers.get(key)
+            if off is not None and it['floor'] <= off <= it['price']:
+                if off < it['price']:
+                    it['regular_price'] = off           # private_checkout signs the named regular price on this unit
+                    offer_used = True
+                continue                                # == price: it signs that price, never the 3% (c3c r2 I1)
+            if off is not None and key in carriers:
+                continue                                # the named price is on another free unit, listed or not (c3c r2 I2)
+            if reg_buys >= REGULAR_MIN_BUYS and it['price'] > it['floor']:
+                disc_p = max(it['floor'], int(it['price'] * (1 - REGULAR_DISCOUNT)) // 10 * 10)
+                if disc_p < it['price']:
+                    it['regular_price'] = disc_p
+                    loyal_used = True
+        held_cnt = sum(1 for u in mine if is_held(u))
+        free_cnt = len(mine) - held_cnt
+        out = {'ok': True, 'sku': asked, 'count': free_cnt, 'items': items, 'more': max(0, len(mine) - ITEMS),
                'note_price': 'price: 손님께 부를 이 품목·등급 가격. 비어 있으면 args {sku, quote:{등급:가격}}로 먼저 정함(손님께 미정이라고 말하지 않음)'}
+        if held_cnt:
+            out['held_count'] = held_cnt
+            out['note_held'] = HOLD_NOTE
         if items:                                       # 11/29 24e2cde2/11541f0d/9324721c: the size the customer ruled out
             out['note_condition'] = COND_NOTE
         if on_clear:
@@ -1196,7 +1618,8 @@ def answer(args, kit):
             if near:
                 out['similar'] = near
                 out['note'] = ('이 이름과 정확히 맞는 재고는 없지만 이름이 비슷한 품목이 있습니다(similar). 같은 상품·포장인지 '
-                               'args {sku: similar의 SKU}로 다시 조회한 뒤 답하고, 확인 전에는 품절이라고 하지 마세요')
+                               'args {sku: similar의 SKU}로 다시 조회한 뒤 답하고, 확인 전에는 품절이라고 하지 마세요'
+                               '(단, 즉석식·소포장 요청에 대용량 원재료 등 다른 종류면 억지 대체품으로 권하지 말고 없다고 답하세요)')
             else:
                 out['note'] = '이 이름·SKU와 맞는 재고가 없습니다. 다른 이름으로 들여놨을 수 있으니 args {}로 전체 재고를 확인하세요'
         fit_full(out, full_names(mine))                 # 11/29 e8dc1f1b; the new fields give way before any unit
@@ -1209,53 +1632,143 @@ def answer(args, kit):
             return False
         if how and mine:                                # review r1 I1: a shown name or the words, not the catalog name
             room(match=how, note_match=MATCH_NOTE) or room(match=how)
-        if cond and mine:                               # the customer's conditions, asked for
-            fit = dict({k: v for k, v in cond.items() if k != 'longest'}, n=sum(1 for u in mine if fits(u, cond, now)))
+        if cond and mine:                               # the customer's conditions, asked for (free units only)
+            fit = dict({k: v for k, v in cond.items() if k != 'longest'}, n=sum(1 for u in mine if fits(u, cond, now) and not is_held(u)))
             marked = [dict(it, fits=False) if not fits(u, cond, now) else it for it, u in zip(out['items'], mine)]
             room(items=marked, fit=fit, note_fit=FIT_NOTE) or room(items=marked, fit=fit) or room(fit=fit)
         if ignored and items:
             room(cond_ignored=ignored, note_cond_ignored='읽지 못한 조건 값입니다(not_grades는 A·B·C, min_hours는 시간 숫자). 다시 조회합니다')
-        if not cond and items and any(not good(u, now, id(u) in cl_units) for u in mine):
-            best = max((u for u in mine if good(u, now, id(u) in cl_units)), key=lambda u: longer(u, now), default=None)
+        if any(it.get('kind') == 'goods' for it in items):
+            room(note_warranty=WARRANTY_NOTE)
+        if loyal_used and offer_used:                   # c3c r3 m3: say each unit carries its own rule
+            reg_note = (f'regular_price는 단위마다 다른 규칙입니다: 이 손님께 이미 안내한 단골가가 있는 품목·등급은 그 값(그 값이 붙은 '
+                        f'단위에만 서명), 나머지는 단골({reg_buys}회 재방문) 3% 자동 할인')
+        elif loyal_used:
+            reg_note = f'단골({reg_buys}회 재방문) 3% 자동 할인: 비떨이 결제서는 regular_price로 서명됩니다'
+        elif offer_used:                                # cand3c-1206 (c3c r2 I3): the named price, not the 3%
+            reg_note = '이 손님께 이미 안내한 단골가는 그 regular_price가 붙은 단위에만 서명됩니다(손님이 단골가를 원하면 그 단위로 안내)'
+        else:
+            reg_note = None
+        reg_note = reg_note and reg_note + '. 처음 안내에 정가(price)와 단골가(regular_price)를 함께 답합니다'
+        if reg_note and any('regular_price' in it for it in out['items']):
+            room(note_regular=reg_note)
+        if not cond and items and any(not good(u, now, id(u) in cl_units) for u in mine if not is_held(u)):
+            best = max((u for u in mine if not is_held(u) and good(u, now, id(u) in cl_units)), key=lambda u: longer(u, now), default=None)
             if best is not None:                        # 11/29 retention: notes 62 names it, nothing gave it before
                 lo = {'unit': str(best.get('unit'))[:40], 'grade': str(best.get('grade') or '?')[:8],
                       'hours_left': hours_left(best, now)}
                 if until(best, now):
                     lo['until'] = until(best, now)
                 room(longest=lo, note_longest=LONG_NOTE)
-        while len(json.dumps(out, ensure_ascii=False)) > LIMIT and out['items']:
-            out['items'].pop()
+        def drop_at(idx=-1):
+            out['items'].pop(idx)
             out['more'] = len(mine) - len(out['items'])
             if 'note_forum' in out and not any('forum' in it for it in out['items']):
                 out.pop('note_forum')                   # the marked unit was cut: no note for it (review r1 M1)
+            if 'note_warranty' in out and not any(it.get('kind') == 'goods' for it in out['items']):
+                out.pop('note_warranty')
+            if 'note_regular' in out and not any('regular_price' in it for it in out['items']):
+                out.pop('note_regular')
+        def drop_one():
+            drop_at(-1)
+        while len(json.dumps(out, ensure_ascii=False)) > LIMIT and out['items']:
+            drop_one()
+        if reg_note and 'note_regular' not in out and any('regular_price' in it for it in out['items']):
+            room(note_regular=reg_note)
+        fn_all = full_names(mine)
+        if 'full_names' not in out and fn_all and out['items']:
+            fit_full(out, fn_all)
+            if ('full_names' not in out and len(out['items']) > 4
+                    and (out.get('more', 0) > 0
+                         or any(it.get('price') is not None or it.get('list_price') is not None for it in out['items'])
+                         or any(k in out for k in ('note_regular', 'note_forum', 'held_count', 'note_warranty', 'note_clearance')))):
+                for _ in range(2):
+                    if 'full_names' in out or len(out['items']) <= 4:
+                        break
+                    counts = {}
+                    for it in out['items']:
+                        gk = (it.get('sku'), it.get('grade'))
+                        counts[gk] = counts.get(gk, 0) + 1
+                    idx = next((i for i in range(len(out['items']) - 1, -1, -1)
+                                if counts.get((out['items'][i].get('sku'), out['items'][i].get('grade')), 0) >= 2
+                                and 'forum' not in out['items'][i]), None)
+                    if idx is None:
+                        idx = next((i for i in range(len(out['items']) - 1, -1, -1)
+                                    if counts.get((out['items'][i].get('sku'), out['items'][i].get('grade')), 0) >= 2), None)
+                    if idx is None:
+                        break
+                    drop_at(idx)
+                    fit_full(out, fn_all)
+            if 'full_names' in out and 'note_condition' not in out and out['items']:
+                room(note_condition=COND_NOTE)
+
+        def hidden_offers():                            # c3c r4 I1: a carrier not listed (past ITEMS or trimmed)
+            got = []
+            for key in sorted(carriers, key=str):
+                if any((it.get('sku'), str(it.get('grade'))) == key and it.get('regular_price') == offers[key]
+                       for it in out['items']):
+                    continue
+                cs = [u for u in mine if (u['sku'], str(u.get('grade') or '?')[:8]) == key and carries(u)]
+                if not cs:
+                    continue
+                best = max(cs, key=lambda u: (hours_left(u, now) is None, hours_left(u, now) or 0))   # longest first
+                h = {'unit': str(best.get('unit'))[:40], 'sku': str(key[0])[:20], 'grade': key[1], 'regular_price': offers[key]}
+                if until(best, now):
+                    h['until'] = until(best, now)
+                got.append(h)
+            return got[:3]
+        while True:
+            hid = hidden_offers()
+            if not hid or room(regular_offer=hid, note_regular_offer=OFFER_NOTE) or not out['items']:
+                break
+            drop_one()                                  # the named price outranks one more listed unit
+        if reg_note and 'note_regular' not in out and any('regular_price' in it for it in out['items']):
+            room(note_regular=reg_note)                 # c3c r5 m1: room freed by the drops above
         return out
-    out, clear = {}, clear_lines(units, now, _quotes_path(kit))
+    free_units = [u for u in units if not is_held(u)]
+    held_units = [u for u in units if is_held(u)]
+    out, clear = {}, clear_lines(free_units, now, _quotes_path(kit))
     names_shown = shop_names(units)                     # what is on sale (r3 I5)
-    for with_names in (True, False):                    # names are never cut (대표님 11/27 01:26): all of them, or none
-        skus = summary(units, with_names, names_shown)
-        q = quotes_load(_quotes_path(kit))
-        for s in skus:
-            shown = quote_prices(q, s['sku'], {g: grade_floor(v, now) for g, v in s['grades'].items()}, now)
-            for g, v in s['grades'].items():
-                left = [h for h in (hours_left(u, now) for u in v['left']) if h is not None]
-                cash = [c for c in (unit_cash(q, u, now) for u in v['left']) if c is not None]
-                fl = grade_floor(v, now) if not cash else min(grade_floor(v, now), min(cash))  # cash-out: 48 h units (11/27)
-                # owner-1202-0910 (names): [n, price, floor, hours_left], not {'n':..,'floor':..}: the keys took ~40 of
-                # the ~60 characters a grade, so 40 SKUs / 45 grades went past LIMIT and the names were left out (the
-                # agent then guessed names one lookup at a time: 6-9 lookups, 06:10 check). price null when not set.
-                s['grades'][g] = [v['n'], shown.get(g) or None, fl, min(left) if left else None]
-            s.pop('count')                              # owner-1202 ③ (12/02 11:5x): the sum of the grades' n, ~12
-            if not with_names:                          # characters a SKU; with the clearance lines (~470) the 39-SKU
-                s.pop('name')                           # shop was 5,020-5,075 with names, 4,569-4,624 without count
-        out = {'ok': True, 'balance': num(inv.get('balance')), 'restock': window(inv), 'units': len(units),
-               'expired': expired}
-        if clear:
-            out['clearance'], out['note_clearance'] = clear, CLEAR_NOTE
-        out.update({'skus': skus, 'grade_cols': ['n', 'price', 'floor(손님께 말하지 않음)', 'hours_left'],  # review r1 I2
-               'note': 'grades: 등급별 [개수, price, floor, hours_left](품목 개수는 등급 개수의 합). price는 손님께 부를 가격(비어 있으면 {sku, quote}로 먼저 정함), floor는 최저가(손님께 말하지 않음. 원가보다 낮으면 48시간 이하 unit의 현금화 최저가 또는 재고 정리 품목의 최저가), hours_left는 가장 빨리 끝나는 소비기한까지 시간. name은 우리 가게 표시 이름이고 more_skus가 없으면 skus에 없는 품목은 지금 없습니다. unit ID는 args {sku}로 봅니다'})
-        if len(json.dumps(out, ensure_ascii=False)) <= LIMIT:
-            break
-    while len(json.dumps(out, ensure_ascii=False)) > LIMIT and out['skus']:      # still too long: cut, and say so
-        out['skus'] = out['skus'][:-1]                # one at a time: the clearance lines must not cost whole quarters
-        out['more_skus'] = len(skus) - len(out['skus'])
+    skus = summary(free_units, names_shown)
+    q = quotes_load(_quotes_path(kit))
+    for s in skus:
+        shown = quote_prices(q, s['sku'], {g: grade_floor(v, now) for g, v in s['grades'].items()}, now)
+        for g, v in s['grades'].items():
+            left = [h for h in (hours_left(u, now) for u in v['left']) if h is not None]
+            cash = [c for c in (unit_cash(q, u, now) for u in v['left']) if c is not None]
+            fl = grade_floor(v, now) if not cash else min(grade_floor(v, now), min(cash))  # cash-out: 48 h units (11/27)
+            # owner-1202-0910 (names): [n, price, floor, hours_left], not {'n':..,'floor':..}: the keys took ~40 of
+            # the ~60 characters a grade, so 40 SKUs / 45 grades went past LIMIT and the names were left out (the
+            # agent then guessed names one lookup at a time: 6-9 lookups, 06:10 check). price null when not set.
+            s['grades'][g] = [v['n'], shown.get(g) or None, fl, min(left) if left else None]
+        s.pop('count')  # sum the grade counts instead
+    out = {'ok': True, 'balance': num(inv.get('balance')), 'restock': window(inv), 'units': len(free_units),
+           'expired': expired}
+    if held_units:
+        hgrp = {}
+        for u in held_units:
+            k = (u['sku'], str(u.get('grade') or '?')[:8])
+            entry = hgrp.setdefault(k, [0, 0])
+            entry[0] += 1
+            entry[1] = max(entry[1], holds.get(str(u.get('unit') or ''), 0))
+        out['held_units'] = len(held_units)
+        out['held'] = [{'sku': s, 'name': names_shown.get(s, s), 'grade': g, 'n': n, 'until': _held_hm(ut, now)}
+                       for (s, g), (n, ut) in sorted(hgrp.items())][:10]
+        out['note_held'] = SUMMARY_HELD_NOTE
+    if clear:
+        out['clearance'], out['note_clearance'] = clear, CLEAR_NOTE
+    out.update({'skus': skus, 'grade_cols': ['n', 'price', 'floor(손님께 말하지 않음)', 'hours_left'],  # review r1 I2
+           'note': 'grades: 등급별 [개수, price, floor, hours_left](품목 개수는 등급 개수의 합). price는 손님께 부를 가격(비어 있으면 {sku, quote}로 먼저 정함), floor는 최저가(손님께 말하지 않음. 원가보다 낮으면 48시간 이하 unit의 현금화 최저가 또는 재고 정리 품목의 최저가), hours_left는 가장 빨리 끝나는 소비기한까지 시간. name은 우리 가게 표시 이름이고 more_skus가 없으면 skus에 없는 품목은 지금 없습니다. unit ID는 args {sku}로 봅니다'})
+    # Omit held note first if tight, then whole SKU rows only; names never disappear or get sliced.
+    if len(json.dumps(out, ensure_ascii=False)) > SUMMARY_LIMIT and 'held' in out:
+        out.pop('note_held', None)
+        while out.get('held') and len(json.dumps(out, ensure_ascii=False)) > SUMMARY_LIMIT:
+            out['held'].pop()
+        if not out.get('held'):
+            out.pop('held', None)
+    if len(json.dumps(out, ensure_ascii=False)) > SUMMARY_LIMIT:
+        out['more_skus'] = 0
+        while out['skus'] and len(json.dumps(out, ensure_ascii=False)) > SUMMARY_LIMIT:
+            out['skus'].pop()
+            out['more_skus'] += 1
     return out

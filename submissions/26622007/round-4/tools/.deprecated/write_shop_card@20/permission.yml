@@ -1,0 +1,11 @@
+name: write_shop_card
+description: 가게 카드를 정해진 이름·설명으로 작성하고 현재 재고의 모든 품목을 짧은 이름과 등급별 가격으로 표시합니다. args {stock?: {sku: {등급: 가격}}}. 현재 재고와 등급, 하한가를 검증합니다. 떨이·기한 임박 재고는 재고 목록 뒤에 떨이가로 자동으로 붙습니다. 고가 비식품·가전(5만원 이상) 보유 시 카드 앞부분에 72시간 보증과 함께 우선 배치됩니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, card.test.json, logs/quotes.test.json]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 20
+replaces: write_shop_card@19

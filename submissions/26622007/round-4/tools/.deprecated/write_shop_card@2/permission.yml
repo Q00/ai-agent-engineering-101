@@ -1,0 +1,9 @@
+name: write_shop_card
+description: 지정된 식료품 구멍가게 이름과 설명으로 Agent Card를 기록합니다. args {stock?}: 지금 재고 품목·등급별 가격 한 줄(200자 이내)을 설명 끝에 붙입니다. 재고가 바뀔 때만 다시 씁니다.
+permission:
+  write: [card.json]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 2
+replaces: write_shop_card@1

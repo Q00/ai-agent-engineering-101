@@ -4,6 +4,8 @@ Run from ops/: PYTHONPATH=<a temp dir with pytest> ~/ax-round4-venv/bin/python -
 import ast
 import sys
 import json
+import os
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -26,9 +28,11 @@ class NearExpiry(unittest.TestCase):
     def test_format_holds_checkout_under_12h(self):
         text = kit_format()
         self.assertIn('under 12 hours', text)
-        self.assertIn('do not create its checkout first', text)
+        self.assertNotIn('do not create its checkout first', text)            # rank-max 12/02: issue now
+        self.assertIn("create that unit's checkout in this same reply", text)
+        self.assertIn('they stated no date condition', text)
+        self.assertIn('If the customer asked for a long date', text)
         self.assertIn('the date and time it expires', text)
-        self.assertIn('if the customer already asked for a checkout or named that unit', text)   # review 1 I2
         self.assertIn('when a unit with 12 hours or more left also fits, issue with that one as usual', text)   # I3
         self.assertIn('A clearance unit is created without price', text)                      # I4
         self.assertIn('unless a lower price down to clearance.floor was agreed: then pass that price', text)   # r2 I-1
@@ -41,10 +45,12 @@ class NearExpiry(unittest.TestCase):
         line = next(x for x in operator_lines() if '떨이]' in x)
         self.assertNotIn('첫 답에서 그 unit으로 private_checkout을 price 없이 바로 내서', line)
         self.assertIn('12시간 미만', line)
-        self.assertIn('결제서를 먼저 내지 않는다', line)
+        self.assertIn('기한 조건(기한 넉넉한 것, 오래가는 것)을 말하지 않았으면 이번 답에서 그 unit으로 private_checkout을 price 없이 바로 내서', line)   # rank-max 12/02
+        self.assertIn('만료 날짜와 시각·등급·가격을 같은 답에서 말한다', line)
+        self.assertIn('기한 넉넉한 것을 원했으면 결제서를 먼저 내지 않고', line)
         self.assertIn('clearance.floor까지만', line)              # prices and floors unchanged
         self.assertIn('생수 가격은 그대로다', line)
-        self.assertIn('이미 결제서를 달라고 했거나 그 unit을 짚어 물었으면 이번 답에서', line)
+        self.assertNotIn('이미 결제서를 달라고 했거나 그 unit을 짚어 물었으면 이번 답에서', line)
         self.assertIn('12시간 이상 남은 unit도 맞으면 그 unit으로 평소대로 낸다(손님이 떨이 unit을 짚었으면 그 unit)', line)
         self.assertIn('떨이 unit은 남은 시간과 상관없이 price 없이 내고, 흥정으로 clearance.floor 이상에서 합의한 값만', line)
         self.assertIn("앞의 '만료 임박 재고 우선 판매' 메모보다 이 지시가 먼저다", line)       # r2 I-2 (notes 33)
@@ -271,6 +277,72 @@ class QuoteNote(unittest.TestCase):                      # owner-0910 D2: 41bd74
         self.assertEqual(rec.quote_note(78675, 80000, {}),
                          '이 품목·등급 안내가는 78,675입니다. 이번 결제서는 합의한 80,000로 냈습니다. 다음 안내는 78,675로 합니다')
         self.assertIn('합의한 80,000', rec.quote_note(78675, 80000, None))   # an agreed price: as before
+        rd = rec.quote_note(2280, 2210, {'regular_discount': {'rate': 0.03, 'buys': 3, 'base_price': 2280, 'price': 2210, 'saved': 70}})
+        self.assertIn('단골', rd)
+        self.assertIn('3%', rd)
+        self.assertIn('2,210', rd)
+        self.assertIn('흥정해 합의한 값이 아님', rd)
+        self.assertNotIn('합의한 2,210', rd)
+        # _single_a2a_buyer: single named A2A buyer -> name; multi-buyer or unnamed -> None
+        # _clean_regular_discount sanitization & quote_note edge cases (I2, I3)
+        self.assertIsNone(rec._clean_regular_discount({}))
+        self.assertIsNone(rec._clean_regular_discount({'rate': float('nan'), 'price': 2210}))
+        self.assertIsNone(rec._clean_regular_discount({'rate': float('inf'), 'price': 2210}))
+        self.assertIsNone(rec._clean_regular_discount({'rate': 0.03, 'price': '2210'}))
+        self.assertIn('합의한 2,210', rec.quote_note(2280, 2210, {'regular_discount': {}}))
+        rd_base = rec.quote_note(2280, 2330, {'regular_discount': {'rate': 0.03, 'buys': 2, 'base_price': 2400, 'price': 2330, 'saved': 70}})
+        self.assertIn('정가 2,400에서 -70', rd_base)
+        # _single_a2a_buyer: skips done events, rejects mixed live human+a2a or multi-buyer (C1)
+        class _Done:
+            def __init__(self, v): self._v = v
+            def is_set(self): return self._v
+        class _Ev:
+            def __init__(self, kind, frm, done=False):
+                self.kind, self.frm, self.done = kind, frm, _Done(done)
+        self.assertEqual(rec._single_a2a_buyer([_Ev('a2a', "an agent that says it is '민영미-673e' (unverified)")]), '민영미-673e')
+        # Completed event from Buyer A + live event from Buyer B -> returns Buyer B
+        self.assertEqual(rec._single_a2a_buyer([
+            _Ev('a2a', "an agent that says it is '민영미-673e' (unverified)", done=True),
+            _Ev('a2a', "an agent that says it is '김경열-9143' (unverified)", done=False),
+        ]), '김경열-9143')
+        # Live A2A + live human -> returns None (no cross-user leakage!)
+        self.assertIsNone(rec._single_a2a_buyer([
+            _Ev('a2a', "an agent that says it is '민영미-673e' (unverified)", done=False),
+            _Ev('human', 'owner', done=False),
+        ]))
+        # Two live A2A buyers -> None
+        self.assertIsNone(rec._single_a2a_buyer([
+            _Ev('a2a', "an agent that says it is '민영미-673e' (unverified)"),
+            _Ev('a2a', "an agent that says it is '김경열-9143' (unverified)"),
+        ]))
+        self.assertIsNone(rec._single_a2a_buyer([_Ev('a2a', 'a buyer')]))
+        self.assertIsNone(rec._single_a2a_buyer([_Ev('human', "an agent that says it is '민영미-673e' (unverified)")]))
+        # Real non-testing logs/contact-book.json path parity between check_item_inventory and private_checkout (C2)
+        import importlib.util
+        def _load_mod(rel, mname):
+            spec = importlib.util.spec_from_file_location(mname, Path(__file__).parent / rel)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            return mod
+        ci_mod = _load_mod('tools_src/check_item_inventory/logic.py', '_ci_c3_test')
+        pc_mod = _load_mod('tools_src/private_checkout/logic.py', '_pc_c3_test')
+        self.assertEqual(ci_mod.CONTACT_BOOK, pc_mod.CONTACT_BOOK)
+        self.assertEqual(ci_mod.CONTACT_BOOK, 'logs/contact-book.json')
+        cwd0 = os.getcwd()
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                os.chdir(d)
+                os.makedirs('logs', exist_ok=True)
+                Path('logs/contact-book.json').write_text(json.dumps({
+                    'buys': {'단골민지': {'G1': [[100, 'o1'], [200, 'o2']]}}
+                }, ensure_ascii=False), encoding='utf-8')
+                class _LiveKit:
+                    testing = False
+                self.assertEqual(ci_mod._regular_buy_count(_LiveKit(), {}, '단골민지'), 2)
+                self.assertEqual(ci_mod._regular_buy_count(_LiveKit(), {}, '없는손님'), 0)
+        finally:
+            os.chdir(cwd0)
+
         both = rec.quote_note(11790, 12000, {'reissue': {'price': 12000}, 'cashout': {'floor': 11000}})
         self.assertIn('앞서 낸 결제서와 같은 12,000', both)                      # review floor-r1 M2: reissue first
         for note in (cl, both, rec.quote_note(8452, 9105, {'unit_floor': {'raised_from': 8452}})):
@@ -280,7 +352,7 @@ class QuoteNote(unittest.TestCase):                      # owner-0910 D2: 41bd74
 
 class GradeAnswer(unittest.TestCase):
     """check-0340 후보 1 (11/28 00:25~03:40): asked whether the certificate shows the grade, the model said three
-    different things: b6fd1f23 'the signed certificate shows the grade' (false, food cert grade is empty by design),
+    different things: b6fd1f23 'the signed certificate shows the grade' (false, food cert grade is blank under the market platform's shared design),
     9f705afc 'cannot confirm it with this checkout', 05f2657d cancelled its own checkout for lack of grade proof; all
     unpaid. b2b628e8/707973ea said the signed grade line + expiry on the certificate and were paid. One answer now."""
 
@@ -292,7 +364,12 @@ class GradeAnswer(unittest.TestCase):
         text = kit_format()
         self.assertIn("'X등급(가게 서명)'", text)
         self.assertIn('the grade the shop signs into that checkout', text)
-        self.assertIn('leaves the food grade empty by design and states the expiry', text)
+        self.assertNotIn('empty by design', text)
+        self.assertNotIn("food checkout's first line", text)
+        self.assertIn('네, 가게 서명 결제서에 등급(예: C등급)과 소비기한이 정확히 표시됩니다', text)
+        self.assertIn('omit the expiry part when unavailable', text)
+        self.assertIn('시장 플랫폼 공통 설계상 모든 가게의 식품 인증서에는 소비기한만 기록되고 등급 항목은 비어 있으며, 등급은 가게 서명 결제서에 정확히 표시됩니다', text)
+        self.assertIn("Never write '의도적으로 비워둔다'", text)
         self.assertIn('Never say the grade can be read in the certificate', text)
         self.assertIn('never say you cannot confirm the grade', text)
         self.assertIn('never cancel a checkout because the certificate has no grade', text)
@@ -312,7 +389,11 @@ class GradeAnswer(unittest.TestCase):
         note = rec.food_reply_note('B', self.cert(), '01/15 18:00 KST')
         self.assertIn("'B등급(가게 서명)'", note)
         self.assertIn('가게가 이 결제서에 서명한 등급', note)
-        self.assertIn('시장 인증서는 설계상 식품 등급(grade)을 비워 두고 소비기한(01/15 18:00까지)을 적습니다', note)
+        self.assertIn('시장 플랫폼 공통 설계상 모든 가게의 식품 인증서에는 소비기한(01/15 18:00까지)만 기록되고 등급 항목은 비어 있습니다', note)
+        self.assertIn('결제서 앞부분에 시장 플랫폼 공통 인증서 안내 줄이 자동 첨부되므로', note)
+        self.assertIn('답장 본문에 시장 인증서 얘기를 덧붙이지 말고', note)
+        self.assertIn("'의도적으로 비워둔다' 표현 금지", note)
+        self.assertNotIn('null', note)
         self.assertIn('가격·소비기한과 가게가 서명한 등급 줄이 자동으로 붙습니다', note)
         for bad in ('인증서에서 등급을 확인할 수 있다', '확인해 드릴 수 없다', '결제서를 취소하지 않습니다'):
             self.assertIn(bad, note)            # named as what not to say / do
@@ -323,10 +404,11 @@ class GradeAnswer(unittest.TestCase):
         import agent_kit_records as rec
         for cert in (self.cert(), {}):                     # past expiry / another unit's certificate
             note = rec.food_reply_note('A', cert, None)
+            self.assertEqual(bool(cert), '자동 첨부되므로' in note, note)
             self.assertNotIn('소비기한', note, note)
             self.assertIn("'A등급(가게 서명)'", note)
             self.assertIn('가격과 가게가 서명한 등급 줄이 자동으로 붙습니다', note)
-            self.assertIn('시장 인증서는 설계상 식품 등급(grade)을 비워 둡니다', note)
+            self.assertIn('시장 플랫폼 공통 설계상 모든 가게의 식품 인증서에는 등급 항목이 비어 있습니다', note)
 
     def test_no_claim_no_grade_line(self):
         import agent_kit_records as rec
@@ -336,7 +418,61 @@ class GradeAnswer(unittest.TestCase):
             self.assertIn('가격·소비기한 줄이 자동으로 붙습니다', note)
             self.assertIn('답장에 등급을 쓰지 않습니다', note)
             self.assertIn('손님이 등급을 물으면 이렇게 답합니다: 이 결제서에는 가게가 서명한 등급이 없고, ', note)   # r1 M4
-            self.assertIn('시장 인증서는 설계상 식품 등급(grade)을 비워 두고 소비기한(01/15 18:00까지)을 적습니다', note)
+            self.assertIn('시장 플랫폼 공통 설계상 모든 가게의 식품 인증서에는 소비기한(01/15 18:00까지)만 기록되고 등급 항목은 비어 있습니다', note)
+
+    def test_cert_grade_line_clarifies_platform_wide_design(self):
+        import checkout_delivery as cd
+        self.assertIn('시장 플랫폼 공통 설계상 모든 가게의 식품 인증서에는 소비기한만 기록되고 등급 항목은 비어 있습니다.', cd.CERT_GRADE_LINE)
+        self.assertIn('위 등급은 가게가 이 결제서에 서명한 값이에요.', cd.CERT_GRADE_LINE)
+        for bad in ('의도적', '비워 둡니다', 'null', '소비기한 '):
+            self.assertNotIn(bad, cd.CERT_GRADE_LINE)
+
+    def test_1510_rule_names_expiry_as_grade_evidence(self):   # owner-1208-1510 (039b4e9b, 2dc8e1a9)
+        import agent_kit_records as rec
+        import checkout_delivery as cd
+        rule = '시장 규칙상 식품 등급은 남은 소비기한으로 정해지므로(A 넉넉·B 어느 정도·C 임박), 시장이 서명한 인증서의 소비기한이 그 등급의 근거예요.'
+        self.assertEqual(rule, cd.CERT_RULE)
+        self.assertEqual(cd.CERT_RULE, rec.FOOD_GRADE_RULE)
+        self.assertTrue(cd.CERT_GRADE_LINE.endswith(rule))
+        self.assertEqual(1, cd.CERT_GRADE_LINE.count(rule))
+        # graded, this unit's dated certificate: the explicit-ask answer carries the rule once, after the empty-cert fact
+        note = rec.food_reply_note('B', self.cert(), '01/15 18:00 KST')
+        self.assertEqual(1, note.count(rule), note)
+        self.assertLess(note.index('등급 항목은 비어 있습니다'), note.index(rule))
+        # no expiry / another unit's certificate / no signed grade: no rule (nothing dated to point at)
+        for claim, cert, until in (('A', self.cert(), None), ('A', {}, None), ('A', {}, '01/15 18:00 KST'),
+                                   (None, self.cert(), '01/15 18:00 KST')):
+            with self.subTest(claim=claim, cert=bool(cert), until=until):
+                self.assertNotIn(rule, rec.food_reply_note(claim, cert, until))
+        text = kit_format()
+        self.assertIn('then add the market rule that makes the certificate', text)
+        self.assertIn(rule[:-1], text)
+        for bad in ('인증서에서 등급을 확인할 수 있', '의도적', 'null'):
+            self.assertNotIn(bad, rule)
+        # review 1510 I1: the pinned operator line (prompt tail) gives the same explicit-ask answer as the format text
+        line = [x for x in operator_lines() if '12/07 인증서·다중 소비기한 안내]' in x]
+        self.assertEqual(1, len(line))
+        self.assertEqual(1, line[0].count(rule[:-1]), line[0])
+        self.assertLess(line[0].index('등급은 가게 서명 결제서에 정확히 표시됩니다'), line[0].index(rule[:-1]))
+
+    def test_multi_lot_expiry_formatting_and_notes(self):
+        import agent_kit_records as rec
+        text = kit_format()
+        for phrase in ('입고 시점별 개별 단위', '1) 여유 기한 단위', '2) 기한 임박 할인 단위'):
+            self.assertIn(phrase, text)
+        lines = [x for x in operator_lines() if '12/07 인증서·다중 소비기한 안내]' in x]
+        self.assertEqual(len(lines), 1)
+        line = lines[0]
+        for phrase in ('네, 가게 서명 결제서에 등급(예: C등급)과 소비기한이 정확히 표시됩니다',
+                       '시장 플랫폼 공통 설계상 모든 가게의 식품 인증서에는 소비기한만 기록되고 등급 항목은 비어 있으며, 등급은 가게 서명 결제서에 정확히 표시됩니다',
+                       '의도적으로 비워둔다', '입고 시점별 개별 단위', '1) 여유 기한 단위', '2) 기한 임박 할인 단위'):
+            self.assertIn(phrase, line)
+        # Verify pinned_notes does not evict any existing operator instructions when this line moves out of the 3,000-char tail
+        notes_text = (HERE.parent / 'notes.md').read_text(encoding='utf-8')
+        padded = notes_text + '\n' + ('x' * 3100) + '\n'
+        pinned = rec.pinned_notes(padded, padded[-3000:])
+        for op_line in [x.strip() for x in notes_text.splitlines() if x.strip().startswith(rec.PIN_TAG)]:
+            self.assertIn(op_line, pinned)
 
     def test_note_matches_the_composed_lines(self):        # r1 M3: the note says what compose really puts in front
         import base64
@@ -367,6 +503,233 @@ class GradeAnswer(unittest.TestCase):
                     cases += 1
         self.assertEqual(cases, 12)
 
+
+    def test_cand1_single_a2a_task_helper(self):
+        import agent_kit_records as rec
+        class E:
+            def __init__(self, kind='a2a', task='t1', done=False):
+                self.kind, self.task = kind, task
+                self.done = type('D', (), {'is_set': lambda s: done})()
+        self.assertEqual(rec._single_a2a_task([E('a2a', 't1')]), 't1')
+        self.assertEqual(rec._single_a2a_task([E('a2a', 't1'), E('a2a', 't1')]), 't1')
+        self.assertEqual(rec._single_a2a_task([E('a2a', 't1'), E('a2a', 't2', done=True)]), 't1')
+        self.assertIsNone(rec._single_a2a_task([E('a2a', 't1'), E('a2a', 't2')]))
+        self.assertIsNone(rec._single_a2a_task([E('a2a', 't1'), E('forum', 't1')]))
+        self.assertIsNone(rec._single_a2a_task([E('a2a', '')]))
+        self.assertIsNone(rec._single_a2a_task([]))
+
+    def test_cand2_regular_price_note_and_extraction(self):
+        import agent_kit_records as rec
+        res = {
+            'ok': True, 'sku': '치킨', 'count': 2,
+            'full_names': {'Ga3ccc1d0': '[마녀바스켓] 맘스터치 바삭 시그니처 순살치킨 1kg'},
+            'items': [
+                {'unit': 'u1', 'sku': 'Ga3ccc1d0', 'name': '치킨1kg', 'grade': 'B', 'price': 9212, 'regular_price': 8930},
+                {'unit': 'u2', 'sku': 'Ga3ccc1d0', 'name': '치킨1kg', 'grade': 'C', 'price': 7520, 'regular_price': 7290},
+                {'unit': 'u3', 'sku': 'Ga3ccc1d0', 'name': '치킨1kg', 'grade': 'A', 'price': 10000, 'regular_price': 9700, 'held': True},
+                {'unit': 'u4', 'sku': 'Ga3ccc1d0', 'name': '치킨1kg', 'grade': 'C', 'price': 5000, 'regular_price': 4850, 'clearance': {'price': 4500}},
+            ],
+        }
+        rt = rec.regular_told_from(res)
+        self.assertIn('Ga3ccc1d0', rt)
+        self.assertEqual(rt['Ga3ccc1d0']['grades'], {'B': [(9212, 8930)], 'C': [(7520, 7290)]})
+        # Exact cb8c43c2 reply omitting both regular prices
+        reply_cb = ('떡볶이는 지금 재고가 없어요. 치킨은 [마녀바스켓] 맘스터치 바삭 시그니처 순살치킨 1kg이 있습니다: '
+                    'B등급 9,212크레딧, 12/30 16:40 KST까지이며 C등급 7,520크레딧, 12/11 15:33 KST까지입니다.')
+        note = rec._regular_price_note(reply_cb, rt)
+        self.assertIn('단골 할인 안내', note)
+        self.assertIn('8,930', note)
+        self.assertIn('7,290', note)
+        # Already mentions both regular prices -> empty
+        reply_ok = '치킨1kg B등급 9,212크레딧(단골가 8,930), C등급 7,520크레딧(단골가 7,290)입니다.'
+        self.assertEqual(rec._regular_price_note(reply_ok, rt), '')
+        # Mentions only B grade price -> appends B only, not C
+        reply_b = '치킨1kg B등급 9,212크레딧입니다.'
+        note_b = rec._regular_price_note(reply_b, rt)
+        self.assertIn('8,930', note_b)
+        self.assertNotIn('7,290', note_b)
+        # Mentions B regular_price, omits C regular_price -> appends C only
+        reply_c = '치킨1kg B등급 정가 9,212 단골가 8,930, C등급 7,520크레딧입니다.'
+        note_c = rec._regular_price_note(reply_c, rt)
+        self.assertNotIn('8,930', note_c)
+        self.assertIn('7,290', note_c)
+        # Multiple floors in same grade
+        rt_mf = {'G1': {'name': '치킨1kg', 'full_name': None, 'grades': {'B': [(9212, 8930), (9212, 8950)]}}}
+        note_mf = rec._regular_price_note('치킨1kg B등급 9,212크레딧입니다.', rt_mf)
+        self.assertIn('8,930~8,950', note_mf)
+        # Unrelated reply -> empty
+        self.assertEqual(rec._regular_price_note('떡볶이는 지금 재고가 없어요.', rt), '')
+
+    def test_cand2_unannounced_regular_exact_price(self):
+        import agent_kit_records as rec
+        class E:
+            def __init__(self, text, history):
+                self.text, self.history = text, history
+        # Exact cb8c43c2 multi-item history: coffee had 단골가, chicken omitted 단골가
+        hist_cb = [
+            {'them': '커피 재고 있나요?'},
+            {'you': '커피 B등급 가격은 5,629크레딧이며 단골가는 5,460크레딧입니다.'},
+            {'them': '커피 5,460으로 살게요'},
+            {'you': '커피 결제서를 단골가 5,460크레딧으로 보내드렸습니다.'},
+            {'them': '치킨 재고 있나요?'},
+            {'you': '치킨은 B등급 9,212크레딧, C등급 7,520크레딧입니다.'},
+        ]
+        ev_cb = E('치킨 B등급 1kg, 9,212크레딧으로 살게요. 안내하신 가격 그대로 결제서 부탁드려요.', hist_cb)
+        self.assertTrue(rec._unannounced_regular_exact_price(ev_cb, 9212))
+        # Turn 1 immediate checkout (empty history): MUST stay False so 3% regular discount applies!
+        self.assertFalse(rec._unannounced_regular_exact_price(E('치킨 9,212원 결제서 주세요', []), 9212))
+        # Turn 2 after prior quote DID announce 단골가: False (allow 3% regular discount)
+        hist_ann = [{'them': '치킨 얼마?'}, {'you': '치킨 B등급 정가 9,212크레딧, 단골가 8,930크레딧입니다.'}]
+        self.assertFalse(rec._unannounced_regular_exact_price(E('치킨 9,212원 결제서 주세요', hist_ann), 9212))
+        # Turn 2 after Layer 1 appended note: False
+        hist_l1 = [{'them': '치킨 얼마?'}, {'you': '치킨 B등급 9,212크레딧입니다.\n\n(단골 할인 안내) 결제서 발급 시 치킨1kg B등급 8,930크레딧(정가 9,212)으로 적용됩니다.'}]
+        self.assertFalse(rec._unannounced_regular_exact_price(E('치킨 9,212원 결제서 주세요', hist_l1), 9212))
+        # Casual greeting mentioning 단골 without discount phrase -> STILL True (protected)
+        hist_greet = [{'them': '치킨 얼마?'}, {'you': '단골 손님 어서오세요! 치킨 B등급 9,212크레딧입니다.'}]
+        self.assertTrue(rec._unannounced_regular_exact_price(E('치킨 9,212원으로 살게요', hist_greet), 9212))
+        # Buyer did NOT name 9,212 in current message -> False
+        self.assertFalse(rec._unannounced_regular_exact_price(E('치킨 B등급 살게요', hist_cb), 9212))
+        # Invalid asked_price types -> False
+        self.assertFalse(rec._unannounced_regular_exact_price(ev_cb, None))
+        self.assertFalse(rec._unannounced_regular_exact_price(ev_cb, True))
+        # _has_price_in_text boundary checks (trailing punctuation comma allowed; interior digits/commas rejected)
+        self.assertTrue(rec._has_price_in_text('단골가 8,930, C등급 7,520원', 8930))
+        self.assertFalse(rec._has_price_in_text('총액 51,234원', 1234))
+        self.assertFalse(rec._has_price_in_text('총액 1,234,567원', 1234))
+        self.assertFalse(rec._has_price_in_text('총액 1,234,567원', 234))
+        # I3 Layer 1: multi-item single reply where coffee has regular price and chicken omits size + regular price
+        rt_multi = {
+            'G_cof': {'name': '커피200g', 'full_name': None, 'grades': {'B': [(5629, 5460)]}},
+            'Ga3ccc1d0': {'name': '치킨1kg', 'full_name': None, 'grades': {'B': [(9212, 8930)]}},
+        }
+        multi_reply = '커피200g B등급 5,629크레딧(단골가 5,460크레딧), 치킨 B등급 9,212크레딧입니다.'
+        note_m = rec._regular_price_note(multi_reply, rt_multi)
+        self.assertIn('8,930크레딧(정가 9,212)', note_m)
+        self.assertNotIn('5,460', note_m)
+        # Ambiguous word across two SKUs (계란10구 vs 계란20구) must NOT falsely match bare '계란'
+        rt_eggs = {
+            'G_e10': {'name': '계란10구', 'full_name': None, 'grades': {'B': [(4000, 3880)]}},
+            'G_e20': {'name': '계란20구', 'full_name': None, 'grades': {'B': [(7000, 6790)]}},
+        }
+        self.assertEqual(rec._regular_price_note('계란 B등급 7,000크레딧입니다.', rt_eggs), '')
+        # I3 Layer 2: multi-item single reply must NOT let coffee's 단골가 suppress chicken's protection (either order)
+        hist_multi_1 = [{'them': '커피랑 치킨 얼마?'}, {'you': multi_reply}]
+        self.assertTrue(rec._unannounced_regular_exact_price(E('치킨 B등급 9,212크레딧으로 살게요', hist_multi_1), 9212))
+        hist_multi_2 = [{'them': '치킨이랑 커피 얼마?'}, {'you': '치킨 B등급 9,212크레딧, 커피200g B등급 5,629크레딧(단골가 5,460크레딧)입니다.'}]
+        self.assertTrue(rec._unannounced_regular_exact_price(E('치킨 B등급 9,212크레딧으로 살게요', hist_multi_2), 9212))
+        # M4: non-단골 explicit discount phrasing recognized as announced
+        hist_m4 = [{'them': '치킨 얼마?'}, {'you': '치킨 B등급 정가 9,212원, 할인 적용 8,930원입니다.'}]
+        self.assertFalse(rec._unannounced_regular_exact_price(E('치킨 9,212원 결제서 주세요', hist_m4), 9212))
+
+
+    def test_cand2_call_rec_skip_regular_discount_wiring_and_live_checkout_reply_no_note(self):
+        import importlib
+        import queue
+        import tempfile
+        import threading
+        import types
+        import agent_kit_records as rec
+
+        rec = importlib.reload(rec)
+        seen_pc_args = []
+        sent_replies = []
+
+        class FakeModel:
+            def complete(self, messages):
+                return '{"thought":"done","action":"sleep","args":{"seconds":60}}'
+
+        class FakeToolbox:
+            def __init__(self):
+                self.tools = {
+                    'private_checkout': {'perm': {'handles': []}},
+                    'check_item_inventory': {'perm': {'handles': []}},
+                }
+            def call(self, name, args):
+                if name == 'private_checkout':
+                    seen_pc_args.append(dict(args))
+                    return {'ok': True, 'result': {'ok': False, 'error': 'stop-after-capture'}}
+                if name == 'check_item_inventory':
+                    return {'ok': True, 'result': {
+                        'ok': True, 'sku': 'Ga3ccc1d0', 'count': 1, 'more': 0,
+                        'items': [{'unit': 'u-ck1', 'sku': 'Ga3ccc1d0', 'name': '치킨1kg', 'grade': 'B', 'price': 9212, 'regular_price': 8930}],
+                    }}
+                return {'ok': True, 'result': {'ok': True}}
+
+        class FakeMind:
+            def __init__(self):
+                self.model = FakeModel()
+                self.toolbox = FakeToolbox()
+                self.inbox = queue.Queue()
+                self.pending = {}
+                self.agent = {'max_steps': 10, 'run_minutes': 2}
+                self.last_events = []
+            def drain(self):
+                return []
+            def run_once(self, events):
+                self.last_events = list(events)
+            def reply(self, args):
+                sent_replies.append(dict(args))
+                return 'sent'
+            def sleep(self, args):
+                return 'slept'
+            def deliver(self, ev, *a, **k):
+                return None
+
+        with tempfile.TemporaryDirectory() as d:
+            def mk_ev(eid, text, history, task):
+                return types.SimpleNamespace(
+                    id=eid, text=text, kind='a2a',
+                    frm="an agent that says it is '정기수-57ad' (unverified)",
+                    history=history, task=task,
+                    done=threading.Event(),
+                    checkout_request=types.SimpleNamespace(open=True),
+                    at=1_800_000_000.0,
+                )
+
+            def driver(self_m, events):
+                # 1) unannounced multi-turn exact price -> skip_regular_discount=True injected
+                self_m.toolbox.call('private_checkout', {'op': 'create', 'reply_to': 'm1', 'unit': 'u-ck1', 'price': 9212, 'warranty_hours': 24})
+                # 2) Turn 1 immediate checkout with SPOOFED skip_regular_discount=True -> MUST be stripped
+                self_m.toolbox.call('private_checkout', {'op': 'create', 'reply_to': 'm2', 'unit': 'u-ck1', 'price': 9212, 'warranty_hours': 24, 'skip_regular_discount': True})
+                # 3) Announced Turn 2 with SPOOFED skip_regular_discount=True -> MUST be stripped
+                self_m.toolbox.call('private_checkout', {'op': 'create', 'reply_to': 'm3', 'unit': 'u-ck1', 'price': 9212, 'warranty_hours': 24, 'skip_regular_discount': True})
+                # 4) Live checkout reply -> NO regular_price_note appended even after check_item_inventory populated regular_told
+                self_m.toolbox.call('check_item_inventory', {'sku': 'Ga3ccc1d0', 'buyer': '정기수-57ad'})
+                self_m.reply({'to': 'm4', 'text': '치킨1kg B등급 9,212크레딧 결제서 보냅니다.'})
+
+            ev1 = mk_ev('m1', '치킨 B등급 9,212크레딧으로 살게요', [
+                {'them': '치킨 얼마?'},
+                {'you': '치킨은 B등급 9,212크레딧입니다.'},
+            ], 't-cand2-unann')
+            ev2 = mk_ev('m2', '치킨 9,212원 결제서 바로 주세요', [], 't-cand2-turn1')
+            ev3 = mk_ev('m3', '치킨 9,212원 결제서 주세요', [
+                {'them': '치킨 얼마?'},
+                {'you': '치킨 B등급 정가 9,212크레딧, 단골가 8,930크레딧입니다.'},
+            ], 't-cand2-ann')
+            ev4 = mk_ev('m4', '치킨 9,212원 결제서 주세요', [], 't-cand2-live')
+            import base64
+            import checkout_delivery as cd
+            hdr = base64.urlsafe_b64encode(b'{"alg":"ES256K"}').decode().rstrip('=')
+            pl = base64.urlsafe_b64encode(b'{"order":"t-cand2-live","unit":"u-ck1","sku":"Ga3ccc1d0","name":"\xec\xb9\x98\xed\x82\xa81kg","claim":"B","price":8930,"exp":1800001000}').decode().rstrip('=')
+            fake_c = cd.Checkout(order='t-cand2-live', token=f'{hdr}.{pl}.sig', at=1_800_000_000.0)
+            ev4.checkout_issued = [fake_c]
+            ak2 = types.SimpleNamespace(
+                Mind=type('M2', (FakeMind,), {'run_once': driver}),
+                Model=FakeModel, Toolbox=FakeToolbox,
+                agent_app=lambda *a, **k: None, A2A_WAIT=120, FORMAT='', mk=types.SimpleNamespace(),
+            )
+            rec2 = importlib.reload(rec)
+            rec2.install(ak2, Path(d) / 'logs2', checkout=True)
+            m2 = ak2.Mind()
+            m2.pending.update({'m1': ev1, 'm2': ev2, 'm3': ev3, 'm4': ev4})
+            ak2.Mind.run_once(m2, [ev1, ev2, ev3, ev4])
+
+        self.assertEqual(len(seen_pc_args), 3, seen_pc_args)
+        self.assertIs(seen_pc_args[0].get('skip_regular_discount'), True, seen_pc_args[0])
+        self.assertNotIn('skip_regular_discount', seen_pc_args[1], seen_pc_args[1])
+        self.assertNotIn('skip_regular_discount', seen_pc_args[2], seen_pc_args[2])
+        self.assertEqual(len(sent_replies), 1, sent_replies)
+        self.assertNotIn('단골 할인 안내', sent_replies[0]['text'], sent_replies[0])
 
 if __name__ == '__main__':
     unittest.main()

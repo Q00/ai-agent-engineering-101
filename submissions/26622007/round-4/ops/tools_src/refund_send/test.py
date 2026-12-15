@@ -14,42 +14,66 @@ def test(run, kit):
     now = int(time.time())
     paid = {'from': payer, 'to': shop, 'value': hex(9690 * 10 ** 15)}
     try:
-        assert '1·2단계' in run({'order': 't-o1'}, kit)['error']
+        assert '1·2단계' in run({'order': 't-o1', 'plan_id': 'plan-t-o1'}, kit)['error']
         with open(FILES[0], 'w') as f:
-            f.write(json.dumps({'stage': 1, 'order': 't-o1', 'ts': now, 'kind': 'settled', 'basis': 'net', 'tx_hash': tx, 'amount': 9690}) + '\n')
-            f.write(json.dumps({'stage': 2, 'order': 't-o1', 'ts': now, 'kind': 'settled', 'tx_hash': tx, 'to': payer,
+            f.write(json.dumps({'stage': 1, 'order': 't-o1', 'plan_id': 'plan-t-o1', 'ts': now, 'kind': 'settled', 'basis': 'net', 'tx_hash': tx, 'amount': 9690}) + '\n')
+            f.write(json.dumps({'stage': 2, 'order': 't-o1', 'plan_id': 'plan-t-o1', 'ts': now, 'kind': 'settled', 'tx_hash': tx, 'to': payer,
                                 'amount': 9690, 'value_credits': 9690}) + '\n')
         # review r5 I1: the lock never creates refunds.jsonl (settle locks the same file and cannot create it)
-        r = run({'order': 't-o1', '_rpc': {'eth_getTransactionByHash': paid}}, kit)
+        r = run({'order': 't-o1', 'plan_id': 'plan-t-o1', 'tx_hash': tx, '_rpc': {'eth_getTransactionByHash': paid}}, kit)
         assert 'refunds.jsonl이 없습니다' in r.get('error', '') and not os.path.exists(FILES[1]), r
         open(FILES[1], 'w').close()
-        r = run({'order': 't-o1', '_rpc': {'eth_getTransactionByHash': paid}}, kit)
+        r = run({'order': 't-o1', 'plan_id': 'plan-t-o1', 'tx_hash': tx, '_rpc': {'eth_getTransactionByHash': paid}}, kit)
         assert r.get('would_send') == {'to': payer, 'amount': 9690}, r     # test mode never pays
         moved = dict(paid, **{'from': '0x' + '3' * 40})
-        assert '다릅니다' in run({'order': 't-o1', '_rpc': {'eth_getTransactionByHash': moved}}, kit)['error']
+        assert '다릅니다' in run({'order': 't-o1', 'plan_id': 'plan-t-o1', 'tx_hash': tx, '_rpc': {'eth_getTransactionByHash': moved}}, kit)['error']
         with open(FILES[0], 'a') as f:                                   # stage 2 naming more than stage 1's net amount
-            f.write(json.dumps({'stage': 2, 'order': 't-o1', 'ts': now, 'kind': 'settled', 'tx_hash': tx, 'to': payer,
+            f.write(json.dumps({'stage': 2, 'order': 't-o1', 'plan_id': 'plan-t-o1', 'ts': now, 'kind': 'settled', 'tx_hash': tx, 'to': payer,
                                 'amount': 10000, 'value_credits': 10000}) + '\n')
-        assert '상한' in run({'order': 't-o1', '_rpc': {'eth_getTransactionByHash': paid}}, kit)['error']
+        assert '상한' in run({'order': 't-o1', 'plan_id': 'plan-t-o1', 'tx_hash': tx, '_rpc': {'eth_getTransactionByHash': paid}}, kit)['error']
         big = {'from': payer, 'to': shop, 'value': hex(250000 * 10 ** 15)}
         with open(FILES[0], 'a') as f:                                   # unsettled, more than one call may send
-            f.write(json.dumps({'stage': 1, 'order': 't-o5', 'ts': now, 'kind': 'unsettled', 'tx_hash': tx, 'amount': None}) + '\n')
-            f.write(json.dumps({'stage': 2, 'order': 't-o5', 'ts': now, 'kind': 'unsettled', 'tx_hash': tx, 'to': payer,
+            f.write(json.dumps({'stage': 1, 'order': 't-o5', 'plan_id': 'plan-t-o5', 'ts': now, 'kind': 'unsettled', 'tx_hash': tx, 'amount': None}) + '\n')
+            f.write(json.dumps({'stage': 2, 'order': 't-o5', 'plan_id': 'plan-t-o5', 'ts': now, 'kind': 'unsettled', 'tx_hash': tx, 'to': payer,
                                 'amount': 250000, 'value_credits': 250000}) + '\n')
-        assert '송금 한도' in run({'order': 't-o5', '_rpc': {'eth_getTransactionByHash': big}}, kit)['error']
+        assert '송금 한도' in run({'order': 't-o5', 'plan_id': 'plan-t-o5', 'tx_hash': tx, '_rpc': {'eth_getTransactionByHash': big}}, kit)['error']
         assert not os.path.exists(FILES[2])                              # refused before any intent line
         # owed (balance-diff-rca-1127, review r1 I2): stage 3 reads the ledger again before it pays
         otx = '0x' + 'c' * 64
         owed = {'kind': 'paid_unsettled', 'id': 'owed-' + otx, 'tx_hash': otx, 'amount': 9690.0, 'payer': payer,
                 'checkout_order': 't-o6', 'order': 'o-m6', 'counterparty': '손님', 'ts': now - 100}
         with open(FILES[0], 'a') as f:
-            f.write(json.dumps({'stage': 1, 'order': 't-o6', 'ts': now, 'kind': 'owed', 'tx_hash': otx, 'amount': 9690,
-                                'payer': payer, 'checkout_order': 't-o6', 'market_order': 'o-m6'}) + '\n')
-            f.write(json.dumps({'stage': 2, 'order': 't-o6', 'ts': now, 'kind': 'owed', 'tx_hash': otx, 'to': payer,
+            f.write(json.dumps({'stage': 1, 'order': 't-o6', 'plan_id': 'plan-t-o6', 'ts': now, 'kind': 'owed', 'tx_hash': otx, 'amount': 9690,
+                                'payer': payer, 'checkout_order': 't-o6', 'alias_orders': ['o-m6']}) + '\n')
+            f.write(json.dumps({'stage': 2, 'order': 't-o6', 'plan_id': 'plan-t-o6', 'ts': now, 'kind': 'owed', 'tx_hash': otx, 'to': payer,
                                 'amount': 9690, 'value_credits': 9690}) + '\n')
-        a = {'order': 't-o6', '_rpc': {'eth_getTransactionByHash': paid}}
+        a = {'order': 't-o6', 'plan_id': 'plan-t-o6', 'tx_hash': otx, '_rpc': {'eth_getTransactionByHash': paid}}
         r = run(dict(a, _payments=[owed]), kit)
         assert r.get('would_send') == {'to': payer, 'amount': 9690}, r
+        # Verified journal aliases apply to both settlement and prior intent.
+        ac = 'alias-checkout'
+        am = 'alias-market'
+        p1 = {'stage': 1, 'order': ac, 'plan_id': ac, 'ts': now, 'kind': 'unsettled', 'tx_hash': tx,
+              'alias_orders': [am]}
+        p2 = dict(p1, stage=2, to=payer, amount=9690, value_credits=9690)
+        aliases = {'order': ac, 'plan_id': ac, 'tx_hash': tx, '_rpc': {'eth_getTransactionByHash': paid}}
+        market = {'kind': 'settle', 'data': {'order': am, 'tx_hash': tx}}
+        with open(FILES[0], 'a') as f:
+            for plan in (p1, p2):
+                f.write(json.dumps(plan) + '\n')
+        assert '봉인 장부에 이 주문의 정산' in run(dict(aliases, _sealed_now={am: (200, [market])}), kit)['error']
+        with open(FILES[2], 'a') as f:
+            f.write(json.dumps({'purpose': 'refund', 'order': am, 'nonce': 2}) + '\n')
+        assert '불확실' in run(aliases, kit)['error']
+        os.remove(FILES[2])
+        guessed = 'candidate-market'
+        guess = dict(owed, order=guessed, tx_hash=tx, id='owed-' + tx, checkout_order=ac)
+        other = {'kind': 'settle', 'data': {'order': guessed, 'tx_hash': otx}}
+        assert run(dict(aliases, _payments=[guess], _sealed_now={guessed: (200, [other])}), kit).get('would_send')
+        selected = {'kind': 'settle', 'data': {'order': guessed, 'tx_hash': tx}}
+        assert '봉인 장부에 이 주문의 정산' in run(dict(aliases, _payments=[guess],
+                     _sealed_now={guessed: (200, [selected])}), kit)['error']
+        assert not os.path.exists(FILES[2])
         # review r5 C1: a settle whose answer was lost: the sealed ledger under any order id of the plan is read again
         for k in ('t-o6', 'o-m6'):
             r = run(dict(a, _payments=[owed], _sealed_now={k: (200, [{'kind': 'settle', 'data': {}}])}), kit)
@@ -63,7 +87,7 @@ def test(run, kit):
         r = run(dict(a, _payments=[owed], _sealed_now={k: (403, None) for k in ('t-o6', 'o-m6')}), kit)
         assert '다시 읽지 못했습니다' in r.get('error', ''), r                                # review r6 M2: 403 on every id
         # review r6 I1: a settle whose answer was lost (settle_sent, no outcome row) on an order id or the tx in other case
-        for sent in ({'event': 'settle_sent', 'order': 't-o6', 'tx_hash': None},
+        for sent in ({'event': 'settle_sent', 'order': 't-o6', 'plan_id': 'plan-t-o6', 'tx_hash': None},
                      {'event': 'settle_sent', 'order': 'x', 'tx_hash': otx.upper()}):
             r = run(dict(a, _payments=[owed], _checkouts=[sent]), kit)
             assert '확정되지 않았습니다' in r.get('error', ''), (sent, r)
@@ -79,9 +103,9 @@ def test(run, kit):
                           dict(same, event='unsettled', post=True, tx_hash='0x' + '9' * 64)):
                 r = run(dict(a, _payments=[owed], _checkouts=[sent, close]), kit)
                 assert '확정되지 않았습니다' in r.get('error', ''), (close, r)
-        old = {'event': 'settle_sent', 'order': 't-o6', 'ts': now - 1900}                     # review r9: open for 30 min
+        old = {'event': 'settle_sent', 'order': 't-o6', 'plan_id': 'plan-t-o6', 'ts': now - 1900}                     # review r9: open for 30 min
         assert run(dict(a, _payments=[owed], _checkouts=[old]), kit).get('would_send'), 'old settle_sent'
-        later = [{'event': 'unsettled', 'order': 't-o6', 'post': True}, {'event': 'settle_sent', 'order': 't-o6'}]  # a new try
+        later = [{'event': 'unsettled', 'order': 't-o6', 'plan_id': 'plan-t-o6', 'post': True}, {'event': 'settle_sent', 'order': 't-o6', 'plan_id': 'plan-t-o6'}]  # a new try
         assert '확정되지 않았습니다' in run(dict(a, _payments=[owed], _checkouts=later), kit).get('error', '')
         assert '장부' in run(dict(a, _payments=[]), kit)['error']                                   # the owed line is gone
         sold = {'kind': 'sale', 'id': 'sale-o-m6', 'tx_hash': otx}
@@ -131,13 +155,13 @@ def test(run, kit):
         os.remove(FILES[2])
         # asked by the market order id: a refund line under the checkout order is the same order
         with open(FILES[0], 'a') as f:
-            f.write(json.dumps({'stage': 1, 'order': 'o-m8', 'ts': now, 'kind': 'owed', 'tx_hash': '0x' + 'e' * 64, 'amount': 9690,
+            f.write(json.dumps({'stage': 1, 'order': 'o-m8', 'plan_id': 'plan-o-m8', 'ts': now, 'kind': 'owed', 'tx_hash': '0x' + 'e' * 64, 'amount': 9690,
                                 'payer': payer, 'checkout_order': 't-o8', 'market_order': 'o-m8'}) + '\n')
-            f.write(json.dumps({'stage': 2, 'order': 'o-m8', 'ts': now, 'kind': 'owed', 'tx_hash': '0x' + 'e' * 64, 'to': payer,
+            f.write(json.dumps({'stage': 2, 'order': 'o-m8', 'plan_id': 'plan-o-m8', 'ts': now, 'kind': 'owed', 'tx_hash': '0x' + 'e' * 64, 'to': payer,
                                 'amount': 9690, 'value_credits': 9690}) + '\n')
         with open(FILES[1], 'w') as f:
             f.write(json.dumps({'purpose': 'refund', 'order': 't-o8', 'tx_hash': '0x9'}) + '\n')
-        assert '이미' in run({'order': 'o-m8', '_rpc': {'eth_getTransactionByHash': paid}}, kit).get('error', '')
+        assert '이미' in run({'order': 'o-m8', 'plan_id': 'plan-o-m8', 'tx_hash': '0x' + 'e' * 64, '_rpc': {'eth_getTransactionByHash': paid}}, kit).get('error', '')
         open(FILES[1], 'w').close()
         # review r3 I: a refund line under the other order id (market order) or the tx in other case is the same payment
         for line in ({'purpose': 'refund', 'order': 'o-m6', 'tx_hash': '0x9'},
@@ -167,19 +191,109 @@ def test(run, kit):
         assert run(dict(a, _payments=[owed], _checkouts=[{'event': 'settled', 'order': 'other'}]), kit).get('would_send'), 'unrelated'
         # unsettled: a settled event on the same payment (other case) refuses; none sends
         with open(FILES[0], 'a') as f:
-            f.write(json.dumps({'stage': 1, 'order': 't-o7', 'ts': now, 'kind': 'unsettled', 'tx_hash': tx, 'amount': None}) + '\n')
-            f.write(json.dumps({'stage': 2, 'order': 't-o7', 'ts': now, 'kind': 'unsettled', 'tx_hash': tx, 'to': payer,
+            f.write(json.dumps({'stage': 1, 'order': 't-o7', 'plan_id': 'plan-t-o7', 'ts': now, 'kind': 'unsettled', 'tx_hash': tx, 'amount': None}) + '\n')
+            f.write(json.dumps({'stage': 2, 'order': 't-o7', 'plan_id': 'plan-t-o7', 'ts': now, 'kind': 'unsettled', 'tx_hash': tx, 'to': payer,
                                 'amount': 9690, 'value_credits': 9690}) + '\n')
-        u = {'order': 't-o7', '_rpc': {'eth_getTransactionByHash': paid}}
+        u = {'order': 't-o7', 'plan_id': 'plan-t-o7', 'tx_hash': tx, '_rpc': {'eth_getTransactionByHash': paid}}
+        assert not run({'order': 't-o7', '_rpc': u['_rpc']}, kit).get('would_send')
+        assert not run(dict(u, tx_hash=otx), kit).get('would_send')
         assert run(u, kit).get('would_send') == {'to': payer, 'amount': 9690}
         assert '정산' in run(dict(u, _checkouts=[{'event': 'settled', 'order': 'y', 'tx_hash': tx.upper()}]), kit).get('error', '')
+        other_tx = '0x' + 'b' * 64
+        # A second transaction may be settled after step 1; only fresh sealed attribution can prove it is distinct.
+        row = {'order': 't-o7', 'tx_hash': other_tx}
+        fresh = dict(u, _sales=[row], _checkouts=[dict(row, event='settled')],
+                     _sealed_now={'t-o7': (200, [{'kind': 'settle', 'data': row}])})
+        assert run(fresh, kit).get('would_send'), 'a newly proven distinct settlement must not block'
+        for sealed in ({}, {'t-o7': (200, [{'kind': 'settle', 'data': dict(row, order='wrong')}])},
+                       {'t-o7': (200, [{'kind': 'settle', 'data': dict(row, tx_hash=tx)}])}):
+            assert not run(dict(fresh, _sealed_now=sealed), kit).get('would_send'), sealed
+        assert not run(dict(fresh, _checkouts=[dict(row, event='settled', tx_hash=None)]), kit).get('would_send')
+
+        with open(FILES[0], 'a') as f:
+            f.write(json.dumps({'stage': 1, 'order': 't-o7', 'plan_id': 'plan-mixed', 'ts': now,
+                                'kind': 'unsettled', 'tx_hash': tx, 'known_other_tx': other_tx}) + '\n')
+            f.write(json.dumps({'stage': 2, 'order': 't-o7', 'plan_id': 'plan-mixed', 'ts': now,
+                                'kind': 'unsettled', 'tx_hash': tx, 'to': payer,
+                                'amount': 9690, 'value_credits': 9690}) + '\n')
+        a_mix = dict(u, plan_id='plan-mixed', _sales=[row], _sealed_now={'t-o7': (200, [{'kind': 'settle', 'data': row}])})
+        assert run(a_mix, kit).get('would_send'), 'the settlement is for a different transfer'
+        for evidence in ({'kind': 'sale', 'tx_hash': tx}, {'kind': 'grant', 'tx_hash': tx.upper()},
+                         {'kind': 'sale_correction', 'corrected_tx': tx}):
+            assert not run(dict(a_mix, _payments=[evidence]), kit).get('would_send'), evidence
+        assert run(dict(a_mix, _payments=[{'kind': 'sale', 'tx_hash': other_tx}]), kit).get('would_send')
+
+        # Simulate the independent ledger writer during the nonce lookup, not the earlier chain lookup.
+        for entry in ({'kind': 'sale', 'tx_hash': tx}, {'kind': 'grant', 'tx_hash': tx.upper()},
+                      {'kind': 'sale_correction', 'corrected_tx': tx}):
+            during_nonce = dict(a_mix, _payments=[])
+            calls = []
+            def classify(kit_, args_, method, params):
+                if method == 'eth_getTransactionCount':
+                    calls.append(params)
+                    during_nonce['_payments'].append(entry)
+                    return '0x7'
+                return rpc0(kit_, args_, method, params)
+
+            g['rpc'] = classify
+            try:
+                refused = run(during_nonce, kit)
+            finally:
+                g['rpc'] = rpc0
+            assert calls == [[shop, 'pending']] and '송금하지 않았습니다' in refused.get('error', ''), refused
+            assert not os.path.exists(FILES[2]) and os.path.getsize(FILES[1]) == 0
+        # Known hint remains the same, but the market settles during nonce RPC.
+        sealed = dict(a_mix['_sealed_now'])
+        pending = dict(a_mix, _payments=[dict(guess, checkout_order='t-o7')], _sealed_now=sealed)
+        def settle_during_nonce(kit_, args_, method, params):
+            if method == 'eth_getTransactionCount':
+                sealed[guessed] = (200, [selected])
+                return '0x7'
+            return rpc0(kit_, args_, method, params)
+        g['rpc'] = settle_during_nonce
+        try:
+            assert not run(pending, kit).get('would_send')
+        finally:
+            g['rpc'] = rpc0
+        assert not os.path.exists(FILES[2]) and os.path.getsize(FILES[1]) == 0
+        for path in FILES[1:]:
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(json.dumps({'purpose': 'refund', 'order': 't-o7', 'nonce': 3}) + '\n{broken\n')
+            r = run(a_mix, kit)
+            assert not r.get('would_send') and '이전 환불 내역' in r['error'], r
+            if path == FILES[1]:
+                open(path, 'w').close()
+            else:
+                os.remove(path)
+        with open(FILES[1], 'w', encoding='utf-8') as f:      # a refunds row that lost its purpose still counts
+            f.write(json.dumps({'order': 't-o7', 'nonce': 3}) + '\n')
+        r = run(a_mix, kit)
+        assert not r.get('would_send') and r.get('error'), r
+        open(FILES[1], 'w').close()
+        for conflicting in ({}, dict(row, tx_hash=tx), dict(row, order='unrelated')):
+            blocked = dict(a_mix, _sealed_now={'t-o7': (200, [{'kind': 'settle', 'data': conflicting}])})
+            assert not run(blocked, kit).get('would_send'), conflicting
+        for conflicting in ({'order': 't-o7'}, dict(row, tx_hash=tx), dict(row, tx_hash=otx)):
+            assert not run(dict(a_mix, _sales=[conflicting]), kit).get('would_send'), conflicting
+        assert not run(u, kit).get('would_send'), 'same tx but superseded plan id'
+
+        def invalidate(kit_, args_, method, params):
+            if method == 'eth_getTransactionByHash':
+                with open(FILES[0], 'a') as f:
+                    f.write(json.dumps({'stage': 1, 'order': 't-o7', 'attempt_id': 'newer'}) + '\n')
+            return rpc0(kit_, args_, method, params)
+        g['rpc'] = invalidate
+        try:
+            assert not run(a_mix, kit).get('would_send'), 'the plan changed before the send lock'
+        finally:
+            g['rpc'] = rpc0
         assert not os.path.exists(FILES[2])                              # refused before any intent line
         with open(FILES[2], 'w') as f:
             f.write(json.dumps({'purpose': 'refund', 'order': 't-o1', 'nonce': 3}) + '\n')
-        assert '불확실' in run({'order': 't-o1', '_rpc': {'eth_getTransactionByHash': paid}}, kit)['error']
+        assert '불확실' in run({'order': 't-o1', 'plan_id': 'plan-t-o1', 'tx_hash': tx, '_rpc': {'eth_getTransactionByHash': paid}}, kit)['error']
         with open(FILES[1], 'w') as f:
             f.write(json.dumps({'purpose': 'refund', 'order': 't-o1', 'tx_hash': '0x9'}) + '\n')
-        assert '이미' in run({'order': 't-o1', '_rpc': {'eth_getTransactionByHash': paid}}, kit)['error']
+        assert '이미' in run({'order': 't-o1', 'plan_id': 'plan-t-o1', 'tx_hash': tx, '_rpc': {'eth_getTransactionByHash': paid}}, kit)['error']
         return 'ok'
     finally:
         for f in FILES:
