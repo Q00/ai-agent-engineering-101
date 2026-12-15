@@ -1,0 +1,12 @@
+name: private_checkout
+description: 비공개 결제서 발급(create)과 정산(settle). 발급 전에 실재고·다른 결제서 예약·등급(상품명·인증서)·서명 지갑=가게 지갑·하한가를 확인합니다. args create {op, unit?, price?, task, warranty_hours?, claim?, order?, endgame?, resend?, replace_unpaid?}(unit·claim·warranty_hours는 resend:true일 때만 생략 가능; 같은 대화에 미결제 다른 품목 결제서가 열려 있으면 unpaid_checkout_open으로 막고, 손님이 앞 품목을 명시적으로 취소·거절한 경우에만 replace_unpaid:true로 교체), settle {op, order, checkout_jwt, checkout_mandate, payment_mandate}, status {op, unit?}. 결과에 refund:true가 있으면 환불 3단계로 갑니다. 같은 문의에 앞서 낸 결제서가 있으면 결과에 payment_info(앞 결제서별 결제 여부·정산 대기·다시 보낼 수 있는지, 손님의 열린 시장 주문)가 붙습니다. status는 서명 없이 그것만 봅니다. resend:t
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [logs/checkouts.jsonl, logs/checkouts.test.jsonl, logs/sales.jsonl, logs/sales.test.jsonl, logs/refunds.test.jsonl, logs/sends.test.jsonl, logs/regular-offers.test.jsonl, logs/quotes.json, logs/quotes.json.tmp, logs/quotes.test.json, logs/quotes.test.json.tmp]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 39
+replaces: private_checkout@38

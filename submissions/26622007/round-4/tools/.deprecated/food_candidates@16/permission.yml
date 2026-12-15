@@ -1,0 +1,10 @@
+name: food_candidates
+description: 매입 후보 조회(읽기만). customer_asked_out_of_stock: 최근 24시간 손님이 찾았는데 재고 0이던 식품과 그에 맞는 카탈로그 SKU(buy_options, 시장 판매 많은 순). candidates: 식품 전체 food_skus개 가운데 앞부분(필수품 둘, 그 밖의 식품 하나씩; 목록에 없는 식품 SKU도 buy_food_lot으로 살 수 있음). 공급 창이 열리면 customer_asked_out_of_stock의 SKU부터 buy_food_lot으로 삽니다. args 없음.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 16
+replaces: food_candidates@15

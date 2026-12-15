@@ -1,0 +1,126 @@
+import hashlib
+import os
+
+
+def logic_digest(jwt):
+    return hashlib.sha256(jwt.encode()).hexdigest()
+
+FILES = ('logs/checkouts.test.jsonl', 'logs/sales.test.jsonl', 'logs/refunds.test.jsonl')
+
+
+def test(run, kit):
+    for f in FILES:
+        if os.path.exists(f):
+            os.remove(f)
+    os.makedirs('logs', exist_ok=True)
+    shop = kit.address('shop')
+    unit = {'unit': 'u-t1', 'sku': 'G1', 'name': '쌀 20kg', 'kind': 'food', 'cost': 59634, 'grade': 'B', 'expires_at': None,
+            'cert': {'unit': 'u-t1', 'grade': 'B'}}
+    inv = {'wallet': shop, 'units': [unit]}
+    a = {'op': 'create', 'unit': 'u-t1', 'price': 78675, 'task': 't', 'warranty_hours': 0, 'claim': 'B', 'order': 'o-t1',
+         'inquiry_task': 't', '_inventory': inv, '_registered': shop}
+    try:
+        assert '재고' in run(dict(a, unit='u-gone'), kit)['error']
+        assert '지갑' in run(dict(a, _inventory=dict(inv, wallet='0x' + '9' * 40)), kit)['error']
+        assert '지갑' in run(dict(a, _registered='0x' + '9' * 40), kit)['error']
+        assert '등급' in run(dict(a, claim='A'), kit)['error']
+        assert '등급' in run(dict(a, _inventory=dict(inv, units=[dict(unit, cert={'grade': 'A'})])), kit)['error']
+        assert run(dict(a, price=60000), kit)['floor'] == 60656                 # ceil((59634 + 205 + 210) / 0.99)
+        assert not run(dict(a, warranty_hours=73), kit)['ok']
+        r = run(a, kit)
+        assert r['ok'] and r['payload']['private'] is True and r['payload']['claim'] == 'B', r
+        assert '잡혀' in run(dict(a, order='o-t2', inquiry_task='t-other'), kit)['error']   # one open checkout per unit
+        with open(FILES[0]) as f:
+            assert '"holder":"t"' in f.read()                                  # issued rows name the inquiry
+        same = run(dict(a, order='o-t1b'), kit)                                # same task (customer) reissues
+        assert same['ok'] and same['payload']['unit'] == 'u-t1', same            # o-t1b, or o-t1 again within the second
+        assert same['order'] == ('o-t1' if same.get('reused') else 'o-t1b'), same
+        w = run(dict(a, order='o-t1c', task='쌀 다시', inquiry_task='t'), kit)      # wrapper names the inquiry
+        assert w['ok'] and w['payload']['task'] == '쌀 다시' and 'inquiry_task' not in w['payload'], w
+        assert run(dict(a, order='o-t1d', task='t', inquiry_task='t-z'), kit).get('code') == 'unit_held'
+        un = dict(unit, unit='u-n', cert={'unit': 'u-n', 'grade': 'B'})
+        n0 = dict(a, unit='u-n', order='o-n0', task='쌀 1개', inquiry_task=None, _inventory=dict(inv, units=[un]))
+        assert run(n0, kit)['ok']                                               # no wrapper: no holder,
+        nx = run(dict(n0, order='o-n1'), kit)                                   # so the same task text is not spared
+        assert nx.get('code') == 'unit_held', nx
+        held = run(dict(a, order='o-t2b', inquiry_task='t-other'), kit)
+        assert held.get('code') == 'unit_held' and '다른 손님' not in held['error'], held
+        assert held['alternatives'] == [] and held['held_until'] >= r['payload']['iat'] + 300, held
+        u2 = dict(unit, unit='u-t2', cert={'unit': 'u-t2', 'grade': 'B'})
+        r2 = run(dict(a, order='o-t3', inquiry_task='t-other2', _inventory=dict(inv, units=[unit, u2])), kit)
+        assert r2['ok'] and r2['payload']['unit'] == 'u-t2', r2                # held unit gives way to the same SKU/grade
+        u3 = dict(u2, unit='u-t3', grade='C', cert={'unit': 'u-t3', 'grade': 'C'}, cost=30000)
+        u4 = dict(u2, unit='u-t4', cost=80000, cert={'unit': 'u-t4', 'grade': 'B'})       # same grade, floor above price
+        u5 = dict(u2, unit='u-t5', sku='G9', cert={'unit': 'u-t5', 'grade': 'B'})         # other SKU: never offered
+        x = run(dict(a, order='o-t4', inquiry_task='t-x', _inventory=dict(inv, units=[unit, u2, u3, u4, u5])), kit)
+        assert x.get('code') == 'unit_held' and '다른 손님' not in x['error'], x  # u-t2 is held by o-t3 now
+        alts = x['alternatives']
+        assert [y['unit'] for y in alts] == ['u-t3', 'u-t4'], alts              # cheapest floor first, same SKU only
+        assert alts[0] == {'unit': 'u-t3', 'grade': 'C', 'floor': 30723, 'hours_left': None}, alts
+        assert alts[1]['grade'] == 'B' and alts[1]['floor'] == 81228, alts
+        assert x['cheapest'] == alts[0], x
+        clock = run.__globals__['time']                                        # freeze the tool's clock below
+        run.__globals__['time'] = type('T', (), {'time': staticmethod(lambda: 1795650000.0)})
+        try:
+            T = 1795650000
+            ud = dict(unit, unit='u-d', cert={'unit': 'u-d', 'grade': 'B'})
+            d0 = dict(a, unit='u-d', order='o-d1', inquiry_task='h-d', _inventory=dict(inv, units=[ud]))
+            first = run(d0, kit)
+            again = run(dict(d0, order='o-d2'), kit)                            # same terms, same second: same JWT
+            assert again['ok'] and again['order'] == 'o-d1' and again.get('reused'), again
+            assert again['checkout_jwt'] == first['checkout_jwt'], again
+            with open(FILES[0]) as f:
+                assert f.read().count(logic_digest(first['checkout_jwt'])) == 1   # one JWT, one order
+            with open(FILES[0], 'a') as f:
+                f.write('{"event":"issued","ts":%d,"order":"o-old","unit":"u-old","digest_hex":"x1"}\n' % (T - 10))
+                for i, back in enumerate((1000, 760, 520, 280, 40)):            # h-c reissued u-c back to back
+                    f.write('{"event":"issued","ts":%d,"order":"o-c%d","unit":"u-c","digest_hex":"c%d","holder":"h-c"}\n'
+                            % (T - back, i, i))
+                f.write('{"event":"issued","ts":%d,"order":"o-e","unit":"u-e","digest_hex":"e1","holder":"h-e"}\n' % (T - 40))
+            uo, uc, ue = (dict(unit, unit=n, cert={'unit': n, 'grade': 'B'}) for n in ('u-old', 'u-c', 'u-e'))
+            many = dict(inv, units=[uo, uc, ue])
+            old = run(dict(a, unit='u-old', order='o-n1', inquiry_task='h-new', _inventory=many), kit)
+            assert old.get('code') == 'unit_held', old                          # a row without holder still holds
+            w = run(dict(a, unit='u-c', order='o-n2', inquiry_task='h-c', _inventory=many), kit)
+            assert w.get('code') == 'reissue_wait' and w['held_until'] == T - 40 + 300, w
+            e = run(dict(a, unit='u-e', order='o-n3', inquiry_task='h-e', _inventory=many), kit)
+            assert e['ok'] and e['payload']['unit'] == 'u-e', e                 # a short own chain is spared
+        finally:
+            run.__globals__['time'] = clock
+        assert 'grade_evidence' not in r, r                                      # a certificate with its grade needs no note
+        gcert = {'cert': {'unit': 'u-0a0b0c0d0e0f', 'sku': 'G1', 'kind': 'food', 'supplied_at': 1795600000, 'expires_at': 4102444800,
+                          'grade': None}, 'sig': 's'}                           # the market's food certificate: grade null
+        ug = dict(unit, unit='u-0a0b0c0d0e0f', expires_at=4102444800, cert=gcert)
+        g1 = run(dict(a, unit='u-0a0b0c0d0e0f', order='o-g1', inquiry_task='h-g', _inventory=dict(inv, units=[ug])), kit)
+        assert g1['ok'] and g1['grade_evidence'] == {'unit': 'u-0a0b0c0d0e0f', 'claim': 'B', 'supplied_at': 1795600000,
+                                                     'expires_at': 4102444800}, g1
+        assert 'grade_evidence' not in g1['payload'] and g1['payload']['cert'] == gcert, g1   # signed checkout unchanged
+        ux = dict(ug, unit='u-0a0b0c0d0e1f', cert=dict(gcert, cert=dict(gcert['cert'], unit='u-other')))
+        gx = run(dict(a, unit='u-0a0b0c0d0e1f', order='o-x1', inquiry_task='h-x', _inventory=dict(inv, units=[ux])), kit)
+        assert gx['ok'] and 'grade_evidence' not in gx, gx                      # a certificate of another unit proves nothing
+        for n, bad in enumerate(({'expires_at': 10 ** 400}, {'expires_at': 1.7e12}, {'kind': 'goods'}, {'grade': 'B'})):
+            ub = dict(ug, unit='u-0a0b0c0d0e2%d' % n, cert=dict(gcert, cert=dict(gcert['cert'], unit='u-0a0b0c0d0e2%d' % n, **bad)))
+            gb = run(dict(a, unit=ub['unit'], order='o-b%d' % n, inquiry_task='h-b%d' % n, _inventory=dict(inv, units=[ub])), kit)
+            assert gb['ok'] and 'grade_evidence' not in gb, (bad, gb)            # odd certificates: no note, checkout still goes
+        mand = {'mandate': {'tx_hash': '0x' + 'a' * 64}}
+        s = {'op': 'settle', 'order': 'o-t1', 'checkout_jwt': r['checkout_jwt'], 'checkout_mandate': {}, 'payment_mandate': mand,
+             '_inventory': {'wallet': shop, 'units': []}}
+        assert '우리가 낸' in run(dict(s, checkout_jwt='x.y.z'), kit)['error']
+        assert '다른 주문' in run(dict(s, order='o-other'), kit)['error']
+        with open('logs/refunds.test.jsonl', 'w') as f:
+            f.write('{"purpose":"refund","order":"o-x","paid_tx":"0x%s","tx_hash":"0x1"}\n' % ('a' * 64))
+        rr = run(s, kit); assert '환불' in rr['error'], rr
+        os.remove('logs/refunds.test.jsonl')
+        d = run(dict(s, _tx_down=True), kit)
+        assert d.get('retry') is True, d                                        # chain down: no record, ask again
+        with open(FILES[0]) as f:
+            assert '"unsettled"' not in f.read()
+        g = run(s, kit)
+        assert g.get('refund') is True, g                                       # paid, unit gone: refund path
+        with open(FILES[0]) as f:
+            assert '"unsettled"' in f.read()
+        return 'ok'
+    finally:
+        for f in FILES:
+            if os.path.exists(f):
+                os.remove(f)
