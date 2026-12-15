@@ -1,0 +1,9 @@
+name: chain_balance
+description: Maroo RPC에서 상점 지갑의 실제 잔액을 조회한다. args: {}
+permission:
+  network: [rpc-testnet.maroo.io]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

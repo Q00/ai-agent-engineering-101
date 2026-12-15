@@ -1,0 +1,10 @@
+name: customer_catalog
+description: 인증 재고 1회. queries는 품목별 상품명 핵심어·실제 SKU·unit 최대 8개, 이름 끝 A/B/C등급도 검증. query_errors는 해당 품목만 미확인. 즉시 구매는 기존 checkout_offer를 사용.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 5
+logic: logic.py
+test: test.py
+version: 5
+replaces: customer_catalog@4

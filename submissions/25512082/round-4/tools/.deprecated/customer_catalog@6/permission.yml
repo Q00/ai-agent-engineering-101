@@ -1,0 +1,10 @@
+name: customer_catalog
+description: 인증 재고 1회 최대 8품목. 간편식/즉석조리식품에 category_option이면 볶음밥 10봉임을 밝히고 묶음 구매 확인 전에는 발급 금지. 명확한 합의는 기존 checkout_offer.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 5
+logic: logic.py
+test: test.py
+version: 6
+replaces: customer_catalog@5

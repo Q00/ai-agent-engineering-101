@@ -1,9 +1,11 @@
 name: inventory_lookup
-description: 실재고 조회. {unit?, sku?, page?}. unit·sku는 전체 재고에서 정확히 검색한다. {}는 전체 조회. matched는 일치 수, units는 만료순 최대 5개(미정은 마지막). next_page가 있으면 같은 필터로 page에 넣는다. expires_at은 Unix 초. 판매 전 예약 상태를 별도 확인한다.
+description: 인증 재고 정확 조회. unit은 u- 이후 12자리 hex, sku는 G 이후 8자리 hex. 상품명은 customer_catalog로 조회. ID 형식 오류는 재고 없음이 아님. page와 최대 5개, 예약 별도 확인.
 permission:
   network: [market.ourolabs.ai]
   identity: [shop]
+  pay_limit: 0
   timeout: 30
 logic: logic.py
 test: test.py
-version: 1
+version: 2
+replaces: inventory_lookup@1

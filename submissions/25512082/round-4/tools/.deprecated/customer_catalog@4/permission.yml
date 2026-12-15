@@ -1,0 +1,10 @@
+name: customer_catalog
+description: 고객 문의 최우선. queries에 실제 상품명 핵심어·SKU·unit 최대 8개. 세탁세제·섬유유연제는 별도 배열 항목, 냉장 두부는 한 항목. query_errors는 해당 품목만 미확인. 인증 재고 1회로 공개가·등급·수량·기한·예약을 대조. 즉시 구매는 기존 checkout_offer로 검증·발급.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 5
+logic: logic.py
+test: test.py
+version: 4
+replaces: customer_catalog@3

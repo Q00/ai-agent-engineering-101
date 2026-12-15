@@ -1,0 +1,13 @@
+name: sales_handler
+description: 명시된 SKU·등급·수량·가격·구매확정만 처리하는 안전한 한국어 A2A 판매 핸들러. 등록 재고 가격 정책과 실제 미예약 재고를 검증하고, 테스트 모드에서는 발급하지 않으며 원본 checkout JWT를 data에 전달한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [offers.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 3
+replaces: sales_handler@2

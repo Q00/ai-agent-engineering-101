@@ -1,0 +1,12 @@
+name: shop_ops
+description: 상점 운영 정보를 조회하거나 한도·등급을 검증해 도매 구매한다. args: {op: catalog|demand|restock|prices|inventory|buy, sku, qty, max_total, grades?: [A,B,C]}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 20000000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_ops@1

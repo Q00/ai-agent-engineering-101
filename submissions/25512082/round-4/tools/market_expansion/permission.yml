@@ -1,0 +1,13 @@
+name: market_expansion
+description: 승인된 정책과 열린 창, 최신 가격증빙 및 독립 가스 검증 후 V1 실거래 코어를 실행한다. args: {}
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [market_expansion.lock, market_expansion_v2_state.json, market_expansion_v2_state.json.tmp]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 15000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 4
+replaces: market_expansion@3

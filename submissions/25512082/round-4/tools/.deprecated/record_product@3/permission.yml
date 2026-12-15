@@ -1,0 +1,10 @@
+name: record_product
+description: card.json의 products/catalog에 신규 상품을 병합 기록하여 기존 A·B·C 상품을 보존하고, 지정 상품만 갱신한다. args: sku,name,unit,grade,price,quantity,purchase_method
+permission:
+  write: [card.json]
+  identity: [shop]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 3
+replaces: record_product@2

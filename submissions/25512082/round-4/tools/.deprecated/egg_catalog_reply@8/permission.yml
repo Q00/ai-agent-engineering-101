@@ -1,0 +1,13 @@
+name: egg_catalog_reply
+description: 기존 직접 재고·예약 안내와 검증된 조건부 재고 문의 응답. preflight는 결제서 해시·서명·실재고·가격·등급·수량 검증. 서명·송금 권한 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [a2a-response-metrics.jsonl]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 5
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 8
+replaces: egg_catalog_reply@7

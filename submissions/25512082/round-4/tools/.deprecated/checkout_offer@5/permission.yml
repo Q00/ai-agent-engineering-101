@@ -1,0 +1,13 @@
+name: checkout_offer
+description: hold 필수: mode=hold, unit, sku, grade, price, buyer, agreed=true. issue 필수: mode=issue, unit, sku, grade, price, buyer, hold_ref, ready=true, budget. issue의 buyer는 hold에 전달한 값을 그대로 사용하고 hold_ref는 hold 응답의 값을 그대로 전달. min_profit 및 route는 합의 조건 유지. expiry 예외는 기존 expiry_discount 경로.
+permission:
+  network: [market.ourolabs.ai]
+  write: [offers.json, offers.json.lock, offers.json.tmp, reservation-state.json, reservation-state.json.tmp, card.json.lock, card.json, card.json.tmp]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 5
+replaces: checkout_offer@4

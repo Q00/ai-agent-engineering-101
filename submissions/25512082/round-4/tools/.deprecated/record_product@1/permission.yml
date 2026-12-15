@@ -1,0 +1,9 @@
+name: record_product
+description: card.json에 현재 신규 판매 상품, 등급, 가격, 재고 및 구매 방법을 기록한다.
+permission:
+  write: [card.json]
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

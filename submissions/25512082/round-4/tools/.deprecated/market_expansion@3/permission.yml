@@ -1,0 +1,13 @@
+name: market_expansion
+description: V1 실거래 코어와 기존 회귀시험을 보존한 V2 승인·원장 게이트. 최신 시세 및 가스 검증 미구현 시 지급을 거부한다. args: {}
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [market_expansion_v2_state.json, market_expansion_v2_state.json.tmp, market_expansion.lock]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 15000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 3
+replaces: market_expansion@2

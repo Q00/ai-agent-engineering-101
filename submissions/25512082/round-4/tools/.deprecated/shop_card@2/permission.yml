@@ -1,0 +1,9 @@
+name: shop_card
+description: 기존 상품·재고를 보존하면서 상점 Agent Card 메타데이터를 갱신한다.
+permission:
+  write: [card.json]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_card@1

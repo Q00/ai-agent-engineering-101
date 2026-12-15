@@ -1,0 +1,10 @@
+name: record_product
+description: 실제 상품의 SKU·unit 기준으로 card.json 상품을 병합 기록하며 테스트 잔여 SKU T를 제거한다. 기존 A·B·C 상품은 보존한다. args: sku,name,unit,grade,price,quantity,purchase_method
+permission:
+  write: [card.json]
+  identity: [shop]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 4
+replaces: record_product@3

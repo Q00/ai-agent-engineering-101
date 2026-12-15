@@ -1,0 +1,14 @@
+name: egg_catalog_reply
+description: 구매 문의의 재고·등급·가격 확인과 예약 안내를 직접 응답, A2A 메시지 기록. 가격 안내 뒤 확정 또는 첫 메시지에서 상품·등급·카드가격을 정확히 명시한 구매 확정이 등록 상품 1개를 가리키면 checkout_offer v10 검사로 1회 서명하고 금고 원본을 data.checkout_jwt로 그대로 전달(재입력 없이 그대로 쓰라고 안내). 재요청엔 원본 재전달. 문의·조건부엔 발급 안 함. 송금 권한 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [a2a-response-metrics.jsonl, a2a-inbox.jsonl, offers.json, offers.json.lock, offers.json.tmp, reservation-state.json, reservation-state.json.tmp, card.json.lock, card.json.tmp, card.json, checkout-vault.jsonl, checkout-vault.lock]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 20
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 14
+replaces: egg_catalog_reply@13

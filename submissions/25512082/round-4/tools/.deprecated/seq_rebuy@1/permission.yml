@@ -1,0 +1,12 @@
+name: seq_rebuy
+description: 승인된 도매창에서 두 후보 견적을 비교하고 엄격한 안전조건 충족 시 첫 슬롯 1개만 매입한다. args: {}
+permission:
+  network: [market.ourolabs.ai]
+  write: [seq_rebuy.lock, seq_rebuy_state.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 8331
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1

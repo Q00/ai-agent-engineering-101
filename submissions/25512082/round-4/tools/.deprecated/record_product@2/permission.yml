@@ -1,0 +1,10 @@
+name: record_product
+description: 신규 매입 상품의 SKU, 실제 unit, 현재 등급, 가격, 수량 및 구매 방법을 card.json에 기록한다. args: sku,name,unit,grade,price,quantity,purchase_method
+permission:
+  write: [card.json]
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 2
+replaces: record_product@1

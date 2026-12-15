@@ -1,0 +1,13 @@
+name: checkout_offer
+description: hold·commit 전 필수: 먼저 결제서 없이 상품·등급·수량1·최종가격을 reply로 안내하고, 구매자가 새 메시지로 구매·즉시결제를 확정할 때만 호출. commit: unit, sku, grade, price, buyer, request(확정 메시지 id), quantity=1, agreed=true, ready=true, budget. 같은 구매자에게 15분 안에 같은 가격을 안내한 기록이 없으면 예약·서명하지 않음. 기존 hold는 issue로만. 반환된 checkout_jwt 원문 그대로 reply. 기존 손익·권한 유지.
+permission:
+  network: [market.ourolabs.ai]
+  write: [offers.json, offers.json.lock, offers.json.tmp, reservation-state.json, reservation-state.json.tmp, card.json.lock, card.json, card.json.tmp]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 8
+replaces: checkout_offer@7

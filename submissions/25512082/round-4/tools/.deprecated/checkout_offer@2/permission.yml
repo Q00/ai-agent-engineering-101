@@ -1,0 +1,12 @@
+name: checkout_offer
+description: 보유 재고 1개에 대해 순이익 하한을 검증하고 결제 JWT를 발급한다. args: {sku, price, min_profit}. 발급 재고는 재발급하지 않는다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [offers.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: checkout_offer@1
