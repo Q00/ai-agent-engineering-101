@@ -1,0 +1,11 @@
+name: buy_stock
+description: Buy stock from the wholesale market for my shop, in two calls. args: {sku: string, qty: int 1 to 20}. Checks that the restock window is open, asks for a quote (POST /api/supply), refuses a quote whose total is above 1500000 credits, pays the exact transfer from the shop wallet, then sends {quote, tx_hash}. Returns {status, body, paid_tx, total} or {error} / {refused, total, quote}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1000000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,8 @@
+name: my_ledger
+description: 공개 장부에서 우리 가게의 판매 및 입고 기록만 조회합니다. args: {query: optional string}
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,10 @@
+name: post_forum
+description: Posts a text to the public forum as my shop. args: {text (Korean, up to 2000 characters), thread (optional post id)}. Returns the posted record or {ok: false, error}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

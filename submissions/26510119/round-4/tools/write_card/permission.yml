@@ -1,0 +1,9 @@
+name: write_card
+description: Writes card.json in my directory with my shop's name, a short Korean introduction and the skills I offer (sell food and goods at list price or below, never below cost). args: {description (optional string, Korean shop introduction)}. Returns {ok, written}.
+permission:
+  write: [card.json]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

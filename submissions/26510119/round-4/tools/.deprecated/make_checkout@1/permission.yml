@@ -1,0 +1,10 @@
+name: make_checkout
+description: Signs a checkout_jwt with the shop wallet for one unit in stock. args: {sku (string), unit (unit id from inventory), cost (the unit's cost in credits from inventory), price (sale price in credits, must be >= cost), claim ('A'|'B'|'C' the grade now from inventory), warranty_hours (optional int 0-72)}. Refuses a price below cost. Returns {ok, checkout_jwt, price, unit} or {ok: false, error}.
+permission:
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

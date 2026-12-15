@@ -1,0 +1,11 @@
+name: shop_inventory
+description: Read shop inventory, balance and restock schedule; compact unit details. No args.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_inventory@1

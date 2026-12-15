@@ -1,0 +1,9 @@
+name: market_doc_section
+description: Read the rest of the market's ROUND4.md from the Round 4 kit v5 heading onward. args: {offset: int (optional, default 0, characters after that heading)}. Returns {status, total, section} with at most 8000 characters. Read only.
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1
