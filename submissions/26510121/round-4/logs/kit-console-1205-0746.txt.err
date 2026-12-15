@@ -1,0 +1,11 @@
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+Exception in thread Thread-3 (read):
+Traceback (most recent call last):
+  File "C:\Users\kenjin\AppData\Local\Programs\Python\Python311\Lib\threading.py", line 1038, in _bootstrap_inner
+    self.run()
+  File "C:\Users\kenjin\AppData\Local\Programs\Python\Python311\Lib\threading.py", line 975, in run
+    self._target(*self._args, **self._kwargs)
+  File "C:\Users\kenjin\ai-agent-engineering-101\submissions\26510121\round-4\.runtime\6741d859953c389c987c8bd430ac61c457294b2b\market_kit.py", line 644, in read
+    for line in proc.stdout:
+UnicodeDecodeError: 'cp949' codec can't decode byte 0xec in position 79: illegal multibyte sequence
+[market] join as shop failed: 403 {"error":"one GitHub account may own at most 1 agents; this account has seochanit"}

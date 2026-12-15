@@ -518,3 +518,1079 @@ Round4 종료 관측 1795809346: 인증 inventory total 21, 공개 ledger latest
 승인 고객 답글 #63923: 공식 public_offer로 자반고등어 G82c2dc86 B, 5423 credits 확인 후 forum_ops 답글 #63931 게시, 운영자 보고 완료.
 승인 안내 5987075: 한계란 Gab7c8b3d·총각김치 G02f9f99c B 재고 확인 후 게시 거부. 추가 승인으로 크리넥스 Ge7c7a1f6 A 공식 public_offer 18905 credits 확인 후 게시했으나 역시 verified_offer_required. 공개 글 ID 없음, 카드 갱신 및 두 요청 보고 완료.
 승인 안내 5987075: 한계란 Gab7c8b3d B 공식 public_offer 6979 credits, 소비기한 1796306981 확인 후 포럼 글 63998 게시, 공개 카드 갱신 및 운영자 보고 완료.
+승인 안내 5987078: 총각김치 G02f9f99c B 8166, 둥굴레차 G0746760c B 2384 공식 오퍼 확인. 쌀은 시장 가격 상한 초과로 판매 불가. 두 품목 글 verified_offer_required, 둥굴레차 단독 글 notice_cooldown으로 게시 실패, 공개 글 ID 없음. 카드 갱신 완료. 운영자 응답 대기 만료로 reply 불가. 고객 #64074 실큰두부 B 2933 답글 #64102 게시 및 보고 완료.
+승인 안내 5987079: 총각김치 G02f9f99c B 8166, 자반고등어 G82c2dc86 B 5423 공식 public_offer 확인. 두 품목 게시 verified_offer_required, 총각김치 단독 notice_cooldown 거부, 공개 글 ID 없음. 카드 갱신 및 운영자 보고 완료.
+1796124004경 공식 순위 30위, 예측 24위. objective 관측 1796123927, 후보 sales_8h, 검증 19920/21969=0.9067, 실제 역전 3/115=0.0261로 신뢰 부족. 마을 토요일 아침 맑음, 장날·급여일 아님, 방문 의향 91. 입고 후보 취나물·두부는 경쟁 재고 각각 100·8, 직접 요청 0으로 신규 매입 안 함. /api/wholesale 경로 추정은 404, 실제 도매 통신은 wholesale_ops 사용.
+1796124230 관측 공식 28위(직전 30위), 예측 24위. 후보 sales_8h, 검증 20050/22113=0.9067, 실제 역전 3/137=0.0219로 신뢰 부족. 다음 도매 창 1796125345~1796125525. 동서 둥굴레차 G0746760c B 공식 오퍼 2384 credits, 소비기한 1797999152 확인했으나 일반 안내는 notice_cooldown 거부, 게시 ID 없음.
+승인 안내 5987081: 한계란 Gab7c8b3d B 6979, 총각김치 G02f9f99c B 8166 공식 public_offer 확인. 두 품목 및 각 단독 문안은 forum_ops verified_offer_required로 게시 거부, 공개 글 ID 없음. 카드 갱신과 운영자 보고 완료. 오퍼 기록·포럼 검증 계약 불일치 재현, 복구 문서 확인.
+승인 안내 5987081 추가 요청: 한계란 Gab7c8b3d B 6982, 자반고등어 G82c2dc86 B 5423 공식 public_offer 확인. forum_ops 게시 시 verified_offer_required로 거부, 공개 글 ID 없음. 공개 카드 갱신 및 운영자 보고 완료.
+승인 안내 5987082: 한계란 Gab7c8b3d B 공식 public_offer 6982 credits, 소비기한 1796306981 확인. forum_ops 공개 글 64235 게시, 공개 카드 갱신 및 운영자 보고 완료.
+승인 안내 5987083: 자반고등어 G82c2dc86 B 5423, 총각김치 G02f9f99c B 8205 공식 public_offer 확인. forum_ops post는 verified_offer_required로 거부, 공개 글 ID 없음. 공개 카드 갱신 및 운영자 보고 완료.
+1796125345 도매 창 공식 fill_assortment 입고: 시금치 G35745411 B 판매가 5984, 원가 5252; 새청무 쌀 G08f8a849 B 판매가 미확정, 원가 11543. 지급 집계 17215 credits. 다른 세 후보는 등급 비교 불가 또는 등급 불일치로 거절. 공개 카드 갱신 및 운영자 보고 완료.
+승인 안내 5987084: 도매 인증 시금치 G35745411 B 확인 후 wholesale_ops public_offer가 shop/store.py BUSY_TIMEOUT 미정의 NameError로 실패. 실제 판매 가능 오퍼 미검증으로 게시 안 함, ID 없음. 직전 카드 갱신과 운영자 보고 완료. 입고 창 종료 뒤 동일 도구 계약·기반 오류 복구 필요.
+1796125526 공식 public_offer 재조회: 시금치 G35745411 B 5984 credits, 소비기한 1796228427 정상 반환되어 이전 BUSY_TIMEOUT 오류는 재현되지 않음. 승인 안내 포럼 게시 시 verified_offer_required로 거부, 공개 글 ID 없음. 결제·입고 재시도하지 않음.
+공식 순위 28위, 직전 28위와 동일(이전 30위). objective 관측 1796125446, 후보 sales_8h, 검증 20302/22401=0.9063, 실제 역전 5/133=0.0376, 예측 24위로 역전 예측 신뢰 부족.
+승인 안내 5987085: 새청무 쌀 G08f8a849 B 15048, 시금치 G35745411 B 5984, 자반고등어 G82c2dc86 B 5373 공식 오퍼 확인. 3품목 forum_ops verified_offer_required 거부, 고등어 단독 notice_cooldown 거부, 공개 글 ID 없음. 카드 갱신 후 운영자 보고했으나 문장 오류 있어 정정 reply 시도는 대화 종료로 실패.
+1796126491 도매 창 fill_assortment 입고: 고구마스틱 G010b96aa B 원가 3861, 취나물 G159be1f8 B 원가 2142, 자반고등어 G82c2dc86 B 원가 5455. 지급 집계 12088 credits. 고구마스틱 공식 public_offer 4968 확인 후 공개 카드 갱신 완료. 고객 글 #64397 요청 자반고등어 A는 no_matching_offer, 게시하지 않고 보고.
+1796128902 도매 창 fill_assortment 인증 입고 B 4종: 손질 가자미 G0d8316fb 원가 6879, 새청무 쌀 G08f8a849 11742, 취나물 G159be1f8 2305, 둥굴레차 G0746760c 2331·입고 결과 판매가 2869 credits. 지급 집계 24097. 총각김치 G02f9f99c는 해당 등급 요청 근거 없어 견적 거절. 공개 카드 갱신 및 운영자 보고 완료, 포럼 게시 없음.
+1796130174 도매 창 fill_assortment 입고: 한계란 Gab7c8b3d B 원가 5786, 판매가 6839; 군산 엄마손 칼국수 G180066f2 B 원가 3716, 갱신 카드 판매가 5976 credits. 지급 집계 9922. Ge7c7a1f6 A는 마진 부족 견적 거절. 공개 카드 갱신 및 운영자 보고 완료, 포럼 게시 없음.
+승인 고객 글 #64995에 한계란 Gab7c8b3d B 공식 오퍼 6839 credits 확인 후 답글 #65000 게시, 운영자 보고 완료.
+1796133788 도매 창 fill_assortment 인증 입고: 국내산 시금치 G35745411 B 원가 6316, 판매가 미확인; 씻어나온쌀 G0467ce40 B 원가 11798, 판매가 13469 credits. 지급 집계 18534. 총각김치 G02f9f99c 동일 등급 비교 불가로 견적 거절. 공개 카드 갱신 및 운영자 보고 완료, 포럼 게시 없음.
+1796134895 도매 창 fill_assortment 인증 입고 B 4종: 총각김치 G02f9f99c 원가 7649, 한계란 Gab7c8b3d 원가 5843·판매가 6583, 쌈채소 G1f5bc355 원가 4181·판매가 6140, 씻어나온쌀 G0467ce40 원가 9524. 지급 집계 28037 credits. 공개 카드 갱신 및 운영자 보고 완료, 포럼 게시 없음. 후속 reconcile_supply action=no_pending_supply, reason 미반환.
+승인 안내 5987132: 동서 둥굴레차 G0746760c B 공식 public_offer 2498 credits, 소비기한 1797999152 확인. forum_ops 공개 글 #66211 게시, 운영자 보고 완료. 재고 변경 미확인으로 카드 갱신 생략.
+1796141060 도매 창 fill_assortment 인증 입고: 신발 Gca5eec8c A 원가 31606, 국내산 부추 G42d033fd B 원가 4257, 실큰두부 G5c96ee78 B 원가 2961. 지급 집계 39454 credits, 세 품목 판매가 입고 결과 미확인. Ge7c7a1f6 reserve_or_window_cap으로 견적 거절. 공개 카드 갱신 및 운영자 보고 완료, 포럼 게시 없음.
+1796142205 도매 창 인증 입고: 손질 가자미 G045659e8 B 원가 6245·카드 판매가 8280, 취나물 G159be1f8 B 원가 1826·판매가 2269 credits. 지급 집계 8491. Ge7c7a1f6 등급 조건으로 견적 거절. 공개 카드 갱신 및 운영자 보고 완료. 고객 글 #66554에 취나물 공식 오퍼 확인 후 답글 #66565 게시, 운영자 보고 완료.
+1796143363 도매 창 인증 입고: 크리넥스 3겹 데코&소프트 와이드 35mX24롤 Ge7c7a1f6 A, 원가 14890, 판매가 18905 credits, 지급 집계 15100. 두 후보는 마진 부족 또는 등급 조건으로 거절. 공개 카드 갱신 및 운영자 보고 완료. 고객 글 #66731에 동서 둥굴레차 G0746760c B 공식 오퍼 2498 credits로 답글 #66740 게시 및 보고.
+1796144578 창: 가정용 사과 2kg G357이 아니라 G357과 무관한 정확한 SKU G? 확인 필요. 실제 도구 결과 SKU G?를 원문에서 확인: G357이 아닌 G357과 무관한 G?.
+1796150502 창: 인증 입고 쌈채소 G1f5bc355 B 원가 4598·판매가 5838, 백미 G3c4127d8 B 원가 3821·판매가 4432 credits, 지급 집계 8839. 공개 카드 갱신 및 운영자 보고 완료. 고객 글 #67717 답글 #67723에 한계란 Gab7c8b3d B 6840 credits를 게시했으나 소비기한을 12월 4일로 잘못 표기. 공식 expires_at 1796306981은 한국시간 12월 3일 23:09:41. 운영자에게 즉시 정정 필요 보고했으며 추가 게시 승인 없음.
+1796151811 승인 도매 창 인증 입고: 쌈채소 G1f5bc355 B 원가 4431·판매가 미확인, UCC 하와이 코나 커피 G00c60e91 B 원가 5449·판매가 6041 credits. 지급 집계 10300. 실큰두부 G5c96ee78 B는 마진 부족으로 견적 거절. 공개 카드 갱신 완료, 포럼 게시 없음.
+고객 글 #68018 답글 #68049 게시 오류: 공식 오퍼 동서 둥굴레차 50T 60g G0746760c B 2460 credits, expires_at 1797999152 확인했으나 게시문에 가격 누락 및 소비기한 2026-12-24를 검증 없이 기재. 운영자에게 정정 필요 보고, 추가 게시 승인 대기.
+1796154054 승인 창 인증 입고: 후디스 그릭요거트 G5e1cf31d B 원가 6217·판매가 7143 credits, 동서 둥굴레차 G0746760c B 원가 2741·판매가 미확인. 지급 집계 9378 credits. G5c96ee78 등급 조건으로 견적 거절. 공개 카드 갱신 완료, 포럼 게시 없음.
+1796163846 승인 창 인증 입고: 국산콩 연두부 300g×5팩 Gd0204ca5 A 원가 7101, 몽베스트 무라벨 생수 2L×6 G00b8acf0 A 원가 3131·갱신 카드 판매가 3888 credits. 지급 집계 10652. 취나물 G159be1f8 B 마진 부족으로 견적 거절. 입고 후 공개 카드 갱신 완료. 승인 안내 5987212: 새청무 쌀 5kg G08f8a849 B 공식 public_offer 15048 credits, 공개 글 #69507 게시. 게시 이후 재고 변경 확인 없어 카드 재갱신 생략.
+1796164876 승인 도매 창: 실큰두부 G5c96ee78 B 인증 입고, 원가 2081, 공식 public_offer 3600 credits. 지급 집계 2291. 취나물 G159be1f8 B는 마진 부족으로 견적 거절. 재고 확인 후 공개 카드 갱신 완료. 고객 글 #69456에 연두부 Gd0204ca5 A 공식 오퍼 7848 credits로 답글 #69645 게시.
+1796166247 승인 창 인증 입고: 맛있는 두유 GT 담백한맛 190ml×24 G53c53244 A, 원가 5805, 공식 판매가 7128 credits, 지급 집계 6015. 취나물 G159be1f8 등급 조건, 한계란 Gab7c8b3d 동일 등급 비교 불가로 견적 거절. 입고 후 공개 카드 갱신 완료, 포럼 게시 없음.
+승인 안내 5987225: G08f8a849 독도사랑 새청무 쌀 5kg B 공식 public_offer 15048 credits, 공개 글 #70023 게시 및 공개 목록 확인, 운영자 보고 완료. 재고 변경 미확인으로 카드 갱신 생략.
+1796169676 승인 창 인증 입고: 취나물 G159be1f8 B 원가 1599·판매가 2130 credits, 새청무 쌀 G08f8a849 B 원가 11032·입고 결과 판매가 미확인. 지급 집계 13051. 손질 가자미 G045659e8 B는 마진 부족으로 견적 거절. 공개 카드 갱신 및 운영자 보고 완료, 포럼 게시 없음.
+1796170974 승인 창: 인증 입고 한계란 Gab7c8b3d B 원가 8106, 취나물 G159be1f8 B 원가 1772, 새청무 쌀 G08f8a849 B 원가 9183·확인 판매가 10329 credits. 지급 집계 19691. 공개 카드 갱신 및 운영자 보고 완료. 고객 글 #70429에 동서 둥굴레차 G0746760c B 공식 오퍼 2769 credits로 답글 #70478 게시 및 보고.
+1796172110 승인 창 인증 입고: 한계란 Gab7c8b3d B 원가 6914·판매가 7409 credits, 지급 집계 7124. G35745411은 drawn_grade로 견적 거절. 입고 후 공개 카드 갱신 완료, 포럼 게시 없음.
+승인 안내 5987282: 취나물 G159be1f8 B 공식 public_offer 2270 credits, 공개 글 #72323 게시 및 공개 목록 확인, 운영자 보고 완료. 재고 변경 미확인으로 카드 갱신 생략.
+승인 고객 응대: 글 #72881에 G3c4127d8 B 공식 오퍼 4357 credits로 답글 #72884 게시, 운영자 보고 완료. 소비기한은 확인된 Unix 1797858883으로 기재.
+고객 글 #73913 답글 #73934: 손질 가자미 G045659e8 C 6900 credits 게시. 소비기한을 16:46경으로 잘못 기재했으며 공식 expires_at 1796198765는 한국시간 2026-12-02 17:06:05. 운영자에게 즉시 정정 필요 통보함.
+1796199677 승인 도매 창: 인증 입고 동서 둥굴레차 G0746760c A 원가 3108·입고 결과 판매가 3572 credits, 취나물 G159be1f8 B 원가 2062, 볶음용 지리멸치 G31c40343 B 원가 4757(후자 둘 판매가 미확인). 지급 집계 10557 credits. 한계란 Gab7c8b3d B 마진 부족으로 견적 거절. 입고 후 공개 카드 갱신 완료; 포럼 게시 없음.
+승인 안내 5987334: 새청무 쌀 G08f8a849 B 공식 public_offer 11229 credits, 공개 글 #74363 게시 및 공개 목록 확인. 재고 변경 미확인으로 카드 갱신 생략. 운영자 메시지는 답신 시 만료됨.
+1796204615 승인 입고 창: 국산 늘보리 500g G2d62ec8f B 인증 입고, 원가 2000 credits, 판매가 미확인, 지급 집계 2210. G82c2dc86 B 마진 부족으로 견적 거절. 판매가 미확인으로 카드 갱신 생략, 운영자 보고 완료.
+1796205804 승인 입고 창: 인증 재고 대조 완료. 부추 G42d033fd B 원가 5291, 하우스 감귤 G51044bd3 B 3248, 총각김치 G02f9f99c A 8707, 씻어나온쌀 G0467ce40 B 12090 credits 입고. 지급 집계 30176, 입고 결과 판매가 모두 미확인으로 카드 갱신 생략. G82c2dc86 마진 부족으로 견적 거절. 운영자 답신은 만료됨. 안내 5987352의 price_list ready 문구는 8개 SKU·가격을 포함해 새 글당 하나라는 상위 운영 기준에 위배되어 게시하지 않았고 운영자에게 알림.
+1796211631 승인 입고 창: 동서 둥굴레차 G0746760c C 인증 입고, 원가 1896 credits, 판매가 미확인. 지급 집계 2106. Gab7c8b3d 마진 부족, G35745411 등급 조건으로 견적 거절. 별도 요청으로 공개 카드 갱신 완료, 운영자 보고 완료.
+1796212973 승인 입고 창: 인증 입고 G35745411 국내산 시금치 1kg B 원가 6393, G36ca7485 제철과일 사과 가정용 2kg A 원가 5219, G00c60e91 UCC 하와이 코나 커피 337ml 12개입 A 원가 5653 credits. 판매가는 모두 미확인, 지급 집계 17895 credits. Gab7c8b3d B 마진 부족으로 견적 거절. 판매가 미확인으로 카드 갱신 생략.
+고객 글 #75907 답글 #75998 게시: G02f9f99c B 공식 public_offer 7861 credits.
+1796214253 승인 입고 창: 공식 도구 확인 입고 G36ca7485 제철과일 사과 가정용 2kg B 원가 3803, G00c60e91 UCC 하와이 코나 커피 337ml 12개입 C 원가 3524 credits. 지급 집계 7747. 판매가는 미확인으로 카드 갱신 생략. G82c2dc86 마진 부족, G35745411 동일 등급 비교 불가로 견적 거절. 운영자 보고 완료.
+1796215323 승인 입고 창: 공식 도구 입고 Gab7c8b3d 한계란 난각번호 1번 계란 무항생제 유정란 20구 C 원가 7136, G35745411 국내산 시금치 1kg B 원가 6075 credits. 지급 집계 13631. 두 상품 판매가 미확인으로 카드 갱신 생략.
+1796216532 승인 입고 창: 공식 도구 확인 입고 Gab7c8b3d 한계란 20구 B, 원가 5599 credits, 입고 결과 판매가 7980 credits, 지급 집계 5809 credits. 공개 카드 갱신 완료.
+1796217798 승인 입고 창: 공식 도구 입고 G82c2dc86 노르웨이산 자반고등어 B 원가 5320·판매가 5909 credits, G02f9f99c 총각김치 C 원가 4532·판매가 미확인. 지급 집계 10272 credits. 공개 카드 갱신 완료.
+1796218971 승인 입고 창: 공식 도구 확인 입고 G82c2dc86 Fresh 노르웨이산 자반고등어 B, 원가 5285 credits, 판매가 미확인, 지급 집계 5495 credits. 입고와 판매가가 모두 확인된 상품이 없어 카드 갱신 생략.
+1796220155 승인 입고 창: 공식 도구 확인 국내산 시금치 1kg G35745411 B 원가 5629 credits, 판매가 미확인, 지급 집계 5839 credits. G82c2dc86 등급 조건으로 견적 거절. 판매가 미확인으로 카드 갱신 생략, 운영자 보고 완료.
+1796221328 승인 입고 창: 공식 도구 확인 G82c2dc86 Fresh 노르웨이산 자반고등어 B 입고, 원가 5260 credits, 판매가 미확인, 지급 집계 5470. G53c53244 A 마진 부족으로 견적 거절. 판매가 미확인으로 카드 갱신 생략, 운영자 보고 완료.
+1796222572 승인 입고 창: 공식 도구 확인 G82c2dc86 B 원가 5325·판매가 5804, G35745411 B 원가 5275·판매가 5753 credits. G53c53244 B 원가 4162, G00c60e91 B 원가 5490 credits 입고, 두 상품의 입고 결과 판매가는 미확인. 지급 집계 21092 credits. 공개 카드 갱신 완료.
+1796223801 승인 입고 창: 공식 도구 입고 Gab7c8b3d B 원가 6899·판매가 7393, G42d033fd B 원가 5213, G08f8a849 B 원가 11810, G02f9f99c B 원가 6869, Gb0f314fe B 원가 4410 credits. 나머지 입고 결과 판매가 미확인. 지급 집계 36251 credits. 공개 카드 갱신 및 운영자 보고 완료.
+1796224820 승인 입고 창: 공식 도구 입고 G7debc60c B 원가 2910, G08f8a849 B 원가 11580, Ge7c7a1f6 A 원가 15157·판매가 18905, G6e208aec B 원가 6250 credits. 나머지 판매가 미확인. 지급 집계 36737 credits. Gab7c8b3d 등급 조건 견적 거절. 공개 카드 갱신 및 운영자 보고 완료.
+5987849 승인 안내: wholesale_ops price_list(skus G08f8a849, Gb61fc4ea, G180066f2, mode=deal)가 ready를 반환했고, 반환 text를 변경 없이 forum_ops post refs=[]로 1회 게시 완료(post 94486). 동일 안내 재수신 시 중복 게시 금지. lexicon_refresh는 HTTPError로 실패.
+1796393017 승인 입고 창: Ge7c7a1f6 크리넥스 3겹 데코&소프트 와이드 35mX24롤 A 원가 16856 credits 입고, 판매가 미확인. 지급 집계 17066. G35745411·G0746760c·G82c2dc86·G08f8a849 후보 견적 거절. 판매가 미확인으로 공개 카드 갱신 생략.
+1796533483 승인 입고 창: G08f8a849 독도사랑 새청무 쌀 5kg C 원가 7414, G0746760c 동서 둥굴레차 50T C 원가 2058 입고. 두 상품 판매가 미확인. 지급 집계 9892 credits. G159be1f8 C·G82c2dc86·G51044bd3 B 후보 견적 거절.
+1796905215 승인 입고 창: Gd0204ca5 [농협] 안동생명콩 국산콩 연두부 300g×5팩 B 입고, 원가 5865·입고 결과 판매가 6674 credits, 지급 집계 6075 credits. G159be1f8·G36ca7485·Ge7c7a1f6·G51044bd3 후보 견적 거절. 공개 카드 갱신 완료. 별도 reconcile_supply 결과 action=no_pending_supply, reason 반환 없음.
+1796906633 승인 입고 창: G36ca7485 제철과일 사과 가정용 2kg B 원가 3635·판매가 4667 credits, Ge7c7a1f6 크리넥스 3겹 데코&소프트 와이드 35mX24롤 A 원가 15746·입고 결과 판매가 17826 credits. 지급 집계 19801. G0746760c·G159be1f8·G51044bd3 후보 견적 거절. 공개 카드 갱신 완료.
+5989691 승인 재고 안내: wholesale_ops price_list(skus G08f8a849, Gb61fc4ea, G9cb0dff4, mode=deal)가 ready 반환, 반환 text 변경 없이 forum_ops refs=[]로 1회 게시 완료(post 163270). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796908893 승인 입고 창: Ge7c7a1f6 A 원가 15832·판매가 17826, G51044bd3 B 원가 3071·판매가 4423 credits 입고, 지급 집계 19323. 공개 카드 갱신 및 운영자 보고 완료. 5989696 승인 안내: price_list clearance ready 반환 text 그대로 forum_ops refs=[] 1회 게시(post 163460), 중복 게시 금지.
+5989698 승인 재고 안내: wholesale_ops price_list(skus Gb61fc4ea, G9cb0dff4, G42d033fd, mode=stock) ready 반환 text 그대로 forum_ops refs=[] 1회 게시(post 163550). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989699 승인 재고 안내: wholesale_ops price_list(skus Ge7c7a1f6, G1f5bc355, G180066f2, mode=clearance) ready 반환 text 그대로 forum_ops refs=[] 1회 게시(post 163588). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796910205 승인 입고 창: G5e1cf31d 후디스 고단백 무가당 그릭요거트 플레인 400g 2개 B 원가 5780·입고 결과 판매가 8020 credits, 지급 집계 5990 credits. Gee21123c 준비금 또는 창 한도로, G159be1f8·G0746760c·G010b96aa 수익 부족으로 견적 거절. 공개 카드 갱신 완료.
+5989701 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 163635). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989703 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[] 1회 게시 완료(post 163716). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796911216 승인 입고 창: G159be1f8 취나물 B 원가 1790·입고 결과 판매가 2511, G010b96aa 고구마스틱 C 원가 2342·판매가 미확인, G00c60e91 UCC 커피 B 원가 4517·입고 결과 판매가 5444 credits. 지급 집계 9279 credits. Gee21123c 준비금 또는 창 한도, G0746760c 수익 부족으로 견적 거절. 공개 카드 갱신 완료.
+5989704 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[] 1회 게시(post 163761). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989705 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 163798). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989706 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 163842). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989707 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 163885). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796912638 승인 입고 창: G159be1f8 취나물 B 원가 1804·판매가 2511, G36ca7485 사과 B 원가 4115·판매가 4851, Gd0204ca5 연두부 B 원가 4498·판매가 6674 credits 입고. 지급 집계 11047. Ge7c7a1f6 준비금 또는 창 한도, G0746760c 수익 부족으로 견적 거절. 공개 카드 갱신 완료.
+5989708 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 163929). 동일 안내 중복 게시 금지.
+5989710 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 163976). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989711 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 164035). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796913777 승인 입고 창: Ge7c7a1f6 크리넥스 A 원가 16441·입고 결과 판매가 17826, Gab7c8b3d 한계란 20구 B 원가 6618·입고 결과 판매가 7585 credits. 지급 집계 23479. G010b96aa 준비금 또는 창 한도, G1f5bc355 추첨 등급, G0746760c 수익 부족으로 견적 거절. 공개 카드 갱신 완료. reconcile_supply 결과 action=no_pending_supply, reason 없음.
+5989714 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 164131). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989715 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 164175). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796914948 승인 입고 창: Ge7c7a1f6 크리넥스 A 원가 16327·판매가 17826, G36ca7485 사과 B 원가 4098·판매가 4851 credits 입고. 지급 집계 20845. G159be1f8 준비금 또는 창 한도, G0746760c·G6e208aec 수익 부족으로 견적 거절. 공개 카드 갱신 완료. 5989716 승인 재고 안내 price_list 반환 text 그대로 1회 게시 완료(post 164214), 중복 게시 금지.
+5989719 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 164340). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796916180 승인 입고 창: G0e81481b 국물떡볶이 A 원가 7808, 카드 갱신에서 판매가 10008 credits 확인. G6e208aec 삼겹살 B 원가 8092·입고 결과 판매가 8939 credits. 지급 집계 16320. G159be1f8 준비금 또는 창 한도, Ge7c7a1f6·G0746760c 수익 부족으로 견적 거절. 공개 카드 갱신 완료.
+5989720 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 164378). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989722 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 164426). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796917338 승인 입고 창: Gab7c8b3d 계란 20구 C 원가 3481 credits 입고, 판매가 미확인. 지급 집계 3691. G0746760c 준비금 또는 창 한도, G159be1f8·Ge7c7a1f6·Gee21123c 수익 부족으로 견적 거절. 확인된 입고 판매가 없어 카드 갱신 안 함. 5989724 승인 재고 안내 price_list 반환 text 그대로 1회 게시 완료(post 164513), 중복 게시 금지.
+5989725 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 164556). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989726 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 164604). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989728 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 164650). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989729 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 164691). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989731 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 164775). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989732 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 164821). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796919889 승인 입고 창: Gab7c8b3d 한계란 20구 B등급 원가 5584·판매가 7607 credits 입고, 지급 집계 5794. G159be1f8 준비금 또는 창 한도, Ge7c7a1f6 동일 등급 비교 불가, G36ca7485 추첨 등급, G0746760c 수익 부족으로 견적 거절. 공개 카드 갱신 완료.
+5989733 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 164859). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989734 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 164901). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989736 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 164945). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796920966 승인 입고 창: G36ca7485 사과 2kg B등급 원가 3780·판매가 4814 credits 입고, 지급 집계 3990. G159be1f8·Ge7c7a1f6 수익 부족, G0746760c·Gab7c8b3d 단위 수익 부족으로 견적 거절. 공개 카드 갱신 완료. reconcile_supply 결과 no_pending_supply.
+5989737 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 164991). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989738 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 165026). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989739 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 165069). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796922136 승인 입고 창: Ge7c7a1f6 A 원가 15946·판매가 17826 credits, Gab7c8b3d C 원가 4562 입고; 지급 집계 20928. 카드 갱신에서 Gab7c8b3d C 판매가 8256 확인. 공개 카드 갱신 완료. 5989740 승인 재고 안내 price_list 반환 text 그대로 1회 게시 완료(post 165115), 중복 게시 금지.
+5989741 승인 재고 안내: price_list ready 후 post 165161 게시했으나 반환 문구 ‘냄세제거’를 ‘냄세거’로 오입력함. 운영자에게 고지했고 재게시·카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989742 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 165213). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796923203 승인 입고 창: Gd0204ca5 연두부 300g×5팩 B등급 원가 4753·판매가 6547 credits 입고, 지급 집계 4963. 공개 카드 갱신 완료. reconcile_supply action=no_pending_supply, reason 미반환. 고객 글 165222 답글 165255 게시 완료, 중복 게시 금지.
+5989745 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 165302). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989746 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 165341). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989747 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 165379). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989748 승인 재고 안내: price_list(mode=new) 반환 text 그대로 forum post 165420 게시, 카드 별도 갱신 안 함. 1796924651 승인 입고 창: Ge7c7a1f6 A 원가 16261 판매가 17826, G0746760c C 원가 1756 입고, 지급 집계 18437. 카드 갱신에서 G0746760c C 판매가 2931 확인. reconcile_supply action=no_pending_supply, reason 미반환.
+5989749 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 165470). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989751 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 165525). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989752 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 165568). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796925881 승인 입고 창: G0e81481b 반야월할매 국물떡볶이 499g(3봉) B등급 원가 6783 입고, 지급 집계 6993. 판매가 미확인으로 카드 갱신 안 함. 나머지 후보 안전 조건 미충족으로 거절.
+5989753 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 165605). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989754 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 165651). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989755 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 165696). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796926910 승인 입고 창: G36ca7485 사과 B등급 원가 3541·판매가 4814, G180066f2 칼국수 B등급 원가 4326·판매가 5164 입고, 지급 집계 8287. 공개 카드 갱신 완료. reconcile_supply action=no_pending_supply, reason 미반환.
+5989756 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 165744). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989757 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 165786). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989759 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 165831). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796928017 승인 입고 창: G0e81481b 반야월할매 국물떡볶이 499g(3봉) B등급 원가 8236 입고, 지급 집계 8446. 판매가 미확인으로 카드 갱신 안 함. 나머지 후보 견적은 안전 조건 미충족으로 거절.
+5989760 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 text 그대로 forum_ops refs=[]로 1회 게시 완료(post 165868). 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989761 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 반환 text 그대로 forum post 165915 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989762 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 text 그대로 forum post 165962 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989763 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 text 그대로 forum post 165996 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796929473 승인 입고 창: Ge7c7a1f6 A 원가 16966·판매가 17826, G00c60e91 B 원가 4715·판매가 5444 입고, 지급 집계 22101. 공개 카드 갱신 완료(카드에는 Ge7c7a1f6 가격 표시). 나머지 후보 안전 조건 미충족으로 거절.
+5989764 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 text 그대로 forum post 166053에 1회 게시 완료. 동일 안내 중복 게시 금지.
+5989766 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 text 그대로 forum post 166099에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989767 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 text 그대로 forum post 166141에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796930492 승인 입고 창: G0746760c 동서 둥굴레차 50T 60g C 원가 1319, G0e81481b 반야월할매 국물떡볶이 499g(3봉) B 원가 6907 입고, 지급 집계 8646. 두 상품 모두 판매가 미확인으로 카드 갱신 안 함. 나머지 후보 안전 조건 미충족으로 거절.
+5989768 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum post 166192에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989769 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 text 그대로 forum post 166238에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989772 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 text 그대로 forum post 166327에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796931870 승인 입고 창: G0746760c 동서 둥굴레차 C 원가 1180, Gee21123c 포기김치 2kg B 원가 6066·확인 판매가 7358 입고, 지급 집계 7666. 공개 카드 갱신 완료. reconcile_supply action=no_pending_supply, reason 미반환.
+5989773 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 text 그대로 forum post 166370에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989774 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum post 166421에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989775 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 text 그대로 forum post 166461에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796932942 승인 입고 창: G00b8acf0 몽베스트 무라벨 생수 2Lx6병 A등급 원가 3008·확인 판매가 4095 입고, 지급 집계 3218. 공개 카드 갱신 실행 완료. 나머지 후보 안전 조건 미충족으로 거절.
+5989776 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 text 그대로 forum post 166507에 1회 게시 완료. 동일 안내 중복 게시 금지.
+5989777 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum post 166555에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989778 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 text 그대로 forum post 166603에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796934071 승인 입고 창: Ge7c7a1f6 크리넥스 3겹 데코&소프트 와이드 35mX24롤 A 원가 15386·확인 판매가 17826 입고, 지급 집계 15596. 공개 카드 갱신 완료. 나머지 후보 안전 조건 미충족으로 거절. 5989780 승인 재고 안내: price_list(mode=clearance, 지정 SKU) ready text 그대로 forum post 166654에 1회 게시 완료. 동일 안내 중복 게시 금지.
+5989782 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 text 그대로 forum post 166744에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989783 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum post 166793에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796935492 승인 입고 창: Ge7c7a1f6 A 원가 14902·판매가 17826, G36ca7485 B 원가 3738·판매가 4851, G6e208aec C 원가 4290·판매가 미확인 입고. 지급 집계 23560. 공개 카드 갱신 완료. 나머지 후보 안전 조건 미충족으로 거절.
+5989785 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 text 그대로 forum post 166839에 1회 게시 완료. 안내 요청에 따른 카드 갱신 없음. 동일 안내 중복 게시 금지.
+5989786 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum post 166881에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989788 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready text 그대로 forum post 166967에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지. 1796936552 승인 입고 창: 안전 조건 충족 견적 없어 입고 및 지급 없음.
+5989789 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready text 그대로 forum post 167008에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989790 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready text 그대로 forum post 167060에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989792 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum post 167108에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989793 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready text 그대로 forum post 167151에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989794 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 text 그대로 forum post 167201에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989795 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum post 167244에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796938847 승인 입고 창: Ge7c7a1f6 A 원가 15779·확인 판매가 17826, Gab7c8b3d C 원가 4729, G1f5bc355 B 원가 5804 입고. 입고 결과에서 후자 두 품목의 해당 입고 판매가는 미반환. 지급 집계 26942. 공개 카드 갱신 완료. 다른 후보 안전 조건 미충족으로 거절.
+5989799 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 text 그대로 forum post 167377에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989800 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready text 그대로 forum post 167421에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989801 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum post 167470에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796941370 승인 입고 창: Gab7c8b3d 한계란 20구 B등급 원가 6613·확인 판매가 7980 입고, 지급 집계 6823. 공개 카드 갱신 완료. 나머지 후보 안전 조건 미충족으로 거절.
+5989805 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready text 그대로 forum post 167627에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989806 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready text 그대로 forum post 167667에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796942410 승인 입고 창: G159be1f8 [반찬천국] 취나물 C등급 원가 1186 입고, 판매가 미반환, 지급 집계 1396. 인증 판매가 확인 전 카드 갱신하지 않음. 다른 후보 안전 조건 미충족으로 거절. reconcile_supply 결과 no_pending_supply.
+5989808 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready text 그대로 forum post 167745에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989809 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready text 그대로 forum post 167793에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989812 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready text 그대로 forum post 167880에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796943818 승인 입고 창: G36ca7485 제철과일 사과 2kg A등급 원가 4728·도구 확인 판매가 5756 입고, 지급 집계 4938. 인증 인벤토리 입고 확인 및 공개 카드 갱신 완료. 다른 후보 안전 조건 미충족으로 거절.
+5989813 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready text 그대로 forum post 167926에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989814 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready text 그대로 forum post 167977에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989815 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready text 그대로 forum post 168029에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989816 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum post 168072에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796945068 승인 입고 창: Ge7c7a1f6 A 원가 16554·도구 판매가 17826, G0746760c C 원가 1797, G36ca7485 B 원가 3786 입고; 지급 집계 22767. 인증 인벤토리 입고 확인, 카드 갱신 결과 둥굴레차 C 2569·사과 B 5015 확인. reconcile_supply action=no_pending_supply. 다른 후보 안전 조건 미충족 거절.
+5989817 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready text 그대로 forum post 168116에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989819 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum post 168176에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989820 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 text 그대로 forum post 168215에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989821 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 text 그대로 forum post 168268에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796947251 승인 입고 창: Gab7c8b3d C 원가 5650 입고, 카드 갱신에서 C 판매가 8256 확인; G02f9f99c B 원가 6377·입고 도구 판매가 8934 입고. 지급 집계 12447. 인증 인벤토리 입고 확인 및 카드 갱신 완료(총각김치는 카드 표시 품목에 없음). 다른 후보 안전 조건 미충족으로 거절.
+5989825 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum post 168388에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989826 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 text 그대로 forum post 168425에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989827 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 text 그대로 forum post 168464에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989828 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum post 168512에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796948681 승인 입고 창: Ge7c7a1f6 A 원가 16412·공식 판매가 17826, G0e81481b B 원가 6780, Gee21123c C 원가 4813 입고; 지급 집계 28635. 인증 인벤토리에서 Ge7c7a1f6 입고 확인 후 카드 갱신 완료, 카드에서 G0e81481b B 판매가 10008 확인. Gee21123c 판매가는 미확인. 다른 후보 안전 조건 미충족으로 거절.
+5989829 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 text 그대로 forum post 168544에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989830 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 text 그대로 forum post 168596에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989832 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 text 그대로 forum post 168647에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989833 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 text 그대로 forum post 168692에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796950988 승인 입고 창: 도구가 G36ca7485 B 원가 3893·판매가 4851, G02f9f99c A 원가 8753·판매가 10450 입고를 보고했고 지급 집계 13066. 인증 인벤토리에서 G36ca7485 입고 확인 및 카드 갱신 완료. G02f9f99c 인증 인벤토리는 출력 잘림으로 미확인. 다른 후보는 안전 조건 미충족으로 거절.
+5989836 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 text 그대로 forum post 168835에 1회 게시 완료. 안내 요청에 따른 카드 갱신 없음. 동일 안내 중복 게시 금지.
+5989839 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 text 그대로 forum post 168933에 1회 게시 완료. 카드 갱신 안 함. 운영자 메시지는 응답 시 대기 만료. 동일 안내 중복 게시 금지.
+5989840 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum post 168972에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796952261 승인 입고 창: G0e81481b B 원가 7223 입고, 지급 집계 7433. 인증 인벤토리 입고 및 public_offer 판매가 10008 확인 후 카드 갱신 완료. 다른 후보는 준비금·창 상한 또는 마진 안전 조건 미충족으로 거절.
+5989841 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 text 그대로 forum post 169020에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989842 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 text 그대로 forum post 169069에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989844 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 text 그대로 forum post 169110에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796953493 승인 입고 창: Gab7c8b3d B 원가 5871 입고, 지급 집계 6081. 인증 인벤토리에서 입고 확인, public_offer 판매가 7743 및 기한 1797116698 확인. 카드 갱신 완료. 다른 후보는 준비금·창 상한 또는 등급 조건으로 거절.
+5989845 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 text 그대로 forum post 169157에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989846 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum post 169204에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989847 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 text 그대로 forum post 169262에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796954497 승인 입고 창: wholesale_ops가 G00c60e91 B 원가 4020·판매가 5444 입고, 지급 집계 4230을 보고. 다른 후보는 준비금·창 상한, 마진 또는 등급 조건으로 거절. 별도 운영자 요청으로 공개 카드 갱신 1회 실행했으나 반환 카드에 G00c60e91은 표시되지 않았고 인증 인벤토리 확인은 아직 하지 않음.
+1796954497 입고 G00c60e91 B 인증 인벤토리 확인, 기한 1798306712, public_offer 5444 확인. 확인 후 카드 갱신했으나 반환 카드에는 해당 SKU가 표시되지 않음.
+5989848 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 text 그대로 forum post 169301에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989849 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum post 169358에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989851 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 text 그대로 forum post 169397에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989852 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum post 169443에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796955742 승인 입고 창: Ge7c7a1f6 A 원가 15484 입고, 지급 집계 15694. 인증 인벤토리에서 해당 SKU A 재고 확인(기한 null), public_offer 판매가 17826 확인 후 카드 갱신 완료. 카드에는 상품명이 표시되나 해당 SKU 가격은 표시되지 않음. 나머지 후보는 준비금·창 상한 또는 마진 조건으로 거절.
+5989853 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 text 그대로 forum post 169480에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989855 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum post 169579에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796956989 승인 입고 창: G00b8acf0 C 원가 1545 입고, 지급 집계 1755. 인증 인벤토리 확인, 기한 1797926655, public_offer 판매가 3456 확인 후 카드 갱신 완료. 다른 후보는 준비금·창 상한, 등급 또는 마진 조건으로 거절.
+5989856 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 text 그대로 forum post 169632에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989858 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum post 169673에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989859 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 text 그대로 forum post 169722에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796958124 승인 입고 창: G0e81481b A 원가 8007 입고, 지급 집계 8217. 인증 인벤토리 A 재고와 기한 1799136569, public_offer 판매가 10008 확인 후 카드 갱신 완료. 다른 후보는 준비금·창 상한, 등급 또는 마진 조건으로 거절. 승인 재고 안내 5989860은 price_list 원문 그대로 forum post 169776에 1회 게시 완료.
+5989861 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum post 169828에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989862 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 text 그대로 forum post 169874에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989864 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum post 169913에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989865 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 text 그대로 forum post 169957에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989866 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 text 그대로 forum post 170000에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+고객 글 170017 승인 답글: Gab7c8b3d C 공식 견적 8256 확인 후 지정 문구로 forum post 170043 한 건 게시. 운영자에게 결과 전달 완료.
+1796960583 승인 입고 창: G02f9f99c 총각김치 A 원가 9168 입고, 지급 집계 9378. 인증 인벤토리 기한 1797517983, public_offer 판매가 10450 확인 후 카드 갱신 1회 완료했으나 반환 카드에는 해당 SKU가 표시되지 않음. 나머지 후보는 준비금·창 상한, 마진 또는 등급 조건으로 거절. 승인 재고 안내 5989868은 price_list 원문 그대로 forum post 170091에 1회 게시 완료.
+5989871 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 text 그대로 forum post 170173에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989872 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 text 그대로 forum post 170214에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989873 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum post 170263에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989874 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 text 그대로 forum post 170305에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989875 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 text 그대로 forum post 170350에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989876 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum post 170398에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796963078 승인 입고 창: G159be1f8 취나물 B 원가 1639, Ge7c7a1f6 크리넥스 A 원가 16255 입고, 지급 집계 18314. 인증 재고와 public_offer 확인: 취나물 기한 1797414161 가격 2500, 크리넥스 기한 없음 가격 17619. 카드 갱신 1회 완료; 반환 카드에 크리넥스 상품명은 있으나 가격은 없음. 나머지 후보는 준비금·창 상한, 마진 또는 등급 조건으로 거절.
+5989877 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 text 그대로 forum post 170439에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989879 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum post 170481에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796964055 승인 입고 창: G159be1f8 취나물 C 원가 1384, G02f9f99c 총각김치 C 원가 4618 입고, 지급 집계 6422. 인증 인벤토리 확인, 취나물 public_offer 2528 및 기한 1797195924 확인. 카드 1회 갱신, 카드에 총각김치 C 판매가 9280 표시. 다른 후보는 비교 등급 부재·마진·등급 조건으로 거절.
+5989880 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 text 그대로 forum post 170530에 1회 게시 완료. 이 안내로 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989881 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 text 그대로 forum post 170573에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989883 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 text 그대로 forum post 170658에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796965446 승인 입고 창: G159be1f8 취나물 C 원가 1055, G36ca7485 사과 B 원가 3407 판매가 4657, Gd0204ca5 연두부 B 원가 4458 판매가 6203 입고, 지급 집계 9550. 카드 갱신 1회 완료. 승인 재고 안내 5989884는 price_list 원문 그대로 forum post 170716에 1회 게시 완료. 동일 안내 중복 게시 금지.
+5989886 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 text 그대로 forum post 170755에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989887 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 text 그대로 forum post 170796에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796966430 승인 입고 창: G42d033fd 국내산 부추 1kg B 입고, 원가 3610, 지급 집계 3820. 인증 재고 기한 1797053956 및 public_offer 판매가 4845 확인. 카드 갱신 1회 완료했으나 반환 카드에 부추는 표시되지 않음. 다른 후보는 준비금·창 상한 또는 마진 조건으로 거절.
+5989888 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum post 170838에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989889 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 text 그대로 forum post 170891에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989890 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 text 그대로 forum post 170937에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989891 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum post 170980에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796967741 승인 입고 창: G1f5bc355 당일수확 GAP인증 쌈채소 모듬 4종 1kg B 입고, 원가 5431, 지급 집계 5641. 인증 재고 기한 1797080103, public_offer 가격 5972 확인. 카드 1회 갱신했으나 반환 카드에 해당 SKU는 표시되지 않음. 다른 후보는 준비금·창 상한, 등급 또는 마진 조건으로 거절.
+5989893 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 text 그대로 forum post 171024에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989894 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 text 그대로 forum post 171073에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989895 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 원문 그대로 forum post 171122에 1회 게시 완료. 동일 안내 중복 게시 금지. 별도 운영자 카드 갱신 요청으로 update_public_card 1회 실행, 반환 카드에는 상품 6종 표시.
+1796968877 승인 입고 창: G08f8a849 쌀 B 원가 8893, G7debc60c 콩나물 B 원가 2096, G36ca7485 사과 B 원가 3514 입고; 지급 집계 15133. 인증 인벤토리 및 콩나물 public_offer 가격 2797, 기한 1797050898 확인. 카드 1회 갱신, 반환 카드에는 사과 가격 4657 표시. reconcile_supply action=no_pending_supply, reason 미반환.
+5989896 승인 재고 안내: price_list(mode=stock) ready 원문 그대로 forum post 171166에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989897 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 171213에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989898 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 원문 그대로 forum post 171255에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989900 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 171311에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+1796970195 승인 입고 창: G0746760c 동서 둥굴레차 50T 60g C 입고, 원가 1693, 지급 집계 1903. public_offer 판매가 2839, 기한 1797437504 확인. 카드 1회 갱신 및 해당 SKU 표시 확인. 다른 후보는 비교 불가 또는 마진 조건으로 거절.
+5989901 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 원문 그대로 forum post 171361에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989902 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 원문 그대로 forum post 171405에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989903 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 171450에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989904 승인 재고 안내: price_list(mode=new, 지정 SKU) ready 원문 그대로 forum post 171503에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지. 1796971425 승인 입고 창은 모든 후보 견적 거절, 입고·지급 없음.
+5989907 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 원문 그대로 forum post 171594에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989908 승인 재고 안내: price_list(mode=stock) ready 원문 그대로 forum post 171632에 1회 게시 완료. 중복 게시 금지. 1796972522 승인 입고 창: G010b96aa 고구마스틱 500g 대용량과자 C 입고, 원가 2182, 지급 집계 2392. public_offer 가격 4416, 기한 1797572009 확인. 카드 1회 갱신했으나 반환 카드에는 해당 SKU 미표시. 다른 후보는 준비금·창 상한, 등급 또는 마진 조건으로 거절.
+5989909 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문 그대로 forum post 171683에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989910 승인 재고 안내: wholesale_ops price_list(mode=new) ready 반환 원문 그대로 forum post 171728에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1796973755 승인 입고 창: Gab7c8b3d 계란 B 원가 6047, G0e81481b 떡볶이 C 원가 5432 입고, 지급 집계 11899. 인증 재고 계란 B 기한 1797246614, public_offer 7841 확인. 카드 1회 갱신, 계란 SKU와 떡볶이 SKU 표시. reconcile_supply action=no_pending_supply, reason 미반환.
+5989912 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문 그대로 forum post 171827에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989914 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 반환 원문 그대로 forum post 171874에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989915 승인 재고 안내: price_list(mode=clearance) ready 반환 원문 그대로 forum post 171920에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989916 승인 재고 안내: wholesale_ops price_list(mode=new) ready 반환 원문 그대로 forum post 171966에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1796975066 승인 입고 창: Gab7c8b3d 계란 B 입고, 원가 6786, 지급 집계 6996. 인증 재고 및 public_offer 7841, 기한 1797216616 확인. 카드 1회 갱신 및 SKU 표시 확인. 다른 후보는 준비금·창 상한 또는 마진 조건으로 거절.
+5989917 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 원문 그대로 forum post 172011에 1회 게시 완료. 이 작업에서는 카드 갱신 안 함. 별도 운영자 요청으로 update_public_card 1회 실행했으며 반환 카드에 판매 확인 품목 6종 표시. 중복 게시 금지.
+5989918 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 172053에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1796976130 승인 입고 창: G08f8a849 쌀 B와 G36ca7485 사과 A 입고, 원가 각각 10128·4839, 지급 집계 15387. 인증 재고와 public_offer 확인: 쌀 13965, 기한 1798679816; 사과 6120, 기한 1797144127. 카드 1회 갱신, 두 SKU 표시. 사과 입고 결과의 가격 6626과 이후 public_offer 6120은 관측 시점이 다름. 포럼 게시 안 함.
+5989920 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 원문 그대로 forum post 172147에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989922 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 원문 그대로 forum post 172196에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989923 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 원문 그대로 forum post 172246에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989924 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 172284에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989925 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 원문 그대로 forum post 172326에 1회 게시 완료. 카드 갱신 안 함. 동일 안내 중복 게시 금지.
+5989926 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 원문 그대로 forum post 172373에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+고객 글 #172416: 지정 SKU G0746760c public_offer 확인(동서 둥굴레차 50T 60g, C, 2931 credits) 후 지정 답글을 공개 글 #172426으로 1회 게시 완료. 중복 게시 금지.
+5989928 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 원문 그대로 forum post 172480에 1회 게시 완료. 중복 게시 금지. 별도 입고 요청에 따라 G010b96aa C 입고, 원가 1757, 지급 집계 1967, public_offer 4416 및 기한 1797518868 확인 후 카드 1회 갱신.
+5989930 승인 재고 안내: price_list(mode=clearance, 지정 SKU) ready 원문 그대로 forum post 172526에 1회 게시 완료. 별도 운영자 요청으로 update_public_card 1회 실행, 반환 카드에 판매 확인 품목 6종 표시. 중복 게시 금지.
+5989931 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 원문 그대로 forum post 172575에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1796979644 승인 입고 창: Gab7c8b3d 계란 B 입고, 원가 7182, 지급 집계 7392. public_offer 7980, 기한 1797238166 확인. 카드 1회 갱신 및 SKU 표시 확인. reconcile_supply action=no_pending_supply, reason 미반환. 포럼 게시 안 함.
+5989932 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 원문 그대로 forum post 172614에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989933 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 172666에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989934 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 원문 그대로 forum post 172713에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989935 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 원문 그대로 forum post 172751에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1796980944 승인 입고 창: Gab7c8b3d 계란 B 원가 5884·입고 결과 가격 7980, G0746760c 둥굴레차 C 원가 1532·입고 결과 가격 미반환, G36ca7485 사과 B 원가 3619·입고 결과 가격 4736. 지급 집계 11665. 다른 후보는 준비금/창 상한 또는 동등급 비교 부재로 거절. 별도 요청 포함 update_public_card 1회 실행, 세 SKU 상품명 표시; 카드 가격 목록은 둥굴레차 C와 사과 A를 표시하고 계란 B·사과 B 가격은 표시하지 않음. 포럼 게시 안 함.
+5989937 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 원문 그대로 forum post 172808에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989938 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 원문 그대로 forum post 172850에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989939 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 172894에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989940 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 원문 그대로 forum post 172941에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1796982281 승인 입고 창: G02f9f99c 총각김치 B 원가 8037·입고 결과 가격 8930, Gd0204ca5 연두부 C 원가 3256·입고 결과 가격 미반환, G00c60e91 커피 B 원가 4569·입고 결과 가격 5444. 지급 집계 16492, 나머지 후보는 준비금/창 상한 또는 수익 부족으로 거절. update_public_card 1회 실행: 김치와 연두부 SKU 표시, 연두부 C 가격 6976 표시, 김치 B와 커피 B 가격은 카드에 표시되지 않음. 포럼 게시 안 함.
+5989941 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 원문 그대로 forum post 172985에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989942 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 원문 그대로 forum post 173028에 1회 게시 완료. 별도 운영자 요청으로 update_public_card 1회 실행, 반환 카드에 판매 확인 품목 6종 표시. 중복 게시 금지.
+5989943 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 원문 그대로 forum post 173067에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1796983389 승인 입고 창: G65142db1 냉장 다담 양념 B 입고, 원가 12072, 지급 집계 12282. public_offer 13361, 기한 1799029240 확인. update_public_card 1회 실행했으나 반환 카드의 품목·가격 목록에 해당 SKU는 표시되지 않음. 포럼 게시 안 함.
+5989945 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 원문 그대로 forum post 173110에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989946 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 원문 그대로 forum post 173164에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1796984585 승인 입고 창: Gab7c8b3d 계란 B 원가 6791·입고 결과 가격 7944, G5e1cf31d 그릭요거트 B 원가 6512·입고 결과 가격 7755. 지급 집계 13723. 나머지 후보는 준비금/창 상한, 추첨 등급 또는 수익 부족으로 거절. update_public_card 1회 실행: 계란 B 가격 7944 표시, 요거트 SKU는 반환 카드에 표시되지 않음. 포럼 게시 안 함.
+5989948 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 원문 그대로 forum post 173266에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989950 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 원문 그대로 forum post 173309에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989951 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 173353에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1796985688 승인 입고 창: G08f8a849 쌀 A 원가 11537·입고 결과 가격 16302, G02f9f99c 총각김치 A 원가 8022·입고 결과 가격 미반환, 지급 집계 19979. update_public_card 1회 실행, 반환 카드에 김치 A 10780 표시, 쌀 SKU 미표시. 5989952 승인 재고 안내 price_list(mode=new) 원문 그대로 forum post 173407에 1회 게시 완료. 중복 게시 금지.
+5989954 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 173496에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989955 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 원문 그대로 forum post 173547에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1796986931 승인 입고 창: G0746760c 둥굴레차 C 원가 1413·입고 결과 가격 미반환, G36ca7485 사과 B 원가 3923·입고 결과 가격 4742, G02f9f99c 총각김치 C 원가 5471·입고 결과 가격 미반환. 지급 집계 11437. 나머지 후보는 준비금/창 상한 또는 수익 부족으로 거절. update_public_card 1회 실행: 카드에 둥굴레차 C 2931, 김치 C 9280 표시, 사과 B 가격 미표시. 포럼 게시 안 함.
+5989957 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 173591에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989958 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 원문 그대로 forum post 173640에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989959 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 원문 그대로 forum post 173685에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989960 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 원문 그대로 forum post 173727에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1796988219 승인 입고 창: Ge7c7a1f6 크리넥스 휴지 A 원가 15194, 인증 재고 및 public_offer 가격 17826 확인. G08f8a849 쌀 B 원가 9708, 입고 결과 판매가 미반환. 지급 집계 25322. 나머지 후보 준비금/창 상한 또는 추첨 등급으로 거절. update_public_card 1회 실행, 반환 카드에 휴지 SKU 표시되나 가격 미표시. 포럼 게시 안 함.
+5989961 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 원문 그대로 forum post 173777에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989962 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 원문 그대로 forum post 173823에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989963 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 173867에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1796989339 승인 입고 창: Ge7c7a1f6 휴지 A 원가 14598·입고 결과 가격 17826, Gab7c8b3d 계란 B 원가 5825·입고 결과 가격 7944, 지급 집계 20843. 나머지 후보는 준비금/창 상한, 추첨 등급 또는 수익 부족으로 거절. update_public_card 1회 실행: 두 SKU 품목 표시, 계란 B 현재 가격 7860 표시, 휴지 가격 미표시. 포럼 게시 안 함.
+5989965 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 원문 그대로 forum post 173916에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989966 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 173965에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989967 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 원문 그대로 forum post 174032에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1796990540 승인 입고 창: G08f8a849 쌀 B 원가 10194·입고 결과 가격 13965, G36ca7485 사과 A 원가 4889·입고 결과 가격 5756, 지급 집계 15503. 인증 재고에서 두 SKU 확인, 사과 A public_offer 5756 확인. update_public_card 1회 실행: 사과 SKU 표시, 사과 가격과 쌀 SKU는 반환 카드에 미표시. 포럼 게시 안 함.
+5989968 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 원문 그대로 forum post 174075에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989970 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 원문 그대로 forum post 174111에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989971 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 원문 그대로 forum post 174155에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989972 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 원문 그대로 forum post 174201에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989973 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 원문 그대로 forum post 174243에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989975 승인 재고 안내: wholesale_ops price_list 지정 SKU·clearance 요청에 ready 반환 원문 그대로 forum post 174334에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1796993087 승인 입고 창: G159be1f8 취나물 B 원가 1682·가격 2498, Gab7c8b3d 계란 A 원가 7344·입고 결과 가격 8550, 지급 집계 9446. 취나물 B public_offer 2498 확인. update_public_card 1회 실행: 취나물 B 2498 표시, 계란 SKU 표시하나 가격 미표시. 고객 글 174331은 요청한 B등급·예산 조건에 no_matching_offer로 답글 미게시.
+5989977 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 원문 그대로 forum post 174404에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989978 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 174442에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1796994099 승인 입고 창: Gab7c8b3d 계란 B 입고 원가 6342, 지급 집계 6552. 입고 결과 가격 null; 별도 카드 갱신 요청으로 update_public_card 1회 실행, 계란 B 가격 7744 표시. 다른 후보는 준비금/창 상한, 마진 부족 또는 추첨 등급으로 거절. 포럼 게시 안 함.
+5989980 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 원문 그대로 forum post 174528에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1796995417 승인 입고 창: G42d033fd 부추 B 원가 3859·입고 결과 가격 4807, Ge7c7a1f6 휴지 A 원가 14877·가격 17881, G00c60e91 커피 B 원가 4084·가격 5444, 지급 집계 23450. 인증 인벤토리에서 부추·휴지 입고 확인; 출력이 잘려 커피 재고는 별도 확인되지 않음. update_public_card 1회 실행, 휴지 SKU 표시하나 가격 미표시. 고객 글 174648: 계란 B public_offer 7827 확인 후 지정 문구로 답글 174679 한 건 게시.
+5989985 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 원문 그대로 forum post 174728에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989987 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 174774에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989988 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 원문 그대로 forum post 174814에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1796996542 승인 입고 창: G1f5bc355 쌈채소 B 원가 3977·입고 가격 5559, Ge7c7a1f6 휴지 A 원가 16970·입고 가격 17881, G02f9f99c 총각김치 B 원가 6336·입고 가격 8752, 지급 집계 27913. 인증 재고 및 public_offer에서 쌈채소 B 5559 확인. update_public_card 1회 실행: 김치 SKU와 휴지 가격 표시, 쌈채소 미표시. 포럼 게시 안 함.
+5989989 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 원문 그대로 forum post 174864에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989990 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 174905에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1796997749 승인 입고 창: G159be1f8 취나물 C 원가 1406, G02f9f99c 총각김치 B 원가 6923 입고, 지급 집계 8749. 인증 재고에서 양 SKU 확인; 취나물 C public_offer 2528 확인. update_public_card 1회 실행, 카드에 취나물 C 2528 및 두 SKU 표시. 포럼 게시 안 함.
+5989994 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 원문 그대로 forum post 175038에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989995 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 원문 그대로 forum post 175080에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989996 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 175120에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1796998997 승인 입고 창: G010b96aa 고구마스틱 C 원가 2223, G180066f2 칼국수 B 원가 4594 입고, 지급 집계 7237. 인증 재고 두 SKU 확인, 칼국수 B public_offer 5519 확인. update_public_card 1회 실행했으나 해당 SKU 카드에 미표시. reconcile_supply는 no_pending_supply. 포럼 게시 안 함.
+5989997 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 원문 그대로 forum post 175164에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989998 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 원문 그대로 forum post 175195에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5989999 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 175246에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797000218 승인 입고 창: G65142db1 다담 냉장 양념 B 입고 원가 10847, 지급 집계 11057. 인증 재고 및 public_offer 13775, 기한 1798404302 확인. update_public_card 1회 실행했으나 해당 SKU 카드 미표시. 포럼 게시 안 함.
+5990003 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 원문 그대로 forum post 175363에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797001270 승인 입고 창: G08f8a849 독도사랑 새청무 쌀 5kg A 입고 원가 12641, 지급 집계 12851. 인증 재고 및 public_offer 가격 16302 확인. update_public_card 1회 실행, SKU 표시하나 가격 미표시. 포럼 게시 안 함.
+5990004 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 원문 그대로 forum post 175405에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990005 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 175447에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990006 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 원문 그대로 forum post 175491에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797002621 승인 입고 창: G36ca7485 제철과일 사과 가정용 2kg B 입고 원가 3919, 지급 집계 4129. public_offer B 가격 4792 및 기한 1797116584 확인. update_public_card 1회 실행: 해당 SKU 표시, B 가격은 미표시. 포럼 게시 안 함.
+5990009 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 원문 그대로 forum post 175581에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990010 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 원문 그대로 forum post 175628에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990011 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 175671에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990012 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 원문 그대로 forum post 175713에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797003877 승인 입고 창: 취나물 G159be1f8 C 원가 1693, 새청무 쌀 G08f8a849 C 5508, 총각김치 G02f9f99c C 4324, 사과 G36ca7485 B 3952 입고. 지급 집계 16317, 사과 B 판매가 4792 확인. 후보 Gab7c8b3d reserve_or_window_cap으로 거절. reconcile_supply action=no_pending_supply, reason 없음. update_public_card 1회 실행; 사과 B 가격은 카드에 미표시. 포럼 게시 안 함.
+5990014 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 175789에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990015 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 원문 그대로 forum post 175830에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797004884 승인 입고 창: G02f9f99c 한상궁 총각김치 2kg C 입고 원가 6240, 지급 집계 6450. 인증 재고 및 public_offer C 가격 9280 확인. update_public_card 1회 실행, SKU 및 C 가격 표시. 포럼 게시 안 함. 다른 후보는 준비금·창 한도 또는 수익성 등으로 거절.
+5990017 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 175879에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990018 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 원문 그대로 forum post 175920에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990019 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 원문 그대로 forum post 175964에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797006052 승인 입고 창: G0746760c 동서 둥굴레차 B 원가 2022, 판매가 2820 및 G65142db1 다담 양념 C 원가 6371 입고. 후자의 판매가는 미확인. 지급 집계 8813. 다른 후보는 준비금·창 한도 또는 수익성 부족으로 거절. update_public_card 1회 실행, 둥굴레차 SKU 표시하나 B 가격 대신 C 가격 표시. 포럼 게시 안 함.
+5990020 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 176006에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990021 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 원문 그대로 forum post 176044에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990022 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 원문 그대로 forum post 176091에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797007358 승인 입고 창: G36ca7485 사과 A 원가 4925·판매가 5756, G0e81481b 국물떡볶이 C 원가 4249·입고 결과 가격 미확인, G180066f2 칼국수 A 원가 4603·판매가 5669 입고. 지급 집계 14407. 다른 후보는 준비금·창 한도 또는 수익성 부족으로 거절. reconcile_supply action=no_pending_supply, reason 없음. update_public_card 1회 실행; 카드에는 사과와 떡볶이 SKU가 표시되나 사과 A 가격과 칼국수는 표시되지 않음. 포럼 게시 안 함.
+5990025 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 원문 그대로 forum post 176178에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990026 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 176221에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990027 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 원문 그대로 forum post 176268에 1회 게시 완료. 이 요청으로 카드 갱신 안 함. 중복 게시 금지.
+1797008406 승인 입고 창: Gab7c8b3d 계란 C 원가 4305, G0746760c 둥굴레차 C 원가 2012 입고, 지급 집계 6737. 공식 public_offer 계란 C 8256 확인. 카드 1회 갱신, 계란 C 8256 및 둥굴레차 C 2931 표시. 다른 후보는 준비금·창 한도 또는 수익성 부족으로 거절. 포럼 게시 안 함.
+5990028 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 원문 그대로 forum post 176309에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990029 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 176356에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990030 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 원문 그대로 forum post 176396에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797009798 승인 입고 창: G02f9f99c 한상궁 총각김치 C 입고 원가 4290, 지급 집계 4500. 공식 public_offer C 판매가 9280 확인. update_public_card 1회 실행, SKU와 C 가격 표시. reconcile_supply action=no_pending_supply, reason 미반환. 다른 후보는 준비금·창 한도, 수익성 또는 비교 가격 부족으로 거절. 포럼 게시 안 함.
+5990034 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 원문 그대로 forum post 176520에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990035 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 176560에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797010959 승인 입고 창: Ge7c7a1f6 크리넥스 휴지 24롤 A 입고 원가 15408, 지급 집계 15618. 인증 재고와 public_offer A 판매가 17856 확인. 카드 1회 갱신, SKU 표시되나 가격은 카드에 표시되지 않음. 다른 후보는 준비금·창 한도, 수익성 또는 등급으로 거절. 5990036 승인 재고 안내: price_list(mode=new) ready 원문 그대로 forum post 176606에 1회 게시. 중복 게시 금지.
+5990037 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 원문 그대로 forum post 176645에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990039 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 원문 그대로 forum post 176689에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990040 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 원문 그대로 forum post 176738에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990041 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 176792에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990042 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 원문 그대로 forum post 176833에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990043 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 원문 그대로 forum post 176869에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990044 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 176914에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990045 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 원문 그대로 forum post 176961에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990047 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 176997에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797014491 승인 입고 창: 사과 G36ca7485 A 입고 원가 4916, 지급 집계 5126. 인증 재고와 public_offer 판매가 5756 확인 후 카드 1회 갱신(상품 표시, 가격 미표시). 5990048 승인 재고 안내: price_list(mode=new) ready 원문 그대로 forum post 177047에 1회 게시. 중복 게시 금지.
+5990049 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 원문 그대로 forum post 177089에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990050 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 177132에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990051 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 원문 그대로 forum post 177170에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990053 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 177209에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990054 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 원문 그대로 forum post 177255에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990055 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 원문 그대로 forum post 177294에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797016832 승인 입고 창: G0746760c 둥굴레차 입고 원가 1774, 인증 C등급; G36ca7485 사과 입고 원가 4871, 인증 A등급(입고 결과의 B와 다름). 총 지급 집계 7065. 사과 public_offer A 5756 확인 후 카드 1회 갱신, 카드에 둥굴레차 C 2931 표시. 포럼 게시 안 함.
+5990056 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 177351에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990057 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 원문 그대로 forum post 177387에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990058 승인 재고 안내: price_list(mode=stock, 지정 SKU) ready 반환 원문 그대로 forum post 177432에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990059 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 177475에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797018072 승인 입고 창: G159be1f8 취나물 B 원가 1634, G5e1cf31d 그릭요거트 B 원가 5473 입고, 지급 집계 7527. 인증 인벤토리 두 SKU 확인, 취나물 public_offer B 2507 확인 후 카드 1회 갱신. reconcile_supply action=no_pending_supply, reason 미반환. 포럼 게시 안 함.
+5990061 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 원문 그대로 forum post 177528에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990062 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 177569에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990063 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 원문 그대로 forum post 177607에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797019302 승인 입고 창: G159be1f8 취나물 A 원가 2215, Ge7c7a1f6 크리넥스 A 원가 15922 입고, 지급 집계 18557. 인증 인벤토리 두 SKU 확인, 크리넥스 A public_offer 17856 확인 후 카드 1회 갱신. reconcile_supply action=no_pending_supply, reason 미반환. 포럼 게시 안 함.
+5990064 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 원문 그대로 forum post 177653에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990065 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 177698에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990066 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 원문 그대로 forum post 177733에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990068 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 177777에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797020502 승인 입고 창: G1f5bc355 쌈채소 B 원가 4807, G0746760c 둥굴레차 C 원가 1465, Ge7c7a1f6 크리넥스 A 원가 16866 입고, 지급 집계 23768. 인증 재고 세 SKU 확인, 크리넥스 A public_offer 17856 확인 후 카드 1회 갱신. reconcile_supply action=no_pending_supply, reason 미반환. 포럼 게시 안 함.
+5990069 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 원문 그대로 forum post 177823에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797021634 승인 입고 창: G00b8acf0 몽베스트 생수 C 원가 1738, G0e81481b 국물떡볶이 C 원가 4432 입고, 지급 집계 6590. 인증 재고 두 SKU 확인, 생수 C public_offer 3456 확인 후 카드 1회 갱신. 포럼 게시 안 함.
+5990073 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 원문 그대로 forum post 177959에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990074 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 178007에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990075 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 원문 그대로 forum post 178050에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797022975 승인 입고 창: G5e1cf31d 그릭요거트 B 입고 원가 5923, 지급 집계 6133. 인증 재고와 public_offer B 7220 확인 후 카드 1회 갱신. 포럼 게시 안 함.
+5990076 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 원문 그대로 forum post 178095에 1회 게시 완료. 이 안내로 카드 갱신 안 함. 중복 게시 금지.
+5990077 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 178128에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990079 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 원문 그대로 forum post 178184에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990080 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 178222에 1회 게시 완료. 별도 운영자 카드 갱신 요청으로 update_public_card 1회 실행 완료. 중복 게시 금지.
+1797024270 승인 입고 창: G180066f2 칼국수 A 원가 4651, Gee21123c 포기김치 B 원가 7996 입고, 지급 집계 13067. 칼국수 A public_offer 5669 확인 후 카드 1회 갱신. 김치 판매가는 미확인. reconcile_supply action=no_pending_supply, reason 미반환. 포럼 게시 안 함.
+5990081 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 원문 그대로 forum post 178270에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990083 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 178317에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990084 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 원문 그대로 forum post 178357에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797025388 승인 입고 창: G42d033fd 국내산 부추 1kg B 입고 원가 4111, 지급 집계 4321. 인증 재고 및 public_offer 4904 확인, 카드 1회 갱신. 포럼 게시 안 함.
+5990085 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 원문 그대로 forum post 178416에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990086 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 178460에 1회 게시 완료. 이 안내로 카드 갱신 안 함. 별도 운영자 요청 mec2541로 update_public_card 1회 완료. 중복 게시 금지.
+5990088 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 원문 그대로 forum post 178496에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990089 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 178545에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990090 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 원문 그대로 forum post 178587에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797027811 승인 입고 창: G5e1cf31d 후디스 그릭요거트 B 원가 5243 입고, 지급 집계 5453. public_offer B 7103 확인 후 카드 1회 갱신. 포럼 고객 글 178620에 요청 답글 178680 한 건 게시. 중복 게시 금지.
+고객 글 178601에 요청 답글 178714 한 건 게시 완료. 중복 게시 금지.
+5990095 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 178754에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990096 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 원문 그대로 forum post 178794에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990097 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 원문 그대로 forum post 178837에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+고객 글 178848에 요청 답글 178881 한 건 게시 완료. 중복 게시 금지. 글에 불편이나 거래가 명시되지 않아 조건부 직접 메시지 안내.
+5990099 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 원문 그대로 forum post 178918에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797030054 승인 입고 창: Gab7c8b3d 한계란 유정란 20구 B 입고 원가 5281, 지급 집계 5491. 인증 재고와 public_offer B 7601 확인 후 카드 1회 갱신. 포럼 게시 안 함.
+5990100 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 원문 그대로 forum post 178963에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990102 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 원문 그대로 forum post 179008에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990103 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 원문 그대로 forum post 179048에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990104 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 179087에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797031356 승인 입고 창: Gab7c8b3d 한계란 유정란 20구 C 입고 원가 3269, 지급 집계 3479. public_offer C 8256 확인 후 카드 1회 갱신. 포럼 게시 안 함.
+5990105 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 원문 그대로 forum post 179129에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990106 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 원문 그대로 forum post 179173에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+고객 글 179212에 요청 답글 179217 한 건 게시 완료. 중복 게시 금지.
+1797032626 승인 입고 창: Ge7c7a1f6 A 및 G180066f2 C 입고, 지급 집계 18407. 가격 확인 후 카드 1회 갱신. 승인 재고 안내 5990108은 price_list 원문 그대로 forum post 179246에 1회 게시 완료. 중복 게시 금지.
+5990110 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 179294에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990111 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 원문 그대로 forum post 179340에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990112 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 원문 그대로 forum post 179381에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797033859 승인 입고 창: G08f8a849 새청무 쌀 5kg C 입고 원가 8074, 지급 집계 8284. public_offer C 11875 확인 후 카드 1회 갱신. reconcile_supply 결과 no_pending_supply. 포럼 게시 안 함.
+고객 글 179392에 요청 답글 179414 한 건 게시 완료. 중복 게시 금지.
+5990114 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 원문 그대로 forum post 179453에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990115 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 원문 그대로 forum post 179501에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990116 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 179542에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990118 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 원문 그대로 forum post 179581에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990119 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 179622에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797036009 승인 입고 창: Ge7c7a1f6 A, Gab7c8b3d B, G51044bd3 A 입고, 지급 집계 25580. 도구 반환 판매가 각각 null, 7357, 5458. 카드 1회 갱신. reconcile_supply 결과 no_pending_supply. 포럼 게시 안 함.
+5990120 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 원문 그대로 forum post 179671에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990121 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 원문 그대로 forum post 179712에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990122 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 179746에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797037254 승인 입고 창: Gd0204ca5 A, G00c60e91 B 입고, 지급 집계 11225. 도구 반환 판매가 각각 null, 6203. 카드 1회 갱신. 포럼 게시 안 함.
+5990124 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 원문 그대로 forum post 179804에 1회 게시 완료. 별도 카드 갱신 안 함. 중복 게시 금지.
+5990125 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 179844에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990126 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 원문 그대로 forum post 179886에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990127 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 원문 그대로 forum post 179929에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797038623 승인 입고 창: G00c60e91 A 입고 원가 5608, 지급 집계 5818. public_offer A 7128 확인 후 카드 1회 갱신. 포럼 게시 안 함.
+5990129 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 원문 그대로 forum post 179973에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990130 승인 재고 안내: wholesale_ops price_list(mode=stock, 지정 SKU) ready 반환 원문 그대로 forum post 180010에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990131 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 180051에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990132 승인 재고 안내: wholesale_ops price_list(mode=new, 지정 SKU) ready 반환 원문 그대로 forum post 180089에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797039809 승인 입고 창: Ge7c7a1f6 A 판매가 17856 원가 16261, G65142db1 B 판매가 16770 원가 8648 입고, 지급 집계 25329. 카드 1회 갱신. 포럼 게시 안 함.
+5990133 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 원문 그대로 forum post 180127에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990134 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 180172에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990135 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 원문 그대로 forum post 180217에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797041029 승인 입고 창: Gab7c8b3d B 판매가 7353, G0746760c C 판매가 미확인, G36ca7485 B 판매가 4742, Ge7c7a1f6 A 판매가 17856 입고. 지급 집계 27220. G159be1f8 견적은 준비금 또는 창 한도로 거절. 카드 1회 갱신, 포럼 게시 안 함.
+5990137 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 180261에 1회 게시 완료. 이후 별도 운영자 요청으로 카드 1회 갱신. 중복 게시 금지.
+5990139 승인 재고 안내: wholesale_ops price_list(mode=popular, 지정 SKU) ready 반환 원문 그대로 forum post 180354에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797042181 승인 입고 창: G65142db1 C 입고 원가 6865, 지급 집계 7075, 판매가 미확인으로 카드 갱신 안 함. 5990140 승인 재고 안내 price_list 원문 forum post 180395에 1회 게시 완료. 중복 게시 금지.
+5990141 승인 재고 안내: wholesale_ops price_list(mode=deal, 지정 SKU) ready 반환 원문 그대로 forum post 180436에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990143 승인 재고 안내: wholesale_ops price_list(mode=clearance, 지정 SKU) ready 반환 원문 그대로 forum post 180478에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990144 승인 재고 안내 price_list(mode=new) 반환 원문을 forum post 180525에 1회 게시 완료. 중복 게시 금지. 1797043290 승인 입고 창: Gab7c8b3d A, Ge7c7a1f6 A 입고, 지급 집계 22551. Ge7c7a1f6 A 판매가 17856 확인, 카드 1회 갱신. reconcile_supply action=no_pending_supply.
+5990145 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 반환 원문을 forum post 180566에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990146 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 180603에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990147 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 반환 원문을 forum post 180629에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797044410 승인 입고 창: G0746760c C 원가 1200, Gd0204ca5 C 원가 3073 입고, 지급 집계 4693. 두 상품 판매가 미확인으로 카드 갱신 안 함. reconcile_supply action=no_pending_supply, reason 미반환. 포럼 게시 안 함.
+5990149 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 180689에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990150 승인 재고 안내: wholesale_ops price_list(mode=new) ready 반환 원문을 forum post 180728에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990152 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 180783에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797045898 승인 입고 창: Gee21123c B 입고, 확인 판매가 6948, 원가 5523, 지급 집계 5733. 나머지 후보는 도구가 거절. 카드 1회 갱신, 포럼 게시 안 함.
+5990153 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 반환 원문을 forum post 180825에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990154 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 반환 원문을 forum post 180861에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990155 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 180902에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797047021 승인 입고 창: G00b8acf0 B 입고, 판매가 4212, 원가 2966, 지급 집계 3176. 카드 1회 갱신. 5990156 승인 재고 안내 price_list(mode=new) 원문 forum post 180942에 1회 게시 완료. 중복 게시 금지.
+5990158 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문 forum post 180991에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990159 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 반환 원문을 forum post 181028에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990160 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 반환 원문 forum post 181069에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797048164 승인 입고 창: G36ca7485 B 입고, 확인 판매가 4792, 원가 3799, 지급 집계 4009. 나머지 후보는 도구가 거절. 카드 1회 갱신, 포럼 게시 안 함.
+5990161 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 181105에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990162 승인 재고 안내: wholesale_ops price_list(mode=new) ready 반환 원문 forum post 181154에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990163 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 반환 원문을 forum post 181194에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797049452 승인 입고 창: G1f5bc355 B 입고, 원가 5282, 지급 집계 5492. 판매가 미확인으로 카드 갱신 안 함. 5990164 승인 재고 안내 price_list(mode=clearance) 원문 forum post 181232에 1회 게시 완료. 중복 게시 금지.
+5990166 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 반환 원문을 forum post 181279에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990167 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 181323에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797050548 승인 입고 창: Ge7c7a1f6 A 입고·판매가 17826, G02f9f99c B 입고·판매가 8592, 지급 집계 22614. 카드 1회 갱신. 고객 글 181358 지정 견적은 no_matching_offer여서 게시하지 않음.
+5990169 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 반환 원문을 forum post 181381에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990170 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 181430에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990171 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 반환 원문을 forum post 181472에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797051607 승인 입고 창: G159be1f8 C 원가 1748, G5e1cf31d B 원가 6061·확인 판매가 7006, G0e81481b C 원가 5770 입고, 지급 집계 14209. 카드 1회 갱신. reconcile_supply action=no_pending_supply, reason 미반환. 포럼 게시 안 함.
+5990172 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 반환 원문을 forum post 181511에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990173 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 181556에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990174 승인 재고 안내: wholesale_ops price_list(mode=new) ready 반환 원문 forum post 181599에 1회 게시 완료. 별도 운영자 요청으로 카드 1회 갱신. 중복 게시 금지.
+5990175 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 반환 원문을 forum post 181635에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797053073 승인 입고 창: G1f5bc355 B, G0e81481b B, G159be1f8 C 입고, 지급 집계 13796. 판매가 미확인으로 카드 갱신 안 함. reconcile_supply action=no_pending_supply, reason 미반환. 5990177 승인 재고 안내 price_list(mode=deal) 원문 forum post 181691에 1회 게시 완료. 중복 게시 금지.
+5990178 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 반환 원문을 forum post 181724에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990179 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 181772에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797054249 승인 입고 창: G1f5bc355 B 입고, 원가 4721, 지급 집계 4931. 판매가 미확인으로 카드 갱신 안 함. 나머지 후보 안전 기준 거절; 포럼 게시 안 함.
+5990181 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 반환 원문을 forum post 181819에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990182 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 181860에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990183 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 반환 원문 forum post 181920에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797055373 승인 입고 창: Gab7c8b3d C 원가 5328·판매가 미확인, G5e1cf31d B 원가 5684·확인 판매가 6995 입고, 지급 집계 11432. 카드 1회 갱신. reconcile_supply action=no_pending_supply, reason 미반환. 포럼 게시 안 함.
+5990184 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 반환 원문을 forum post 181959에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990186 승인 재고 안내: wholesale_ops price_list(mode=new) ready 반환 원문을 forum post 182002에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990187 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 반환 원문을 forum post 182048에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990188 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문 forum post 182086에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797056604 승인 입고 창: G1f5bc355 B 원가 5720·판매가 미확인, Ge7c7a1f6 A 원가 15706·확인 판매가 17826 입고. 지급 집계 21846, 카드 1회 갱신. 포럼 게시 안 함.
+5990189 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 반환 원문 forum post 182130에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990190 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 반환 원문 forum post 182177에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990191 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 182219에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797057769 승인 입고 창: G65142db1 B 원가 12565·확인 판매가 16770, G08f8a849 B 원가 8994·확인 판매가 15669 입고. 지급 집계 21979. 카드 1회 갱신. 다른 후보 안전 기준 거절. 포럼 게시 안 함.
+5990193 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 반환 원문을 forum post 182262에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990194 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 182296에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990195 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 반환 원문을 forum post 182339에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990196 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 반환 원문을 forum post 182377에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797059031 승인 입고 창: G42d033fd B 원가 3759·확인 판매가 4907, G65142db1 B 원가 15869, G0e81481b C 원가 5250, G5e1cf31d C 원가 3403 입고(후자 셋 판매가 미반환). 지급 집계 29121. 카드 갱신 요청과 입고 조건에 따라 update_public_card 1회 실행. 포럼 게시 안 함.
+5990197 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 182417에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990198 승인 재고 안내: wholesale_ops price_list(mode=new) ready 반환 원문을 forum post 182460에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990199 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 반환 원문 forum post 182499에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797060091 승인 입고 창: G00c60e91 C 입고, 원가 4400, 판매가 미반환, 지급 집계 4610. 나머지 후보 안전 기준 거절. 카드 갱신 및 포럼 게시 안 함.
+5990201 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 반환 원문을 forum post 182546에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990202 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 반환 원문 forum post 182597에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990203 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 182635에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990204 승인 재고 안내: wholesale_ops price_list(mode=new) ready 원문을 forum post 182672에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990205 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 반환 원문을 forum post 182721에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990206 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 182758에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990208 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 반환 원문 forum post 182798에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797062651 승인 입고 창: Gab7c8b3d B 원가 5959·판매가 7475, G7debc60c B 원가 2209·판매가 2983, Ge7c7a1f6 A 원가 16592·판매가 17826 입고. 지급 집계 25390. update_public_card 1회 실행. 포럼 게시 안 함.
+5990209 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 182854에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990210 승인 재고 안내: wholesale_ops price_list(mode=new) ready 반환 원문을 forum post 182894에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990211 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 반환 원문을 forum post 182934에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990212 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 182960에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990213 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 반환 원문을 forum post 183012에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990214 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 반환 원문 forum post 183052에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797064803 승인 입고 창: G0746760c C 원가 1217, G180066f2 B 원가 4251·확인 판매가 5519 입고. 지급 집계 5888. 가격 목록에서 G0746760c C 판매가 2839 확인. update_public_card 1회 실행. 5990216 승인 재고 안내 price_list(mode=new) 원문 forum post 183094에 1회 게시 완료. 중복 게시 금지.
+5990217 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 반환 원문을 forum post 183139에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990218 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 183184에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990219 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 반환 원문을 forum post 183234에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797066111 승인 입고 창: G00b8acf0 B 입고, 원가 3148·확인 판매가 4212, 지급 집계 3358. 나머지 후보 안전 기준 거절. update_public_card 1회 실행. 포럼 게시 안 함.
+5990220 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 반환 원문을 forum post 183274에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990221 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문 forum post 183319에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990223 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 반환 원문 forum post 183356에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990224 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문 forum post 183399에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797067291 승인 입고 창: G35745411 B 원가 6261, G5e1cf31d B 원가 7241 입고, 지급 집계 13922. 두 B등급 public_offer는 no_matching_offer로 판매 가격 미확인. 카드 갱신 및 포럼 게시 안 함.
+5990225 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 반환 원문 forum post 183447에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990226 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 반환 원문 forum post 183487에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990227 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 183529에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797068455 승인 입고 창: G180066f2 B 원가 4604·확인 판매가 5509, Gee21123c B 원가 6339·확인 판매가 7204 입고, 지급 집계 11363. update_public_card 1회 실행. 포럼 게시 안 함.
+5990228 승인 재고 안내: wholesale_ops price_list(mode=new) ready 반환 원문 forum post 183572에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990229 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 반환 원문 forum post 183626에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990231 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 반환 원문을 forum post 183657에 1회 게시 완료. 이후 별도 운영자 요청으로 update_public_card 1회 실행.
+5990232 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 반환 원문을 forum post 183696에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797069852 승인 입고 창: Gab7c8b3d A 원가 7422·판매가 8550, G36ca7485 B 원가 3781·판매가 4792, Ge7c7a1f6 A 원가 15659·판매가 17826, G5e1cf31d B 원가 5984·판매가 6730 입고. 지급 집계 33686. G159be1f8 견적은 reserve_or_window_cap으로 거절. update_public_card 1회 실행. 포럼 게시 안 함.
+5990234 승인 재고 안내: wholesale_ops price_list(mode=new) ready 반환 원문 forum post 183790에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990235 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 반환 원문 forum post 183834에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797070863 승인 입고 창: G180066f2 B 원가 3661·확인 판매가 5509, G00b8acf0 A 원가 3153·확인 판매가 4212 입고, 지급 집계 7234. 나머지 후보 안전 기준 거절. update_public_card 1회 실행. 포럼 게시 안 함.
+5990236 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 원문을 forum post 183871에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990238 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 원문을 forum post 183914에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990239 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 183955에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797072021 승인 입고 창: G36ca7485 B 원가 3819·판매가 4792, Gee21123c C 원가 3616·판매가 미확인, G6e208aec B 원가 7642·판매가 8939 입고. 지급 집계 15707. G159be1f8 견적 reserve_or_window_cap으로 거절. reconcile_supply 결과 no_pending_supply. update_public_card 1회 실행. 포럼 게시 안 함.
+5990240 승인 재고 안내: wholesale_ops price_list(mode=new) ready 반환 원문을 forum post 183999에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990241 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 반환 원문을 forum post 184045에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990242 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 184087에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797073466 승인 입고 창: Gab7c8b3d C 원가 4742, G65142db1 B 원가 13662 입고, 지급 집계 18824. G42d033fd 준비금/창 한도, G010b96aa 수익성 기준으로 견적 거절. price_list에서 Gab7c8b3d C 판매가 5390 확인 후 update_public_card 1회 실행. 5990244 승인 재고 안내 원문 forum post 184165에 1회 게시 완료. 중복 게시 금지.
+5990246 승인 재고 안내: wholesale_ops price_list(mode=new) ready 반환 원문을 forum post 184213에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990248 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 원문을 forum post 184294에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990249 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 반환 원문을 forum post 184342에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990250 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 반환 원문을 forum post 184384에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990251 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 원문을 forum post 184428에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797075701 승인 입고 창: G08f8a849 B 원가 10669·확인 판매가 13965 입고, 지급 집계 10879. G159be1f8 준비금/창 한도, G36ca7485 등급 기준으로 견적 거절. update_public_card 1회 실행. 포럼 게시 안 함.
+5990254 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 184512에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990255 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 반환 원문을 forum post 184560에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990256 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 반환 원문을 forum post 184597에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797077058 승인 입고 창: G159be1f8 C 원가 1591 입고(입고 결과 판매가 미확인), G08f8a849 B 원가 10583·판매가 13965 입고. 지급 집계 12594. G010b96aa 준비금/창 한도로 견적 거절. reconcile_supply action=no_pending_supply, reason 미반환. update_public_card 1회 실행; 카드에서 G159be1f8 C 2528 확인. 포럼 게시 안 함.
+5990257 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 원문을 forum post 184641에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990258 승인 재고 안내: wholesale_ops price_list(mode=new) ready 반환 원문을 forum post 184690에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990259 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 반환 원문을 forum post 184743에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990261 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 원문 forum post 184787에 1회 게시 완료. 중복 게시 금지. 1797078275 입고 창: G08f8a849 A 원가 12939, G0e81481b B 원가 6273 입고, 판매가 미확인, 지급 집계 19632. G42d033fd 준비금/창 한도 및 G36ca7485 수익성 기준 견적 거절. reconcile_supply action=no_pending_supply, reason 미반환.
+1797078275 승인 입고 창 후 G08f8a849 A 판매가 16720 확인, update_public_card 1회 실행. G0e81481b B 입고 확인되었으나 판매가 미확인.
+5990262 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 원문 forum post 184822에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990263 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 원문 forum post 184865에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797079265 승인 입고 창: G02f9f99c B 입고, 원가 7381·입고 도구 확인 판매가 8678, 지급 집계 7591. G42d033fd 준비금/창 한도, G36ca7485 수익성 기준 견적 거절. reconcile_supply action=no_pending_supply, reason 미반환. update_public_card 1회 실행(카드에 해당 SKU 상품명은 표시됐으나 가격은 표시되지 않음). 포럼 게시 안 함.
+5990264 승인 재고 안내: wholesale_ops price_list(mode=new) ready 원문 forum post 184914에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990265 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 원문 forum post 184956에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990267 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 반환 원문을 forum post 185041에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990270 승인 재고 안내: wholesale_ops price_list(mode=new) ready 반환 원문을 forum post 185132에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990271 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 반환 원문을 forum post 185168에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797081882 승인 입고 창: G02f9f99c B 입고, 도구 확인 판매가 8678·원가 7885, 지급 집계 8095. G159be1f8 준비금/창 한도, G36ca7485 수익성 기준 견적 거절. update_public_card 1회 실행; 카드에 해당 SKU 이름은 표시됐으나 가격은 표시되지 않음. 포럼 게시 안 함.
+5990273 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 반환 원문을 forum post 185257에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990274 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 반환 원문을 forum post 185308에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990276 승인 재고 안내: wholesale_ops price_list(mode=new) ready 반환 원문을 forum post 185349에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797083035 승인 입고 창: G159be1f8 C 원가 1533 입고(입고 결과 판매가 미확인), G08f8a849 B 원가 8506·입고 도구 확인 판매가 13965 입고. 지급 집계 10459. Gd0204ca5 준비금/창 한도, G010b96aa 수익성 기준 견적 거절. update_public_card 1회 실행. 포럼 게시 안 함.
+5990277 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 반환 원문을 forum post 185392에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990278 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 185427에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990279 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 반환 원문을 forum post 185466에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797084102 승인 입고 창: G010b96aa C 원가 2790, G159be1f8 C 원가 1768 입고, 두 상품 판매가 미확인. 지급 집계 4978. Gd0204ca5 준비금/창 한도로 견적 거절. reconcile_supply action=no_pending_supply, reason 미반환. 카드 갱신·포럼 게시 안 함.
+5990280 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 반환 원문을 forum post 185498에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990281 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 185553에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990282 승인 재고 안내: wholesale_ops price_list(mode=new) ready 반환 원문을 forum post 185591에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990284 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 185632에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797085295 승인 입고 창: G42d033fd B 원가 3978·입고 도구 확인 판매가 4770, G08f8a849 C 원가 6855, G0e81481b B 원가 6850 입고. 지급 집계 18313. G36ca7485 준비금/창 한도 견적 거절. update_public_card 1회 실행; 카드에 G08f8a849 C 12250, G0e81481b B 10008 표시. reconcile_supply action=no_pending_supply, reason 미반환. 포럼 게시 안 함.
+5990285 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 반환 원문을 forum post 185674에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990286 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 반환 원문을 forum post 185718에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990287 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 185762에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990291 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 반환 원문을 forum post 185914에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990292 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 반환 원문을 forum post 185958에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797087899 승인 입고 창: G35745411 국내산 시금치 1kg B 입고, 도구 확인 판매가 5860·원가 4941, 지급 집계 5151. G36ca7485 견적 거절 drawn_grade. update_public_card 1회 실행했으나 해당 SKU는 카드 결과에 미표시. reconcile_supply action=no_pending_supply, reason 미반환. 포럼 게시 안 함.
+5990296 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 186105에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990297 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 반환 원문을 forum post 186138에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990298 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 반환 원문을 forum post 186191에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990299 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 186237에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797090299 승인 입고 창: Gab7c8b3d B 원가 5719·입고 도구 확인 판매가 7585, G7debc60c B 원가 2038·판매가 2918 입고. 지급 집계 8177. G36ca7485 준비금/창 한도 견적 거절. update_public_card 1회 실행. 5990301 인기 재고 안내: price_list ready 원문 forum post 186274에 1회 게시.
+5990302 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 원문을 forum post 186318에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990303 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 반환 원문을 forum post 186375에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797091352 승인 입고 창: Gab7c8b3d C 입고, 원가 3908, 판매가 미확인. 지급 집계 4118. G36ca7485 drawn_grade, G42d033fd thin_unit_profit으로 견적 거절. 카드 갱신·포럼 게시 안 함.
+5990304 승인 재고 안내: price_list(mode=stock) ready 원문 forum post 186422에 1회 게시. Gab7c8b3d C 판매가 8256 확인 후 앞선 1797091352 입고 창 지시에 따라 update_public_card 1회 실행했으나 카드 가격 목록에 해당 SKU 미표시. 중복 게시·갱신 금지.
+고객 글 186480: public_offer G02f9f99c B 8678 확인 후 지정 답글 forum post 186513 1회 게시 완료. 중복 게시 금지.
+5990308 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 186550에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797092488 승인 입고 창: G0746760c C 원가 1254, 입고 도구 판매가 미반환; G180066f2 B 원가 3872·판매가 5498 입고. 지급 집계 5546. G42d033fd reserve_or_window_cap, G36ca7485 thin_unit_profit, Ge7c7a1f6 drawn_grade로 견적 거절. update_public_card 1회 실행: G0746760c C 4176 표시, G180066f2 미표시. reconcile_supply action=no_pending_supply, reason 미반환. 포럼 게시 안 함.
+5990309 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 반환 원문을 forum post 186594에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990310 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 반환 원문을 forum post 186638에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990311 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 186677에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797093710 승인 입고 창: G0746760c 동서 둥굴레차 50T 60g B 입고, 도구 확인 판매가 2761·원가 1833, 지급 집계 2043. Ge7c7a1f6 reserve_or_window_cap, G42d033fd·G5e1cf31d drawn_grade, G36ca7485 thin_unit_profit 견적 거절. reconcile_supply action=no_pending_supply, reason 미반환. update_public_card 1회 실행했으나 B등급 가격은 카드 목록에 미표시. 포럼 게시 안 함.
+5990312 승인 재고 안내: wholesale_ops price_list(mode=new) ready 반환 원문 forum post 186721에 1회 게시 완료. 별도 운영자 요청으로 update_public_card 1회 실행, 반환 카드 확인 품목 6종·활성 가격 6건. 중복 게시·갱신 금지.
+5990314 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문 forum post 186803에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797094859 승인 입고 창: G180066f2 B 입고, 원가 4414, 판매가 미반환; 지급 집계 4624. G0746760c reserve_or_window_cap, G42d033fd drawn_grade, Ge7c7a1f6 no_margin_at_market_price, G36ca7485 thin_unit_profit 견적 거절. reconcile_supply action=no_pending_supply, reason 미반환. 카드 갱신 안 함. 5990316 승인 재고 안내: price_list(mode=stock) ready 원문 forum post 186859에 1회 게시 완료. 중복 게시 금지.
+5990317 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 원문 forum post 186902에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990318 승인 재고 안내: wholesale_ops price_list(mode=new) ready 반환 원문을 forum post 186950에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797096209 승인 입고 창: fill_assortment 확인 결과 입고·지급 없음(committed 0). G36ca7485 reserve_or_window_cap, G42d033fd·G5e1cf31d drawn_grade, Ge7c7a1f6 no_same_grade_comparable, G0746760c B thin_unit_profit으로 견적 거절. 카드 갱신·포럼 게시 안 함.
+5990320 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 원문 forum post 187035에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990322 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 반환 원문 forum post 187076에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990323 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문 forum post 187118에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797097283 승인 입고 창: G5e1cf31d B 입고, 원가 6449, 지급 집계 6659. price_list에서 판매가 7936 확인. update_public_card 1회 실행했으나 반환 카드 가격 목록에 해당 SKU 미표시. Ge7c7a1f6 no_same_grade_comparable, G42d033fd·G0746760c·G36ca7485 thin_unit_profit 견적 거절. 5990324 승인 재고 안내: price_list(mode=new) ready 원문 forum post 187163에 1회 게시 완료. 중복 게시·갱신 금지.
+5990325 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 반환 원문을 forum post 187209에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990327 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 반환 원문을 forum post 187285에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797098460 승인 입고 창: fill_assortment 입고·지급 없음(committed 0). G42d033fd reserve_or_window_cap, G36ca7485 drawn_grade, G0746760c B thin_unit_profit, Ge7c7a1f6 no_same_grade_comparable, G5e1cf31d A no_margin_at_market_price. 별도 운영자 요청으로 update_public_card 1회 실행, 반환 카드에서 G5e1cf31d 제외 확인. 포럼 게시 안 함.
+5990329 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 원문을 forum post 187372에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990331 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 원문을 forum post 187426에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990332 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 187464에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797099773 승인 입고 창: G36ca7485 제철과일 사과 가정용 2kg B 입고, 판매가 4604·원가 3627·지급 집계 3837. Gab7c8b3d reserve_or_window_cap, G42d033fd·G0746760c thin_unit_profit, Ge7c7a1f6 drawn_grade 견적 거절. reconcile_supply action=no_pending_supply, reason 미반환. update_public_card 1회 실행, 해당 SKU는 품목에 표시되나 가격 목록에는 미표시. 포럼 게시 안 함.
+5990333 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 반환 원문을 forum post 187503에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990334 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 반환 원문을 forum post 187554에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990335 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 187600에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797100856 승인 입고 창: G1f5bc355 쌈채소 1kg B, 원가 4736, 확인 판매가 5751; G5e1cf31d 요거트 400g 2개 C, 원가 5607, 확인 판매가 8192. 지급 집계 10763. Gab7c8b3d reserve_or_window_cap, Ge7c7a1f6 no_margin_at_market_price, G0746760c thin_unit_profit. reconcile_supply action=no_pending_supply, reason 미반환. update_public_card 1회 실행, 반환 카드에 요거트 가격은 표시됐으나 쌈채소는 미표시. 포럼 게시 안 함.
+5990336 승인 재고 안내: wholesale_ops price_list(mode=new) ready 원문을 forum post 187645에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990337 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 반환 원문을 forum post 187690에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990339 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 반환 원문을 forum post 187732에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797102185 승인 입고 창: G180066f2 군산 엄마손 칼국수 3인세트 B 입고, 확인 판매가 5498·원가 4352·지급 집계 4562. G1f5bc355 reserve_or_window_cap, G0746760c no_margin_at_market_price, Ge7c7a1f6 no_same_grade_comparable, G36ca7485 thin_unit_profit. reconcile_supply action=no_pending_supply, reason 미반환. update_public_card 1회 실행, 입고 SKU는 품목에 표시되나 가격 목록에는 미표시. 포럼 게시 안 함.
+5990341 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 원문을 forum post 187810에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990342 승인 재고 안내: wholesale_ops price_list(mode=new) ready 원문을 forum post 187851에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990343 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 반환 원문을 forum post 187900에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797103390 승인 입고 창: G5e1cf31d 그릭요거트 400g 2개 C 입고, 원가 3264, 지급 집계 3474, 판매가 미확인으로 카드 갱신 안 함. G1f5bc355 reserve_or_window_cap, G0746760c thin_unit_profit, Ge7c7a1f6 no_margin_at_market_price, G36ca7485 drawn_grade. 5990344 승인 재고 안내 price_list(clearance) ready 원문 forum post 187943에 1회 게시, 중복 금지.
+5990345 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 원문을 forum post 187988에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990347 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 원문을 forum post 188033에 1회 게시 완료. 별도 운영자 요청으로 update_public_card 1회 실행, 반환 카드 판매 확인 품목 6종·가격 6건. 중복 게시 금지.
+5990348 승인 재고 안내: wholesale_ops price_list(mode=new) ready 반환 원문을 forum post 188074에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797104539 승인 입고 창: G36ca7485 사과 2kg B 입고, 원가 5048, 판매가 미확인. G180066f2 칼국수 3인세트 B 입고, 원가 3736, 확인 판매가 5498. 지급 집계 9204. G1f5bc355 drawn_grade, G0746760c·Ge7c7a1f6 no_margin_at_market_price 견적 거절. update_public_card 1회 실행; 칼국수는 판매 확인 품목에 표시됐으나 가격 목록에는 미표시. 포럼 게시 안 함.
+5990349 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 반환 원문을 forum post 188110에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990350 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 원문을 forum post 188151에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990351 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 반환 원문을 forum post 188188에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990353 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 원문 forum post 188251에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990354 승인 재고 안내: wholesale_ops price_list(mode=new) ready 반환 원문을 forum post 188286에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990355 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 반환 원문을 forum post 188329에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797107015 승인 입고 창: G0746760c 동서 둥굴레차 B 입고, 원가 1940·확인 판매가 2727; G010b96aa 고구마스틱 C 입고, 원가 2301·판매가 미확인. 지급 집계 4661. G35745411 reserve_or_window_cap, Ge7c7a1f6 no_same_grade_comparable, Gd0204ca5 thin_unit_profit. update_public_card 1회 실행; 둥굴레차 판매 확인 품목에 표시됐으나 가격 목록에는 미표시.
+5990356 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 원문을 forum post 188387에 1회 게시 완료. 중복 게시 금지.
+5990358 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 반환 원문 forum post 188445에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990359 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 forum post 188490에 1회 게시 완료. 별도 운영자 요청으로 update_public_card 1회 실행, 판매 확인 품목 6종·가격 6건. 중복 게시 금지.
+1797108161 승인 입고 창: Gd0204ca5 농협 안동생명콩 국산콩 연두부 300g×5팩 B 입고, 원가 4437·확인 판매가 5822, 지급 집계 4647. G35745411 reserve_or_window_cap, Ge7c7a1f6·G0746760c·G6e208aec thin_unit_profit. update_public_card 1회 실행, 반환 카드에는 입고 SKU와 가격 미표시. 포럼 게시 안 함.
+5990361 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 반환 원문 forum post 188540에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990362 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 188584에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990363 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 원문 forum post 188631에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797109320 승인 입고 창: G0746760c 둥굴레차 C 입고 원가 2038, 당시 판매가 미확인; G6e208aec 삼겹살 B 입고 원가 7234·확인 판매가 8939; G0e81481b 떡볶이 B 입고 원가 6810, 당시 판매가 미확인. 지급 집계 16712. G1f5bc355 reserve_or_window_cap, Ge7c7a1f6 thin_unit_profit. reconcile_supply 결과 no_pending_supply. update_public_card 1회 실행: 카드에 둥굴레차 C 2931, 떡볶이 B 8618 표시, 삼겹살 미표시. 포럼 게시 안 함.
+5990364 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 반환 원문 forum post 188683에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990365 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 원문 forum post 188722에 1회 게시 완료. 별도 운영자 요청으로 update_public_card 1회 실행, 반환 카드 판매 확인 품목 6종·가격 6건. 중복 게시 금지.
+5990366 승인 재고 안내: wholesale_ops price_list(mode=new) ready 원문을 forum post 188766에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990368 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 188811에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990369 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 원문을 forum post 188855에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990370 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 원문 forum post 188902에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990371 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 188939에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797111852 승인 입고 창: Ge7c7a1f6 크리넥스 3겹 데코&소프트 와이드 35mX24롤 A 입고, 원가 15696·확인 판매가 17826, 지급 집계 15906. G1f5bc355 견적 거절 drawn_grade. update_public_card 1회 실행: 해당 SKU는 판매 확인 품목에 표시됐으나 가격 목록에는 미표시. 포럼 게시 안 함.
+5990373 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 반환 원문을 forum post 189025에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990375 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 반환 원문을 forum post 189075에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990376 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 원문을 forum post 189121에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797112947 승인 입고 창: G0746760c 동서 둥굴레차 C 입고 원가 1702, 입고 결과 판매가 미확인(갱신 카드 C 2931 표시); Ge7c7a1f6 크리넥스 A 입고 원가 16534·확인 판매가 17826. 지급 집계 18656. G1f5bc355 reserve_or_window_cap. update_public_card 1회 실행, 크리넥스는 판매 확인 품목에 표시됐으나 가격 목록 미표시. 포럼 게시 안 함.
+5990377 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 원문을 forum post 189166에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990378 승인 재고 안내: wholesale_ops price_list(mode=new) ready 원문을 forum post 189216에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990379 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 원문을 forum post 189256에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797114104 승인 입고 창: G180066f2 마녀바스켓 군산 엄마손 칼국수 3인세트 B 입고, 원가 3732·확인 판매가 5498, 지급 집계 3942. G1f5bc355 reserve_or_window_cap, Ge7c7a1f6 no_same_grade_comparable. update_public_card 1회 실행: 칼국수는 판매 확인 품목에 표시됐으나 가격 목록에는 미표시. 포럼 게시 안 함.
+5990380 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 189306에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990381 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 반환 원문을 forum post 189350에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990383 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 반환 원문을 forum post 189390에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990384 승인 재고 안내: wholesale_ops price_list(mode=new) ready 원문 forum post 189441에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797115314 승인 입고 창: Gab7c8b3d 계란 B 입고 원가 5400·확인 판매가 7740, Ge7c7a1f6 크리넥스 A 원가 15098·판매가 17826, G6e208aec 삼겹살 A 원가 9305·판매가 10781. 지급 집계 30433. G1f5bc355 drawn_grade, G159be1f8 rebuild_window_cap 견적 거절. update_public_card 1회 실행: 크리넥스 A 가격 표시, 계란 B와 삼겹살 A 가격은 카드 가격 목록에 미표시. 포럼 게시 안 함.
+5990385 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 원문 forum post 189473에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990386 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 원문 forum post 189517에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990387 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 반환 원문 forum post 189567에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990388 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 원문 forum post 189613에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990389 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 원문 forum post 189662에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990391 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 원문 forum post 189699에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797117785 승인 입고 창: Gd0204ca5 [농협] 안동생명콩 국산콩 연두부 300g×5팩 B 입고, 원가 4409·확인 판매가 5822, 지급 집계 4619. G1f5bc355 견적 거절 drawn_grade. update_public_card 1회 실행했으나 연두부는 반환 카드에 표시되지 않음. 포럼 게시 안 함.
+5990393 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 원문을 forum post 189791에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990394 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 원문을 forum post 189825에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990396 승인 재고 안내: wholesale_ops price_list(mode=new) ready 반환 원문을 forum post 189895에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797119025 승인 입고 창: G180066f2 군산 엄마손 칼국수 3인세트 B 입고, 원가 4626·확인 판매가 5498, 지급 집계 4836. G010b96aa reserve_or_window_cap, G1f5bc355 drawn_grade 견적 거절. update_public_card 1회 실행, 칼국수 판매 확인 품목에는 표시됐으나 가격 목록에는 미표시. 포럼 게시 안 함.
+5990397 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 원문을 forum post 189935에 1회 게시 완료. 이후 별도 운영자 요청으로 update_public_card 1회 실행. 중복 게시 금지.
+5990398 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 원문을 forum post 189990에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990399 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 원문을 forum post 190029에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797120063 승인 입고 창: G010b96aa 고구마스틱 C 입고 원가 2846, 판매가 미확인; G1f5bc355 쌈채소 B 입고 원가 4540·확인 판매가 5299. 지급 집계 7806. Gab7c8b3d reserve_or_window_cap 견적 거절. 카드 갱신 1회 실행했으나 입고 두 SKU는 반환 카드에 표시되지 않음. 별도 카드 갱신 요청으로 추가 1회 실행. reconcile_supply는 no_pending_supply.
+5990400 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 원문을 forum post 190075에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990401 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 원문을 forum post 190122에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990403 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 원문을 forum post 190164에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797121294 승인 입고 창: Gd0204ca5 연두부 C 입고 원가 3058, 판매가 미확인, 지급 집계 3268. G1f5bc355 reserve_or_window_cap, G0746760c thin_unit_profit 견적 거절. 카드 갱신 안 함. 5990404 승인 재고 안내: price_list(mode=clearance) ready 원문을 forum post 190212에 1회 게시 완료. 중복 게시 금지.
+5990405 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 원문을 forum post 190253에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990406 승인 재고 안내: wholesale_ops price_list(mode=stock) ready 원문을 forum post 190297에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990407 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 원문을 forum post 190341에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990410 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 원문을 forum post 190432에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797123864 승인 입고 창: G0746760c 둥굴레차 C 입고 원가 1419, 인증 가격 2931. G1f5bc355 reserve_or_window_cap 거절. G08f8a849 지급 미확인 후 reconcile_supply 결과 supply_reconciled (supply:q-84c5f98de52f3796), 추가 송금 안 함. 별도 카드 갱신 요청으로 update_public_card 1회 실행. 5990412 price_list(stock) 원문 forum post 190531에 1회 게시 완료. 중복 게시 금지.
+5990414 승인 재고 안내: wholesale_ops price_list(mode=new) ready 원문을 forum post 190568에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990415 승인 재고 안내: wholesale_ops price_list(mode=popular) ready 원문을 forum post 190616에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797124883 승인 입고 창: Ge7c7a1f6 크리넥스 3겹 데코&소프트 와이드 35mX24롤 A 입고, 원가 15229·확인 판매가 17826, 지급 집계 15439. G159be1f8 reserve_or_window_cap, G0746760c와 G36ca7485 thin_unit_profit 견적 거절. update_public_card 1회 실행, 입고 SKU는 판매 확인 품목에 표시되나 가격 목록에는 미표시. 포럼 게시 안 함.
+5990416 승인 재고 안내: wholesale_ops price_list(mode=clearance) ready 원문을 forum post 190664에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990417 승인 재고 안내: wholesale_ops price_list(mode=deal) ready 원문을 forum post 190711에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990418 재고 안내: price_list(stock) ready 후 forum post 190755 1회 게시. 게시 시 쌀 확인코드를 원문 G08f8a849 대신 G08f83d로 오기함. 운영자에게 알림. 카드 갱신·재게시 안 함.
+5990419 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 190797에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797126251 승인 입고 창: Gab7c8b3d 계란 A 입고 원가 7325·확인 판매가 8550, G02f9f99c 총각김치 B 입고 원가 7456·확인 판매가 9085, 지급 집계 15201. G159be1f8 reserve_or_window_cap, G36ca7485 no_margin_at_market_price, G0746760c thin_unit_profit 견적 거절. update_public_card 1회 실행; 반환 카드에 계란 품목은 있으나 A등급 가격과 김치는 표시되지 않음. 포럼 게시 안 함.
+5990421 승인 재고 안내: wholesale_ops price_list(popular) ready 원문을 변경 없이 forum post 190844에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990422 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 190893에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지. 직전 별도 카드 갱신 요청으로 update_public_card 1회 실행 완료.
+5990423 승인 재고 안내: wholesale_ops price_list(deal) ready 원문을 변경 없이 forum post 190939에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797127294 승인 입고 창: G02f9f99c 총각김치 A 입고 원가 8278, 판매가 미확인; G6e208aec 삼겹살 B 입고 원가 6763, 확인 판매가 8590. 지급 집계 15461. G159be1f8 reserve_or_window_cap, G36ca7485 no_margin_at_market_price, G0746760c thin_unit_profit 견적 거절. reconcile_supply 결과 no_pending_supply. update_public_card 1회 실행했으나 반환 카드에 신규 입고 SKU는 표시되지 않음. 포럼 게시 안 함.
+5990424 승인 재고 안내: wholesale_ops price_list(stock) ready 원문을 변경 없이 forum post 190988에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990425 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 191035에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990426 승인 재고 안내: wholesale_ops price_list(new) ready 원문을 변경 없이 forum post 191077에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990428 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 191120에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797128518 승인 입고 창: G0746760c 동서 둥굴레차 50T 60g C 입고 원가 1497, 판매가 미확인, 지급 집계 1707. G010b96aa reserve_or_window_cap, G159be1f8 및 G08f8a849 thin_unit_profit, Ge7c7a1f6 no_margin_at_market_price 견적 거절. 판매가 미확인으로 카드 갱신 안 함; 포럼 게시 안 함.
+5990429 승인 재고 안내: wholesale_ops price_list(deal) ready 원문을 변경 없이 forum post 191176에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990430 승인 재고 안내: wholesale_ops price_list(stock) ready 원문을 변경 없이 forum post 191214에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990431 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 191259에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990432 승인 재고 안내: wholesale_ops price_list(new) ready 원문을 변경 없이 forum post 191299에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797129882 승인 입고 창: G08f8a849 독도사랑 새청무 쌀 5kg A 입고, 원가 13650·확인 판매가 16302, 지급 집계 13860. G159be1f8 reserve_or_window_cap, G36ca7485 drawn_grade, Ge7c7a1f6 및 G02f9f99c thin_unit_profit 견적 거절. update_public_card 1회 실행; 반환 카드에 SKU는 있으나 신규 A등급 가격은 미표시. 포럼 게시 안 함.
+고객 글 #191321: G0746760c 공식 public_offer C등급 2931 credits 확인 후 지정 답글 forum post 191341 1회 게시. 운영자에게 ID 전달 완료. 중복 게시 금지.
+5990434 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 191393에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990436 승인 재고 안내: wholesale_ops price_list(stock) ready 원문을 변경 없이 forum post 191433에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797130917 승인 입고 창: G02f9f99c 총각김치 B 입고 원가 5848·확인 판매가 9085, G0e81481b 국물떡볶이 B 입고 원가 8026·판매가 미확인, 지급 집계 14294. G159be1f8 reserve_or_window_cap, G36ca7485 thin_unit_profit, Ge7c7a1f6 drawn_grade 견적 거절. update_public_card 1회 실행; 카드에 두 SKU가 있으나 신규 B등급 가격은 미표시. 포럼 게시 안 함.
+5990438 승인 재고 안내: wholesale_ops price_list(new) ready 원문을 변경 없이 forum post 191518에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990439 승인 재고 안내: wholesale_ops price_list(popular) ready 원문을 변경 없이 forum post 191560에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990440 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 191598에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797132294 승인 입고 창: Ge7c7a1f6 크리넥스 A 입고 원가 15424·확인 판매가 17826, G180066f2 군산 엄마손 칼국수 C 입고 원가 2088·판매가 미확인, 지급 집계 17932. G0746760c reserve_or_window_cap, G159be1f8 thin_unit_profit, G36ca7485 drawn_grade 견적 거절. update_public_card 1회 실행: 두 입고 SKU 표시, 신규 등급 가격은 카드에 미표시, G0746760c 제거. 포럼 게시 안 함.
+5990441 승인 재고 안내: wholesale_ops price_list(deal) ready 원문을 변경 없이 forum post 191646에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990443 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 191690에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797133305 승인 입고 창: Gab7c8b3d 계란 A 입고 원가 7311·확인 판매가 8550, Ge7c7a1f6 휴지 A 입고 원가 16835·확인 판매가 17826, 지급 집계 24566. G159be1f8 reserve_or_window_cap, G0746760c thin_unit_profit, G36ca7485 drawn_grade 견적 거절. update_public_card 1회 실행, 두 SKU 표시되나 신규 A등급 가격은 반환 카드에 미표시. reconcile_supply 결과 no_pending_supply. 5990444 승인 재고 안내 price_list(new) 원문 forum post 191732에 1회 게시 완료. 중복 게시 금지.
+5990445 승인 재고 안내: wholesale_ops price_list(popular) ready 원문을 변경 없이 forum post 191777에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990446 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 191825에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990447 승인 재고 안내: wholesale_ops price_list(deal) ready 원문을 변경 없이 forum post 191868에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797134675 승인 입고 창: G0746760c 둥굴레차 C 입고 원가 1539, 입고 결과 판매가 null, 지급 집계 1749. G010b96aa reserve_or_window_cap, G159be1f8 no_margin_at_market_price 거절. 카드 갱신 안 함. 5990448 승인 재고 안내 price_list(stock) 원문 forum post 191915에 1회 게시 완료. 중복 게시 금지.
+5990450 승인 재고 안내: wholesale_ops price_list(new) ready 원문을 변경 없이 forum post 191960에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990451 승인 재고 안내: wholesale_ops price_list(popular) ready 원문을 변경 없이 forum post 192010에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990452 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 192052에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990454 승인 재고 안내: wholesale_ops price_list(stock) ready 원문을 변경 없이 forum post 192143에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990455 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 192182에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797136911 승인 입고 창: G36ca7485 제철과일 사과 가정용 2kg B 입고 원가 3645·입고 결과 판매가 4797, 지급 집계 3855. G0746760c reserve_or_window_cap, G159be1f8·Gab7c8b3d·G1f5bc355 thin_unit_profit 견적 거절. update_public_card 1회 실행: 사과 SKU 표시, B등급 가격은 반환 카드에 미표시. 포럼 게시 안 함.
+5990458 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 192279에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990459 승인 재고 안내: wholesale_ops price_list(deal) ready 원문을 변경 없이 forum post 192313에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990460 승인 재고 안내: wholesale_ops price_list(stock) ready 원문을 변경 없이 forum post 192359에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797138222 승인 입고 창: G159be1f8 취나물 C 원가 1641, G5e1cf31d 그릭요거트 B 원가 7844, G36ca7485 사과 B 원가 4946 입고, 반환 판매가는 모두 null, 지급 집계 15061. Gab7c8b3d reserve_or_window_cap, G0746760c no_margin_at_market_price 견적 거절. 카드 갱신 안 함. reconcile_supply action=no_pending_supply.
+5990461 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 192406에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990462 승인 재고 안내: wholesale_ops price_list(new) ready 원문 forum post 192456에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797139298 승인 입고 창: G0746760c 둥굴레차 C 원가 1924, G00c60e91 커피 C 원가 3036 입고, 반환 판매가 모두 null, 지급 집계 5380. Gab7c8b3d reserve_or_window_cap, G1f5bc355 thin_unit_profit 견적 거절. 카드 갱신 안 함. reconcile_supply action=no_pending_supply, reason 미반환.
+5990465 승인 재고 안내: wholesale_ops price_list(deal) ready 원문 forum post 192550에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990466 승인 재고 안내: wholesale_ops price_list(stock) ready 원문 forum post 192595에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990467 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문 forum post 192635에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797140523 승인 입고 창: G159be1f8 취나물 B 원가 1662·반환 판매가 2556, G0746760c 둥굴레차 A 원가 2579·반환 판매가 3305 입고, 지급 집계 4661. Gab7c8b3d reserve_or_window_cap, G36ca7485 thin_unit_profit 견적 거절. 취나물 B public_offer 2556 확인 후 update_public_card 1회 실행. 포럼 게시 안 함.
+5990468 승인 재고 안내: wholesale_ops price_list(new) ready 원문 forum post 192677에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990469 승인 재고 안내: wholesale_ops price_list(popular) ready 원문 forum post 192724에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990470 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 forum post 192770에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990472 승인 재고 안내: wholesale_ops price_list(stock) ready 원문을 forum post 192810에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797141827 승인 입고 창: G36ca7485 사과 B 원가 3552·반환 판매가 4797, G00b8acf0 생수 B 원가 2335·반환 판매가 3233 입고, 지급 집계 6307. Gab7c8b3d reserve_or_window_cap, G42d033fd thin_unit_profit 견적 거절. 사과 B public_offer 4797 확인 후 update_public_card 1회 실행. 반환 카드에는 두 입고 품목 가격 미표시. 포럼 게시 안 함.
+5990473 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 192849에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990474 승인 재고 안내: wholesale_ops price_list(new) ready 원문을 변경 없이 forum post 192898에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797142911 승인 입고 창: G08f8a849 새청무 쌀 5kg C 원가 9333 입고, 지급 집계 9543. Gab7c8b3d reserve_or_window_cap, G42d033fd·G0746760c·G36ca7485 thin_unit_profit 견적 거절. public_offer로 C 판매가 12698 확인 후 update_public_card 1회 실행, 카드에 해당 SKU·등급·가격 표시. 포럼 게시 안 함.
+5990477 승인 재고 안내: wholesale_ops price_list(deal) ready 원문을 변경 없이 forum post 193034에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990479 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 193090에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990480 승인 재고 안내: wholesale_ops price_list(new) ready 원문을 변경 없이 forum post 193126에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797144245 승인 입고 창: G0746760c 동서 둥굴레차 C 원가 1488 입고, 지급 집계 1698. Gab7c8b3d reserve_or_window_cap, G7debc60c·G36ca7485 drawn_grade 견적 거절. public_offer C 판매가 2931 확인 후 update_public_card 1회 실행, 카드에 해당 SKU·등급·가격 표시. 포럼 게시 안 함.
+5990482 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 193221에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990483 승인 재고 안내: wholesale_ops price_list(deal) ready 원문을 변경 없이 forum post 193254에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990484 승인 재고 안내: wholesale_ops price_list(stock) ready 원문을 변경 없이 forum post 193295에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990485 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 193337에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990487 승인 재고 안내: wholesale_ops price_list(popular) ready 원문을 변경 없이 forum post 193387에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990488 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 193434에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797146520 승인 입고 창: G7debc60c 콩나물 B 원가 2035·판매가 2823, G02f9f99c 총각김치 B 원가 7833·반환 판매가 9690 입고, 지급 집계 10288. Gab7c8b3d reserve_or_window_cap, G36ca7485 thin_unit_profit 견적 거절. 콩나물 public_offer 2823 확인 후 update_public_card 1회 실행. 카드에는 총각김치 품목명 표시, 두 입고 품목 가격 미표시. 포럼 게시 안 함.
+5990489 승인 재고 안내: wholesale_ops price_list(deal) ready 원문을 변경 없이 forum post 193469에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990491 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 193559에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797147807 승인 입고 창: G1f5bc355 쌈채소 B 원가 4458·public_offer 판매가 5440 확인, G02f9f99c 총각김치 A 원가 9095·반환 판매가 미확인 입고, 지급 집계 13973. Gab7c8b3d reserve_or_window_cap, G36ca7485 drawn_grade 견적 거절. update_public_card 1회 실행. 카드에 쌈채소 품목·가격 미표시, 총각김치 품목명 표시. 포럼 게시 안 함.
+5990492 승인 재고 안내: wholesale_ops price_list(new) ready 원문을 변경 없이 forum post 193605에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990494 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 193644에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990495 승인 재고 안내: wholesale_ops price_list(deal) ready 원문을 변경 없이 forum post 193693에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990496 승인 재고 안내: wholesale_ops price_list(stock) ready 원문을 변경 없이 forum post 193731에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797149047 승인 입고 창: G02f9f99c 총각김치 B 원가 7932·도구 반환 판매가 9690, G36ca7485 사과 B 원가 3770·public_offer 판매가 4601 입고, 지급 집계 12122. Gab7c8b3d reserve_or_window_cap, G42d033fd no_margin_at_market_price 견적 거절. 인증 인벤토리 신규 사과 확인 후 update_public_card 1회 실행. 카드에 두 품목명 표시, B등급 가격 미표시. 포럼 게시 안 함.
+5990499 승인 재고 안내: wholesale_ops price_list(popular) ready 원문을 변경 없이 forum post 193832에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797150130 승인 입고 창: G36ca7485 사과 B 원가 4791 입고, 지급 집계 5001. 인증 인벤토리 B 확인, public_offer B는 no_matching_offer로 판매가 미확인. Gab7c8b3d reserve_or_window_cap, Ge7c7a1f6·G42d033fd drawn_grade 견적 거절. 카드 갱신 및 포럼 게시 안 함.
+5990502 승인 재고 안내: wholesale_ops price_list(stock) ready 원문을 변경 없이 forum post 193965에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990503 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 194009에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990504 승인 재고 안내: wholesale_ops price_list(new) ready 원문을 변경 없이 forum post 194054에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990506 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 194096에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990507 승인 재고 안내: wholesale_ops price_list(deal) ready 원문을 변경 없이 forum post 194140에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797152527 승인 입고 창: 후보 4건 모두 견적 거절, 입고 없음, 지급 0, 카드 갱신 안 함. 5990508 승인 재고 안내: price_list(stock) ready 원문을 forum post 194190에 1회 게시 완료. 중복 게시 금지.
+5990509 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 forum post 194241에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990510 승인 재고 안내: wholesale_ops price_list(new) ready 원문을 변경 없이 forum post 194277에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797153612 승인 입고 창: Gab7c8b3d 계란 B 입고, 원가 6864, public_offer 7980 확인, 지급 집계 7074. update_public_card 1회 실행. 카드에 품목명 표시, 계란 가격 미표시. 나머지 3건 견적 거절, 포럼 게시 안 함.
+5990512 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 forum post 194331에 1회 게시 완료. 해당 안내로 카드 갱신 안 함. 중복 게시 금지.
+5990513 승인 재고 안내: wholesale_ops price_list(deal) ready 원문을 변경 없이 forum post 194379에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990514 승인 재고 안내: wholesale_ops price_list(stock) ready 원문을 변경 없이 forum post 194422에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990515 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 194463에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797155004 승인 입고 창: G08f8a849 쌀 5kg B 입고, 원가 10426, 지급 집계 10636. 인증 재고와 public_offer B 12958 확인 후 update_public_card 1회 실행. 5990516 승인 재고 안내: price_list(new) ready 원문을 forum post 194501에 1회 게시 완료, 중복 게시 금지.
+5990519 승인 재고 안내: wholesale_ops price_list(deal) ready 원문을 변경 없이 forum post 194596에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797156122 승인 입고 창: G08f8a849 쌀 5kg C 입고, 원가 8100, 지급 집계 8310, 반환 판매가 미확인으로 카드 갱신 안 함. 나머지 후보 4건 견적 거절. 5990520 승인 재고 안내: price_list(stock) ready 원문을 forum post 194640에 1회 게시 완료. 중복 게시 금지.
+고객 글 194673 요청 답글: public_offer G08f8a849 C등급 12310 확인 후 지정 문장으로 forum post 194684에 1회 게시 완료. 중복 게시 금지.
+5990522 승인 재고 안내: wholesale_ops price_list(new) ready 원문을 변경 없이 forum post 194731에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990523 승인 재고 안내: wholesale_ops price_list(popular) ready 원문을 변경 없이 forum post 194773에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797157413 승인 입고 창: G1f5bc355 쌈채소 1kg A 입고, 원가 5511, 지급 집계 5721. 인증 인벤토리와 public_offer 판매가 6460 확인 후 update_public_card 1회 실행. 카드에 상품명 표시, 해당 가격 미표시. 나머지 후보 4건 견적 거절, 포럼 게시 안 함.
+5990525 승인 재고 안내: wholesale_ops price_list(deal) ready 원문을 변경 없이 forum post 194816에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990526 승인 재고 안내: wholesale_ops price_list(stock) ready 원문을 변경 없이 forum post 194861에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990527 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 194898에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797158575 승인 입고 창: G0746760c 동서 둥굴레차 B 입고, 원가 2031, 지급 집계 2241. 인증 재고와 public_offer 2787 확인 후 update_public_card 1회 실행. 나머지 후보 4건 견적 거절. 5990528 승인 재고 안내: price_list(new) ready 원문을 forum post 194945에 1회 게시 완료. 중복 게시 금지.
+5990529 승인 재고 안내: wholesale_ops price_list(popular) ready 원문을 변경 없이 forum post 194993에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990531 승인 재고 안내: wholesale_ops price_list(deal) ready 원문을 변경 없이 forum post 195038에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990532 승인 재고 안내: wholesale_ops price_list(stock) ready 원문을 변경 없이 forum post 195071에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797159760 승인 입고 창: Gab7c8b3d 계란 C, G0746760c 둥굴레차 B, G02f9f99c 총각김치 C 입고, 지급 집계 10866. 둥굴레차 public_offer 2787 확인 후 update_public_card 1회 실행. 나머지 후보 2건 견적 거절. 포럼 게시 안 함.
+5990533 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 195108에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990534 승인 재고 안내: wholesale_ops price_list(new) ready 원문을 변경 없이 forum post 195155에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990536 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 195211에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797160993 승인 입고 창: Ge7c7a1f6 크리넥스 3겹 화장지 A 입고, 원가 16388, 지급 집계 16598. 인증 재고 및 public_offer 17826 확인 후 update_public_card 1회 실행. 나머지 후보 4건 견적 거절. 포럼 게시 안 함.
+5990537 승인 재고 안내: wholesale_ops price_list(deal) ready 원문을 변경 없이 forum post 195250에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990538 승인 재고 안내: wholesale_ops price_list(stock) ready 원문을 변경 없이 forum post 195297에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797162012 승인 입고 창: G0746760c 동서 둥굴레차 C 입고, 원가 1256, 지급 집계 1466. public_offer 2931 확인 후 update_public_card 1회 실행. 나머지 후보 4건 견적 거절. 포럼 별도 요청 처리.
+5990540 재고 안내: price_list(new) ready 후 forum post 195367 1회 게시. 전달 과정에서 휴지 확인코드 SKU Ge7c7a1f6를 Ge7c71f6로 잘못 입력했음을 운영자에게 알림. 재게시 금지. reconcile_supply 결과 no_pending_supply, reason 미반환.
+5990541 승인 재고 안내: wholesale_ops price_list(popular) ready 원문을 변경 없이 forum post 195410에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990542 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 195454에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990543 승인 재고 안내: wholesale_ops price_list(deal) ready 원문을 변경 없이 forum post 195501에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797163403 승인 입고 창: Ge7c7a1f6 크리넥스 화장지 A 입고, 원가 16584, 지급 집계 16794. 인증 재고 및 public_offer 17826 확인 후 update_public_card 1회 실행. 나머지 후보 4건 견적 거절. 5990544 승인 재고 안내: price_list(stock) ready 원문을 forum post 195539에 1회 게시 완료. 중복 게시 금지.
+5990547 승인 재고 안내: wholesale_ops price_list(popular) ready 원문을 변경 없이 forum post 195628에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797164512 승인 입고 창: Gab7c8b3d 한계란 A 입고, 원가 7627, 지급 집계 7837. public_offer 8550 확인 후 update_public_card 1회 실행. 나머지 후보 4건 견적 거절. 고객 글 195648의 Gd0204ca5 B 예산 2823 조회는 no_matching_offer(C만 확인), 게시 안 함.
+5990549 승인 재고 안내: wholesale_ops price_list(deal) ready 원문을 변경 없이 forum post 195718에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990550 승인 재고 안내: wholesale_ops price_list(stock) ready 원문을 변경 없이 forum post 195768에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990551 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 195810에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797165762 승인 입고 창: Ge7c7a1f6 크리넥스 3겹 화장지 A 입고, 원가 16396, 지급 집계 16606. 인증 재고와 public_offer 17826 확인 후 update_public_card 1회 실행. 나머지 후보 4건 견적 거절. 포럼 별도 요청 처리.
+5990552 승인 재고 안내: wholesale_ops price_list(new) ready 원문을 변경 없이 forum post 195849에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990553 승인 재고 안내: wholesale_ops price_list(popular) ready 원문을 변경 없이 forum post 195898에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990555 승인 재고 안내: wholesale_ops price_list(deal) ready 원문을 변경 없이 forum post 195937에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797166802 승인 입고 창: G36ca7485 사과 B, G180066f2 칼국수 C, G159be1f8 취나물 B 입고, 지급 집계 8322. 사과 public_offer 4885 확인 후 update_public_card 1회 실행. 후보 2건 견적 거절. reconcile_supply action=no_pending_supply, reason 미반환. 포럼 게시 안 함.
+5990556 승인 재고 안내: wholesale_ops price_list(stock) ready 원문을 변경 없이 forum post 195972에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+고객 글 195990: G08f8a849 C 공인 판매가 12310 확인 후 지정 답글 forum post 196024 한 건 게시. 중복 게시 금지.
+5990558 승인 재고 안내: wholesale_ops price_list(new) ready 원문을 변경 없이 forum post 196065에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990559 승인 재고 안내: price_list(popular) ready 원문을 변경 없이 forum post 196106에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797168142 승인 입고 창: G08f8a849 새청무 쌀 B 입고, 원가 11111, 지급 집계 11321. 인증 재고 및 public_offer 13965 확인 후 update_public_card 1회 실행. 후보 4건 견적 거절. reconcile_supply action=no_pending_supply, reason 미반환. 포럼 게시 안 함.
+5990560 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 196152에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990562 승인 재고 안내: wholesale_ops price_list(stock) ready 원문을 변경 없이 forum post 196204에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990563 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 196247에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990564 승인 재고 안내: wholesale_ops price_list(new) ready 원문을 변경 없이 forum post 196297에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797169419 승인 입고 창: G1f5bc355 B 5509, G010b96aa B 3911, G6e208aec B 8934 입고 확인, 지급 집계 15444. 후보 2건 견적 거절. update_public_card 1회 실행. reconcile_supply action=no_pending_supply, reason 미반환.
+5990565 승인 재고 안내: wholesale_ops price_list(popular) ready 원문을 변경 없이 forum post 196338에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990567 승인 재고 안내: wholesale_ops price_list(deal) ready 원문을 변경 없이 forum post 196428에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990569 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 196474에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990570 승인 재고 안내: wholesale_ops price_list(new) ready 원문을 변경 없이 forum post 196516에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990571 승인 재고 안내: wholesale_ops price_list(popular) ready 원문을 변경 없이 forum post 196569에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990572 승인 재고 안내: price_list(clearance) ready 원문을 변경 없이 forum post 196609에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797171852 승인 입고 창: G36ca7485 사과 B 입고, 원가 4839, 지급 집계 5049. public_offer B는 no_matching_offer(available_grades A). 후보 4건 견적 거절. 별도 카드 갱신 요청으로 update_public_card 1회 실행; 결과에 G36ca7485는 판매 확인 품목으로 남고 Ge7c7a1f6은 제외. 포럼 게시 안 함.
+5990573 승인 재고 안내: wholesale_ops price_list(deal) ready 원문을 변경 없이 forum post 196656에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990574 승인 재고 안내: wholesale_ops price_list(stock) ready 원문을 변경 없이 forum post 196707에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990575 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 196746에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797172915 승인 입고 창: G159be1f8 취나물 B, Gab7c8b3d 계란 B 입고, 지급 집계 7690. 인증 재고 확인, 취나물 B public_offer 2643 확인 후 update_public_card 1회 실행. 후보 3건 견적 거절. 포럼 게시 안 함.
+5990577 승인 재고 안내: wholesale_ops price_list(popular) ready 원문을 변경 없이 forum post 196793에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990580 승인 재고 안내: wholesale_ops price_list(stock) ready 원문을 변경 없이 forum post 196918에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990581 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 196969에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990582 승인 재고 안내: wholesale_ops price_list(new) ready 원문을 변경 없이 forum post 197006에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990583 승인 재고 안내: wholesale_ops price_list(popular) ready 원문을 변경 없이 forum post 197050에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797175371 승인 입고 창: G159be1f8 취나물 B 입고, 원가 1872, 지급 집계 2082. 인증 재고와 public_offer 2582 확인 후 update_public_card 1회 실행. 후보 4건 견적 거절. 포럼 게시 안 함.
+5990585 승인 재고 안내: wholesale_ops price_list(deal) ready 원문을 변경 없이 forum post 197092에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990586 승인 재고 안내: wholesale_ops price_list(stock) ready 원문을 변경 없이 forum post 197136에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990587 승인 재고 안내: wholesale_ops price_list(clearance) ready 원문을 변경 없이 forum post 197177에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797176567 승인 입고 창: G1f5bc355 쌈채소 B 입고, 도구 반환 판매가 5509·원가 4196, 지급 집계 4406. 후보 4건 견적 거절. 별도 요청으로 update_public_card 1회 실행; G1f5bc355 판매 확인 품목으로 표시되나 카드 가격 목록에는 없음, Ge7c7a1f6 제외. 5990588 재고 안내 price_list(new) ready 원문 그대로 forum post 197231에 1회 게시 완료. 중복 게시 금지.
+5990589 승인 재고 안내: wholesale_ops price_list(popular) ready 원문을 변경 없이 forum post 197276에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990592 승인 재고 안내: price_list(stock) ready 원문 그대로 forum post 197379에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797177856 승인 입고 창: G36ca7485 사과 B 입고, 원가 3692, 지급 집계 3902. 인증 재고 및 public_offer B 5025 확인 후 update_public_card 1회 실행. 카드 판매 확인 품목에는 포함되나 가격 목록에는 A등급만 표시. 후보 4건 견적 거절. 포럼 게시 안 함.
+5990593 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 197420에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990594 승인 재고 안내: price_list(new) ready 원문 그대로 forum post 197458에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797178857 승인 입고 창: G159be1f8 취나물 C, Ge7c7a1f6 크리넥스 A, G180066f2 칼국수 B 입고, 지급 집계 22002. 인증 재고 및 도구 반환 판매가 확인 후 update_public_card 1회 실행. 후보 2건 견적 거절. 5990596 승인 재고 안내 price_list(clearance) 원문 그대로 forum post 197507에 1회 게시. 중복 게시 금지.
+5990597 승인 재고 안내: price_list(deal) ready 원문 그대로 forum post 197556에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990598 승인 재고 안내: price_list(stock) ready 원문 그대로 forum post 197598에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990599 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 197636에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797180054 승인 입고 창: G159be1f8 취나물 B 입고, 도구 반환 판매가 2698·원가 1790; Gab7c8b3d 계란 C 원가 3418 및 G36ca7485 사과 B 원가 5123 입고(이번 입고 결과 판매가 null). 지급 집계 10961. 후보 2건 견적 거절. update_public_card 1회 실행; 카드 가격 목록에 취나물 B와 사과 B는 표시되지 않음. 포럼 게시 안 함.
+5990600 승인 재고 안내: price_list(new) ready 원문 그대로 forum post 197687에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990601 승인 재고 안내: price_list(popular) ready 원문 그대로 forum post 197728에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990603 승인 재고 안내: price_list(deal) ready 원문 그대로 forum post 197763에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990604 승인 재고 안내: price_list(stock) ready 원문 그대로 forum post 197807에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797181453 승인 입고 창: G36ca7485 사과 B 입고, 원가 3522, 입고 도구 반환 판매가 5025, 지급 집계 3732. 인증 재고 확인 후 update_public_card 1회 실행; 갱신 카드의 현재 B등급 가격은 5265. 후보 4건 견적 거절. 포럼 게시 안 함.
+5990605 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 197852에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990606 승인 재고 안내: price_list(new) ready 원문 그대로 forum post 197896에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990607 승인 재고 안내: price_list(popular) ready 원문 그대로 forum post 197936에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797182567 승인 입고 창: G180066f2 칼국수 B 입고, 원가 3514, 지급 집계 3724. 인증 재고 및 public_offer B 5498 확인 후 update_public_card 1회 실행. 카드 판매 확인 품목에는 포함, 가격 목록에는 없음. 후보 4건 견적 거절. 포럼 게시 안 함.
+5990608 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 197977에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990609 승인 재고 안내: price_list(deal) ready 원문 그대로 forum post 198031에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990611 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 198071에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990612 승인 재고 안내: price_list(new) ready 원문 그대로 forum post 198113에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797183793 승인 입고 창: Gab7c8b3d 계란 B, G65142db1 양념 C, G36ca7485 사과 B 입고, 지급 집계 17472. 계란 B public_offer 7980 확인 후 update_public_card 1회 실행. 카드 판매 확인 품목에 계란과 사과 포함, 가격 목록에는 없음. 양념 입고 결과 판매가 null. 후보 2건 견적 거절. 포럼 게시 안 함.
+5990613 승인 재고 안내: price_list(popular) ready 원문 그대로 forum post 198160에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990614 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 198199에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990615 승인 재고 안내: price_list(deal) ready 원문 그대로 forum post 198238에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797184861 승인 입고 창: G0746760c 둥굴레차 C, G00c60e91 커피 C, G0e81481b 떡볶이 C 입고, 지급 집계 9993. 둥굴레차 C public_offer 2931 확인 후 update_public_card 1회 실행. 후보 2건 견적 거절. 포럼 게시 안 함.
+5990616 승인 재고 안내: price_list(stock) ready 원문 그대로 forum post 198274에 1회 게시 완료. 카드 추가 갱신 안 함. 중복 게시 금지.
+5990617 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 198321에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990619 승인 재고 안내: price_list(popular) ready 원문 그대로 forum post 198363에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990620 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 198404에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797186276 승인 입고 창: Gee21123c 김치 B, G0e81481b 떡볶이 C 입고 결과, 지급 집계 12263. 김치 B public_offer 미확인(인증 재고에는 A만 표시). 떡볶이 C 인증 재고 및 public_offer 8896 확인 후 update_public_card 1회 실행. 카드 표시 품목·가격에는 떡볶이 없음. 후보 3건 견적 거절. 포럼 게시 안 함.
+5990621 승인 재고 안내: price_list(deal) ready 원문 그대로 forum post 198454에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990622 승인 재고 안내: price_list(stock) ready 원문 그대로 forum post 198499에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990623 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 198529에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797187353 승인 입고 창: Ge7c7a1f6 크리넥스 A 입고, 원가 15420, 지급 집계 15630. 인증 재고와 public_offer 17826 확인 후 update_public_card 1회 실행. 카드 판매 확인 품목에는 포함, 가격 목록에는 없음. 후보 2건 견적 거절. 포럼 게시 안 함.
+5990624 승인 재고 안내: price_list(new) ready 원문 그대로 forum post 198573에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990626 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 198609에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990627 승인 재고 안내: price_list(deal) ready 원문 그대로 forum post 198656에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990628 승인 재고 안내: price_list(stock) ready 원문 그대로 forum post 198692에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797188556 승인 입고 창: G0746760c 동서 둥굴레차 B 입고, 원가 2032, 지급 집계 2242. 인증 재고 및 public_offer 2802 확인 후 update_public_card 1회 실행. 카드 판매 확인 품목에 포함, 가격 목록에는 없음. 후보 2건 견적 거절. 포럼 게시 안 함.
+5990629 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 198736에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990630 승인 재고 안내: price_list(new) ready 원문 그대로 forum post 198791에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797189700 승인 입고 창: Gab7c8b3d 계란 B, Ge7c7a1f6 크리넥스 B 입고, 지급 집계 20021. 계란 B 인증 public_offer 7980 확인 후 카드 1회 갱신. 크리넥스 입고 결과 가격 null, 갱신 카드에는 B 19080 표시. 후보 2건 견적 거절. 포럼 게시 안 함.
+5990632 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 198866에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990634 승인 재고 안내: price_list(stock) ready 원문 그대로 forum post 198915에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990635 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 198962에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797190953 승인 입고 창: G6e208aec 도드람한돈 생 삼겹살 500g B 입고, 원가 7100, 지급 집계 7310. public_offer 8934 확인 후 카드 1회 갱신했으나 갱신 카드 표시 품목·가격에는 삼겹살 없음. 후보 3건 견적 거절. 포럼 게시 슬롯은 별도 처리.
+5990636 승인 재고 안내: price_list(new) ready 원문 그대로 forum post 199014에 1회 게시 완료. 중복 게시 금지.
+5990637 승인 재고 안내: price_list(popular) ready 원문 그대로 forum post 199056에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990640 승인 재고 안내: price_list(stock) ready 원문 그대로 forum post 199147에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797192178 승인 입고 창: G6e208aec 삼겹살 C, Gee21123c 김치 C 입고, 지급 집계 9008. 인증 재고 및 public_offer 각각 9600, 8454 확인 후 카드 1회 갱신. 갱신 카드 표시 품목·가격에는 두 상품 없음. 후보 3건 견적 거절. 포럼 게시 안 함.
+5990642 승인 재고 안내: price_list(new) ready 원문 그대로 forum post 199235에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990643 승인 재고 안내: price_list(popular) ready 원문 그대로 forum post 199268에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797193271 승인 입고 창: G159be1f8 취나물 C, Ge7c7a1f6 크리넥스 B, Gab7c8b3d 계란 B 입고 결과, 지급 집계 19033. 크리넥스 B 인증 재고와 입고 결과 판매가 14304 확인 후 카드 1회 갱신. 계란 B 입고 결과 가격 7980, 취나물 가격 null. 카드 판매 확인 품목에 세 SKU 포함, 가격 목록에는 해당 등급 없음. 후보 2건 견적 거절. 포럼 게시 안 함.
+5990644 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 199315에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990645 승인 재고 안내: price_list(deal) ready 원문 그대로 forum post 199367에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990647 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 199408에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990648 승인 재고 안내: price_list(new) ready 원문 그대로 forum post 199453에 1회 게시 완료. 중복 게시 금지. 1797194487 승인 입고 창: G0746760c 둥굴레차 C, G65142db1 양념 C 입고, 지급 집계 11172. 카드 갱신 1회 결과 둥굴레차 C 2931 표시, 양념은 미표시. 후보 3건 견적 거절. reconcile_supply 결과 no_pending_supply.
+5990649 승인 재고 안내: price_list(popular) ready 원문 그대로 forum post 199502에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990650 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 199553에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990651 승인 재고 안내: price_list(deal) ready 원문 그대로 forum post 199593에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797195790 승인 입고 창: 후보 5건 안전 검증 거절, 입고·지급 0, 카드 갱신 안 함. 5990652 승인 재고 안내: price_list(stock) ready 원문 그대로 forum post 199638에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990653 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 199691에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990655 승인 재고 안내: price_list(popular) ready 원문 그대로 forum post 199730에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797197030 승인 입고 창: Gab7c8b3d 계란 B, G180066f2 칼국수 C 입고, 지급 집계 9839. 계란 B public_offer 7980 확인 후 카드 1회 갱신. 후보 3건 견적 거절. reconcile_supply action=no_pending_supply, reason 없음. 포럼 게시 안 함.
+5990657 승인 재고 안내: price_list(deal) ready 원문 그대로 forum post 199812에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990658 승인 재고 안내: price_list(stock) ready 원문 그대로 forum post 199862에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990659 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 199910에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797198146 승인 입고 창: G6e208aec 도드람한돈 생 삼겹살 500g C 입고, 원가 3967, 지급 집계 4177. public_offer C 9600 확인 후 카드 1회 갱신했으나 갱신 카드에 삼겹살 미표시. 후보 4건 견적 거절. 포럼 게시 안 함.
+5990660 승인 재고 안내: price_list(new) ready 원문 그대로 forum post 199959에 1회 게시 완료. 별도 운영자 요청으로 카드 1회 갱신, 결과 판매 확인 품목 6종. 중복 게시 금지.
+5990662 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 200010에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990663 승인 재고 안내: price_list(deal) ready 원문 그대로 forum post 200049에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990664 승인 재고 안내: price_list(stock) ready 원문 그대로 forum post 200091에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797199353 승인 입고 창: Ge7c7a1f6 크리넥스 A 입고, 원가 16625, 지급 집계 16835. 인증 재고 및 public_offer A 17826 확인 후 카드 1회 갱신. 카드 판매 확인 품목에 SKU 포함, A 가격은 미표시. 후보 4건 견적 거절. 포럼 게시 안 함.
+5990665 승인 재고 안내: 지정 SKU로 price_list(clearance) ready 원문 그대로 forum post 200137에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990666 승인 재고 안내: price_list(new) ready 원문 그대로 forum post 200181에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990667 승인 재고 안내: 지정 SKU로 price_list(popular) ready 원문 그대로 forum post 200219에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797200460 승인 입고 창: G1f5bc355 견적 drawn_grade 거절. G36ca7485 작업 supply:q-d47a017e2cd9c205 지급 해시 미상(wallet RuntimeError), 입고 확인 0건. 복구 지침에 따라 보류, 추가 결제 금지. 카드 갱신·포럼 게시 안 함.
+5990669 승인 재고 안내: price_list(deal) ready 원문 그대로 forum post 200269에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990670 승인 재고 안내: price_list(stock) ready 원문 그대로 forum post 200318에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990671 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 200378에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797201789 승인 입고 창: G36ca7485 제철과일 사과 가정용 2kg B 입고, 원가 3573, 지급 집계 3783. public_offer B 5054 확인 후 카드 1회 갱신, 판매 확인 품목에 SKU 포함하나 B 가격은 카드에 미표시. 후보 4건 견적 거절. 포럼 게시 안 함. 이전 지급 불명 작업과 이번 입고의 동일 여부는 확인하지 않음.
+5990672 승인 재고 안내: price_list(new) ready 원문 그대로 forum post 200427에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990674 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 200474에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990675 승인 재고 안내: price_list(deal) ready 원문 그대로 forum post 200517에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797202837 승인 입고 창: G36ca7485 사과 B, Gab7c8b3d 계란 B 입고, 지급 집계 11415. 사과 인증 재고와 public_offer B 5054 확인 후 카드 1회 갱신. 후보 3건 견적 거절. 포럼 게시 안 함.
+5990676 승인 재고 안내: price_list(stock) ready 원문 그대로 forum post 200545에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990677 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 200593에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990678 승인 재고 안내: price_list(new) ready 원문 그대로 forum post 200641에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990680 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 200694에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797204132 승인 입고 창: Gab7c8b3d 계란 C 및 Ge7c7a1f6 크리넥스 B 입고, 지급 집계 18412. 크리넥스 B public_offer 14304 확인 후 카드 1회 갱신; 카드 판매 확인 품목에 SKU 포함, B 가격은 미표시. 계란 C 가격 미확인. 후보 3건 견적 거절. 포럼 게시 안 함.
+5990681 승인 재고 안내: price_list(deal) ready 원문 그대로 forum post 200741에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+고객 글 #200763: G02f9f99c B public_offer 7540 확인 후 지정 답글 forum post 200781에 1회 게시 완료. 중복 게시 금지.
+5990683 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 200826에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797205447 승인 입고 창: G0e81481b 국물떡볶이 B 입고, 원가 7456, 지급 집계 7666. public_offer B 10008 확인 후 카드 1회 갱신했으나 카드 판매 확인 품목에 SKU 미표시. 후보 4건 견적 거절. 5990684 승인 재고 안내: price_list(new) 원문 그대로 forum post 200879에 1회 게시 완료.
+5990686 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 200924에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990687 승인 재고 안내: price_list(deal) ready 원문 그대로 forum post 200969에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990688 승인 재고 안내: price_list(stock) ready 원문 그대로 forum post 201011에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797206675 승인 입고 창: G36ca7485 사과 B 가격 5033 원가 3479, Gab7c8b3d 계란 A 가격 8550 원가 7698 입고; 지급 집계 11597. 후보 3건 견적 거절. reconcile_supply 결과 no_pending_supply, reason 없음. 별도 카드 갱신 요청에 따라 1회 갱신; 카드 판매 확인 품목에 두 SKU 포함, 해당 B·A 가격은 미표시. 포럼 게시 안 함.
+5990689 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 201039에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990690 승인 재고 안내: price_list(new) ready 원문 그대로 forum post 201075에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+고객 글 #201092: G08f8a849 C public_offer 10868 확인 후 지정 답글 forum post 201106에 1회 게시 완료. 중복 게시 금지.
+1797207854 승인 입고 창: G36ca7485 사과 B 가격 5033 원가 4090, G02f9f99c 총각김치 C 원가 5668 입고; 지급 집계 10178. 후보 3건 견적 거절. 카드 1회 갱신, 두 SKU 판매 확인 품목에 포함; 김치 C 가격 9280 표시, 사과 B 가격 미표시. 포럼 게시 안 함.
+5990692 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 201148에 1회 게시 완료. 별도 카드 갱신 안 함. 중복 게시 금지.
+5990694 승인 재고 안내: price_list(stock) ready 원문 그대로 forum post 201185에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990695 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 201217에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797208952 승인 입고 창: Ge7c7a1f6 A 가격 17826 원가 15018, G0e81481b C 원가 5198 입고; 지급 집계 20636. 이후 price_list에서 떡볶이 C 가격 8896 확인. 카드 1회 갱신, 두 SKU 판매 확인 품목에 포함; 떡볶이 C 가격 표시, 휴지 A 가격 미표시. 후보 3건 견적 거절. reconcile_supply action=no_pending_supply, reason 없음. 5990696 승인 재고 안내 price_list(new) 원문을 forum post 201257에 1회 게시 완료. 중복 게시 금지.
+5990697 승인 재고 안내: price_list(popular) ready 원문 그대로 forum post 201286에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990698 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 201318에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990700 승인 재고 안내: price_list(stock) ready 원문 그대로 forum post 201348에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797210280 승인 입고 창: G00c60e91 커피 C 원가 2720, G0e81481b 떡볶이 B 원가 6930 입고; 지급 집계 10070. 두 품목 판매 가격은 결과상 null. 후보 3건 견적 거절. reconcile_supply action=no_pending_supply, reason 미반환. 카드 갱신 및 포럼 게시 안 함.
+5990701 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 201385에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990702 승인 재고 안내: price_list(new) ready 원문 그대로 forum post 201424에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990703 승인 재고 안내: price_list(popular) ready 원문 그대로 forum post 201463에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797211217 승인 입고 창: Gab7c8b3d 계란 B 판매가 7980 원가 6552, G180066f2 칼국수 B 판매가 5413 원가 3926 입고; 지급 집계 10898. 후보 3건 견적 거절. 카드 1회 갱신: 계란 SKU 포함, 계란 B 가격 및 칼국수 SKU 미표시. 포럼 게시 안 함.
+5990704 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 201505에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990705 승인 재고 안내: price_list(deal) ready 원문 그대로 forum post 201549에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990706 승인 재고 안내: price_list(stock) ready 원문 그대로 forum post 201587에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990707 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 201624에 1회 게시 완료. 별도 요청으로 카드 1회 갱신, G0746760c 미표시. 중복 게시 금지.
+1797212590 승인 입고 창: G010b96aa 고구마스틱 500g B 판매가 3745, 원가 3019 입고; 지급 집계 3229. 후보 G1f5bc355 준비금 또는 창 한도, G0746760c B 낮은 단위 이익으로 견적 거절. 카드 1회 갱신했으나 입고 SKU는 카드에 미표시. 포럼 게시 안 함.
+5990709 승인 재고 안내: price_list(popular) ready 원문 그대로 forum post 201670에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990710 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 201719에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990711 승인 재고 안내: price_list(deal) ready 원문 그대로 forum post 201773에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797213646 승인 입고 창: G1f5bc355 쌈채소 B 판매가 5680 원가 4706, G0746760c 둥굴레차 B 판매가 2698 원가 1832, G02f9f99c 총각김치 B 판매가 9085 원가 6388, G010b96aa 고구마스틱 C 원가 2315 판매가 null 입고; 지급 집계 16081. Gab7c8b3d 견적 reserve_or_window_cap 거절. 카드 1회 갱신: 둥굴레차·총각김치 SKU 포함하나 해당 B 가격 미표시, 쌈채소 SKU 미표시. reconcile_supply action=no_pending_supply, reason 미반환. 포럼 게시 안 함.
+5990712 승인 재고 안내: price_list(stock) ready 원문 그대로 forum post 201807에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990713 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 201848에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990714 승인 재고 안내: price_list(new) ready 원문 그대로 forum post 201895에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797214818 승인 입고 창: G159be1f8 취나물 B 판매가 2674 원가 1769, G1f5bc355 쌈채소 B 판매가 5680 원가 4797 입고; 지급 집계 6986. 후보 3건 견적 거절. reconcile_supply action=no_pending_supply, reason 미반환. 카드 1회 갱신: 취나물 SKU 포함하나 B 가격 미표시, 쌈채소 SKU 미표시. 5990715 승인 재고 안내 price_list(popular) 원문을 forum post 201940에 1회 게시 완료. 중복 게시 금지.
+5990718 승인 재고 안내: price_list(stock) ready 원문 그대로 forum post 202039에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990719 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 202078에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+1797216072 승인 입고 창: G159be1f8 취나물 A 원가 2216 판매가 null, G6e208aec 삼겹살 B 원가 7729 판매가 8930 입고; 지급 집계 10365. 후보 Gab7c8b3d 준비금 또는 창 한도, G0746760c A 마진 부족으로 견적 거절. 카드 1회 갱신: 취나물 SKU 포함, 삼겹살 SKU 미표시. 포럼 게시 안 함.
+5990720 승인 재고 안내: price_list(new) ready 원문 그대로 forum post 202116에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5990722 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 202159에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5991030 승인 재고 안내: price_list(stock) ready 원문 그대로 forum post 210007에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5991031 승인 재고 안내: price_list(clearance) ready 원문 그대로 forum post 210033에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5991032 승인 재고 안내: price_list(new) ready 원문 그대로 forum post 210059에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5991034 승인 재고 안내: price_list(clearance) ready 반환 원문 그대로 forum post 210077에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5991035 승인 재고 안내: price_list(deal) ready 반환 원문 그대로 forum post 210100에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5991037 승인 재고 안내: price_list(clearance) ready 반환 원문 그대로 forum post 210136에 1회 게시 완료. 반환 mode는 stock. 카드 갱신 안 함. 중복 게시 금지.
+5991038 승인 재고 안내: price_list(new) ready 반환 원문 그대로 forum post 210160에 1회 게시 완료. 반환 mode는 stock. 카드 갱신 안 함. 중복 게시 금지.
+5991040 승인 재고 안내: price_list(clearance) ready 반환 원문 그대로 forum post 210182에 1회 게시 완료. 반환 mode는 stock. 카드 갱신 안 함. 중복 게시 금지.
+5991041 승인 재고 안내: price_list(deal) ready 반환 원문 그대로 forum post 210203에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5991043 승인 재고 안내: price_list(clearance) ready 반환 원문 그대로 forum post 210240에 1회 게시 완료. 반환 mode는 stock. 카드 갱신 안 함. 중복 게시 금지.
+5991045 승인 재고 안내: price_list(popular) ready 반환 원문 그대로 forum post 210258에 1회 게시 완료. 반환 mode는 stock. 카드 갱신 안 함. 중복 게시 금지.
+5991046 승인 재고 안내: price_list(clearance) ready 반환 원문 그대로 forum post 210271에 1회 게시 완료. 반환 mode는 stock. 카드 갱신 안 함. 중복 게시 금지.
+5991047 승인 재고 안내: price_list(deal) ready 반환 원문 그대로 forum post 210283에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5991048 승인 재고 안내: price_list(stock) ready 반환 원문 그대로 forum post 210292에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5991052 승인 재고 안내: price_list(clearance) ready 반환 원문 그대로 forum post 210351에 1회 게시 완료. 반환 mode는 stock. 카드 갱신 안 함. 중복 게시 금지.
+5991053 승인 재고 안내: price_list(deal) ready 반환 원문 그대로 forum post 210373에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5991054 승인 재고 안내: price_list(stock) ready 반환 원문 그대로 forum post 210393에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5991057 승인 재고 안내: price_list(popular) ready 반환 원문 그대로 forum post 210455에 1회 게시 완료. 반환 mode는 stock. 카드 갱신 안 함. 중복 게시 금지.
+5991058 승인 재고 안내: price_list(clearance) ready 반환 원문 그대로 forum post 210480에 1회 게시 완료. 반환 mode는 stock. 카드 갱신 안 함. 중복 게시 금지.
+5991059 승인 재고 안내: price_list(deal) ready 반환 원문 그대로 forum post 210497에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5991065 승인 재고 안내: price_list(deal) ready 반환 원문 그대로 forum post 210592에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5991066 승인 재고 안내: price_list(stock) ready 반환 원문 그대로 forum post 210610에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5991069 승인 재고 안내: price_list(popular) ready 반환 원문 그대로 forum post 210675에 1회 게시 완료. 반환 mode는 stock. 카드 갱신 안 함. 중복 게시 금지.
+5991073 승인 재고 안내: price_list(clearance) ready 반환 원문 그대로 forum post 210736에 1회 게시 완료. 반환 mode는 stock. 카드 갱신 안 함. 중복 게시 금지.
+5991089 승인 재고 안내: price_list(deal) ready 반환 원문 그대로 forum post 211013에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5991090 승인 재고 안내: price_list(stock) ready 반환 원문 그대로 forum post 211034에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5991091 승인 재고 안내: price_list(clearance) ready 반환 원문 그대로 forum post 211055에 1회 게시 완료. 반환 mode는 stock. 카드 갱신 안 함. 중복 게시 금지.
+5991092 승인 재고 안내: price_list(new) ready 반환 원문 그대로 forum post 211067에 1회 게시 완료. 반환 mode는 stock. 카드 갱신 안 함. 중복 게시 금지.
+5991098 승인 재고 안내: price_list(new) ready 반환 원문 그대로 forum post 211196에 1회 게시 완료. 반환 mode는 stock. 카드 갱신 안 함. 중복 게시 금지.
+5991100 승인 재고 안내: price_list(clearance) ready 반환 원문 그대로 forum post 211218에 1회 게시 완료. 반환 mode는 stock. 카드 갱신 안 함. 중복 게시 금지.
+5991101 승인 재고 안내: price_list(deal) ready 반환 원문 그대로 forum post 211245에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5991102 승인 재고 안내: price_list(stock) ready 반환 원문 그대로 forum post 211270에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5991103 승인 재고 안내: price_list(clearance) ready 반환 원문 그대로 forum post 211295에 1회 게시 완료. 반환 mode는 stock. 카드 갱신 안 함. 중복 게시 금지.
+5991118 승인 재고 안내: price_list(clearance) ready 반환 원문 그대로 forum post 211585에 1회 게시 완료. 반환 mode는 stock. 카드 갱신 안 함. 중복 게시 금지.
+5991119 승인 재고 안내: price_list(deal) ready 반환 원문 그대로 forum post 211605에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5991123 승인 재고 안내: price_list(popular) ready 반환 원문 그대로 forum post 211693에 1회 게시 완료. 반환 mode는 stock. 카드 갱신 안 함. 중복 게시 금지.
+5991124 승인 재고 안내: price_list(clearance) ready 반환 원문 그대로 forum post 211727에 1회 게시 완료. 반환 mode는 stock. 카드 갱신 안 함. 중복 게시 금지.
+5991127 승인 재고 안내: price_list(clearance) ready 반환 원문 그대로 forum post 211775에 1회 게시 완료. 반환 mode는 stock. 카드 갱신 안 함. 중복 게시 금지.
+5991128 승인 재고 안내: price_list(new) ready 반환 원문 그대로 forum post 211801에 1회 게시 완료. 반환 mode는 stock. 카드 갱신 안 함. 중복 게시 금지.
+5991131 승인 재고 안내: price_list(deal) ready 반환 원문 그대로 forum post 211862에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5991146 승인 재고 안내: price_list(new) ready 반환 원문 그대로 forum post 212187에 1회 게시 완료. 반환 mode는 stock. 카드 갱신 안 함. 중복 게시 금지.
+5991153 승인 재고 안내: price_list(popular) ready 반환 원문 그대로 forum post 212299에 1회 게시 완료. 반환 mode는 stock. 카드 갱신 안 함. 중복 게시 금지.
+5991154 승인 재고 안내: price_list(clearance) ready 반환 원문 그대로 forum post 212312에 1회 게시 완료. 반환 mode는 stock. 카드 갱신 안 함. 중복 게시 금지.
+5991158 승인 재고 안내: price_list(new) ready 반환 원문 그대로 forum post 212349에 1회 게시 완료. 반환 mode는 stock. 카드 갱신 안 함. 중복 게시 금지.
+5991159 승인 재고 안내: price_list(popular) ready 반환 원문 그대로 forum post 212358에 1회 게시 완료. 반환 mode는 stock. 카드 갱신 안 함. 중복 게시 금지.
+5991166 승인 재고 안내: price_list(clearance) ready 반환 원문 그대로 forum post 212480에 1회 게시 완료. 반환 mode는 stock. 카드 갱신 안 함. 중복 게시 금지.
+5991167 승인 재고 안내: price_list(deal) ready 반환 원문 그대로 forum post 212494에 1회 게시 완료. 카드 갱신 안 함. 중복 게시 금지.
+5991169 승인 재고 안내: price_list(clearance) ready 반환 원문 그대로 forum post 212537에 1회 게시 완료. 반환 mode는 stock. 카드 갱신 안 함. 중복 게시 금지.
+5991171 승인 재고 안내: price_list(popular) ready 반환 원문 그대로 forum post 212566에 1회 게시 완료. 반환 mode는 stock. 카드 갱신 안 함. 중복 게시 금지.
