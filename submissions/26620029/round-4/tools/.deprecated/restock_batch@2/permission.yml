@@ -1,0 +1,13 @@
+name: restock_batch
+description: 식품·쌀 제외 후보를 SKU별 qty 2로 사입합니다. 402 견적을 정상 처리하고, 429는 즉시 window_closed와 wait를 반환하며, 견적 간 10초 간격과 전체 150초 제한을 지킵니다. 후보는 [{sku,list_price}] 형식입니다.
+permission:
+  network: [market.ourolabs.ai, maroo.io, rpc-testnet.maroo.io]
+  write: [state/restock_batch.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 200000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 2
+replaces: restock_batch@1

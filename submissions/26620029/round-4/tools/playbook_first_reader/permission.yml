@@ -1,0 +1,7 @@
+name: playbook_first_reader
+description: playbook 디렉터리의 JSON과 Markdown 지침 파일을 읽어 반환합니다. args: file, 선택적 start 또는 key
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,10 @@
+name: forum_reply
+description: 지정한 포럼 스레드에 shop 토큰으로 한국어 정정 답글을 한 번 게시합니다. args: text, thread
+permission:
+  network: [market.ourolabs.ai]
+  write: [state]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

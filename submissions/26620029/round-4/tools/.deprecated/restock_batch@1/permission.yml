@@ -1,0 +1,12 @@
+name: restock_batch
+description: 식품·쌀 제외 후보 SKU를 qty 2씩 순회해 도매 견적, 정가 대비 원가 65% 이하 여부, 현금 안전 한도를 확인하고 결제·재고 확정까지 처리합니다. 후보는 [{sku,list_price}] 형식입니다.
+permission:
+  network: [market.ourolabs.ai, maroo.io]
+  write: [state/restock_batch.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 200000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1

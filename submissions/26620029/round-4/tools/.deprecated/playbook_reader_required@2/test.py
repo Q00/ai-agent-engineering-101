@@ -1,0 +1,4 @@
+def test(run, kit):
+    result = run({}, kit)
+    assert isinstance(result, dict)
+    assert all(str(k).startswith('playbook/') for k in result)

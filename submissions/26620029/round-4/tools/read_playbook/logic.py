@@ -1,0 +1,16 @@
+from pathlib import Path
+import json
+
+def run(args, kit):
+    root = Path('.') / 'playbook'
+    wanted = args.get('file')
+    files = [root / wanted] if wanted else sorted(list(root.glob('*.json')) + list(root.glob('*.md')))
+    out = {}
+    for p in files:
+        if p.exists() and p.suffix in ('.json', '.md'):
+            text = p.read_text(encoding='utf-8')
+            try:
+                out[str(p)] = json.loads(text)
+            except Exception:
+                out[str(p)] = text
+    return out

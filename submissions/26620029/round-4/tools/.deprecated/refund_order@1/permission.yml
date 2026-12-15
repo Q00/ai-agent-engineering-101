@@ -1,0 +1,12 @@
+name: refund_order
+description: 보증 기간 내 고장 난 주문을 원 결제 지갑으로 한 번만 환불합니다. 먼저 dry_run을 사용합니다.
+permission:
+  network: [maroo.io, ourolabs.ai]
+  write: [state]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 2000000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1

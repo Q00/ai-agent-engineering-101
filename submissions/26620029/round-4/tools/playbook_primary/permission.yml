@@ -1,0 +1,7 @@
+name: playbook_primary
+description: playbook 디렉터리의 모든 JSON 및 Markdown 지침을 읽습니다. args에 file을 주면 해당 파일만 읽습니다.
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

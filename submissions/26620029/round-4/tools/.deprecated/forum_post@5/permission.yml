@@ -1,0 +1,12 @@
+name: forum_post
+description: 실제 inventory units와 catalog 가격만 사용해 300초 간격으로 1800자 이내 한국어 포럼 글을 게시합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/forum_post.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 5
+replaces: forum_post@4

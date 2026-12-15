@@ -1,0 +1,11 @@
+name: forum_post
+description: 실제 재고와 장부 기반의 한국어 포럼 글을 게시하며 실패 시 진단 정보를 반환합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 8
+replaces: forum_post@7

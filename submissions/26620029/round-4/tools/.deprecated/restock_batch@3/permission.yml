@@ -1,0 +1,13 @@
+name: restock_batch
+description: 후보가 없으면 r4_candidates.json에서 자동 선택해 재고·쌀·원가·현금 규칙을 확인하고 식품을 사입합니다. 유통기한 48시간 이하는 1개, 그 외 2개이며 429는 wait를 반환합니다.
+permission:
+  network: [market.ourolabs.ai, maroo.io, rpc-testnet.maroo.io]
+  write: [state/restock_batch.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 200000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 3
+replaces: restock_batch@2

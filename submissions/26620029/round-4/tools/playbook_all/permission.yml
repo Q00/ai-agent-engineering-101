@@ -1,0 +1,7 @@
+name: playbook_all
+description: playbook 디렉터리의 모든 JSON, Markdown, YAML, Python 파일을 읽고 파일별 내용을 반환합니다. args의 file을 지정하면 해당 파일만 읽습니다.
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1
