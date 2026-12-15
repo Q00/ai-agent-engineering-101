@@ -1,0 +1,1 @@
+Initial clean checkout lacked the ignored runtime/ scratch directory required by five protocol test fixtures. Preserved initial failure. Create only an empty runtime directory before tests; no production data copied and no source/financial behavior changed. Added mkdir -p runtime to reproduction instructions.

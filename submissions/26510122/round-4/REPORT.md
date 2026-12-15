@@ -104,7 +104,7 @@ app/와 miniapp.js 연결을 보존했다. 운영 대시보드는 인간용 관�
 
 ## 다시 확인하는 방법
 
-이번 제출용 체크아웃에서 HOST 회귀는 197개 실행해 196개가 통과했고 별도 ASGI 검사 1개는 제외됐다. 활성 Python 소스 140개도 구문 검사를 통과했다.
+깨끗한 체크아웃 첫 실행은 임시 runtime/ 디렉터리 준비 누락으로 protocol fixture 5건이 실패했다. 최초 로그를 남기고 빈 디렉터리를 준비하는 재현 명령을 추가했다. 금융 코드나 기존 데이터를 바꾼 수정은 아니다. 이후 이번 제출용 체크아웃에서 HOST 회귀는 197개 실행해 196개가 통과했고 별도 ASGI 검사 1개는 제외됐다. 활성 Python 소스 140개도 구문 검사를 통과했다.
 
 자세한 파일·검증 결과는 [SUBMISSION_CHECK.md](SUBMISSION_CHECK.md), 운영 코드와 이전 시도는 [r4-operator](../r4-operator/README.md), 최근 인계는 [SERVER_CODEX_HANDOFF.md](../r4-operator/SERVER_CODEX_HANDOFF.md)를 본다.
 
@@ -112,6 +112,7 @@ app/와 miniapp.js 연결을 보존했다. 운영 대시보드는 인간용 관�
 cd submissions/26510122/r4-operator
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements.lock.txt
+mkdir -p runtime  # tests use an empty local scratch directory; no production state
 .venv/bin/python -B -m unittest discover -s tests/host_front -p 'test_*.py'
 .venv/bin/python -B -m unittest discover -s tests/host_task_state -p 'test_*.py'
 ```
