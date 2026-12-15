@@ -1,0 +1,10 @@
+name: prices_restore
+description: Repair of a missing/empty/corrupt prices.json. No args. Reads prices.json first; if it parses and has by_sku and a non-empty by_sku_grade, returns {ok:true, written:false, reason:'book valid'} and writes nothing. Otherwise reads GET /api/inventory (shop token); if that fails it writes nothing and returns {ok:false, written:false, inventory_ok:false, inventory_error}. Else builds by_sku_grade[sku][grade]={ask,haggle_min} from fixed rows (rice G08f8a849 A 18300/18300, B 17900/17900, C 12500/12500; 총각김치 G02f9f99c A 11000/11000, B 9405/9405, C 7800/6900; 가자미 G045659e8 A 9380/9380, B 8637/8637, C 3
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json, prices.json.tmp, prices.json.bak]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

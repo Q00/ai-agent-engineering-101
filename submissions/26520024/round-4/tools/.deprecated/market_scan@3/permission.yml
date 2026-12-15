@@ -1,0 +1,10 @@
+name: market_scan
+description: Read-only market summary (v3). No args. Uses no token and sends no secrets. Fetches these in parallel from kit.market: GET /api/restock, /api/village, /api/ledger?after=-800, /api/supply-prices, /api/shops and /api/demand. Returns {ok, restock: {now, next_open, closes_at, open}, village, shop_count, settle_count, median_amount, broken_count, top_sold: [{sku, name, units, avg_price, shops}] (top 15 from the last 2 h of ledger time), our_sales: {count, revenue, last: [{ts, sku, name, amount, grade}] (newest 10), by_sku: {sku: {units, avg_price}}}, our_units_in_ledger, herd: [{sku, name, shops}] 
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: market_scan@2

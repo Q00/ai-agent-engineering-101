@@ -1,0 +1,12 @@
+name: sales_log
+description: sales_log v6: read-only report of our settled sales in the last 6 h of market time, matched by unit id. No args. Market now comes from GET /api/restock now, then the HTTP Date header. It pages GET /api/ledger backwards with after=-N (N = 2000, 4000, ... up to 12 steps, deduplicated by seq). Paging stops only when the oldest entry read is older than now - 48 h (the supply horizon), when the ledger start is reached, or after 12 steps. Our identity is kit.name plus the matching entry in GET /api/shops (by wallet or name). Our units are the union of data.units / data.unit in 'supply' entries whose
+permission:
+  network: [market.ourolabs.ai]
+  write: [sales_log.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 5
+replaces: sales_log@4

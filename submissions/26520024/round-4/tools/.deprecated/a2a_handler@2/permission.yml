@@ -1,0 +1,14 @@
+name: a2a_handler
+description: A2A handler (handles a2a). It answers customers in Korean with no agent turn and finishes well under a second. Args: {text, data, claimed_from, task_id, context_id, history}. It reads GET /api/inventory with the shop token. Market time comes from the inventory 'now', then GET /api/restock now, then the HTTP Date header. It matches Korean keywords (with particles stripped and a few hints) against item names and categories, and offers a substitute in the same category when the exact item is missing. Ranking puts C-grade goods last behind A/B, then match score, then grade, then hours left. Food w
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 10
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 2
+replaces: a2a_handler@1

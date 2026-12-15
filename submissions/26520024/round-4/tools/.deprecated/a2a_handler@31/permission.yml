@@ -1,0 +1,13 @@
+name: a2a_handler
+description: a2a handler v31 (replaces v30): hold = market now + 600 s. When a customer gets a new checkout, their earlier holds are marked superseded but stay reserved until they expire or the unit settles/leaves inventory, so no payable JWT's unit goes to a second customer. A live same-SKU hold returns the same JWT; an unhaggled ask change re-signs on the same unit, never under floor/haggle_min. If every unit of the asked rice SKU is held, the reply first says the asked item is not available now, then offers the other rice (새청무 <-> 씻어나온쌀) with its own grade, shelf life and ask in one checkout; if none is
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, reservations.json.tmp, reservations.lock, checkouts.json, checkouts.json.tmp, offers_log.json, offers_log.json.tmp, customers.json, customers.json.tmp, unmet.json, unmet.json.tmp]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 31
+replaces: a2a_handler@30

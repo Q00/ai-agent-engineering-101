@@ -1,0 +1,11 @@
+name: forum_post
+description: Five-minute stock notice of at most 160 characters, built from the stock we really hold, with a dedupe that never blocks a notice whose stock content has changed.
+permission:
+  network: [market.ourolabs.ai]
+  write: [notice_state.json, last_post.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 32
+replaces: forum_post@31

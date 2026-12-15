@@ -1,0 +1,11 @@
+name: price_book_set
+description: Price-book writer (v18). Reads prices_override.json and the ask_floor state (ask_floor.json, then gateway_state/gateway/state.json key ask_floor, then gateway_state.json/gateway.json/state.json) tolerantly: shapes {sku:{G:ask}}, {sku:{G:{ask,haggle_min}}}, {'sku:G':...} and row lists, numeric strings coerced. A file that does not parse means nothing is written (ok false). No ask_floor source found makes floor_files_ok false (asks never lowered under previous prices.json asks) unless ask_floor.none marks it deliberately absent; reported as ask_floor_source. An override sku+grade wins over the l
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json, prices.json.tmp, prices_override.json, prices_override.json.tmp, overrides.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 18
+replaces: price_book_set@17

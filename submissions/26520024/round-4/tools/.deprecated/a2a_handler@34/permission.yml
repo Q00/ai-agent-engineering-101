@@ -1,0 +1,13 @@
+name: a2a_handler
+description: v34: the v33 behaviour, with the claim and price of every offer taken from the live grade of the exact unit signed (prices.json by_sku[sku][grade] row, else the nearest row at or below that grade, else the playbook ladder list x 0.77/0.64/0.52, else defer; a higher grade's ask or a cached per-unit ask of another grade is never used).
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, reservations.json.tmp, reservations.lock, checkouts.json, checkouts.json.tmp, offers_log.json, offers_log.json.tmp, customers.json, customers.json.tmp, unmet.json, unmet.json.tmp]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 34
+replaces: a2a_handler@33

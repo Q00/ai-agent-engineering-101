@@ -1,0 +1,12 @@
+name: holds_reconcile
+description: Cleans reservations.json against live inventory and market time. No args. Reads GET /api/inventory (shop token) for live units (id, sku, grade, expires_at). Market now from GET /api/restock now, else the HTTP Date header; never the local clock. A missing or invalid reservations.json counts as {}. Drops a hold when: unit_missing (not in live inventory), unit_expired, hold_expired (expiry at or before now), hold_stale (created more than 900 s before now, from created/iat/ts, else the checkout_jwt payload iat, else stale), duplicate (several holds on one unit: only the newest stays). Every kept h
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, reservations.json.tmp]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: holds_reconcile@1

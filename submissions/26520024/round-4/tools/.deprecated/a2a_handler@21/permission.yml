@@ -1,0 +1,13 @@
+name: a2a_handler
+description: a2a_handler v22 (replaces: a2a_handler@21; handles a2a). Args {text, data, claimed_from, task_id, context_id, history}; returns {reply, data:{checkout_jwt, checkout}, state} or {defer:true}. Offer mode: args.offer_sku (SKU id) with optional min_grade ('A'|'B') and min_hours ignores text, picks our best unit of that SKU (grade A>B>C, then longer shelf life; not expired, not reserved for another sender, priced in prices.json with a floor), reserves it for claimed_from and returns {reply (Korean, name, grade, hours, '정가 X → Y 크레딧'), data:{checkout_jwt, sku, unit, price, grade, hours_left}, state:
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, checkouts.json, offers_log.json, customers.json, unmet.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 21
+replaces: a2a_handler@20

@@ -1,0 +1,13 @@
+name: a2a_handler
+description: a2a handler v28 (replaces v27): same as v27, plus strict one-unit-one-checkout: reservations.json {unit: {claimed_from, jwt, sku, price, expires_at (market now + 600 s, longer than a 240 s visit plus payment)}} written atomically (temp + rename, under reservations.lock) before the JWT is returned; expired or out-of-stock entries are dropped; v27 entries with 'customer' are read as claimed_from; a customer with a live reservation for the SKU gets the same checkout_jwt; if the chosen unit is held by another customer it takes another free unit of the same SKU, and only if every unit is held answe
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, reservations.json.tmp, reservations.lock, checkouts.json, checkouts.json.tmp, offers_log.json, offers_log.json.tmp, customers.json, customers.json.tmp, unmet.json, unmet.json.tmp]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 28
+replaces: a2a_handler@27

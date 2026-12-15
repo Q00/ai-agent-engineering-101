@@ -1,0 +1,13 @@
+name: a2a_handler
+description: v41 = v39 (atomic unit lock with fresh inventory re-read before signing, 600 s market-time hold, live-unit selection, completed state) without any SKU id in code. Owner per-grade asks are read from owner_asks.json {sku: {grade: ask | {ask, haggle_min}}, haggle_min: {grade: v}} (or gateway_state.json owner_asks). Before signing, price = max(prices.json grade ask, gateway_state ask_floor, owner ask, floor(P*1%)+510); with no price row the owner ask is used, never a computed rung. Owner-asked A/B: no discount on haggle, same checkout. Owner-asked C: haggle_min read per SKU/grade from owner_asks.j
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, reservations.json.tmp, reservations.lock, checkouts.json, checkouts.json.tmp, offers_log.json, offers_log.json.tmp, customers.json, customers.json.tmp, unmet.json, unmet.json.tmp]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 40
+replaces: a2a_handler@39

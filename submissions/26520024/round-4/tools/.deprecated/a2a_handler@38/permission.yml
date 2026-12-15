@@ -1,0 +1,13 @@
+name: a2a_handler
+description: v38: v37 (grade-exact price lookup, 600 s market-time holds, one live hold per unit, every checkout completes its task) plus: a named item with no free unit gets only a same-kind offer (same SKU, or same rice word) or '<item>은 지금은 없습니다.' (completed, no menu, no other item); a stated minimum grade is a hard filter (else the plain not-available reply); a remembered checkout is re-served only while its unit is in live inventory and its hold is ours, otherwise a fresh checkout for a free unit of the same SKU and grade or better, else not available; 세제/티슈 etc. get '지금은 없습니다' with no offer. Args: a2
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, reservations.json.tmp, reservations.lock, checkouts.json, checkouts.json.tmp, offers_log.json, offers_log.json.tmp, customers.json, customers.json.tmp, unmet.json, unmet.json.tmp]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 38
+replaces: a2a_handler@37

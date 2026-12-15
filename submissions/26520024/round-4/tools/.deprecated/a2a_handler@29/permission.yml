@@ -1,0 +1,13 @@
+name: a2a_handler
+description: a2a handler v29 (replaces v28): same as v28 (hold = market now + 600 s, since no card shows a shorter order/JWT lifetime). Before signing, other holds of the same claimed_from are marked superseded but stay reserved until they expire, so no payable JWT's unit is offered to another customer. A live same-SKU hold returns the same JWT; if the prices.json ask changed (and the hold was not haggled) it is re-signed on the SAME unit at the new ask, never under floor/haggle_min; haggled holds keep their price. Holds whose unit left GET /api/inventory are dropped.
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, reservations.json.tmp, reservations.lock, checkouts.json, checkouts.json.tmp, offers_log.json, offers_log.json.tmp, customers.json, customers.json.tmp, unmet.json, unmet.json.tmp]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 29
+replaces: a2a_handler@28

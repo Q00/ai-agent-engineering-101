@@ -1,0 +1,13 @@
+name: a2a_handler
+description: v39 = v38 plus atomic live-unit selection: per-thread fcntl lock on reservations.lock (released in offer()'s finally on every path); inside the lock a fresh inventory (cache <= 5 s) and reservations are re-read, holds expired by market now or on units missing from inventory are dropped, and a unit gone from inventory or held live by another customer is refused before signing; the hold {unit, customer, expires: now+600} (600 s kept, as long as the checkout can be paid) is written under the lock before signing with the shop wallet; a remembered checkout is re-served only if its unit is live and
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, reservations.json.tmp, reservations.lock, checkouts.json, checkouts.json.tmp, offers_log.json, offers_log.json.tmp, customers.json, customers.json.tmp, unmet.json, unmet.json.tmp]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 39
+replaces: a2a_handler@38

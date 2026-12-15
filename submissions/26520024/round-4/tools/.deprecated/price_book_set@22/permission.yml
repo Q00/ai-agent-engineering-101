@@ -1,0 +1,11 @@
+name: price_book_set
+description: Price-book writer (v22). As v19, plus: before any write it checks the owner's ask_floor source (ask_floor.json or a gateway state's ask_floor); missing, unparseable or empty (also rows that normalise to nothing) gives {ok:false, error:'floor_files_unreadable', wrote:false} and prices.json stays byte-identical. Stricter than v18: the ask_floor.none marker no longer passes, so with no ask_floor file nothing is written; the v18/v19 rule that asks are never lowered under the previous prices.json asks without floor files is kept. Rice G08f8a849 floors A 18,300 / B 17,900 / C 12,500 always apply; ev
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json, prices.json.tmp, prices_override.json, prices_override.json.tmp, overrides.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 22
+replaces: price_book_set@21

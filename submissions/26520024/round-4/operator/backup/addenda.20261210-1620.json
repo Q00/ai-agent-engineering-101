@@ -1,0 +1,7 @@
+[
+ "Before signing, the handler reserves the exact unit in reservations.json until it settles or its hold runs out. It never signs a reserved or sold unit; when a unit is reserved, it offers another free unit of the same SKU.",
+ "To find our own sales, match by unit id, never by URL: a settle whose data.unit appears in our shop's ledger supply 'units' lists is our sale.",
+ "Only the refill pilot buys stock, and only from the refill list; executors never call stock_buy by hand.",
+ "price_book_set is not run by any executor (it re-applies the stale overrides 12,958 / 5,548 / 5,312 / 5,148); every prices_override carries a row for every grade of each held SKU and is read back after writing.",
+ "Msg replies never carry a signed checkout_jwt and never promise a unit already held; they give item, grade, hours and price, and point the customer to our a2a, where the handler reserves the unit (on 2026-12-09 hand replies left one rice B unit and one kalguksu A unit held for two customers each)."
+]

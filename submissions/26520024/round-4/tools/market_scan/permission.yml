@@ -1,0 +1,9 @@
+name: market_scan
+description: Read-only market summary (v4). No args, no token, writes nothing. Fetches GET /api/restock, /api/village, /api/ledger?after=-800, /api/supply-prices, /api/shops and /api/demand in parallel. Returns {ok (false if restock or ledger fails), errors, restock: {now, open, opens_at, closes_at, seconds_to_open, seconds_to_close, source}, village, shop_count, settle_count, median_amount, broken_count, top_sold (top 15 settles in the last 2 h of market time, or of the newest ledger ts), our_sales {count, revenue, by_sku, last} matched by unit id from our supply entries, herd (SKUs that 3 or more shops s
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 4
+replaces: market_scan@3

@@ -1,0 +1,11 @@
+name: handler_selftest
+description: Offline self-test of our offer logic; it never calls our tunnel. It builds the offer that a2a_handler would make for each Korean test message, signs the checkout with the shop wallet, decodes the JWT again and checks every field. Args: {messages: optional list of Korean texts, default ['취나물 있어요?','두부 있어요?','콩나물','김치 있어요?','라면']}. Data sources: prices.json (by_sku[sku][unit]), GET /api/inventory with the shop token, and GET /api/restock for market now (then inventory now, then the HTTP Date header). Unit choice: keywords with particles stripped are matched against unit names and categories; amo
+permission:
+  network: [market.ourolabs.ai]
+  write: [offers_log.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1

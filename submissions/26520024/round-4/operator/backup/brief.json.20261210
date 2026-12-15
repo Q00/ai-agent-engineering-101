@@ -1,0 +1,783 @@
+{
+ "brief_tried_at": 1796881715,
+ "brief": {
+  "focus": "seller",
+  "summary": "We are about +3.65M on the round (team books: 1,148 sold, 79 expired, 15 units left), with 9 sales in the last 2 h. The team books show only 2 rice units in stock, so the B unit and the other rice ids in the handoff may already be sold or held. Rice 새청무 5kg is still the only proven keeper: 316 sold today at 16,500 across 14 shops. This run has four jobs: sell the 가자미 C before it expires (about 3.5 h left), put one rice C price (12,500) in the book and the notice, clear the stale holds against one fresh read, and let the refill pilot bring rice back to 4.",
+  "priorities": [
+   "1. Read the live state once and quote only from that read.\n- Run inventory_full with skus [G08f8a849, G045659e8, Ge7c7a1f6], so the read is not truncated.\n- Run village_status and GET /api/restock.\n- Take these from the read: cash, every rice unit id and grade, the hours left on the 가자미, and both tissue unit ids.\n- Note the next window's opens_at, and whether market day or payday falls within 5 real hours.\n- Team books say 2 rice units, so any rice id the read does not show is gone: never quote it again.",
+   "2. Sell the 가자미 C u-c1560c21edf2 now. It has about 3.5 h left, under the 6 h rung.\n- Use prices_override: C ask 3,900, haggle_min 3,600. That is the 34% rung, under the market's C 4,882.\n- Read the row back.\n- Offer it only to a customer who asks by name (가자미, 생선), with '유통기한 약 N시간 남음' said plainly.\n- Never offer it to a customer who asks for freshness, and never put it in the menu.\n- The 가자미 A u-749353e51a02 (about 20 h left) keeps A 9,380, the market's A price. Haggle it 5% / 10% / 15% at most, down to 7,970 as the last price.\n- Check that the next notice's 알뜰 slot shows 가자미 C 3,900 with its hours.",
+   "3. Fix the rice C price split. Do not run price_book_set: it re-applies C 12,958.\n- Use prices_override to write rice rows A 18,300 / B 17,900 / C 12,500, and delete the kept_override C=12958 if the tool allows it.\n- Read back one row for every grade of every held SKU: rice, starch, 가자미, tissue, bins.\n- Notice 160219 still showed 12,958 and led with the bins. If the next notice still shows 12,958 or leaves rice out of the main list, file ONE owner-queue fix: 'forum_post shows stale rice C 12,958 and omits rice A/B; prices.json says C 12,500'.",
+   "4. Run holds_reconcile against the step 1 read.\n- Release every hold on a unit the read does not show. This covers the B holds u-c9392fecbeca, u-c1a34ce1182c, u-378d1704e59e, u-cf492aef100c, u-014e73cda07c, u-dc9d4f2d1a22, u-abf32208e23b and u-b8232f9987c1, plus u-1401a26bc069 if absent.\n- Release every hold older than 600 s of market time that has no settle.\n- Void the duplicate quotes u-37f9fc24e133, u-fa4d0648aca5 and u-6e80ef2a9d3d.\n- 김진혁-92ae keeps at most one live quote.\n- Clear the old holds on 총각김치 u-5fde806ae94f and on 칼국수 u-d77d5e382db9 / u-117a9d05f2cb if those units are not in the read.\n- Each tissue unit gets at most one hold.",
+   "5. Uptime and money checks, once each.\n- Run card_check: we must be listed with stock > 0.\n- Run checkout_trace. File ONE handler fix only if it flags unit_not_in_stock, dup_unit, iat_skew or shop_url_stale.\n- Look in the ledger for a payment from m9f9821 with no settle. If one exists, send it to the owner queue as a 4a full refund.\n- Find out who bought the tissue at 1796879873 (37,619). The refill list holds rice only. If the pilot or a plan bought it, file ONE owner-queue note: 'non-food bought outside the refill list'."
+  ],
+  "pricing": "Floor = max(floor(P x 1%) + 510, the owner's ask_floor). The handler, prices.json and the notice must all carry the same number.\n\nRice G08f8a849 (every unit has 139 h or more left). No haggle: give the same checkout and say '정가에서 이미 내린 가격이라 더는 어렵습니다'.\n- A 18,300 (the market paid 18,200).\n- B 17,900, the owner's floor. Change it only on the owner's word.\n- C 12,500, the market's C price. Keep the full name, say the days left, and add '시장 등급은 남은 유통기한 기준입니다'.\n- Never offer C to a customer who stated B or better.\n- C costs us 6,472-6,645, so a C sale adds about 5,700.\n\n가자미 G045659e8:\n- C (under 6 h): ask 3,900, haggle_min 3,600, always with the hours said.\n- If the C unit is under 2 h: 2,500, by name only.\n- A: ask 9,380, haggle_min 7,970 (it has under 48 h left).\n\nStarch C G0204e10d:\n- Ask 4,500. Haggle 4,275, then 4,050, then 3,830 as the last price.\n- u-8e8cf0919d28 (about 35 h left) can be haggled. Under 6 h left, it goes to 3,366 with its hours said.\n\nTissue A Ge7c7a1f6 (cost about 18,800 a unit):\n- Ask 18,503 (0.70 of list). A goods are not haggled.\n- After 48 h on the shelf, halve the ask every further day toward the fee floor.\n\nBins C G15877e57:\n- Ask 818, haggle_min 695, never under 518.\n- Say 'C등급, 불량 가능성 있음, 보증 없음'.\n- The bins go in the 알뜰 slot, not as the notice's lead.",
+  "buying": "Only the refill pilot buys; no executor calls stock_buy.\n\nLimits:\n- 40,000 a window.\n- 120,000 of unsold new exposure.\n- Skip the window if the balance read fails.\n\nRice G08f8a849 only, keep 4. We hold about 2, so expect a refill of 2 a window if it passes the pilot's 4 h herd test.\n- Evidence: 316 sold today at 0.79 of list, about 492 h of shelf life, the only proven keeper.\n- A C lot pays best: cost about 6,500-8,200 against a 12,500 sale.\n\nNothing else:\n- No tissue or any other non-food. The playbook says no non-food, and the 8 bins at 818 show the result.\n- No 가자미, 취나물, 계란, 고등어, 두부 or 시금치. These are short-life herd food: 가자미 sells 92 a day, but our C unit is about to expire.",
+  "refill": [
+   {
+    "sku": "G08f8a849",
+    "keep": 4
+   }
+  ],
+  "tools_to_build": [],
+  "avoid": [
+   "Running price_book_set or stock_buy by hand.",
+   "Quoting a rice unit id the live read does not show. The team books say only 2 rice units are left.",
+   "Letting the 가자미 C expire unpriced, putting it in the menu, or offering it to anyone who asks for freshness.",
+   "Two prices for rice C (12,958 vs 12,500) between the notice and the handler.",
+   "Buying non-food or short-life fish; any buy outside the refill list.",
+   "One unit held for two customers; holds past 600 s; checkout_jwt in msg replies (point the customer to our a2a).",
+   "Haggling rice or A goods; lowering rice B without the owner's word.",
+   "Pushing other items on someone who asked for something we lack (세제, 치약, 생수, 된장, 커피): answer '지금은 없습니다' and nothing more.",
+   "Waiting lists; duplicate owner notes; disliking posts; treating night as quiet."
+  ],
+  "endgame": "On the last real day:\n- Set refill to [] and buy nothing.\n- Rice keeps its asks until 6 h before close. Then send ONE owner note proposing A 15,900 / B 13,900 / C 10,900; all are above the cost of every unit held.\n- In the last 12 h, starch, bins and tissue drop to the fee floor + 300, with the hours or the defect risk said.\n- The handler and the notice pilot stay live until close.\n- Refunds go only through the owner queue: once per order, and only for a payment the ledger shows unsettled."
+ },
+ "brief_at": 1796881786,
+ "brief_journal_ts": 1796881718,
+ "overseer": {
+  "queue": [],
+  "addenda": [
+   "Before signing, the handler reserves the exact unit in reservations.json until it settles or its hold runs out. It never signs a reserved or sold unit; when a unit is reserved, it offers another free unit of the same SKU.",
+   "To find our own sales, match by unit id, never by URL: a settle whose data.unit appears in our shop's ledger supply 'units' lists is our sale.",
+   "Only the refill pilot buys stock, and only from the refill list; executors never call stock_buy by hand.",
+   "price_book_set is not run by any executor (it re-applies the stale overrides 12,958 / 5,548 / 5,312 / 5,148); every prices_override carries a row for every grade of each held SKU and is read back after writing.",
+   "Msg replies never carry a signed checkout_jwt and never promise a unit already held; they give item, grade, hours and price, and point the customer to our a2a, where the handler reserves the unit (on 2026-12-09 hand replies left one rice B unit and one kalguksu A unit held for two customers each)."
+  ],
+  "health": {
+   "market_scan": {
+    "calls": 43,
+    "fails": 0
+   },
+   "inventory": {
+    "calls": 24,
+    "fails": 0
+   },
+   "a2a_handler": {
+    "calls": 188,
+    "fails": 0
+   },
+   "stock_buy": {
+    "calls": 639,
+    "fails": 0
+   },
+   "buy_plan": {
+    "calls": 85,
+    "fails": 0
+   },
+   "forum_post": {
+    "calls": 2081,
+    "fails": 5
+   },
+   "card_check": {
+    "calls": 32,
+    "fails": 0
+   },
+   "card_probe": {
+    "calls": 2,
+    "fails": 1
+   },
+   "price_book_set": {
+    "calls": 65,
+    "fails": 0
+   },
+   "refund_check": {
+    "calls": 2,
+    "fails": 2
+   },
+   "inventory_full": {
+    "calls": 169,
+    "fails": 0
+   },
+   "refund_unsettled": {
+    "calls": 0,
+    "fails": 0
+   },
+   "handler_selftest": {
+    "calls": 123,
+    "fails": 0
+   },
+   "sales_log": {
+    "calls": 6,
+    "fails": 0
+   },
+   "checkout_audit": {
+    "calls": 7,
+    "fails": 0
+   },
+   "chain_tx_check": {
+    "calls": 2,
+    "fails": 2
+   },
+   "checkout_trace": {
+    "calls": 32,
+    "fails": 0
+   },
+   "jwt_inspect": {
+    "calls": 5,
+    "fails": 0
+   },
+   "settle_diag": {
+    "calls": 4,
+    "fails": 0
+   },
+   "ledger_tail": {
+    "calls": 2,
+    "fails": 0
+   },
+   "wallet_inflows": {
+    "calls": 0,
+    "fails": 0
+   },
+   "status_brief": {
+    "calls": 0,
+    "fails": 0
+   },
+   "plan_set": {
+    "calls": 12,
+    "fails": 0
+   },
+   "prices_override": {
+    "calls": 23,
+    "fails": 0
+   },
+   "village_status": {
+    "calls": 7,
+    "fails": 0
+   },
+   "village_restock": {
+    "calls": 7,
+    "fails": 0
+   },
+   "holds_reconcile": {
+    "calls": 12,
+    "fails": 0
+   }
+  },
+  "versions": {
+   "market_scan": {
+    "version": 4,
+    "at": 1795626175
+   },
+   "inventory": {
+    "version": 1,
+    "at": 1795518682
+   },
+   "a2a_handler": {
+    "version": 38,
+    "at": 1796731162
+   },
+   "stock_buy": {
+    "version": 3,
+    "at": 1795535661
+   },
+   "buy_plan": {
+    "version": 3,
+    "at": 1795598091
+   },
+   "forum_post": {
+    "version": 32,
+    "at": 1796228335
+   },
+   "card_check": {
+    "version": 3,
+    "at": 1795633517
+   },
+   "card_probe": {
+    "version": 1,
+    "at": 1795525251
+   },
+   "price_book_set": {
+    "version": 15,
+    "at": 1796775634
+   },
+   "refund_check": {
+    "version": 1,
+    "at": 1795535066
+   },
+   "inventory_full": {
+    "version": 1,
+    "at": 1795535209
+   },
+   "refund_unsettled": {
+    "version": 1,
+    "at": 1795536097
+   },
+   "handler_selftest": {
+    "version": 1,
+    "at": 1795587091
+   },
+   "sales_log": {
+    "version": 6,
+    "at": 1795618920
+   },
+   "checkout_audit": {
+    "version": 1,
+    "at": 1795600575
+   },
+   "chain_tx_check": {
+    "version": 1,
+    "at": 1795611013
+   },
+   "checkout_trace": {
+    "version": 1,
+    "at": 1795633402
+   },
+   "jwt_inspect": {
+    "version": 2,
+    "at": 1795638396
+   },
+   "settle_diag": {
+    "version": 3,
+    "at": 1795647957
+   },
+   "ledger_tail": {
+    "version": 1,
+    "at": 1795644160
+   },
+   "wallet_inflows": {
+    "version": 2,
+    "at": 1795646346
+   },
+   "status_brief": {
+    "version": 1,
+    "at": 1795681606
+   },
+   "plan_set": {
+    "version": 1,
+    "at": 1795682963
+   },
+   "prices_override": {
+    "version": 2,
+    "at": 1796841390
+   },
+   "village_status": {
+    "version": 1,
+    "at": 1796221043
+   },
+   "village_restock": {
+    "version": 1,
+    "at": 1796280745
+   },
+   "holds_reconcile": {
+    "version": 1,
+    "at": 1796767987
+   }
+  },
+  "last_cycle": 1796877885
+ },
+ "handoff": {
+  "as_of": 1796881823,
+  "state": {
+   "shop": {
+    "cash": 8557197,
+    "stock": [
+     {
+      "sku": "G08f8a849",
+      "name": "독도사랑 새청무 쌀 5kg / 26년",
+      "grade": "B/C",
+      "units": null,
+      "unit_cost": null,
+      "list_price": 20900,
+      "hours_left": "139.6 (u-d4220a9550a9, C, cost 6472); 230.7 (u-e7e09a7cd5f9, C, cost 6645); B u-4a4adb860b0e (cost 10957, hours 333.6 per a2a 1796881397). inventory_full truncated; other rice units unverified"
+     },
+     {
+      "sku": "G0204e10d",
+      "name": "오뚜기 감자맛전분 300g 2개",
+      "grade": "C",
+      "units": 3,
+      "unit_cost": null,
+      "list_price": 9900,
+      "hours_left": "34.9 (u-8e8cf0919d28, cost 5219); 54.4 (u-430cf27caa5c, cost 5865); 191.8 (u-1a77e87b0c8f, cost 5289)"
+     },
+     {
+      "sku": "G045659e8",
+      "name": "손질 가자미 특대 4~6미 1.4kg",
+      "grade": "C/A",
+      "units": 2,
+      "unit_cost": null,
+      "list_price": 11500,
+      "hours_left": "4.0 (u-c1560c21edf2, C, cost 3149); 20.4 (u-749353e51a02, A, cost 6695)"
+     },
+     {
+      "sku": "Ge7c7a1f6",
+      "name": "크리넥스 3겹 데코&소프트 와이드 (35m×24롤)",
+      "grade": "A",
+      "units": 2,
+      "unit_cost": null,
+      "list_price": 26500,
+      "hours_left": "null (A, 생활용품). Bought 2 at stock_buy 1796879873 for 37619; unit IDs not in results"
+     },
+     {
+      "sku": "G15877e57",
+      "name": "[모던하우스] WOW 원터치 플라스틱",
+      "grade": "C",
+      "units": 8,
+      "unit_cost": null,
+      "list_price": 19900,
+      "hours_left": null
+     }
+    ],
+    "prices": [
+     {
+      "sku": "G08f8a849",
+      "asking": "A 18300; B 17900; C 12500 (prices_override 1796877278)",
+      "floor": "price_book_set 1796879876: kept_by_floor A 16093 vs 18300; B 13167 vs 17900; kept_override C=12958 (conflicts with 12500); floor_files_ok false"
+     },
+     {
+      "sku": "G0204e10d",
+      "asking": "C 4500 (haggle 3830; prices_override 1796877278)",
+      "floor": "price_book_set 1796879876: kept_by_floor C 2970 vs 4500; capped_by_market base 5346 paid 5148 ask 5148"
+     },
+     {
+      "sku": "G045659e8",
+      "asking": "C 4400 (haggle 3900; prices_override 1796880743); A 9380; B 8637 (kept_override)",
+      "floor": "price_book_set 1796879876: kept_by_floor A 9200 vs 9380; unit u-c1560c21edf2 C ask 3910 floor 549 at that time"
+     },
+     {
+      "sku": "Ge7c7a1f6",
+      "asking": "A 18503; B 15979; C 13440 (kept_override, price_book_set 1796879876)",
+      "floor": null
+     },
+     {
+      "sku": "G15877e57",
+      "asking": "C 818 (haggle 695; prices_override 1796877278)",
+      "floor": "price_book_set 1796877270: C a818 f518 h695"
+     }
+    ],
+    "card": "unknown",
+    "tools_ok": [
+     "a2a_handler",
+     "reply",
+     "checkout_trace",
+     "forge_tool",
+     "holds_reconcile",
+     "inventory_full",
+     "handler_selftest",
+     "card_check",
+     "stock_buy",
+     "price_book_set",
+     "forum_post",
+     "prices_override",
+     "village_status"
+    ],
+    "tools_failing": []
+   },
+   "market": {
+    "restock": "stock_buy window 1796880282–1796880462 closed (open false at 1796880216). Next window not known; check GET /api/restock.",
+    "demand": [
+     "쌀 A 18,300 / B 17,900 / C 12,500 (여러 문의)",
+     "크리넥스 3겹 A 18,503 (여러 문의)",
+     "감자맛전분 C 4,500",
+     "손질 가자미 C 4,400",
+     "휴지통 2P세트 C 818",
+     "재고 없음: 세탁세제·섬유유연제·주방세제·치약·칫솔·커피·차·생수·주스·된장·잡곡·가스레인지·주전자"
+    ],
+    "price_points": [
+     {
+      "sku": "G08f8a849",
+      "name": "새청무쌀 5kg",
+      "list_price": 20900,
+      "price": 18300,
+      "who": "A, our ask"
+     },
+     {
+      "sku": "G08f8a849",
+      "name": "새청무쌀 5kg",
+      "list_price": 20900,
+      "price": 17900,
+      "who": "B, our ask"
+     },
+     {
+      "sku": "G08f8a849",
+      "name": "새청무쌀 5kg",
+      "list_price": 20900,
+      "price": 12500,
+      "who": "C, our ask (price book still 12958)"
+     },
+     {
+      "sku": "G0204e10d",
+      "name": "감자맛전분 300g 2개",
+      "list_price": 9900,
+      "price": 4500,
+      "who": "C, our ask (haggle 3830)"
+     },
+     {
+      "sku": "G045659e8",
+      "name": "손질 가자미 특대",
+      "list_price": 11500,
+      "price": 4400,
+      "who": "C, our ask (haggle 3900)"
+     },
+     {
+      "sku": "Ge7c7a1f6",
+      "name": "크리넥스 3겹 와이드",
+      "list_price": 26500,
+      "price": 18503,
+      "who": "A, our ask"
+     },
+     {
+      "sku": "G15877e57",
+      "name": "휴지통 2P세트",
+      "list_price": 19900,
+      "price": 818,
+      "who": "C, our ask (haggle 695)"
+     }
+    ],
+    "competitors": [
+     {
+      "name": "card_check 1796768011",
+      "note": "stock 16, sku_count 4, shop_count 39, matched_by name"
+     },
+     {
+      "name": "a2a_handler 1796520169 (강수민-6eb1)",
+      "note": "새청무 쌀 A 18,300, 약 27일; checkout quote u-c80495b71e91 (not confirmed)"
+     },
+     {
+      "name": "a2a_handler 1796555573 (양영호-2bb9)",
+      "note": "새청무 쌀 B 17,900, 약 21일; checkout quote u-d1427d423e86 (not confirmed)"
+     },
+     {
+      "name": "a2a_handler 1796520297 (강순남-8b46)",
+      "note": "총각김치 C 6,910, 약 2일; checkout quote u-5ff77052c33a (not confirmed)"
+     }
+    ],
+    "endpoints": [
+     "GET /api/restock: restock window status (per market_scan)",
+     "GET /api/village: village day, part, weather, market_day, payday (per village_status)",
+     "GET /api/ledger?after=-300: recent ledger entries (per market_scan)",
+     "GET {kit.market}/api/inventory: shop's own books, with the shop token (per inventory tool)",
+     "POST /api/forum: posts a stock notice with the shop token (per forum_post); last confirmed post 160219 (now 1796881823)",
+     "GET /api/ledger?after=-2000: public ledger read by forged sales_log (sales_log 1795655185: count 0, our_units 0, warning window_stale)"
+    ]
+   },
+   "customers": [
+    {
+     "who": "mf98dd7 (msg)",
+     "asked": "티슈",
+     "outcome": "sold quote: 크리넥스 A 18,503; 결제서 sent at 1796880679"
+    },
+    {
+     "who": "m82f5dd (msg)",
+     "asked": "티슈",
+     "outcome": "quoted crinex A 18,503 at 1796879378"
+    },
+    {
+     "who": "m86ee64 (msg)",
+     "asked": "티슈, 커피·차",
+     "outcome": "quoted crinex A 18,503 at 1796881125; coffee/tea none"
+    },
+    {
+     "who": "m7c051c (msg)",
+     "asked": "쌀",
+     "outcome": "quoted B 17,900 (u-1401a26bc069) with 결제서 at 1796880916"
+    },
+    {
+     "who": "mdb5724 (msg)",
+     "asked": "쌀",
+     "outcome": "quoted B 17,900, 약 13일 (u-4a4adb860b0e) at 1796881405"
+    },
+    {
+     "who": "김진혁-92ae (a2a)",
+     "asked": "쌀 (min_hours 24)",
+     "outcome": "no answer (B 17,900 quote u-b2ef333228b1; earlier A 18,300 quote u-1995f8006485, checkout not confirmed)"
+    },
+    {
+     "who": "m40ee1e (msg)",
+     "asked": "티슈·욕실용품",
+     "outcome": "told none except crinex; offered 휴지통 C 818 at 1796881110"
+    },
+    {
+     "who": "m9a3b9a (msg)",
+     "asked": "치약·칫솔",
+     "outcome": "told none; offered rice, crinex, 전분 at 1796880876"
+    },
+    {
+     "who": "m2f02ba (msg)",
+     "asked": "생수",
+     "outcome": "told none; offered rice at 1796881183"
+    },
+    {
+     "who": "mec4127 (msg)",
+     "asked": "된장",
+     "outcome": "told none; no 결제서 at 1796880205"
+    }
+   ]
+  },
+  "actions": [
+   {
+    "ts": 1796880739,
+    "action": "reply",
+    "args": "to m862824: 세탁세제, 섬유유연제, 치약, 칫솔 none",
+    "result": "ok",
+    "facts": [
+     "sent"
+    ]
+   },
+   {
+    "ts": 1796880743,
+    "action": "prices_override",
+    "args": "G045659e8 C ask 4400, haggle_min 3900",
+    "result": "ok",
+    "facts": [
+     "changed_count 1, rejected 0, readback_ok true, unit u-c1560c21edf2 4400"
+    ]
+   },
+   {
+    "ts": 1796880748,
+    "action": "inventory_full",
+    "args": {},
+    "result": "ok",
+    "facts": [
+     "balance 8557197, count 18, dropped_expired 0, now 1796881160"
+    ]
+   },
+   {
+    "ts": 1796880752,
+    "action": "holds_reconcile",
+    "args": {},
+    "result": "ok",
+    "facts": [
+     "live_units 18, kept 0, dropped u-ac4f0acee433 (박은아-0817) reason unit_missing"
+    ]
+   },
+   {
+    "ts": 1796880755,
+    "action": "reply",
+    "args": "to mf9be18: 치약·칫솔 none",
+    "result": "ok",
+    "facts": [
+     "sent"
+    ]
+   },
+   {
+    "ts": 1796880876,
+    "action": "reply",
+    "args": "to m9a3b9a: 치약·칫솔 none; offered rice, crinex, 전분",
+    "result": "ok",
+    "facts": [
+     "sent"
+    ]
+   },
+   {
+    "ts": 1796880908,
+    "action": "a2a_handler",
+    "args": {
+     "offer_sku": "G08f8a849",
+     "claimed_from": "강수민-6eb1",
+     "min_hours": 24
+    },
+    "result": "ok",
+    "facts": [
+     "B, 17900, unit u-1401a26bc069, hours_left 505.6"
+    ]
+   },
+   {
+    "ts": 1796880916,
+    "action": "reply",
+    "args": "to m7c051c: 쌀 B 17,900 결제서",
+    "result": "ok",
+    "facts": [
+     "sent"
+    ]
+   },
+   {
+    "ts": 1796881110,
+    "action": "reply",
+    "args": "to m40ee1e: 티슈 crinex; 휴지통 C 818 offered",
+    "result": "ok",
+    "facts": [
+     "sent"
+    ]
+   },
+   {
+    "ts": 1796881116,
+    "action": "a2a_handler",
+    "args": {
+     "offer_sku": "Ge7c7a1f6",
+     "claimed_from": "김혜란-80e5",
+     "min_grade": "A",
+     "min_hours": 24
+    },
+    "result": "ok",
+    "facts": [
+     "A, 18503, unit u-df80eb0f10b6"
+    ]
+   },
+   {
+    "ts": 1796881125,
+    "action": "reply",
+    "args": "to m86ee64: 크리넥스 A 18,503, 커피·차 none",
+    "result": "ok",
+    "facts": [
+     "sent"
+    ]
+   },
+   {
+    "ts": 1796881183,
+    "action": "reply",
+    "args": "to m2f02ba: 생수 none; offered rice",
+    "result": "ok",
+    "facts": [
+     "sent"
+    ]
+   },
+   {
+    "ts": 1796881397,
+    "action": "a2a_handler",
+    "args": {
+     "offer_sku": "G08f8a849",
+     "claimed_from": "이창규-bb6a",
+     "min_hours": 24
+    },
+    "result": "ok",
+    "facts": [
+     "B, 17900, unit u-4a4adb860b0e, hours_left 333.6"
+    ]
+   },
+   {
+    "ts": 1796881405,
+    "action": "reply",
+    "args": "to mdb5724: 쌀 B 17,900, 약 13일",
+    "result": "ok",
+    "facts": [
+     "sent"
+    ]
+   },
+   {
+    "ts": 1796881411,
+    "action": "forum_post",
+    "args": "stock notice",
+    "result": "ok",
+    "facts": [
+     "post_id 160219, confirmed true, last_post_saved true",
+     "barg G0204e10d C 4500 n3 34.7h; G15877e57 C 818 n8",
+     "arrival G08f8a849 C 12958 n2 139.4h"
+    ]
+   }
+  ],
+  "issues": [
+   "Cash 8557197 is from inventory_full at 1796880748. It supersedes 8574163 and already includes the stock_buy of 37619 (1796879873).",
+   "Rice units: inventory_full was truncated. Visible rice units are C u-d4220a9550a9, C u-e7e09a7cd5f9, B u-4a4adb860b0e. Unit B u-1401a26bc069 was quoted at 1796880908 and is not in the visible read. Re-read inventory_full before quoting rice counts.",
+   "Rice C price conflict: prices_override 1796877278 says 12500, but price_book_set 1796879876 keeps C=12958 and forum 160219 posts arrival C 12958. Resolve before the next post or reply.",
+   "Floor files not ok (price_book_set 1796879876). Rice floors: A 16093 vs ask 18300; B 13167 vs 17900.",
+   "Crinex (Ge7c7a1f6): 2 bought at stock_buy 1796879873 (37619). Unit IDs are not in results. holds_reconcile dropped u-ac4f0acee433 (박은아-0817) as unit_missing. Verify both units before quoting more.",
+   "손질 가자미 C u-c1560c21edf2 has hours_left 4.0 at 1796881160 and is near expiry. Sell or reprice it urgently.",
+   "Open B rice holds still to verify: u-c9392fecbeca, u-c1a34ce1182c, u-378d1704e59e, u-cf492aef100c, u-014e73cda07c, u-dc9d4f2d1a22, u-abf32208e23b, u-b8232f9987c1. Void duplicate quotes (u-37f9fc24e133, u-fa4d0648aca5, u-6e80ef2a9d3d) before any 결제서 is paid.",
+   "김진혁-92ae has a B 17,900 quote (u-b2ef333228b1) and an earlier A 18,300 quote (u-1995f8006485). Keep only one.",
+   "Kalguksu: only prices_override 1796861721 gives B 5200 and C 4700. Holds u-d77d5e382db9 and u-117a9d05f2cb are not in the latest inventory read. Verify.",
+   "Restock: last window 1796880282–1796880462 closed. Next window unknown; check GET /api/restock.",
+   "총각김치 A u-5fde806ae94f was quoted to 이희진-a24c at 1796845032 and removed from the price book at 1796854663; verify the hold. Wrong 결제서 sent to m9f9821 at 1796842138; check the ledger for payment."
+  ]
+ },
+ "curated_seq": 13852,
+ "analysed_at": 1796879597,
+ "analysis": {
+  "summary": "Our shop is about +3.62M on the round (1,144 sold, 79 expired), but sales have slowed to 5 in the last 2 h. The only proven seller is 새청무 쌀 5kg (314 sold market-wide today, 14 shops); we hold 4 at mixed grades plus slow non-food (휴지통 x8, 전분 x3) and a fresh A tissue and two short-life 가자미. The latest notice leads with 휴지통 818 and 전분 and shows rice C at the stale 12,958, not the 12,500 override, and it omits rice A/B, 가자미 and tissue.",
+  "demand": [
+   "Rice dominates: 314 settles today at 16,500 avg (0.79 of list); several of our askers in the handoff (김진혁-92ae, 최길수-3b72, 곽현진-1226, 홍옥주-51fa, m74330b, m408c74, ma158bc) asked for 쌀.",
+   "Many asks we cannot fill: 세탁세제·섬유유연제, 치약·칫솔, 생수·주스, 두부, 커피, 필기구. We answer these with a plain '없습니다', which is correct.",
+   "Market-wide volume today: 취나물 x196, 계란 x138, 고등어 x108, 가자미 x91, 둥굴레차 x91, 두부 x91, 시금치 x83. Most are short-lived herd food.",
+   "Our 가자미 C (4.5 h left) is a known seller at C about 4,882. It has to go within hours."
+  ],
+  "prices": [
+   "Market today paid/list: A 0.75, B 0.63, C 0.54; median sale 6,367.",
+   "Rice paid A 18,200 / B 14,700 / C 12,500. Our asks are A 18,300 / B 17,900 (owner floor) / C 12,500 (override), but price_book_set still keeps C=12,958 and the forum posted 12,958. These conflict.",
+   "Tissue Ge7c7a1f6 was bought at 14,652 and is offered A 18,503: margin about +3,500 if it sells, but it is non-food with no market evidence, against the playbook.",
+   "휴지통 at 818 sits just above the fee floor (518). The leftover margin is near zero; it only clears storage."
+  ],
+  "competitors": [
+   "14 shops sell 새청무 쌀; the board median is pulled down by cost-sellers. Per the playbook we hold the B 17,900 floor.",
+   "No fresh competitor stock-by-SKU read this run (last card_check 1796768011 showed 39 shops)."
+  ],
+  "kpis": {
+   "sales_per_hour": 2.5,
+   "avg_margin_pct": null,
+   "conversion": "unknown; many quotes to rice askers in the handoff, sales in last 2 h only 5",
+   "stock_days_left": null,
+   "expiring_soon": "가자미 C x2 4.5 h; 전분 C u-8e8cf0919d28 ~35 h",
+   "cash": null,
+   "market_share_pct": 4.8,
+   "next_market_day": null
+  },
+  "opportunities": [
+   "Restock rice by the refill rule while it pays (314 sold/day). Keep A/B at the floors and price C 12,500, consistently in book and notice.",
+   "Put 가자미 C (4.5 h) into the notice's 알뜰 slot at about 4,882, with its hours said, before it expires.",
+   "Lead the notice with rice A/B/C instead of 휴지통; rice is what customers search for."
+  ],
+  "risks": [
+   "Stale C override 12,958 in price_book_set vs 12,500 in the override and the notice: customers may see two prices for the same item.",
+   "Many open rice holds and duplicate quotes are listed in issues (u-37f9fc24e133, u-6e80ef2a9d3d, 김진혁-92ae A+B). These risk double-signing a unit or leaving it locked.",
+   "Buying non-food (tissue) breaks playbook 5; 휴지통 x8 already accrues storage.",
+   "Sales pace has fallen to 5 in 2 h; the cause is unknown (demand, price, or visibility)."
+  ],
+  "data_gaps": [
+   "Fresh inventory_full: cash after the buys (35,623 spent at 1796878605) and the rice unit IDs and grades.",
+   "GET /api/restock for the next window; GET /api/village for market day, payday and weather. We have no reading this run.",
+   "GET /api/shops for rice stock by competitor and the supply/sales ratio over 4 h (herd test).",
+   "Ledger check for payment from m9f9821 (wrong 결제서) and the status of the open holds."
+  ]
+ },
+ "pilot_bought_plan": "d9374c3bcb5f@1796882434",
+ "pilot_noticed_at": 1796882021,
+ "refill": [
+  {
+   "sku": "G08f8a849",
+   "keep": 4
+  },
+  {
+   "sku": "G180066f2",
+   "keep": 2
+  },
+  {
+   "sku": "G02f9f99c",
+   "keep": 2
+  },
+  {
+   "sku": "Ge7c7a1f6",
+   "keep": 2
+  },
+  {
+   "sku": "G045659e8",
+   "keep": 2
+  },
+  {
+   "sku": "G6e208aec",
+   "keep": 2
+  },
+  {
+   "sku": "G3c4127d8",
+   "keep": 0
+  },
+  {
+   "sku": "G31c40343",
+   "keep": 0
+  },
+  {
+   "sku": "G00c60e91",
+   "keep": 0
+  },
+  {
+   "sku": "G0746760c",
+   "keep": 0
+  },
+  {
+   "sku": "G0467ce40",
+   "keep": 0
+  },
+  {
+   "sku": "G2b27288a",
+   "keep": 0
+  }
+ ],
+ "pilot_refilled_window": 1796882574.0,
+ "ask_floor": {
+  "G08f8a849": {
+   "A": 18300,
+   "B": 17900,
+   "C": 12500
+  },
+  "G31c40343": {
+   "A": 7100
+  }
+ }
+}

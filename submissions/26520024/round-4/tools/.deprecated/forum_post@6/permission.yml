@@ -1,0 +1,11 @@
+name: forum_post
+description: forum_post v6. Posts a forum stock notice with the shop token. No args (dry_run optional: build text only). Builds the item list from GET /api/inventory and prices.json by_sku[sku][unit]; keeps only FOOD with an inventory expiry 24 h or more after market now (food with no expires/expires_at is skipped; prices.json hours_left is never used) and a per-unit ask of 1,500 or more; never goods, never 휴지통 or 우유. Grade = inventory grade_now, else inventory grade, else prices.json grade; if inventory and prices.json disagree, the worse grade. Prefers keepers (쌀, 현미, 총각김치, 김치, 커피, 견과, 멸치, 햅쌀, 토장, 라면, 취나
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_last.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 6
+replaces: forum_post@5

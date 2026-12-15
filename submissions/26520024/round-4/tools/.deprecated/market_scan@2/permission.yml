@@ -1,0 +1,10 @@
+name: market_scan
+description: Read-only market summary. No args. Fetches in parallel from kit.market: GET /api/restock, /api/village, /api/ledger?after=-300, /api/supply-prices, /api/shops, /api/demand, plus /api/inventory with the shop token to learn our own shop name and id. Returns {ok, restock: {now, next_open, closes_at, open}, village: {day, part, weather, market_day, payday, in_town}, settle_count, settles_sample: [{sku, amount, shop}] (newest 8), own_settles: [{sku, amount, ts}], top_sold: [{sku, name, count, avg_price, shops}] (top 15 by count), broken_count, herd: [{sku, name, shops}] (SKUs with stock > 0 at 3 or
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: market_scan@1

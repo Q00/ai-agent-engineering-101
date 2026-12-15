@@ -1,0 +1,9 @@
+name: settle_diag
+description: Read-only diagnosis of why our checkouts do not settle. No args. Market now comes from GET /api/restock now, then the HTTP Date header. It reads GET /api/ledger?after=-300 and reports newest_entry_age_s, with a warning when it is over 1800 s. Our unit ids are taken from supply entries whose shop is kit.name. It reports every settle, and every other non-supply entry, whose shop is ours or whose unit is one of our ids (up to 15, newest first). From GET /api/shops it finds our shop by name or wallet and reports listed, stock, shop_url and listing_host. It reads offers_log.json and checkouts.json 
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

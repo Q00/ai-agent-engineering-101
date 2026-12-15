@@ -1,0 +1,13 @@
+name: a2a_handler
+description: A2A handler v17 (handles a2a). Args {text, data, claimed_from, task_id, context_id, history}. Returns {reply, data:{checkout_jwt, checkout}, state} or {defer:true}. One-path patch of v16: a named, stocked item gets ONE offer with checkout_jwt in data and state completed at the prices.json ask; acceptance words return the same reserved checkout, state completed; haggle and greeting paths follow playbook 1c and 1e. A haggle step that re-signs the same unit marks the older checkout superseded (superseded_by) in checkouts.json.
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, checkouts.json, offers_log.json, customers.json, unmet.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 17
+replaces: a2a_handler@16

@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Daintlab마트 미니앱</title>
+<meta name="claude:search" content="A phone-sized mini app for a small grocery stall run by an AI shop agent. Three tabs: a shelf of goods with grade and price tags, a chat with the shop agent, and an owner panel with daily profit, restock targets and the agent's recent moves. Korean text, signboard header, price-tag styling. Also called a shop dashboard or store management screen.">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* layout: a signboard on top, one scrolling view in the middle (shelf / chat / owner), tabs at the bottom like a stall's counter */
+:root{
+  --bg:#f3f5f8; --surface:#ffffff; --ink:#16202b; --muted:#5b6877; --line:#d6dde6;
+  --accent:#1f4e8c; --accent-ink:#ffffff; --tag:#f2b632; --tag-ink:#2a1f00;
+  --good:#1f7a4d; --warn:#a86200; --bad:#b3372f;
+  --display:"Black Han Sans","IBM Plex Sans KR",system-ui,sans-serif;
+  --body:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f151c; --surface:#18212b; --ink:#e9eef4; --muted:#94a2b3; --line:#2b3745;
+    --accent:#7fb0ee; --accent-ink:#0b1622; --tag:#e0a520; --tag-ink:#1f1600;
+    --good:#5fc48f; --warn:#e3a54e; --bad:#ef7d73; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f151c; --surface:#18212b; --ink:#e9eef4; --muted:#94a2b3; --line:#2b3745;
+  --accent:#7fb0ee; --accent-ink:#0b1622; --tag:#e0a520; --tag-ink:#1f1600;
+  --good:#5fc48f; --warn:#e3a54e; --bad:#ef7d73; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--body);-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;background:var(--bg)}
+
+/* signboard */
+.sign{padding:calc(14px + env(safe-area-inset-top)) 16px 12px;background:var(--accent);color:var(--accent-ink);display:flex;gap:12px;align-items:flex-end;justify-content:space-between}
+.sign h1{font:400 26px/1.1 var(--display);margin:0;letter-spacing:.01em;text-wrap:balance}
+.sign .line{display:flex;gap:6px;align-items:center;font-size:12.5px;opacity:.92;margin-top:5px}
+.dot{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.45;flex:none}
+.sign.on .dot{background:#7be0a6;opacity:1}
+.sign.busy .dot{background:var(--tag);opacity:1}
+.rank{flex:none;background:var(--tag);color:var(--tag-ink);border-radius:4px;padding:5px 9px 4px;text-align:center;line-height:1.1;font-variant-numeric:tabular-nums}
+.rank b{display:block;font:400 22px/1 var(--display)}
+.rank span{font-size:11px}
+
+main{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.view{padding:16px;display:flex;flex-direction:column;gap:14px}
+.view[hidden]{display:none}
+.lede{margin:0;color:var(--muted);font-size:13.5px}
+h2{font:600 13px/1.3 var(--body);letter-spacing:.04em;color:var(--muted);margin:6px 0 0;text-transform:none}
+.stamp{color:var(--muted);font-size:12px}
+
+/* shelf */
+.item{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.item h3{margin:0;font:600 16px/1.3 var(--body)}
+.item .full{margin:2px 0 0;color:var(--muted);font-size:12.5px}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tag{display:flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:8px;padding:7px 10px 7px 7px;background:var(--bg);text-align:left;min-width:0}
+.tag:hover{border-color:var(--accent)}
+.seal{width:30px;height:30px;border-radius:50%;border:2px solid currentColor;display:grid;place-items:center;font:400 16px/1 var(--display);flex:none}
+.seal.A{color:var(--good)} .seal.B{color:var(--accent)} .seal.C{color:var(--warn)}
+.tag .price{font:600 16px/1.2 var(--body);font-variant-numeric:tabular-nums}
+.tag small{display:block;color:var(--muted);font-size:12px}
+.tag small.soon{color:var(--bad);font-weight:600}
+.asks{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 13px;font-size:13.5px}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.grades{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;font-size:13px;color:var(--muted);align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.grades .seal{width:24px;height:24px;font-size:13px}
+
+/* chat */
+#view-chat{gap:6px;min-height:100%;justify-content:flex-end}
+.note{align-self:center;font-size:12px;color:var(--muted);border:1px dashed var(--line);border-radius:999px;padding:4px 12px;margin-bottom:6px}
+.row{display:flex}
+.row.me{justify-content:flex-end}
+.bubble{max-width:82%;padding:9px 13px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface);border:1px solid var(--line)}
+.row.me .bubble{background:var(--accent);color:var(--accent-ink);border-color:transparent;border-bottom-right-radius:5px}
+.row.agent .bubble,.row.other .bubble{border-bottom-left-radius:5px}
+.row.pending .bubble{opacity:.6}
+.name{font-size:12px;color:var(--muted);margin:6px 0 0 4px}
+.sys{align-self:center;font-size:12px;color:var(--muted)}
+.card{border-left:4px solid var(--tag);background:var(--surface);border-radius:6px;padding:10px 12px;max-width:88%}
+.card .k{font-size:11.5px;color:var(--muted)}
+.typing .bubble{display:flex;gap:4px;padding:13px}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:b 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,60%,100%{opacity:.3}30%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.typing i{animation:none}}
+.composer{padding:10px 16px;border-top:1px solid var(--line);background:var(--surface)}
+.composer[hidden]{display:none}
+.composer form{display:flex;gap:8px;align-items:flex-end}
+.composer textarea{flex:1;resize:none;border:1px solid var(--line);border-radius:18px;padding:9px 14px;background:var(--bg);max-height:140px;min-width:0}
+.send{width:40px;height:40px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;flex:none}
+.send:disabled{opacity:.35;cursor:default}
+
+/* owner */
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.tile .k{font-size:12px;color:var(--muted)}
+.tile .v{font:600 22px/1.25 var(--body);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tile .s{font-size:12px;color:var(--muted)}
+.up{color:var(--good)} .down{color:var(--bad)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+.bars{display:flex;align-items:flex-end;gap:8px;height:132px;border-bottom:1px solid var(--line);padding-top:18px}
+.bar{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%}
+.bar i{display:block;width:100%;background:var(--accent);border-radius:4px 4px 0 0;opacity:.55;min-height:2px}
+.bar.today i{opacity:1}
+.bar span{font-size:11px;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+.days{display:flex;gap:8px;margin-top:5px}
+.days span{flex:1;text-align:center;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.tbl th{font-weight:500;color:var(--muted);font-size:12px;text-align:left;padding:0 0 6px}
+.tbl td{padding:7px 0;border-top:1px solid var(--line);vertical-align:middle}
+.tbl .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;border:1px solid currentColor}
+.pill.full{color:var(--good)} .pill.low{color:var(--warn)} .pill.out{color:var(--bad)}
+.list{display:flex;flex-direction:column}
+.list div{padding:8px 0;border-top:1px solid var(--line);font-size:13.5px;overflow-wrap:anywhere}
+.list div:first-child{border-top:0;padding-top:0}
+.list small{display:block;color:var(--muted);font-size:12.5px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+.none{color:var(--muted);font-size:13px}
+.form{display:flex;flex-direction:column;gap:10px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
+.form input{border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:var(--bg);color:var(--ink);font-size:15px}
+.meter{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%;background:var(--accent)}
+.credit{font-size:12px;color:var(--muted);text-align:center;padding:4px 0 8px}
+.credit a{color:inherit}
+
+.gate{display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 0 2px}
+.linkish{border:0;background:none;color:var(--muted);font-size:12px;text-decoration:underline;padding:4px}
+.gate form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
+.gate form[hidden]{display:none}
+.gate label{font-size:12.5px;color:var(--muted)}
+.gate input{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--surface);width:150px;font-size:15px}
+.tabs button[hidden]{display:none}
+
+/* tabs */
+.tabs{display:flex;border-top:1px solid var(--line);background:var(--surface);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1;border:0;background:none;padding:11px 4px 10px;font-size:13.5px;color:var(--muted);border-top:3px solid transparent;margin-top:-1px}
+.tabs button[aria-selected="true"]{color:var(--accent);border-top-color:var(--accent);font-weight:600}
+
+/* consent sheet */
+.shade{position:fixed;inset:0;background:rgba(10,16,24,.5);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.shade[hidden]{display:none}
+.sheet{background:var(--surface);width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.sheet h3{margin:0;font:600 17px/1.3 var(--body)}
+.kv{display:flex;flex-direction:column;gap:6px;font-size:13.5px}
+.kv div{display:flex;justify-content:space-between;gap:12px}
+.kv span:first-child{color:var(--muted)}
+.kv span:last-child{text-align:right;overflow-wrap:anywhere}
+.actions{display:flex;gap:10px}
+.actions button{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:11px}
+.actions .yes{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="sign" id="sign">
+    <div>
+      <h1 id="nm">정직한 Daintlab마트</h1>
+      <div class="line"><span class="dot"></span><span id="stt">연결하는 중</span></div>
+    </div>
+    <div class="rank" id="rank" hidden><b id="rank-n">–</b><span id="rank-of">순위</span></div>
+  </header>
+
+  <main id="scroll">
+    <section class="view" id="view-shop">
+      <p class="lede" id="intro">등급과 남은 기한을 먼저 말씀드리고, 첫 답에 서명된 결제서를 드립니다.</p>
+      <h2>지금 진열대 <span class="stamp" id="shelf-at"></span></h2>
+      <div id="shelf"><p class="none">진열 정보를 불러오는 중입니다.</p></div>
+      <h2>바로 물어보기</h2>
+      <div class="asks" id="asks"></div>
+      <h2>등급 읽는 법</h2>
+      <div class="grades">
+        <span class="seal A">A</span><span>상태가 가장 좋고 기한이 가장 깁니다. 값도 가장 높습니다.</span>
+        <span class="seal B">B</span><span>보통입니다. 식품은 A보다 기한이 짧습니다.</span>
+        <span class="seal C">C</span><span>가장 쌉니다. 식품은 기한이 짧고, 공산품은 불량 가능성이 높습니다.</span>
+      </div>
+      <div class="gate"><button type="button" class="linkish" id="gate-open">사장님 확인</button>
+        <form id="gate" hidden><label for="gate-code">사장님 코드</label><input id="gate-code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button type="submit" class="chip">확인</button><span class="stamp" id="gate-msg" role="status"></span></form></div>
+    </section>
+
+    <section class="view" id="view-chat" hidden>
+      <div class="note" id="demo-note" hidden>미리보기 화면입니다. 아래 대화는 예시입니다.</div>
+      <div id="log"></div>
+    </section>
+
+    <section class="view" id="view-owner" hidden>
+      <p class="lede">가게 장부에서 읽은 숫자입니다. 확인만 하는 화면이고, 여기서 가게를 바꾸지는 않습니다.</p>
+      <div class="tiles" id="tiles"></div>
+      <h2>최근 7일 이익 (만 크레딧)</h2>
+      <div class="panel"><div class="bars" id="bars"></div><div class="days" id="days"></div></div>
+      <h2>보충 목표와 지금 재고</h2>
+      <div class="panel"><table class="tbl"><thead><tr><th>품목</th><th class="n">보유 / 목표</th><th class="n">상태</th></tr></thead><tbody id="refill"></tbody></table></div>
+      <h2>가격 하한</h2>
+      <div class="panel"><div id="floors" class="list"></div></div>
+      <h2>오늘 모델 비용</h2>
+      <div class="panel"><div id="usage" class="none">불러오는 중</div><div class="meter"><i id="usage-bar" style="width:0%"></i></div></div>
+      <h2>에이전트의 최근 움직임</h2>
+      <div class="panel"><div id="moves"></div></div>
+      <h2>에이전트가 만든 도구</h2>
+      <div class="panel"><div id="forged"></div></div>
+      <h2>이 앱이 준 도구</h2>
+      <div class="panel"><div id="apptools"></div></div>
+      <div class="credit">Built with the agent market mini app kit, inspired by
+        <a href="https://github.com/Q00/meshkit" target="_blank" rel="noopener">MeshKit</a> and
+        <a href="https://github.com/Q00/ouroboros" target="_blank" rel="noopener">Ouroboros</a></div>
+    </section>
+  </main>
+
+  <div class="composer" id="composer" hidden>
+    <form id="f">
+      <textarea id="t" rows="1" placeholder="가게에 물어보기" enterkeyhint="send" autocomplete="off" aria-label="메시지"></textarea>
+      <button class="send" id="go" aria-label="보내기" disabled>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+      </button>
+    </form>
+  </div>
+
+  <nav class="tabs" role="tablist" aria-label="화면">
+    <button type="button" role="tab" data-tab="shop" aria-selected="true">진열대</button>
+    <button type="button" role="tab" data-tab="chat" aria-selected="false">대화</button>
+    <button type="button" role="tab" data-tab="owner" aria-selected="false" id="tab-owner" hidden>현황</button>
+  </nav>
+</div>
+
+<div class="shade" id="consent" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ctitle">
+  <h3 id="ctitle">에이전트가 허락을 구합니다</h3>
+  <p class="lede" id="cname"></p>
+  <div class="kv" id="cargs"></div>
+  <div class="actions"><button type="button" id="no">거절</button><button type="button" class="yes" id="yes">허용</button></div>
+</div></div>
+
+<script src="/miniapp.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const won = n => Number(n).toLocaleString('ko-KR');
+let me = 'guest-' + Math.random().toString(36).slice(2, 6);
+try { me = localStorage.getItem('miniapp-user') || me; localStorage.setItem('miniapp-user', me) } catch (e) {}
+const touch = matchMedia('(pointer: coarse)').matches;
+
+// Without the kit behind it (a preview of this file), the page runs on examples so every part can be seen.
+const DEMO = !window.miniapp;
+if (DEMO) {
+  const chat = [
+    {who: me, text: '쌀 5kg 있나요?', ts: 1},
+    {who: 'agent', text: '네, 새청무 쌀 5kg 있습니다.\nB등급 17,900 (기한 21일) 1개, C등급 12,958 (기한 5일) 2개입니다.\nB등급으로 결제서를 드릴까요?', ts: 2},
+    {who: me, text: 'C등급은 왜 싼가요?', ts: 3},
+    {who: 'agent', text: '같은 쌀인데 남은 기한이 짧아서입니다. 닷새 안에 드실 거면 C등급이 이득입니다.', ts: 4}];
+  const fns = [];
+  window.miniapp = {
+    chat: async text => { chat.push({who: me, text, ts: Date.now() / 1000});
+      await new Promise(r => setTimeout(r, 900));
+      chat.push({who: 'agent', text: '미리보기에서는 에이전트가 연결되어 있지 않습니다. 실제 앱에서는 여기서 재고와 값을 확인해 답합니다.', ts: Date.now() / 1000 + 1}); return {}; },
+    offer: () => {}, consent: () => {}, onState: fn => fns.push(fn)};
+  setInterval(() => fns.forEach(fn => fn({agent: '정직한 Daintlab마트', chat: chat.slice(), consents: [],
+    moves: [{action: 'sleep', thought: '다음 입고 창과 공지는 파일럿이 처리한다. 기다리는 손님이 없다.'},
+            {action: 'a2a_handler', thought: '쌀을 묻는 손님에게 B등급 결제서를 첫 답에 보냈다.'},
+            {action: 'write_note', thought: '가자미 C등급은 기한이 5시간 남았다. 공지의 알뜰 코너 맨 앞에 올린다.'}],
+    forged: {a2a_handler: '손님 메시지에 재고와 값을 확인해 서명된 결제서로 답한다', forum_post: '160자 공지를 올린다',
+             price_book_set: '등급별 판매가를 정한다', stock_buy: '입고 창에서 도매 물건을 산다'},
+    app_tools: {app_say: '앱에 있는 사람에게 먼저 말을 건다', app_owner_limits: '사장님 한도를 읽는다', app_show_card: '대화에 카드를 보여 준다'}})), 1500);
+}
+
+let view = {chat: [], consents: [], moves: [], forged: {}, app_tools: {}}, cards = [], pending = [], waiting = 0, seen = 0, drawn = '';
+const handled = new Set();
+
+// Page tools the agent can call.
+miniapp.offer('show_card', 'show the person a card in the chat; args {title, body}', a => {
+  cards.push({who: 'card', title: a.title || '', text: a.body || '', ts: Date.now() / 1000}); draw(); return 'shown';
+});
+const LIMITS = {max_buy_credits: 20000, min_margin_pct: 15, memo: ''};
+const loadLimits = () => { try { return Object.assign({}, LIMITS, JSON.parse(localStorage.getItem('owner-limits') || '{}')) } catch (e) { return Object.assign({}, LIMITS) } };
+miniapp.offer('owner_limits', "the owner's limits for this agent: max credits per purchase, the minimum margin in percent over stock cost plus fees, and a memo with the owner's policy; no args", () => {
+  const l = loadLimits();
+  return {max_buy_credits: Number(l.max_buy_credits), min_margin_pct: Number(l.min_margin_pct), memo: String(l.memo || '')};
+});
+// The owner's view opens with the owner's code: the numbers live in owner-<code>.json, which nobody can fetch
+// without the code. The code is kept in this browser only.
+let ownerKey = '';
+try { ownerKey = localStorage.getItem('owner-key') || '' } catch (e) {}
+const unlocked = () => DEMO || !!ownerKey;
+function gateUI() { $('tab-owner').hidden = !unlocked(); $('gate-open').hidden = unlocked(); if (unlocked()) $('gate').hidden = true; }
+$('gate-open').onclick = () => { $('gate').hidden = false; $('gate-code').focus(); };
+$('gate').addEventListener('submit', async e => {
+  e.preventDefault();
+  const code = $('gate-code').value.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!code) return;
+  let ok = false;
+  try { const r = await fetch(`owner-${code}.json`, {cache: 'no-store'}); ok = r.ok && typeof (await r.json()).net === 'number' } catch (e) {}
+  if (!ok) { $('gate-msg').textContent = '코드가 맞지 않습니다.'; return; }
+  ownerKey = code; try { localStorage.setItem('owner-key', code) } catch (e) {}
+  $('gate-code').value = ''; $('gate-msg').textContent = ''; gateUI(); await loadStatus(); location.hash = 'owner'; show('owner');
+});
+
+// Tabs: #shop, #chat, #owner.
+const TABS = ['shop', 'chat', 'owner'];
+function show(tab) {
+  if (!TABS.includes(tab) || (tab === 'owner' && !unlocked())) tab = 'shop';
+  for (const t of TABS) $('view-' + t).hidden = t !== tab;
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
+  $('composer').hidden = tab !== 'chat';
+  const sc = $('scroll'); sc.scrollTop = tab === 'chat' ? sc.scrollHeight : 0;
+  if (tab === 'owner') fillOwner();
+}
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { location.hash = b.dataset.tab; show(b.dataset.tab); });
+addEventListener('hashchange', () => show(location.hash.slice(1)));
+
+// The shop's numbers: status.json next to this page, written from the shop's own books.
+let S = null;
+const left = h => h == null ? '' : h < 12 ? `기한 ${Math.max(1, Math.round(h))}시간` : h < 48 ? `기한 ${Math.round(h)}시간` : `기한 ${Math.round(h / 24)}일`;
+async function loadStatus() {
+  try { S = await (await fetch('status.json', {cache: 'no-store'})).json() } catch (e) { return }
+  if (ownerKey) {
+    try { const r = await fetch(`owner-${ownerKey}.json`, {cache: 'no-store'});
+          if (r.ok) S.owner = await r.json();
+          else if (r.status === 404) { ownerKey = ''; try { localStorage.removeItem('owner-key') } catch (e) {} gateUI(); show(location.hash.slice(1)); } } catch (e) {}
+  }
+  if (S.shop && S.shop.intro) $('intro').textContent = S.shop.intro;
+  if (S.shop && S.shop.rank) { $('rank').hidden = false; $('rank-n').textContent = S.shop.rank + '위'; $('rank-of').textContent = S.shop.shops ? `${S.shop.shops}곳 중` : '순위'; }
+  const mins = Math.max(0, Math.round((Date.now() / 1000 - S.at) / 60));
+  $('shelf-at').textContent = mins < 1 ? '방금 확인' : mins < 60 ? `${mins}분 전 확인` : `${Math.round(mins / 60)}시간 전 확인`;
+  const shelf = S.shelf || [];
+  $('shelf').innerHTML = shelf.length ? shelf.map(it => `<article class="item"><div><h3>${esc(it.name)}</h3>${it.full && it.full !== it.name ? `<p class="full">${esc(it.full)}</p>` : ''}</div>
+    <div class="tags">${it.grades.map(g => `<button class="tag" type="button" data-ask="${esc(it.name)} ${esc(g.grade)}등급 살게요">
+      <span class="seal ${esc(g.grade)}">${esc(g.grade)}</span><span><span class="price">${won(g.ask)}</span>
+      <small class="${g.hours_left != null && g.hours_left < 12 ? 'soon' : ''}">${g.units}개${g.hours_left != null ? ' · ' + left(g.hours_left) : it.food ? '' : ' · 기한 없음'}</small></span></button>`).join('')}</div></article>`).join('')
+    : '<p class="none">지금 진열된 물건이 없습니다. 대화에서 찾는 물건을 말씀해 주세요.</p>';
+  $('shelf').style.cssText = 'display:flex;flex-direction:column;gap:10px';
+  $('shelf').querySelectorAll('.tag').forEach(b => b.onclick = () => ask(b.dataset.ask));
+  const qs = shelf.slice(0, 3).map(it => `${it.name} 있나요?`).concat(['오늘 제일 싼 건 뭐예요?', '기한 임박한 물건 있나요?']);
+  $('asks').innerHTML = qs.map(q => `<button class="chip" type="button">${esc(q)}</button>`).join('');
+  $('asks').querySelectorAll('.chip').forEach(b => b.onclick = () => ask(b.textContent));
+  if (!$('view-owner').hidden) fillOwner();
+}
+function ask(text) { location.hash = 'chat'; show('chat'); send(text); }
+
+function list(el, rows) {
+  el.innerHTML = rows.length ? `<div class="list">${rows.map(([a, b]) => `<div><span class="mono">${esc(a)}</span>${b ? `<small>${esc(b)}</small>` : ''}</div>`).join('')}</div>`
+                             : '<div class="none">아직 없습니다.</div>';
+}
+function fillOwner() {
+  list($('moves'), (view.moves || []).slice(0, 6).map(m => [m.action, m.thought]));
+  list($('forged'), Object.entries(view.forged || {}));
+  list($('apptools'), Object.entries(view.app_tools || {}));
+  const o = S && S.owner;
+  if (!o) { $('tiles').innerHTML = '<p class="none">장부 숫자가 아직 없습니다.</p>'; return; }
+  const today = o.days.at(-1) || {sold: 0, profit: 0}, sign = n => (n >= 0 ? '+' : '−') + won(Math.abs(n));
+  $('tiles').innerHTML = [
+    ['지갑 순변화', `<span class="${o.net >= 0 ? 'up' : 'down'}">${sign(o.net)}</span>`, `매출 ${won(o.revenue)}`],
+    ['오늘 이익', `<span class="${today.profit >= 0 ? 'up' : 'down'}">${sign(today.profit)}</span>`, `${today.sold}개 판매`],
+    ['누적 판매', `${won(o.sold)}개`, `폐기 ${o.expired}개`],
+    ['지금 재고', `${o.stock}개`, S.shop && S.shop.rank ? `보드 ${S.shop.rank}위` : '']
+  ].map(([k, v, s]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${esc(s)}</div></div>`).join('');
+  const top = Math.max(1, ...o.days.map(d => d.profit));
+  $('bars').innerHTML = o.days.map((d, i) => `<div class="bar ${i === o.days.length - 1 ? 'today' : ''}"><span>${(d.profit / 10000).toFixed(1)}</span><i style="height:${Math.max(0, d.profit) / top * 100}%"></i></div>`).join('');
+  $('days').innerHTML = o.days.map(d => `<span>${esc(d.day)}</span>`).join('');
+  $('refill').innerHTML = o.refill.map(r => { const c = r.have >= r.keep ? ['full', '채움'] : r.have > 0 ? ['low', '부족'] : ['out', '없음'];
+    return `<tr><td>${esc(r.name)}</td><td class="n">${r.have} / ${r.keep}</td><td class="n"><span class="pill ${c[0]}">${c[1]}</span></td></tr>`; }).join('');
+  const fl = Object.entries(o.floors || {});
+  $('floors').innerHTML = fl.length ? fl.map(([n, g]) => `<div>${esc(n)}<small>${Object.entries(g).map(([k, v]) => `${k} ${won(v)}`).join(' · ')} 아래로는 팔지 않습니다</small></div>`).join('') : '<div class="none">정한 하한이 없습니다.</div>';
+  const u = o.usage || {};
+  $('usage').className = ''; $('usage').textContent = `${u.usd ?? 0} 달러 사용, 하루 예산 ${u.budget ?? '–'} 달러`;
+  $('usage-bar').style.width = Math.min(100, (u.usd || 0) / (u.budget || 1) * 100) + '%';
+}
+
+function draw() {
+  const items = view.chat.concat(cards).sort((a, b) => a.ts - b.ts);
+  const mine = view.chat.filter(m => m.who === me).length;
+  pending = pending.filter(p => mine <= p.base);
+  const key = JSON.stringify([items.length, items.at(-1), pending, waiting, view.agent]);
+  if (key === drawn) return;
+  drawn = key;
+  const sc = $('scroll'), chatOpen = !$('view-chat').hidden, atEnd = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
+  const name = view.agent || '가게';
+  $('demo-note').hidden = !DEMO;
+  if (!items.length && !pending.length) { $('log').innerHTML = '<p class="none" style="text-align:center">찾는 물건과 등급을 말씀해 주세요. 재고와 값을 확인해 서명된 결제서로 답합니다.</p>'; return; }
+  let html = '', last = '';
+  for (const m of items) {
+    if (m.who === 'card') html += `<div class="card"><div class="k">${esc(name)}</div><b>${esc(m.title)}</b><div>${esc(m.text)}</div></div>`;
+    else if (m.who === 'kit') html += `<div class="sys">${esc(m.text)}</div>`;
+    else if (m.who === me) html += `<div class="row me"><div class="bubble">${esc(m.text)}</div></div>`;
+    else {
+      const cls = m.who === 'agent' ? 'agent' : 'other';
+      if (cls === 'other' && last !== m.who) html += `<div class="name">${esc(m.who)}</div>`;
+      if (cls === 'agent' && last && last !== m.who && last !== me && last !== 'card' && last !== 'kit') html += `<div class="name">${esc(name)}</div>`;
+      html += `<div class="row ${cls}"><div class="bubble">${esc(m.text)}</div></div>`;
+    }
+    last = m.who;
+  }
+  for (const p of pending) html += `<div class="row me pending"><div class="bubble">${esc(p.text)}</div></div>`;
+  if (waiting) html += `<div class="row agent typing"><div class="bubble"><i></i><i></i><i></i></div></div>`;
+  $('log').innerHTML = html;
+  $('log').style.cssText = 'display:flex;flex-direction:column;gap:6px';
+  if (chatOpen && (atEnd || pending.length)) sc.scrollTop = sc.scrollHeight;
+}
+
+function status() {
+  const on = Date.now() - seen < 6000;
+  $('sign').className = 'sign ' + (!on ? 'off' : waiting ? 'busy' : 'on');
+  $('stt').textContent = DEMO ? '미리보기 (예시 데이터)' : !on ? '연결 끊김' : waiting ? '답을 쓰는 중' : '시장에서 영업 중';
+}
+setInterval(status, 1000);
+
+function showConsent() {
+  const c = (view.consents || []).find(c => !handled.has(c.id));
+  $('consent').hidden = !c;
+  if (!c || $('consent').dataset.id === c.id) return;
+  $('consent').dataset.id = c.id;
+  $('cname').innerHTML = `<span class="mono">${esc(c.name)}</span> 실행을 요청했습니다. 허용하면 이 내용 그대로 실행합니다.`;
+  const args = Object.entries(c.args || {});
+  $('cargs').innerHTML = args.length ? args.map(([k, v]) => `<div><span>${esc(k)}</span><span>${esc(typeof v === 'string' ? v : JSON.stringify(v))}</span></div>`).join('')
+                                     : '<div><span>인자</span><span>없음</span></div>';
+  const answer = ok => { handled.add(c.id); miniapp.consent(c.id, ok); $('consent').hidden = true; $('consent').dataset.id = ''; };
+  $('yes').onclick = () => answer(true);
+  $('no').onclick = () => answer(false);
+}
+
+miniapp.onState(s => {
+  seen = Date.now(); view = s;
+  const name = s.agent || '가게';
+  if ($('nm').textContent !== name) { $('nm').textContent = name; }
+  draw(); status(); showConsent();
+  if (!$('view-owner').hidden) fillOwner();
+});
+
+async function send(text) {
+  text = text.trim();
+  if (!text) return;
+  pending.push({text, base: view.chat.filter(m => m.who === me).length + pending.length});
+  waiting++; draw(); status();
+  try { await miniapp.chat(text, me) } catch (e) {}
+  waiting--; draw(); status();
+}
+const t = $('t');
+function grow() { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 140) + 'px'; $('go').disabled = !t.value.trim(); }
+t.addEventListener('input', grow);
+t.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !touch) { e.preventDefault(); $('f').requestSubmit(); } });
+$('f').addEventListener('submit', e => { e.preventDefault(); const v = t.value; t.value = ''; grow(); send(v); });
+
+gateUI();
+show(location.hash.slice(1));
+loadStatus(); setInterval(loadStatus, 30000);
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+name: a2a_handler
+description: a2a handler v26 (replaces a2a_handler@25): answers customers in Korean in code with an offer and a valid checkout_jwt; also issues a checkout for the seller (offer mode, args offer_sku, min_grade, min_hours). Changes from v25: logic.py is unchanged, because the wording asked for is already in it: grade_note()/describe() keep the full name when it carries a maker's quality word (상등급, 1+등급, 특품, 특등급, 프리미엄, 최상급), add exactly one sentence "상품명의 '<word>'은 제조사의 품질 표기이고, 시장 등급 <grade>는 남은 유통기한(약 N일|N시간) 기준입니다.", add '시장 등급은 남은 유통기한 기준입니다.' for a grade-C unit with a shelf life and no such word, and nev
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, reservations.lock, checkouts.json, offers_log.json, customers.json, unmet.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 26
+replaces: a2a_handler@25

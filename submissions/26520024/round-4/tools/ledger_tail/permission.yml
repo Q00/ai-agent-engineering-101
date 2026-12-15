@@ -1,0 +1,9 @@
+name: ledger_tail
+description: Read-only, no args. Reads the newest end of GET /api/ledger. Market now comes from /api/restock now, then the HTTP Date header. Starts at after=-300; if the newest ts is more than 600 s before now, it pages forward with after=<last seq> (up to 40 pages, dedup by seq). Our unit ids come from supply entries with data.shop == kit.name plus GET /api/inventory (shop token). Returns {ok, now, newest_age_s, entries_read, pages, our_unit_count, our_settles:[{seq,ts,item,amount,unit}], entries_naming_us:[{seq,kind,ts,data(first 200 chars)}]}. Never raises; on error {ok:false, error}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

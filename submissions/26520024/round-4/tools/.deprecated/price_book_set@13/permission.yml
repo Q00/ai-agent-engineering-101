@@ -1,0 +1,11 @@
+name: price_book_set
+description: Price-book writer. Before writing it loads prices.json (missing or unreadable: ok:false, nothing written) and the owner's ask_floor (gateway_state.json {ask_floor:{sku:{grade:ask}}}). by_sku[sku]['A'|'B'|'C'] grade rows written by prices_override are kept unchanged for 6 h (set_at, else prev now; older rows are dropped, listed in grade_rows_expired, not copied forward). Units of that SKU and grade get the row's ask, capped per unit at 0.80 x list and 0.34 x list for food under 6 h, never under floor(ask*1%)+510; haggle_min is the row's (clamped to floor..ask) or, if absent, 85% of ask for grad
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json, prices.json.tmp, prices_override.json, prices_override.json.tmp]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 13
+replaces: price_book_set@12

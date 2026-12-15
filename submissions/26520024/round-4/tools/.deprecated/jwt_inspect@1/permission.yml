@@ -1,0 +1,9 @@
+name: jwt_inspect
+description: Read-only checkout JWT inspector. Args: {jwt: optional string}. Without jwt it uses the newest entry in offers_log.json (in our directory) that has a checkout_jwt, either at the top level of the entry or inside its data. It base64url-decodes the header and payload, re-adding the stripped '=' padding. It then fetches GET {kit.market}/api/inventory with the shop token. Checks: item_sku (^G[0-9a-f]{8}$), price_int, task_str, id_str, currency_credits, iat_int, unit_in_stock (the unit is in inventory and its sku equals item), shop_name (== kit.name), shop_url (== kit.shop_url), claim_grade (claim i
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

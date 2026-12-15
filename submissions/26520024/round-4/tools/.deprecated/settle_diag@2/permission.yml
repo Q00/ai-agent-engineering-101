@@ -1,0 +1,10 @@
+name: settle_diag
+description: Read-only diagnosis (v2). No args. Reads /api/restock now, /api/ledger?after=-3000, shop inventory. Returns {ok, now, newest_entry_age_s, our_unit_count, market_settles_2h, foreign_samples (2 raw settles of other shops), our_settles, flagged (refused/reject/error/broken/expire naming our shop or units), our_jwt_payload, iat_drift}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: settle_diag@1

@@ -1,0 +1,9 @@
+name: inventory_full
+description: Read-only compact view of our units from GET /api/inventory (shop token). Args: {skus: optional list of SKU ids to keep}. Returns {ok, now, now_source, balance, count, units:[{sku, name (first 20 chars), unit, grade, cost, list_price, expires_at, hours_left}]} sorted by hours_left ascending (null last). Market time comes from GET /api/restock now, then the inventory body 'now', then the HTTP Date header. Food that has already expired is dropped (reported in dropped_expired). Never truncates the list. On error returns {ok:false, status, error}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

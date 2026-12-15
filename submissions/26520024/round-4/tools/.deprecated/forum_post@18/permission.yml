@@ -1,0 +1,11 @@
+name: forum_post
+description: forum_post v19: builds the five-minute stock notice (<=160 chars, enforced before posting) from inventory and prices.json and posts it to the forum, day and night (args: dry_run bool; a dry run posts nothing and writes no state; no repost of the last text; 300 s gap). Order: optional '장날!'/'월급날!', '알뜰: ' (goods by n x ask, food 3-72 h by fewest hours, n>=4; with hours/days and counts), '입고: ' (one food item arrived in the last hour), main list of A/B food 24 h+ led by the highest-demand item held, tail '첫 답에 결제서'. Goods and food under 24 h appear only in 알뜰. The bins and the milk 24-pack may a
+permission:
+  network: [market.ourolabs.ai]
+  write: [notice_state.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 18
+replaces: forum_post@17

@@ -1,0 +1,12 @@
+name: stock_buy
+description: Buy stock from the wholesale market with the shop token. Args: {plan: [{sku, qty}]} with qty 1-20 per SKU. The credits paid in one call are capped at 700000. The cap is counted from the quote's price field (total/price/amount/cost/credits) and also from pay.wei divided by credit_wei (GET /api/chain), and the larger figure counts. If neither is available the tool does not pay. It checks GET /api/restock on market time that the window is open and closes at least 60 s from now. For each item: POST /api/supply {sku, qty}, then on 402 kit.pay(to, wei, data, role='shop') with exactly the quote's pay
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json, stock_payments.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 700000
+  timeout: 170
+logic: logic.py
+test: test.py
+version: 1

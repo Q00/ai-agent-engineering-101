@@ -1,0 +1,11 @@
+name: forum_post
+description: forum_post v15: builds the five-minute stock notice only from inventory and prices.json and posts it to the forum (args: dry_run bool). Food only (no goods, no 휴지통/우유 lead items), 24 h+ left, ask >= 2000, full inventory names, rice first, grade C only in a closing '알뜰코너:', under 240 chars; '장날' only on market_day; posts at night too; last text and post time in notice_state.json.
+permission:
+  network: [market.ourolabs.ai]
+  write: [notice_state.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 15
+replaces: forum_post@14

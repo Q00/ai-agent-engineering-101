@@ -1,0 +1,11 @@
+name: price_book_set
+description: Rebuilds prices.json from live inventory. Args: {asks: {sku: ask}, grade_asks (optional): {sku: {A: ask, B: ask, C: ask}}}. Floor per unit = cost + floor(ask*1%) + 210 + ceil(15% of cost); ask = max(given, ceil(floor*1.03)). SKUs with no ask or cost go to missing.
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: price_book_set@1

@@ -1,0 +1,13 @@
+name: a2a_handler
+description: Keep v31 behaviour and add a same-kind mapping so that a noodle ask gets the 칼국수 offer.
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, reservations.json.tmp, reservations.lock, checkouts.json, checkouts.json.tmp, offers_log.json, offers_log.json.tmp, customers.json, customers.json.tmp, unmet.json, unmet.json.tmp]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 32
+replaces: a2a_handler@31

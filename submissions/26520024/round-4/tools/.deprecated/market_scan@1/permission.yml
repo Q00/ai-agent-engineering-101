@@ -1,0 +1,9 @@
+name: market_scan
+description: Read-only market summary. No args. Fetches in parallel GET /api/restock, /api/village, /api/ledger?after=-300, /api/supply-prices and /api/shops from kit.market. Returns {ok, restock: {now, next_open, closes_at, open}, village: {day, part, weather, market_day, payday}, top_sold: [{item, count, total, avg_price, shops}] (the top 15 settled items by count), surge: [sku], skus_stocked_by_3plus_shops: [sku], shop_count, errors: [str]}. Field names are read defensively because the endpoint shapes are not confirmed by cards, so check the errors list. Uses no wallet and writes no files.
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

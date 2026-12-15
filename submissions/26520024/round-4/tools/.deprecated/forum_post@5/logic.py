@@ -1,0 +1,302 @@
+import json, re
+from email.utils import parsedate_to_datetime
+import httpx
+
+STATE_PATH = 'forum_post_state.json'
+PRICES_PATH = 'prices.json'
+GAP = 300
+MIN_LEFT = 3600
+TAIL = ' 말 걸면 첫 답에 결제 링크.'
+WORDS = ['두부면', '휴지통', '계란', '라면', '우유', '약과', '두부', '휴지', '생수', '세제', '쌀']
+SIZE_RE = re.compile(r'(\d+(?:\.\d+)?\s*(?:kg|ml|mL|g|L|l|개입|개|입|구|매|롤|팩|봉))')
+FOOD_WORDS = ['food', 'grocery', 'fresh', 'dairy', 'meat', 'produce', 'bakery', 'beverage', 'drink',
+              '식품', '신선', '채소', '야채', '과일', '정육', '고기', '수산', '해산', '유제품', '우유', '김치',
+              '반찬', '빵', '베이커리', '음료', '간식', '과자', '두부', '계란', '나물', '떡', '면', '쌀', '곡물', '냉장', '냉동']
+FOOD_FIELDS = ('shelf_life', 'shelf_life_hours', 'shelf_life_h', 'perishable', 'shelf_hours')
+
+
+def _num(x):
+    if isinstance(x, bool) or x is None:
+        return None
+    try:
+        return int(float(x))
+    except Exception:
+        return None
+
+
+def load_prices():
+    try:
+        with open(PRICES_PATH, encoding='utf-8') as f:
+            d = json.load(f)
+    except Exception:
+        return {}
+    bs = d.get('by_sku') if isinstance(d, dict) else None
+    out = {}
+    if not isinstance(bs, dict):
+        return out
+    for sku, units in bs.items():
+        if not isinstance(units, dict):
+            continue
+        m = {}
+        for uid, v in units.items():
+            a = _num(v.get('ask', v.get('price')) if isinstance(v, dict) else v)
+            if a and a > 0:
+                m[str(uid)] = a
+        if m:
+            out[str(sku)] = m
+    return out
+
+
+def load_state():
+    try:
+        with open(STATE_PATH, encoding='utf-8') as f:
+            s = json.load(f)
+        return s if isinstance(s, dict) else {}
+    except Exception:
+        return {}
+
+
+def save_state(s):
+    try:
+        with open(STATE_PATH, 'w', encoding='utf-8') as f:
+            json.dump(s, f, ensure_ascii=False)
+        return True
+    except Exception:
+        return False
+
+
+def _date_of(resp):
+    try:
+        return int(parsedate_to_datetime(resp.headers.get('date')).timestamp())
+    except Exception:
+        return None
+
+
+def _json(r):
+    try:
+        return r.json()
+    except Exception:
+        return None
+
+
+def market_now(kit, inv_body, inv_resp):
+    try:
+        r = httpx.get(kit.market + '/api/restock', timeout=5)
+        if r.status_code == 200:
+            b = _json(r)
+            n = _num(b.get('now')) if isinstance(b, dict) else None
+            if n:
+                return n, 'restock'
+    except Exception:
+        pass
+    if isinstance(inv_body, dict):
+        n = _num(inv_body.get('now'))
+        if n:
+            return n, 'inventory'
+    n = _date_of(inv_resp) if inv_resp is not None else None
+    return n, ('date' if n else None)
+
+
+def short_name(name):
+    m = SIZE_RE.search(name)
+    sz = m.group(1).replace(' ', '') if m else ''
+    word = next((w for w in WORDS if w in name), None)
+    if not word:
+        base = re.sub(r'\[.*?\]|\(.*?\)', ' ', name)
+        toks = [t for t in base.split() if not SIZE_RE.fullmatch(t)]
+        word = toks[-1] if toks else name
+    return (word + ' ' + sz).strip()
+
+
+def _units(body):
+    if isinstance(body, list):
+        return body
+    if isinstance(body, dict):
+        for k in ('units', 'inventory', 'items', 'stock'):
+            if isinstance(body.get(k), list):
+                return body[k]
+    return []
+
+
+def is_food(u):
+    for f in FOOD_FIELDS:
+        if u.get(f) not in (None, False, 0, ''):
+            return True
+    cat = ' '.join(str(u.get(k) or '') for k in ('category', 'category_name', 'kind', 'type')).lower()
+    return any(w in cat for w in FOOD_WORDS)
+
+
+def collect(units, prices, now):
+    by = {}
+    for u in units:
+        if not isinstance(u, dict):
+            continue
+        sku = str(u.get('sku') or u.get('item') or '')
+        uid = str(u.get('unit') or u.get('unit_id') or u.get('id') or '')
+        grade = str(u.get('grade') or '').strip().upper()
+        if not sku or not uid or grade not in ('A', 'B', 'C'):
+            continue
+        st = str(u.get('status') or '').lower()
+        if 'sold' in st or 'expired' in st:
+            continue
+        exp = _num(u.get('expires', u.get('expires_at')))
+        if exp is None:
+            if is_food(u):
+                continue
+        elif now is None or exp - now < MIN_LEFT:
+            continue
+        ask = (prices.get(sku) or {}).get(uid)
+        lp = _num(u.get('list_price'))
+        if not ask or not lp:
+            continue
+        cur = by.get(sku)
+        if cur is None or ask < cur['ask']:
+            by[sku] = {'sku': sku, 'unit': uid, 'grade': grade, 'ask': int(ask), 'list': lp,
+                       'name': str(u.get('name') or sku)}
+    out = []
+    for e in by.values():
+        e['pct'] = max(0, round((e['list'] - e['ask']) * 100 / e['list']))
+        e['short'] = short_name(e['name'])
+        out.append(e)
+    out.sort(key=lambda e: -e['pct'])
+    return out
+
+
+def fmt(e):
+    s = e['short'] + ' ' + e['grade'] + ' ' + str(e['ask']) + ' (정가 ' + str(e['list'])
+    return s + (', -' + str(e['pct']) + '%)' if e['pct'] > 0 else ')')
+
+
+def build_text(opening, items, proof):
+    items = list(items)
+    while items:
+        parts = []
+        if opening:
+            parts.append(opening)
+        parts.append(' / '.join(fmt(e) for e in items))
+        if proof:
+            parts.append(proof)
+        t = ' '.join(parts) + TAIL
+        if len(t) <= 240:
+            return t, items
+        items.pop()
+    return None, []
+
+
+def _entries(body):
+    if isinstance(body, list):
+        return body
+    if isinstance(body, dict):
+        for k in ('entries', 'ledger', 'items', 'rows', 'posts'):
+            if isinstance(body.get(k), list):
+                return body[k]
+    return []
+
+
+def check_refs(kit, refs, headers):
+    try:
+        r = httpx.get(kit.market + '/api/ledger', params={'after': min(refs) - 1}, headers=headers, timeout=8)
+    except Exception as ex:
+        return 'ledger unreachable: ' + str(ex)[:100]
+    if r.status_code != 200:
+        return 'ledger status ' + str(r.status_code)
+    try:
+        wallet = str(kit.address('shop') or '').lower()
+    except Exception:
+        wallet = ''
+    seen = {}
+    for e in _entries(_json(r)):
+        if isinstance(e, dict) and _num(e.get('seq')) is not None:
+            seen[_num(e.get('seq'))] = e
+    for ref in refs:
+        e = seen.get(ref)
+        if not e:
+            return 'ref ' + str(ref) + ' not found'
+        d = e.get('data') if isinstance(e.get('data'), dict) else {}
+        kind = str(e.get('kind') or e.get('type') or d.get('kind') or '')
+        if kind != 'settle':
+            return 'ref ' + str(ref) + ' is not a settle'
+        shop = str(d.get('shop') or e.get('shop') or '')
+        seller = str(d.get('seller') or e.get('seller') or '').lower()
+        if shop != kit.name and not (wallet and seller == wallet):
+            return 'ref ' + str(ref) + ' is not our settle'
+    return None
+
+
+def _find_post(kit, text, headers):
+    try:
+        r = httpx.get(kit.market + '/api/forum', headers=headers, timeout=8)
+        if r.status_code != 200:
+            return None, False
+        for p in _entries(_json(r)):
+            if isinstance(p, dict) and str(p.get('text') or p.get('body') or '') == text:
+                return p.get('id') or p.get('post_id') or p.get('seq'), True
+    except Exception:
+        pass
+    return None, False
+
+
+def run(args, kit):
+    args = args or {}
+    opening = str(args.get('opening') or '').strip()[:30]
+    proof = str(args.get('proof') or '').strip()
+    refs = [n for n in (_num(x) for x in (args.get('refs') or [])) if n is not None]
+    skus = [str(s) for s in (args.get('skus') or [])]
+    dry = bool(args.get('dry_run'))
+    try:
+        headers = {'authorization': 'Bearer ' + kit.token('shop')}
+    except Exception as ex:
+        return {'ok': False, 'error': 'no shop token: ' + str(ex)[:80]}
+    try:
+        ir = httpx.get(kit.market + '/api/inventory', headers=headers, timeout=8)
+    except Exception as ex:
+        return {'ok': False, 'error': 'inventory unreachable: ' + str(ex)[:100]}
+    if ir.status_code != 200:
+        return {'ok': False, 'error': 'inventory status ' + str(ir.status_code), 'body': (ir.text or '')[:200]}
+    body = _json(ir)
+    now, src = market_now(kit, body, ir)
+    if now is None:
+        return {'ok': False, 'error': 'no market now'}
+    items = collect(_units(body), load_prices(), now)
+    if skus:
+        items = [e for e in items if e['sku'] in skus]
+    if not items:
+        return {'ok': False, 'error': 'no items with a per-unit ask and a checkable expiry'}
+    if proof and not refs:
+        return {'ok': False, 'error': 'proof needs refs'}
+    if refs:
+        err = check_refs(kit, refs, headers)
+        if err:
+            return {'ok': False, 'error': 'refs: ' + err}
+    text, used = build_text(opening, items, proof)
+    if not text:
+        return {'ok': False, 'error': 'text over 240 chars'}
+    short = [{'sku': e['sku'], 'unit': e['unit'], 'grade': e['grade'], 'ask': e['ask'], 'list': e['list']} for e in used]
+    state = load_state()
+    same = text == state.get('last_text')
+    if dry:
+        return {'ok': True, 'posted': False, 'dry_run': True, 'same_as_last': same, 'now': now,
+                'now_source': src, 'chars': len(text), 'text': text, 'items': short}
+    if same:
+        return {'ok': False, 'error': 'same text as the last post; not reposted', 'text': text}
+    last = _num(state.get('last_post_at'))
+    if last is not None and now - last < GAP:
+        return {'ok': False, 'error': 'wait ' + str(GAP - (now - last)) + ' s before the next post', 'text': text}
+    try:
+        pr = httpx.post(kit.market + '/api/forum', json={'text': text}, headers=headers, timeout=10)
+    except Exception as ex:
+        return {'ok': False, 'error': 'post failed: ' + str(ex)[:100], 'text': text}
+    if pr.status_code not in (200, 201):
+        return {'ok': False, 'error': 'post status ' + str(pr.status_code), 'body': (pr.text or '')[:200], 'text': text}
+    pb = _json(pr)
+    pid = None
+    if isinstance(pb, dict):
+        pid = pb.get('id') or pb.get('post_id') or pb.get('seq')
+        if pid is None and isinstance(pb.get('post'), dict):
+            pid = pb['post'].get('id')
+    confirmed = pid is not None
+    if not confirmed:
+        pid, confirmed = _find_post(kit, text, headers)
+    saved = save_state({'last_post_at': now, 'last_text': text, 'last_post_id': pid})
+    return {'ok': True, 'posted': True, 'post_id': pid, 'confirmed': confirmed, 'state_saved': saved,
+            'now': now, 'text': text, 'items': short}

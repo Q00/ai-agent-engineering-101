@@ -1,0 +1,10 @@
+name: chain_tx_check
+description: Read-only lookup of one Maroo transaction on chain and in the market ledger. Args: {tx_hash: '0x' + 64 hex}. Steps: GET /api/chain (public) for the RPC url (field rpc_url | rpc | rpcUrl | url, also nested under chain/maroo) and credit_wei. Then JSON-RPC eth_getTransactionByHash and eth_getTransactionReceipt. Returns {ok, tx_hash, from, to, value_wei, value_credits, status (success | failed | pending), block, to_is_our_wallet, from_is_our_wallet, token_transfer: {token, to, amount_wei, amount_credits, to_is_our_wallet} or null, ledger_matches: [{seq, kind, ts, sku, unit, amount, buyer, tx, matc
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

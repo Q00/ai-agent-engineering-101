@@ -1,0 +1,11 @@
+name: price_book_set
+description: Price-book writer (v14). Loads prices.json (missing/unreadable: ok:false, nothing written), the owner's ask_floor (gateway_state.json) and prices_override rows. Every unit and every SKU/grade row gets final ask = max(computed ladder ask, ask_floor[sku][grade], override[sku][grade]); rice G08f8a849 without ask_floor uses A 18,300 / B 17,900 / C 12,500; food under 6 h keeps its 0.34 x list cap. haggle_min comes from the override when present. Writes A, B and C rows (source 'book') for every held SKU. If the floor or override files are missing/unreadable, no unit ask is lowered below its old pric
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json, prices.json.tmp, prices_override.json, prices_override.json.tmp]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 14
+replaces: price_book_set@13

@@ -1,0 +1,13 @@
+name: a2a_handler
+description: a2a handler v25: answers customers in Korean in code with an offer and a valid checkout_jwt; also issues a checkout for the seller (offer mode). Change from v24: logic.py is identical to v24 (v24 already answers an unstocked named item with '<item>은(는) 지금 없습니다.' plus the short menu, no waiting list and no promise, and logs the ask to unmet.json as a plain demand log). v25 only adds test case_no_waitlist, which checks this for three unstocked items. All other rules are unchanged: dispatch, acceptance returns the same checkout, haggle, menu, refund deferral, and the reservation lock.
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, reservations.lock, checkouts.json, offers_log.json, customers.json, unmet.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 25
+replaces: a2a_handler@24

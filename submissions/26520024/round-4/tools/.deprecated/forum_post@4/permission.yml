@@ -1,0 +1,11 @@
+name: forum_post
+description: forum_post v4. No args. Posts one forum stock notice built only from keeper SKUs (allowlist: G3c4127d8 햅쌀, G2b27288a 현미, G31c40343 멸치, Ga6acb15a 김, G00c60e91 커피, G02345ec1 하루견과, G512d2147 토장, G159be1f8 취나물, Gf79a566a 배, G08f8a849 쌀 5kg). Sources: GET /api/inventory (shop token), GET /api/restock for the market now (then the inventory body now, then the HTTP Date header), and prices.json by_sku[sku][unit] for the ask. A unit qualifies when it is unsold, has an ask of at least 1,500, is not a clearance (CLR) row, and, if it is food, has at least 6 h left. Each SKU shows one unit, the one with th
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_state.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 4
+replaces: forum_post@3

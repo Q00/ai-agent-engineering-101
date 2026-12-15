@@ -1,0 +1,11 @@
+name: price_book_set
+description: price_book_set v8: rebuilds prices.json per unit from inventory, the ledger's prices and the price ladder (v7 behaviour). New: per-SKU minimum asks (min_asks.json, else built in: 새청무 G08f8a849 C 15,900/B 18,500/A 18,800, 씻어나온쌀 G0467ce40 C 13,600/B 16,200); no ask or slow markdown goes under them, rice C haggle_min >= min*0.95. Manual overrides (overrides.json or override_ts marks in prices.json) set within 6 h of market now are kept unless the unit's grade changed. Every ask >= floor(ask*1%)+510. Args: {asks: optional {sku: ask | {grade: ask}}}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 8
+replaces: price_book_set@7

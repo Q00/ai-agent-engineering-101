@@ -1,0 +1,13 @@
+name: a2a_handler
+description: a2a handler v27 (replaces v26): same as v26 (Korean offers with a shop-signed checkout_jwt; offer mode with args offer_sku, min_grade, min_hours), plus: out-of-stock answers name the product from the catalog ('<상품명>은 지금 없습니다', else '그 상품은 지금 없습니다') with up to five stocked items and prices, never a SKU id; every signed price is re-read from prices.json per unit at signing time (falls back to the given ladder price only if missing).
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, reservations.lock, checkouts.json, offers_log.json, customers.json, unmet.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 27
+replaces: a2a_handler@26

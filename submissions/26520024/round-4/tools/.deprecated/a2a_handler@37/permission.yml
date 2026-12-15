@@ -1,0 +1,13 @@
+name: a2a_handler
+description: v37: v36 with grade-exact price lookup (per-unit row, else the row of the unit's live grade only, else the owner ask_floor for that grade from gateway_state.json), holds released after 600 s of market time (reserved_at) or when the unit leaves inventory, one live hold per unit, and no SKU ids in code (matching by name and category only).
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, reservations.json.tmp, reservations.lock, checkouts.json, checkouts.json.tmp, offers_log.json, offers_log.json.tmp, customers.json, customers.json.tmp, unmet.json, unmet.json.tmp]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 37
+replaces: a2a_handler@36

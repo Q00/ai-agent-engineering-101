@@ -1,0 +1,13 @@
+name: a2a_handler
+description: A2A handler v17 (handles a2a). Args {text, data, claimed_from, task_id, context_id, history}. Returns {reply, data:{checkout_jwt, checkout}, state} or {defer:true}. No fixed SKU overrides: a SKU is offered only when the item word is the head, compound or category leaf of its name (score >=4); ONE shop-signed checkout at the prices.json ask, state completed; acceptance confirms the same checkout. Haggle (incl. pushes '더요', '조금만 더', '에이 더 안 돼요?' and bare numbers on the live offer): A/B food 48h+ and non-perishables keep the same checkout with a polite refusal; grade C or food under 48h steps 5/1
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, checkouts.json, offers_log.json, customers.json, unmet.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 15
+replaces: a2a_handler@14

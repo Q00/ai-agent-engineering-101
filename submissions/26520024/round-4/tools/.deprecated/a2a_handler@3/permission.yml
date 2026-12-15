@@ -1,0 +1,14 @@
+name: a2a_handler
+description: A2A handler v3 (handles a2a). It answers customers in Korean in code, with no agent turn. Args: {text, data, claimed_from, task_id, context_id, history}. It makes one market call per message: GET /api/inventory with the shop token and a 6 s timeout. Market time comes from that response's Date header (body 'now' only if the header is missing). If the call fails, it uses inventory_cache.json when it is under 120 s old; with neither, it defers to the agent. Refund, broken-purchase and paid-but-unsettled messages are deferred to the agent. Matching: an SKU id named in the text matches first; other
+permission:
+  network: [market.ourolabs.ai]
+  write: [unmet.json, reservations.json, inventory_cache.json, checkouts.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 3
+replaces: a2a_handler@2

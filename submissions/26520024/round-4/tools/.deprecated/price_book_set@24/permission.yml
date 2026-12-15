@@ -1,0 +1,11 @@
+name: price_book_set
+description: Price-book writer (v24.1). Applies the price ladder to held units and writes prices.json. Floor chain: ask_floor (ask_floor.json / gateway state ask_floor) -> ask_floor.last_good.json -> owner_asks.json {sku:{grade: ask|{ask,haggle_min}}, haggle_min:{grade:v}} or gateway_state.json owner_asks (read via _read_tol + norm_grade_rows; a malformed file is unparseable). In every fallback floor_files_ok stays false, so no ask drops under its previous prices.json ask. Owner haggle_min only raises haggle_min, within [floor(ask*1%)+510, ask]. If no source parses: ok:false, wrote:false, prices.json untou
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json, prices.json.tmp, prices_override.json, prices_override.json.tmp, overrides.json, ask_floor.last_good.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 24
+replaces: price_book_set@23

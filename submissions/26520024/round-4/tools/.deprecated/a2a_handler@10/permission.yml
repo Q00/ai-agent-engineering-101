@@ -1,0 +1,13 @@
+name: a2a_handler
+description: A2A handler v11 (handles a2a). Args {text, data, claimed_from, task_id, context_id, history}. Returns {reply, data:{checkout_jwt, checkout}, state} or {defer:true}. Customers remembered by claimed_from in customers.json. Refund/unsettled messages get an apology and a request for order number and tx hash (defers when both given). A named stocked item gets ONE offer at the prices.json ask, shop-signed checkout, state completed; acceptance confirms the same checkout. HAGGLE (v11): GOOD units (grade A/B and no expiry or >=48 h left) get no discount, same checkout at the ask; WEAK units (grade C or
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, checkouts.json, offers_log.json, customers.json, unmet.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 10
+replaces: a2a_handler@9

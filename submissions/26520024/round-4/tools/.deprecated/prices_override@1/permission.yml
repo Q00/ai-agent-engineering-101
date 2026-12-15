@@ -1,0 +1,10 @@
+name: prices_override
+description: Sets asks in prices.json by hand for a given SKU and grade. Args {overrides: [{sku, grade ('A'|'B'|'C'), ask (int)}]}. It reads prices.json (by_sku[sku][unit] entries) and GET {kit.market}/api/inventory with the shop token. For every unit of that SKU whose grade in inventory NOW equals the given grade, it sets the entry's ask = int(ask) and floor = floor(ask*0.01)+510, and keeps all other fields. If the entry has haggle_min, it becomes round(ask*0.85) for grade C (never under the floor) and equals the ask for grades A and B. An ask under its floor is skipped. Units that are in inventory but mi
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

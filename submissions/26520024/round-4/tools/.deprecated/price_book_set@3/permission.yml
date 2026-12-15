@@ -1,0 +1,11 @@
+name: price_book_set
+description: v3. Rebuilds prices.json from live inventory with one floor per unit. Args (all optional): {asks: {sku: ask}, clearance_hours: default 6, margin_pct: default 15 (values under 15 are raised to 15)}. Market time is GET /api/restock now, then the HTTP Date header. Categories come from the inventory unit, then GET /api/catalog. Units with under 1 h left, or already expired, are excluded. Floor per unit = cost + floor(ask*1%) + 210 + ceil(margin*cost), where the margin is 15% for every grade, including C. A missing cost is estimated from list_price (A 75%, B 60%, C 45%) and marked cost_estimated. T
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 3
+replaces: price_book_set@2

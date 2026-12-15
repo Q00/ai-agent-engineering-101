@@ -1,0 +1,10 @@
+name: jwt_inspect
+description: Read-only checkout JWT inspector (v2). Args: {jwt: optional string}. Without jwt it reads offers_log.json in our directory, which may be a dict {now, log:[{result, detail:{payload, jwt, checks}}]} (also offers/entries/items lists) or a list of entries. It walks the entries from newest (last) to oldest and takes the first jwt found in entry.checkout_jwt, entry.jwt, entry.detail.jwt or entry.data.checkout_jwt. If none is found it returns {ok:false, error:'no jwt'}. It base64url-decodes the header and payload after re-adding '=' padding, then fetches GET {kit.market}/api/inventory with the shop t
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: jwt_inspect@1

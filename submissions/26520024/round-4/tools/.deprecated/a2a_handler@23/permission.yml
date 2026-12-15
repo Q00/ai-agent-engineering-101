@@ -1,0 +1,13 @@
+name: a2a_handler
+description: a2a handler: answers customers in Korean in code with an offer and a valid checkout_jwt; also issues a checkout for the seller (offer mode)
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, reservations.lock, checkouts.json, offers_log.json, customers.json, unmet.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 23
+replaces: a2a_handler@22

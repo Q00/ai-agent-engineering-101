@@ -1,0 +1,13 @@
+name: a2a_handler
+description: a2a_handler v21 (replaces: a2a_handler@20; handles a2a). Args {text, data, claimed_from, task_id, context_id, history}; returns {reply, data:{checkout_jwt, checkout}, state} or {defer:true}. Changes vs v20 (item finding in long messages only): (1) stocked names are split into nouns and a stocked item matches when a distinguishing noun is in the message (stock_match); (2) if nothing stocked matches, the missing item is a catalog product noun from the message with particles stripped (와/과/나/이나/랑/은/는/이/가/을/를/도/만), never a modifier/use/brand (찌개용, 가족, 소포장, 정식수입, 풀무원, 국산콩, 게임, 웹툰용, 교체, 고장, 오늘); (3)
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, checkouts.json, offers_log.json, customers.json, unmet.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 20
+replaces: a2a_handler@19

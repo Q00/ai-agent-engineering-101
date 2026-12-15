@@ -1,0 +1,9 @@
+name: wallet_inflows
+description: Read-only lead finder for payments into our shop wallet. It never pays, never writes files and never raises. No args. It reads GET /api/chain for the RPC url (rpc_url|rpc|rpcUrl|url, also nested under chain/maroo), credit_wei, the token address and market/faucet addresses. It scans the last ~12 h of blocks, measured on chain time, for native transfers (capped by a time budget, which sets truncated) and ERC-20 Transfer logs to our shop wallet. Each inflow gets a label. settled: the ledger settle has this tx hash, or the value equals amount-1%-210 (or amount) of one of our settles. market: the s
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1

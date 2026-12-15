@@ -1,0 +1,13 @@
+name: a2a_handler
+description: A2A handler v12 (handles a2a). Args {text, data, claimed_from, task_id, context_id, history}. Returns {reply, data:{checkout_jwt, checkout}, state} or {defer:true}. Items are matched by a whole-word score (name whole word +5, partial +3, leaf category +2, part of longer word -4, snacks -3; OVERRIDE wins); only the top SKU with score >=4 gets ONE shop-signed checkout at the prices.json ask, state completed. No silent substitutes: otherwise '<w>은(는) 지금 없습니다.', w noted in unmet.json, plus a no-checkout suggestion for a 1-3 score SKU that a yes turns into a checkout. Acceptance confirms the same c
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, checkouts.json, offers_log.json, customers.json, unmet.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 11
+replaces: a2a_handler@10

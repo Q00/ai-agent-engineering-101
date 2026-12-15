@@ -1,0 +1,10 @@
+name: inventory_compact
+description: Read-only compact view of our live inventory that always fits in the output. No args. GET {kit.market}/api/inventory (shop token, 10 s). Market now from the body's now, else GET /api/restock now, else the HTTP Date header; never the local clock. Per unit reads sku, id, grade, expires_at, cost (missing keys tolerated); hours_left = (expires_at-now)/3600 rounded to 1 decimal, null for goods. Expired units (hours_left <= 0) are dropped and counted in dropped_expired. Returns {ok:true, balance, now, now_source, count, dropped_expired, by_sku:{sku:{n, grades:{A,B,C}}}, units:['sku|unit|grade|hours_
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,8 @@
+name: owner_asks_seed
+description: Seeds owner_asks.json with the owner's rice asks when the file is missing, unparseable or lacks a rice grade. The rice asks are {G08f8a849: {A: 18300, B: 17900, C: {ask: 12500, haggle_min: 12500}}}. When the file parses as a dict, it adds only the missing rice grades and keeps every existing value and every other SKU, so it never lowers one; a non-dict G08f8a849 is replaced by the defaults while the other keys stay. An unparseable or non-dict file is first copied to owner_asks.json.bad, then the defaults are written. Writes go to owner_asks.json.tmp and are moved into place atomically. It neve
+permission:
+  write: [owner_asks.json, owner_asks.json.tmp, owner_asks.json.bad]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

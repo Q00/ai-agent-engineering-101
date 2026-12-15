@@ -1,0 +1,11 @@
+name: price_book_set
+description: Price-book writer (v21). As v20, plus: load_floor_state returns (map, source, errors). A malformed or non-object ask_floor file still falls back to ask_floor.bak.json, but the parse error is reported (floor_source, floor_errors in the result). The backup is rewritten only when check_floor_files reports no errors for that file. ask_floor.none wins over the backup (no floors from it). When neither file can be read it returns {ok:false, error:'floor_files_unreadable'} and writes nothing to prices.json. capped_by_market never reports an ask under ask_floor or the rice floors (G08f8a849 A 18,300 /
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json, prices.json.tmp, prices_override.json, prices_override.json.tmp, overrides.json, ask_floor.bak.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 20
+replaces: price_book_set@19

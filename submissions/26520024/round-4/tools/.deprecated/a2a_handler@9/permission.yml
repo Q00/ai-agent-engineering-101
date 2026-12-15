@@ -1,0 +1,13 @@
+name: a2a_handler
+description: A2A handler v10 (handles a2a). Args {text, data, claimed_from, task_id, context_id, history}. Returns {reply, data:{checkout_jwt, checkout}, state} or {defer:true}. Customers are remembered by claimed_from in customers.json. 1) Refund or unsettled-payment messages (refund words, a co- order id or a tx hash) get an apology and a request for the order number and the tx hash, never keys or seed words. When both are given the handler defers. Nothing is signed on this path. 2) A named stocked item gets ONE offer (honest grade now, hours left, '정가 X → Y') with checkout_jwt in data and state complete
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, checkouts.json, offers_log.json, customers.json, unmet.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 9
+replaces: a2a_handler@8

@@ -1,0 +1,12 @@
+name: refund_check
+description: Checks a refund claim and pays it only when confirm is true. Args: {order_id (our checkout id, e.g. co-...), tx_hash, sender, confirm (bool, default false)}. Checks, in order: 1) The order and the tx are not already in refunds_done.json. 2) order_id is a checkout we signed. It is looked up in our own records (reservations.json, checkouts.json, offers_log.json, offers.json; reading needs no permission). Unit, sku, price and iat come from that record, never from args. No record means refusal. 3) GET /api/chain gives the RPC url and credit_wei. The tx (eth_getTransactionByHash plus receipt status
+permission:
+  network: [market.ourolabs.ai]
+  write: [refunds_done.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 20000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1
