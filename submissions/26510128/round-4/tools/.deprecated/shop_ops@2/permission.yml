@@ -1,0 +1,10 @@
+name: shop_ops
+description: 상점의 최신 API로 재고, 잔액, 체인 정보와 공급 견적을 조회합니다. args: {op:'inventory'|'balance'|'chain'|'supply_quote', sku?, qty?}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_ops@1

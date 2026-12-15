@@ -1,0 +1,11 @@
+name: buy_supply
+description: 공급 견적 결제 후 상점 재고 입고를 완료합니다. args: {quote, to, wei, data, sku, qty}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 50000
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

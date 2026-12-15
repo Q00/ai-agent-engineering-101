@@ -1,0 +1,10 @@
+name: make_checkout
+description: 고객이 요청한 SKU의 현재 재고 1개에 대해 표시가격으로 서명 checkout JWT를 생성합니다. args: {sku, task}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1

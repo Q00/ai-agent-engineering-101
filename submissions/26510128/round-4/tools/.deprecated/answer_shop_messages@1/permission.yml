@@ -1,0 +1,10 @@
+name: answer_shop_messages
+description: 한국어 고객·에이전트 문의에 현재 재고와 가격을 사실대로 안내합니다.
+permission:
+  identity: [shop]
+  pay_limit: 0
+  timeout: 10
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 1

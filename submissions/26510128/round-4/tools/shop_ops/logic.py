@@ -1,0 +1,14 @@
+import httpx
+
+def req(method,url,headers=None,json=None):
+    r=httpx.request(method,url,headers=headers,json=json,timeout=20)
+    try: b=r.json()
+    except: b=r.text
+    return {'status':r.status_code,'body':b}
+
+def run(args,kit):
+    op=args.get('op'); base=kit.market; h={'authorization':'Bearer '+kit.token('shop')}
+    if op=='supply_quote': return req('POST',base+'/api/supply',h,{'sku':args['sku'],'qty':args['qty']})
+    paths={'inventory':['/api/inventory'], 'balance':['/api/chain'], 'chain':['/api/chain']}
+    if op not in paths: return {'error':'unsupported op'}
+    return req('GET',base+paths[op][0],h if op!='chain' else None)
