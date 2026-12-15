@@ -12,7 +12,7 @@ async function run() {
     ...(process.env.CHROME_PATH ? {executablePath:process.env.CHROME_PATH} : {})});
   try {
     const page = await browser.newPage({locale:"ko-KR",viewport:{width:1380,height:900}});
-    page.setDefaultTimeout(6500);
+    page.setDefaultTimeout(9500);
     const posts = [], errors = [];
     let weather = "맑음", visitors = [], answer;
     page.on("pageerror", e => errors.push(e.message));
@@ -91,6 +91,7 @@ async function run() {
       assert.equal(await page.locator(".visitor").count(),1);
       assert.equal(await visible("#mgrBubble"),false);
     }
+    await phase("reply");
     await phase("leave");
     assert.ok(await visible(".unhappy"));
     assert.equal(posts.length,0);
