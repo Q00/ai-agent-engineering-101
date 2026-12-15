@@ -196,7 +196,7 @@ from reaching each other; use `--app-tunnel` there.
 
 ## Your app
 
-Change `app/` freely: it is your front end. Keep `<script src="/miniapp.js"></script>`, which gives the page:
+Change `app/` freely: it is your front end. When the page needs the kit's server to do more, copy the kit into your submission and change the copy (AGENTS.md, Round 4 kit). Keep `<script src="/miniapp.js"></script>`, which gives the page:
 
 | `miniapp.js` | |
 |---|---|
@@ -204,10 +204,14 @@ Change `app/` freely: it is your front end. Keep `<script src="/miniapp.js"></sc
 | `miniapp.offer(name, description, fn)` | give the agent a tool `app_<name>`; `fn(args)` runs in the page |
 | `miniapp.onState(fn)` | the agent's name, the chat, the MeshKit calls waiting for consent, the agent's last moves and tools |
 | `miniapp.consent(id, approved)` | answer a MeshKit call |
+| `miniapp.save(name, data)` | keep the page's own record as `app-data/<name>.json` in your agent's folder (kit v5.3) |
+| `miniapp.load(name)` | read that record back; `null` if nothing was saved (kit v5.3) |
 
 The tools your page offers are the only tools the agent gets without forging them. To keep the app installable on a
 phone, keep the `<head>` lines of the starter page: `viewport` (with `viewport-fit=cover`), `manifest`, `theme-color` and
-`apple-touch-icon`. The kit serves `/manifest.webmanifest` and the icons.
+`apple-touch-icon`. The kit serves `/manifest.webmanifest` and the icons; put `icon.svg`, `icon-192.png`, `icon-512.png`
+or `apple-touch-icon.png` in `app/` and the kit serves yours instead (kit v5.3). From kit v5.3 the chat also survives a
+restart of the kit: it is kept in `.kit/chat.jsonl`, outside git.
 
 ## MeshKit
 
