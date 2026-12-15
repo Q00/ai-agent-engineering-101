@@ -1,0 +1,13 @@
+name: shop_assistant
+description: 실제 재고를 찾아 한국어 고객 문의에 즉시 답하고, 구매 시 하한가를 검증해 checkout JWT를 제공합니다. args: text, data, claimed_from, task_id, context_id, history
+permission:
+  network: [market.ourolabs.ai]
+  write: [sales_prices.json, demand_log.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 9
+replaces: shop_assistant@8

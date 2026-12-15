@@ -1,0 +1,10 @@
+name: our_sales
+description: 우리 가게 판매와 이익을 원장에서 센다. args: test_rows(시험용 선택). 실제 실행에서는 원장 after=last_seq부터 500줄씩 읽고 our_sales.json에 last_seq, urls, cost를 저장한다. 반환 {sales, gross, net_known, net_unknown, expired, expired_cost, items(마지막 10개 [sku,amount])}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [our_sales.json]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

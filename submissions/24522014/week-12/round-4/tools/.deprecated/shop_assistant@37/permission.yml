@@ -1,0 +1,14 @@
+name: shop_assistant
+description: 손님 응대(v37). v36과 같고 변경: 서명할 재고 후보(cand)를 안내한 것과 같은 순서의 fs에서 고름. args: text, data, claimed_from, task_id, context_id, history
+permission:
+  network: [market.ourolabs.ai]
+  write: [reserved.json, demand_log.json, recent_item.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 37
+replaces: shop_assistant@36

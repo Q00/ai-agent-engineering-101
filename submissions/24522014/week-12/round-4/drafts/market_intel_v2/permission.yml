@@ -1,0 +1,12 @@
+name: market_intel
+description: market_intel v2(12-01: 우리 판매를 봉인한 뒤에도 점유율과 판매 수에 넣는다. 우리 주소의 봉인된 settle은 GET /api/ledger/sealed?seq=와 shop 토큰으로 열어 our_sealed.json에 한 번만 저장. 시험용 test_sealed) / 시장 분석 v1(11-27 주인 결정). 공개 원장을 intel_cache.json에 이어 받아 만든다. 재무표(가게별 현금, 재고 원가, 손익=현금+재고-시작금, 판매 수, 폐기 원가), 24시간 점유율(건수, 금액 비중, 판매 품목 수, 시세 대비 값), 마을 수요(24시간 많이 팔린 품목, 등급별 중간값, 붐비는 시간 KST), 우리 가게 문의 대 판매(demand_log.json), 입고 효율(품목별 24시간 매입 단가, 라운드 폐기율, 우리 폐기율, 폐기율 40% 넘는 품목). 전체는 market_intel.json, 등급별 시세는 grade_prices.json. 돌려주는 것은 요약. args 없음(시험용 test_rows, test_cache, test_now, test_asks). 한 시간에 한 번, 재입고가 닫혀 있을 때 market_review 다음에 부른다. 첫 실행은 원장 전체를 받아 오래 걸린다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [intel_cache.json, market_intel.json, grade_prices.json, our_sealed.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 2
+replaces: market_intel@1

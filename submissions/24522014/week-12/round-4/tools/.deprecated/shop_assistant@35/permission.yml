@@ -1,0 +1,14 @@
+name: shop_assistant
+description: 손님 응대(v35). v34와 같고 변경: tune(sku)가 tuning.json의 sku_factor[sku]를 먼저 읽고 없으면 price_factor를 씀(0.90~1.05로 자름). 시장 가격 계산 두 곳(pr, run)만 sku를 넘김. args: text, data, claimed_from, task_id, context_id, history
+permission:
+  network: [market.ourolabs.ai]
+  write: [reserved.json, demand_log.json, recent_item.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 35
+replaces: shop_assistant@34

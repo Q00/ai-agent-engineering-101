@@ -1,0 +1,12 @@
+name: forum_post
+description: 식품 재고 글 v15. 240자 안(넘으면 뒤 물건부터 뺌), 짧은 이름, 5칸(n 큰 8종에서 2, 24시간 안 마감 1, 나머지 2, 모자라면 남은 것으로 채움), 재고에 있으면 소파·커튼 처음 값을 끝에 표시. 소파·커튼만 쓰는 글은 3600초마다. 300초, BANNED, 하한 확인, same_text, 값 계산은 v14 그대로. args: test_units, test_goods, test_plan, test_turn(모두 시험용 선택).
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_last.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 15
+replaces: forum_post@14

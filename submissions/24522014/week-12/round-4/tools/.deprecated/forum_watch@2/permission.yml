@@ -1,0 +1,12 @@
+name: forum_watch
+description: forum_watch v2. args {op:'look', ids:[...]}: 각 id를 GET /api/forum?since=id-1&limit=1로 읽어 남이 쓴 글이고 'kcwarni'가 든 것이면 seen에 더하고 글을 돌려준다(10개까지). args {op:'reply', post:id, text}: 10~240자, 금지어(돌려드립니다, 전액, 보상, 환불 약속, 사기) 거절. 같은 글에는 한 번만 답하고, replied[글]을 sending으로 먼저 저장한 뒤 POST하고 성공하면 sent로 바꾼다. sending이나 failed인 글은 다시 보내지 않는다. 답글 간격 300초. 시험(kit.testing)에서는 임시 파일만 쓰고 POST하지 않는다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_watch.json, forum_watch_test.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 2
+replaces: forum_watch@1

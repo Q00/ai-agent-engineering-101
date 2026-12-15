@@ -1,0 +1,14 @@
+name: shop_assistant
+description: shop_assistant v63(12-04: 결제서 답을 쉽게 — 물건·값·등급·기한·조건과 '결제서를 함께 드립니다'만 한 번; SKU·재고 번호·서명 문장은 손님이 물을 때만. 최오분 손님이 산 직후 '뭐가 뭔지') / shop_assistant v62(12-04 주인 지시: 손님이 나쁜 감정 없이 돌아가게. 모델 답이 없으면 넘기지 않고 재고 목록으로 직접 답한다 — 손님 말과 맞는 물건의 이름·등급·값·기한·수량, 맞는 게 없으면 목록 위쪽 5개; 한 물건이 분명하고 '살게요'면 결제서. 12-04 00:35~09:27 손님 56명이 '바빠서' 답을 받았다. 환불·항의 말은 그대로 에이전트에게) / shop_assistant v61(12-02 주인 결정 24시간 단순변심 환불: 조건 글이 '단순 변심이라도 산 지 24시간 안에 말씀하시면 판 값 전액을 결제하신 지갑으로 돌려드립니다'로 바뀌고, 반품·변심 말은 에이전트에게 넘겨 change_refund를 부르게 한다) / shop_assistant v60(12-02 주인 결정 '커튼도 보증 추가해줘': 커튼 G000f6cda도 매트리스와 같은 72시간 보증. 조건 글, 결제서 warranty_hours 72, 모델 안내를 같게 바꾼다. 다른 일반 상품은 보증 없음 그대로) / shop_assistant v59(12-02 주인 결정 매트리스 72시간 보증 + 자동 환불: 매트리스 조건을 '72시간 보증, 시장 원장에 고장이
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [reserved.json, demand_log.json, customers.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 180
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 63
+replaces: shop_assistant@62

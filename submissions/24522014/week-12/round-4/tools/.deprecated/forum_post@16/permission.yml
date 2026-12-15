@@ -1,0 +1,12 @@
+name: forum_post
+description: 식품 재고 글 v16. 재고에 소파·커튼이 있으면 식품 글 맨 앞에 등급, 정가(소파), 개수(커튼), 값을 쓰고 팔린 쪽은 뺀다. 소파·커튼만 쓰는 글은 900초마다, 대괄호 기호만 뺀 전체 이름. 식품 값은 tuning.json의 sku_factor[sku](없으면 price_factor)를 0.90~1.05로 잘라 곱하고 하한 이상. 24시간 안은 '임박', 날짜는 달/일 시. 300초, BANNED, 하한 확인, same_text, 240자, 식품 고르는 순서는 v15 그대로. args: test_units, test_goods, test_plan, test_turn, test_prices, test_tuning(모두 시험용 선택).
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_last.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 16
+replaces: forum_post@15

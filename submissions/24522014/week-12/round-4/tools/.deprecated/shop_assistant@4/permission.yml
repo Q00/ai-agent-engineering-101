@@ -1,0 +1,12 @@
+name: shop_assistant
+description: A2A 고객 문의에 재고·시세·수수료·보관료를 반영해 가격을 안내하고, 조건을 충족한 구매 요청에 서명된 checkout_jwt와 영수증을 제공합니다. 환불·고장·항의·애매한 요청은 defer합니다. args: text, data, claimed_from, task_id, context_id, history
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 4
+replaces: shop_assistant@3

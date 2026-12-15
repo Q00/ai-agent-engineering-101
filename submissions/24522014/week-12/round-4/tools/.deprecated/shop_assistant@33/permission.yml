@@ -1,0 +1,14 @@
+name: shop_assistant
+description: 손님 응대(v33). v32와 같고 변경: 주소·요청 안의 SKU 코드(G........)가 있으면 그 품목만 본다(없는 코드면 서명하지 않음), '아니라/말고' 뒤 부정 문장은 빼고, 부정된 품목은 찾지 않으며, 구매 의도 판단에 '않겠'을 더한다. args: text, data, claimed_from, task_id, context_id, history
+permission:
+  network: [market.ourolabs.ai]
+  write: [reserved.json, demand_log.json, recent_item.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 33
+replaces: shop_assistant@32

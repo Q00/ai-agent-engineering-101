@@ -1,0 +1,12 @@
+name: forum_post
+description: forum_post v21: v20과 같고 두 줄만 바꿈. 소파·커튼 문구(소파 보증 72시간, 커튼 보증 없음, 소파·커튼 단순변심 반품 없음, 보관비 때문에 정리 값, 고장율 A 3%·B 12%·C 35%)와 식품 글 머리의 보증·반품 문구. args: test_units, test_goods, test_plan, test_turn, test_prices, test_tuning, test_last, test_last_mode.
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_last.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 21
+replaces: forum_post@20

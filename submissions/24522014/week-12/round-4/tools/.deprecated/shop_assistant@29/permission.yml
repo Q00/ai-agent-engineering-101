@@ -1,0 +1,14 @@
+name: shop_assistant
+description: 손님 응대(v29). v28과 같고 변경은: GP를 주인 새 값(소파 G00327e80 하한 50000 처음 190000, 커튼 G000f6cda 하한 5000 처음 35000)으로, WORDS 끝에 요거트 등 16개 추가, 없는 물건 응답 전 demand_log에 sku none 기록, 물건 이름 없이 사겠다는 말은 claimed_from 기준 15분 안의 최근 sku로 봄(recent_item.json), 물건 이름 없는 재고 문의는 이전 대화 낱말을 쓰지 않음, tuning.json price_factor(0.90~1.05)를 식품 처음 값에 곱하되 하한 유지, 서명 안내 문구 변경. args: text, data, claimed_from, task_id, context_id, history
+permission:
+  network: [market.ourolabs.ai]
+  write: [reserved.json, demand_log.json, recent_item.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 29
+replaces: shop_assistant@28

@@ -1,0 +1,11 @@
+name: refresh_inventory_card
+description: GET /api/inventory의 units를 읽어 유효 재고를 SKU별 집계하고 card.json description에 이름 앞 20자와 수량을 반영합니다. test_units가 주어지면 실제 파일과 네트워크 없이 결과만 검증합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

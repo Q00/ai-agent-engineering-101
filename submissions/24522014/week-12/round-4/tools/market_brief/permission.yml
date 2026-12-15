@@ -1,0 +1,12 @@
+name: market_brief
+description: market_brief v6(12-02 주인 결정: 마을 손님 관찰을 운영 루프에 넣고, 쓰지 않는 원본 재고와 인증서 출력을 뺐다. v5까지는 관찰 6,000자 대부분이 단위 인증서였다): 잔액, 재입고 상태(opens_at), todo, 재고 한 줄씩(SKU 이름 개수 등급 남은 시간, 식품은 기한 가까운 것부터), tune_candidates(C등급이거나 48시간 넘은 식품), village(지난 1시간 마을 손님이 찾는 물건과 손님 수, 우리 재고 여부, 6시간 동안 가게별 손님 감정 중 우리 가게 좋음과 아쉬움, 최근 아쉬운 손님). 부를 때마다 /api/village를 village_watch.json에 6시간 쌓는다. args 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [village_watch.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 6
+replaces: market_brief@5

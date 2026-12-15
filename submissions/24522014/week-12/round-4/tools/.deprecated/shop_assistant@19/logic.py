@@ -1,0 +1,60 @@
+import httpx,time,re,json,math,datetime
+def kst(e):
+ if e is None:return ''
+ d=datetime.datetime.fromtimestamp(float(e),datetime.timezone(datetime.timedelta(hours=9)))
+ return ' 유통기한 '+str(d.month)+'월 '+str(d.day)+'일 '+('%02d:%02d'%(d.hour,d.minute))
+def run(a,k):
+ t=a.get('text','').strip();q=t+' '+' '.join(map(str,a.get('history',[])))
+ if any(x in t for x in ('환불','고장','항의','불만','보증')):return {'defer':True}
+ try:us=httpx.get(k.market+'/api/inventory',headers={'authorization':'Bearer '+k.token('shop')},timeout=12).json().get('units',[])
+ except:return {'reply':'잠시 재고 확인이 어렵습니다.','state':'input_required'}
+ def live(u):
+  try:
+   if str(u.get('grade','')).lower()=='expired':return False
+   e=u.get('expires_at')
+   return e is None or float(e)>time.time()
+  except:return False
+ us=[u for u in us if live(u)]
+ stop='은는이가을를도과와랑으로요좀'
+ toks=[re.sub('['+stop+']+$','',x) for x in re.findall(r'[가-힣A-Za-z0-9]+',q)]
+ toks=[x for x in toks if x and x not in ('등급','상등급','가격','유통기한','소비기한','재고','상태','확인','조건','최종','결제','서명','유효','합의','원','크레딧')]
+ alias={'쌀':'쌀','물':'생수','야채':'채소','상추':'채소','채소':'채소','과자':'프링글스','계란':'계란','달걀':'계란','우유':'우유'}
+ toks+= [alias[x] for x in toks if x in alias]
+ def score(u):
+  n=str(u.get('name',''));return max([len(x) for x in toks if x and x in n] or [0])
+ fs=sorted(us,key=lambda u:(score(u)==0,-score(u),0 if u.get('expires_at') is not None else 1,float(u.get('expires_at') or 1e99)),reverse=False)
+ u=fs[0] if fs and score(fs[0]) else None
+ if not u:
+  foods=[x for x in us if x.get('expires_at') is not None][:6]
+  if not foods:return {'reply':'찾으시는 물건은 지금 없습니다.','state':'input_required'}
+  lst=', '.join(str(x.get('name'))+' '+str(max(1,math.ceil(float(x.get('list_price',x.get('market_price',0)) or 0)*.65)))+'크레딧' for x in foods)
+  if any(x in t for x in ('안녕','뭐 있','뭐 파','목록')) or t in('안녕하세요',):return {'reply':'지금 있는 식품: '+lst,'state':'input_required'}
+  return {'reply':'찾으시는 물건은 지금 없습니다. 있는 식품: '+lst,'state':'input_required'}
+ sku=u.get('sku');qty=sum(x.get('sku')==sku for x in us);cost=float(u.get('cost',0) or 0);age=max(0,(time.time()-float(u.get('supplied_at',time.time()) or time.time()))/3600);floor=math.ceil(((cost*(1+.005*age))*1.10+210)/.99);market=float(u.get('list_price',u.get('market_price',0)) or 0);initial=max(floor,math.ceil(market*.65) if market else floor)
+ goods=u.get('kind')=='goods' or (u.get('kind') is None and u.get('expires_at') is None)
+ if goods and market>0:
+  lp=int(market)
+  if lp>=1000000:floor=-(-lp*50//100);initial=-(-lp*60//100)
+  else:floor=-(-lp*55//100);initial=-(-lp*62//100)
+ elif not goods:
+  floor=math.ceil((cost*1.10+210)/.99);initial=max(floor,math.ceil(market*.65) if market else floor)
+  try:
+   with open('sales_prices.json',encoding='utf-8') as f:initial=max(initial,math.ceil(float(json.load(f).get(sku,0) or 0)))
+  except:pass
+ try:
+  with open('demand_log.json','a',encoding='utf-8') as f:f.write(json.dumps({'time':int(time.time()),'text':t,'sku':sku},ensure_ascii=False)+'\n')
+ except:pass
+ strong=any(x in t for x in ('진행하겠','진행할게','checkout','체크아웃'))
+ buy=strong or (any(x in t for x in ('살게','살래','사겠습니다','구매','주문','결제')) and not any(x in t for x in ('가능','가능하면','구매 가능','있나요','있어요')))
+ tc=re.sub(r'(\d+)만\s*(?:(\d+)천)?',lambda m:str(int(m.group(1))*10000+(int(m.group(2))*1000 if m.group(2) else 0)),re.sub(r'(?<=\d),(?=\d{3})','',t))
+ nums=[];pri=[]
+ for m in re.finditer(r'(?<![가-힣A-Za-z0-9.])(\d+(?:\.\d+)?)',tc):
+  b=tc[m.start()-1:m.start()] if m.start()>0 else '';af=tc[m.end():m.end()+6];v=float(m.group(1))
+  if b in('×','x','X') or re.match(r'\s*(?:kg|g|L|l|ml|개|병|팩|봉|종|구|cm|×|x|X)',af):continue
+  if re.match(r'\s*(?:원|크레딧|에|이면)',af):pri.append(v)
+  elif v>=1000:nums.append(v)
+ offer=(pri or nums or [None])[0]
+ if not buy and not (offer is not None and any(x in t for x in ('하겠습니다','할게요','사겠'))):return {'reply':str(u.get('name'))+' '+str(initial)+'크레딧입니다.'+kst(u.get('expires_at'))+' 등급 '+str(u.get('grade','확인중'))+', 재고 '+str(qty)+'개입니다.','state':'input_required'}
+ if offer is not None and offer<floor:return {'reply':str(u.get('name'))+' '+str(max(floor,math.ceil(initial*0.97)))+'크레딧까지 가능합니다.'+kst(u.get('expires_at')),'state':'input_required'}
+ p=initial if offer is None or offer>=initial else math.ceil(offer);unit=u.get('unit') or u.get('id');pl={'id':'checkout-'+str(time.time_ns()),'shop':k.name,'shop_url':k.shop_url,'item':sku,'price':p,'task':str(a.get('task_id') or time.time_ns()),'currency':'credits','iat':int(time.time()),'unit':unit,'claim':u.get('grade')}
+ return {'reply':str(u.get('name'))+' '+str(p)+'크레딧입니다.'+kst(u.get('expires_at'))+' data의 checkout_jwt로 결제해 주세요.','state':'completed','data':{'checkout_jwt':k.sign_jwt(pl,'shop')}}

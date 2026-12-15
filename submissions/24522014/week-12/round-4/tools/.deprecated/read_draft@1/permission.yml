@@ -1,0 +1,8 @@
+name: read_draft
+description: read_draft v1: drafts/<폴더>/<logic.py|test.py|permission.yml>의 글을 start부터 count(최대 4500)글자 돌려준다. 주인이 둔 도구 초안을 읽는 용도(11-27 주인 결정). 읽기 전용.
+permission:
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

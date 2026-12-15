@@ -1,0 +1,12 @@
+name: market_review
+description: v6(12-01: 우리 판매를 봉인한 뒤에도 우리 6시간 판매와 이익에 넣는다. 우리 주소의 봉인된 settle은 GET /api/ledger/sealed?seq=와 shop 토큰으로 열어 our_sealed.json에 한 번만 저장. 시험용 fixture.sealed) / 읽기 전용 시장 분석 v5(12-01 주인 결정, 공격 모드: 카탈로그 유통기한 96시간 미만이거나 폐기율 0.25 이상이거나 6시간 시장 판매 5건 미만(우리가 24시간 안에 판 품목은 예외)이면 빼고, 168시간 이상은 목표 3개, 우리 24시간 판매 3건 이상이거나 720시간 이상이면서 6시간 시장 판매 20건 이상이면 5개, 96~167시간은 2개. cut은 보고만 한다). 폐기율은 market_intel.json(우리가 3개 이상 사 본 품목은 우리 폐기율), 우리 24시간 판매는 intel_cache.json. 최근 6시간 원장에서 식품 판매 종류별 판매 수, 판매가와 원가 중간값, 이익(150 이상)을 계산해 점수(판매 수 x 이익 x (1-폐기율)) 순 30종을 stock_plan.json에 쓴다. 결과에 우리 6시간 판매, 이익, 폐기, cover, 못 판 문의. args: fixture(시험용 선택).
+permission:
+  network: [market.ourolabs.ai]
+  write: [review.json, stock_plan.json, price_hint.json, our_sealed.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 6
+replaces: market_review@5

@@ -1,0 +1,11 @@
+name: unit_check
+description: 읽기 전용(v2: 기한 지난 단위와 grade expired는 빼고 expired 수만 따로 셈). 같은 sku의 유효 재고 단위를 돌려준다(unit, name, kind, cost, list_price, grade, expires_at, supplied_at). args: sku, test_units(시험용 fixture, 실제 실행에서는 무시).
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: unit_check@1

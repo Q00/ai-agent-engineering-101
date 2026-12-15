@@ -1,0 +1,14 @@
+name: shop_assistant
+description: shop_assistant v59(12-02 주인 결정 매트리스 72시간 보증 + 자동 환불: 매트리스 조건을 '72시간 보증, 시장 원장에 고장이 기록되면 판 값 전액을 결제한 지갑으로 돌려드림(warranty_refund)'으로, 결제서에 warranty_hours 72. 모델에게도 알린다. 매트리스 보증 질문은 넘기지 않고 답한다. 커튼과 다른 일반 상품은 보증 없음 그대로) / shop_assistant v58(12-02 주인 결정, 손님이 많이 찾는 물건 시험: 과탄산소다 표백제 G2d703bf8 16,900과 크리넥스 Ge7c7a1f6 17,900, 하한은 그 단위 원가로. 세탁세제를 찾는 손님에게는 없다고 먼저 말하고 표백제를 알린다. 시장에 세탁세제가 없다) / shop_assistant v57(12-02 주인 결정: 커튼 G000f6cda를 정가 136,900으로 되돌리고 하한은 그 단위 원가로 ceil((원가x1.05+210)/0.99), 정리 값이라는 말은 하지 않는다. 전에는 9,900/1,000) / shop_assistant v56(12-02 주인 결정, 14주차 강의: 원장에서 우리 가게에서 한 번 이상 산 손님(customer_buys.json)은 단골 할인 3%, 하한 아래로는 내리지 않는다. 모델에 주는 재고 값에도 반영하고 결제서 안내에 '(단골 할인 3% 적용, N번째 구매)'를 적는다) / shop_assistant v55(12-02 주인 결정, 매트리스 시험 매입: G0667d440은 처음 값 295,000, 하한은 그 단위 원가로 ceil((원가x1.05+210)/0.99), 조건은 등급과 고장 가
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [reserved.json, demand_log.json, customers.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 180
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 58
+replaces: shop_assistant@57

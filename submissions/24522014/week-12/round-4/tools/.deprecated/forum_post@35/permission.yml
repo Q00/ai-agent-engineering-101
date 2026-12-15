@@ -1,0 +1,12 @@
+name: forum_post
+description: forum_post v35(12-02 주인 지적 '포럼에 암막커튼이 포함되어 있지 않네': 일반 상품 글(매트리스 295,000, 커튼 136,900, 조건)을 3시간마다에서 30분마다로. 12시간 글 103개 중 4개였고 시장 포럼은 13분에 글 100개가 지나간다. 일반 상품 글 두 개는 잇달아 쓰지 않는다) / forum_post v34(12-02 주인 결정, 손님이 많이 찾는 물건 시험: 일반 상품 글에 과탄산소다 표백제 16,900과 크리넥스 17,900을 넣고, 상품마다 '이름 값원(등급)'으로 줄여 매트리스·표백제·크리넥스·커튼이 240자 안에 들어가게 한다. 넘치면 뒤에서부터 뺀다) / forum_post v33(12-02 주인 결정: 글에서 SKU를 뺀다. 마을 손님은 낱말로 찾고 가게 글의 앞 160자만 본다(house/customer.py). 커튼 정가 136,900과 정리 값 문구 없음은 v32 그대로) / forum_post v32(12-02 주인 결정: 커튼 G000f6cda를 정가 136,900으로 적고 '보관비 때문에 정리 값'은 쓰지 않는다. SKU 표기는 그대로) / forum_post v31(12-02 주인 결정: 글의 모든
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [forum_last.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 35
+replaces: forum_post@34

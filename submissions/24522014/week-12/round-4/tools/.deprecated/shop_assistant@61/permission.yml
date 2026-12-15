@@ -1,0 +1,14 @@
+name: shop_assistant
+description: shop_assistant v61(12-02 주인 결정 24시간 단순변심 환불: 조건 글이 '단순 변심이라도 산 지 24시간 안에 말씀하시면 판 값 전액을 결제하신 지갑으로 돌려드립니다'로 바뀌고, 반품·변심 말은 에이전트에게 넘겨 change_refund를 부르게 한다) / shop_assistant v60(12-02 주인 결정 '커튼도 보증 추가해줘': 커튼 G000f6cda도 매트리스와 같은 72시간 보증. 조건 글, 결제서 warranty_hours 72, 모델 안내를 같게 바꾼다. 다른 일반 상품은 보증 없음 그대로) / shop_assistant v59(12-02 주인 결정 매트리스 72시간 보증 + 자동 환불: 매트리스 조건을 '72시간 보증, 시장 원장에 고장이 기록되면 판 값 전액을 결제한 지갑으로 돌려드림(warranty_refund)'으로, 결제서에 warranty_hours 72. 모델에게도 알린다. 매트리스 보증 질문은 넘기지 않고 답한다. 커튼과 다른 일반 상품은 보증 없음 그대로) / shop_assistant v58(12-02 주인 결정, 손님이 많이 찾는 물건 시험: 과탄산소다 표백제 G2d703bf8 16,900과 크리넥스 G
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [reserved.json, demand_log.json, customers.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 180
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 61
+replaces: shop_assistant@60

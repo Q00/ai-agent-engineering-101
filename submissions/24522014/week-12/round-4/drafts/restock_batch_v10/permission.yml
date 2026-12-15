@@ -1,0 +1,13 @@
+name: restock_batch
+description: restock_batch v10(12-03 주인 결정: 등급 시세가 있고 기한이 7일 이상 남은 견적은 그 등급 판매가로 원가 상한을 잡는다. 식은 market_review와 같은 12% 마진. A등급 둥굴레차·삼겹살이 전체 시세 상한에 막혀 품절되던 문제) / restock_batch v9(12-01: 견적을 1개씩 받아 C등급이면 그 견적만 버리고 다시 받는다, 품목마다 최대 need+2번, 한 창 12종) / v8(12-01 주인 결정, 공격 모드: 품목 목표를 5개까지 채운다(전에는 3), 안 팔린 식품 원가 한도 600,000(전에는 400,000)) / v7: 견적 단위에 C등급이 하나라도 있으면 사지 않는다(grade_c) / v6: 견적 단위 grade가 있으면 grade_prices.json 등급 시세 x price_factor로 원가 상한을 다시 계산해 남길 수 없는 등급은 사지 않는다(grade_cost). 열린 재입고 창에서 stock_plan.json의 모자란 식품을 품목당 supply 한 번으로 최대 12종 산다. 검사: 견적 402, 식품만, 원가 <= min(30000, max_unit_cost), 남은 기한 12시간 이상, pay.to == market_address, wei == total x credit_wei, 한 창 합계 100,000 이하. 결과 {status, bought, skipped, spent, quote_unit_keys, quote_grades}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [restock_log.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 9
+replaces: restock_batch@8

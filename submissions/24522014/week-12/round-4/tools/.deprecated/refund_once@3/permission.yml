@@ -1,0 +1,12 @@
+name: refund_once
+description: 주인 결정 환불 v3 (1회). 받는 주소 0x3b24df946e5e5435166B992aAF55917F0540C8A0, 금액 10378크레딧(10378e15 wei), 주문 o-e210b2598745, 원래 tx 0xd4d00d10945245124f86dbfd7450fe74d0dd23afd6fdcace5e63079d568049bf를 코드에 고정했다. args는 받지 않는다. refund_done3.json이 있으면 보내지 않고, 원장(after=5400부터 끝까지)에 이 주문의 settle이 있거나 이 tx가 있어도 보내지 않는다. 보내기 직전에 refund_done3.json을 먼저 쓰고, 보낸 뒤 tx를 적는다. shop 지갑만 쓴다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [refund_done3.json]
+  wallet: [pay]
+  pay_limit: 10378
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 3
+replaces: refund_once@2

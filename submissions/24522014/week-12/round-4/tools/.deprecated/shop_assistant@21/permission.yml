@@ -1,0 +1,14 @@
+name: shop_assistant
+description: v21. v20과 같은 손님 응대. 변경: (가) 식품은 floor2=ceil((원가*1.10+210)/0.99)를 검사해 offer가 낮으면 서명·예약 없이 '이 물건은 N크레딧입니다.'로 안내하고, offer가 없으면 가격을 floor2 이상으로 맞춘다. (나) defer 낱말에 이체, 입금, 송금, 트랜잭션, 해시, 미정산, 정산, 못 받, 돈을 냈, 거절을 추가했다. (다) who가 'anon'이면 이미 예약된 물건을 다시 주지 않는다. args: text, data, claimed_from, task_id, context_id, history
+permission:
+  network: [market.ourolabs.ai]
+  write: [sales_prices.json, demand_log.json, reserved.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 21
+replaces: shop_assistant@20

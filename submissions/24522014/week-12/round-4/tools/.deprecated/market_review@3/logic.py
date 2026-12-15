@@ -1,0 +1,138 @@
+import json, time, httpx
+
+TARGETS = {'Gab7c8b3d': 3, 'G02f9f99c': 3, 'G0011e806': 2, 'G35745411': 2, 'Gdd41552f': 2, 'G1f5bc355': 2}
+
+def _ts(v):
+    v = float(v or 0)
+    return v / 1000 if v > 1e11 else v
+
+def _k(r):
+    return r.get('type') or r.get('kind')
+
+def _med(xs):
+    xs = sorted(xs)
+    n = len(xs)
+    if not n:
+        return 0
+    return xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) // 2
+
+def _load(path, default):
+    try:
+        with open(path, encoding='utf-8') as f:
+            return json.load(f)
+    except Exception:
+        return default
+
+def _lines(path):
+    out = []
+    try:
+        with open(path, encoding='utf-8') as f:
+            for line in f:
+                line = line.strip()
+                if line:
+                    try:
+                        out.append(json.loads(line))
+                    except Exception:
+                        pass
+    except Exception:
+        pass
+    return out
+
+def _norm(u):
+    return str(u or '').rstrip('/')
+
+def analyze(rows, catalog, inv, me, me_url, demand, prev_urls, now, waste=None):
+    c6, c1 = now - 6 * 3600, now - 3600
+    food = {c['sku'] for c in catalog if c.get('kind') == 'food'}
+    names = {c['sku']: c.get('name', '') for c in catalog}
+    our = set(_norm(u) for u in prev_urls) | {_norm(me_url)}
+    for r in rows:
+        d = r.get('data', {})
+        if _k(r) == 'join' and d.get('name') == me and d.get('url'):
+            our.add(_norm(d['url']))
+    recent = [r for r in rows if _ts(r.get('ts')) >= c6]
+    settles = [r for r in recent if _k(r) == 'settle' and not r.get('sealed') and not r.get('data', {}).get('sealed')]
+    cost_by, unit_cost = {}, {}
+    for r in recent:
+        d = r.get('data', {})
+        if _k(r) != 'supply':
+            continue
+        qty = d.get('qty') or 0
+        if qty and d.get('sku'):
+            cost_by.setdefault(d['sku'], []).append(d.get('total', 0) / qty)
+        for u, c in (d.get('unit_cost') or {}).items():
+            unit_cost[u] = c
+    by = {}
+    for r in settles:
+        d = r['data']
+        if d.get('sku') in food:
+            by.setdefault(d['sku'], []).append(d.get('amount', 0))
+    total_food_n = sum(len(v) for v in by.values())
+    units = inv.get('units', []) if isinstance(inv, dict) else inv
+    held = {u.get('sku') for u in units if u.get('sku') in food}
+    cover = sum(len(by[s]) for s in held if s in by) / total_food_n if total_food_n else 0
+    plan = []
+    for sku, prices in by.items():
+        n, med = len(prices), _med(prices)
+        cost = _med(cost_by.get(sku, []))
+        profit = med * 0.99 - 210 - cost
+        if profit < 150 or n < 2 or (waste or {}).get(sku, 0) >= 0.4:
+            continue
+        plan.append({'sku': sku, 'name': names.get(sku, '')[:12], 'target': min(3, TARGETS.get(sku, 1)), 'max_unit_cost': min(30000, int((med * 0.99 - 210) / 1.1)), 'n': n, 'med': med, 'cost': int(cost), 'score': n * profit * (1 - (waste or {}).get(sku, 0))})
+    plan.sort(key=lambda x: -x['score'])
+    plan = plan[:30]
+    ours = [r for r in settles if _norm(r['data'].get('shop')) in our]
+    o1 = [r for r in ours if _ts(r.get('ts')) >= c1]
+    def prof(r):
+        d = r['data']
+        c = unit_cost.get(d.get('unit'))
+        if c is None:
+            c = _med(cost_by.get(d.get('sku'), []))
+        return d.get('amount', 0) * 0.99 - 210 - c
+    unsold_food = sum(u.get('cost', 0) for u in units if u.get('sku') in food)
+    nonfood = sum(u.get('cost', 0) for u in units if u.get('sku') not in food)
+    dem6 = [d for d in demand if _ts(d.get('time')) >= c6] if isinstance(demand, list) else []
+    none_words = [str(d.get('text', ''))[:20] for d in dem6 if d.get('sku') in (None, '', 'none')][:10]
+    return {'now': now, 'our_urls': sorted(our), 'settles6': len(settles), 'our_sales6': len(ours), 'our_sales1': len(o1), 'our_profit6': round(sum(prof(r) for r in ours)), 'our_profit1': round(sum(prof(r) for r in o1)), 'share6': round(len(ours) / len(settles), 3) if settles else 0, 'cover': round(cover, 3), 'demand6': len(dem6), 'demand_none_words': none_words, 'unsold_food_cost': unsold_food, 'nonfood_cost': nonfood, 'storage_per_hour': round(nonfood * 0.005), 'plan': plan}
+
+def run(args, kit):
+    now = int(args.get('test_now', time.time())) if kit.testing else int(time.time())
+    prev = _load('review.json', {})
+    if not isinstance(prev, dict):
+        prev = {}
+    prev_urls = prev.get('our_urls', [])
+    old_start = prev.get('start_seq', 4500)
+    if kit.testing and args.get('fixture'):
+        fx = args['fixture']
+        rows, catalog, inv = fx['rows'], fx['catalog'], fx['inv']
+        demand = fx.get('demand', [])
+        prev_urls = fx.get('prev_urls', prev_urls)
+    else:
+        h = {'authorization': 'Bearer ' + kit.token('shop')}
+        catalog = httpx.get(kit.market + '/api/catalog', headers=h, timeout=30).json()
+        if isinstance(catalog, dict):
+            catalog = catalog.get('items', [])
+        inv = httpx.get(kit.market + '/api/inventory', headers=h, timeout=30).json()
+        after = old_start
+        rows = []
+        while True:
+            part = httpx.get(kit.market + '/api/ledger', params={'after': after}, headers=h, timeout=30).json()
+            rows.extend(part)
+            if len(part) < 500:
+                break
+            after = part[-1]['seq']
+        demand = _lines('demand_log.json')
+    out = analyze(rows, catalog, inv, kit.name, kit.shop_url, demand, prev_urls, now, fx.get('waste', {}) if kit.testing and args.get('fixture') else {x['sku']: x.get('waste') or 0 for x in _load('market_intel.json', {}).get('supply', []) if isinstance(x, dict)})
+    plan = out.pop('plan')
+    out['plan_top12'] = plan[:12]
+    if not kit.testing:
+        seqs = [r.get('seq') for r in rows if _ts(r.get('ts')) >= now - 6 * 3600 and r.get('seq') is not None]
+        start_seq = min(seqs) if seqs else old_start
+        stock = [{k: p[k] for k in ('sku', 'name', 'target', 'max_unit_cost', 'n', 'med', 'cost')} for p in plan]
+        with open('review.json', 'w', encoding='utf-8') as f:
+            json.dump({'time': now, 'start_seq': start_seq, **out}, f, ensure_ascii=False)
+        with open('stock_plan.json', 'w', encoding='utf-8') as f:
+            json.dump(stock, f, ensure_ascii=False)
+        with open('price_hint.json', 'w', encoding='utf-8') as f:
+            json.dump({'time': now, 'food_med': {p['sku']: p['med'] for p in plan}}, f, ensure_ascii=False)
+    return out

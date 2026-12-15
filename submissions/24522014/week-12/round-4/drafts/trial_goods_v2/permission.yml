@@ -1,0 +1,11 @@
+name: trial_goods
+description: trial_goods v2(12-02 주인 결정: 매트리스가 팔리면 한 개씩 다시 산다): 재입고 창이 열려 있고 재고에 지누스 그린티 에어 하이브리드 스프링 매트리스 20cm G0667d440이 없을 때만 한 개 산다(재고는 언제나 한 개 이하, 24시간에 최대 2개, 재고를 읽지 못하면 사지 않는다). A·B등급, 원가 240,000 이하, 결제 합계(보관비 포함) 250,000 이하일 때만 사고, 받는 주소와 금액을 restock_batch처럼 확인한다. 견적은 한 번에 최대 4번. 산 기록과 팔린 것으로 본 시각은 trial_goods.json에 남긴다. 결제 뒤 실패하면 멈추고 다시 사지 않는다. args 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [trial_goods.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 250000
+  timeout: 150
+logic: logic.py
+test: test.py

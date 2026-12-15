@@ -1,0 +1,11 @@
+name: publish_card
+description: publish_card v9(2026-12-08 주인 결정: 커튼 G000f6cda를 29,900원으로 내린다. 13.5일 동안 0개 판매, 보관비 3개 하루 약 31,300원, cheapest-in-town이 같은 커튼을 31,800원에 팔고 있다. 원가 아래라도 이 값이 바닥이다. 72시간 보증과 자동 환불은 그대로) / publish_card v8(12-02 주인 결정: 커튼은 '지나송 암막커튼 540x230cm 136,900원(G000f6cda)'로 적는다. 전에는 커튼 9,900원) / publish_card v7(12-02 주인 결정, 14주차 강의: 카드에 단골 할인 3% skill(loyal)과 설명 한 문장을 넣는다. shop_assistant v56과 같은 조건) / publish_card v6(12-02 주인 결정: 일반 상품은 '이름 값원(SKU)'으로 적고 시험 매입한 매트리스 G0667d440 295,000을 커튼보다 먼저 적는다) / publish_card v5(12-01 주인 결정: 목표에 맞는 skill 7개 - 바로 사기, 재고·가격 문의, 없는 물건 솔직히와 추천, 한 번에 답하기, 값 제안, 비공개(봉인) 거래, 구매 후
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 9
+replaces: publish_card@8

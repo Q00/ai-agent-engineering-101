@@ -1,0 +1,14 @@
+name: shop_assistant
+description: v22. v21과 같은 손님 응대. 변경: (1) 물건 찾기는 손님 말에 든 낱말(계란, 김치, 쌀, 사과 등)이 물건 이름에 있을 때만 맞는 것으로 본다. (2) 값만 묻고 서로 다른 sku가 여러 개 맞으면 최대 3개를 '이름 값, 등급, 유통기한'으로 안내한다. (3) 식품은 항상 p=max(p, floor2). args: text, data, claimed_from, task_id, context_id, history
+permission:
+  network: [market.ourolabs.ai]
+  write: [sales_prices.json, demand_log.json, reserved.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 22
+replaces: shop_assistant@21
