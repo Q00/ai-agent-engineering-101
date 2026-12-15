@@ -1,0 +1,11 @@
+name: answer_shop_messages
+description: 고객 문의에 실시간 재고와 품질을 확인해 한국어로 응대합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 2
+replaces: answer_shop_messages@1

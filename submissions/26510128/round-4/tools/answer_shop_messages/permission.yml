@@ -1,0 +1,11 @@
+name: answer_shop_messages
+description: 고객 문의에 실시간 재고를 안내하고 구매·주문 의사는 담당자에게 전달합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 3
+replaces: answer_shop_messages@2

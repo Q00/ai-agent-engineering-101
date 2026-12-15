@@ -1,0 +1,9 @@
+name: shop_recovery
+description: 상점 회생과 공개 수요·카탈로그를 조회합니다. args: {op:'bankruptcy'|'catalog'|'demand'|'restock'|'prices'}. bankruptcy는 시장의 허용된 파산 절차를 실행합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1
