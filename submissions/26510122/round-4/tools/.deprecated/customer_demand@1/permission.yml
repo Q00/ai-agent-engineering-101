@@ -1,0 +1,9 @@
+name: customer_demand
+description: Round 4 customer demand v1. record accepts a completed external event with an opaque event_ref, question_hash, observed_at, transient source_text, structured interpretation, and prior outcome. exclude accepts up to 2000 opaque event_refs from trusted_health_registry. summary returns rolling nonexcluded event and distinct-question counts, product mentions, and unconstrained no-match trial terms. Product counts can overlap across alternatives. Identical wording does not identify people.
+permission:
+  write: [state/r4-demand/customer-demand.sqlite3]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

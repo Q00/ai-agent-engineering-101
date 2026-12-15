@@ -1,0 +1,15 @@
+{
+  "schema": "r4-demand-once-package.v1",
+  "files": {
+    "customer_demand_host.py": "20482e630b85bb2c9eff7d500c96f45a9702b14dce1cb1ae41a43e5dad7deb92",
+    "customer_demand_factory.py": "b097ed0556a7128d871a975fc28963916c29dec65ae0285f82bb3537ba243d1d",
+    "customer_demand_openai.py": "7478739fdea2c0aade6918ec4b1aa8cde7464f5fac5f60ddcdf1ec55b8e9657e",
+    "decisions.py": "56319a7e62b780aea94c90884ca8c62fbf9ff66dd437c705b7676961a10733a8",
+    "run_once.py": "689a465a13dd6871da87549a926db080bbb8a935fca4b8bba8f0372f059375e4"
+  },
+  "native_manifest_sha256": "d660dac525032ba136b8217e93c5b7014cd248f02a382e361ef60db4e04f3ae2",
+  "reader_sha256": "9b763c3d9be23edd9af35c8bdfac75d9073d0f7f845e7eba32fbfd09891a4831",
+  "operations": "once only, no wallet/purchase/market publication, native summary passthrough",
+  "model": "OpenAI gpt-6-luna Responses, store:false, one call per <=2completed masked inquiries, 20s/no fallback",
+  "timer": "proposed optionalposthook of existing60s cache job, no newunit/timer; not installed yet"
+}

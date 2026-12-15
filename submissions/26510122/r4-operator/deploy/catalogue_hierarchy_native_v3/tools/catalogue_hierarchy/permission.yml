@@ -1,0 +1,9 @@
+name: catalogue_hierarchy
+description: Read two fixed public snapshots. prepare accepts optional structured groups and returns the full confirmed catalogue and category tree. render accepts the source snapshot SHA-256 and 0 to 12 {group_id,sku,grade,price_credits} selections, up to three per group. Both operations verify the bound stock oracle and current wall clock. Empty render returns a no-confirmed-candidate reply.
+permission:
+  pay_limit: 0
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 3
+replaces: catalogue_hierarchy@2

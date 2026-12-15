@@ -1,0 +1,12 @@
+name: conditional_checkout
+description: OpenAI Codex GPT-6.2 Sol. 조건부 결제와 보유 재고 안내를 독립 검증한다. 실제 결제서는 기존 조건 서명 규칙과 a2a_info@14 회복 할인 원장을 사용한다.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/r4-benefits, state/r4-conditional-checkout]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 45
+logic: logic.py
+test: test.py
+version: 7
+replaces: conditional_checkout@6

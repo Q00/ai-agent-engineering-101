@@ -1,0 +1,12 @@
+name: conditional_checkout
+description: 조건부 결제서 준비·검증. {op:prepare} 또는 {op:execute,snapshot,text,decision,broker}. 개발 저작 OpenAI Codex gpt-6.2-sol, 의미 판단은 교실 모델. 검증된 동일 도구 v2와 외부 원본 dispatcher, price_policy, fixture를 재사용한다. 호스트는 발급 결과를 해당 고객에게만 전달한다.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/r4-benefits, state/r4-conditional-checkout]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 45
+logic: logic.py
+test: test.py
+version: 5
+replaces: conditional_checkout@4

@@ -1,0 +1,15 @@
+{
+  "schema": "r4-demand-once-package.v1",
+  "files": {
+    "customer_demand_host.py": "807bdfb8a127242204a2d4f64405686cdb9b2425beb6eb695651f4146ebc98b8",
+    "customer_demand_factory.py": "bf79650b396466d9b2de0a47d8310d9165db619b75aca70e262b8c50af3fbc79",
+    "customer_demand_openai.py": "7478739fdea2c0aade6918ec4b1aa8cde7464f5fac5f60ddcdf1ec55b8e9657e",
+    "decisions.py": "56319a7e62b780aea94c90884ca8c62fbf9ff66dd437c705b7676961a10733a8",
+    "run_once.py": "689a465a13dd6871da87549a926db080bbb8a935fca4b8bba8f0372f059375e4"
+  },
+  "native_manifest_sha256": "a3aa7d0c2609464e812aca54d82e71bab63d01415a9b872e30a490a6630e856a",
+  "reader_sha256": "9b763c3d9be23edd9af35c8bdfac75d9073d0f7f845e7eba32fbfd09891a4831",
+  "operations": "once only, no wallet/purchase/market publication, native summary passthrough",
+  "model": "OpenAI gpt-6-luna Responses, store:false, one call per <=2completed masked inquiries, 20s/no fallback",
+  "timer": "existing customer-context cache timer; no new timer"
+}

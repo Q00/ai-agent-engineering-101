@@ -1,0 +1,10 @@
+name: apply_staged_card
+description: outseop-r4 카드 적용·원복. 인자 {op:'apply'|'rollback',record_id:<SHA256>}. 기존 authority와 동일 선택을 유지합니다. 운영 Mind 재선택에는 동일 실행의 stage@2 출처와 원본·자료·mtime_ns를 묶은 기존 host_inputs/card_reselection/<authority SHA256>.json 권한이 필요합니다.
+permission:
+  write: [card.json, card_publication]
+  pay_limit: 0
+  timeout: 45
+logic: logic.py
+test: test.py
+version: 5
+replaces: apply_staged_card@4

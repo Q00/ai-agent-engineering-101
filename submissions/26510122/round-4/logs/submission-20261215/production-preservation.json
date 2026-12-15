@@ -1,0 +1,44 @@
+{
+  "production_branch_unchanged": true,
+  "production_commit": "8ac37f9cd8117476df64fdf19a30cfbdac95d01b",
+  "production_commit_unchanged": true,
+  "checks": {
+    "wallet_identity": {
+      "same": true,
+      "rows_before": 1,
+      "rows_after": 1
+    },
+    "existing_contracts": {
+      "same": true,
+      "rows_before": 16,
+      "rows_after": 16
+    },
+    "procurement_ledger": {
+      "same": true,
+      "rows_before": 224,
+      "rows_after": 224
+    }
+  },
+  "services": {
+    "ourolabs-market-r4.service": {
+      "ActiveState": "active",
+      "NRestarts": "0"
+    },
+    "ourolabs-market-r4-worker.service": {
+      "ActiveState": "active",
+      "NRestarts": "1"
+    },
+    "ourolabs-market-r4-engine.service": {
+      "ActiveState": "active",
+      "NRestarts": "0"
+    },
+    "ourolabs-market-r4-router.service": {
+      "ActiveState": "active",
+      "NRestarts": "0"
+    }
+  },
+  "no_production_restart_requested": true,
+  "no_wallet_created": true,
+  "no_private_database_committed": true,
+  "operator_financial_calls": 0
+}

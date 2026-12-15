@@ -1,0 +1,13 @@
+name: a2a_info
+description: OpenAI Codex GPT-6.2 Sol. C등급 재고정리 가격에 매입가 절반과 필수 비용을 반영하고 기존 권리를 보전한다.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/r4-benefits]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 50
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 16
+replaces: a2a_info@15

@@ -1,0 +1,280 @@
+{
+  "builder_sha256": "6ef54619e38f97c8818d90ff70ddcd1846eeb5c4b4c10e8b3195c67115f02d1a",
+  "front_binding": {
+    "cf_pid_hint": 1192922,
+    "main": {
+      "pid_hint": 1192914,
+      "service": "ourolabs-market-r4.service"
+    },
+    "marker": "r4-persistent-engine-v1",
+    "new_port": 18812,
+    "old_proxy_port": 18810,
+    "preserved_edges": [
+      {
+        "launcher": "deploy/front_edge_runtime_v3/run_front_edge.py",
+        "manifest_path": "deploy/front_edge_runtime_v3/MANIFEST.json",
+        "manifest_sha256": "c2232e5e8a3ef7ced3e4475a009a519232393c309633c219d05ff3859e9385f2",
+        "marker": "r4-front-v1",
+        "pid_hint": 1213796,
+        "port": 18806,
+        "service": "ourolabs-market-r4-front-edge.service",
+        "state_dir": "runtime/front-edge"
+      },
+      {
+        "launcher": "deploy/front_semantic_edge_runtime_v2/run_front_edge.py",
+        "manifest_path": "deploy/front_semantic_edge_runtime_v2/MANIFEST.json",
+        "manifest_sha256": "a7879bd7d9eeb1ecd0fc1e97c0d8652a88e542ee1b3f7dae9309e52bed1ab18e",
+        "marker": "r4-semantic-front-v1",
+        "pid_hint": 1218994,
+        "port": 18807,
+        "service": "ourolabs-market-r4-semantic-front.service",
+        "state_dir": "runtime/front-semantic-edge"
+      },
+      {
+        "launcher": "deploy/front_semantic3_edge_runtime_v1/run_front_edge.py",
+        "manifest_path": "deploy/front_semantic3_edge_runtime_v1/MANIFEST.json",
+        "manifest_sha256": "25d099830f88215ffebc37c41fd9cef8c3a28d0206f411ab9488c646a62980d9",
+        "marker": "r4-semantic3-front-v1",
+        "pid_hint": 1240765,
+        "port": 18808,
+        "service": "ourolabs-market-r4-semantic3-front.service",
+        "state_dir": "runtime/front-semantic3-edge"
+      },
+      {
+        "launcher": "deploy/front_compound_edge_runtime_v1/run_front_edge.py",
+        "manifest_path": "deploy/front_compound_edge_runtime_v1/MANIFEST.json",
+        "manifest_sha256": "860307caea9d15033f9baacd5f8768ea48a3890880bbdce2bbfc13fb58a67fbd",
+        "marker": "r4-compound-front-v1",
+        "pid_hint": 1277750,
+        "port": 18809,
+        "service": "ourolabs-market-r4-compound-front.service",
+        "state_dir": "runtime/front-compound-edge"
+      },
+      {
+        "launcher": "runtime/releases/4602965de6150eb00d8947f3cf432a87443847bea1dbdcc44bdfdd7931ba7213/front/run_front_edge.py",
+        "manifest_path": "runtime/releases/4602965de6150eb00d8947f3cf432a87443847bea1dbdcc44bdfdd7931ba7213/front/MANIFEST.json",
+        "manifest_sha256": "05198370b8449a132db5df758d6ada3e504d8283b02cc454809e9d1c7eaaf562",
+        "marker": "r4-compound2-front-v1",
+        "pid_hint": 1282150,
+        "port": 18810,
+        "service": "ourolabs-market-r4-compound2-front.service",
+        "state_dir": "runtime/front-compound2-edge"
+      }
+    ],
+    "schema": "outseop-r4.front-release.v1",
+    "semantic_instruction": "최종 도구. 공개 문의의 준비 정보가 부족할 때 이번 한 번의 판단으로 상품군과 유사 검색어를 고른다. args는 groups 한 필드이고 원문에서 구분되는 긍정 상품군 1~2개를 순서대로 넣는다. 각 그룹은 product_phrase와 queries만 쓴다. product_phrase는 현재 원문에 등장한 긍정 상품 명사구를48자 이내로 그대로 복사하며 두 그룹의 원문 위치는 겹치지 않는다. queries는 해당 상품의 긍정 유사 검색어1~2개를 우선순위로 넣는다. 같은 긍정 상품명이 반복되면 하나의 상품군으로 묶는다. 서로 다른 품목은 한 그룹의 검색어로 섞지 않는다. 가격·수량·등급·기한·제외·결제·개인정보를 상품구절에 섞지 않는다. 원문조건은 도구가 다시 검증한다. 실제 발급·구매·환불에 쓰지 않는다. 후보는 관련 참고안이며 정확 일치나 전체 요청 충족을 보장하지 않는다. 도구가 검증한 비구속 응답으로 종료한다. 추가 모델 판단은 없다. 예시 args: {\"groups\":[{\"product_phrase\":\"침대\",\"queries\":[\"침대\"]},{\"product_phrase\":\"침구\",\"queries\":[\"침구\",\"이불\"]}]} 상품 정보와 결제 문서 요청이 섞여 있고 조건을 모두 검증하지 못한 때에도, 이 도구의 관련 참고 조회로 확인된 상품 사실과 결제 문서 미발급 상태를 함께 전달할 수 있다. 참고 후보는 원문의 모든 조건을 충족한 견적이 아니다. 도구가 명시한 미확인 조건을 충족했다고 설명하지 않는다.",
+    "service": "ourolabs-market-r4-engine.service",
+    "state_dir": "runtime/persistent-engine",
+    "worker": {
+      "pid_hint": 1192976,
+      "service": "ourolabs-market-r4-worker.service"
+    }
+  },
+  "front_sources": {
+    "MARKETING-BINDING.json": {
+      "sha256": "0b711e5cbaeea56aa452218755a77d88c7a42e20418333d020af31901e2c5326",
+      "source": "deploy/release_specs/seller-inflow17-turn-budget-binding.json"
+    },
+    "README.md": {
+      "sha256": "949d7a87e5eb3bc2aec9f4659ddc628253c7b450ba730e70645aa5907a497973",
+      "source": "src/r4_operator_host/front/README.md"
+    },
+    "admission_gate.py": {
+      "sha256": "9140c775e70e9b7f3d35016b9c3568ad2a228753bd852cdd5f430eea896fff0b",
+      "source": "src/r4_operator_host/front/admission_gate.py"
+    },
+    "config.py": {
+      "sha256": "1a9af8b4958ab7c50fa166d7f43edac409c42602ba201ef2a722b2070049d03b",
+      "source": "src/r4_operator_host/front/config.py"
+    },
+    "durable_public_continuity.py": {
+      "sha256": "9a8eee202627ac9cc6a5553dace3e4cee70e7feb40a821a4097b0be59455265a",
+      "source": "src/r4_operator_host/durable_public_continuity.py"
+    },
+    "flat_router.py": {
+      "sha256": "39f9e7bad6e1be0be17aa591a5a9ceab4c43355996ce31acb9de7fad7995a022",
+      "source": "src/r4_operator_host/front/flat_router.py"
+    },
+    "flat_transition.py": {
+      "sha256": "e3ea7774ef534256bf9b4a030b7a6191ab7cd674e20f09a4ae6a57b8a7df8151",
+      "source": "src/r4_operator_host/front/flat_transition.py"
+    },
+    "front_edge_app.py": {
+      "sha256": "05addc477fad13472781b0c6a4e98c864e505215b251abbad359fb9f2f3e1e1c",
+      "source": "src/r4_operator_host/front/front_edge_app.py"
+    },
+    "run_flat_router.py": {
+      "sha256": "7ed6f0d75a8386ae7fc1f5f3f317c9f7671591257d4d6fcfb6c8654ee927a026",
+      "source": "src/r4_operator_host/front/run_flat_router.py"
+    },
+    "run_front_edge.py": {
+      "sha256": "d78b44bc173ba916684d1855eb18147ae83efa8ce7ae7d464162188292dff17d",
+      "source": "src/r4_operator_host/front/run_front_edge.py"
+    },
+    "seller_marketing_host.py": {
+      "sha256": "7eb6455151742d6fb4eb686988d53f0c8de1926ffecc490a0199083158907474",
+      "source": "src/r4_operator_host/seller_marketing_host.py"
+    },
+    "task_state.py": {
+      "sha256": "68e6c90088722cd8e63ca836643b5c3de8d0d466dee7fcbd2dbb730902d75071",
+      "source": "src/r4_operator_host/task_state.py"
+    },
+    "transition_guard.py": {
+      "sha256": "eace8638c4cba7d5f9c4bd931c2a080166aec17c19750c99d5b637b9a7da0cfb",
+      "source": "src/r4_operator_host/front/transition_guard.py"
+    }
+  },
+  "native_semantic": {
+    "files": {
+      "forge.json": {
+        "sha256": "bb0c72f43d051b6cc022d3cc97ee797c5feeb0e588a761e8cc1a176d3584dc36",
+        "source": "deploy/semantic_candidates_native_v19/tools/semantic_candidates/forge.json"
+      },
+      "logic.py": {
+        "sha256": "f72b2754a85d1372aa381f165165db83786500f369337fc7dbe1834c81c610b2",
+        "source": "deploy/semantic_candidates_native_v19/tools/semantic_candidates/logic.py"
+      },
+      "permission.yml": {
+        "sha256": "cb39f4c401444160777e30cefaaf85a0d204a059278fe56599ce2479a3d5e3c3",
+        "source": "deploy/semantic_candidates_native_v19/tools/semantic_candidates/permission.yml"
+      },
+      "test.py": {
+        "sha256": "d1d36200deea47b8a524b0214a7ac0b75df4873210f149db37c82ba76c710599",
+        "source": "deploy/semantic_candidates_native_v19/tools/semantic_candidates/test.py"
+      }
+    },
+    "tool": "semantic_candidates",
+    "version": 19
+  },
+  "native_tools": {
+    "catalogue_hierarchy": {
+      "files": {
+        "forge.json": {
+          "sha256": "03ab2518c40b8e4e70bdea3a397653fe3bb9bab74f4b0eab85adf051e0005be5",
+          "source": "deploy/catalogue_hierarchy_native_v3/tools/catalogue_hierarchy/forge.json"
+        },
+        "logic.py": {
+          "sha256": "4772b96b333863bfca407d7b72febf4dbe121dfe03f954e62466c4f9b7c13e42",
+          "source": "deploy/catalogue_hierarchy_native_v3/tools/catalogue_hierarchy/logic.py"
+        },
+        "permission.yml": {
+          "sha256": "d9bed4285ee73e6de9230c23d084c085641e3911df6fa6c73c83835aee52918b",
+          "source": "deploy/catalogue_hierarchy_native_v3/tools/catalogue_hierarchy/permission.yml"
+        },
+        "test.py": {
+          "sha256": "ad52a75ea9825683696693ffcaec88c920c8c61e54dcbcbe94b3b4361f8f8293",
+          "source": "deploy/catalogue_hierarchy_native_v3/tools/catalogue_hierarchy/test.py"
+        }
+      },
+      "tool": "catalogue_hierarchy",
+      "version": 3
+    },
+    "forum_marketing": {
+      "files": {
+        "forge.json": {
+          "sha256": "e5642c6d2b84825ac93ecd5d6a3acf5daef0ce82e94d9e4c1ad37f97245a0e36",
+          "source": "deploy/forum_owner_native_v15/tools/forum_marketing/forge.json"
+        },
+        "logic.py": {
+          "sha256": "ade6803aa1e36c5d48a744cddf59637a29b44d040d1866b0a6ed1de54a56ff22",
+          "source": "deploy/forum_owner_native_v15/tools/forum_marketing/logic.py"
+        },
+        "permission.yml": {
+          "sha256": "ec0900373a16fc7e1b6c2507fe8dfb9c8b5ba2d2741e8518d843b4ceee4f46cb",
+          "source": "deploy/forum_owner_native_v15/tools/forum_marketing/permission.yml"
+        },
+        "test.py": {
+          "sha256": "5e41d24da474f50f571a6addb956bc70014e6f20ba77b630ec8950a316996d4b",
+          "source": "deploy/forum_owner_native_v15/tools/forum_marketing/test.py"
+        }
+      },
+      "tool": "forum_marketing",
+      "version": 15
+    },
+    "prioritize_forum_candidates": {
+      "files": {
+        "forge.json": {
+          "sha256": "870fdda00e16ad7bdf4bbb8b0699af4b1add845772355b372534e41639d09d7f",
+          "source": "deploy/forum_urgent_formatter_v4/tools/prioritize_forum_candidates/forge.json"
+        },
+        "logic.py": {
+          "sha256": "c88c0ab66a201bb049f9f1eed9dba30b4109c37e2f29873da6699f24e62a0a80",
+          "source": "deploy/forum_urgent_formatter_v4/tools/prioritize_forum_candidates/logic.py"
+        },
+        "permission.yml": {
+          "sha256": "392b9acac32ae3b7eb5be490d002885821679be5b30cecf2dac3ac1fa45088d8",
+          "source": "deploy/forum_urgent_formatter_v4/tools/prioritize_forum_candidates/permission.yml"
+        },
+        "test.py": {
+          "sha256": "67b137f56a9e4aa2f866e721a68e28cdbc27a6cd10a005aadf712969c755e378",
+          "source": "deploy/forum_urgent_formatter_v4/tools/prioritize_forum_candidates/test.py"
+        }
+      },
+      "tool": "prioritize_forum_candidates",
+      "version": 4
+    },
+    "public_alternatives": {
+      "files": {
+        "forge.json": {
+          "sha256": "96d0bd2cffdc086f06da2bf5414d1076f3d8ee74f3b8267172baee0efa07cf24",
+          "source": "deploy/public_alternatives_native_v4/tools/public_alternatives/forge.json"
+        },
+        "logic.py": {
+          "sha256": "7fd1fbf408fd037f293dfec185ab6627f3bc89850c1dbd8aa39b8e68cf9a0d2f",
+          "source": "deploy/public_alternatives_native_v4/tools/public_alternatives/logic.py"
+        },
+        "permission.yml": {
+          "sha256": "f12b70061a3bded83a4cee0a1d87b03b1cfee06f7f3e0cf1018286c129e50476",
+          "source": "deploy/public_alternatives_native_v4/tools/public_alternatives/permission.yml"
+        },
+        "test.py": {
+          "sha256": "e3742210e800e7c04ff25fe12d6aa11a11212c3cfdd6bff8823205d825a65b7e",
+          "source": "deploy/public_alternatives_native_v4/tools/public_alternatives/test.py"
+        }
+      },
+      "tool": "public_alternatives",
+      "version": 4
+    }
+  },
+  "runtime_base": {
+    "manifest_sha256": "b5eb4f55bcfc656405cb9eadb63ae6f746b005bcafa6ee5abdbff3c73c89793c",
+    "source": "deploy/public_catalogue_runtime_compound_v1"
+  },
+  "runtime_extensions": {
+    "catalogue_broker_core.py": {
+      "sha256": "9273c749ef7b5df97c15790fd2d3e3f18ab4350cc179eb4ce6c488ec997b33a6",
+      "source": "src/r4_operator_host/catalogue_broker_core.py"
+    },
+    "decisions.py": {
+      "sha256": "56319a7e62b780aea94c90884ca8c62fbf9ff66dd437c705b7676961a10733a8",
+      "source": "src/r4_operator_host/decisions.py"
+    },
+    "inquiry_selector.py": {
+      "sha256": "e56012e73ad01d113f7f0fae9f5dfc3dc01cd16ac31a8f92e1f84b4e84b72e18",
+      "source": "src/r4_operator_host/inquiry_selector.py"
+    },
+    "public_alternatives_host.py": {
+      "sha256": "e1966bb5ae699ab9955a00dee9b8a8da9d4beb69218587704a3e5c7236812477",
+      "source": "src/r4_operator_host/public_alternatives_host.py"
+    },
+    "single_inquiry_host.py": {
+      "sha256": "c0da1e73dc29cd435a33d5a1033f311a7ec2857579376b32409b74844fe4a71a",
+      "source": "src/r4_operator_host/single_inquiry_host.py"
+    }
+  },
+  "runtime_overrides": {
+    "broker_public_catalogue_host_candidate.py": {
+      "sha256": "35541df6aa54c50f6d51d006d7eb0d6ee20b06c31deb00a383b7947c0421708d",
+      "source": "src/r4_operator_host/catalogue_broker.py"
+    },
+    "managed_runtime_public_catalogue_host_candidate.py": {
+      "sha256": "38a19db134960b6ce162346fb95346748e2495c8e763a63f1d4400d883e0679e",
+      "source": "src/r4_operator_host/managed_catalogue_runtime.py"
+    },
+    "public_catalogue_protocol.py": {
+      "sha256": "4bedd54297d652a1668eaff48fb198031a03f238e67042a341b65deb57417362",
+      "source": "src/r4_operator_host/catalogue_protocol.py"
+    }
+  },
+  "schema": "r4-host-release.v2"
+}

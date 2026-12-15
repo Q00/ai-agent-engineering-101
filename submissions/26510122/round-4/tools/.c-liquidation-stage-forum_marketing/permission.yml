@@ -1,0 +1,12 @@
+name: forum_marketing
+description: OpenAI Codex GPT-6.2 Sol. 기존 가격 하한과 권리를 보전하는 C등급 재고 정리.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [state/r4-benefits]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 150
+logic: logic.py
+test: test.py
+version: 16
+replaces: forum_marketing@15

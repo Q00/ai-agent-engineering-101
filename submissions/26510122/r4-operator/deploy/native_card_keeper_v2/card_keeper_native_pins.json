@@ -1,0 +1,92 @@
+{
+  "helpers": {
+    "authority": {
+      "filename": "card_apply_v3_authority_host_candidate.py",
+      "location": "host",
+      "sha256": "dbd949be8d0002c0eaa50f45090d338073d7c361ac0b8ca9d7a586619d290401"
+    },
+    "binding": {
+      "filename": "card_apply_authority_host.py",
+      "location": "helpers",
+      "sha256": "b0f2a26a5b098c815dedb2896660358879c530e3a22fb9020b3985b91ed76666"
+    },
+    "compact_public_view": {
+      "filename": "card_compact_view.py",
+      "location": "helpers",
+      "sha256": "8698ee8fd070265bfed4985627d9707a1220095c65570af8820c5264d7ce1407"
+    },
+    "forum_source_verifier": {
+      "filename": "forum_official_mind_canary.py",
+      "location": "helpers",
+      "sha256": "4b773bec4dc06eb4905cbb03eb9817960ad653a9e40fb0f37afeb5af35d2c67c"
+    },
+    "infrastructure": {
+      "filename": "card_apply_canary_host.py",
+      "location": "host",
+      "sha256": "3140ca0827d1f7e406a423079e5429e6be08fd1f28371c09f6ddad29283884fe"
+    },
+    "prior_authority_inputs": {
+      "filename": "card_apply_v2_inputs.py",
+      "location": "helpers",
+      "sha256": "fad7aa25d138cb5d6affc288185c4a8daf2237cd19a9f519a2edbdd0e87f4b0f"
+    },
+    "producer": {
+      "filename": "card_offer_producer_host.py",
+      "location": "helpers",
+      "sha256": "ad1873d793f39f7d7190fd361ee15f6a12c562e04cd932f448d3d346c8197a75"
+    },
+    "variant_input": {
+      "filename": "class_variant_support.py",
+      "location": "helpers",
+      "sha256": "358d8c85b8162b87cd4ba0c012fc837456659d32194ee51c47ddd8bc33d1d64a"
+    }
+  },
+  "native_bundles": {
+    "tools/.deprecated/apply_staged_card@1": {
+      "sha256": {
+        "forge.json": "f11267a0efd3c9c995083c53515083f858ebdbe8daf222b0b3be3509c5b72e05",
+        "logic.py": "14143d58859493f56b3b736dab10fe384211d8c0c8b58a1b3db59a50a9d5500f",
+        "permission.yml": "a856de475325229ff7e7745d5912c53dbf7e931ed8d7fa1909b751291901b673",
+        "test.py": "c96e43d06d9d30a2548d35e59a2628d0552b2a36978fba2b8d67d715d5041e55"
+      },
+      "snapshot": "apply_staged_card@1"
+    },
+    "tools/apply_staged_card": {
+      "sha256": {
+        "forge.json": "12654a954b65c23c131657c639222fd54c6528ed39a82d7000f08e9297218189",
+        "logic.py": "d2d2aab99c1d37aa752193bc60b9e2f34f8f181e01be2ae97df78afbde5d2c1f",
+        "permission.yml": "93b04c2c2cce0b77319dfaea1b0faf86b02cafe08755c94973dc911df0813e18",
+        "test.py": "48901e00dcb046e1cdd9c5a1d5cc9945525f978a8c9e5701f947033d1f0c1d1e"
+      },
+      "snapshot": "apply_staged_card@5"
+    },
+    "tools/publish_shop_info": {
+      "sha256": {
+        "forge.json": "f31f1604abc3157116ecbd284688d04662694be694c787ab8b560918a5236004",
+        "logic.py": "cb3c5a6e5c6ca36fb329e4b2279c2b718a304386665707ecaf9a7e21eb887dc2",
+        "permission.yml": "599f987876a750c3349e57b754e2b5c2085a1a9b21e9f290f58ec5ab10e5821b",
+        "test.py": "bde98d730b945e0adc85c7802f36eb3155521ac79ff7c63f2d2b7234c536e60c"
+      },
+      "snapshot": "publish_shop_info@1"
+    },
+    "tools/refresh_representative_card": {
+      "sha256": {
+        "forge.json": "82a68f089176ae28a1f43bc1b663a0f8f9d1e1fb1940bad0c8843e396dd37c0b",
+        "logic.py": "35151280e549fc27a00018be4ee9cc1c0018aa074f1a9f592cb68a7549d61da1",
+        "permission.yml": "f45c20c031a5d76a6959efd528b348e22f2c4a995af7cc722020f49eb49418a5",
+        "test.py": "c65b5c56b02c3696f054ba922fe090011681ceab88b07c7b2d8c0912d17449d1"
+      },
+      "snapshot": "refresh_representative_card@3"
+    },
+    "tools/stage_representative_card": {
+      "sha256": {
+        "forge.json": "dcfbcef30c6c2702d32de9d36680a1ed64da86d650b0108525a8af211afe480f",
+        "logic.py": "69a65b372dd44d923db93cf9d2b28f17b85a770b2ea6afdb06c16113ef1b82d9",
+        "permission.yml": "e4f181d768b63b1a34fd98e6f3f3d6adaec4155b36b919b1d8c2a4b3505dbbcd",
+        "test.py": "9b4fc83b3f34a3f25befbd0f2a9be5f51fa65852fbca7c9dde8af631d334327b"
+      },
+      "snapshot": "stage_representative_card@2"
+    }
+  },
+  "source_installation_performed_by_this_module": false
+}

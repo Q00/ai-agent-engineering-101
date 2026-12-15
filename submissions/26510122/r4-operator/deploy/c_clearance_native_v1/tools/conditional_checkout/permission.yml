@@ -1,0 +1,12 @@
+name: conditional_checkout
+description: OpenAI Codex GPT-6.2 Sol. 기존 가격 하한과 권리를 보전하는 C등급 재고 정리.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/r4-benefits, state/r4-conditional-checkout]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 45
+logic: logic.py
+test: test.py
+version: 9
+replaces: conditional_checkout@8

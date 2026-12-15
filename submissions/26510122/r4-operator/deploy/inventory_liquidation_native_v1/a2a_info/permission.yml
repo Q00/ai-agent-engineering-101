@@ -1,0 +1,13 @@
+name: a2a_info
+description: Authorized remaining-stock liquidation at ten percent acquisition cost plus exact fee and mileage floor; preserve existing contracts and safeguards.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/r4-benefits]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 50
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 17
+replaces: a2a_info@16

@@ -1,0 +1,10 @@
+name: stock_primary_matches
+description: R4 public requested-SKU classification cache. Args: {op: prepare} or {op: record, scope, results}. Authored by OpenAI Codex gpt-6.2-sol. Reads the inherited Stock plan and audit schema. Grants no purchase authority.
+permission:
+  write: [state/r4-demand]
+  pay_limit: 0
+  timeout: 5
+logic: logic.py
+test: test.py
+version: 2
+replaces: stock_primary_matches@1

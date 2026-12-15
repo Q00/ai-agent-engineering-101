@@ -1,0 +1,77 @@
+/home/seop/.local/share/ourolabs-r4-final-verify-20261215/submissions/26510122/r4-operator/tests/host_front/test_front_protocol.py:14: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient
+s....................................................................................EEEEE.........................................................
+======================================================================
+ERROR: test_apply_postcheck_failure_rolls_back_only_pristine_then_success_opens (test_front_protocol.QA.test_apply_postcheck_failure_rolls_back_only_pristine_then_success_opens)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/seop/.local/share/ourolabs-r4-final-verify-20261215/submissions/26510122/r4-operator/tests/host_front/test_front_protocol.py", line 20, in setUp
+    self.temp=TemporaryDirectory(prefix="front-protocol-test-",dir=OP/"runtime");self.addCleanup(self.temp.cleanup);self.root=Path(self.temp.name);self.root.chmod(0o700);self.gate=a.AdmissionGate(self.root/'admission.json',owner=os.getuid());self.gate.initialize_closed();self.store=Store();self.calls=[];self.old=[]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/seop/.local/share/ourolabs-r4-checkout/submissions/26510122/r4-operator/runtime/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/tempfile.py", line 940, in __init__
+    self.name = mkdtemp(suffix, prefix, dir)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/seop/.local/share/ourolabs-r4-checkout/submissions/26510122/r4-operator/runtime/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/tempfile.py", line 438, in mkdtemp
+    _os.mkdir(file, 0o700)
+FileNotFoundError: [Errno 2] No such file or directory: '/home/seop/.local/share/ourolabs-r4-final-verify-20261215/submissions/26510122/r4-operator/runtime/front-protocol-test-n5dcjpv5'
+
+======================================================================
+ERROR: test_closed_gate_preserves_card_oldproxy_and_known_own_followups (test_front_protocol.QA.test_closed_gate_preserves_card_oldproxy_and_known_own_followups)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/seop/.local/share/ourolabs-r4-final-verify-20261215/submissions/26510122/r4-operator/tests/host_front/test_front_protocol.py", line 20, in setUp
+    self.temp=TemporaryDirectory(prefix="front-protocol-test-",dir=OP/"runtime");self.addCleanup(self.temp.cleanup);self.root=Path(self.temp.name);self.root.chmod(0o700);self.gate=a.AdmissionGate(self.root/'admission.json',owner=os.getuid());self.gate.initialize_closed();self.store=Store();self.calls=[];self.old=[]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/seop/.local/share/ourolabs-r4-checkout/submissions/26510122/r4-operator/runtime/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/tempfile.py", line 940, in __init__
+    self.name = mkdtemp(suffix, prefix, dir)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/seop/.local/share/ourolabs-r4-checkout/submissions/26510122/r4-operator/runtime/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/tempfile.py", line 438, in mkdtemp
+    _os.mkdir(file, 0o700)
+FileNotFoundError: [Errno 2] No such file or directory: '/home/seop/.local/share/ourolabs-r4-final-verify-20261215/submissions/26510122/r4-operator/runtime/front-protocol-test-84u17oiq'
+
+======================================================================
+ERROR: test_exact_selector_and_all_oldprocesses_plus_new_checked (test_front_protocol.QA.test_exact_selector_and_all_oldprocesses_plus_new_checked)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/seop/.local/share/ourolabs-r4-final-verify-20261215/submissions/26510122/r4-operator/tests/host_front/test_front_protocol.py", line 20, in setUp
+    self.temp=TemporaryDirectory(prefix="front-protocol-test-",dir=OP/"runtime");self.addCleanup(self.temp.cleanup);self.root=Path(self.temp.name);self.root.chmod(0o700);self.gate=a.AdmissionGate(self.root/'admission.json',owner=os.getuid());self.gate.initialize_closed();self.store=Store();self.calls=[];self.old=[]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/seop/.local/share/ourolabs-r4-checkout/submissions/26510122/r4-operator/runtime/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/tempfile.py", line 940, in __init__
+    self.name = mkdtemp(suffix, prefix, dir)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/seop/.local/share/ourolabs-r4-checkout/submissions/26510122/r4-operator/runtime/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/tempfile.py", line 438, in mkdtemp
+    _os.mkdir(file, 0o700)
+FileNotFoundError: [Errno 2] No such file or directory: '/home/seop/.local/share/ourolabs-r4-final-verify-20261215/submissions/26510122/r4-operator/runtime/front-protocol-test-g8imiu01'
+
+======================================================================
+ERROR: test_manual_rollback_refuses_any_admission_and_zero_allows_exact_reverse (test_front_protocol.QA.test_manual_rollback_refuses_any_admission_and_zero_allows_exact_reverse)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/seop/.local/share/ourolabs-r4-final-verify-20261215/submissions/26510122/r4-operator/tests/host_front/test_front_protocol.py", line 20, in setUp
+    self.temp=TemporaryDirectory(prefix="front-protocol-test-",dir=OP/"runtime");self.addCleanup(self.temp.cleanup);self.root=Path(self.temp.name);self.root.chmod(0o700);self.gate=a.AdmissionGate(self.root/'admission.json',owner=os.getuid());self.gate.initialize_closed();self.store=Store();self.calls=[];self.old=[]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/seop/.local/share/ourolabs-r4-checkout/submissions/26510122/r4-operator/runtime/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/tempfile.py", line 940, in __init__
+    self.name = mkdtemp(suffix, prefix, dir)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/seop/.local/share/ourolabs-r4-checkout/submissions/26510122/r4-operator/runtime/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/tempfile.py", line 438, in mkdtemp
+    _os.mkdir(file, 0o700)
+FileNotFoundError: [Errno 2] No such file or directory: '/home/seop/.local/share/ourolabs-r4-final-verify-20261215/submissions/26510122/r4-operator/runtime/front-protocol-test-fz09ygr2'
+
+======================================================================
+ERROR: test_open_records_before_sdk_and_count_never_resets (test_front_protocol.QA.test_open_records_before_sdk_and_count_never_resets)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/seop/.local/share/ourolabs-r4-final-verify-20261215/submissions/26510122/r4-operator/tests/host_front/test_front_protocol.py", line 20, in setUp
+    self.temp=TemporaryDirectory(prefix="front-protocol-test-",dir=OP/"runtime");self.addCleanup(self.temp.cleanup);self.root=Path(self.temp.name);self.root.chmod(0o700);self.gate=a.AdmissionGate(self.root/'admission.json',owner=os.getuid());self.gate.initialize_closed();self.store=Store();self.calls=[];self.old=[]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/seop/.local/share/ourolabs-r4-checkout/submissions/26510122/r4-operator/runtime/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/tempfile.py", line 940, in __init__
+    self.name = mkdtemp(suffix, prefix, dir)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/seop/.local/share/ourolabs-r4-checkout/submissions/26510122/r4-operator/runtime/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/tempfile.py", line 438, in mkdtemp
+    _os.mkdir(file, 0o700)
+FileNotFoundError: [Errno 2] No such file or directory: '/home/seop/.local/share/ourolabs-r4-final-verify-20261215/submissions/26510122/r4-operator/runtime/front-protocol-test-emfq09bp'
+
+----------------------------------------------------------------------
+Ran 146 tests in 0.412s
+
+FAILED (errors=5, skipped=1)

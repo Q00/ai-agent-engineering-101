@@ -1,0 +1,123 @@
+{
+  "tool": "catalogue_hierarchy",
+  "source_file": "host_inputs/customer_offer_context.json",
+  "source_schema": "outseop-r4.customer-offers.v1",
+  "permission": {
+    "network": [],
+    "write": [],
+    "identity": [],
+    "wallet": [],
+    "exec": [],
+    "handles": [],
+    "pay_limit": 0,
+    "timeout": 15
+  },
+  "source_limits": {
+    "bytes": 2097152,
+    "units": 5000,
+    "TTL_seconds": 150
+  },
+  "output_limits": {
+    "UTF8_bytes": 131072,
+    "selected_items": 12,
+    "per_group_items": 3,
+    "reply_chars": 6000
+  },
+  "prepare_args": {
+    "op": "prepare",
+    "groups": "optional list up to12: {id required public1..24chars, node_ids?[], queries?[], skus?[], grades?[], max_price_credits?int, min_remaining_seconds?int, attributes?object}. No customer text/grammar parser."
+  },
+  "prepare_output": {
+    "status": "ready",
+    "observed_at": "source integer",
+    "valid_until": "source integer",
+    "as_of": "current integer",
+    "snapshot_sha256": "raw source hash",
+    "nodes": "full unique path-prefix tree list {id integer,parent_id integer|null,path:[original source path components]}",
+    "columns": [
+      "sku",
+      "grade",
+      "name",
+      "node_id",
+      "price_credits",
+      "expires_at",
+      "available_units"
+    ],
+    "rows": "FULL current available aggregate SKU/grade/name/path/price rows; expiry earliest bound only if all eligible underlying units known; null otherwise. Unknown expiry kept unknown. No arbitrary row count truncation.",
+    "coverage": {
+      "source_units": "int",
+      "available_units": "int",
+      "returned_rows": "int",
+      "complete": true,
+      "omitted": 0
+    },
+    "unknown_attributes": [
+      "ingredients",
+      "usage",
+      "health_compatibility",
+      "technical_compatibility",
+      "warranty",
+      "pack_count_verified"
+    ],
+    "groups": "optional outputs {id, matched_row_indices, unknown_constraints, fully_checked}. OR within each scope/query/SKU field, AND across provided supported fields; groups independent. Unknown attributes cannot become fully_checked=true. Only source-backed filters verified; source-null expiry cannot satisfy positive min_remaining."
+  },
+  "render_args": {
+    "op": "render",
+    "snapshot_sha256": "prepare raw hash",
+    "items": "0..12 {group_id public1..24chars,sku,grade,price_credits}; max3samegroup; no duplicate SKU/grade/price even cross groups"
+  },
+  "render_output": {
+    "status": "rendered",
+    "reply": "actual name+SKU+grade+publicprice+earliest valid remaining/unknown+whole-market-unit1; no invented pack/health facts; all selected items represented",
+    "observed_at": "int",
+    "valid_until": "int",
+    "snapshot_sha256": "raw hash",
+    "products": "full selected public facts including group_id,sku,grade,name,category_path,price_credits,expires_at,remaining_seconds,available_units",
+    "payment_request": {
+      "status": "not_issued"
+    },
+    "conditions_verified": false,
+    "empty_selection": "With[] still verify identical raw snapshot/stock schema/current TTL, then status rendered/products[]/payment_request not_issued/conditions_verified false and factual no-confirmed-candidate reply; never assert stockout.",
+    "empty_reply": "이 요청에 맞는 재고를 확인하지 못했습니다. 품절 확인이나 결제서 발급을 뜻하지 않습니다."
+  },
+  "failures": "status unavailable/reason including invalid_args,invalid_source,stale_snapshot,selection_unavailable,capacity_exceeded. No partial rendered/prepare success, no physical unit_ref/keys/rights/fees invented.",
+  "not_financial_authority": true,
+  "customer_condition_handling": "native does not parse nor certify original customer conditions. Host separately shows original condition and verified/unknown; original purchase validation remains authority.",
+  "decisions_model": "one operating-model call receives all prepare rows/tree/unknown flags then structured selection; aliases/substitutes are model judgment, not fixed intent dictionary or per-product model categorization.",
+  "final_requirement_added_after_first_author_started": "empty render support; first original goal/source attempt preserved; actual nextforge only if first source needs repair",
+  "additional_source_file": "host_inputs/stock-state.json",
+  "stock_oracle": {
+    "fixed_path": "host_inputs/stock-state.json",
+    "bytes": 524288,
+    "mode": "0400 owned regular nonlink, no symlink dirs, stable namedstat/readstat",
+    "schema": "outseop-r4.public-stock-state.v1",
+    "exact_keys": [
+      "schema",
+      "snapshot",
+      "observed_at",
+      "valid_until",
+      "rows"
+    ],
+    "snapshot": "SHA256 EXACT original customer_offer_context.json rawbytes",
+    "timestamps": "exact integer equality with customer source observed_at/valid_until, same current wallclock≤150s",
+    "row_exact_keys": [
+      "sku",
+      "grade",
+      "stock_status",
+      "expires_at",
+      "preferred_price"
+    ],
+    "states": [
+      "available",
+      "reserved_pending",
+      "reconciling"
+    ],
+    "rows_max": 5000,
+    "duplicate_canonical_SKU_grade": "Different valid states: pair ambiguous, exclude this pair only; unrelated pairs remain usable, never choose available over reserved",
+    "eligibility": "Both source state available AND exact sidecar available canonical SKU/grade/price/expiry match; unknownprice not eligible; expiry null only matches null, never proves lifetime",
+    "operations": "prepare AND render including empty validate fixed sidecar; final source+stock unchanged reads + finalclock guard; no fallback to sourceunit.state alone",
+    "truth": "public informational source oracle only, no physical reservation guarantee; original financial atomic allocation unchanged",
+    "duplicate_canonical_SKU_grade_state": "Malformed entire sidecar remains rejected, even if payload fields differ"
+  },
+  "final_requirement_added_after_second_author_started": "Canonical producer compatibility repair4;3 source and overly strict pair contract preserved"
+}

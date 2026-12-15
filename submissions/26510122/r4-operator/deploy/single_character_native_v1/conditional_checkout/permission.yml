@@ -1,0 +1,12 @@
+name: conditional_checkout
+description: Allow verbatim one-character product labels such as tea; preserve all stock, consent, price, evidence, discount and duplicate checks.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/r4-benefits, state/r4-conditional-checkout]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 45
+logic: logic.py
+test: test.py
+version: 12
+replaces: conditional_checkout@11

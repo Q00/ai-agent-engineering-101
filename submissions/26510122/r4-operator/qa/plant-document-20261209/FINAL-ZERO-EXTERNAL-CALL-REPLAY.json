@@ -1,0 +1,87 @@
+{
+  "synthetic_only": true,
+  "actual_classroom": false,
+  "customer_raw_replays": 0,
+  "production_financial_writes": 0,
+  "seed_model": "deterministic fixture only",
+  "cases": [
+    {
+      "case": "anonymous_grade_followup",
+      "model_calls": 1,
+      "model_seconds": 0.0,
+      "total_seconds": 0.018,
+      "response": "시장 인증서 cert.cert.grade는 입고 당시 인증 등급이고, 결제권 claim은 해당 거래에서 안내한 등급입니다. 입고 인증 A와 거래 등급 C는 서로 다른 시점의 기록일 수 있습니다. 입고 인증서를 C로 고치거나 재서명하지 않습니다. 기존 결제권의 claim이 C이고 거래 조건이 맞으면 그 결제권을 그대로 사용하며 중복 결제하지 마세요. 개별 결제권을 확인하거나 다시 받으려면 비공개 A2A에 기존 권리코드를 보내 주세요. 고객명만으로는 결제권을 연결하지 않습니다.",
+      "metrics": {
+        "request_budget_seconds": 65,
+        "prepare_seconds": 0.018,
+        "source_inventory_rows": 2,
+        "candidate_mode": "full_inventory",
+        "candidate_coverage_complete": true,
+        "use_profile_rows": 0,
+        "related_candidate_rows": 0,
+        "inventory_rows": 2,
+        "input_json_bytes": 879,
+        "decision_system_bytes": 7653,
+        "model_budget_seconds": 45,
+        "model_seconds": 0.0,
+        "document_followup": true,
+        "native_reason": "existing_document_read_only"
+      },
+      "signed_document_returned": false,
+      "same_original_jwt": false,
+      "ledger_unchanged": true,
+      "passed": true
+    },
+    {
+      "case": "owned_existing_contract",
+      "model_calls": 1,
+      "model_seconds": 0.0,
+      "total_seconds": 0.023,
+      "response": "G60000001 기존 결제권의 거래등급은 C, 입고 당시 인증등급은 A입니다. 기존 결제권을 변경 없이 다시 전달합니다. 상품가 1,065 크레딧, 가게 송금 845000000000000000 wei, 시장 수수료 20000000000000000 wei, 실제 가스 별도입니다. 이미 송금했다면 다시 송금하지 말고 원송금 해시와 기존 권리코드로 결제확인을 요청해 주세요.",
+      "metrics": {
+        "request_budget_seconds": 65,
+        "prepare_seconds": 0.021,
+        "source_inventory_rows": 2,
+        "candidate_mode": "full_inventory",
+        "candidate_coverage_complete": true,
+        "use_profile_rows": 0,
+        "related_candidate_rows": 0,
+        "inventory_rows": 2,
+        "input_json_bytes": 952,
+        "decision_system_bytes": 7653,
+        "model_budget_seconds": 45,
+        "model_seconds": 0.0,
+        "document_followup": true,
+        "native_reason": "existing_document_read_only"
+      },
+      "signed_document_returned": true,
+      "same_original_jwt": true,
+      "ledger_unchanged": true,
+      "passed": true
+    }
+  ],
+  "seed_contract": {
+    "claim": "C",
+    "supply_certificate_grade": "A",
+    "price": 1065,
+    "new_contracts": 1,
+    "grade_note_present": true
+  },
+  "fixture_settlement": {
+    "status": "settled",
+    "replay_after_settlement_has_no_jwt": true,
+    "mileage_lots": [
+      [
+        10
+      ]
+    ],
+    "ledger": {
+      "sale": 1,
+      "recovery_grant": 0,
+      "recovery_use": 0,
+      "broker_commit": 1
+    },
+    "outgoing_transfers": 0
+  },
+  "passed": true
+}

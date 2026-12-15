@@ -1,0 +1,1 @@
+Same actual R4 Mind issued readonly2 after1. Empty render normal/no payment issue, SDK selftest PASS. Original1/PermissionError kept in catalogue_hierarchy_native_v1. This version lacks required stock-state oracle and remains unadmitted/superseded pending genuine3. No live install, Market Model decision, POST, financial action or existing state modification.

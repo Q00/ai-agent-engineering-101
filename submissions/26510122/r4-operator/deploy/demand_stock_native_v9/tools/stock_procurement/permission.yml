@@ -1,0 +1,13 @@
+name: stock_procurement
+description: R4 wholesale coordinator. Accepts the v8 context, plan, execute, and reconcile arguments. Fresh customer inquiries can prioritize eligible products in a new draft. The original seller model still selects a basket or holds.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/r4-benefits]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1000000
+  timeout: 155
+logic: logic.py
+test: test.py
+version: 9
+replaces: stock_procurement@8

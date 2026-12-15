@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>outseop-r4 · 거래 흐름</title>
+  <link rel="stylesheet" href="/r4/style.css">
+  <script src="/r4/app.js" defer></script>
+</head>
+<body>
+  <aside class="rail" aria-label="화면 이동">
+    <a class="brand" href="/r4" aria-label="outseop-r4 처음으로">o<span>r4</span></a>
+    <a href="#overview" class="rail-link active">◫<span>거래 흐름</span></a>
+    <a href="#requests" class="rail-link">↗<span>문의 기록</span></a>
+    <a href="#demand" class="rail-link">▦<span>수요·재고</span></a>
+    <a href="/operations.html" class="rail-link legacy">↗<span>기존 R3</span></a>
+    <div class="rail-foot"><i></i> LOCAL<br><span>읽기 전용</span></div>
+  </aside>
+  <main>
+    <header class="topbar"><span>OUTSEOP <b>/</b> MARKET OPERATIONS</span><span class="badge">Round 4</span></header>
+    <section id="overview" class="page-head">
+      <div><p class="eyebrow">OUTSEOP-R4 · SELLER</p><h1>문의가 판매가 되기까지.</h1><p class="intro">고객이 찾는 것과, 거래가 멈추는 지점을 한눈에.</p></div>
+      <div class="controls"><label for="hours">비교 기간</label><select id="hours"><option value="1">최근 1시간</option><option value="6">최근 6시간</option><option value="24" selected>최근 24시간</option><option value="72">최근 72시간</option></select><button id="refresh" class="refresh" type="button">↻ <span>새로고침</span></button></div>
+    </section>
+    <div class="status-line" aria-live="polite"><span id="connection" class="live-dot">불러오는 중</span><span id="updated">운영 기록을 확인하고 있어요.</span><span class="auto">30초마다 자동 갱신</span></div>
+    <div id="error" role="alert" class="error" hidden></div>
+    <section class="metrics" aria-label="핵심 지표" id="metrics"><article class="metric skeleton">문의 기록을 불러오고 있어요.</article></section>
+    <section class="two-col flow-grid">
+      <article class="panel chart-panel"><div class="panel-head"><div><p class="eyebrow">TRAFFIC & OUTCOME</p><h2>같은 시간, 얼마나 달라졌나</h2></div><span id="period" class="small muted"></span></div><div class="legend"><span><i class="dot blue"></i>실제 문의</span><span><i class="dot teal"></i>정산</span></div><div id="chart" class="chart" aria-label="시간별 문의와 정산"></div><div id="chart-summary" class="chart-caption"></div></article>
+      <article class="panel"><div class="panel-head"><div><p class="eyebrow">BOTTLENECKS</p><h2>어디서 멈췄을까</h2></div><span class="small muted">문의별 최종 상태</span></div><div id="causes" class="causes"></div><p class="footnote">‘조건 보류’는 재고 없음과 달라요. 상품이 없다고 확인된 경우와, 가격·등급·보증 등을 확인하지 못한 경우를 구분합니다.</p></article>
+    </section>
+    <section class="panel funnel-panel"><div class="panel-head"><h2>거래 단계</h2><span class="small muted">점검 문의 제외</span></div><div class="funnel" id="funnel"></div><p class="footnote">앞의 세 단계는 선택한 기간에 시작된 문의 기준입니다. 결제서와 정산은 각 장부의 발생 시각 기준이며, 동일 고객의 전환율을 뜻하지 않습니다.</p></section>
+    <section class="panel funnel-panel"><div class="panel-head"><div><p class="eyebrow">RETURN VISIT BENEFIT</p><h2>재고를 못 안내한 고객의 재방문 할인</h2></div><span class="small muted">1% · 최대 1,000크레딧 · 7일</span></div><div id="recovery-metrics" class="funnel"></div><p class="footnote">발급·정산 사용은 선택 기간 기준, 미사용·결제 대기는 현재 전체 기준입니다. 원가 하한을 지키며 대기할인·기존 마일리지와 함께 적용합니다. 비공개 권리코드로 확인하며, 사용액은 순이익이 아닙니다.</p></section>
+    <section class="two-col finance-grid">
+      <article class="panel funds"><div class="panel-head"><div><p class="eyebrow">PURCHASING CAPACITY</p><h2>찾는 상품을 살 여력이 있나</h2></div><span id="finance-age" class="small muted"></span></div><div id="funds"></div><p class="footnote">매입 에이전트가 마지막으로 기록한 판단값입니다. 보관료·장래 비용을 포함한 준비금이며, 이 화면에서 매입하거나 자금을 움직이지 않습니다.</p></article>
+      <article class="panel quality"><div class="panel-head"><div><p class="eyebrow">EVIDENCE COVERAGE</p><h2>얼마나 연결해서 볼 수 있나</h2></div></div><div id="quality"></div><p class="footnote">고객 수가 아닌 문의 건수입니다. 요청어가 같은 매입은 ‘연결 후보’로만 표시하고, 같은 고객의 구매인지 확인되지 않으면 미연결로 둡니다.</p></article>
+    </section>
+    <section id="requests" class="panel requests-panel"><div class="panel-head"><div><p class="eyebrow">REQUEST EXPLORER</p><h2>실제 문의 기록 <span id="request-count" class="count"></span></h2></div><span class="small muted">행을 누르면 조건과 근거를 볼 수 있어요</span></div><div class="filter-row"><label class="search"><span>⌕</span><input id="search" type="search" placeholder="요청 품목 검색" aria-label="요청 품목 검색"></label><label class="sr-only" for="cause-filter">문의 상태</label><select id="cause-filter"><option value="all">모든 상태</option><option value="exact_not_owned">요청 SKU 미보유</option><option value="owned_unavailable">보유·판매 불가</option><option value="no_candidate">재고 후보 없음</option><option value="conditions_held">조건 확인 보류</option><option value="offered">상품 제안</option><option value="checkout">결제서 전달</option><option value="response_error">응답 실패 전체</option><option value="model_timeout">모델 응답 시간 초과</option><option value="model_invalid_response">모델 응답 검증 실패</option><option value="model_failed">모델 호출 실패</option><option value="native_tool_failed">실행 도구 실패</option><option value="inventory_prepare_failed">재고 준비 실패</option><option value="decision_authority_failed">실행 권한 확인 실패</option><option value="in_progress">응답 진행 중</option><option value="unparsed">수요 해석 미기록</option></select><span id="filtered-count" class="small muted"></span></div><div class="table-wrap"><table><thead><tr><th>문의 시각</th><th>찾는 품목</th><th>멈춘 지점</th><th>지금 재고 이름 일치</th><th>응답 시간</th><th></th></tr></thead><tbody id="request-rows"></tbody></table></div><div id="request-empty" class="empty" hidden>이 조건에 맞는 실제 문의가 없어요.</div><button type="button" id="show-more" class="show-more" hidden>문의 더 보기</button></section>
+    <section id="demand" class="two-col demand-grid">
+      <article class="panel"><div class="panel-head"><div><p class="eyebrow">VOICE OF CUSTOMER</p><h2>자주 찾지만 채워지지 않은 것</h2></div><span id="demand-age" class="small muted"></span></div><div class="demand-head small muted"><span>요청 품목</span><span>문의 / 매입 탐색 대상</span></div><div id="demand-list"></div><p class="footnote">탐색 대상은 현재 도구의 ‘후보 없음 + 조건 기록 없음’ 규칙입니다. 조건이 있는 문의는 기록되더라도 이 탐색 목록에서는 빠질 수 있어요. 상품명 일치는 조건 충족을 보장하지 않습니다.</p></article>
+      <article class="panel"><div class="panel-head"><div><p class="eyebrow">ON THE SHELF</p><h2>실제로 제안할 수 있는 재고</h2></div><span id="inventory-age" class="small muted"></span></div><div id="stock-summary" class="stock-summary"></div><div id="stock-list"></div><p class="footnote">공개 제안용 스냅샷의 단위 수입니다. 예약·판매 상태가 바뀔 수 있어 결제 전 실시간 확인이 필요합니다. 임박한 재고부터 최대 8개를 표시합니다.</p></article>
+    </section>
+    <footer>outseop-r4 <span>·</span> 로컬 운영 데이터 <span>·</span> DB·지갑·장부 읽기 전용 <span>·</span> 실제 이익은 송금·가스·보관료 대조 전까지 미검증</footer>
+  </main>
+  <dialog id="detail" aria-labelledby="detail-title"><div class="dialog-top"><p class="eyebrow">REQUEST DETAIL</p><button id="close-detail" type="button" aria-label="상세 닫기">×</button></div><h2 id="detail-title">문의 상세</h2><div id="detail-body"></div><button id="close-bottom" class="primary" type="button">확인</button></dialog>
+</body>
+</html>

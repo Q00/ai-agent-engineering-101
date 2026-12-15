@@ -1,0 +1,10 @@
+name: customer_demand
+description: Count source-bound customer product demand, including a single Korean syllable. Preserve existing statistics and privacy; no purchase or wallet authority.
+permission:
+  write: [state/r4-demand/customer-demand.sqlite3]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 2
+replaces: customer_demand@1

@@ -1,0 +1,12 @@
+name: conditional_checkout
+description: prepare 또는 execute를 받는 조건부 결제서 도구. execute에는 snapshot, 전체 원문 text, 정형 decision, 호스트 전용 broker가 필요하다. 개발 모델이 작성한 래퍼이며 dispatcher, price_policy, fixture는 변경하지 않은 기존 외부 저작 의존성이다. 발급 결과는 호스트가 고객에게 직접 전달한다.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/r4-benefits, state/r4-conditional-checkout]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 45
+logic: logic.py
+test: test.py
+version: 2
+replaces: conditional_checkout@1

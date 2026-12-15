@@ -1,0 +1,13 @@
+name: stock_procurement
+description: R4 wholesale coordinator. Actions: context (optional line_cap), plan (plan, decision), execute, reconcile. Authored by OpenAI Codex gpt-6.2-sol, with pinned R4 v8, v9 and primary-match v2 sources. Reviewed liquidity drafts require complete primary-use classifications. The classroom Model selects a basket or holds.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/r4-benefits]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 2000000
+  timeout: 155
+logic: logic.py
+test: test.py
+version: 12
+replaces: stock_procurement@11

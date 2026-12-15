@@ -1,0 +1,10 @@
+name: refresh_representative_card
+description: 보호된 최신 게시 이벤트와 기존 선택으로 대표 상품 카드의 안내를 갱신합니다. 상품·순서·검증 및 별도 적용 권한을 보존합니다.
+permission:
+  write: [card_update_stage, refresh_card_selftest]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: refresh_representative_card@2

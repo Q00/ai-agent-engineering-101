@@ -1,0 +1,12 @@
+name: conditional_checkout
+description: Reviewed single-call C alternative checkout: exact additional 1 percent only for the model-selected accepted alternative; preserve normal prices, existing contracts, evidence and duplicate guards.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/r4-benefits, state/r4-conditional-checkout]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 45
+logic: logic.py
+test: test.py
+version: 11
+replaces: conditional_checkout@10

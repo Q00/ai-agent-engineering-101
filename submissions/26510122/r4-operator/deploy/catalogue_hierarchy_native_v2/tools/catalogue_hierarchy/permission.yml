@@ -1,0 +1,9 @@
+name: catalogue_hierarchy
+description: Read the fixed public customer-offer snapshot. prepare accepts optional structured groups and returns the full current catalogue and category tree. render accepts a snapshot SHA-256 and 0 to 12 selected group/SKU/grade/price tuples and returns source-backed public offers or a no-confirmed-candidate reply for an empty selection. Both operations use the current wall clock.
+permission:
+  pay_limit: 0
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 2
+replaces: catalogue_hierarchy@1

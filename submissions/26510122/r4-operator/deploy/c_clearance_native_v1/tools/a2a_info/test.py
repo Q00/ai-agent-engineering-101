@@ -1,0 +1,103 @@
+"""Verify original recovery accounting and C clearance with the SDK signer."""
+from contextlib import closing
+from hashlib import sha256
+import json
+from pathlib import Path
+from tempfile import mkdtemp
+from unittest.mock import patch
+
+RECOVERY_TEST = Path("codex-r4/a2a-info-14-test-frozen.py")
+RECOVERY_TEST_SHA = "34ecfb95719eec1c83b6b973521f40df48eec9f7c25f2ba7d92e717c71d2e4a2"
+
+
+def pinned_test(path, digest):
+    raw = path.read_bytes()
+    assert sha256(raw).hexdigest() == digest
+    namespace = {}
+    exec(compile(raw, str(path), "exec"), namespace)
+    return namespace
+
+
+def write_profile(path, enabled):
+    path.write_text(json.dumps({"schema": "r4-c-clearance-profile.v1", "enabled": enabled}))
+    path.chmod(0o600)
+
+
+def test(run, kit):
+    owner = run.__globals__
+    recovery = pinned_test(RECOVERY_TEST, RECOVERY_TEST_SHA)
+    legacy = pinned_test(recovery["LEGACY_TEST"], recovery["LEGACY_SHA"])
+    path = Path(mkdtemp(dir=recovery["BASE"]))
+    profile = path / "clearance-profile.json"
+    production_path = Path.cwd() / owner["PROFILE"]
+    if production_path.exists():
+        assert owner["clearance_enabled"](Path.cwd())
+
+    with patch.dict(owner, {"PROFILE": profile}):
+        dispatcher = owner["load_dispatcher"]()
+        original = recovery["test"](owner["_issuer"]["run"], kit)
+        f = legacy["Fixture"](path, dispatcher["run"], kit)
+        f.run = run
+        unit_c = f.add_unit("floor-c", grade="C", cost=1800)
+        units = [unit_c] + [f.add_unit("legacy-" + g, sku="G1111111" + str(i), grade=g)
+                            for i, g in enumerate(("A", "B"))]
+        grade_terms = [(dispatcher["price_terms"](u, 100, 420),
+                        dispatcher["preferred_sale_price"](u, dispatcher["price_terms"](u, 100, 420), 100, 420))
+                       for u in units]
+        snapshot = path / "public-snapshot.json"
+        recovery["publish_snapshot"](snapshot, f.now)
+        policy = path / "recovery-policy.json"
+        recovery["policy_file"](policy)
+        f.add_unit("settled-seed", sku="G22222222")
+        seed = f.call({"text": "구매 G22222222"})
+        right = f.right(seed)
+        f.settle(seed)
+        assert f.sync()["current"]
+        with patch.dict(owner["_issuer"], {"RECOVERY_POLICY": policy}):
+            recovery["grant"](f, snapshot, "clearance-existing", right=right)
+            original_sale = f.call({"text": "구매 " + recovery["SKU"]})
+            old_right = f.right(original_sale)
+            assert original_sale["data"]["price"] == grade_terms[0][1]
+            wait = f.right(f.call({"text": "구매 " + recovery["SKU"]}), "대기")
+            write_profile(profile, True)
+            assert owner["load_dispatcher"]() is dispatcher
+            floor = grade_terms[0][0][1]
+            assert dispatcher["preferred_sale_price"](unit_c, grade_terms[0][0], 100, 420) == floor
+            for u, (terms, price) in zip(units[1:], grade_terms[1:]):
+                assert dispatcher["price_terms"](u, 100, 420) == terms
+                assert dispatcher["preferred_sale_price"](u, terms, 100, 420) == price
+            unsafe = dict(unit_c, cost=100000)
+            assert dispatcher["price_terms"](unsafe, 100, 420, allowance=100000) is None
+            replay = f.call(recovery["checkout"](recovery["SKU"], old_right))
+            assert replay["data"]["checkout_jwt"] == original_sale["data"]["checkout_jwt"]
+            assert replay["data"]["price"] == original_sale["data"]["price"]
+            f.expire(unit_c)
+            new_c = f.add_unit("waiting-c", grade="C", cost=1800)
+            eligible = f.call({"text": f"구매 {recovery['SKU']} 대기 {wait}"})
+            assert eligible["data"]["wait_discount_credits"] == grade_terms[0][1] // 100
+            assert eligible["data"]["price"] >= floor
+            reserved = f.call({"text": "구매 " + recovery["SKU"]})
+            assert "새 대기코드를 발급할 수 없습니다" in reserved["reply"]
+            f.add_unit("new-c", sku="G33333333", grade="C", cost=1800)
+            clearance = f.call(recovery["checkout"]("G33333333", right))
+            assert clearance.get("data", {}).get("price") == floor, clearance.get("outcome", clearance.get("reply"))
+            assert clearance["data"]["recovery_discount_credits"] == 0
+            payload = f.payload(clearance["data"]["checkout_jwt"])
+            with closing(f.open()) as db:
+                row = db.execute("SELECT base,discount,spent,price FROM sale WHERE id=?", (payload["id"],)).fetchone()
+                assert tuple(row) == (floor, 0, 0, floor)
+                assert db.execute("SELECT count(*) FROM recovery_use").fetchone()[0] == 0
+            context = f.call({"_broker": {"action": "context", "right": right}})
+            assert context["service_recovery"] and not context["service_recovery_held"]
+            profile.chmod(0o666)
+            assert owner["load_dispatcher"]()["preferred_sale_price"](unit_c, grade_terms[0][0], 100, 420) == grade_terms[0][1]
+            write_profile(profile, False)
+            assert owner["load_dispatcher"]()["preferred_sale_price"](unit_c, grade_terms[0][0], 100, 420) == grade_terms[0][1]
+
+    return {"original": original, "clearance_asserted": [
+        "live secure profile read, refresh, malformed permissions fail closed",
+        "C-only exact healthy floor, A/B prices identical, no launch subsidy for C",
+        "original signed checkout replay and compatible prior wait code honored",
+        "no infeasible C wait code, existing mileage and recovery grant preserved at floor",
+        "genuine SDK JWT and atomic sale/recovery ledger",
+    ]}
