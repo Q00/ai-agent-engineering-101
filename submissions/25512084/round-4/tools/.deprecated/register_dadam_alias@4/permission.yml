@@ -1,0 +1,9 @@
+name: register_dadam_alias
+description: 다담 단일 상품 정보 문의 별칭의 조사와 결제서 발급 금지 꼬리를 안전하게 보완합니다. args {mode:dry_run|apply}.
+permission:
+  write: [data/merchant_grade_info.py, data/merchant_grade_info.dadam_v4.bak, data/merchant_grade_info.dadam_v4.tmp]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 4
+replaces: register_dadam_alias@3

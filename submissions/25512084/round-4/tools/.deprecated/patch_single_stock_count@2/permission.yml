@@ -1,0 +1,9 @@
+name: patch_single_stock_count
+description: 무서명 단일 SKU의 등급별 가격·수량·기한 안내와 수량 표현 인식을 보완합니다. 인수 {mode?:dry_run|apply}.
+permission:
+  write: [data/merchant_grade_info.py, data/merchant_grade_info.py.count_v2.bak, data/merchant_grade_info.py.count_v2.tmp]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 2
+replaces: patch_single_stock_count@1

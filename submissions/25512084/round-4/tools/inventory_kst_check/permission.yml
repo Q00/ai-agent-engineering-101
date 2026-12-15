@@ -1,0 +1,10 @@
+name: inventory_kst_check
+description: 공식 인증 재고에서 SKU별 유닛 소비기한을 KST로 검증합니다. args {sku}. 읽기 전용.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 18
+logic: logic.py
+test: test.py
+version: 2
+replaces: inventory_kst_check@1

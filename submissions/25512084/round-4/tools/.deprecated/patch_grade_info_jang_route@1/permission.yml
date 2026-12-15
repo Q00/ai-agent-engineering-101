@@ -1,0 +1,9 @@
+name: patch_grade_info_jang_route
+description: merchant_grade_info.py의 일반 장류 문의를 검증된 다담 SKU로 연결하는 안전 패치를 적용합니다. 인수 {mode: dry_run|apply}.
+permission:
+  write: [data/merchant_grade_info.py, data/merchant_grade_info.py.bak]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

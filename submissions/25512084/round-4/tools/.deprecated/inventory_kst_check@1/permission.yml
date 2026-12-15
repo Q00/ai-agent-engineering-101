@@ -1,0 +1,9 @@
+name: inventory_kst_check
+description: 공식 상점 유닛 재고의 SKU별 소비기한을 KST로 변환합니다. args {sku}. 가격이나 재고를 바꾸지 않습니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1

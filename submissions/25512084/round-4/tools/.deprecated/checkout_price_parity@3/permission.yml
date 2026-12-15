@@ -1,0 +1,10 @@
+name: checkout_price_parity
+description: 공개 상점 래퍼와 현행 가격표를 가짜 재고로 실행해 김치 B 안내가와 가짜 결제서 가격·유닛을 비교합니다. 보류 파일은 전용 임시 경로에만 기록. 실제 서명·결제·네트워크 없음. 인수 없음.
+permission:
+  write: [data/checkout_flow_test/]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 3
+replaces: checkout_price_parity@2

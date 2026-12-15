@@ -1,4 +1,4 @@
-import ast,re,time,httpx
+import ast,re,time,httpx,os
 from pathlib import Path
 P=Path('data/merchant_v59.py')
 BOUNDS={'g78043c87':(6508,7900),'g02f9f99c':(4700,8400),'g08f8a849':(1000,20900)}
@@ -16,8 +16,8 @@ def live(u,now):
  except (TypeError,ValueError):return False
 def transform(src,sku,grade,price,units,now):
  if not re.fullmatch(r'g[0-9a-f]{8}',sku) or grade not in ('A','B','C') or type(price) is not int:raise ValueError('invalid input')
- if price-price//100-210<=0:raise ValueError('nonpositive recovery')
- lo,hi=BOUNDS.get(sku,(1,10**9))
+ if price-price//100-420<=0:raise ValueError('nonpositive recovery')
+ lo,hi=(4700,14500) if (sku,grade)==('g02f9f99c','B') else BOUNDS.get(sku,(1,10**9))
  if not lo<=price<=hi:raise ValueError('outside product bounds')
  ms=[u for u in units if str(u['sku']).lower()==sku and str(u['grade']).upper()==grade and live(u,now)]
  if not ms:raise ValueError('no live matching inventory')
@@ -35,9 +35,12 @@ def transform(src,sku,grade,price,units,now):
  compile(new,str(P),'exec');return new,prev
 def run(args,kit):
  sku=str(args['sku']).lower();grade=str(args['grade']).upper();price=args['price']
- if kit.testing:return {'testing':True}
+ if kit.testing:
+  src="GRADE_CAP={('g02f9f99c','c'):4700,('g02f9f99c','b'):8400}\n"; units=[dict(sku=sku,grade=g,expires_at=200,unit=g,list_price=args.get('test_list',14500)) for g in ('B','C')]
+  new,prev=transform(src,sku,grade,price,units,args.get('test_now',100));return {'caps':dict((g,p) for (_,g),p in ast.literal_eval(ast.parse(new).body[0].value).items()),'previous_price':prev}
  r=httpx.get(kit.market.rstrip('/')+'/api/inventory',headers={'authorization':'Bearer '+kit.token('shop')},timeout=15);r.raise_for_status()
  src=P.read_text(encoding='utf8');new,prev=transform(src,sku,grade,price,list(rows(r.json())),time.time())
  changed=new!=src;dry=bool(args.get('dry_run'))
- if changed and not dry:P.write_text(new,encoding='utf8')
+ if changed and not dry:
+  tmp=P.with_suffix('.py.price_tmp');tmp.write_text(new,encoding='utf8');os.replace(tmp,P)
  return {'ok':True,'sku':sku,'grade':grade,'price':price,'previous_price':prev,'changed':changed,'dry_run':dry}

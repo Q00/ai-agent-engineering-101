@@ -1,0 +1,7 @@
+name: refund_intent_regression
+description: 운영 코어의 환불 래퍼를 AST로 분리해 읽기 전용 회귀 검사합니다. 상품 정책 질문과 실제 환불 요청을 구분하는 후보도 격리 비교합니다. 인수 없음.
+permission:
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

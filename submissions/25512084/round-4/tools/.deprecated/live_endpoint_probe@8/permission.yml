@@ -1,0 +1,10 @@
+name: live_endpoint_probe
+description: 현재 상점 공개 카드와 무서명 A2A 정보 응답 확인. args {text?, path?:'/'|'/a2a'|'/message'}. 결제서 원문은 출력하지 않습니다.
+permission:
+  network: [validity-start-compiled-nova.trycloudflare.com]
+  pay_limit: 0
+  timeout: 35
+logic: logic.py
+test: test.py
+version: 8
+replaces: live_endpoint_probe@7

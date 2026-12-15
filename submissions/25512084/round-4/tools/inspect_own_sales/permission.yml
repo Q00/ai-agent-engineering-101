@@ -1,5 +1,5 @@
 name: inspect_own_sales
-description: ledger join 이벤트의 pubkey/url 스키마로 stable shop wallet의 과거 URL을 식별하고 공개·봉인 정산을 집계해 로그로 저장합니다. 인수 없음.
+description: 공식 공개·봉인 장부에서 상점 지갑과 과거 URL을 대조해 정산을 집계하고 기존 성과 로그를 갱신합니다. 빈 페이지로 종료를 검증하고 최신 seq·스캔 페이지를 표시합니다. 인수 없음.
 permission:
   network: [market.ourolabs.ai]
   write: [logs/sales_summary.json]
@@ -8,5 +8,5 @@ permission:
   timeout: 180
 logic: logic.py
 test: test.py
-version: 6
-replaces: inspect_own_sales@5
+version: 7
+replaces: inspect_own_sales@6

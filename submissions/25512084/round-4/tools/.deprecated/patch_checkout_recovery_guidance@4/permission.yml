@@ -1,0 +1,9 @@
+name: patch_checkout_recovery_guidance
+description: 실제 결제 오류 표현을 안전한 재송금 방지 안내로 라우팅하고 격리 검증합니다. args {mode:dry_run|apply}.
+permission:
+  write: [data/merchant_grade_info.py, data/merchant_grade_info.before_failure_route_v4.py, data/merchant_grade_info.failure_route_v4.tmp]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 4
+replaces: patch_checkout_recovery_guidance@3

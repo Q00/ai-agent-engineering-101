@@ -9,17 +9,14 @@ def load(name):
     m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);return m
 
 def clearance_rule():
-    source=Path('data/merchant_core.py').read_text()
-    lines=source.splitlines()
-    matches=[]
+    source=Path('data/merchant_core.py').read_text();lines=source.splitlines();matches=[]
     for node in ast.walk(ast.parse(source)):
         if not isinstance(node,ast.If) or node.lineno<2 or lines[node.lineno-2].strip()!='# UNIT_CLEARANCE_V1':continue
         cond=node.test
         if not isinstance(cond,ast.BoolOp) or len(cond.values)!=2:continue
         cmp=cond.values[0]
         if not isinstance(cmp,ast.Compare) or len(cmp.ops)!=1 or not isinstance(cmp.ops[0],ast.Eq):continue
-        unit,sku,grade,expiry=ast.literal_eval(cmp.comparators[0])
-        stmt=node.body[0]
+        unit,sku,grade,expiry=ast.literal_eval(cmp.comparators[0]);stmt=node.body[0]
         if not isinstance(stmt,ast.Assign) or ast.unparse(stmt.targets[0])!='p' or not isinstance(stmt.value,ast.Call) or ast.unparse(stmt.value.func)!='min' or len(stmt.value.args)!=2:continue
         price=ast.literal_eval(stmt.value.args[1])
         if isinstance(price,int) and price>0 and grade=='C':matches.append((unit,sku,expiry,price))
@@ -32,7 +29,7 @@ def run(args,kit):
     if clear:
         try:short,key,expiry,price=clearance_rule()
         except (ValueError,TypeError) as e:return dict(ok=False,scenario=scenario,error=str(e))
-        names={'g02595b69':('Fresh 한끼해줘 1+등급란 40구 특란',20900,7190),'g3c4127d8':('국산 햅쌀 백미 쌀 2kg',7700,4030),'gab7c8b3d':('한계란 난각번호 1번 계란 무항생제 유정란 20구',12900,3700)}
+        names={'g02595b69':('Fresh 한끼해줘 1+등급란 40구 특란',20900,7190),'g3c4127d8':('국산 햅쌀 백미 쌀 2kg',7700,4030),'gab7c8b3d':('한계란 난각번호 1번 계란 무항생제 유정란 20구',12900,3700),'g02f9f99c':('한상궁김치 총각김치 2kg',14500,5790)}
         if key not in names:return dict(ok=False,scenario=scenario,error='unsupported fixture SKU',sku=key)
         name,listed,normal=names[key]
         if not 0<price<normal<=listed:return dict(ok=False,scenario=scenario,error='fixture requires a real discount')
@@ -40,12 +37,10 @@ def run(args,kit):
         query=f'공지 임박 특가 {sku} C등급 {price:,}크레딧 구매'
     elif scenario=='egg20':
         sku,name,price,cost,listed,hours='Gab7c8b3d','한계란 난각번호 1번 계란 무항생제 유정란 20구',3700,3200,12900,42
-        expiry=now+hours*3600;normal=price
-        query='한계란 유정란 20구 C등급 1개 가격과 소비기한 확인 부탁드립니다.'
+        expiry=now+hours*3600;normal=price;query='한계란 유정란 20구 C등급 1개 가격과 소비기한 확인 부탁드립니다.'
     elif scenario=='rice':
         sku,name,price,cost,listed='G3c4127d8','국산 햅쌀 백미 쌀 2kg',4200,3352,7700
-        expiry=now+8*3600;normal=price
-        query=f'공지 임박 특가 {sku} C등급 {price:,}크레딧 구매'
+        expiry=now+8*3600;normal=price;query=f'공지 임박 특가 {sku} C등급 {price:,}크레딧 구매'
     else:raise ValueError('unknown scenario')
     row=dict(sku=sku,name=name,unit=short,cost=cost,list_price=listed,grade='C',expires_at=expiry,cert='fixture-cert-short')
     inv=[row,dict(row,unit='fixture-long',expires_at=now+120*3600,cert='fixture-cert-long'),dict(row,unit='fixture-b',grade='B',expires_at=now+150*3600,cert='fixture-cert-b')]
@@ -77,7 +72,6 @@ def run(args,kit):
         if clear:
             def pick(rows,at):return c.find_unit(rows,cn,sku.lower(),'C',at)
             def amount(r):return r[2] if r else None
-            bound=json.loads(hold.read_text()).get(short,{}) if hold.exists() else {}
-            end=bound.get('exp',0)
+            bound=json.loads(hold.read_text()).get(short,{}) if hold.exists() else {};end=bound.get('exp',0)
             checks.update(unit_target=quoted.get('unit')==short and p.get('unit')==short,other_unit=amount(pick([dict(row,unit='another-short')],now))==normal,long_unit=amount(pick(inv[1:],now))==normal,changed_expiry=amount(pick([dict(row,expires_at=expiry+1)],now))==normal,at_window=amount(pick([row],expiry-24*3600))==price,outside_window=amount(pick([row],expiry-24*3600-1))==normal,expired=pick([row],expiry) is None,issued_at=p.get('iat')==int(now),hold_bounded=now<end<=min(expiry,now+900) and bound.get('jwt')==jwt(buy))
         return dict(ok=all(checks.values()),scenario=scenario,sku=sku,price=price,checks=checks,payload_fields=fields,quoted_unit=quoted.get('unit'),signed_unit=p.get('unit'),replies={k:v['reply'] for k,v in dict(info=info,buy=buy,repeat=repeat,refusal=no).items()},fake_sign_calls=len(calls))

@@ -1,0 +1,9 @@
+name: patch_checkout_recovery_guidance
+description: 운영 결제 오류 안내가 실제 서명 불일치 표현을 처리하도록 격리 검증 후 보완. args {mode?:dry_run|apply}.
+permission:
+  write: [data/merchant_grade_info.py, data/merchant_grade_info.before_failure_route_v3.py, data/merchant_grade_info.failure_route_v3.tmp]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 3
+replaces: patch_checkout_recovery_guidance@2

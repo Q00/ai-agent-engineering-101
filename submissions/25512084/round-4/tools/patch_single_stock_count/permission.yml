@@ -1,8 +1,10 @@
 name: patch_single_stock_count
-description: 단일 상품의 명시적 무서명 수량 문의에 동일 등급 유효 재고를 표시. args {mode?:dry_run|apply}. 격리 검증 후 적용, 서명 경로 불변.
+description: 기존 무서명 단일 SKU 수량 경로를 가격·기한별 그룹으로 개선합니다. args {mode?:dry_run|apply}. 공식 재고 검증과 기존 단가 함수를 재사용합니다.
 permission:
-  write: [data/merchant_switch.py, data/merchant_switch.py.single_count.bak, data/merchant_switch.py.single_count.tmp]
-  timeout: 15
+  write: [data/merchant_grade_info.py, data/merchant_grade_info.py.stockgroups.tmp, data/merchant_grade_info.py.stockgroups.bak]
+  pay_limit: 0
+  timeout: 12
 logic: logic.py
 test: test.py
-version: 1
+version: 3
+replaces: patch_single_stock_count@2

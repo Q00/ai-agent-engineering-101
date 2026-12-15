@@ -49,11 +49,49 @@ def _small_egg_pack(q, inv, cn, now, grade, budget, core):
     if re.search(r'환불|반품|취소',q):return None
     size40=bool(re.search(r'40\s*구',q))
     exclude=bool(re.search(r'40\s*구\s*(?:제품\s*)?(?:말고|제외|빼고|아닌)',q))
-    small=bool(re.search(r'(?:더\s*)?작은\s*포장|소\s*포장|적은\s*수량|작은\s*팩',q))
+    # SMALL_EGG_PACK_MIXED_V2
+    small=bool(re.search(r'(?:더\s*)?작은\s*포장|소\s*포장|적은\s*수량|작은\s*팩|작은\s*(?:계란|달걀)\s*(?:상품|제품)|(?:10|15|20|30)\s*구',q))
+    first,sep,second=q.partition('?')
+    stock_question=bool(re.search(r'있나요|있습니까|있어요|남았|남아|재고|확인',first))
+    egg40=bool(re.search(r'(?<!\d)40\s*구',first) and re.search(r'계란|달걀|특란|유정란|등급란|g02595b69',first,re.I))
+    alt=bool(re.search(r'작은|소\s*포장|적은\s*수량|(?:10|15|20|30)\s*구',second))
+    mixed=bool(not exclude and sep and egg40 and stock_question and alt)
+    tagged=re.findall(r'(?<![\d,.-])([0-9]{1,3}(?:,[0-9]{3}){1,2}|[0-9]{1,9})\s*(?:크레딧|원)',first) if mixed else []
+    amount=int(tagged[0].replace(',','')) if len(tagged)==1 else None
+    if mixed and len(tagged)>1:return None
+    if not mixed:
+        small=bool(re.search(r'(?:더\s*)?작은\s*포장|소\s*포장|적은\s*수량|작은\s*팩',q))
     egg=bool(re.search(r'계란|달걀|특란|유정란|등급란',q))
     if not (exclude or (small and (egg or size40))):return None
     explicit_id=re.search(r'(?i)g[0-9a-f]{8}',q)
     if explicit_id and explicit_id[0].lower()!='g02595b69':return None
+    prefix=''
+    if mixed:
+        from datetime import datetime,timezone,timedelta
+        kst=timezone(timedelta(hours=9))
+        today=datetime.fromtimestamp(now,kst).date()
+        main_grade=re.search(r'\b([ABC])\s*(?:등급|급)',first,re.I)
+        mg=main_grade[1].upper() if main_grade else None
+        matched=[]
+        for v in inv:
+            if str(v.get('sku','')).lower()!='g02595b69':continue
+            try:
+                exp=float(v['expires_at'])
+                day=datetime.fromtimestamp(exp,kst).date()
+            except (KeyError,ValueError,TypeError,OverflowError,OSError):continue
+            if exp<=now or (re.search(r'오늘(?:\s*까지|\s*만료|\s*소비\s*기한)',first) and day!=today):continue
+            if re.search(r'임박',first) and exp-now>86400:continue
+            c=core.find_unit([v],cn,'g02595b69',mg,now,budget)
+            if c and (amount is None or c[2]==amount):matched.append(c)
+        if matched:
+            left,v,p,g=min(matched,key=lambda c:c[0])
+            name=v.get('name') or cn.get('g02595b69',{}).get('name') or 'Fresh 한끼해줘 40구 특란'
+            h,m=divmod(int(left//60),60)
+            prefix=f'{name} | SKU G02595b69 | {g}등급 | {p:,}크레딧 | 조건 일치 유효 재고 {len(matched)}개 | 가장 이른 소비기한 {core._kst(v["expires_at"])} (잔여 약 {h}시간 {m}분). 보류 중인 재고가 포함될 수 있습니다.\n'
+        else:
+            prefix='40구 특란은 문의하신 가격·등급·소비기한에 일치하는 유효 재고를 확인하지 못했습니다.\n'
+        alt_grade=re.search(r'\b([ABC])\s*(?:등급|급)',second,re.I)
+        grade=alt_grade[1].upper() if alt_grade else None
     nums={int(n) for n in re.findall(r'(?<!\d)(\d+)\s*구',q) if int(n)!=40}
     choices=[]
     for u in inv:
@@ -69,13 +107,14 @@ def _small_egg_pack(q, inv, cn, now, grade, budget, core):
         msg='40구보다 작은 포장의 계란 중 말씀하신 조건에 맞는 재고는 현재 확인되지 않습니다.'
     else:
         _, (left,u,p,g), name=min(choices,key=lambda v:(v[0],-v[1][0],v[1][2]))
-        msg=f'{name} | SKU {u["sku"]} | 가격 {p:,}크레딧 | 등급 {g} | 소비기한 {core._kst(u["expires_at"])} (잔여 {int(left//3600)}시간). 구매를 원하시면 이 상품명과 등급을 말씀해 주세요.'
+        count=sum(1 for _,(_,v,vp,vg),_ in choices if (v.get('sku'),vp,vg)==(u.get('sku'),p,g))
+        msg=f'{name} | SKU {u["sku"]} | 가격 {p:,}크레딧 | 등급 {g} | 소비기한 {core._kst(u["expires_at"])} (잔여 {int(left//3600)}시간). 동일 상품·등급·가격 유효 재고 {count}개. 구매를 원하시면 이 상품명과 등급을 말씀해 주세요.'
     for kind in ('세탁세제','주방세제'):
         if re.sub(r'\s+','',kind) in re.sub(r'\s+','',q):
             names=[re.sub(r'\s+','',''+str(u.get('name') or cn.get(str(u.get('sku','')).lower(),{}).get('name') or '')) for u in inv]
             if not any((kind=='세탁세제' and ('세탁' in n or '빨래' in n) and '세제' in n) or (kind=='주방세제' and ('주방' in n or '식기' in n) and '세제' in n) for n in names):
                 msg+=' '+kind+'는 현재 확인된 재고가 없습니다.'
-    return {'reply':msg+' 결제서는 발급하지 않았습니다.','state':'input_required'}
+    return {'reply':prefix+msg+' 결제서는 발급하지 않았습니다.','state':'input_required'}
 
 
 def answer(args,kit,core):
@@ -180,6 +219,29 @@ def answer(args,kit,core):
     left,u,p,ug=got
     s=str(u.get('sku','')).lower()
     p=core.price_offer(u,p,q,(left<=48*3600 or (ug=='C' and left<=96*3600)))
+    # ADVERTISED_PRICE_MATCH_V1
+    if fixed_amount is not None and p != fixed_amount and not echo and not _lq7 and not (re.search(r'공지|게시글|올리신|특가',q) and re.search(r'임박|짧',q)):
+        matches=[]
+        for candidate in inv:
+            if str(candidate.get('sku','')).lower()!=s:continue
+            choice=core.find_unit([candidate],cn,s,grade,now,budget)
+            if choice and choice[2]==fixed_amount:matches.append(choice)
+        if matches:
+            left,u,p,ug=min(matches,key=lambda choice:choice[0])
+    # ADVERTISED_INFO_PRICE_V2
+    info_prices=[] if _explicit_buy(q) else re.findall(r'(?<![\d,.-])([0-9]{1,3}(?:,[0-9]{3}){1,2}|[0-9]{1,9})\s*(?:크레딧|원)\s*짜리',q)
+    if info_prices:
+        choices=[]
+        if len(info_prices)==1:
+            amount=int(info_prices[0].replace(',',''))
+            short=bool(re.search(r'공지|게시글|올리신|특가',q) and re.search(r'임박|짧',q))
+            for candidate in inv:
+                if str(candidate.get('sku','')).lower()!=s:continue
+                choice=core.find_unit([candidate],cn,s,grade,now,budget)
+                if choice and choice[2]==amount and (not short or 0<choice[0]<=24*3600):choices.append(choice)
+        if not choices:
+            return {'reply':'문의하신 상품에서 지정 가격과 조건에 일치하는 재고는 확인되지 않습니다. 결제서는 발급하지 않았습니다.','state':'input_required'}
+        left,u,p,ug=(max if _lq7 else min)(choices,key=lambda x:x[0])
     # QUOTE_PIN_V1
     exp=u.get('expires_at')
     # SHORT_SHELF_CONFIRM_V1
@@ -199,6 +261,8 @@ def answer(args,kit,core):
     exp=u.get('expires_at')
     det='{0} | SKU {1} | 가격 {2:,}크레딧 | 등급 {3} | 소비기한 {4}'.format(name,u['sku'],p,ug or '미표기',core._kst(exp))+(' (잔여 {0}시간)'.format(int(left//3600)) if exp else '')
     det+=_buyer_fee_quote_v1(q,p)  # BUYER_FEE_QUOTE_V1
+    if info_prices:
+        return {'reply':det+' 결제서는 발급하지 않았습니다.','state':'input_required'}
     # SINGLE_STOCK_COUNT_V1
     if (refuse or not _explicit_buy(q)) and not _pending_short and not changed:
         det += _single_stock_count(q, inv, cn, s, ug, now, budget, core)
@@ -253,7 +317,11 @@ def _explicit_buy(q):
 def _fixed_amount_terms(q, conditional_text):
     pattern=r'(?<![\d,.-])([0-9][0-9,]*)\s*(?:크레딧|원)\s*조건으로(?![가-힣])'
     hits=list(re.finditer(pattern,q))
-    if len(hits)!=1 or not _explicit_buy(q):return None,conditional_text
+    if not _explicit_buy(q):return None,conditional_text
+    if not hits:
+        tagged=list(re.finditer(r'(?<![\d,.-])([0-9]{1,3}(?:,[0-9]{3}){1,2}|[0-9]{1,9})\s*(?:크레딧|원)\s*(?:짜리|으로)(?![가-힣])',q))
+        if len(tagged)==1:return int(tagged[0][1].replace(',','')),conditional_text
+    if len(hits)!=1:return None,conditional_text
     raw=hits[0].group(1)
     if not re.fullmatch(r'(?:[0-9]{1,9}|[0-9]{1,3}(?:,[0-9]{3}){1,2})',raw):return None,conditional_text
     exposed=pattern.replace('조건으로(?![가-힣])','(조건으로)(?![가-힣])')

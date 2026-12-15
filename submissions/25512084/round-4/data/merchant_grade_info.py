@@ -86,6 +86,35 @@ def _dispatch(args,kit,core):
     separate='각각' in text
     ids=list(_SKU.finditer(text))
     explicit_multi=len(ids)>1
+    req=_sku_count_request(text,ids)
+    if req:return _single_sku_count(core,kit,*req)
+    # REFERENCED_GRADE_COUNT_V1
+    if len(ids)==1 and len(text)<=460 and re.search(r'앞서\s*안내하신|방금\s*안내하신',text) and re.search(r'구매나\s*결제서(?:\s*발급)?\s*요청이\s*아닙니다',text) and not re.search(r'구매하겠|구매할게|사겠습니다|살게|결제하겠|결제할게|결제서.{0,12}(?:부탁|주세요)|예산|이하|이상|짜리|특가|임박',text):
+        money=r'(?<![\d,.-])(?:[0-9]{1,3}(?:,[0-9]{3}){1,2}|[0-9]{1,9})\s*(?:크레딧|원)'
+        if re.search(money,text) and _GRADE.search(text):
+            cleaned=re.sub(money,' ',text)
+            req=_sku_count_request(cleaned,list(_SKU.finditer(cleaned)))
+            if req:
+                result=_single_sku_count(core,kit,*req)
+                if result!=_WAIT:
+                    result=dict(result,reply=result['reply']+'\n수량은 인용하신 가격의 보장 수량이 아닌, 현재 확인한 등급별 유효 재고입니다.')
+                return result
+    # RICE_COMPARE_CHECKOUT_READ_V3
+    # RICE_COMPARE_CHECKOUT_READ_V2
+    if len(text)<=420 and not explicit_multi and (not ids or ids[0][0].lower()=='g08f8a849') and set(g.upper() for g in _GRADE.findall(text))=={'B','C'}:
+        if re.search(r'새청무\s*(?:햅쌀\s*|쌀\s*)?5\s*kg\b',text,re.I) and re.search(r'각\s*등급|각각|등급별',text) and re.search(r'재고|수량|가격|판매가',text) and re.search(r'기한',text) and re.search(r'결제서(?:는|도|를)?\s*(?:발급\s*)?(?:하지\s*마세요|말아\s*주세요|필요\s*없습니다)',text):
+            if not re.search(r'말고|제외|빼고|아닌|이하|이상|이내|예산|최대|최소|짜리|특가|임박|환불|취소|다른|다만|대신|그리고|함께|두\s*품목|\d\s*개|\d\s*포|구매하겠|구매할게|구매합니다|사겠습니다|살게|결제하겠|결제할게|주문하겠|주문할게|세탁|치킨|커피|보리차|두부|계란|김치|단팥빵|\d+(?<!5)\s*kg\b',text,re.I):
+                longest=bool(re.search(r'(?:가장|제일)\s*긴\s*(?:소비|유통)?\s*기한|기한[^.!?\n]{0,8}넉넉',text) and not re.search(r'이른|빠른|짧은|최단',text))
+                if longest:
+                    return _single_sku_count(core,_ReadKit(kit),'G08f8a849',['B','C'],longest=True)
+                return _single_sku_count(core,_ReadKit(kit),'G08f8a849',['B','C'])
+    # RICE_COMPARE_CHECKOUT_V1
+    if len(text)<=360 and not explicit_multi and (not ids or ids[0][0].lower()=='g08f8a849') and set(g.upper() for g in _GRADE.findall(text))=={'B','C'}:
+        if re.search(r'새청무\s*(?:쌀\s*)?5\s*kg\b',text,re.I) and re.search(r'각\s*등급|각각|등급별',text) and re.search(r'재고|수량',text) and re.search(r'기한',text) and re.search(r'결제서[^.!?\n]{0,22}(?:부탁|주세요|발급해)',text):
+            if not re.search(r'말고|제외|빼고|아닌|이하|이상|이내|예산|최대|최소|짜리|특가|임박|환불|취소|다른|다만|대신|그리고|함께|두\s*품목|\d\s*개|\d\s*포|구매하겠|구매할게|사겠습니다|살게|결제하겠|결제할게|주문하겠|주문할게|하지\s*마|발급\s*말|발급\s*없이|필요\s*없',text):
+                result=_single_sku_count(core,kit,'G08f8a849',['B','C'])
+                if result==_WAIT:return dict(_WAIT)
+                return {'reply':result['reply']+'\n결제를 원하시면 B 또는 C 중 한 등급을 골라 새청무 5kg 결제서를 요청해 주세요.','state':'input_required'}
     if not (explicit_multi or multi_grade or separate):return core.answer(args,kit)
     if len(text)>500 or _BAD.search(text):return dict(_ASK)
     # MULTI_GRADE_PRODUCTS_V1
@@ -167,15 +196,15 @@ def _dispatch(args,kit,core):
             if sku and sku!=s:return dict(_ASK)
             sku=s;lines.append(line)
         if not lines:return dict(_ASK)
-    if re.search(r'재고\s*수량',text):
+    if re.search(_COUNT_WORDS,text):
         try:lines=_annotate_counts(lines,*_count_snapshot(kit))
         except Exception:lines.append('위에는 각 등급에서 확인한 한 개의 조건을 표시했으며, 총수량은 확인되지 않았습니다.')
     return {'reply':'현재 확인한 판매 조건입니다. 결제서는 발급하지 않았습니다.\n'+'\n'.join(lines)+'\n구매를 원하시면 상품명과 등급을 말씀해 주세요.','state':'input_required'}
 
 # DADAM_ALIAS_V2
-_DADAM_HEAD=re.compile(r'^(?:\(냉장\)\s*|냉장\s+)?다담\s+(?:(?:된장\s*/\s*청국장\s*/\s*우렁강된장|된장찌개)\s+)?양념(?:\s+3개\s+골라담기(?:\s*\(3종\s*택\s*1\))?)?(?=$|[\s,.?!。])')
+_DADAM_HEAD=re.compile(r'^(?:\(냉장\)\s*|냉장\s+)?다담\s+(?:(?:된장\s*/\s*청국장\s*/\s*우렁강된장|된장\s+청국장|된장|된장찌개)\s+)?양념(?:\s+3개\s+골라담기(?:\s*\(3종\s*택\s*1\))?)?(?=$|[\s,.?!。])')
 _DADAM_PREFIX=re.compile(r'^(?:정보 조회만 합니다|결제서는 발급하지 마세요|결제서는 발급하지 말아 주세요)[.!?。]\s*')
-_DADAM_TAIL=re.compile(r'(?:[\s,.?!。]|현재|판매|[ABCabc]\s*등급|등급(?:과|은|만)?|재고(?:와|랑|가|는|만)?|가격(?:과|이|은|만)?|소비기한(?:을|은|만)?|유통기한(?:을|은|만)?|알려\s*주세요|있나요|부탁드립니다|아직\s*구매하지\s*않습니다)*')
+_DADAM_TAIL=re.compile(r'(?:[\s,.?!。]|현재|판매|[ABCabc]\s*등급|등급(?:과|은|만)?|재고(?:와|랑|가|는|만)?|가격(?:과|이|은|만)?|소비기한(?:을|은|만)?|유통기한(?:을|은|만)?|을|를|알려\s*주세요|있나요|부탁드립니다|아직\s*구매하지\s*않습니다|결제서는\s*발급하지\s*(?:마세요|말아\s*주세요))*')
 
 def _dadam_alias(args):
     raw=str(args.get('text') or '')
@@ -195,7 +224,8 @@ def _dadam_alias(args):
 # CHECKOUT_FAILURE_ROUTE_V2
 import re as _failure_re
 # CHECKOUT_FAILURE_ROUTE_V3
-_FAILURE=_failure_re.compile(r'결제(?:가|는|를|에서)?\s*(?:거절|실패)(?:됐|되었|되었습니다|했|했습니다|한|했어요)|(?:서명|지갑)[^.!?\n]{0,18}(?:불일치|맞지\s*않(?:아|는다고|습니다|았|네요)|검증(?:이)?\s*실패)|정산(?:이|은|에서)?\s*(?:거절|실패)(?:됐|되었|했|했습니다)|결제(?:가|는)?\s*안\s*(?:됐|되었|됩니다|되네요|돼요)')
+# CHECKOUT_FAILURE_ROUTE_V4
+_FAILURE=_failure_re.compile(r'결제(?:가|는|를|에서)?\s*(?:거절|실패)(?:됐|되었|되었습니다|했|했습니다|한|했어요)|(?:서명|지갑)[^.!?\n]{0,18}(?:불일치|맞지\s*않(?:아|는다고|습니다|았|네요)|검증(?:이)?\s*실패)|정산(?:이|은|에서)?\s*(?:거절|실패)(?:됐|되었|했|했습니다)|결제(?:가|는)?\s*안\s*(?:됐|되었|됩니다|되네요|돼요)|결제(?:가|는|에서)?\s*(?:오류|에러)(?:가\s*발생(?:했|했어요|했습니다|하여|해서)|\s*발생(?:했|했어요|했습니다|하여|해서)|\s*나서|\s*났(?:어요|습니다|고|다)?|\s*입니다)')
 
 def _checkout_failure(args):
     q=str(args.get('text') or '')
@@ -205,14 +235,14 @@ def _checkout_failure(args):
 # GENERIC_JANG_ROUTE_V1
 def _generic_jang_alias(args):
     raw=str(args.get('text') or '')
-    if ('G65142db1' in raw or len(raw)>300 or not re.search(r'장류|된장|고추장|간장|청국장|우렁강된장',raw)):
+    if ('G65142db1' in raw or len(raw)>300 or not re.search(r'장류|된장|고추장|간장|청국장|우렁강된장',raw) or re.search(r'김치|쌀|계란|달걀|생수|두부|치약|칫솔|결제서|체크아웃|구매|주문|살게|사겠|(?i:g[0-9a-f]{8})',raw)):
         return args
     return dict(args, text='G65142db1 B등급 가격과 소비기한을 알려주세요. 결제서는 발급하지 마세요.')
 
 def run(args,kit):
     recovery=_checkout_failure(args)
     if recovery is not None:return recovery
-    args=_generic_jang_alias(args)
+    # Preserve generic and explicit product requests; never invent a grade.
     args=_dadam_alias(args)
     if getattr(kit,'testing',False) and args.get('_selftest')=='multi':
         return {'detected':[p for p in args.get('phrases',[]) if _MULTI.search(p)]}
@@ -262,3 +292,127 @@ def _annotate_counts(lines,snapshot,now):
             line+=f' | 유효 재고 {n}개(보류분 포함 가능)'
         out.append(line)
     return out
+
+# SINGLE_SKU_COUNT_V2
+_COUNT_WORDS=r'(?:수량|몇\s*(?:포|개|팩|봉|병|롤)|개수)'
+_COUNT_NO_BUY=r'(?:구매|결제서\s*(?:발급|요청)?)[^.!?\n]{0,35}(?:아닙니다|않습니다|하지\s*마세요|필요\s*없습니다)'
+def _sku_count_request(text,ids):
+    if len(ids)!=1 or len(text)>460 or not re.search(_COUNT_WORDS,text) or not re.search(_COUNT_NO_BUY,text):return None
+    # COUNT_CURRENCY_LABEL_V1
+    checked=re.sub(r'(가격|단가)\s*\(\s*크레딧\s*\)',r'\1',text)
+    if checked!=text and re.search(r'구매하겠|구매할게|구매할래|구매합니다|사겠습니다|살게|살래|결제하겠|결제할게|결제할래|주문하겠|주문할게|주문할래|(?:구매|주문)\s*(?:부탁|해\s*주세요)|결제서[^.!?\n]{0,15}(?:부탁|주세요)',checked):return None
+    if _BAD.search(checked) or re.search(r'특가|임박|환불|반품|그리고|및\s*다른|다른\s*상품|함께|두\s*품목',text):return None
+    gs=list(dict.fromkeys(g.upper() for g in _GRADE.findall(text))) or ['A','B','C']
+    return _canon_sku(ids[0][0]),gs
+
+def _single_sku_count(core,kit,sku,grades):
+    lines=[r for g in grades if (r:=_info(core,kit,sku,g))]
+    try:
+        snapshot,now=_count_snapshot(kit)
+        if not lines:
+            if any(s==sku.lower() and g in grades and (e is None or e>now) for s,g,e in snapshot.values()):return dict(_WAIT)
+            return {'reply':sku+' 요청 등급의 유효 재고는 0개입니다. 결제서는 발급하지 않았습니다.','state':'input_required'}
+        lines=_annotate_counts(lines,snapshot,now)
+    except Exception:
+        if not lines:return dict(_WAIT)
+        lines.append('유효 재고 수량은 확인되지 않았습니다.')
+    return {'reply':'현재 확인한 판매 조건입니다. 결제서는 발급하지 않았습니다.\n'+'\n'.join(lines),'state':'input_required'}
+
+# SINGLE_SKU_PRICE_GROUPS_V1
+def _single_sku_count(core,kit,sku,grades,*,longest=False):
+    from collections import Counter
+    s=sku.lower()
+    try:
+        inv=core.fetch_inv(kit)
+        observed=_parse_count_units({'units':inv})
+        snapshot,now=_count_snapshot(kit)
+        if observed!=snapshot:raise ValueError('inventory changed')
+        groups=Counter()
+        for row in inv:
+            uid=row['unit']
+            x,g,e=snapshot[uid]
+            if x!=s or g not in grades or (e is not None and e<=now):continue
+            hit=core.find_unit([row],{},s,g,now)
+            if not hit:raise ValueError('price unavailable')
+            left,u,p,grade=hit
+            if u.get('unit')!=uid or grade!=g or type(p) is not int or p<=0:raise ValueError('invalid price')
+            groups[g,p,e]+=1
+        lines=[]
+        for grade in grades:
+            keys=sorted((k for k in groups if k[0]==grade),key=lambda k:(float('inf') if k[2] is None else k[2],k[1]))
+            if not keys:lines.append(f'{grade}등급 | 유효 재고 0개')
+            if longest and keys:
+                finite=[k for k in keys if k[2] is not None]
+                latest=max((k[2] for k in finite),default=None)
+                keys=[k for k in keys if k[2]==latest]
+            for key in keys:
+                _,p,e=key
+                shelf='소비기한 미표기' if e is None else '소비기한 '+core._kst(e)
+                if e is not None:  # SINGLE_COUNT_SHELF_V1
+                    minutes=int((e-now)//60)
+                    hours,m=divmod(minutes,60)
+                    days,h=divmod(hours,24)
+                    remaining=(f'{days}일 ' if days else '')+f'{h}시간 {m}분'
+                    shelf+=f' (약 {remaining} 남음)'
+                lines.append(f'{grade}등급 | {p:,}크레딧 | {shelf} | {groups[key]}개')
+        if len(lines)>30:raise ValueError('too many groups')
+    except Exception:
+        return {'reply':'현재 가격·기한별 재고 수량을 확인하지 못했습니다. 결제서는 발급하지 않았습니다. 잠시 뒤 다시 문의해 주세요.','state':'input_required'}
+    label='등급별 가장 긴 소비기한의 유효 재고' if longest else '유효 재고'
+    return {'reply':f'SKU {sku.upper()} {label}입니다(결제서 발급으로 보류된 재고 포함 가능). 결제서는 발급하지 않았습니다.\n'+'\n'.join(lines),'state':'input_required'}
+
+
+# RICE_CATEGORY_READ_V1
+_rice_category_previous = run
+_RICE_CATEGORY_NAMES = {'g3c4127d8':'2026년 햅쌀 국산 백미 소포장 2kg','g08f8a849':'독도사랑 새청무 2026년산 햅쌀 5kg'}
+
+def _rice_category_request(q):
+    if len(q)>480 or _SKU.search(q) or re.search(r'[0-9０-９]|말고|제외|빼고|이하|이상|예산|특가|임박|환불|반품|계란|두부|김치|새청무|등급별|와\s*함께|주문\s*(?:해|부탁)|사겠|살게|살래|구매\s*(?:하겠|할|해|합니다|부탁)|결제\s*(?:하겠|할|해)',q):return False
+    if not re.search(r'(?:현재\s*)?(?:판매\s*가능한\s*)?쌀\s*(?:상품(?:을|의)?|재고|전체|종류)',q):return False
+    if not re.search(r'알려|안내|조회|확인|목록',q):return False
+    marker=r'(?:서명\s*)?(?:결제서(?:\s*나\s*JWT)?|JWT)(?:를|는|은)?\s*(?:발급하거나\s*보내지|발급하지|보내지)\s*(?:말아\s*주세요|마세요|마십시오)'
+    if not re.search(marker,q,re.I):return False
+    return not re.search(r'결제서|JWT|체크아웃|checkout|그리고|및\s*다른',re.sub(marker,'',q,flags=re.I),re.I)
+
+def _rice_category_info(kit,core):
+    try:
+        inv=core.fetch_inv(kit)
+        snapshot,now=_count_snapshot(kit)
+        if _parse_count_units({'units':inv})!=snapshot:raise ValueError('inventory changed')
+        groups={}
+        for row in inv:
+            uid=row['unit']
+            sku,g,e=snapshot[uid]
+            if sku not in _RICE_CATEGORY_NAMES or (e is not None and e<=now):continue
+            hit=core.find_unit([row],{},sku,g,now)
+            if not hit or hit[1].get('unit')!=uid or hit[3]!=g or type(hit[2]) is not int or hit[2]<=0:raise ValueError('invalid price')
+            k=(sku,g,e,hit[2]);groups[k]=groups.get(k,0)+1
+        if len(groups)>30:raise ValueError('too many groups')
+        lines=[f'현재 확인한 쌀 유효 재고는 총 {sum(groups.values())}포입니다. 결제서 발급으로 보류된 재고가 포함될 수 있습니다. 날짜·시각은 한국시간(KST)입니다.']
+        for sku,name in _RICE_CATEGORY_NAMES.items():
+            keys=sorted((k for k in groups if k[0]==sku),key=lambda k:(float('inf') if k[2] is None else k[2],k[1],k[3]))
+            if not keys:continue
+            lines.append(f'{name} | SKU G{sku[1:]}')
+            for k in keys:
+                _,g,e,p=k
+                if e is None:shelf='소비기한 미표기'
+                else:
+                    h,m=divmod(int((e-now)//60),60)
+                    d,h=divmod(h,24)
+                    left=(f'{d}일 ' if d else '')+f'{h}시간 {m}분'
+                    shelf=f'소비기한 {core._kst(e)} (약 {left} 남음)'
+                lines.append(f'• {g}등급 | 1포 {p:,}크레딧 | {groups[k]}포 | {shelf}')
+        lines.append('요청대로 결제서나 JWT는 발급하지 않았습니다.')
+        return {'reply':'\n'.join(lines),'state':'input_required'}
+    except Exception:return {'reply':'현재 쌀 재고를 정확히 확인하지 못했습니다. 잠시 뒤 다시 문의해 주세요. 결제서나 JWT는 발급하지 않았습니다.','state':'input_required'}
+
+def run(args,kit):
+    if not _rice_category_request(str(args.get('text') or '')) or args.get('data'):
+        return _rice_category_previous(args,kit)
+    try:core=_core()
+    except Exception:return dict(_WAIT)
+    result=_rice_category_info(_ReadKit(kit),core)
+    try:
+        if not getattr(kit,'testing',False):core._log_talk(args,result)
+    except Exception:pass
+    return result

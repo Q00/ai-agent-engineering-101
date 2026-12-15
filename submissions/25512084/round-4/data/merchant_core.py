@@ -143,7 +143,10 @@ def find_unit(inv,cn,sku,grade,now,budget=None,longest=False):
         elif (sku,ug.lower()) in _m().GRADE_CAP:p=min(p,_m().GRADE_CAP[(sku,ug.lower())])
         elif sku in _m().CAP:p=min(p,_m().CAP[sku])
         # UNIT_CLEARANCE_V1
-        if (u.get("unit"),sku,ug,u.get("expires_at")) == ('u-277dccefc577', 'g02595b69', 'C', 1796711781.0) and 0<left<=24*3600:
+        if (u.get("unit"),sku,ug,u.get("expires_at")) == ('u-f4a66e565e60', 'g02f9f99c', 'C', 1797002482.0) and 0<left<=24*3600:
+            p=min(p,390)
+        # UNIT_CLEARANCE_V1
+        if (u.get("unit"),sku,ug,u.get("expires_at")) == ('u-f62a24a2e96b', 'g045659e8', 'C', 1797015518.0) and 0<left<=24*3600:
             p=min(p,1490)
         if budget is not None and p>budget:continue
         if net(p)<=0:continue

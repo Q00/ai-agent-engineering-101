@@ -1,0 +1,11 @@
+name: long_market_comparison
+description: 전체 공개 장부를 순회해 SKU·등급별 경쟁 정산 가격과 판매량을 비교합니다. args {hours?:24, skus?:[SKU...]}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 2
+replaces: long_market_comparison@1

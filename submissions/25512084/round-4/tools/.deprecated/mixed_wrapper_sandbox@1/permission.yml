@@ -1,0 +1,8 @@
+name: mixed_wrapper_sandbox
+description: 실제 운영 래퍼 전 경로에서 합성 김치·청국장 재고로 복합 문의를 격리 재현합니다. 네트워크·실제 서명·구매 없음. args {}.
+permission:
+  write: [data/mixed_sandbox]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

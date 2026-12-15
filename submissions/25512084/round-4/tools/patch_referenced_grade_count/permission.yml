@@ -1,0 +1,8 @@
+name: patch_referenced_grade_count
+description: 이전 안내가를 인용한 명시적 무서명 단일 SKU 등급별 수량 문의를 현행 재고 집계로 연결합니다. args {mode?:dry_run|apply}.
+permission:
+  write: [data/merchant_grade_info.py, data/merchant_grade_info.py.refcount.bak, data/merchant_grade_info.py.refcount.tmp]
+  timeout: 12
+logic: logic.py
+test: test.py
+version: 1
