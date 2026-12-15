@@ -1,0 +1,12 @@
+name: customer_a2a
+description: 고객 A2A 메시지를 한국어로 처리한다. args는 text,data,claimed_from,task_id,context_id,history이며 재고를 조회해 요청 상품을 매칭하고 closing-sale 안내 또는 필수 필드를 갖춘 checkout_jwt를 반환한다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 186
+replaces: customer_a2a@185

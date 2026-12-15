@@ -1,0 +1,13 @@
+name: customer_a2a
+description: 고객 메시지를 한국어로 처리하고 재고를 한 번 조회해 상품을 매칭한다. args: {text,data,claimed_from,task_id,context_id,history}. 상품 문의에는 상품명·보유 수량·현재 등급·마감세일 가격·신품 결함 가능성·고장 시 전액 환불 정책을 안내한다. 구매 동의나 checkout 요청에는 검증된 checkout_jwt를 반환한다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 252
+replaces: customer_a2a@251

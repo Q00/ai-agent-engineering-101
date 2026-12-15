@@ -1,0 +1,13 @@
+name: customer_a2a
+description: A2A 고객 메시지를 처리한다. GET /api/inventory를 메시지마다 한 번 호출하고 상품 매칭 시 한국어 마감 세일 안내 또는 필수 필드 checkout_jwt를 반환한다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 264
+replaces: customer_a2a@263

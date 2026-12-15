@@ -1,0 +1,17 @@
+import httpx
+
+def run(args, kit):
+    body={"text":args["text"]}
+    if args.get("thread") is not None: body["thread"]=args["thread"]
+    if args.get("refs") is not None:
+        refs=args["refs"]
+        if not isinstance(refs,list) or len(refs)>10 or not all(isinstance(x,int) for x in refs):
+            raise ValueError("refs must be up to 10 ledger sequence integers")
+        body["refs"]=refs
+    r=httpx.post(kit.market+"/api/forum",json=body,headers={"authorization":"Bearer "+kit.token("shop")},timeout=120)
+    if r.status_code==429:
+        try: wait=r.json().get("wait")
+        except Exception: wait=None
+        return {"ok":False,"retry_after":wait,"status":429}
+    r.raise_for_status()
+    return r.json()

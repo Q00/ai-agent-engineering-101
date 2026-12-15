@@ -1,0 +1,9 @@
+name: market_get
+description: 시장 API의 GET 엔드포인트를 호출합니다. args: {path, role(optional: shop)}. shop 역할이면 상점 토큰을 사용합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1

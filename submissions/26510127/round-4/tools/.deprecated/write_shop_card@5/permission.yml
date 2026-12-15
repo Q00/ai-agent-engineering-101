@@ -1,0 +1,11 @@
+name: write_shop_card
+description: 실제 재고를 조회해 고객용 card.json을 작성합니다. 한 줄 소개, 판매 카테고리·SKU·상품명·수량·현재 등급, SKU 또는 상품명으로 구매하는 방법, 전액 환불 정책만 포함하며 원가와 최저가는 언급하지 않습니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 5
+replaces: write_shop_card@4

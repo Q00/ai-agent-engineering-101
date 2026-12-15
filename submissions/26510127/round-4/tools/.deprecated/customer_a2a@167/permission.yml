@@ -1,0 +1,13 @@
+name: customer_a2a
+description: 고객 메시지마다 상점 재고를 한 번 조회해 SKU·상품명·카테고리 말단 키워드로 매칭하고, 마감 정리 세일 가격과 정책을 안내하거나 정확한 checkout_jwt를 반환합니다. args: text,data,claimed_from,task_id,context_id,history
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 167
+replaces: customer_a2a@166

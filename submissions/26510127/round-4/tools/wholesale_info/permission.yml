@@ -1,0 +1,9 @@
+name: wholesale_info
+description: 도매시장 공개 정보와 상점 재고를 조회합니다. args: {kind: catalog|demand|restock|prices|inventory}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1

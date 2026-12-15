@@ -1,0 +1,13 @@
+name: customer_a2a
+description: A2A 고객 메시지를 한국어로 처리한다. args는 handles가 전달하는 {text,data,claimed_from,task_id,context_id,history}이며, 시장 재고를 메시지마다 한 번 조회해 SKU·상품명·카테고리 말단의 2글자 이상 한국어 단어로 매칭한다. 마감 세일 가격과 등급을 안내하고, 동의 또는 checkout 요청 시 해당 SKU의 최상급 재고 unit 하나로 shop checkout_jwt를 발급한다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 50
+replaces: customer_a2a@49

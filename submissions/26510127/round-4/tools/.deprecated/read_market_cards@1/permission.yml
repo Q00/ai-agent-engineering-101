@@ -1,0 +1,8 @@
+name: read_market_cards
+description: 시장 디렉터리 또는 엔터티 카드 URL을 GET으로 읽습니다. args: {url}.
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1

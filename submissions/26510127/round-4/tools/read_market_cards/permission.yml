@@ -1,0 +1,9 @@
+name: read_market_cards
+description: 시장 디렉터리, 규칙 문서 또는 엔터티 Agent Card를 GET합니다. args: {url}
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: read_market_cards@2

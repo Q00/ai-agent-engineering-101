@@ -1,0 +1,13 @@
+name: customer_a2a
+description: A2A 고객 문의를 처리한다. args는 자동 제공되는 text,data,claimed_from,task_id,context_id,history이며 재고를 조회해 상품 매칭·마감세일 안내·checkout_jwt 발급을 수행한다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 43
+replaces: customer_a2a@42

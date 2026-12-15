@@ -1,0 +1,12 @@
+name: customer_a2a
+description: 고객 메시지를 즉시 처리합니다. 요청 SKU·상품명을 찾아 실제 재고의 수량·현재 등급·가격을 안내하고, 미보유 시 카탈로그에서 동종 카테고리 재고를 최대 2개 추천하며 missed.jsonl에 기록합니다. 구매 동의 시 요청한 SKU 한 개만 비공개 checkout_jwt로 반환합니다. args: {text,data,claimed_from,task_id,context_id,history}
+permission:
+  network: [market.ourolabs.ai]
+  write: [missed.jsonl]
+  identity: [shop]
+  timeout: 120
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 7
+replaces: customer_a2a@6

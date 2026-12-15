@@ -1,0 +1,11 @@
+name: write_shop_card
+description: 실제 재고를 조회해 원가·최저가 없이 고객용 card.json을 작성합니다. args 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 12
+replaces: write_shop_card@11

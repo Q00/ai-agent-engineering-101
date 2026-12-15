@@ -1,0 +1,12 @@
+name: buy_stock
+description: 도매시장에 SKU와 수량을 요청하고 402 견적의 quote를 검증한 뒤 shop 지갑에서 정확히 결제하여 재고를 확정합니다. args: {sku, qty}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 3200000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 9
+replaces: buy_stock@8
