@@ -1,0 +1,9 @@
+name: market_cards
+description: 지정한 엔터티 카드, 라운드 문서 또는 공개 시장 상태를 읽는다. id: clearing, wholesale, forum, board, bank, orders, docs, chain, restock, catalog. catalog일 때 q(문자열 또는 문자열 목록)를 주면 이름에 하나라도 들어간 항목만 돌려준다.
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 4
+replaces: market_cards@3

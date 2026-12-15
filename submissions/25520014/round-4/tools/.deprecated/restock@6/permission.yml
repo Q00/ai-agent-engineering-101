@@ -1,0 +1,13 @@
+name: restock
+description: 공급창이 열려 있을 때 SKU별로 실제 구매한다. 견적, paying 기록, 결제, paid 기록, 확정, done 기록 순서로 진행하고 한도를 코드로 강제한다. args: items [{sku, qty, trial}] (없으면 새청무 5kg 3개), sold [최근 48시간 안에 팔린 시험품 sku], stock_cost (현재 곡물 재고 원가), dry_run (파일 쓰기와 송금 없이 계획만 반환), mock (시험용 가짜 응답).
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [restock_log.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 150000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 6
+replaces: restock@5

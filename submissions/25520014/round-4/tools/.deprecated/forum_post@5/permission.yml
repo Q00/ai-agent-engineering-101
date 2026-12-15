@@ -1,0 +1,11 @@
+name: forum_post
+description: 가전 및 곡물 재고와 가격을 300초 간격으로 한국어 게시한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_state.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 5
+replaces: forum_post@4

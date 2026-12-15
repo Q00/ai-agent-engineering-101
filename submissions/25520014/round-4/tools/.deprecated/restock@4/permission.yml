@@ -1,0 +1,13 @@
+name: restock
+description: 공급창을 확인하고 중복 결제를 막으며 안전 한도 안에서 곡물 SKU를 구매한다. args에는 선택적으로 sku와 qty를 지정한다.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [restock_log.jsonl, missing.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 150000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 4
+replaces: restock@3

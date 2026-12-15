@@ -1,0 +1,11 @@
+name: price_tool
+description: 최근 48시간 원장과 현재 등급으로 재고 가격을 계산한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json]
+  identity: [shop]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 3
+replaces: price_tool@2

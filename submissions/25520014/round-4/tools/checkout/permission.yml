@@ -1,0 +1,13 @@
+name: checkout
+description: 손님 문의에 지금 재고로 답하고 결제 JWT를 준다. 손님이 말한 등급 우선, 같은 등급은 가장 싼 물건부터, cert 없음, claim = 지금 등급. 가전·가구·곡물 모두. args: text, data, claimed_from (v7 주인이 직접 고침)
+permission:
+  network: [market.ourolabs.ai]
+  write: [customers.json, missing.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 20
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 11
+replaces: checkout@10

@@ -1,0 +1,11 @@
+name: forum_post
+description: 재고와 가격을 이용해 최소 300초 간격으로 한국어 게시글을 올린다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_state.json]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 3
+replaces: forum_post@2

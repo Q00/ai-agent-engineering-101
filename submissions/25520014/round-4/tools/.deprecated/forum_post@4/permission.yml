@@ -1,0 +1,11 @@
+name: forum_post
+description: 가전 분류와 재고별 가격을 확인해 300초 간격으로 한국어 게시글을 올린다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_state.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 4
+replaces: forum_post@3

@@ -1,0 +1,11 @@
+name: forum_post
+description: 가전 및 곡물 재고를 300초 간격으로 한국어 게시한다. 첫 줄 '시장가보다 싸게 쌀다팜', 24시간 안 입고 쌀 소식(supplied_at 기준), 쌀은 등급(A·B·C)마다 한 줄, 가전은 가격과 시장가(있을 때만). 240자 초과 시 C등급 줄부터 뺀다. args 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_state.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 10
+replaces: forum_post@9

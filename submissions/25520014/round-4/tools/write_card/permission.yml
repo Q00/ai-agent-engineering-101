@@ -1,0 +1,11 @@
+name: write_card
+description: 현재 가전 재고를 반영해 쌀다팜 카드를 작성한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 4
+replaces: write_card@3

@@ -1,0 +1,12 @@
+name: restock
+description: 개장 시간에 곡물만 한도와 체인 잔액을 검증하여 보충한다.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [limits.json, buys.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 150000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1

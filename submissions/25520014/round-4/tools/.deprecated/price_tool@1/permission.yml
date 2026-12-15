@@ -1,0 +1,10 @@
+name: price_tool
+description: 공개 원장과 재고로 가격을 재계산하여 prices.json에 기록한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

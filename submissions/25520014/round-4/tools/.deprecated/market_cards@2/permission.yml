@@ -1,0 +1,9 @@
+name: market_cards
+description: 지정한 시장 엔터티 카드 또는 라운드 문서를 읽는다. args: id (clearing, wholesale, forum, board, bank, orders, docs).
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: market_cards@1

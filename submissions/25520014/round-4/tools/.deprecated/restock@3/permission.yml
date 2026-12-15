@@ -1,0 +1,9 @@
+name: restock
+description: 공급창과 보충 안전 상태를 확인한다. 결제 안전성 검증 전에는 송금하지 않는다.
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: restock@2

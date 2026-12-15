@@ -1,0 +1,11 @@
+name: price_tool
+description: 원장과 재고 등급별 가격을 계산하고 가전 가격 시작 시각을 보존한다. 가전은 유닛별 원가로 계산해 SKU 최저가와 units 목록을 prices.json에 쓴다. 결과에 곡물 SKU별 유닛 원가·가격(grain_debug)을 함께 돌려준다. args 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json, appliance_start.json]
+  identity: [shop]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 8
+replaces: price_tool@7

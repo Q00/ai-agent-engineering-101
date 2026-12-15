@@ -1,0 +1,11 @@
+name: price_tool
+description: 공개 원장과 재고를 바탕으로 주인 지시의 곡물 최저가 및 가전 단계 가격을 계산하고 물건별 unit id와 등급별 최저가를 prices.json에 기록한다. args: dry_run
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json, appliance_start.json, market_ref.json]
+  identity: [shop]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 15
+replaces: price_tool@14

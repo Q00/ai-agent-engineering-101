@@ -1,0 +1,11 @@
+name: sales_check
+description: 원장 settle 중 data.shop이 우리 URL(kit.shop_url 또는 join 기록의 inextro shop URL)인 신규 판매를 읽고, 봉인된 것은 /api/ledger/sealed로 열어 sales.jsonl, customers.json에 기록한다. 커서를 seq 60000으로 한 번 되돌린다. args 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [customers.json, sales.jsonl, sales_cursor.json]
+  identity: [shop]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 3
+replaces: sales_check@2

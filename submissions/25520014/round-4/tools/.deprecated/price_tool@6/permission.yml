@@ -1,0 +1,11 @@
+name: price_tool
+description: 원장과 재고 등급별 가격을 계산하고 가전 가격 시작 시각을 보존한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json, appliance_start.json]
+  identity: [shop]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 6
+replaces: price_tool@5

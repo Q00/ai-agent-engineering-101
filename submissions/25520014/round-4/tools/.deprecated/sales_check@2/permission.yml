@@ -1,0 +1,11 @@
+name: sales_check
+description: 최신 원장부터 신규 판매를 확인하고 봉인 내용을 기록한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [customers.json, sales.jsonl, sales_cursor.json]
+  identity: [shop]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 2
+replaces: sales_check@1

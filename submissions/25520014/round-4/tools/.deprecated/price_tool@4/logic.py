@@ -1,0 +1,42 @@
+import json,time,statistics,math,httpx,datetime
+
+def ts(v):
+    if isinstance(v,(int,float)): return v
+    try: return datetime.datetime.fromisoformat(v.replace('Z','+00:00')).timestamp()
+    except Exception: return 0
+
+def run(args,kit):
+    now=time.time(); entries=[]
+    with httpx.Client(timeout=30,headers={'authorization':'Bearer '+kit.token('shop')}) as c:
+        def get(p,params=None):
+            r=c.get(kit.market+p,params=params); r.raise_for_status(); return r.json()
+        cat={x['sku']:x for x in get('/api/catalog')}; inv=get('/api/inventory'); page=get('/api/ledger',{'after':-500})
+        while page:
+            entries.extend(page); first=page[0]['seq']
+            if first<=1 or ts(page[0].get('ts'))<now-172800: break
+            previous=get('/api/ledger',{'after':max(0,first-501)}); page=[e for e in previous if e['seq']<first]
+            if not page: raise RuntimeError('원장 이전 페이지 누락')
+    sales={}
+    for e in entries:
+        d=e.get('data',{}); sku=d.get('sku') or d.get('item'); p=d.get('price') or d.get('amount'); t=ts(e.get('ts'))
+        if e.get('kind')=='settle' and sku and isinstance(p,(int,float)) and now-172800<=t<=now: sales.setdefault(sku,[]).append((t,p,d.get('grade')))
+    result={}
+    for u in inv['units']:
+        sku=u['sku']; x=cat.get(sku)
+        if not x: continue
+        allsales=sales.get(sku,[]); same=[(t,p) for t,p,g in allsales if g==u.get('grade') and g is not None]; recent=[p for t,p in same if now-t<=86400]; chosen=recent if len(recent)>=5 else [p for t,p in same]
+        if not chosen: chosen=[p for t,p,g in allsales]
+        base=statistics.median(chosen) if chosen else x['list_price']*.7; grain=x['category']=='식품>시리얼/곡물/콩류>곡물'; cost=u['cost']
+        if grain: p=max(math.floor(base*.96/100)*100,math.ceil((cost*1.05+210)/.99))
+        elif x['kind']=='goods':
+            supplied=ts(u.get('supplied_at'))
+            if not supplied: raise RuntimeError('가전 supplied_at 누락')
+            p=max(math.ceil(211/.99),math.floor(cost*max(0,.5-.1*int(max(0,now-supplied)//43200))))
+        else:
+            p=math.floor(base*.9); expiry=ts(u.get('expires_at'))
+            if expiry and expiry-now<86400: p=min(p,max(1,cost-1))
+            p=max(p,math.ceil(211/.99))
+        row=result.setdefault(sku,{'price':0,'updated':int(now),'grain':grain,'by_grade':{}}); key=str(u.get('grade')); prior=row['by_grade'].get(key,{})
+        row['by_grade'][key]={'price':max(p,prior.get('price',0)),'base':base}; row['price']=max(p,row['price']); row['base']=base
+    with open('prices.json','w',encoding='utf8') as f: json.dump(result,f,ensure_ascii=False)
+    return {'priced':len(result),'ledger_entries':len(entries),'prices':result}

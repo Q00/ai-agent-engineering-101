@@ -1,0 +1,12 @@
+name: checkout
+description: 손님 요청을 재고와 가격에 맞춰 한국어로 응답하고 결제서를 발행한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [customers.json, missing.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 20
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 1

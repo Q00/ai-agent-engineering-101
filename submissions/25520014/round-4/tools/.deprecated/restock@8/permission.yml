@@ -1,0 +1,13 @@
+name: restock
+description: 공급창이 열려 있을 때 SKU별로 실제 구매한다. 견적, paying 기록, 결제, paid 기록, 확정, done 기록 순서로 진행하고 한도를 코드로 강제한다. 견적의 goods(쌀값)와 storage(가전 보관료)를 restock_log에 goods_total, storage로 따로 남기고 단가는 goods÷qty로 계산한다. 곡물 재고 한도에는 goods만 더하고 잔고 하한과 일일·창 한도는 실제 지불액 total로 본다. 결제 전에 단가를 확인해 씻어나온쌀 G0467ce40은 단가 10,000 초과, 시험품(trial)은 단가 10,000 초과면 reject_unit_cap으로 거절한다. args: items [{sku, qty, trial}] (없으면 새청무 5kg G08f8a849 3개), sold [최근 48시간 안에 팔린 시험품 sku], stock_cost (현재 곡물 재고 원가), dry_run (파일 쓰기와 송금 없이 계획만 반환), mock (시험용 가짜 응답).
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [restock_log.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 150000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 8
+replaces: restock@7

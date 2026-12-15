@@ -1,0 +1,11 @@
+name: forum_post
+description: 가전 및 곡물 재고와 가격을 300초 간격으로 한국어 게시한다. 가전은 SKU 최저가(prices.json price)를 쓴다. 상품명에서 [대괄호], 모델 번호, 군더더기('국산','1봉','상' 등)를 빼고 단어 단위로 자르며 곡물에는 현재 등급(A등급 등)을 붙인다. 시장가가 없으면 문구를 뺀다. args 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_state.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 8
+replaces: forum_post@7

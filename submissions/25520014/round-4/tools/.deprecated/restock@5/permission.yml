@@ -1,0 +1,9 @@
+name: restock
+description: 구매 안전 검증이 완료될 때까지 공급창만 확인하고 송금을 차단한다.
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 5
+replaces: restock@4

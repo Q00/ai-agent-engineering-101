@@ -1,0 +1,33 @@
+import json,time,statistics,math,httpx,datetime
+
+def timestamp(v):
+    if isinstance(v,(int,float)): return v
+    try: return datetime.datetime.fromisoformat(v.replace('Z','+00:00')).timestamp()
+    except Exception: return 0
+
+def run(args,kit):
+    with httpx.Client(timeout=30,headers={'authorization':'Bearer '+kit.token('shop')}) as c:
+        def get(p,params=None):
+            r=c.get(kit.market+p,params=params); r.raise_for_status(); return r.json()
+        cat={x['sku']:x for x in get('/api/catalog')}; inv=get('/api/inventory'); entries=get('/api/ledger',{'after':-100000})
+    now=time.time(); sales={}
+    for e in entries:
+        d=e.get('data',{}); sku=d.get('sku') or d.get('item'); p=d.get('price') or d.get('amount'); t=timestamp(e.get('ts'))
+        if e.get('kind')=='settle' and sku and isinstance(p,(int,float)) and now-172800<=t<=now: sales.setdefault(sku,[]).append((t,p))
+    result={}
+    for u in inv['units']:
+        sku=u['sku']; x=cat.get(sku)
+        if not x: continue
+        recent=[p for t,p in sales.get(sku,[]) if now-t<=86400]; longer=[p for t,p in sales.get(sku,[])]
+        chosen=recent if len(recent)>=5 else longer; base=statistics.median(chosen) if chosen else x['list_price']*.7
+        grain=x['category']=='식품>시리얼/곡물/콩류>곡물'; cost=u['cost']
+        if grain: p=max(math.floor(base*.96/100)*100,math.ceil((cost*1.05+210)/.99))
+        elif x['kind']=='goods':
+            age=max(0,now-timestamp(u.get('acquired_at') or u.get('bought_at') or now)); p=max(math.ceil(211/.99),math.floor(cost*max(0,.5-.1*int(age//43200))))
+        else:
+            p=math.floor(base*.9); expiry=timestamp(u.get('expires_at'))
+            if expiry and expiry-now<86400: p=min(p,max(1,cost-1))
+            p=max(p,math.ceil(211/.99))
+        result[sku]={'price':max(p,result.get(sku,{}).get('price',0)),'base':base,'updated':int(now),'grain':grain}
+    with open('prices.json','w',encoding='utf8') as f: json.dump(result,f,ensure_ascii=False)
+    return {'priced':len(result)}

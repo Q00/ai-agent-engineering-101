@@ -1,0 +1,13 @@
+name: checkout
+description: 재고와 등급별 가격을 확인해 한국어 결제서를 발행한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [customers.json, missing.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 20
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 3
+replaces: checkout@2

@@ -1,0 +1,11 @@
+name: forum_post
+description: 가전과 곡물 재고를 300초 이상 간격으로 한국어 게시한다. 실제 쌀만 입고 쌀로 표시하고, 짧은 이름으로 곡물과 가전 시장가를 함께 표시한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_state.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 13
+replaces: forum_post@12
