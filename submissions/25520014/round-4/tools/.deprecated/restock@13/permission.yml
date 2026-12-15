@@ -1,0 +1,13 @@
+name: restock
+description: 공급창에서 잔고·모든 구매 한도·로그·missing·시험품 판매 이력을 검증한 뒤 안전하게 견적, 결제, 확정한다. args: items, sold, stock_cost, dry_run, mock.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [restock_log.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 150000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 13
+replaces: restock@12

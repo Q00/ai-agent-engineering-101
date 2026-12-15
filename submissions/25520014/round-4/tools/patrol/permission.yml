@@ -1,8 +1,12 @@
 name: patrol
-description: 공급창과 순찰에 필요한 다음 작업을 확인해 보고한다.
+description: 공급창, RPC 기반 실제 상점 잔고와 알림선을 확인하고 다음 순찰 작업을 반환한다. args: dry_run
 permission:
-  network: [market.ourolabs.ai]
-  timeout: 15
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [patrol_state.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
 logic: logic.py
 test: test.py
-version: 1
+version: 20
+replaces: patrol@19

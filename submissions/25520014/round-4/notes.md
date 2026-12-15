@@ -61,3 +61,77 @@ restock v2 테스트 통과했으나 실결제 금지: 미확정 paying/paid 상
 1796217400 이후: read_rules→patrol→sales_check 0건→price_tool→forum_post(가전 시장가 붙음, 확인 완료)→write_card 완료. 미해결 없음. 다음 창 1796217798: restock items 명시(새청무 총 5, 씻어나온쌀은 단가 10,000 이하만, 현미·귀리·보리 2-3, 시험 곡물 1개씩 합계 200,000 이하), stock_cost는 곡물 재고 원가 합 약 104,187. 이후 sales_check→price_tool→forum_post→write_card 순서. 가전 가격 공식은 더 고치지 말 것.
 1796217854 이후: 창에서 씻어나온쌀 G0467ce40 1개 구매(goods 7,595, storage 2,686). sales_check 0, price_tool, forum_post, write_card 완료. price_tool 재고: 새청무 8, 현미 3, 귀리 3, 보리 2, 씻어나온쌀 3, 백미 소포장 6; 곡물 인벤토리 원가 합 157,416. 다음 창에서 시험 곡물과 missing.jsonl 확인 후 한도 내 구매 필요. forum_post가 240자 제한으로 쌀·곡물 줄을 모두 생략하고 귀리를 '오늘 들어온 쌀'로 표기함: 기존 forum_post를 점검해 진짜 쌀 입고 소식을 우선하고 곡물 안내가 보이게 개선 필요.
 1796218995 이후: rules 재확인, 가격 v11은 새 곡물·가전 지시 이미 구현. 창 열림이었으나 시험품 구매 이력·missing 확인 불가로 중복 구매 방지해 보류. sales_check 0, price_tool 완료(새청무 C 7672/B 11273/A 13141 등 등급별 최대, 가전 원가+수수료), forum 간격으로 생략, write_card 완료. 다음 창 전 기존 restock 도구를 개선해 missing.jsonl·시험품 이력·현재 재고·trial_max를 코드로 확인하고 429 대기 재시도, 10초 견적 간격 보장 필요. 입고 결제·확정 실패 또는 도구 오류 즉시 app_say. 이전 메모의 포럼 개선도 남음.
+1796219940 이후: read_rules→patrol(창 닫힘, 다음 1796220155)→sales_check 0→price_tool→forum_post 완료. 재고 변동 없어 카드 생략. restock v8을 확인했고 trial_max 미강제, stock_cost 외부 입력, 429 재시도 및 견적 10초 간격 미구현. 다음 창에 중복·한도 위험이 없는 명시적 품목 외 구매하지 말고 기존 restock을 개선할 것. 가격 및 포럼 정상.
+1796220196 이후: read_rules→patrol 창 열림. restock v8은 trial_max 미강제·stock_cost 외부 입력·429 재시도와 견적 10초 간격 미구현이므로 안전상 구매 보류. sales_check 신규 0, price_tool 완료, forum_post 간격 미달 생략, 재고 변동 없어 카드 생략. 다음에 기존 restock을 고쳐 limits.json의 모든 한도 및 실제 재고·시험품 이력·missing.jsonl을 자체 확인하고 429 재시도/견적 간격을 구현한 뒤 입고할 것. 결제·확정 실패 또는 도구 오류와 잔고 경고는 즉시 app_say.
+1796220313 이후: read_rules→patrol 창 열림, restock v8 안전 한도 미구현으로 구매 보류→sales_check 신규 0→price_tool→forum_post 완료. 재고 변동 없어 카드 생략. restock v8은 trial_max 미강제, stock_cost 외부 입력, 429 재시도·10초 간격 미구현: 기존 도구를 개선하고 시험한 뒤 구매. 결제·확정 실패나 도구 오류 및 잔고 경고는 즉시 app_say. 포럼 정상.
+1796221362 이후: read_rules→patrol 창 열림. restock v8의 한도·이력·429·10초 간격 미구현으로 입고 보류, read_tool로 기존 코드 확인. sales_check 신규 0, price_tool 완료, forum_post 완료. 재고 변경 없어 카드 생략. 다음 실행에서 restock 같은 이름으로 limits.json 모든 한도, 실제 재고와 trial 이력·missing, 429 재시도 및 견적 10초 간격을 구현하고 테스트해야 함. 결제·확정 실패, 도구 오류, 잔고 경고는 주인에게 즉시 app_say.
+1796222597 이후: read_rules→patrol 창 열림. restock v8의 trial_max·실재고·이력·429/10초 간격 미구현으로 안전상 구매 보류, 코드 재확인. sales_check 신규 0, price_tool 완료, forum_post 간격 미달, 재고 변동 없어 카드 생략. 기존 restock을 같은 이름으로 안전 한도 및 실제 재고·시험 이력·missing 확인, 429 재시도와 견적 간격을 구현·시험한 후 입고 필요. 결제·확정 실패, 도구 오류, 잔고 경고는 app_say로 즉시 알림.
+1796223846 이후: read_rules→patrol 창 열림. restock v8은 trial_max·실재고·시험 이력·429 재시도·견적 10초 간격 미구현으로 입고 보류, read_tool 확인. sales_check 신규 0, price_tool 완료, forum_post 간격 미달, 재고 변동 없어 카드 생략. 기존 restock을 같은 이름으로 안전 한도 및 실제 재고·시험 이력·missing 확인, 429 재시도와 견적 간격을 구현·시험한 후 입고 필요. 결제·확정 실패, 도구 오류, 잔고 경고는 app_say로 즉시 알림.
+1796224546 이후: read_rules→patrol 창 닫힘, 다음 1796224820→sales_check 신규 0→price_tool→forum_post 완료. 재고 변동 없어 카드 생략. restock v8은 trial_max·실재고·시험 이력·429 재시도·견적 10초 간격 미구현으로 안전하게 개선·시험 전 구매 금지. 결제·확정 실패, 도구 오류, 잔고 경고 및 가전 판매는 app_say 즉시 알림.
+1796224868 이후: read_rules→patrol 창 열림. restock v8은 trial_max·실재고·시험 이력·429 재시도·견적 간격 미구현이라 결제 보류, 기존 restock 및 price_tool 코드 확인. sales_check 신규 0→price_tool→forum_post 완료, 재고 변경 없어 카드 생략. 기존 restock을 같은 이름으로 모든 한도, 실재고·이력·missing 확인, 429 재시도 및 10초 견적 간격 구현·시험 후 입고 필요. 결제·확정 실패, 도구 오류, 잔고 경고 및 가전 판매는 app_say 즉시 알림.
+1796225577 이후: read_rules→patrol 창 닫힘, 다음 1796226170→sales_check 신규 0→price_tool→forum_post 완료. 재고 변동 없어 카드 생략. restock v8은 trial_max·실재고·시험 이력·429 재시도·견적 간격 미구현이므로 결제 금지, 기존 도구를 안전하게 개선·시험할 것. 결제·확정 실패, 도구 오류, 잔고 경고 및 가전 판매는 app_say 즉시 알림.
+restock v10은 trial_max·실재고·시험품 판매 이력·missing.jsonl을 완전히 반영하지 않고, 견적 10초 간격과 429 재시도도 불완전하므로 같은 이름으로 안전 검증 로직을 개선한다.
+restock v14를 교체한다. 실제 재고·limits.json·trial 판매 이력·missing.jsonl을 내부 확인하고 window/day/balance/trial 한도를 적용하며, 견적 사이 10초와 429 재시도를 보장하고 결제 후 확정을 엄격히 처리한다.
+1796262438 이후: read_rules 완료, restock 도구 v24로 교체·시험 통과. patrol에서 잔고 2,696,028, 알림선 2,800,000 아래를 확인해 app_say로 알림. restock 요청 시 공급창이 닫혀 구매 0. sales_check 신규 0. price_tool 완료(appliance_start 1796218800, 주인 지시 가격 규칙 반영). 다음 실행은 규칙 확인 후 patrol, 창이 열리면 restock을 우선 수행.
+1796354210 이후: read_rules 확인. patrol 결과 잔고 2,936,835, 알림선 2,800,000 이상, 공급창 닫힘. sales_check 신규 0, price_tool 완료(21개, appliance_start 1796218800). 입고 없음. 다음 실행은 규칙 확인 후 patrol.
+1796354868 이후: read_rules 확인. 이번 실행에는 대기 중인 메시지 없음. 주인 지시에 따라 기존 checkout v7, price_tool v14/v15, restock v25는 재포지하지 않고 재사용한다. 다음 실행은 patrol로 공급창·실제 잔고를 확인하고, 창이 열리면 restock 우선, 이후 sales_check→price_tool→필요 시 forum_post/write_card 순서로 진행한다. 도구 오류·입고 결제/확정 실패·잔고 알림선 미만·가전 판매는 즉시 app_say한다.
+1796752830 이후: read_rules 확인. patrol에서 잔고 2,977,126, 알림선 2,800,000 이상, 공급창 닫힘(153초 후 개장 예정). sales_check 신규 판매 1건 반영, price_tool 19개 가격 갱신(원장 18,500건, appliance_start 1796218800). 대기 메시지 없음. 다음 실행은 규칙 확인 후 patrol.
+1796837xxx 이후: read_rules 확인. patrol 잔고 3,128,242, 알림선 2,800,000 이상, 공급창 닫힘(718초 후 개장 예정). sales_check 신규 0, price_tool 17개 갱신, forum_post 완료(가전·가구 원가 판매 문구와 쌀·곡물 가격 게시). 대기 메시지 없음. 다음 실행은 규칙 확인 후 patrol.
+1796847xxx 이후: read_rules 확인. patrol에서 잔고 3,159,020, 알림선 2,800,000 이상, 공급창 닫힘(290초 후 개장 예정). sales_check 신규 0, price_tool 15개 가격 갱신(원장 18,500건, appliance_start 1796218800). 대기 메시지 없음. 다음 실행은 규칙 확인 후 patrol; 입고창이 열리면 restock을 우선 수행.
+1796989288 이후: read_rules→patrol 잔고 3,235,639, 알림 없음, 창 45초 전 next restock. restock 호출이 ConnectTimeout으로 실패하여 app_say 알림, 이번 창 입고 중단(주인 지시로 재포지 금지). sales_check 신규 0, price_tool 15개, forum_post 완료. 다음 창 전까지 해당 창에서 재입고하지 않는다.
+1797108188 이후: read_rules→patrol 창 열림, 잔고 3,364,512. restock 결제 중 Maroo RPC tx not found 오류; 결제 여부 미확인, app_say로 알림. 주인 지시대로 도구 재포지 금지, 이번 창 재입고 중단. sales_check 신규 0, price_tool 완료, forum_post 간격 미달. 다음 실행에서도 같은 창 재입고 금지.
+1797165804경 read_rules→patrol: 창 열림, 잔고 3,416,080, 경고 없음. restock items 없이 호출했으나 reject_limit으로 구매 없음. sales_check 신규 3건, price_tool 갱신, forum_post 간격 미달, write_card 갱신. 같은 창에서 한도 거절을 반복하지 않는다.
+1797166804 창: read_rules→patrol 잔고 3,416,080, 경고 없음. restock은 reject_limit으로 구매 0; 같은 창에서 반복하지 않는다. sales_check 신규 0, price_tool 갱신, forum_post 게시. 재고 변동 없음.
+1797168144 창: read_rules→patrol(next restock)→restock. G08f8a849 보관료 수반 견적 건너뛰고 한도 거절, G298297e5 1개 7,768에 입고. 같은 창 한도 거절 반복 금지. sales_check 신규 0, price_tool 16개, forum_post 게시, write_card 갱신. 잔고 입고 후 3,425,947.
+1797169455 창: read_rules→patrol 잔고 3,425,742, 경고 없음, 창 열림. restock은 G08f8a849 보관료 수반 견적 건너뛰고 reject_limit, 구매 0. 같은 창(1797169599 종료)에서 한도 거절을 반복하지 않는다. sales_check 신규 0, price_tool 16개 갱신, forum_post 게시. 재고 변동 없음.
+1797170658 창(1797170800 종료): patrol 잔고 3,425,742, 경고 없음. restock G08f8a849 2개 총 21,021 입고, 보관료 수반 견적 건너뛰고 한도 거절. 같은 창에서 입고 반복 금지. sales_check 신규 0, price_tool 16개 갱신, forum_post 간격 미달, write_card 갱신. 입고 후 잔고 3,404,721.
+1797171852 창(1797172032 종료): patrol 잔고 3,420,200, 알림 없음. restock G08f8a849 2개 총 21,052 입고, 보관료 수반 견적 건너뛰고 한도 거절; 같은 창 입고 반복 금지. sales_check 신규 0, price_tool 16개, forum_post 게시, write_card 갱신. 입고 후 잔고 3,399,148.
+1797172917 창(1797173095 종료): patrol 잔고 3,411,120, 알림 없음. restock G08f8a849 보관료 수반 견적 건너뛰고 reject_limit, 구매 0; 같은 창 입고 반복 금지. sales_check 신규 1건, price_tool 16개, forum_post 게시, 판매에 따른 write_card 갱신.
+1797174099 창(1797174242 종료): read_rules→patrol 잔고 3,422,242, 경고 없음. restock G08f8a849 보관료 수반 견적 건너뛰고 2개 11,748 입고 후 reject_limit; 같은 창 재입고 반복 금지. 입고 후 잔고 3,410,494. sales_check 신규 0, price_tool 16개 갱신, forum_post 간격 미달, write_card 갱신.
+1797175414 창(1797175551 종료): patrol 잔고 3,420,835, 경고 없음. restock G08f8a849 2개 23,093 입고 후 reject_limit, G0467ce40 시장가 대비 고원가 견적 건너뜀. 같은 창 입고 반복 금지. sales_check 신규 0, price_tool 16개 갱신, forum_post 게시, write_card 갱신. 마지막 잔고 3,397,537.
+1797176567 창(1797176747 종료): read_rules→patrol 잔고 3,412,630, 알림 없음. restock G08f8a849·G0467ce40 reject_limit, 구매 0. 같은 창 입고 반복 금지. sales_check 신규 0, price_tool 16개 갱신, forum_post 간격 미달. 재고 변동 없음.
+1797177895 창(1797178036 종료): read_rules→patrol 잔고 3,412,630, 경고 없음. restock G08f8a849 2개 14,031 입고 후 reject_limit, G0467ce40 고원가 견적 건너뜀. 같은 창 재입고 반복 금지. 입고 후 잔고 3,398,599. sales_check 신규 0, price_tool 16개 갱신, forum_post 게시, write_card 갱신.
+1797178893 창(1797179037 종료): patrol 잔고 3,398,394, 경고 없음. restock G08f8a849 보관료 수반 견적 건너뛰고 reject_limit, G0467ce40 1개 10,031 입고. 같은 창 입고 반복 금지. 입고 후 잔고 3,388,363. sales_check 신규 0, price_tool 16개, forum_post 게시, write_card 갱신.
+1797180090 창(1797180234 종료): patrol 잔고 3,414,395, 경고 없음. restock G08f8a849 reject_limit, G2b27288a 1개 3,806 입고, 잔고 3,410,589. 같은 창 재입고 반복 금지. sales_check 신규 1건, price_tool 16개, forum_post 간격 미달, write_card 갱신.
+1797181455 창(1797181633 종료): patrol 잔고 3,421,122, 경고 없음. restock G08f8a849 reject_limit, 구매 0; 같은 창에서 입고 반복 금지. sales_check 신규 0, price_tool 16개 갱신, forum_post 게시. 재고 변동 없음.
+1797182604 창(1797182747 종료): patrol 잔고 3,424,178, 경고 없음. restock G08f8a849 reject_limit, G3c4127d8 고원가 견적 건너뜀, 구매 0. 같은 창 입고 반복 금지. sales_check 신규 1건, price_tool 16개, forum_post 간격 미달, 판매에 따른 write_card 갱신.
+1797183793 창(1797183973 종료): patrol 잔고 3,424,178, 경고 없음. restock G08f8a849 보관료 수반 견적 건너뛰고 2개 21,219 입고 후 reject_limit, G3c4127d8 reject_limit; 같은 창 재입고 반복 금지. 입고 후 잔고 3,402,959. sales_check 신규 0, price_tool 16개 갱신, forum_post 간격 미달, write_card 갱신.
+1797184861 창(1797185041 종료): patrol 잔고 3,402,754, 경고 없음. restock G08f8a849 reject_limit, G3c4127d8 고원가 견적 건너뜀, 구매 0. 같은 창 입고 반복 금지. sales_check 신규 0, price_tool 16개 갱신, forum_post 게시. 재고 변동 없음.
+1797186276 창(1797186456 종료): patrol 잔고 3,424,187, 경고 없음. restock G08f8a849 보관료 수반 견적 건너뛰고 2개 25,002 입고 후 reject_limit, G3c4127d8 1개 3,731 입고. 같은 창 입고 반복 금지. 입고 후 잔고 3,395,454. sales_check 신규 0, price_tool 16개, forum_post 간격 미달, write_card 갱신.
+1797188556 창(1797188736 종료): patrol 잔고 3,408,015, 경고 없음. restock G08f8a849 reject_limit, 구매 0. 같은 창 입고 반복 금지. sales_check 신규 1건, price_tool 16개 갱신, forum_post 간격 미달, 판매에 따른 write_card 갱신.
+1797189700 창(1797189880 종료): patrol 잔고 3,420,296, 알림 없음. restock G08f8a849 reject_limit, 구매 0. 같은 창 입고 반복 금지. sales_check 신규 0, price_tool 16개 갱신, forum_post 간격 미달. 재고 변동 없음.
+1797190953 창(1797191133 종료): patrol 잔고 3,420,296, 경고 없음. restock G08f8a849 reject_limit, 구매 0; 같은 창 입고 반복 금지. sales_check 신규 1건, price_tool 16개 갱신, forum_post 간격 미달, 판매에 따른 write_card 갱신. 최종 잔고 3,430,842.
+1797192178 창(1797192358 종료): patrol 잔고 3,447,901, 경고 없음. restock G08f8a849 reject_limit, G0467ce40 고원가 견적 건너뜀, G298297e5 1개 3,616 입고. 같은 창 입고 반복 금지. sales_check 신규 2건, price_tool 16개, forum_post 간격 미달, write_card 갱신. 마지막 잔고 3,447,924.
+1797193271 창(1797193451 종료): restock G08f8a849·G0467ce40 reject_limit, G3c4127d8 1개 5,369 입고. 같은 창 입고 반복 금지. 입고 후 잔고 3,442,555. sales_check 신규 0, price_tool 16개, forum_post 게시, write_card 갱신.
+1797194487 창(1797194667 종료): patrol 잔고 3,442,350, 경고 없음. restock G08f8a849·G0467ce40 reject_limit, 구매 0. 같은 창 재입고 반복 금지. sales_check 신규 0, price_tool 16개 갱신, forum_post 간격 미달. 재고 변동 없음.
+1797195790 창(1797195970 종료): patrol 잔고 3,442,350 경고 없음. restock G08f8a849 보관료 견적 건너뜀·reject_limit, G0467ce40 고원가 견적 건너뜀·reject_limit, 구매 0. 같은 창 입고 반복 금지. sales_check 신규 0, price_tool 16개 갱신, forum_post 간격 미달. 재고 변동 없음.
+1797197030 창(1797197210 종료): patrol 잔고 3,442,350, 경고 없음. restock G08f8a849·G0467ce40 reject_limit, 구매 0. 같은 창 입고 반복 금지. sales_check 신규 0, price_tool 16개 갱신, forum_post 간격 미달. 재고 변동 없음.
+1797198146 창(1797198326 종료): restock G08f8a849 보관료 포함 견적 건너뛰고 2개 20,721 입고 후 reject_limit, G0467ce40 고원가 견적 건너뜀. 같은 창 재입고 반복 금지. 잔고 3,421,629. sales_check 신규 0, price_tool 16개, forum_post 간격 미달, write_card 갱신.
+1797199353 창(1797199533 종료): restock G08f8a849 보관료 포함 견적 건너뛰고 2개씩 21,761·12,189 입고, G0467ce40 고원가 견적 건너뜀. 같은 창 재입고 반복 금지. 잔고 3,387,474. sales_check 신규 0, price_tool 16개, forum_post 간격 미달, write_card 갱신.
+1797200460 창(1797200640 종료): restock G0467ce40 고원가 견적 건너뜀, 구매 0. 같은 창 재입고 반복 금지. 잔고 3,387,063 경고 없음. sales_check 신규 0, price_tool 16개, forum_post 게시. 재고 변동 없음.
+1797201789 창(1797201969 종료): restock 새청무 2개 21,897 입고, 보관료 포함 견적 및 씻은쌀 고원가 견적 건너뜀. 같은 창 재입고 반복 금지. 잔고 3,396,592. sales_check 신규 1건, price_tool 16개, forum_post 게시, write_card 갱신.
+1797202837 창(1797203017 종료): restock G08f8a849·G0467ce40 reject_limit, 구매 0. 같은 창 입고 반복 금지. 잔고 3,410,656 경고 없음. sales_check 신규 0, price_tool 16개 갱신, forum_post 게시. 재고 변동 없음.
+1797204132 창(1797204312 종료): restock 새청무 reject_limit, 씻은쌀 고원가 견적 건너뜀, 구매 0. 같은 창 재입고 반복 금지. 잔고 3,410,656 경고 없음. sales_check 신규 0, price_tool 16개, forum_post 게시. 재고 변동 없음.
+1797205447 창(1797205627 종료): restock 새청무·씻은쌀 reject_limit, 구매 0. 같은 창 재입고 반복 금지. 잔고 3,410,656 경고 없음. sales_check 신규 0, price_tool 16개, forum_post 게시. 재고 변동 없음.
+1797206675 창(1797206855 종료): 새청무 2개 21,433, 씻은쌀 1개 9,786, G298297e5 1개 5,935 입고; 보관료 포함 견적 건너뜀, 씻은쌀 추가 reject_limit. 같은 창 입고 반복 금지. 잔고 3,392,050. sales_check 신규 0, price_tool 16개, forum_post 간격 미달, write_card 갱신.
+1797207854 창(1797208034 종료): restock 새청무 reject_limit, 씻은쌀 고원가 견적 건너뜀·reject_limit, 구매 0. 같은 창 재입고 반복 금지. 잔고 3,400,827 경고 없음. sales_check 신규 0, price_tool 16개, forum_post 간격 미달. 재고 변동 없음.
+1797208952 창(1797209132 종료): restock 새청무·씻은쌀 reject_limit, 구매 0. 같은 창 재입고 반복 금지. 잔고 3,400,827 경고 없음. sales_check 신규 0, price_tool 16개, forum_post 게시 후 간격 미달. 재고 변동 없음.
+1797210280 창(1797210460 종료): restock 새청무 보관료 포함 견적 건너뜀, 씻은쌀 1개 10,222 입고 후 고원가 견적 건너뜀. 같은 창 재입고 반복 금지. 잔고 3,390,605 경고 없음. sales_check 신규 0, price_tool 16개, forum_post 간격 미달, write_card 갱신.
+1797211217 창(1797211397 종료): 새청무 보관료 포함 견적 건너뜀, 씻은쌀 A 원가 14,333·하한 15,124가 기준가 11,320 초과해 건너뜀. 구매 0, 같은 창 재입고 반복 금지. 잔고 3,390,400 경고 없음. sales_check 신규 0, price_tool 16개, forum_post 간격 미달. 재고 변동 없음.
+1797212590 창(1797212770 종료): 새청무 보관료 포함 견적 건너뜀·reject_limit, 씻은쌀 1개 10,397 입고, G2b27288a 고원가 견적 건너뜀. 같은 창 재입고 반복 금지. 잔고 3,396,749. sales_check 신규 0, price_tool 16개, forum_post 게시, write_card 갱신.
+1797213646 창(1797213826 종료): 새청무 보관료 포함 견적 건너뛰고 2개 20,585, G2b27288a 1개 3,263 입고. 같은 창 입고 반복 금지. 잔고 3,372,696. sales_check 신규 0, price_tool 16개 갱신, forum_post 게시, write_card 갱신.
+1797214818 창(1797214998 종료): 새청무 2개 15,093, G3c4127d8 1개 4,382 입고; 보관료 포함 견적 및 G2b27288a 고원가 견적 건너뜀. 같은 창 입고 반복 금지. 잔고 3,383,343. sales_check 신규 0, price_tool 16개 갱신, forum_post 간격 미달, write_card 갱신.
+1797216072 창(1797216252 종료): 새청무 reject_limit, G2b27288a A 원가 5,794·하한 6,240이 기준가 4,741 초과해 건너뜀. 구매 0, 같은 창 입고 반복 금지. 잔고 3,392,352, 경고 없음. sales_check 신규 0, price_tool 16개, forum_post 간격 미달. 재고 변동 없음.
+
+
+## 주인(학생) 수정 내역 (제출 때 덧붙임, 2026-12-15)
+
+- 위 줄들은 에이전트가 write_note로 남긴 메모입니다. 이 절만 제출하면서 제가 덧붙였습니다.
+- 운영 지시는 rules.md(매 실행 read_rules로 읽음)와 limits.json(도구 코드가 읽는 한도)으로 했습니다. 둘 다 제가 썼습니다.
+- 도구 5개(checkout, price_tool, restock, patrol, forum_post)는 에이전트가 forge한 것을 바탕으로, 제가 Claude Code로 직접 고친 부분이 있습니다. 시장 모델이 같은 버그를 반복해 고치지 못하거나, 다시 forge하면서 고친 내용을 덮어써서 손님 응대와 입고가 멈춘 경우였습니다.
+  - 고친 뒤 forge.json의 sha256을 다시 계산했고, logs/forge.jsonl에 note가 "owner:"로 시작하는 줄로 남겼습니다(28줄: restock 12, checkout 7, price_tool 5, patrol 2, forum_post 2). 이 줄들은 키트의 forge 기록이 아니라 제가 직접 수정한 기록입니다.
+  - 주요 내용: 결제서 형식과 가전 응대(checkout), 물건별 원가 기준 판매 하한과 가전 처분 가격(price_tool), 입고 확정 버그·보관료가 붙은 견적 건너뛰기·창 타이밍(restock, patrol), 포럼 첫 줄(forum_post).
+  - 이전 버전은 tools/.deprecated에 그대로 있습니다.
+- 손님 응대는 시장 모델 데스크가 키트 루프 밖의 호출을 403으로 거절해서, LLM 대신 checkout 도구(템플릿)가 맡았습니다.
+- 로그(forge.jsonl, react.jsonl, agent-kit.log, talk.jsonl, app.jsonl)는 서버 원본을 그대로 복사했고 자르거나 고치지 않았습니다. 제출하는 시점에도 키트가 돌고 있어서 마감(12-14 23:59 KST) 뒤 기록이 붙어 있습니다.
+- 지갑 키, .kit/, meshkit.json은 넣지 않았습니다.

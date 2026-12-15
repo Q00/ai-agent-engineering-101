@@ -1,0 +1,13 @@
+name: restock
+description: limits.json과 실제 재고·판매 이력·missing.jsonl을 검증하고 공급창에서 모든 한도, trial 판매 조건, 10초 견적 간격과 429 재시도를 적용해 안전하게 입고·결제·확정한다. args: items (없으면 limits.json targets와 실제 재고로 모자란 만큼 1개씩), dry_run, mock.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [restock_log.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 150000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 26
+replaces: restock@25

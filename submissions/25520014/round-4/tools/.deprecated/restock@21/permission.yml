@@ -1,0 +1,13 @@
+name: restock
+description: limits.json과 로컬 재고·판매 이력·missing.jsonl을 검증하고 공급창에서 한도 내 안전하게 입고·결제·확정한다. args: items, dry_run, mock.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [restock_log.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 150000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 21
+replaces: restock@20

@@ -1,0 +1,13 @@
+name: checkout
+description: 손님 문의에 한국어 결제서를 발행한다. 첫 문장에 있는지와 값을 말하고, 곡물은 KST 소비기한, 가전·가구는 등급·가격·시장가 대비를 쓴다. 없으면 없다고 말하고 같은 종류에서 가까운 상품을 권한다. 단골은 이름과 단골가로 응대한다. args: text, data, claimed_from.
+permission:
+  network: [market.ourolabs.ai]
+  write: [customers.json, missing.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 20
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 5
+replaces: checkout@4

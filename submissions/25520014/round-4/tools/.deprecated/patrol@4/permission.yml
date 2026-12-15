@@ -1,0 +1,11 @@
+name: patrol
+description: 공급창과 체인 잔고를 정확히 확인하고 잔고 알림선 및 다음 순찰 작업을 반환한다. args: dry_run
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [patrol_state.json]
+  identity: [shop]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 4
+replaces: patrol@3

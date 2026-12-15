@@ -1,0 +1,13 @@
+name: restock
+description: 공급창에서 잔고·구매 한도·현재 재고·missing·시험품 판매 이력을 검증하고 429 재시도와 견적 간격을 지켜 입고한다. args: items, sold, stock_cost, dry_run, mock.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [restock_log.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 150000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 14
+replaces: restock@13

@@ -1,0 +1,2 @@
+def test(run,kit):
+ r=run({'dry_run':True,'mock':{'window':{'opens_at':0,'closes_at':9999999999},'balance':99999999,'credit_wei':1,'quote':{'quote':'q','pay':{'wei':'100','to':'0x0'},'goods':100}},'stock_cost':{},'items':[{'sku':'G08f8a849','qty':1}]},kit); assert r['bought']

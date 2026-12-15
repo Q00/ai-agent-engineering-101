@@ -14,4 +14,4 @@ def test(run,kit):
   if url.endswith('/api/inventory'): return R({'units':[{'sku':'g','name':'새청무 쌀 5kg','grade':'B','supplied_at':time.time()-100},{'sku':'o','name':'귀리','grade':'A','supplied_at':time.time()-10},{'sku':'a','name':'냉장고','grade':'A'}]})
   assert url.endswith('/api/catalog'); return R([{'sku':'a','category':'가전'}])
  with patch('builtins.open',op),patch.object(httpx,'get',get):
-  t=run({'dry_run':True},kit)['text']; assert len(t)<240 and '오늘 들어온 쌀: 새청무' in t and '귀리 A등급' in t and '시장가 3,000원' in t
+  t=run({'dry_run':True},kit)['text']; assert len(t)<240 and '오늘 들어온 쌀: 새청무' in t and '귀리 A등급' in t and t.startswith('냉장고 2,000원 원가 판매 (쌀다팜)')
