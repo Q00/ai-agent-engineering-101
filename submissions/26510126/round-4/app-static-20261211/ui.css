@@ -1,0 +1,622 @@
+/* The shop's one look, shared by every screen (chat, 현황, the Tailscale dashboard, and the screens still to come).
+   webtoon-review-board's system: paper and ink, one accent (Hermes orange, black text on it), red for errors only,
+   Pretendard for every text role and D2Coding for every number (11/24 type review). The frame is the mini app's: a thin header with the shop's
+   avatar, name and status, a segmented switch between screens, then panels, lists and key-value tables.
+   See app/DESIGN.md for how a new screen uses these parts. */
+@font-face{font-family:"D2 coding";src:url(/d2coding-num.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0023,U+0025,U+002B-002F,U+0030-003A,U+2212}
+@font-face{font-family:"D2 coding";src:url(/d2coding-num-bold.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+0023,U+0025,U+002B-002F,U+0030-003A,U+2212}
+:root{--font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
+  --mono:"D2 coding","Pretendard Variable","Apple SD Gothic Neo",ui-monospace,Menlo,monospace;
+  --bg:#fff;--paper:#f4f5f6;--card:#f4f5f6;--raised:#fff;--hover:#eef0f2;--line:#e3e5e8;--line-strong:#cfd3d8;
+  --text:#111214;--text-soft:#3d4147;--text-mute:#62686f;--primary:#f37021;--primary-ink:#0a0a0a;
+  --accent-ink:#b4490c;--accent-soft:#fdeee4;--danger:#c9221d;--danger-soft:#fdecec;--on-danger:#fff;--chart:#d9601a;--bubble-strong:#b4490c;--bubble-strong-ink:#fff;
+  --ok:#208a39;--warn:#b4490c;--fail:#c9221d;--focus:#b4490c;
+  --shadow-2:0 8px 24px -6px rgb(0 0 0/.12),0 2px 6px rgb(0 0 0/.05);
+  --shadow-3:0 24px 64px -12px rgb(0 0 0/.24),0 4px 12px rgb(0 0 0/.06);--scrim:rgb(0 0 0/.4);
+  --code-wash:rgb(127 127 127 / .18);--ease:cubic-bezier(.22,1,.36,1);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme=light])){--bg:#0e0f10;--paper:#0e0f10;--card:#18191b;--raised:#18191b;--hover:#24262a;
+  --line:#2a2c30;--line-strong:#3a3d42;--text:#f1f2f3;--text-soft:#c9ccd1;--text-mute:#9a9fa6;--primary:#f37021;
+  --primary-ink:#0a0a0a;--accent-ink:#ff9a57;--accent-soft:#3a2112;--danger:#ff5a52;--danger-soft:#3a1a19;--on-danger:#0a0a0a;--chart:#e8682a;--bubble-strong:#b4490c;--bubble-strong-ink:#fff;
+  --ok:#36b953;--warn:#ff9a57;--fail:#ff5a52;--focus:#ff9a57;
+  --shadow-2:0 10px 28px -6px rgb(0 0 0/.7),0 2px 6px rgb(0 0 0/.4);
+  --shadow-3:0 28px 72px -12px rgb(0 0 0/.85),0 4px 12px rgb(0 0 0/.5);--scrim:rgb(0 0 0/.6);color-scheme:dark}}
+:root:where([data-theme=dark]){--bg:#0e0f10;--paper:#0e0f10;--card:#18191b;--raised:#18191b;--hover:#24262a;
+  --line:#2a2c30;--line-strong:#3a3d42;--text:#f1f2f3;--text-soft:#c9ccd1;--text-mute:#9a9fa6;--primary:#f37021;
+  --primary-ink:#0a0a0a;--accent-ink:#ff9a57;--accent-soft:#3a2112;--danger:#ff5a52;--danger-soft:#3a1a19;--on-danger:#0a0a0a;--chart:#e8682a;--bubble-strong:#b4490c;--bubble-strong-ink:#fff;
+  --ok:#36b953;--warn:#ff9a57;--fail:#ff5a52;--focus:#ff9a57;
+  --shadow-2:0 10px 28px -6px rgb(0 0 0/.7),0 2px 6px rgb(0 0 0/.4);
+  --shadow-3:0 28px 72px -12px rgb(0 0 0/.85),0 4px 12px rgb(0 0 0/.5);--scrim:rgb(0 0 0/.6);color-scheme:dark}
+
+*{box-sizing:border-box}
+html,body{margin:0;overflow-x:clip}
+body{background:var(--bg);color:var(--text);font:15px/1.55 var(--font);-webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;word-break:keep-all}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto!important}}
+.num,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.mono{font-size:13px}
+
+/* header: avatar, name and status, then the screen switch and buttons */
+header{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
+  background:var(--bg);border-bottom:3px solid var(--primary)}
+.avatar{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--primary);
+  color:var(--primary-ink);font-weight:800;font-size:15px}
+.who{flex:1;min-width:0}
+.who b,.who h1{display:block;margin:0;font-size:15px;font-weight:700;letter-spacing:-.01em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status{display:inline-flex;align-items:center;gap:6px;color:var(--text-mute);font-size:12px;margin-top:1px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--line-strong);flex:none}
+.status.on .dot{background:var(--ok)}
+.status.busy .dot{background:var(--warn);animation:pulse 1s ease-in-out infinite}
+.status.off .dot{background:var(--fail)}
+.btn{flex:none;min-height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--line-strong);background:var(--bg);
+  font-size:13px;font-weight:700;display:inline-grid;place-items:center;text-decoration:none;color:inherit}
+.btn:active{transform:scale(.97)}
+.seg{flex:none;display:inline-flex;padding:2px;border-radius:9px;background:var(--card);border:1px solid var(--line)}
+.seg a{min-height:36px;padding:0 11px;border-radius:7px;display:inline-grid;place-items:center;font-size:13px;font-weight:700;
+  color:var(--text-mute);text-decoration:none}
+.seg a[aria-current="page"]{background:var(--primary);color:var(--primary-ink)}
+@keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
+@media (max-width:359px){header{flex-wrap:wrap}.who{flex-basis:calc(100% - 46px)}}
+/* a home-screen app on iOS blurs a band under the status bar over whatever sits there; keep the header's name and
+   buttons below it and let only the plain header ground sit in the blur (user's screenshots 11/24 21:48) */
+@media (display-mode:standalone){header,.full-head{padding-top:calc(26px + env(safe-area-inset-top))}}
+
+/* a screen that is not the chat: panels on paper */
+.page{max-width:760px;margin:0 auto;padding:14px 16px calc(28px + env(safe-area-inset-bottom));display:flex;
+  flex-direction:column;gap:12px}
+.page>*{min-width:0}
+.page [id]{scroll-margin-top:12px}
+html{scroll-behavior:smooth}
+.screen{min-height:100dvh;background:var(--paper)}
+.panel{background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+.panel.accent{border-color:var(--primary)}
+.panel h2{font-size:16px;font-weight:700;line-height:1.3;letter-spacing:-.01em;margin:0 0 12px;color:var(--text-soft);text-wrap:balance}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stats .panel{padding:12px 14px}
+.label{font-size:12px;color:var(--text-mute)}
+.big{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:28px;font-weight:700;line-height:1.2}
+.big small{font-family:var(--font);font-size:13px;font-weight:400;color:var(--text-mute)}
+.value{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:16px;font-weight:700}
+.sub{font-size:12px;color:var(--text-mute);margin-top:2px}
+.up{color:var(--accent-ink);font-weight:700}.down{color:var(--danger);font-weight:700}
+.split{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.split>*{min-width:0}
+.right{text-align:right}
+
+/* lists and key-value tables (the activity sheet uses the same) */
+.sec{font-size:12px;font-weight:700;color:var(--text-soft);margin:20px 0 8px}
+.list{background:var(--card);border-radius:10px;overflow:hidden}
+.list>div{padding:10px 14px;font-size:14px;overflow-wrap:anywhere}
+.list>div+div{border-top:1px solid var(--line)}
+.list small{display:block;color:var(--text-mute);font-size:12px;margin-top:2px}
+.none{color:var(--text-mute);font-size:13px;padding:2px 0}
+.kv{background:var(--card);border-radius:10px;overflow:hidden;margin-bottom:16px}
+.kv div{display:flex;justify-content:space-between;gap:16px;padding:10px 14px;font-size:14px}
+.kv div+div{border-top:1px solid var(--line)}
+.kv span:first-child{color:var(--text-mute);font-family:var(--mono);font-size:13px}
+.kv span:last-child{text-align:right;overflow-wrap:anywhere;font-weight:700;font-family:var(--mono)}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;background:var(--hover);color:var(--text-mute);
+  vertical-align:1px}
+.tag.alert{background:var(--primary);color:var(--primary-ink)}
+.tag.ok{background:var(--hover);color:var(--text-soft)}
+.tag.stop{background:var(--danger);color:var(--on-danger)}
+.time{font-family:var(--mono);font-size:12px;color:var(--text-mute)}
+.spark{width:100%;height:72px;color:var(--chart);display:block;overflow:visible}
+.axis{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--text-mute);margin-top:4px}
+
+/* the 현황 layout: phone one column; from 900 px the top row and the lists go side by side (11/24 layout review) */
+.page.wide{max-width:var(--frame)}
+header.wide{padding-left:max(16px,calc((100% - var(--frame)) / 2 + 16px));padding-right:max(16px,calc((100% - var(--frame)) / 2 + 16px))}
+.top,.lower{display:grid;gap:12px;min-width:0}
+.lower>*{min-width:0}
+.wide-only{display:none}
+.top>*{min-width:0}
+.trend{margin-top:12px}
+.clip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (min-width:900px){
+  .top{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:stretch}
+  .top .stats{align-content:stretch}
+  .lower{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"al tl" "mv mv"}
+  .g-al{grid-area:al}.g-tl{grid-area:tl}.g-mv{grid-area:mv}
+  .wide-only{display:block}span.wide-only{display:inline}.narrow-only{display:none}
+  .g-mv{display:flex;flex-direction:column}.g-mv>details.more{margin-top:auto}
+}
+details.more>summary{list-style:none;cursor:pointer;font-size:13px;font-weight:700;color:var(--accent-ink);padding:10px 2px 2px}
+details.more>summary::-webkit-details-marker{display:none}
+details.more[open]>summary{padding-bottom:8px}
+.tchips{display:flex;flex-wrap:wrap;gap:6px}
+.tchip{display:inline-flex;align-items:center;gap:4px;font-size:13px;line-height:20px;font-weight:700;border-radius:999px;padding:3px 10px;
+  background:var(--accent-soft);color:var(--accent-ink)}
+.tchip .num{font-size:11px;font-weight:400}
+.tchip .tmeta{font-size:12px;font-weight:400;white-space:nowrap}
+.tchip .tmeta .num{font-size:12px}
+.tchip.bad{background:var(--danger-soft);color:var(--danger)}
+.split>.right{flex:0 0 auto}
+.rankline{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:10px;padding:7px 12px;border-radius:10px;
+  background:var(--accent-soft);color:var(--accent-ink);font-size:13px}
+.rankline b{font-size:15px}
+.rankline>span:not(:first-child)::before{content:"·";margin-right:10px;color:var(--accent-ink);opacity:.5}
+
+/* review fixes 11/24 (impeccable, hallmark, dataviz) */
+.list small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.list .full small{display:block;-webkit-line-clamp:unset}
+dialog.full .list small{display:block;-webkit-line-clamp:unset;overflow:visible}
+.chartbox{position:relative}
+.chartbox .ref{stroke:var(--line-strong);stroke-width:1;stroke-dasharray:3 3}
+.chartbox .area{fill:var(--chart);opacity:.1}
+.chartbox .dot{fill:var(--chart)}
+.chartbox .hair{stroke:var(--text-mute);stroke-width:1}
+.yl{position:absolute;left:0;font-family:var(--mono);font-size:11px;color:var(--text-mute);padding:0 4px 0 0;
+  text-shadow:0 0 3px var(--raised),0 0 3px var(--raised),0 0 6px var(--raised)}
+.tip{position:absolute;top:-6px;transform:translateX(-50%);background:var(--text);color:var(--bg);font-family:var(--mono);font-size:12px;
+  padding:2px 8px;border-radius:6px;white-space:nowrap;pointer-events:none}
+.note{font-size:12px;color:var(--text-mute)}
+.stale .status .dot{background:var(--fail)}
+.chartbox .pt{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--chart);
+  box-shadow:0 0 0 2px var(--raised)}
+.chartbox .hairv{position:absolute;top:0;bottom:0;width:1px;background:var(--text-mute);pointer-events:none}
+.chartbox{touch-action:pan-y;cursor:crosshair}
+
+.tchip.neutral{background:var(--hover);color:var(--text-soft)}
+.credit{text-align:center;margin-top:4px}
+.credit a{color:var(--text-soft);font-weight:700}
+details.move>summary{list-style:none;cursor:pointer}
+details.move>summary::-webkit-details-marker{display:none}
+details.move .preview{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--text-mute);font-size:12px;margin-top:2px}
+details.move[open] .preview{display:none}
+details.move .fulltext{margin:4px 0 0;font-size:13px;color:var(--text-soft);white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* scrolling (11/24): no visible scrollbars anywhere; the 현황 header stays at the top while the page scrolls */
+html,body,*{scrollbar-width:none}
+::-webkit-scrollbar{display:none;width:0;height:0}
+/* the header never moves: only #pane scrolls, so pulling past the top or bottom bounces the content, not the header (11/24) */
+body.screen{height:100dvh;display:flex;flex-direction:column;overflow:clip}
+body.screen>header{flex:none;z-index:10}
+#pane{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+/* 전체 보기: a full-screen sheet with the panel's whole list (11/24, owner) */
+dialog.full{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;
+  background:var(--bg);color:var(--text);display:none;flex-direction:column}
+dialog.full[open]{display:flex}
+dialog.full::backdrop{background:var(--bg)}
+/* the sheet's head sits exactly where the page header is: same edges (the --frame line), padding and 65 px height */
+.full-head{flex:none;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) max(16px,calc((100% - var(--frame)) / 2 + 16px)) 10px;
+  border-bottom:3px solid var(--primary)}
+.full-head h2{flex:1;margin:0;font-size:16px;font-weight:700}
+.full-x{flex:none;width:44px;height:42px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--text);font:inherit;font-size:16px;cursor:pointer}
+.full-x{position:relative}.full-x::after{content:"";position:absolute;inset:-1px 0}  /* a 44 px tap area at the switch's 42 px look */
+.full-x:focus-visible,details.more>summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.full-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;padding:16px max(16px,calc((100% - 760px) / 2)) calc(24px + env(safe-area-inset-bottom))}
+/* the web (a mouse and a wide window): a centred sheet over a dimmed page instead of the whole screen; phones and
+   tablets keep the full screen, landscape with the chat's side margins (11/24, owner) */
+@media (min-width:1280px) and (hover:hover) and (pointer:fine){
+  dialog.full{inset:0;margin:auto;width:min(760px,calc(100% - 64px));height:min(85vh,900px);border-radius:16px;
+    box-shadow:var(--shadow-3);overflow:hidden}
+  dialog.full::backdrop{background:var(--scrim)}
+  dialog.full .full-head,dialog.full .full-body{padding-left:20px;padding-right:20px}
+  dialog.full .full-head{padding-top:12px}
+}
+/* every list row unfolds like a move: the preview's answer line and the whole text's question/answer (11/24, owner) */
+details.move .a{display:block}
+details.move .orig{display:block;margin-top:4px;font-size:12px;color:var(--text-mute)}
+details.move>summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:6px}
+/* the row's top padding is part of the tap area (≥44 px even for one line) */
+.list>div>details.move>summary{margin:-10px -14px 0;padding:10px 14px 0}
+details.move.can>summary{position:relative;padding-right:36px}
+details.move.can>summary::after{content:"";position:absolute;right:16px;top:16px;width:7px;height:7px;border-right:2px solid var(--text-mute);
+  border-bottom:2px solid var(--text-mute);transform:rotate(45deg);transition:transform .15s var(--ease)}
+details.move.can[open]>summary::after{transform:translate(0,3px) rotate(-135deg)}
+details.move .fulltext .q{display:block;color:var(--text);font-weight:500}details.move .fulltext .a{margin-top:4px}
+html.js .tchips.cap{max-height:calc(3 * 26px + 2 * 6px);overflow:hidden}
+html.js details.chipsmore{display:none}
+html.js section.over details.chipsmore{display:block}
+
+/* type (11/24 review: Pretendard for every text role, D2Coding for numbers) */
+.seg a:not([aria-current="page"]){font-weight:600}
+.label,.sub,.status,.note{line-height:1.45}
+.rankline b{letter-spacing:-.01em}
+.rankline>span{font-weight:500}
+/* 현황 · 가게 구조 (11/26): a folded panel at the bottom; the flow reads top to bottom with a hairline between steps */
+.g-st{margin-top:16px}
+.struct>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px}
+.struct>summary::-webkit-details-marker{display:none}
+.struct>summary::after{content:"펼치기";margin-left:auto;font-size:12px;color:var(--text-mute)}
+.struct[open]>summary::after{content:"접기"}
+.struct .preview{color:var(--text-mute);font-size:13px}
+.flow-steps{list-style:none;margin:14px 0 4px;padding:0;display:grid;gap:0}
+.flow-steps li{position:relative;padding:8px 0 8px 22px;border-left:2px solid var(--line);margin-left:6px}
+.flow-steps li::before{content:"";position:absolute;left:-7px;top:13px;width:12px;height:12px;border-radius:50%;background:var(--raised);border:2px solid var(--primary)}
+.flow-steps li b{font-size:14px}
+.flow-steps li small{display:block;color:var(--text-mute);font-size:13px;margin-top:2px}
+.tchip.neutral{background:var(--paper);color:var(--text-mute)}
+
+/* the shop's logo in the avatar (11/26): app/icon.svg, orange with its own rounded square */
+.avatar img{width:100%;height:100%;display:block;border-radius:inherit}
+
+/* the app's frame (11/27, owner): five screens 채팅 · 선반 · 매입 · 장부 · 현황. A phone keeps the name row and puts the screens in a
+   row of tabs under it; the orange 3 px line is now the current tab's underline. From 900 px the tabs sit in the
+   centre of one row. The rarely needed things (model, advice team, links) go behind ⋯ instead of a third switch. */
+header.app-head{flex-wrap:wrap;row-gap:0;padding-bottom:0;border-bottom:1px solid var(--line)}
+.ident{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding-bottom:8px}
+.morebtn{flex:none;position:relative;width:44px;height:44px;margin-bottom:8px;border:1px solid var(--line);border-radius:9px;background:var(--card);
+  display:grid;place-items:center;color:var(--text-soft)}
+.morebtn svg{display:block}
+.morebtn .pip{position:absolute;top:6px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--primary);box-shadow:0 0 0 2px var(--card)}
+.tabs{flex:0 0 100%;display:flex;order:2}
+.morebtn{order:1}
+.tabs a{flex:1;position:relative;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:700;
+  color:var(--text-mute);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs a[aria-current]{color:var(--text);font-weight:700;border-bottom-color:var(--primary)}
+.tabs a:focus-visible{outline-offset:-4px;border-radius:6px}
+.badge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--primary);color:var(--primary-ink);font-family:var(--mono);
+  font-size:11px;font-weight:700;line-height:18px;text-align:center}
+/* a phone with the keyboard up in the chat: only the name row stays, so the talk keeps its room (11/27) */
+@media (max-width:899px){body.typing .tabs{display:none}body.typing header.app-head{border-bottom:3px solid var(--primary)}}
+@media (min-width:900px){
+  header.app-head{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;padding-top:0}
+  header.app-head .ident{padding:calc(10px + env(safe-area-inset-top)) 0 10px}
+  header.app-head .morebtn{justify-self:end;align-self:center;margin:0}
+  .ident{grid-column:1;grid-row:1}.morebtn{grid-column:3;grid-row:1}
+  .tabs{grid-column:2;grid-row:1;gap:4px}
+  .tabs a{flex:none;min-width:96px;padding:0 14px}
+}
+@media (display-mode:standalone) and (min-width:900px){header.app-head .ident{padding-top:calc(26px + env(safe-area-inset-top))}}
+
+/* sheets: the consent sheet (chat) and the ⋯ menu share them; on wide screens the menu drops from its button */
+.shade{position:fixed;inset:0;background:var(--scrim);display:flex;align-items:flex-end;justify-content:center;z-index:30;
+  animation:fade .2s var(--ease)}
+.sheet{width:100%;max-width:560px;max-height:84dvh;overflow-y:auto;background:var(--raised);border-radius:16px 16px 0 0;box-shadow:var(--shadow-3);
+  padding:8px 20px calc(20px + env(safe-area-inset-bottom));animation:up .32s var(--ease)}
+@media (min-width:600px){.shade{align-items:center}.sheet{border-radius:16px;padding-bottom:20px}}
+.grip{width:36px;height:4px;border-radius:2px;background:var(--line-strong);margin:4px auto 16px}
+.sheet h2,.sheet h3{margin:0 0 4px;font-size:17px;letter-spacing:-.01em}
+.sheet .sub{color:var(--text-mute);font-size:13px;margin:0 0 16px}
+@keyframes up{from{transform:translateY(32px);opacity:0}}
+@keyframes fade{from{opacity:0}}
+.menu-sheet .kv{margin-bottom:12px}
+.menu-sheet .kv span:last-child{font-family:var(--font)}
+.menu-sheet .kv small{display:block;font-weight:400;color:var(--text-mute);font-size:12px}
+.menu-sheet .mbtn{width:100%;min-height:46px;border-radius:10px;border:1px solid var(--line-strong);background:var(--bg);font-weight:600}
+.menu-sheet .credit{margin-top:14px}
+@media (min-width:900px){
+  #menu.shade{background:transparent;align-items:flex-start;justify-content:flex-end;
+    padding:64px max(16px,calc((100% - var(--frame)) / 2 + 16px)) 0}
+  #menu .sheet{max-width:340px;border-radius:12px;padding:16px;border:1px solid var(--line);animation:fade .15s var(--ease)}
+  #menu .grip{display:none}
+}
+
+/* 보드 (11/27): Hermes's cards. Phone: the owner's turn on top, then one column at a time by chips; 900 px and up: five columns */
+.myturn{display:grid;gap:10px}
+.bcard{background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+.bcard.mine{border-color:var(--primary)}
+.bcard .bh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.bcard .bh b{font-size:15px;line-height:1.35}
+.bcard .id{font-family:var(--mono);font-size:12px;color:var(--text-mute)}
+.bcard .what{margin:6px 0 0;font-size:13px;color:var(--text-soft);white-space:pre-wrap;overflow-wrap:anywhere}
+.bcard .kv{margin:10px 0}
+.draft{margin:10px 0;padding:10px 14px;border-radius:14px 14px 6px 14px;background:var(--accent-soft);color:var(--text);
+  box-shadow:inset 0 0 0 1px var(--line-strong);white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.6}
+.bcard .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bcard .actions button{min-height:44px;border-radius:10px;border:1px solid var(--line-strong);background:var(--bg);font-weight:600}
+.bcard .actions .yes{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+.bcard .actions button:disabled{opacity:.5;cursor:not-allowed}
+.bcard .actions button:active:not(:disabled){transform:scale(.98)}
+.bcard .hold{font-size:12px;color:var(--text-mute);margin:8px 0 0}
+.bcard .sent{font-size:13px;color:var(--accent-ink);font-weight:700;margin:4px 0 0}
+.colchips{display:flex;gap:6px;overflow-x:auto;padding:2px 0}
+.colchips button{flex:none;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--raised);
+  font-size:13px;font-weight:600;color:var(--text-soft);display:inline-flex;align-items:center;gap:6px}
+.colchips button[aria-selected="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.colchips .num{font-size:12px}
+.cards{display:grid;gap:8px}
+.cards details.move{background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.cards details.move>summary{display:block;min-height:32px;padding-right:28px;position:relative}
+.cards details.move>summary::after{content:"";position:absolute;right:4px;top:8px;width:7px;height:7px;border-right:2px solid var(--text-mute);
+  border-bottom:2px solid var(--text-mute);transform:rotate(45deg);transition:transform .15s var(--ease)}
+.cards details.move[open]>summary::after{transform:translate(0,3px) rotate(-135deg)}
+.cards .t{font-size:14px;font-weight:600;line-height:1.4}
+.cards .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}
+.hist{list-style:none;margin:8px 0 0;padding:0;font-size:12px;color:var(--text-mute)}
+.hist li{padding:3px 0}
+.hist li b{color:var(--text-soft);font-weight:600}
+.cards details.move.hit{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--primary)}
+.cols{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:start}
+.col{background:var(--card);border-radius:12px;padding:10px;min-width:0;display:grid;gap:8px}
+.col.mine{box-shadow:inset 0 0 0 1px var(--primary)}
+.col h2{margin:2px 4px 2px;font-size:13px;font-weight:700;color:var(--text-soft);display:flex;align-items:center;gap:6px}
+.col h2 .num{font-weight:400;color:var(--text-mute)}
+.col .none{padding:4px}
+/* 보드 column heads (11/30, owner): hoon-ticket's column-head — status icon, name, count. The icons and their colors come from
+   hoon-ticket's StatusIcon and --st-* tokens: amber, blue and green are Apple's hues at the brand orange's lightness */
+:root{--st-backlog:var(--text-mute);--st-running:var(--primary);--st-approval:#9c6904;--st-review:#1b75c8;--st-done:#208a39}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme=light])){--st-approval:#edaa04;--st-review:#409ffe;--st-done:#36b953}}
+:root:where([data-theme=dark]){--st-approval:#edaa04;--st-review:#409ffe;--st-done:#36b953}
+.st{flex:none;display:block}
+.st-running .spin{transform-origin:50% 50%;animation:st-spin 2.4s linear infinite}
+@keyframes st-spin{to{transform:rotate(360deg)}}
+.col h2.colhead,h2.colhead{display:flex;align-items:center;gap:8px;height:32px;margin:0 4px;font-size:13px;font-weight:600;color:var(--text)}
+.colhead .count{font-weight:400;color:var(--text-mute)}
+.colhead.owner .name{color:var(--st-approval)}
+.board-empty{text-align:center;color:var(--text-mute);font-size:13px;padding:40px 16px}
+.sheet:focus{outline:none}
+/* plan usage in the ⋯ menu (11/27, from the ticket app): a thin bar under the row, red from 90 % */
+.menu-sheet .kv div.use{flex-wrap:wrap;row-gap:8px}
+.meter{flex:0 0 100%;display:block;height:4px;border-radius:2px;background:var(--hover);overflow:hidden}
+.meter b{display:block;height:100%;background:var(--primary);border-radius:inherit}
+.meter.hot b{background:var(--danger)}
+/* a usage row ends with its bar, so its value is not the row's last child: give it the value's look directly (11/27) */
+.menu-sheet .kv div.use>span:nth-child(2){margin-left:auto;text-align:right;font-weight:700;overflow-wrap:anywhere;font-family:var(--font)}
+/* 보드 with real cards (11/27, owner's web screenshot): a long unbroken string (an address, "4,405 credits") made a card
+   as wide as its text and it ran over the next column; the cards now keep their column's width and break such words.
+   내 차례 gets more room, since its drafts are long and they are the owner's to read */
+.cards{grid-template-columns:minmax(0,1fr)}
+.col>*,.cards>*{min-width:0}
+.cards .t,.cards .preview,.cards .fulltext,.bcard .bh b,.bcard .what,.draft{overflow-wrap:anywhere}
+.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr)}
+
+/* Chat context (11/30, owner): Claude's questions and the agent's own messages live in a sheet behind the header's clock
+   button on the chat page, not as toggles over the talk */
+.chat-body{display:grid;grid-template-rows:minmax(0,1fr);min-height:0}
+.head-actions{flex:none;display:flex;gap:8px;order:1}
+@media (min-width:900px){header.app-head .head-actions{grid-column:3;grid-row:1;justify-self:end;align-self:center}}
+/* a bottom sheet on every width (11/30, owner): it rises to just under the header (--sheet-top, set by chat-context.js
+   when it opens), keeps the title and chips fixed and scrolls only the list */
+#ctxsheet.shade{align-items:flex-end}
+#ctxsheet .sheet{max-width:760px;height:calc(100dvh - var(--sheet-top,96px));max-height:none;border-radius:16px 16px 0 0;
+  display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
+#ctxsheet .grip,#ctxsheet h2,#ctxsheet .colchips{flex:none}
+#ctxsheet #chat-context{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+.ctx-sheet .colchips{margin:12px 0 4px}
+#chat-context article{padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#chat-context article:first-child{border-top:0}
+#chat-context article p{white-space:pre-wrap;margin:4px 0}
+#chat-context .sub{margin:12px 0 0}
+.struct>summary{min-height:44px;align-content:center;cursor:pointer}
+.board-link{min-height:44px;margin-top:8px}
+
+/* Inventory, wholesale and receipts */
+.chat-body>#scroll{grid-row:1}
+.shop-page h2,.shop-page h3,.shop-page h4{margin:0;line-height:1.35;overflow-wrap:anywhere}
+.shop-page h2{font-size:22px}
+.shop-page h3{font-size:16px;color:var(--text)}
+.shop-page h4{font-size:15px}
+.shop-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.shop-heading .periods{flex-wrap:wrap}
+.shop-page button,.screen .colchips button,.btn{min-height:44px}
+.shop-heading [aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+#main[data-view],.shop-main[data-view],.shop-grid,.ledger-day{display:grid;gap:12px;min-width:0}
+/* 장부 day divider (11/30): a labelled rule above each day's 일계표, with room between days */
+.ledger-day+.ledger-day{margin-top:20px}
+.day-divider{display:flex;align-items:center;gap:10px;margin:0;font-size:15px;font-weight:700}
+.day-divider::after{content:"";flex:1;height:2px;border-radius:1px;background:var(--line-strong);order:1}
+.day-divider span{order:2;font-size:12px;font-weight:400;color:var(--text-mute)}
+.shop-grid{grid-template-columns:minmax(0,1fr);align-items:start}
+.expiry-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--accent-soft)}
+.expiry-strip strong,.shop-countdown{font-size:20px;font-weight:700}
+/* 재고 (11/30): 선반 + 매입 on one screen. The two summaries share the top row; each part gets a small heading */
+.stock-top{align-items:stretch}
+.stock-top .expiry-strip{align-items:center}
+.expiry-panel{background:var(--accent-soft)}
+.expiry-panel .shop-countdown{color:var(--accent-ink)}
+.expiry-panel .shop-kv>div{border-top-color:color-mix(in srgb,var(--accent-ink) 20%,transparent)}
+.expiry-panel dd.one-line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--font)}
+.stock-sec{margin:12px 2px 0;font-size:15px;font-weight:700;display:flex;align-items:baseline;gap:6px}
+.stock-sec .num{font-size:13px;font-weight:400;color:var(--text-mute)}
+.stock-top>.panel{padding-top:14px;padding-bottom:14px}
+.stock-top .shop-countdown{margin:.25em 0 0}
+.stock-top #window-times .shop-kv{margin-top:6px}
+.stock-columns h3 .num{font-size:13px;font-weight:400;color:var(--text-mute)}
+.panel-head{align-items:center;flex-wrap:nowrap}
+.panel-head h3{margin:0}
+.panel-head .colchips{padding:0}
+.panel-head .colchips button,.shop-page .panel-head .colchips button{min-height:32px;padding:0 10px;font-size:12px}
+.panel-head .colchips button[aria-selected="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.panel-head{min-height:32px}
+.odd-note{margin:8px 0 0;font-size:12px}
+/* the two 재고 columns share a height only while both are folded; opening one fold lets that column grow alone (11/30) */
+@media (min-width:760px){.shop-grid.stock-columns:has(details[open]){align-items:start}}
+/* compact rows on 재고: capsule · name · right meta on one line, numbers under it */
+.shop-list li.compact{padding:9px 0}
+.compact .row-top{display:flex;align-items:center;gap:8px;min-width:0}
+.compact .row-tags{flex:none;display:flex;gap:4px}
+.compact .one-line{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.compact .row-top>.time,.compact .row-top>time{flex:none}
+.compact .shop-meta{margin-top:4px}
+.compact .time.down{color:var(--danger);font-weight:700}
+.compact .time.soon{color:var(--warn);font-weight:700}
+.shop-countdown{margin:.5em 0 0}
+.shelf-unit .split{align-items:center;margin-bottom:8px}
+.soon{color:var(--warn);font-weight:700}
+.shop-meta{display:flex;flex-wrap:wrap;gap:8px 12px;margin:8px 0 0;color:var(--text-mute);font-size:12px;overflow-wrap:anywhere}
+.shop-kv{margin:8px 0 0}
+.shop-kv>div{display:grid;grid-template-columns:minmax(80px,auto) minmax(0,1fr);gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.shop-kv dt{font-size:13px;color:var(--text-soft)}
+.shop-kv dd{margin:0;text-align:right;overflow-wrap:anywhere;font:inherit;font-size:13px}
+.shop-kv dd.num{font-family:var(--mono)}
+.receipt .shop-kv>div:first-child{border-top-style:dashed}
+/* receipts line up (11/30, owner): the two receipts in a row take the taller one's height; names stay whole */
+.ledger-day>.shop-grid{align-items:stretch}
+.receipt .split{align-items:center}
+.receipt-no{display:inline-flex;align-items:center;gap:6px}
+/* PNG export: icon only, 32px square (11/30, owner asked for it small) */
+.shop-page .export-icon{flex:none;display:inline-grid;place-items:center;width:32px;height:32px;min-height:32px;padding:0;border-radius:8px;
+  border:1px solid var(--line);background:var(--raised);color:var(--text-soft)}
+.shop-page .export-icon:hover{background:var(--hover);color:var(--text)}
+.shop-page .export-icon:active{transform:scale(.95)}
+.receipt,.day-total{break-inside:avoid}
+.day-total .split{align-items:center}
+.shop-list{list-style:none;margin:8px 0 0;padding:0}
+.shop-list li{padding:12px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.shop-list li .split{margin-bottom:8px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (min-width:760px){.shop-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 매입 rows (11/30): one shape for quotes and candidates; the result capsule takes a status color so steps compare at a glance —
+   견적 amber (asked, not paid), 결제 성공 green, 원장 매입 blue (on the ledger), 창 닫힘 red */
+.buy-row .split{align-items:center;flex-wrap:nowrap}
+.buy-row .one-line{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.buy-row .time b{font-weight:400}
+.tag.res-quote{background:color-mix(in srgb,var(--st-approval) 16%,transparent);color:var(--st-approval)}
+.tag.res-paid{background:color-mix(in srgb,var(--st-done) 16%,transparent);color:var(--st-done)}
+.tag.res-restock{background:color-mix(in srgb,var(--st-review) 16%,transparent);color:var(--st-review)}
+.tag.res-closed{background:var(--danger-soft);color:var(--danger)}
+/* 매입 두 칸 (11/30): 같은 높이로 늘리고, 접힌 '전체' 목록은 칸 맨 아래에 붙인다 */
+@media (min-width:760px){.shop-grid.buy-columns{align-items:stretch}
+  .buy-columns>.panel{display:flex;flex-direction:column}.buy-columns>.panel>details.more{margin-top:auto}}
+
+.shop-units{margin:-8px 0 0}
+.shelf-unit h3{text-wrap:balance}
+#export-status:not(.sr-only){position:fixed;z-index:10;bottom:16px;left:50%;transform:translateX(-50%);
+  width:max-content;max-width:calc(100% - 32px);margin:0;padding:12px 16px;
+  background:var(--raised);color:var(--danger);box-shadow:var(--shadow-2);border:1px solid var(--line);border-radius:8px}
+
+/* every fold link on the shop screens is one 44 px tap row (11/30: only 이력 had it, so the two 재고 columns' links sat 12 px apart) */
+.shop-page details.more>summary{min-height:44px;align-content:center}
+
+/* ---- design trio review, 11/30 (Claude + Codex: impeccable critique, hallmark audit, finish review) ---- */
+/* small controls keep their look but get a 44 px tap area */
+.shop-page .export-icon,.panel-head .colchips button{position:relative}
+.shop-page .export-icon::after,.panel-head .colchips button::after{content:"";position:absolute;inset:-6px}
+/* 재고 rows on a phone: the name may take two lines, so size and pack count stay readable */
+@media (max-width:759px){.compact .row-top{align-items:flex-start}
+  .compact .one-line{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}}
+.buy-trail{color:var(--text-mute)}
+.buy-trail b{font-weight:400}
+.amount-diff{color:var(--warn)}
+/* 장부: the day total as four tiles, loss in red; receipts as compact rows */
+.day-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+@media (min-width:760px){.day-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.day-tiles>div{background:var(--hover);border-radius:10px;padding:10px 12px;display:grid;gap:2px}
+.day-tiles dt{font-size:12px;color:var(--text-mute)}
+.day-tiles dd{margin:0;font-family:var(--mono);font-size:18px;font-weight:700}
+.day-tiles dd.down{color:var(--danger)}
+.day-tiles small{display:block;font-family:var(--font);font-size:11px;font-weight:400;color:var(--text-mute)}
+.day-note{margin:8px 0 0;font-size:12px;color:var(--text-mute)}
+.receipt-list .row-top>.amt{flex:none;font-family:var(--mono);font-weight:700;font-size:14px}
+.receipt-list .amt.down{color:var(--danger)}
+.receipt-list .shop-meta{align-items:center}
+.receipt-list .export-icon{flex:none;width:28px;height:28px;min-height:28px}
+.panel-head .colchips button[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+/* light mode: capsule text dark enough on its 16 % tint (≥4.5:1, critique 11/30) */
+@media (prefers-color-scheme:light){:where(:root:not([data-theme=dark])) .tag.res-quote{color:#7a5200}:where(:root:not([data-theme=dark])) .tag.res-paid{color:#176b2c}:where(:root:not([data-theme=dark])) .tag.res-restock{color:#145c9e}}
+:where(:root[data-theme=light]) .tag.res-quote{color:#7a5200}:where(:root[data-theme=light]) .tag.res-paid{color:#176b2c}:where(:root[data-theme=light]) .tag.res-restock{color:#145c9e}
+.ledger-day .day-total .split{align-items:center}
+.ledger-day>.panel>h3{margin:0 0 4px}
+/* 티켓 (review 11/30): an empty 내 차례 gives its width back; titles clamp to 3 lines until the card opens;
+   the phone chip row fades at its edge so the last chip reads as scrollable */
+.cols:has(.col.mine.empty){grid-template-columns:repeat(5,minmax(0,1fr))}
+.cards details.move:not([open]) .t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.narrow-only .colchips{mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);padding-right:24px}
+.done-more>summary{padding-left:4px}
+/* chat sheet as a modal <dialog> (review 11/30): ✕ in the head, no drag grip */
+dialog.ctx-dialog{position:fixed;inset:auto 0 0 0;margin:0 auto;padding:0;border:0;background:transparent;width:100%;max-width:760px;
+  max-height:none;overflow:visible;color:inherit}
+dialog.ctx-dialog::backdrop{background:var(--scrim)}
+dialog.ctx-dialog[open] .sheet{animation:up .32s var(--ease)}
+#ctxsheet .sheet{padding-top:14px}
+.ctx-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ctx-head h2{margin:0}
+.ctx-close{flex:none;width:44px;height:44px;margin-right:-10px;border:0;border-radius:10px;background:transparent;color:var(--text-soft);display:grid;place-items:center}
+.ctx-close:hover{background:var(--hover)}
+.ctx-sheet .colchips button[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+/* tablet portrait (review 11/30, 820 px): two 재고 list columns left ~370 px each and cut every name short; the lists
+   go side by side only from 1000 px, and below that a name may take two lines */
+@media (min-width:760px) and (max-width:999px){.shop-grid.stock-columns{grid-template-columns:minmax(0,1fr)}
+  .compact .row-top{align-items:flex-start}
+  .compact .one-line{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}}
+/* remaining review items (11/30) */
+/* 내 차례 is one colour: amber edge and title, as on hoon-ticket */
+.col.mine{box-shadow:inset 0 0 0 1px var(--st-approval)}
+/* grades read at a glance without a new colour: A ink, B soft, C muted */
+.tag.grade-A{color:var(--text);background:var(--line-strong)}
+.tag.grade-B{color:var(--text-soft)}
+.tag.grade-C{color:var(--text-mute);background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.unit-id{color:var(--text-mute)}   /* no opacity: 5.6:1 light, 6.6:1 dark (KWCAG 5.4.3, axe TK-52) */
+/* phone: the 재고 summaries shrink to their headline, so the shelf starts on the first screen */
+@media (max-width:759px){
+  .stock-top{gap:8px}
+  .stock-top>.panel{padding:10px 14px}
+  .stock-top .shop-kv,.stock-top #window-times,.stock-top .sub{display:none}
+  .stock-top h3{font-size:12px;color:var(--text-mute);margin:0}
+  .stock-top .shop-countdown{font-size:17px;margin:2px 0 0}
+  .stock-top{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* phone header: a slimmer name row (it took ~25% of an 844 px screen) */
+@media (max-width:899px){.ident{padding-bottom:4px}.avatar{width:32px;height:32px}.morebtn{width:40px;height:40px;margin-bottom:4px}}
+/* one frame for every page (11/30, owner): the header and the pages share --frame, 1280 px; a page's content is not
+   stretched to it (the chat keeps its 760 px column, single lists keep their own measure), only the side margins move */
+:root{--frame:1280px}
+/* list folds (11/30, owner) */
+.fold-toggle{flex:none;position:relative;display:inline-grid;place-items:center;width:32px;min-height:32px;padding:0;
+  border:0;border-radius:8px;background:transparent;color:var(--accent-ink);font-size:13px;font-weight:700}
+.fold-toggle:hover{background:var(--hover)}
+.fold-toggle::after{content:"";position:absolute;inset:-6px}
+.fold-toggle svg{transition:transform .15s var(--ease)}
+.fold-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
+/* 재고: the "전체 …" row stays right under its list, open or closed (it used to sit at the stretched panel's foot and jump
+   up when opened) */
+.shop-grid.stock-columns{align-items:start}
+.stock-columns>.panel>details.more{margin-top:0}
+.shop-page details.more>summary,.shop-page details.more[open]>summary{padding:10px 2px 2px}
+/* 현황 도구 panel (11/30) */
+.g-tl .panel-head h2{margin:0}
+.g-tl .tcount{font-size:12px;font-weight:400;color:var(--text-mute)}
+.g-tl .panel-head .colchips button[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.g-tl .panel-head .colchips button{min-height:32px;padding:0 10px;font-size:12px;position:relative}
+.g-tl .panel-head .colchips button::after{content:"";position:absolute;inset:-6px}
+.tgroup{margin:12px 0 6px}
+.flow-link{color:inherit;text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:3px}
+html.js .role-cap{max-height:300px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 75%,transparent);mask-image:linear-gradient(#000 75%,transparent)}
+.role-all .tgroup:first-child{margin-top:0}
+/* axe on live data (11/30): the sheet's scrolling list takes keyboard focus (scrollable-region-focusable); the 내 차례
+   title's amber is darkened in light mode, 4.33 → 6.34:1 on the column's grey (color-contrast) */
+#chat-context:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;border-radius:8px}
+@media (prefers-color-scheme:light){:where(:root:not([data-theme=dark])) .colhead.owner .name{color:#7a5200}}
+:where(:root[data-theme=light]) .colhead.owner .name{color:#7a5200}
+/* the 전체 보기 dialog's scrolling body takes keyboard focus even when it holds only chips (KWCAG 6.1.1, axe 11/30) */
+.full-body:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+/* chat keyboard (KWCAG 6.1.1, 11/30): the talk and the focused message show where the keyboard is */
+#log:focus-visible{outline:2px solid var(--focus);outline-offset:4px;border-radius:12px}
+#log .bubble:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+/* 돌아가는 것 (12/01): the 30-minute check strip, grey = top of the hour (always the model), orange = woken by the gate, outline = skipped */
+.ops-strip{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0 8px}
+.ops-cell{display:inline-block;width:12px;height:18px;border-radius:3px;border:1px solid var(--line-strong);box-sizing:border-box;vertical-align:-4px}
+.ops-cell.on{background:var(--chart);border-color:var(--chart)}
+.ops-cell.hr{background:var(--text-mute);border-color:var(--text-mute)}
+.ops-legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:12px;color:var(--text-mute)}
+.ops-legend .ops-cell{margin-right:4px}
+/* 12/01: the two panels fold like 가게 구조 (a one-line sum in the summary) and sit side by side from 900 px */
+.ops-pair{display:grid;gap:12px;margin-top:12px;min-width:0}
+.ops-pair>*{min-width:0}
+.ops-pair:empty{display:none}
+@media (min-width:900px){.ops-pair{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:stretch}
+  .ops-pair:has(>section>details[open]):has(>section>details:not([open])){align-items:start}}  /* equal height when both are open or both folded; one open grows alone (as 재고) */  /* same split as .lower so the columns line up */
+/* 12/01 다듬기: 돌아가는 것 in the 재고·장부 parts. A day-row meter sits after the date; gate rows put the compact row inside details.move */
+.g-ops .day-tiles,.g-gate .day-tiles{margin-top:12px}
+.g-ops .stock-sec,.g-gate .stock-sec{margin:16px 0 0}
+.ops-meter{display:inline-block;width:96px;height:6px;margin-left:12px;border-radius:3px;background:var(--hover);vertical-align:2px;overflow:hidden}
+.ops-meter i{display:block;height:100%;background:var(--chart);border-radius:3px}
+.g-gate details.move .row-top{display:flex;align-items:center;gap:8px;min-width:0;padding-right:28px}
+.g-gate details.move .row-top .one-line{flex:1;min-width:0;font-size:14px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-gate details.move .row-top .time{flex:none;font-size:13px;color:var(--text)}
+.g-gate .shop-kv{margin-top:4px}
+
+/* gen3 (12/02): an ally's view-only code reads the chat but cannot speak (shell.js marks body.view-only) */
+.viewonly-note{display:none;margin:0;padding:12px 4px;font-size:13.5px;line-height:1.5;color:var(--text-soft)}
+body.view-only #f,body.view-only #replybar{display:none}
+body.view-only .viewonly-note{display:block}
+/* gen3 (12/02): 가게 tab = 재고 | 장부, two pages under one tab */
+.seg{display:inline-flex;border:1.6px solid var(--line-strong);border-radius:var(--wob-pill,999px);overflow:hidden}
+.seg a{display:flex;align-items:center;min-height:44px;padding:0 20px;font:400 18px/1 var(--hand,inherit);text-decoration:none;color:var(--text-mute)}
+.seg a[aria-current=page]{background:var(--pa-violet,var(--accent-soft));color:var(--text)}
+.seg a:focus-visible{outline-offset:-4px}
+.shop-countdown.unread{color:var(--text-mute)!important}
+/* gen3: a waiting consent is a card above the talk; the sheet opens only when the owner taps it */
+.cbar{display:flex;align-items:center;gap:10px;margin:8px 12px 0;padding:10px 12px;border:1.6px solid var(--line-strong);border-radius:var(--wob-s,12px);background:var(--surface,var(--bg));font-size:14px;line-height:1.45}
+.cbar[hidden]{display:none}
+.cbar p{margin:0;flex:1}
+.cbar b{font-family:var(--hand,inherit);font-weight:400;color:var(--in-amber,var(--text))}
+.cbar button{flex:none;min-height:44px;padding:0 16px;border:1.6px solid var(--ink,var(--text));border-radius:999px;background:var(--pa-amber,var(--accent-soft));color:var(--text);font:inherit;cursor:pointer}
+body.view-only .cbar{display:none}
+/* 재고 (12/03, owner): while both lists are folded, 선반 and 매입 stand the same height side by side; once a "전체 …" list
+   opens, the 760 px rule above lets each panel take its own height again. The "전체 …" row still sits right under its list */
+@media (min-width:1000px){.shop-grid.stock-columns:not(:has(details[open])){align-items:stretch}}

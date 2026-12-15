@@ -1,0 +1,9 @@
+name: shop_read
+description: Read shop inventory and selected market endpoints; args paths array.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

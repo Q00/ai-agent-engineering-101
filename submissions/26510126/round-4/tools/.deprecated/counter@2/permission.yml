@@ -1,0 +1,12 @@
+name: counter
+description: Automatically answer customer stock enquiries and issue honest checkout JWTs; defers complaints.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 2
+replaces: counter@1

@@ -1,0 +1,11 @@
+name: shop_read
+description: Read selected market endpoints. Args: paths array, optional skus array to filter /api/inventory units.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_read@1

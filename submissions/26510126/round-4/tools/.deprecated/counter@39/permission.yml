@@ -1,0 +1,13 @@
+name: counter
+description: 하이탑 또는 우유 문의와 명시적 SKU 구매 요청에 재고를 확인하고 서명 결제서를 제시합니다. 그 외 문의는 직접 확인하도록 넘깁니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 39
+replaces: counter@38

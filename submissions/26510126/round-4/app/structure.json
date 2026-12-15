@@ -1,0 +1,224 @@
+{
+ "generated_at": 1797262212.735272,
+ "groups": [
+  {
+   "id": "kit",
+   "title": "가게 안(키트)",
+   "who": "kit/agent_kit.py, 키트가 꺼지면 run_r4.sh가 다시 켬",
+   "rows": [
+    {
+     "name": "에이전트 루프",
+     "what": "손님 응대, 도구 사용, 메모",
+     "cadence": "늘",
+     "alive": true,
+     "last": 1797262032.3249743,
+     "watcher": "watch_r4.py · Hermes 경보(proc:kit)"
+    },
+    {
+     "name": "교훈 고정화",
+     "what": "lessons.md 다시 쓰기, 21시 하루 정리(digest)",
+     "cadence": "2.5시간·21:00",
+     "alive": null,
+     "last": 1797258702,
+     "watcher": "Hermes 함께 읽기"
+    },
+    {
+     "name": "M5 손님 첫수 고르기",
+     "what": "핸들러가 에이전트에게 넘긴 손님 메시지마다 에이전트 도구 중 먼저 할 것을 Decision 모델이 확률로 고름. 지금 손님 절반",
+     "cadence": "손님 메시지마다",
+     "alive": null,
+     "enabled": true,
+     "last": 1797261550.297797,
+     "watcher": "바로 알리는 곳 없음, 09시 아침 읽기에서 봐요"
+    },
+    {
+     "name": "손님 턴 빠른 길",
+     "what": "손님이 기다리는 동안의 모델 호출을 두 번째 길(모델 중계)로 먼저 보냄. 시간당 30번까지, 실패하면 평소 길(시장 데스크)로",
+     "cadence": "손님 메시지마다",
+     "alive": null,
+     "enabled": true,
+     "facts": "오늘 8번, 중앙값 8.3초, 데스크로 넘어감 0번",
+     "last": 1797261550,
+     "watcher": "바로 알리는 곳 없음, 손님 답 '조금 더 걸리고 있어요' 비율로 드러나요"
+    },
+    {
+     "name": "홀딩·A/B 교대·재시작 확인",
+     "what": "결제서 1시간 홀딩 풀기, 스위치 교대, drain",
+     "cadence": "20초·1초",
+     "alive": null,
+     "last": null,
+     "watcher": "키트 로그"
+    }
+   ]
+  },
+  {
+   "id": "run",
+   "title": "run_r4.sh (tmux r4)",
+   "who": "종훈 님 tmux 창. 전체 재시작은 그 창에서만(claim code)",
+   "rows": [
+    {
+     "name": "모델 중계",
+     "what": "두 번째 모델 길(llm_relay). 평소 길인 시장 데스크가 끊기면 대신하고, 손님 턴 빠른 길도 이리로 감",
+     "cadence": "늘",
+     "alive": true,
+     "watcher": "Hermes 경보(proc:relay)"
+    },
+    {
+     "name": "감시",
+     "what": "watch_r4: 비밀값·지갑·프로세스",
+     "cadence": "1분",
+     "alive": true,
+     "watcher": "Hermes 경보(watch:silent)"
+    },
+    {
+     "name": "앱 데이터",
+     "what": "app_gen3: 이 앱의 숫자",
+     "cadence": "30초",
+     "alive": true,
+     "watcher": "앱 헤더 '연결 끊김'"
+    },
+    {
+     "name": "A2A 터널",
+     "what": "a2a-r4.jghn.dev",
+     "cadence": "늘",
+     "alive": true,
+     "watcher": "키트 로그(3분 무응답)"
+    },
+    {
+     "name": "앱 터널",
+     "what": "r4.jghn.dev",
+     "cadence": "늘",
+     "alive": true,
+     "watcher": "앱에 접속이 안 됨"
+    }
+   ]
+  },
+  {
+   "id": "hermes",
+   "title": "Hermes (Mac, launchd)",
+   "who": "ai.hermes.gateway. 세션과 상관없이 돈다",
+   "rows": [
+    {
+     "name": "경보",
+     "cadence": "2분마다",
+     "enabled": true,
+     "last": 1797262212.0,
+     "status": "ok",
+     "next": 1797262320.0,
+     "agent": false,
+     "deliver": "telegram",
+     "what": "감시 기록·손님 대기·자기 차단을 읽어 새 종류만 텔레그램으로"
+    },
+    {
+     "name": "STATE",
+     "cadence": "30분마다",
+     "enabled": true,
+     "last": 1797260474.0,
+     "status": "ok",
+     "next": 1797262260.0,
+     "agent": false,
+     "deliver": "local",
+     "what": "수치 한 줄과 경보 요약을 STATE.md에"
+    },
+    {
+     "name": "함께 읽기",
+     "cadence": "매시 10분",
+     "enabled": true,
+     "last": 1797261012.0,
+     "status": "ok",
+     "next": 1797264600.0,
+     "agent": true,
+     "deliver": "local",
+     "what": "21시 하루 정리를 읽고 한국어로 함께 읽기(도구 없음)"
+    },
+    {
+     "name": "하루 정리",
+     "cadence": "매일 21:20",
+     "enabled": true,
+     "last": 1797250816.0,
+     "status": "ok",
+     "next": 1797337200.0,
+     "agent": false,
+     "deliver": "telegram",
+     "what": "21:20 하루 정리를 텔레그램으로"
+    },
+    {
+     "name": "로그 커밋",
+     "cadence": "3시간마다",
+     "enabled": true,
+     "last": 1797260832.0,
+     "status": "ok",
+     "next": 1797271620.0,
+     "agent": false,
+     "deliver": "telegram",
+     "what": "가게 logs/를 로컬 커밋(push 없음)"
+    },
+    {
+     "name": "아침 함께 읽기",
+     "cadence": "매일 09:00",
+     "enabled": true,
+     "last": 1797206414.0,
+     "status": "ok",
+     "next": 1797292800.0,
+     "agent": false,
+     "deliver": "telegram",
+     "what": "09시 Claude 아침 세션을 티켓으로 연다"
+    },
+    {
+     "name": "고장 감시",
+     "cadence": "3시간마다",
+     "enabled": false,
+     "last": 1797250716.0,
+     "status": "ok",
+     "next": null,
+     "agent": true,
+     "deliver": "telegram",
+     "what": "도구 고장을 찾아 '고쳐 주게'를 앱 채팅으로(12/14까지)"
+    },
+    {
+     "name": "구조",
+     "cadence": "10분마다",
+     "enabled": true,
+     "last": 1797261612.0,
+     "status": "ok",
+     "next": 1797262800.0,
+     "agent": false,
+     "deliver": "local",
+     "what": "이 표를 쓴다"
+    }
+   ],
+   "alive": true
+  },
+  {
+   "id": "session",
+   "title": "Claude 세션",
+   "who": "자동으로 도는 것은 09시 아침 세션 하나(Hermes가 티켓으로 연다)",
+   "rows": [
+    {
+     "name": "아침 함께 읽기",
+     "what": "하루치를 함께 읽고 환경 쪽 고칠 것 제안",
+     "cadence": "09:00",
+     "alive": null,
+     "last": 1797206692.730216,
+     "watcher": "Hermes가 열고 닫음"
+    }
+   ]
+  },
+  {
+   "id": "human",
+   "title": "사람 몫",
+   "who": "자동이 아님",
+   "rows": [
+    {
+     "name": "종훈 님",
+     "what": "goal·persona, push, run_r4.sh 전체 재시작, 넛지 켜기, 송금"
+    },
+    {
+     "name": "Claude(요청받을 때)",
+     "what": "키트·Hermes 코드 고치기, 키트만 drain 재시작"
+    }
+   ]
+  }
+ ],
+ "note": "세션이 꺼져도 가게 안 루프, run_r4.sh, Hermes는 계속 돈다. Claude 세션이 자동으로 맡는 일은 09시 아침 읽기뿐이다."
+}

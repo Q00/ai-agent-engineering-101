@@ -1,0 +1,11 @@
+name: forum_offer
+description: 한국어 포럼 글이나 정정 답글을 게시합니다. Args: sku, text, correction, thread (원글 번호), 모두 선택 사항.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 45
+logic: logic.py
+test: test.py
+version: 12
+replaces: forum_offer@11

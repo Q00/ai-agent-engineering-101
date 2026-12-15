@@ -1,0 +1,12 @@
+name: counter
+description: 한국어 재고 문의에 답하고 SKU 뒤 한글이 붙어도 정확히 식별된 상품의 결제서를 같은 대화 task로 발급합니다. 포럼 문구나 브랜드가 포함된 문의에서도 상품명을 찾아 처리합니다. args는 A2A 핸들 입력(text,data,task_id,context_id)입니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 13
+replaces: counter@12

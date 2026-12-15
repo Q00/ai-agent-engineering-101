@@ -1,0 +1,39 @@
+{
+  "about": "Which chart card sits where. Edit by hand: move a card id to another zone, change the order, or put '-' in front of an id to switch it off and keep its place. Saving the file is enough; the page reads it on each 30 s refresh. Add a line to 'changes' when you change something. Card ids and what they read: research/app-visuals.md.",
+  "zones": {
+    "shop.sign": [
+      "sign"
+    ],
+    "status.now": [],
+    "status.fixes": [
+      "gen2-compare"
+    ],
+    "stock.top": [
+      "shelf"
+    ],
+    "guests.main": [
+      "flow",
+      "replies",
+      "missed",
+      "hours"
+    ],
+    "ledger.top": []
+  },
+  "changes": [
+    {
+      "at": "2026-12-02 18:40",
+      "by": "design-app",
+      "what": "first deck: wallet, gen2-compare, shelf, flow, hours"
+    },
+    {
+      "at": "2026-12-03 12:20",
+      "by": "owner via claude",
+      "what": "sign (가게 간판) on top of 재고·손님·장부; wallet off 설계 › 지금 (the sign carries a small wallet line)"
+    },
+    {
+      "at": "2026-12-11 16:40",
+      "by": "owner via claude",
+      "what": "손님: 최근 응대(replies)와 다른 가게에서 산 것(missed)을 흐름 아래에 (r4-app-react compare/IDEAS.md 1·2)"
+    }
+  ]
+}

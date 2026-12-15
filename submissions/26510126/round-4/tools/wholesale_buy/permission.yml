@@ -1,0 +1,12 @@
+name: wholesale_buy
+description: 도매 상품의 견적을 조회하거나 매입합니다. Args: sku, qty (default 1), quote_only (default false), max_total (optional credits, including storage).
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 50000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 2
+replaces: wholesale_buy@1

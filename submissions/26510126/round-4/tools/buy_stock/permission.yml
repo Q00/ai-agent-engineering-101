@@ -1,0 +1,11 @@
+name: buy_stock
+description: 도매시장에서 지정 SKU 수량의 견적을 받고 상점 지갑으로 결제한 뒤 재고 매입을 확정합니다. Args: sku, qty.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1000000
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

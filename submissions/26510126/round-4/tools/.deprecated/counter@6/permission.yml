@@ -1,0 +1,12 @@
+name: counter
+description: Answer Korean customer enquiries with current matching inventory and issue checkout JWT for exact SKU or full product name; defer complaints.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 6
+replaces: counter@5

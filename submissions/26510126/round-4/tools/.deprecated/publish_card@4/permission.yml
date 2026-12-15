@@ -1,0 +1,12 @@
+name: publish_card
+description: 현재 재고에서 SKU별 판매 가능한 등급과 가격을 읽어 사실 기반 한국어 상점 Agent Card를 작성합니다. Args: 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 4
+replaces: publish_card@3

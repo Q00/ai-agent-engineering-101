@@ -1,0 +1,11 @@
+name: shop_read
+description: 시장 API GET 조회. 재고 경로 변형을 /api/inventory로 정규화하고 요청·실제 경로를 표시합니다. 그 외 404는 숨기지 않고 진단하며 일시적 서버·통신 오류는 최대 3회 재시도합니다. Args: paths 배열, 선택적 skus, terms, limit(1-50), own_settlements.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 7
+replaces: shop_read@6

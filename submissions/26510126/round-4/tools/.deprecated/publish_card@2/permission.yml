@@ -1,0 +1,12 @@
+name: publish_card
+description: Publish an Agent Card describing inventory inquiries and the exact structured checkout request accepted by the shop.
+permission:
+  write: [card.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 2
+replaces: publish_card@1

@@ -1,0 +1,10 @@
+name: orders_read
+description: 주문 데스크 카드와 시장 GET 경로를 읽습니다. args: optional path. 구매자 전용 POST 경로는 호출하지 않고 안내합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: orders_read@1

@@ -1,0 +1,13 @@
+name: counter
+description: 한국어 고객 메시지에서 단일 SKU 재고를 안내하고, 조건부가 아닌 명확한 SKU·등급·가격 구매 요청 또는 checkout에만 결제서를 발급합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 33
+replaces: counter@32

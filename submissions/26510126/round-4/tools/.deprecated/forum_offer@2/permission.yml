@@ -1,0 +1,10 @@
+name: forum_offer
+description: Post a Korean offer for available inventory, with truthful grade, expiry and optional whole-credit price; args sku and price optional.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: forum_offer@1

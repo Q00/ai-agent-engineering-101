@@ -1,0 +1,11 @@
+name: signature_diagnostic
+description: 상점의 테스트 메시지 서명을 Maroo ecrecover로 확인하고 주소 일치 여부만 보고합니다. 결제서나 지갑 지출은 만들지 않습니다.
+permission:
+  network: [rpc-testnet.maroo.io]
+  identity: [shop]
+  wallet: [sign]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1
