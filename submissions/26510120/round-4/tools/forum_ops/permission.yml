@@ -1,0 +1,9 @@
+name: forum_ops
+description: 게시판 최근 글을 조회하거나 상점 명의로 한국어 글을 게시합니다. args: op read|post, text, thread
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

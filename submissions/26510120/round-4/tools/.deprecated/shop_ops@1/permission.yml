@@ -1,0 +1,13 @@
+name: shop_ops
+description: 상점 운영 도구입니다. args: {"op":"status|demand|prices|supply|checkout", "sku":..., "qty":..., "unit":..., "price":..., "task":..., "claim":"A|B|C", "warranty_hours":...}. status는 재고/잔액, supply는 견적·결제·확인을 수행하며, checkout은 판매 JWT를 생성합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  wallet: [pay, sign_jwt]
+  pay_limit: 1000000
+  timeout: 180
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#1f4a38">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Gowun+Batang:wght@400;700&display=swap">
+<title>찾는 물건 접수장</title>
+<style>
+/* A neighbourhood shop: a painted green signboard, a paper ledger with a red margin line, rubber-stamp statuses. */
+:root{--sans:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",system-ui,sans-serif;
+  --sign:"Gowun Batang","Noto Serif KR","Noto Serif CJK KR",serif;--hand:"Gaegu","Gowun Batang",var(--sans);
+  --paper:#f7f1e1;--slip:#fffaf0;--rule:#ddd2b8;--edge:#c9bb9a;--ink:#2a2722;--soft:#5f5748;
+  --green:#1f4a38;--green-ink:#f7f1e1;--green-deep:#163629;--red:#a8382a;--blue:#2d5480;--focus:#0b5fc4;color-scheme:light}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font:15px/1.55 var(--sans);-webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;overscroll-behavior:none;word-break:keep-all;overflow-wrap:anywhere}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+[hidden]{display:none!important}
+.app{height:var(--app-h,100dvh);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr auto;max-width:720px;margin:0 auto;background:var(--paper)}
+@media (min-width:760px){body{background:#e9dfc6}.app{box-shadow:0 0 0 1px var(--edge)}}
+
+/* signboard */
+header{display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 18px 14px;background:var(--green);color:var(--green-ink)}
+.who{flex:1;min-width:0}
+.who h1{margin:0;font:700 22px/1.25 var(--sign);letter-spacing:-.01em}
+.status{display:flex;align-items:center;gap:7px;font-size:13px;margin-top:3px;color:#d6dfce}
+.dot{width:8px;height:8px;border-radius:50%;background:#9aa893;flex:none}
+.on .dot{background:#8fd694}.busy .dot{background:#f0c463}.off .dot{background:#f08d7c}
+.ghost{flex:none;min-height:40px;padding:0 14px;border-radius:4px;border:1px solid #7f9a85;background:transparent;color:inherit;font-size:14px}
+.ghost:hover{background:var(--green-deep)}
+
+/* tabs */
+nav{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--edge)}
+nav button{min-height:48px;border:0;background:transparent;font-weight:600;color:var(--soft);border-bottom:3px solid transparent}
+nav button[aria-selected=true]{color:var(--green);border-bottom-color:var(--green)}
+nav .new{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-left:6px;vertical-align:2px}
+
+main,.sheet{scrollbar-color:var(--edge) transparent;scrollbar-width:thin}
+main{overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0}
+.lead{margin:0;padding:18px 18px 14px;color:var(--soft)}
+
+/* the slip people fill in */
+.slip{margin:0 18px;padding:18px;background:var(--slip);border:1px solid var(--edge);border-radius:4px;display:grid;gap:14px}
+.field{display:grid;gap:4px;min-width:0}
+.field label,.field .lab{font-size:13px;font-weight:600;color:var(--soft)}
+.field input{width:100%;min-height:44px;padding:4px 2px;border:0;border-bottom:1.5px solid var(--edge);border-radius:0;background:transparent;
+  font:400 22px/1.3 var(--hand)}
+.field input::placeholder{color:#7d735d;opacity:1}
+.field input:focus{outline:0;border-bottom-color:var(--green);box-shadow:0 1.5px 0 var(--green)}
+.field input[aria-invalid=true]{border-bottom-color:var(--red)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}
+.when{display:grid;grid-template-columns:repeat(3,1fr);border:1.5px solid var(--edge);border-radius:4px;overflow:hidden}
+.when label{position:relative;display:grid;place-items:center;min-height:44px;font-size:15px;font-weight:500;color:var(--ink);cursor:pointer}
+.when label+label{border-left:1px solid var(--edge)}
+.when input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.when label:has(input:checked){background:var(--green);color:var(--green-ink)}
+.when label.sel{background:var(--green);color:var(--green-ink)}
+.when label:focus-within{box-shadow:inset 0 0 0 2px var(--focus)}
+.main{min-height:50px;border:0;border-radius:4px;background:var(--green);color:var(--green-ink);font-weight:700;font-size:16px}
+.main:hover{background:var(--green-deep)}
+.main:disabled{opacity:.55;cursor:default}
+.msg{margin:0;font-size:14px;min-height:0}
+.msg.bad{color:var(--red)}.msg.good{color:var(--green)}
+
+/* the ledger */
+.bookhead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:26px 18px 10px}
+.bookhead h2{margin:0;font:700 19px/1.3 var(--sign)}
+.mine{display:flex;align-items:center;gap:8px;min-height:40px;font-size:14px;color:var(--soft);cursor:pointer}
+.mine input{width:18px;height:18px;accent-color:var(--green);margin:0}
+.book{list-style:none;margin:0;padding:0 0 calc(28px + env(safe-area-inset-bottom));position:relative}
+.book li{display:grid;grid-template-columns:54px 1fr;border-top:1px solid var(--rule)}
+.book li:last-child{border-bottom:1px solid var(--rule)}
+.no{font:400 19px/1.3 var(--hand);color:var(--soft);text-align:right;padding:16px 12px 0 0;border-right:1.5px solid #dba79c}
+.entry{padding:13px 18px 14px 14px;min-width:0}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.item{font:700 23px/1.25 var(--hand);margin:0}
+.stamp{flex:none;margin-top:2px;padding:1px 8px;border:2px solid currentColor;border-radius:3px;font-size:13px;font-weight:700;transform:rotate(-3deg);color:var(--soft);background:var(--slip)}
+.stamp.looking{color:var(--blue)}.stamp.in_stock{color:var(--green)}.stamp.cannot{color:var(--red)}
+.meta{display:flex;flex-wrap:wrap;gap:0 14px;margin:2px 0 0;font-size:14px;color:var(--soft)}
+.note{margin:4px 0 0;font:400 19px/1.35 var(--hand)}
+.answer{margin:10px 0 0;font-size:15px}
+.answer b{color:var(--green);font-weight:700;margin-right:6px}
+.acts{display:flex;gap:18px;margin-top:4px}
+.link{min-height:40px;padding:0;border:0;background:none;color:var(--soft);font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.link:hover{color:var(--ink)}.link.sure{color:var(--red);font-weight:700}
+.none{padding:22px 18px 34px;color:var(--soft);margin:0}
+
+/* chat */
+#log{padding:16px 18px 10px}
+.row{display:flex;margin:4px 0}.row.me{justify-content:flex-end}
+.bubble{min-width:0;max-width:82%;padding:9px 14px;border-radius:4px 14px 14px 14px;white-space:pre-wrap;background:var(--slip);border:1px solid var(--rule)}
+.me .bubble{background:var(--green);border-color:var(--green);color:var(--green-ink);border-radius:14px 4px 14px 14px}
+.pending .bubble{opacity:.6}
+.name{font-size:13px;color:var(--soft);margin:12px 0 2px}
+.sys{text-align:center;color:var(--soft);font-size:13px;margin:12px 0}
+.card{margin:10px 0;background:var(--slip);border:1px solid var(--edge);border-radius:4px;padding:12px 14px;max-width:82%}
+.card b{display:block;font-family:var(--sign);font-size:16px}
+.card div{white-space:pre-wrap;margin-top:2px}
+footer{padding:8px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--rule);background:var(--paper)}
+#f{display:flex;align-items:flex-end;gap:8px}
+#t{flex:1;min-width:0;border:1.5px solid var(--edge);border-radius:4px;resize:none;background:var(--slip);font-size:16px;line-height:1.4;padding:10px 12px;height:46px;max-height:140px}
+#t:focus{outline:0;border-color:var(--green)}
+#go{flex:none;min-height:46px;padding:0 18px;border-radius:4px;border:0;background:var(--green);color:var(--green-ink);font-weight:700}
+#go:disabled{opacity:.45;cursor:default}
+
+/* sheets: activity and MeshKit consent */
+.shade{position:fixed;inset:0;background:rgb(30 25 15/.5);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sheet{width:100%;max-width:560px;max-height:84dvh;overflow-y:auto;background:var(--slip);border-radius:8px 8px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom))}
+@media (min-width:600px){.shade{align-items:center}.sheet{border-radius:8px}}
+.sheethead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sheet h3{margin:0;font:700 19px/1.3 var(--sign)}
+.sheet h4{margin:22px 0 4px;font-size:14px;color:var(--soft)}
+.sheet .sub{margin:4px 0 14px;color:var(--soft);font-size:14px}
+.list div,.kv div{padding:10px 0;border-top:1px solid var(--rule)}
+.list small{display:block;color:var(--soft);font-size:13px}
+.kv div{display:flex;justify-content:space-between;gap:16px}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.actions button{min-height:48px;border-radius:4px;border:1.5px solid var(--edge);background:transparent;font-weight:700}
+.actions .yes{background:var(--green);border-color:var(--green);color:var(--green-ink)}
+.credit{margin-top:22px;padding-top:12px;border-top:1px solid var(--rule);color:var(--soft);font-size:13px}
+.credit a{color:inherit}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="who"><h1><span id="nm">가게</span> 접수장</h1>
+      <div class="status" id="st" role="status"><span class="dot"></span><span id="stt">연결하는 중</span></div></div>
+    <button class="ghost" id="act" type="button">가게 근황</button>
+  </header>
+  <nav role="tablist">
+    <button type="button" role="tab" id="tab-book" aria-controls="view-book" aria-selected="true">찾는 물건</button>
+    <button type="button" role="tab" id="tab-chat" aria-controls="view-chat" aria-selected="false">주인과 대화<span class="new" id="fresh" hidden></span></button>
+  </nav>
+
+  <main id="view-book" role="tabpanel" aria-labelledby="tab-book">
+    <p class="lead">찾는 물건을 적어 두시면 주인이 보고 들일지 정합니다. 적는다고 바로 주문되지는 않습니다.</p>
+    <form class="slip" id="w" autocomplete="off" novalidate>
+      <div class="field"><label for="w-item">찾는 물건</label><input id="w-item" maxlength="60" placeholder="세탁세제 3L" aria-describedby="w-msg"></div>
+      <div class="two">
+        <div class="field"><label for="w-budget">예산 (크레딧)</label><input id="w-budget" inputmode="numeric" maxlength="11" placeholder="15,000"></div>
+        <div class="field"><label for="w-name">부를 이름</label><input id="w-name" maxlength="20" placeholder="손님"></div>
+      </div>
+      <div class="field"><span class="lab" id="w-when">언제까지</span>
+        <div class="when" role="radiogroup" aria-labelledby="w-when">
+          <label><input type="radio" name="when" value="오늘">오늘</label>
+          <label><input type="radio" name="when" value="이번 주" checked>이번 주</label>
+          <label><input type="radio" name="when" value="천천히">천천히</label>
+        </div></div>
+      <div class="field"><label for="w-note">덧붙일 말</label><input id="w-note" maxlength="120" placeholder="향이 약한 것으로"></div>
+      <button class="main" id="w-go">장부에 적기</button>
+      <p class="msg" id="w-msg" role="status" hidden></p>
+    </form>
+    <div class="bookhead"><h2>장부</h2><label class="mine"><input type="checkbox" id="only">내가 적은 것만</label></div>
+    <div id="book"><p class="none">장부를 펴는 중입니다.</p></div>
+  </main>
+
+  <main id="view-chat" role="tabpanel" aria-labelledby="tab-chat" hidden><div id="log"></div></main>
+  <footer id="foot" hidden>
+    <form id="f"><textarea id="t" rows="1" placeholder="주인에게 물어보기" aria-label="메시지" enterkeyhint="send" autocomplete="off"></textarea>
+      <button id="go" disabled>보내기</button></form>
+  </footer>
+</div>
+
+<div class="shade" id="consent" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ch">
+  <h3 id="ch">허락이 필요합니다</h3><p class="sub" id="cname"></p><div class="kv" id="cargs"></div>
+  <div class="actions"><button id="no" type="button">거절</button><button id="yes" class="yes" type="button">허용</button></div>
+</div></div>
+<div class="shade" id="activity" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ah">
+  <div class="sheethead"><h3 id="ah">가게 근황</h3><button class="link" id="aclose" type="button">닫기</button></div>
+  <h4>방금 한 일</h4><div id="moves"></div>
+  <h4>주인이 직접 만든 도구</h4><div id="forged"></div>
+  <h4>이 앱이 준 도구</h4><div id="apptools"></div>
+  <div class="credit">agent market 미니앱 키트로 만들었습니다. <a href="https://github.com/Q00/meshkit" target="_blank" rel="noopener">MeshKit</a>과
+    <a href="https://github.com/Q00/ouroboros" target="_blank" rel="noopener">Ouroboros</a>에서 영감을 받은 키트입니다.</div>
+</div></div>
+
+<script src="/miniapp.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const store = {get: k => { try { return localStorage.getItem(k) } catch (e) { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch (e) {} }};
+const me = store.get('miniapp-user') || 'guest-' + Math.random().toString(36).slice(2, 6);
+store.set('miniapp-user', me);
+const touch = matchMedia('(pointer: coarse)').matches;
+let view = {chat: [], consents: [], moves: [], forged: {}, app_tools: {}}, seen = 0, waiting = 0, tab = 'book';
+
+/* ---------- the want list: app-data/wants.json ----------
+   One want: {id, item, budget, when, note, who, by, status, answer, told, ts}. by = the browser that wrote it, or 'agent'.
+   The agent's own tools may write this file too, so everything read back is cleaned first. */
+const STATUS = {new: '적어 둠', looking: '알아보는 중', in_stock: '들여왔어요', cannot: '못 구해요'};
+const OPEN = ['new', 'looking'];
+const cut = (v, n) => String(v ?? '').trim().slice(0, n);
+let wants = null, line = Promise.resolve();
+
+function clean(data) {
+  const rows = data && Array.isArray(data.items) ? data.items : [];
+  return rows.filter(w => w && typeof w === 'object' && cut(w.item, 60)).map(w => ({
+    id: Math.max(0, Math.floor(Number(w.id)) || 0), item: cut(w.item, 60), budget: Math.max(0, Math.floor(Number(w.budget)) || 0),
+    when: cut(w.when, 10), note: cut(w.note, 120), who: cut(w.who, 20) || '손님', by: cut(w.by, 40),
+    status: STATUS[w.status] ? w.status : 'new', answer: cut(w.answer, 300), told: !!w.told, ts: Number(w.ts) || 0}));
+}
+const bytes = d => new TextEncoder().encode(JSON.stringify(d, null, 1)).length;
+
+/* Read what is saved, change it, write it back; one change at a time, so two quick changes do not lose each other. */
+function change(fn) {
+  const run = line.then(async () => {
+    const items = clean(await miniapp.load('wants'));
+    const out = fn(items);
+    const data = {about: '앱에서 사람들이 적은 찾는 물건. 희망 목록이고 결제된 주문이 아님.', items};
+    while (items.length > 1 && bytes(data) > 60000) {           // the kit keeps 64 KB: drop the oldest answered want first
+      const i = items.findIndex(w => !OPEN.includes(w.status));
+      items.splice(Math.max(i, 0), 1);
+    }
+    const r = await miniapp.save('wants', data);
+    if (r.error) throw new Error(r.error);
+    wants = items; drawBook();
+    return out;
+  });
+  line = run.catch(() => {});
+  return run;
+}
+function add(items, w) {
+  const id = items.reduce((m, x) => Math.max(m, x.id), 0) + 1;
+  const row = {id, item: '', budget: 0, when: '', note: '', who: '손님', by: '', status: 'new', answer: '', told: false, ts: Math.floor(Date.now() / 1000), ...w};
+  items.push(row);
+  return row;
+}
+async function refresh() {
+  if (document.hidden) return;
+  try { const w = clean(await miniapp.load('wants')); if (JSON.stringify(w) !== JSON.stringify(wants)) { wants = w; drawBook() } } catch (e) {}
+}
+
+const num = n => Number(n).toLocaleString('ko-KR');
+const day = ts => { const d = new Date(ts * 1000); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
+const asking = new Set();                                       // wants whose question is with the agent right now
+
+function drawBook() {
+  if (!wants) return;
+  const only = $('only').checked, rows = wants.filter(w => !only || w.by === me).slice().reverse();
+  if (!rows.length) {
+    $('book').innerHTML = `<p class="none">${only ? '이 기기에서 적은 물건이 없습니다.' : '아직 적힌 물건이 없습니다. 위에 첫 줄을 적어 주세요.'}</p>`;
+    return;
+  }
+  $('book').innerHTML = '<ol class="book">' + rows.map(w => {
+    const own = w.by === me, meta = [w.who, w.budget ? `${num(w.budget)} 크레딧` : '예산 안 정함', w.when, w.ts ? day(w.ts) : ''].filter(Boolean);
+    const acts = [];
+    if (own && OPEN.includes(w.status) && !w.told && !asking.has(w.id)) acts.push(`<button class="link" type="button" data-do="tell" data-id="${w.id}">주인에게 다시 알리기</button>`);
+    if (own) acts.push(`<button class="link" type="button" data-do="drop" data-id="${w.id}">지우기</button>`);
+    return `<li><span class="no">${w.id}</span><div class="entry">
+      <div class="top"><p class="item">${esc(w.item)}</p><span class="stamp ${w.status}">${STATUS[w.status]}</span></div>
+      <p class="meta">${meta.map(m => `<span>${esc(m)}</span>`).join('')}</p>
+      ${w.note ? `<p class="note">${esc(w.note)}</p>` : ''}
+      ${w.answer ? `<p class="answer"><b>주인</b>${esc(w.answer)}</p>` : asking.has(w.id) ? '<p class="answer"><b>주인</b>장부를 읽고 있습니다.</p>' : ''}
+      ${acts.length ? `<div class="acts">${acts.join('')}</div>` : ''}</div></li>`;
+  }).join('') + '</ol>';
+}
+
+/* Tell the agent about a want in the chat, and write its answer next to the want. */
+async function tell(w) {
+  asking.add(w.id); drawBook();
+  const text = `[접수장 ${w.id}번] 찾는 물건: ${w.item} / 예산: ${w.budget ? num(w.budget) + ' 크레딧' : '안 정함'} / 언제까지: ${w.when || '안 정함'}`
+    + (w.note ? ` / 덧붙인 말: ${w.note}` : '') + '\n장부에는 이미 적혀 있습니다. 결제한 주문은 아니고 찾는다는 뜻입니다. 구할 수 있는지, 얼마쯤인지 짧게 알려 주세요.';
+  let reply = null;
+  try { reply = (await say(text)).reply } catch (e) {}
+  asking.delete(w.id);
+  await change(items => {
+    const x = items.find(x => x.id === w.id && x.item === w.item);
+    if (x && reply) { x.told = true; if (!x.answer) x.answer = cut(reply, 300) }
+  }).catch(() => {});
+  drawBook();
+}
+
+$('w').onsubmit = async e => {
+  e.preventDefault();
+  const item = cut($('w-item').value, 60), msg = $('w-msg');
+  const show = (text, cls) => { msg.textContent = text; msg.className = 'msg ' + cls; msg.hidden = false; };
+  $('w-item').setAttribute('aria-invalid', String(!item));
+  if (!item) { show('찾는 물건 이름을 적어 주세요.', 'bad'); $('w-item').focus(); return; }
+  const who = cut($('w-name').value, 20);
+  store.set('miniapp-name', who);
+  $('w-go').disabled = true;
+  try {
+    const w = await change(items => add(items, {item, who: who || '손님', by: me, note: cut($('w-note').value, 120),
+      budget: Number($('w-budget').value.replace(/\D/g, '')) || 0, when: document.querySelector('[name=when]:checked').value}));
+    for (const id of ['w-item', 'w-budget', 'w-note']) $(id).value = '';
+    show(`${w.id}번으로 적었습니다. 주인의 답은 장부에 함께 적힙니다.`, 'good');
+    tell(w);
+  } catch (err) { show('장부에 적지 못했습니다. 연결을 확인하고 다시 눌러 주세요.', 'bad'); }
+  $('w-go').disabled = false;
+};
+$('w-item').addEventListener('input', () => { $('w-item').setAttribute('aria-invalid', 'false'); $('w-msg').hidden = true; });
+$('w-budget').addEventListener('input', e => { const n = e.target.value.replace(/\D/g, '').slice(0, 9); e.target.value = n ? num(n) : ''; });
+$('w-name').value = store.get('miniapp-name') || '';
+const mark = () => document.querySelectorAll('.when label').forEach(l => l.classList.toggle('sel', l.firstChild.checked));  // browsers without :has()
+document.querySelectorAll('[name=when]').forEach(r => r.onchange = mark); mark();
+$('only').onchange = drawBook;
+
+$('book').onclick = async e => {
+  const b = e.target.closest('button[data-do]');
+  if (!b) return;
+  const w = wants.find(w => w.id === Number(b.dataset.id));
+  if (!w) return;
+  if (b.dataset.do === 'tell') return tell(w);
+  if (!b.classList.contains('sure')) {                          // the second tap deletes
+    b.classList.add('sure'); b.textContent = '한 번 더 누르면 지웁니다';
+    setTimeout(() => { if (b.isConnected) { b.classList.remove('sure'); b.textContent = '지우기'; } }, 4000);
+    return;
+  }
+  try {
+    await change(items => { const i = items.findIndex(x => x.id === w.id && x.item === w.item); if (i >= 0) items.splice(i, 1); });
+    if (w.told && OPEN.includes(w.status)) say(`[접수장 ${w.id}번] ${w.item}은(는) 이제 안 찾습니다. 이것 때문에 들이지 마세요.`).catch(() => {});
+  } catch (err) { b.textContent = '지우지 못했습니다'; }
+};
+
+/* ---------- tools the page gives the agent (they work while someone has the app open) ---------- */
+miniapp.offer('read_wants', 'the want list of your app: things people look for, with budget and deadline. args {status: new|looking|in_stock|cannot, '
+  + 'optional}. A want is a wish, not a paid order: weigh it against supply price and fees before you buy. Also saved as app-data/wants.json.', async a => {
+  const rows = clean(await miniapp.load('wants')).filter(w => !a?.status || w.status === a.status);
+  return rows.length ? rows.map(({by, told, ts, ...w}) => ({...w, from: by === 'agent' ? 'market customer' : 'app'})) : 'the want list is empty';
+});
+miniapp.offer('update_want', 'answer a want on the list; the person sees it at once. args {id, status: looking|in_stock|cannot, answer: one or two '
+  + 'honest sentences in Korean}. Use in_stock only when the unit is really in your inventory.', a => {
+  if (!STATUS[a?.status]) return 'status must be one of new, looking, in_stock, cannot';
+  return change(items => {
+    const w = items.find(w => w.id === Number(a.id));
+    if (!w) return `no want with id ${a.id}`;
+    w.status = a.status; w.told = true;
+    if (a.answer) w.answer = cut(a.answer, 300);
+    return `want ${w.id} (${w.item}) is now ${w.status}`;
+  });
+});
+miniapp.offer('add_want', 'write down something a market customer asked for and you did not have, so you can see what is asked for most. Not for people in your app: what they want is already on the list (use app_update_want). '
+  + 'args {item, who, budget, note}; only item is required.', a => {
+  const item = cut(a?.item, 60), who = cut(a?.who, 20) || '시장 손님';
+  if (!item) return 'item is required';
+  return change(items => {
+    // The agent once copied a want its own app had just told it about (12-15): an app visitor's want is never written twice.
+    const same = items.find(w => w.by !== 'agent' && w.item === item && OPEN.includes(w.status));
+    if (who.startsWith('guest-') || (same && Date.now() / 1000 - same.ts < 600))
+      return (same ? `already on the list as ${same.id}` : 'people in your app write their own wants') + '; answer it with app_update_want';
+    const old = items.find(w => w.item === item && w.who === who && OPEN.includes(w.status));
+    if (old) return `already on the list as ${old.id}`;
+    return `written down as ${add(items, {item, who, by: 'agent', told: true, budget: Math.max(0, Number(a.budget) || 0), note: cut(a.note, 120)}).id}`;
+  });
+});
+miniapp.offer('show_card', 'show the person a card in the chat; args {title, body}', a => {
+  cards.push({who: 'card', title: a?.title || '', text: a?.body || '', ts: Date.now() / 1000}); drawChat(); return 'shown';
+});
+
+/* ---------- chat ---------- */
+let cards = [], pending = [], drawn = '', heard = null;
+async function say(text) {
+  const p = {text, base: view.chat.filter(m => m.who === me).length + pending.length};
+  pending.push(p); waiting++; drawChat(); status();
+  try { return await miniapp.chat(text, me) } finally { waiting--; pending = pending.filter(x => x !== p); drawChat(); status(); }
+}
+function drawChat() {
+  const firsts = view.chat.filter(m => m.first).length;         // messages the agent sent without being asked
+  if (heard !== null && firsts > heard && tab !== 'chat') $('fresh').hidden = false;
+  if (view.agent) heard = firsts;
+  const items = view.chat.concat(cards).sort((a, b) => a.ts - b.ts), mine = view.chat.filter(m => m.who === me).length;
+  const unsent = pending.filter(p => mine <= p.base), key = JSON.stringify([items.length, items.at(-1), unsent, waiting, view.agent]);
+  if (key === drawn) return;
+  drawn = key;
+  const box = $('view-chat'), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  if (!items.length && !unsent.length) { $('log').innerHTML = '<p class="none">아직 나눈 말이 없습니다. 재고나 값을 물어보세요.</p>'; return; }
+  let html = '', last = '';
+  for (const m of items) {
+    if (m.who === 'card') html += `<div class="card"><b>${esc(m.title)}</b><div>${esc(m.text)}</div></div>`;
+    else if (m.who === 'kit') html += `<div class="sys">${esc(m.text)}</div>`;
+    else {
+      if (m.who !== me && last !== m.who) html += `<div class="name">${m.who === 'agent' ? '주인' : esc(m.who)}</div>`;
+      html += `<div class="row ${m.who === me ? 'me' : ''}"><div class="bubble">${esc(m.text)}</div></div>`;
+    }
+    last = m.who;
+  }
+  for (const p of unsent) html += `<div class="row me pending"><div class="bubble">${esc(p.text)}</div></div>`;
+  if (waiting) html += '<div class="name">주인이 답을 쓰고 있습니다.</div>';
+  $('log').innerHTML = html;
+  if (atEnd || unsent.length) box.scrollTop = box.scrollHeight;
+}
+const t = $('t');
+const grow = () => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 3, 140) + 'px'; $('go').disabled = !t.value.trim(); };
+t.addEventListener('input', grow);
+t.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !touch) { e.preventDefault(); $('go').click(); } });
+$('f').onsubmit = e => { e.preventDefault(); const v = t.value.trim(); t.value = ''; grow(); if (v) say(v).catch(() => {}); if (!touch) t.focus(); };
+
+/* ---------- tabs, status, activity, consent ---------- */
+function go(to) {
+  tab = to;
+  for (const k of ['book', 'chat']) { $('view-' + k).hidden = k !== to; $('tab-' + k).setAttribute('aria-selected', String(k === to)); }
+  $('foot').hidden = to !== 'chat';
+  if (to === 'chat') { $('fresh').hidden = true; $('view-chat').scrollTop = $('view-chat').scrollHeight; }
+}
+$('tab-book').onclick = () => go('book');
+$('tab-chat').onclick = () => go('chat');
+function status() {
+  const on = Date.now() - seen < 6000;
+  $('st').className = 'status ' + (!on ? 'off' : waiting ? 'busy' : 'on');
+  const text = !on ? '가게와 연결이 끊겼습니다' : waiting ? '주인이 답을 쓰는 중' : '주인이 가게를 보는 중';
+  if ($('stt').textContent !== text) $('stt').textContent = text;
+}
+setInterval(status, 1000);
+const list = (el, rows) => { el.innerHTML = rows.length ? `<div class="list">${rows.map(([a, b]) => `<div>${esc(a)}${b ? `<small>${esc(b)}</small>` : ''}</div>`).join('')}</div>` : '<p class="sub">아직 없습니다.</p>'; };
+function fillActivity() {
+  list($('moves'), (view.moves || []).slice(0, 6).map(m => [m.thought || m.action, m.thought ? m.action : '']));
+  list($('forged'), Object.entries(view.forged || {}));
+  list($('apptools'), Object.entries(view.app_tools || {}));
+}
+$('act').onclick = () => { fillActivity(); $('activity').hidden = false; $('aclose').focus(); };
+const shut = () => { $('activity').hidden = true; $('act').focus(); };
+$('aclose').onclick = shut;
+$('activity').onclick = e => { if (e.target === $('activity')) shut(); };
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('activity').hidden) shut(); });
+
+const handled = new Set();
+function showConsent() {
+  const c = view.consents.find(c => !handled.has(c.id));
+  $('consent').hidden = !c;
+  if (!c || $('consent').dataset.id === c.id) return;
+  $('consent').dataset.id = c.id;
+  $('cname').innerHTML = `<span class="mono">${esc(c.name)}</span> 실행을 요청했습니다. 허용하면 이 내용 그대로 실행합니다.`;
+  const args = Object.entries(c.args || {});
+  $('cargs').innerHTML = args.length ? args.map(([k, v]) => `<div><span>${esc(k)}</span><span>${esc(typeof v === 'string' ? v : JSON.stringify(v))}</span></div>`).join('') : '<div><span>인자</span><span>없음</span></div>';
+  const answer = ok => { handled.add(c.id); miniapp.consent(c.id, ok); $('consent').hidden = true; $('consent').dataset.id = ''; };
+  $('yes').onclick = () => answer(true);
+  $('no').onclick = () => answer(false);
+}
+
+miniapp.onState(s => {
+  seen = Date.now(); view = s;
+  if (s.agent && $('nm').textContent !== s.agent) { $('nm').textContent = s.agent; document.title = s.agent + ' 접수장'; }
+  drawChat(); status(); showConsent();
+  if (!$('activity').hidden) fillActivity();
+});
+refresh(); setInterval(refresh, 8000);
+document.addEventListener('visibilitychange', refresh);
+
+// iOS scrolls the page instead of resizing it when the keyboard opens: follow the visible area.
+const vv = window.visualViewport;
+if (vv) {
+  const fit = () => { if (vv.scale > 1.01) return; document.documentElement.style.setProperty('--app-h', vv.height + 'px'); scrollTo(0, 0); };
+  vv.addEventListener('resize', fit); fit();
+}
+</script>
+</body>
+</html>

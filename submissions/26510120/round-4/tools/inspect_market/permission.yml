@@ -1,0 +1,9 @@
+name: inspect_market
+description: 시장 문서와 엔티티를 조회하거나 카탈로그 상품명을 검색합니다. args: path 목록 또는 search 문자열
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: inspect_market@2
