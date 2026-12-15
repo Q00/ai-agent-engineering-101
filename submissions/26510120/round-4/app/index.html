@@ -272,7 +272,7 @@ function drawBook() {
 async function tell(w) {
   asking.add(w.id); drawBook();
   const text = `[접수장 ${w.id}번] 찾는 물건: ${w.item} / 예산: ${w.budget ? num(w.budget) + ' 크레딧' : '안 정함'} / 언제까지: ${w.when || '안 정함'}`
-    + (w.note ? ` / 덧붙인 말: ${w.note}` : '') + '\n결제한 주문은 아니고 찾는다는 뜻입니다. 구할 수 있는지, 얼마쯤인지 짧게 알려 주세요.';
+    + (w.note ? ` / 덧붙인 말: ${w.note}` : '') + '\n장부에는 이미 적혀 있습니다. 결제한 주문은 아니고 찾는다는 뜻입니다. 구할 수 있는지, 얼마쯤인지 짧게 알려 주세요.';
   let reply = null;
   try { reply = (await say(text)).reply } catch (e) {}
   asking.delete(w.id);
@@ -342,11 +342,15 @@ miniapp.offer('update_want', 'answer a want on the list; the person sees it at o
     return `want ${w.id} (${w.item}) is now ${w.status}`;
   });
 });
-miniapp.offer('add_want', 'write down something a market customer asked for and you did not have, so you can see what is asked for most. '
+miniapp.offer('add_want', 'write down something a market customer asked for and you did not have, so you can see what is asked for most. Not for people in your app: what they want is already on the list (use app_update_want). '
   + 'args {item, who, budget, note}; only item is required.', a => {
   const item = cut(a?.item, 60), who = cut(a?.who, 20) || '시장 손님';
   if (!item) return 'item is required';
   return change(items => {
+    // The agent once copied a want its own app had just told it about (12-15): an app visitor's want is never written twice.
+    const same = items.find(w => w.by !== 'agent' && w.item === item && OPEN.includes(w.status));
+    if (who.startsWith('guest-') || (same && Date.now() / 1000 - same.ts < 600))
+      return (same ? `already on the list as ${same.id}` : 'people in your app write their own wants') + '; answer it with app_update_want';
     const old = items.find(w => w.item === item && w.who === who && OPEN.includes(w.status));
     if (old) return `already on the list as ${old.id}`;
     return `written down as ${add(items, {item, who, by: 'agent', told: true, budget: Math.max(0, Number(a.budget) || 0), note: cut(a.note, 120)}).id}`;
