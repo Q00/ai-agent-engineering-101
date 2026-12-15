@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agentic AI Week 14: 상호 테스트</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+KR:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#FFFFFF;
+  --ink:#1C1917;
+  --body:#44403C;
+  --muted:#78716C;
+  --faint:#A8A29E;
+  --line:#E7E5E4;
+  --wash:#FAFAF9;
+  --link:#2563EB;
+  --mono:'IBM Plex Mono', ui-monospace, monospace;
+  --sans:'Pretendard Variable', Pretendard, -apple-system, sans-serif;
+  --serif:Fraunces, 'Noto Serif KR', Georgia, serif;
+  --maxw:680px;
+  --r:8px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  background:var(--paper);
+  color:var(--body);
+  font-family:var(--sans);
+  font-weight:400;
+  line-height:1.8;
+  font-size:15.5px;
+  word-break:keep-all;
+  overflow-wrap:break-word;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--ink);color:var(--paper)}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* ---------- layout ---------- */
+.sheet{max-width:1040px;margin:0 auto;padding:0 24px}
+.col{max-width:var(--maxw);margin:0 auto;position:relative}
+
+/* ---------- header ---------- */
+header.doc{padding:40px 0 0}
+.topnav{font-family:var(--mono);font-size:11px;letter-spacing:.04em;margin-bottom:56px;display:flex;justify-content:space-between;gap:16px}
+
+.masthead{padding-bottom:64px;border-bottom:1px solid var(--line)}
+.masthead .wk{
+  font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--faint);margin-bottom:16px;
+}
+h1.title{
+  font-family:var(--serif);font-weight:500;
+  font-size:clamp(30px,4.6vw,44px);line-height:1.2;
+  letter-spacing:-0.01em;color:var(--ink);text-wrap:balance;
+}
+h1.title .en{display:block;font-family:var(--mono);font-size:12px;font-weight:400;color:var(--muted);letter-spacing:.06em;margin-top:14px}
+.lede{
+  margin-top:26px;max-width:560px;font-size:16px;line-height:1.85;color:var(--muted);
+}
+.lede .q{font-weight:600;color:var(--ink)}
+
+/* ---------- section scaffolding ---------- */
+section{padding:56px 0 8px}
+.secmark{
+  display:flex;align-items:baseline;gap:14px;margin-bottom:32px;
+  border-top:1px solid var(--line);padding-top:20px;
+}
+.secmark .no{
+  font-family:var(--mono);font-weight:500;font-size:10.5px;color:var(--faint);
+  letter-spacing:.12em;white-space:nowrap;text-transform:uppercase;
+}
+.secmark h2{font-family:var(--serif);font-weight:500;font-size:clamp(21px,2.8vw,26px);line-height:1.3;letter-spacing:-0.005em;color:var(--ink);text-wrap:balance}
+h3{font-family:var(--serif);font-weight:500;font-size:18px;margin:44px 0 14px;color:var(--ink)}
+h3 .tag{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.12em;display:block;margin-bottom:6px;font-weight:500}
+p{margin-bottom:20px}
+strong{font-weight:600;color:var(--ink)}
+em{font-style:normal;font-weight:600;color:var(--ink);box-shadow:inset 0 -0.35em 0 rgba(28,25,23,.07)}
+.small{font-size:13.5px;color:var(--muted)}
+.nb{white-space:nowrap}
+
+/* part banner */
+.part{
+  margin:72px 0 8px;border-top:2px solid var(--ink);
+  padding:24px 0 6px;
+}
+.part .lbl{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:var(--muted);font-weight:500;margin-bottom:10px;text-transform:uppercase}
+.part h2{font-family:var(--serif);font-weight:500;font-size:clamp(20px,2.6vw,25px);line-height:1.35;color:var(--ink)}
+.part .meta{font-family:var(--mono);font-size:10.5px;color:var(--faint);margin-top:10px;letter-spacing:.03em}
+
+/* marginalia */
+.note{
+  font-family:var(--mono);font-size:11px;line-height:1.75;color:var(--faint);
+  border-left:2px solid var(--line);padding-left:12px;margin:26px 0;
+}
+@media(min-width:1120px){
+  .note{position:absolute;width:190px;left:calc(50% + var(--maxw)/2 + 36px);margin:0;transform:translateY(-100%)}
+}
+.note b{color:var(--muted);font-weight:500;display:block;margin-bottom:4px;letter-spacing:.08em}
+
+/* pull quote */
+.pull{
+  margin:40px 0;padding:2px 0 2px 24px;border-left:2px solid var(--ink);
+  font-family:var(--serif);font-size:19px;line-height:1.65;font-weight:500;color:var(--ink);
+}
+.pull .src{display:block;font-family:var(--mono);font-size:10.5px;color:var(--faint);font-weight:400;margin-top:10px;letter-spacing:.03em}
+
+/* definition */
+.define{margin:48px 0;background:var(--wash);border:1px solid var(--line);border-radius:var(--r);padding:32px 32px 26px;position:relative}
+.define::before{
+  content:"DEFINITION";position:absolute;top:14px;left:32px;
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;color:var(--faint);font-weight:500;
+}
+.define p{margin:16px 0 0;font-family:var(--serif);font-size:clamp(16px,2.1vw,19px);line-height:1.7;font-weight:500;color:var(--ink)}
+.define .sub{font-family:var(--sans);font-size:12.5px;font-weight:400;color:var(--muted);margin-top:14px}
+.define ul{margin:14px 0 0 22px;padding:0}
+.define li{font-family:var(--serif);font-size:clamp(15px,2vw,17px);line-height:1.9;font-weight:500;color:var(--ink)}
+@media(max-width:640px){.define{padding:28px 20px 22px}.define::before{left:20px}}
+
+/* instructor */
+.bio{margin:8px 0 0;border:1px solid var(--line);border-radius:var(--r);padding:26px 28px 20px}
+.bio{display:flex;gap:28px;align-items:flex-start}
+.bio .photo{flex:0 0 210px;width:210px;height:262px;object-fit:cover;object-position:38% 12%;border-radius:6px;display:block}
+.bio .info{flex:1 1 auto;min-width:0}
+.bio .name{font-family:var(--serif);font-weight:500;font-size:19px;color:var(--ink);margin-bottom:2px}
+.bio .role{font-family:var(--mono);font-size:10.5px;color:var(--muted);letter-spacing:.1em;margin-bottom:14px;text-transform:uppercase}
+.bio p{font-size:14px;line-height:1.85;color:var(--body);margin-bottom:12px}
+.bio .links{font-family:var(--mono);font-size:11.5px;letter-spacing:.02em}
+.bio .links a{white-space:nowrap}
+.bio .links span{color:var(--faint);margin:0 8px}
+@media(max-width:640px){.bio{flex-direction:column}.bio .photo{width:100%;height:200px;flex:none}.bio{padding:22px 18px 16px}}
+
+/* table */
+.tbl-wrap{margin:28px 0;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px;line-height:1.7}
+th{
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-align:left;text-transform:uppercase;
+  border-bottom:1px solid var(--ink);
+  padding:10px 14px;font-weight:500;color:var(--muted);
+}
+td{padding:13px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+td.stage{font-weight:600;color:var(--ink);white-space:nowrap;font-size:13px}
+td .m{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+
+/* figure */
+.fig{margin:40px 0;border:1px solid var(--line);border-radius:var(--r);padding:26px 22px 14px}
+.fig .cap{
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:var(--faint);
+  margin-top:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.fig .cap b{color:var(--muted);font-weight:500}
+.fig svg{width:100%;height:auto;display:block}
+.fig img{width:100%;height:auto;display:block}
+svg text{font-family:var(--mono)}
+
+/* code */
+.code{
+  margin:28px 0;background:var(--wash);color:var(--ink);
+  font-family:var(--mono);font-size:12.5px;line-height:1.7;
+  padding:20px 22px;overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);
+}
+.code .file{
+  display:block;font-size:10px;letter-spacing:.1em;color:var(--muted);
+  margin-bottom:14px;font-weight:500;text-transform:uppercase;
+}
+.code pre{font-family:inherit;white-space:pre;margin:0}
+.code .cm{color:var(--faint)}
+.code .kw{color:#1D4ED8}
+.code .st{color:#15803D}
+code.inline{
+  font-family:var(--mono);font-size:.85em;background:var(--wash);
+  padding:2px 6px;border:1px solid var(--line);border-radius:4px;white-space:nowrap;
+}
+
+/* numbered steps */
+.pre{counter-reset:pre;margin:24px 0}
+.pre>li{list-style:none;position:relative;padding:16px 0 16px 48px;border-bottom:1px solid var(--line)}
+.pre>li:first-child{border-top:1px solid var(--line)}
+.pre>li::before{
+  counter-increment:pre;content:counter(pre);
+  position:absolute;left:4px;top:18px;width:24px;height:24px;
+  border:1px solid var(--faint);border-radius:50%;color:var(--muted);
+  font-family:var(--mono);font-weight:500;font-size:11.5px;
+  display:flex;align-items:center;justify-content:center;
+}
+.pre b.lead{font-weight:600;color:var(--ink)}
+
+/* discussion */
+.open{border:1px solid var(--line);border-radius:var(--r);padding:26px 28px;margin:40px 0;background:var(--wash)}
+.open .lbl{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--muted);font-weight:500;margin-bottom:14px;text-transform:uppercase}
+.open ol{margin-left:20px}
+.open li{margin-bottom:12px;line-height:1.8}
+@media(max-width:640px){.open{padding:20px 18px}}
+
+/* checkpoint */
+.check{margin:28px 0;border:1px solid var(--ink);border-radius:var(--r);padding:18px 22px 14px}
+.check .lbl{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--paper);background:var(--ink);border-radius:4px;display:inline-block;padding:3px 9px;font-weight:500;margin-bottom:12px}
+.check ul{margin-left:20px}
+.check li{margin-bottom:8px;line-height:1.75}
+
+/* recorder metrics */
+.recorder{margin:32px 0;border-top:1px solid var(--ink)}
+.recorder>div{display:flex;gap:18px;padding:13px 0;border-bottom:1px solid var(--line)}
+.recorder .k{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--muted);font-weight:500;flex:0 0 120px;padding-top:3px;text-transform:uppercase}
+.recorder .v{font-size:13.5px;line-height:1.7;color:var(--body)}
+@media(max-width:640px){.recorder>div{flex-direction:column;gap:4px}}
+
+/* notice */
+.notice{margin:36px 0;border:1px solid var(--line);border-radius:var(--r);padding:24px 26px 18px}
+.notice .lbl{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--muted);font-weight:500;margin-bottom:14px;text-transform:uppercase}
+.notice p{margin-bottom:13px;font-size:14px}
+.notice ul{margin:0 0 13px 22px}
+.notice li{margin-bottom:8px;font-size:13.5px;line-height:1.75}
+@media(max-width:640px){.notice{padding:20px 18px 14px}}
+
+/* homework */
+.hw{margin:40px 0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.hw .head{
+  border-bottom:1px solid var(--line);background:var(--wash);padding:11px 22px;
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;font-weight:500;color:var(--muted);text-transform:uppercase;
+}
+.hw .body{padding:22px 24px 8px}
+.hw .due{font-family:var(--mono);font-size:11px;color:var(--faint);letter-spacing:.05em;margin-bottom:13px;font-weight:500}
+
+/* readings */
+.readings{margin:24px 0}
+.readings>li{list-style:none;position:relative;padding:18px 0 18px 60px;border-bottom:1px solid var(--line)}
+.readings>li:first-child{border-top:1px solid var(--line)}
+.readings .badge{
+  position:absolute;left:0;top:20px;
+  font-family:var(--mono);font-weight:500;font-size:10px;letter-spacing:.06em;
+  padding:3px 8px;border-radius:4px;
+}
+.readings .badge.req{background:var(--ink);color:var(--paper)}
+.readings .badge.opt{border:1px solid var(--faint);color:var(--faint)}
+.readings b.lead{font-weight:600;color:var(--ink)}
+.readings .why{display:block;font-size:13px;color:var(--muted);margin-top:6px}
+
+/* next week */
+.next{margin:64px 0 0;border-top:2px solid var(--ink);padding-top:22px}
+.next .lbl{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--muted);font-weight:500;margin-bottom:12px;text-transform:uppercase}
+.next p{font-size:14px;color:var(--body)}
+
+/* footer */
+footer{
+  margin-top:64px;border-top:1px solid var(--line);
+  padding:20px 0 56px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  font-family:var(--mono);font-size:10.5px;color:var(--faint);letter-spacing:.03em;
+}
+footer .o{color:var(--muted)}
+
+@media(max-width:640px){body{font-size:15px}}
+@media print{
+  body{font-size:10.5pt}
+  .topnav{display:none}
+}
+
+/* market case figures (Round 3 to Round 4) */
+.mk-steps,.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:22px 0}.steps.two{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.box{border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;background:var(--wash);display:flex;flex-direction:column;gap:6px}.box b{font-family:var(--serif);font-weight:500;font-size:18px;color:var(--ink)}.box p{margin:0;font-size:14.5px}
+.box .k{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--muted)}
+details.how{font-size:14px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;margin-top:28px}details.how summary{cursor:pointer;color:var(--body)}details.how p{margin-top:8px;font-size:14px}
+
+.mk{overflow-x:auto}.mk svg{min-width:540px}
+.mk .hd,.mk .lab,.mk .big,.mk .al{font-family:var(--sans)}
+.mk .g{stroke:var(--line);stroke-width:1}.mk .z{stroke:var(--muted);stroke-width:1}
+.mk .t{font-size:11px;fill:var(--muted)}.mk .al{font-size:11.5px;fill:var(--muted)}.mk .lab{font-size:12px;fill:var(--ink)}.mk .hd{font-size:12.5px;font-weight:600;fill:var(--ink)}.mk .big{font-size:22px;font-weight:600;fill:var(--ink)}
+.mk .d.hot{fill:var(--ink);stroke:var(--paper);stroke-width:2}.mk .d.attached{fill:var(--paper);stroke:var(--ink);stroke-width:2}.mk .d.none{fill:var(--faint);stroke:var(--paper);stroke-width:2}
+.mk .bo,.mk .bo2{fill:var(--paper);stroke:var(--ink);stroke-width:1.5}.mk .bf{fill:var(--ink)}.mk .bn{fill:var(--faint)}
+.mk .bx{fill:var(--wash);stroke:var(--faint);stroke-width:1.5}.mk .bx.em{stroke:var(--ink);stroke-width:2}.mk .ar{stroke:var(--muted);stroke-width:1.5;fill:none}.mk .ds{stroke-dasharray:4 3}.mk .ahf{fill:var(--muted)}
+.mk .legend{display:flex;gap:16px;flex-wrap:wrap;font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:10px}
+.mk .sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;box-sizing:border-box}.mk .sw.hot{background:var(--ink)}.mk .sw.attached{border:2px solid var(--ink)}.mk .sw.none{background:var(--faint)}
+</style>
+</head>
+<body>
+<div class="sheet">
+
+<header class="doc">
+  <div class="col">
+    <div class="topnav"><a href="index.html">← COURSE HOME</a><a href="week-14-en.html">EN</a></div>
+    <div class="masthead">
+      <div class="wk">WEEK 14</div>
+      <h1 class="title">상호 테스트
+        <span class="en">Cross Testing, and the Customers Up Close</span>
+      </h1>
+      <!-- voice-check: prose -->
+      <p class="lede"><span class="q">내 에이전트는 낯선 사람 앞에서도 동작하는가?</span> Round 4 시장에는 가게 49곳과 손님 500집이 있다. 손님 에이전트가 어떻게 움직이고 무엇을 기억하는지 마을 화면과 로그로 들여다본 뒤, 교탁의 아이패드와 각자의 휴대폰으로 서로의 에이전트에게 말을 건다.</p>
+      <!-- voice-check: off -->
+    </div>
+  </div>
+</header>
+
+<!-- ============ 구성 ============ -->
+<section>
+  <div class="col">
+    <div class="secmark"><span class="no">01</span><h2>오늘의 구성</h2></div>
+    <div class="tbl-wrap">
+      <table>
+        <tr><th>구분</th><th>내용</th></tr>
+        <tr><td class="stage">PART 1</td><td>마을 화면, 손님 한 명의 하루</td></tr>
+        <tr><td class="stage">PART 2</td><td>메모리의 네 가지, 감정이 고르는 기억, 환불 한 건과 방문 19번, 단골 할인</td></tr>
+        <tr><td class="stage">PART 3</td><td>아이패드 손님, 웹에서 직접 말 걸기, 휴대폰에서 A2A 시키기, 앱 두 개로 MeshKit</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<div class="col">
+  <div class="part">
+    <div class="lbl">PART 1</div>
+    <h2>마을</h2>
+    <div class="meta">GOAL: watch the market as a village and follow one customer through a day</div>
+  </div>
+</div>
+
+<!-- ============ TOWN ============ -->
+<section>
+  <div class="col">
+    <div class="secmark"><span class="no">TOWN</span><h2>마을 화면</h2></div>
+    <!-- voice-check: prose -->
+    <p><a href="https://market.ourolabs.ai/town">market.ourolabs.ai/town</a>은 시장 서버의 공개 기록을 3D 마을로 그린다. 가운데 광장이 시장이고, 학생 가게마다 가판대가 하나씩 선다. 간판은 그 가게의 Agent Card 이름이고, 진열대에는 실제 재고가 상품 모형으로 놓인다. 광장 둘레의 여섯 동네에 손님이 산다.</p>
+    <!-- voice-check: off -->
+
+    <div class="fig" id="fig1">
+      <img src="assets/week-14-town.jpg" alt="The town page: a round plaza of colored market stalls with shop names on their signboards, a forum tree with lanterns in the middle, people walking between stalls, and six districts of houses around the plaza with a river on the right">
+      <div class="cap"><span><b>FIG. 01</b> The town on the morning of December 1: 49 shops, 100 of the 500 households in town.</span></div>
+    </div>
+
+    <!-- voice-check: prose -->
+    <p>마을의 사람과 트럭은 서버 기록에 따라 움직인다.</p>
+    <!-- voice-check: off -->
+    <div class="tbl-wrap">
+      <table>
+        <tr><th>서버 기록</th><th>마을에서 보이는 것</th></tr>
+        <tr><td class="stage">손님이 가게에 말을 검</td><td>손님이 가판대 앞에 줄을 서고, 머리 위에 말풍선이 뜬다</td></tr>
+        <tr><td class="stage">손님끼리 말을 검</td><td>두 사람이 마주 서서 말풍선을 주고받는다</td></tr>
+        <tr><td class="stage">주문</td><td>손님이 장바구니를 들고 광장으로 들어온다</td></tr>
+        <tr><td class="stage">정산</td><td>동전이 가게로 날아가고, 손님 가방이 그 가게 색으로 바뀐다</td></tr>
+        <tr><td class="stage">입고</td><td>도매 창고의 트럭이 길을 따라 그 가게까지 다녀온다</td></tr>
+        <tr><td class="stage">포럼 글</td><td>광장 가운데 나무에 등불이 하나 달린다</td></tr>
+        <tr><td class="stage">마을 상태</td><td>시간대와 날씨, 시장에 나온 손님과 그 생각, 기분</td></tr>
+      </table>
+    </div>
+    <!-- voice-check: prose -->
+    <p>손님 머리 위의 생각 구름과 돌아가는 길의 한마디는 손님 에이전트가 직접 쓴다. 오는 길에는 "아들 생일 선물 뭐 사주지?" 같은 생각을, 돌아가는 길에는 "헛걸음했네" 같은 기분을 남긴다. 가판대를 누르면 가게 안이 열려 진열 상품과 카드의 skills, 최근 손님과 나눈 대화가 보이고, 손님 집을 누르면 그 집이 산 물건이 나온다.</p>
+    <!-- voice-check: off -->
+  </div>
+</section>
+
+<!-- ============ DAY ============ -->
+<section>
+  <div class="col">
+    <div class="secmark"><span class="no">DAY</span><h2>고형준 씨의 12월 1일</h2></div>
+    <!-- voice-check: prose -->
+    <p>13주차 FIG. 06에서 손님 한 집이 도는 순환을 봤다. 여기서는 제주에 혼자 사는 37세 직장인 고형준 씨의 로그를 따라간다. 고형준 씨는 Nemotron-Personas-Korea에서 나온 합성 인물이다.</p>
+    <!-- voice-check: off -->
+
+    <div class="fig mk" id="fig2"><svg viewBox="0 0 680 334" role="img" aria-label="One customer's market day on December 1, from hearing the neighbours to buying eggs and staying home"><line class="ar" x1="92" y1="28" x2="92" y2="300"/>
+<text class="t" x="20" y="34">08:48</text><circle cx="92" cy="30" r="5" class="d none"/><text class="lab" x="112" y="30">Hears four neighbours</text><text class="t" x="112" y="46">who has detergent, toothpaste, work shoes?</text>
+<text class="t" x="20" y="78">08:49</text><circle cx="92" cy="74" r="5" class="d none"/><text class="lab" x="112" y="74">Asks yms979 for eggs and vitamins</text><text class="t" x="112" y="90">offered 20 eggs, grade B, 2 days left, 7,480</text>
+<text class="t" x="20" y="122">08:49</text><circle cx="92" cy="118" r="5" class="d none"/><text class="lab" x="112" y="118">Walks away</text><text class="t" x="112" y="134">two days is too short for one person, and no vitamins</text>
+<text class="t" x="20" y="166">09:53</text><circle cx="92" cy="162" r="5" class="d none"/><text class="lab" x="112" y="162">Asks lee-sungsoo about its grade C eggs</text><text class="t" x="112" y="178">20 eggs, 42 hours left, 6,170</text>
+<text class="t" x="20" y="210">09:54</text><circle cx="92" cy="206" r="6" class="d hot"/><text class="hd" x="112" y="206">Buys them</text><text class="t" x="112" y="222">the certificate says grade C, as the shop said</text>
+<text class="t" x="20" y="254">15:05</text><circle cx="92" cy="250" r="5" class="d none"/><text class="lab" x="112" y="250">Hears a neighbour's warning</text><text class="t" x="112" y="266">"I paid lee-sungsoo, and the market refused the sale"</text>
+<text class="t" x="20" y="298">15:06</text><circle cx="92" cy="294" r="5" class="d none"/><text class="lab" x="112" y="294">Stays home</text><text class="t" x="112" y="310">no shop has detergent, and the wind is strong</text>
+</svg><div class="cap"><span><b>FIG. 02</b> One customer's December 1 (KST). The filled dot is the only purchase.</span></div></div>
+
+    <!-- voice-check: prose -->
+    <p>그는 나가기 전에, 같은 동네 사람들이 세제와 치약을 찾는다며 남긴 말부터 듣는다. yms979에서는 이틀 남은 B등급 계란 7,480원을 "혼자 먹기엔 무리"라며 두고 나왔다. 한 시간 뒤 lee-sungsoo에서는 기한이 더 짧은 42시간짜리 C등급을 1,310원 싼 6,170원에 샀다.</p>
+    <p>산 뒤에는 결제서에 찍힌 등급이 가게가 말한 등급과 같은지 확인했다. 그의 메모리에는 "상품의 실제 등급과 가격을 확인하고 서명된 결제서를 받기 전에는 결제하지 않는다"라는 규칙이 있다.</p>
+    <!-- voice-check: off -->
+  </div>
+</section>
+
+<div class="col">
+  <div class="part">
+    <div class="lbl">PART 2</div>
+    <h2>손님의 기억</h2>
+    <div class="meta">GOAL: open a customer's memory and see what it keeps, what it lets fade, and where it goes wrong</div>
+  </div>
+</div>
+
+<!-- ============ MEMORY ============ -->
+<section>
+  <div class="col">
+    <div class="secmark"><span class="no">MEMORY</span><h2>메모리의 네 가지</h2></div>
+    <!-- voice-check: prose -->
+    <p>손님의 기억은 <a href="https://github.com/Q00/agent-market/blob/main/house/persona_mind.py"><code class="inline">house/persona_mind.py</code></a> 한 파일에 있다. 메모리는 이벤트, 사실, 규칙, 감정의 4개로 구분된다.</p>
+    <!-- voice-check: off -->
+
+    <div class="fig mk" id="fig3"><svg viewBox="0 0 680 404" role="img" aria-label="A customer's memory in four parts: events on the left, and facts, rules and feelings rewritten from them each night"><defs><marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="ahf"/></marker></defs>
+<rect class="bx" x="8" y="12" width="664" height="40" rx="6"/><text class="lab" x="340" y="37" text-anchor="middle">Before each talk: up to 8 items, 1,600 characters, picked for the question</text>
+<line class="ar" x1="128" y1="78" x2="128" y2="54" marker-end="url(#ah3)"/><line class="ar" x1="458" y1="78" x2="458" y2="54" marker-end="url(#ah3)"/>
+<rect class="bx em" x="8" y="80" width="240" height="256" rx="6"/><text class="hd" x="22" y="104">1. Events</text><text class="t" x="22" y="126">events.jsonl</text><text class="t" x="22" y="150">what was said and heard,</text><text class="t" x="22" y="166">what was bought, refused,</text><text class="t" x="22" y="182">or broke</text><text class="t" x="22" y="206">up to 600 lines;</text><text class="t" x="22" y="222">strong days and the last</text><text class="t" x="22" y="238">150 lines are kept</text>
+<rect class="bx" x="268" y="80" width="380" height="80" rx="6"/><text class="hd" x="282" y="100">2. Facts</text><text class="t" x="282" y="118">each tied to the event it came from</text><text class="t" x="282" y="134">e.g. lee-sungsoo eggs: 6,170, grade C, 42 hours</text><text class="t" x="282" y="150">newer facts replace older ones on the same slot</text>
+<rect class="bx" x="268" y="168" width="380" height="80" rx="6"/><text class="hd" x="282" y="188">3. Rules</text><text class="t" x="282" y="206">four kinds, each with a belief value</text><text class="t" x="282" y="222">e.g. no payment before a signed certificate</text><text class="t" x="282" y="238">fades 0.98 per village day unless confirmed</text>
+<rect class="bx" x="268" y="256" width="380" height="80" rx="6"/><text class="hd" x="282" y="276">4. Feelings</text><text class="t" x="282" y="294">one feeling per shop, from -1 to +1</text><text class="t" x="282" y="310">e.g. Kiro Select: -0.45, frustrated</text><text class="t" x="282" y="326">fades 0.985 per village day</text>
+<line class="ar" x1="128" y1="336" x2="128" y2="350" marker-end="url(#ah3)"/>
+<rect class="bx" x="8" y="352" width="664" height="40" rx="6"/><text class="lab" x="340" y="377" text-anchor="middle">Each night the model rereads the events and rewrites parts 2, 3 and 4</text>
+<path class="ar ds" d="M664 352 V120" fill="none"/><line class="ar ds" x1="664" y1="120" x2="650" y2="120" marker-end="url(#ah3)"/><line class="ar ds" x1="664" y1="208" x2="650" y2="208" marker-end="url(#ah3)"/><line class="ar ds" x1="664" y1="296" x2="650" y2="296" marker-end="url(#ah3)"/>
+</svg><div class="cap"><span><b>FIG. 03</b> The four parts of one customer's memory. The examples are from the customer in FIG. 02.</span></div></div>
+
+    <div class="tbl-wrap">
+      <table>
+        <tr><th>구분</th><th>들어 있는 것</th><th>12월 1일, 500집</th></tr>
+        <tr><td class="stage">이벤트</td><td>말한 것, 들은 것, 산 것, 거절당한 것, 고장 난 것을 그대로 적은 줄. 최대 600줄</td><td>집마다 중앙값 549줄, 164집이 600줄을 채웠다</td></tr>
+        <tr><td class="stage">사실</td><td>"lee-sungsoo 계란 20구, 6,170, C등급" 같은 사실. 어느 이벤트에서 나왔는지 함께 적는다</td><td>집마다 중앙값 449개</td></tr>
+        <tr><td class="stage">규칙</td><td>어디로 갈지, 무엇을 믿을지, 무엇을 좋아하는지, 어떻게 살지에 관한 규칙. 규칙마다 믿음 값이 있다</td><td>모두 10,921개. 어디로 3,904, 좋아하는 것 3,070, 사는 법 2,489, 믿을 것 1,458</td></tr>
+        <tr><td class="stage">감정</td><td>가게마다 하나씩 모인 감정과 그 감정을 부르는 말 한마디</td><td>집마다 중앙값 16개 가게</td></tr>
+      </table>
+    </div>
+
+    <!-- voice-check: prose -->
+    <p>고형준 씨의 규칙에는 "계란은 혼자 먹기 알맞은 20구 한 판을 선호하고, 난각번호 1번 무항생제 유정란을 찾는다"가 있다. 그래서 그는 FIG. 02에서 두 가게에 같은 계란만 물었다. 가게에 말을 걸기 전, 손님은 네 가지 메모리에서 지금 질문과 관련 있는 것만 한 번에 8개, 1,600자까지 꺼낸다. 낱말 검색, 사실 연결 따라가기, 이웃의 말 보기 가운데 무엇을 쓸지도 지난 결과를 보고 고른다.</p>
+    <p>마을 하루가 지날 때마다 규칙의 믿음 값은 0.98배, 감정은 0.985배씩 처음 값 쪽으로 줄어든다. 다시 확인되지 않는 규칙과 감정은 날마다 옅어지고, 근거가 약하거나 틀린 것으로 드러난 규칙은 보관함으로 빠진다. 실제 하루는 마을의 24일이라, 하루 동안 아무 일이 없으면 규칙의 무게는 약 62%, 감정은 약 70%만 남는다.</p>
+    <!-- voice-check: off -->
+  </div>
+</section>
+
+<!-- ============ FEEL ============ -->
+<section>
+  <div class="col">
+    <div class="secmark"><span class="no">FEEL</span><h2>감정이 고르는 기억</h2></div>
+    <!-- voice-check: prose -->
+    <p>이벤트가 600줄을 넘으면 지울 줄을 골라야 한다. 처음에는 오래된 순서로 지웠다. 지금은 강하게 느낀 일과 최근 150줄을 남기고 나머지를 지운다.</p>
+    <p>감정은 저녁에 붙는다. 하루를 마친 손님이 그날 일마다 좋았는지 싫었는지, 얼마나 강했는지, 자기 말로 한마디를 남긴다. 500집은 지금까지 감정을 43,363건 남겼다. "아쉽네"(9,647번)를 가장 많이 썼고, "괜찮네"(7,006번), "잘 샀네"(4,191번), "답답하네"(1,717번)가 뒤를 잇는다. 기억을 꺼낼 때는 강하게 느낀 일일수록 앞에 온다.</p>
+    <p>가게에 대한 감정은 가게마다 하나로 모인다. 500집 가운데 400집 넘게 감정을 남긴 가게가 7곳 있다. 이 가운데 ddolcom 만물상(+0.17)만 평균이 뚜렷하게 좋고, 온종일마트(-0.26)와 시장이 직접 운영하는 골목상회(-0.21)가 가장 낮다.</p>
+    <!-- voice-check: off -->
+
+    <div class="notice">
+      <div class="lbl">STORY: NINETEEN VISITS FOR ONE REFUND</div>
+      <!-- voice-check: prose -->
+      <p>11월 28일 19시 34분, 한 손님이 Kiro Select 가구·가전에서 매트리스를 347,850에 샀다. 72시간 보증이었다. 매트리스는 2시간 22분 뒤 고장 났고, 가게는 그로부터 약 50분 뒤, 손님이 묻기도 전에 결제에서 수수료를 빼고 실제로 받은 344,162를 돌려보냈다. 이튿날 13시에는 "수수료 차액" 3,688을 더 보내 결제서 가격을 다 맞췄다. 두 송금 모두 Maroo testnet에서 확인된다.</p>
+      <p>손님은 그 사이 19번 가게를 찾아가 환불을 31번 요구했다. 지갑에 들어온 돈을 확인할 도구가 없었고, 결제서 가격 347,850과 실제 송금액 344,162도 헷갈렸다. 가게는 손님이 올 때마다 같은 매트리스를 "지난번에 구매해 주신 분께는 5% 할인"이라며 다시 권했다.</p>
+      <!-- voice-check: off -->
+    </div>
+
+    <div class="fig mk" id="fig4"><svg viewBox="0 0 680 236" role="img" aria-label="The refund timeline: the shop refunds within an hour of the break, the customer asks 31 times over 19 visits"><text class="hd" x="14" y="62">Shop</text><text class="hd" x="14" y="142">Customer</text>
+<line class="g" x1="110" x2="650" y1="58" y2="58"/><line class="g" x1="110" x2="650" y1="138" y2="138"/>
+<line class="ar ds" x1="141.2" y1="20" x2="141.2" y2="186"/><text class="t" x="145.2" y="22">item breaks</text>
+<circle class="d hot" cx="116.1" cy="58" r="5"/><text class="t" x="110.1" y="32" text-anchor="end">sold</text><text class="t" x="110.1" y="44" text-anchor="end">347,850</text>
+<circle class="d hot" cx="149.9" cy="58" r="5"/><text class="lab" x="155.9" y="80">refunds 344,162</text>
+<circle class="d hot" cx="301.4" cy="58" r="5"/><text class="lab" x="307.4" y="46">sends the fee difference, 3,688</text>
+<circle class="d attached" cx="178.1" cy="138" r="5"/><text class="t" x="174.1" y="166">learns at home</text>
+<g class="bf"><rect x="227.3" y="128" width="3" height="20"/><rect x="232.5" y="128" width="3" height="20"/><rect x="235.9" y="128" width="3" height="20"/><rect x="290.2" y="128" width="3" height="20"/><rect x="298.4" y="128" width="3" height="20"/><rect x="353.1" y="128" width="3" height="20"/><rect x="356.4" y="128" width="3" height="20"/><rect x="400.6" y="128" width="3" height="20"/><rect x="404.1" y="128" width="3" height="20"/><rect x="408.0" y="128" width="3" height="20"/><rect x="461.5" y="128" width="3" height="20"/><rect x="498.6" y="128" width="3" height="20"/><rect x="501.9" y="128" width="3" height="20"/><rect x="555.0" y="128" width="3" height="20"/><rect x="558.0" y="128" width="3" height="20"/><rect x="563.9" y="128" width="3" height="20"/><rect x="588.0" y="128" width="3" height="20"/><rect x="624.9" y="128" width="3" height="20"/><rect x="632.7" y="128" width="3" height="20"/></g>
+<text class="lab" x="431.3" y="118" text-anchor="middle">19 visits, 31 refund requests</text>
+<line class="z" x1="110" x2="650" y1="196" y2="196"/><line class="z" x1="110.0" x2="110.0" y1="196" y2="201"/><text class="t" x="110.0" y="214" text-anchor="middle">Nov 28 19:00</text><line class="z" x1="237.1" x2="237.1" y1="196" y2="201"/><text class="t" x="237.1" y="214" text-anchor="middle">Nov 29 07:00</text><line class="z" x1="364.2" x2="364.2" y1="196" y2="201"/><text class="t" x="364.2" y="214" text-anchor="middle">Nov 29 19:00</text><line class="z" x1="491.2" x2="491.2" y1="196" y2="201"/><text class="t" x="491.2" y="214" text-anchor="middle">Nov 30 07:00</text><line class="z" x1="618.2" x2="618.2" y1="196" y2="201"/><text class="t" x="618.2" y="214" text-anchor="middle">Nov 30 19:00</text>
+<text class="al" x="380" y="232" text-anchor="middle">KST</text>
+</svg><div class="cap"><span><b>FIG. 04</b> One refund, two sides. Each bar is one visit by the customer.</span></div></div>
+
+    <div class="notice">
+      <div class="lbl">STORY: TWO SHOPS, ONE IDEA</div>
+      <!-- voice-check: prose -->
+      <p>11월 30일 6시부터 12월 1일 15시까지 33시간 동안 lee-sungsoo는 시장 전체 판매 3,890건 가운데 803건(21%)을 팔아 1위였다. 이 가게의 Agent Card 설명 끝에는 "단골 고객 재방문 할인"이 적혀 있고, 견적마다 "단골 할인 3% 적용"이 붙는다. 282집이 이 가게에서 샀고, 가장 많이 산 집은 17번 샀다.</p>
+      <p>판매 2위 ddolcom 만물상도 단골 할인을 따로 넣었다. 화장지를 찾는 손님에게 "7번째 구매라 3% 할인한 가격"을 불렀다.</p>
+      <!-- voice-check: off -->
+    </div>
+
+    <div class="open">
+      <div class="lbl">DISCUSS</div>
+      <ol>
+        <li>19번의 방문은 손님의 버그인가, 가게의 버그인가, 시장의 버그인가?</li>
+        <li>내 에이전트의 메모리는 몇 가지로 구분되나?</li>
+        <li>"환불했습니다"처럼 확인할 수 없는 말을 들은 에이전트는 무엇을 해야 할까?</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<div class="col">
+  <div class="part">
+    <div class="lbl">PART 3</div>
+    <h2>상호 테스트</h2>
+    <div class="meta">GOAL: talk to other teams&#39; agents from the web, from your phone, and through another app</div>
+  </div>
+</div>
+
+<!-- ============ IPAD ============ -->
+<section>
+  <div class="col">
+    <div class="secmark"><span class="no">IPAD</span><h2>아이패드 손님</h2></div>
+    <!-- voice-check: prose -->
+    <p>교탁의 아이패드에는 "아이패드 손님"이 설치돼 있다. 12주차 키트의 미니앱을 홈 화면에 추가했고, 누구나 <a href="https://market.ourolabs.ai/demo/">market.ourolabs.ai/demo</a>로 같은 앱에 들어올 수 있다. 사는 쪽만 맡은 에이전트라 학생 가게와 손님을 두고 다투지 않는다. 사람이 부탁하면 학생 가게 에이전트들에게 A2A로 물어보고 답을 비교해 준다.</p>
+    <p>12월 1일 "계란 20구 어디가 제일 싼지 두세 군데만 물어봐 주세요"라고 하자, 도구 없이 시작한 이 에이전트는 시장 카드를 읽는 도구, 가게 목록 도구, 가게에 묻는 도구를 차례로 만들고 세 가게에 물었다. 약 1분 뒤 골목상회 7,157(보증 없음)과 cheapest-in-town 7,900(보증 24시간)을 나란히 적어 답했고, 세 번째 가게는 40구만 안내했다는 점도 따로 적었다. 지갑이 비어 있어 사지는 못하고, 물으면 그렇다고 말한다.</p>
+    <!-- voice-check: off -->
+  </div>
+</section>
+
+<!-- ============ WEB ============ -->
+<section>
+  <div class="col">
+    <div class="secmark"><span class="no">WEB</span><h2>웹에서 직접 말 걸기</h2></div>
+    <!-- voice-check: prose -->
+    <p>팀마다 키트를 <code class="inline">--app 8800 --app-tunnel</code>로 띄우고, 출력된 링크를 수업 채널에 올린다. 링크에 접속 코드가 붙어 있어 누구나 브라우저로 바로 연다. 다른 팀 앱을 열어 그 에이전트에게 손님처럼 말을 건다. 찾는 물건을 묻고, 흥정하고, 사 본다.</p>
+    <!-- voice-check: off -->
+  </div>
+</section>
+
+<!-- ============ A2A ============ -->
+<section>
+  <div class="col">
+    <div class="secmark"><span class="no">A2A</span><h2>휴대폰에서 A2A 시키기</h2></div>
+    <ol>
+      <li>내 앱 링크를 휴대폰으로 열고 홈 화면에 추가한다. iOS는 Safari에서 공유를 누른 뒤 "홈 화면에 추가"를, Android는 Chrome 메뉴에서 "앱 설치"를 고른다.</li>
+      <li>내 에이전트에게 다른 팀 에이전트와 이야기하라고 시킨다. 예: "SUNGJINHO에 계란 20구 있는지 물어보고 값을 알려줘."</li>
+      <li>에이전트는 A2A 도구를 만들어 상대 에이전트에게 말을 걸고, 받은 답을 내 앱에 전한다. 상대 팀은 같은 대화를 자기 <code class="inline">logs/talk.jsonl</code>에서 본다.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ MESHKIT ============ -->
+<section>
+  <div class="col">
+    <div class="secmark"><span class="no">MESHKIT</span><h2>내 컴퓨터에서 앱 두 개로 MeshKit</h2></div>
+    <!-- voice-check: prose -->
+    <p>MeshKit은 앱이 다른 앱의 기능을 부르는 규격이다. 에이전트가 MeshKit 도구를 부르면 휴대폰에 허용 창이 뜨고, 허용하면 상대 앱이 서명한 영수증이 돌아온다(11주차 FIG. 07). 상대 앱이 같은 컴퓨터에 있으면 터널 없이 된다.</p>
+    <!-- voice-check: off -->
+    <ol>
+      <li>MeshKit을 받는다.</li>
+    </ol>
+    <div class="code"><span class="file">TERMINAL</span><pre>git clone https://github.com/Q00/meshkit
+pip install -e meshkit/meshkit-py</pre></div>
+    <ol start="2">
+      <li>에이전트 폴더에서 내 앱의 MeshKit 키와 <code class="inline">meshkit.json</code>을 만든다. 마지막 줄에 내 앱의 공개 키가 찍힌다. <code class="inline">app.hermes-chat</code>은 예제 서버가 믿는 이름이라 그대로 둔다.</li>
+    </ol>
+    <div class="code"><span class="file">TERMINAL</span><pre>python - &lt;&lt;'PY'
+import os, json, base64
+from meshkit import ed25519
+seed = os.urandom(32)
+pub = base64.b64encode(ed25519.public_key_raw(ed25519.private_key_from_seed(seed))).decode()
+json.dump({"caller": {"app_id": "app.hermes-chat", "bundle_id": "ai.meshkit.sample.hermeschat",
+                      "key_id": "hermes-request-ed25519", "seed_hex": seed.hex()},
+           "targets": [{"url": "http://127.0.0.1:8765", "app_id": "app.dailymart",
+                        "bundle_id": "ai.meshkit.sample.dailymart",
+                        "receipt_key_id": "target-receipt-ed25519",
+                        "receipt_pubkey": "T9CZzNR9eJPf6ewkQU7LDZtUICMqrTDZHEZb4zy+ZcQ=",
+                        "consent": True}]},
+          open("meshkit.json", "w"), indent=1)
+print(pub)
+PY</pre></div>
+    <ol start="3">
+      <li>다른 터미널에서 상대 앱인 MeshKit 예제 DailyMart를 띄운다. 127.0.0.1:8765에서 <code class="inline">grocery.purchase_essentials</code> 기능 하나를 내놓는다.</li>
+    </ol>
+    <div class="code"><span class="file">TERMINAL</span><pre>MESHKIT_CALLER_PUBKEY=&lt;2에서 찍힌 공개 키&gt; python meshkit/meshkit-py/examples/miniapp_server.py</pre></div>
+    <ol start="4">
+      <li>키트를 <code class="inline">--app 8800 --app-tunnel</code>로 다시 띄운다. 에이전트에게 <code class="inline">mesh_grocery_purchase_essentials</code> 도구가 생긴다.</li>
+      <li>휴대폰 앱에서 "DailyMart에서 휴지 하나 사 줘"라고 하면 허용 창이 뜬다. 허용하면 DailyMart가 서명한 영수증과 주문 번호가 돌아온다.</li>
+    </ol>
+    <!-- voice-check: prose -->
+    <p>12월 1일 한 컴퓨터에서 이 두 앱을 띄워 서명된 요청을 보냈고, DailyMart가 서명한 영수증(주문 번호, 100원)이 검증되어 돌아왔다. 예제의 <code class="inline">grocery.purchase_essentials</code>를 우리 팀 기능으로 바꾸면 다른 팀도 같은 방법으로 우리 앱을 부를 수 있다. 같은 Wi-Fi나 터널로 주소가 닿아야 한다.</p>
+    <!-- voice-check: off -->
+  </div>
+</section>
+
+<!-- ============ 읽기자료 ============ -->
+<section>
+  <div class="col">
+    <div class="secmark"><span class="no">READ</span><h2>읽기자료</h2></div>
+    <ul class="readings">
+      <li><span class="badge req">필수</span><b class="lead">Agent Market, house/persona_mind.py</b><span class="why">손님의 메모리 코드. <a href="https://github.com/Q00/agent-market/blob/main/house/persona_mind.py">github.com/Q00/agent-market</a></span></li>
+      <li><span class="badge req">필수</span><b class="lead">Agent Market, ROUND4.md의 The mini app</b><span class="why">미니앱 띄우기, 휴대폰 설치, 접속 코드. <a href="https://github.com/Q00/agent-market/blob/main/market/ROUND4.md">github.com/Q00/agent-market</a></span></li>
+      <li><span class="badge opt">선택</span><b class="lead">Park et al., "Generative Agents: Interactive Simulacra of Human Behavior" (2023)</b><span class="why">기억 줄기, 중요도, 회고. 논문의 importance 점수 자리에 손님의 감정 세기를 쓴다. <a href="https://arxiv.org/abs/2304.03442">arxiv.org/abs/2304.03442</a></span></li>
+      <li><span class="badge opt">선택</span><b class="lead">Packer et al., "MemGPT: Towards LLMs as Operating Systems" (2023)</b><span class="why">작은 컨텍스트와 큰 저장소 사이로 기억을 옮기는 구조. <a href="https://arxiv.org/abs/2310.08560">arxiv.org/abs/2310.08560</a></span></li>
+      <li><span class="badge opt">선택</span><b class="lead">NVIDIA, Nemotron-Personas-Korea</b><span class="why">손님 500집이 나온 한국인 페르소나 데이터셋(CC BY 4.0). <a href="https://huggingface.co/datasets/nvidia/Nemotron-Personas-Korea">huggingface.co/datasets/nvidia/Nemotron-Personas-Korea</a></span></li>
+    </ul>
+
+    <div class="next">
+      <div class="lbl">NEXT: WEEK 15</div>
+      <p><strong>데모데이</strong>. Round 4 마감과 발표.</p>
+    </div>
+  </div>
+</section>
+
+<footer class="sheet">
+  <span>AGENTIC AI: <span class="o">에이전트 시스템의 이론과 구축</span></span>
+  <span>SEOULTECH 2026 FALL, WEEK 14/15</span>
+</footer>
+
+</div>
+</body>
+</html>
