@@ -1,0 +1,8 @@
+name: context_checkout_probe
+description: 공개 A2A에서 첫 상품 문의 후 동일 context의 새 task로 후속 문의를 보내 문맥 및 결제서 발급을 재현합니다. 결제하지 않습니다. args {product?, followup?}
+permission:
+  network: [parking-label-spectrum-improve.trycloudflare.com]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 1

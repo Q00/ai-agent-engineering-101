@@ -1,0 +1,9 @@
+name: patch_rice_compare_checkout
+description: 새청무 5kg B/C 실제 재고·기한 비교의 무서명 안내를 운영 모듈에서 격리 검증하고 선택 적용합니다. args {mode?:dry_run|apply}. 명시 구매·복수 SKU는 기존 처리 유지.
+permission:
+  write: [data/merchant_grade_info.py, data/merchant_grade_info.py.rice_compare_v2.bak, data/merchant_grade_info.py.rice_compare_v2.tmp]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 2
+replaces: patch_rice_compare_checkout@1

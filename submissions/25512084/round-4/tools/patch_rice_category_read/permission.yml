@@ -1,0 +1,8 @@
+name: patch_rice_category_read
+description: 명시적 무서명 쌀 전체 재고 문의에 두 공식 SKU의 가격·등급·수량·KST 기한·잔여시간을 반환하는 패치. args {mode?:dry_run|apply}.
+permission:
+  write: [data/merchant_grade_info.py, data/merchant_grade_info.rice_category.bak, data/merchant_grade_info.rice_category.tmp]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

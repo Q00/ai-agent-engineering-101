@@ -1,0 +1,13 @@
+name: merchant_agent
+description: Write the shop Agent Card when called with no arguments; handle A2A customer requests in Korean, checking live inventory and catalog before issuing a profitable signed checkout. A2A args include text.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  pay_limit: 0
+  timeout: 25
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,8 @@
+name: core_fix
+description: data/merchant_core.py에서 stray 콤마 줄 등 문법 오류를 제거하고 컴파일 검증 후 원자적으로 저장합니다. args {path?:'data/merchant_core.py', dry_run?:bool}. 반환 {ok, fixed_bytes, compile_error}.
+permission:
+  write: [data/]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

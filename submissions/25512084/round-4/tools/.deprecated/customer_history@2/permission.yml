@@ -1,0 +1,11 @@
+name: customer_history
+description: 공개 Round 4 장부 전체 정산을 증분 동기화하여 구매자별 ID, SKU 구매 횟수, 등급 분포, 가격 이력과 최근 구매 시각을 저장합니다. args {mode:'sync'|'summary'}
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/customer_history.json]
+  identity: [shop]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 2
+replaces: customer_history@1

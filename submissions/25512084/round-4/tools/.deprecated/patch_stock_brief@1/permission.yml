@@ -1,0 +1,9 @@
+name: patch_stock_brief
+description: data/merchant_core.py의 stock_brief에서 GRADE_CAP 조회 키를 (s,g.lower())→(s,g)로 교정한다(키는 소문자 sku·대문자 등급). 백업 후 원자적 저장, 컴파일 검증. args {path?:str, dry_run?:bool}. 반환 {ok,applied,found,compile_error,backup}.
+permission:
+  write: [data/]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

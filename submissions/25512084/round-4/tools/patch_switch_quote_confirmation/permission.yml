@@ -1,0 +1,9 @@
+name: patch_switch_quote_confirmation
+description: 동일 대화에서 확정한 단일 견적의 금액·등급·기한·유닛을 검증하는 스위치 패치. args {mode?:dry_run|apply}.
+permission:
+  write: [data/merchant_switch.py, data/merchant_switch.quote_echo.bak, data/merchant_switch.quote_echo.tmp]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 3
+replaces: patch_switch_quote_confirmation@2

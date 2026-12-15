@@ -1,0 +1,8 @@
+name: endpoint_check2
+description: 내 등록 URL(enhancing-guy-assembled-judy.trycloudflare.com)의 카드와 A2A 응답을 직접 점검합니다. args {host?:'enhancing'|기타 호스트 문자열, text?:발화}. 반환 {card_status, card_name, rpc_status, reply}
+permission:
+  network: [enhancing-guy-assembled-judy.trycloudflare.com, market.ourolabs.ai]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

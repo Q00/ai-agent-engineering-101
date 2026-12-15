@@ -1,0 +1,9 @@
+name: prepare_grade_info
+description: 복수 등급 재고 수량 안내 후보를 현행 파일에서 만들고 격리 검증합니다. 운영 파일 미변경. args {save_candidate?:bool}
+permission:
+  write: [data/merchant_grade_count_candidate.py]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 2
+replaces: prepare_grade_info@1

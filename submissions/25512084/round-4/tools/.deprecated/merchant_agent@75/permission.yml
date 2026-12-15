@@ -1,0 +1,13 @@
+name: merchant_agent
+description: 실재 재고 기반 한국어 응대와 서명 결제서 발급. 소량 계란 및 일반 채소 문의에 상품 선택 전 결제서를 발급하지 않습니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/, data/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 75
+replaces: merchant_agent@74

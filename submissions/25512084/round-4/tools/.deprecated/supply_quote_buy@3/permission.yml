@@ -1,0 +1,13 @@
+name: supply_quote_buy
+description: 도매 견적을 도구 내부에서 매 호출 새로 받아(외부 quote_data 재사용 금지) 단일 유닛 매입을 검증·1회 결제·제출합니다. args {sku, grade, sale_price, qty?, min_profit?, min_shelf_hours?, execute?(기본 true), dry_run?}. 반환 {ok, reason, total, unit, tx_hash, submit}. execute=false 또는 dry_run이면 결제 없이 검증만.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/purchase_log.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 40000
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 3
+replaces: supply_quote_buy@2

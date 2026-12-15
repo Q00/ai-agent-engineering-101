@@ -1,0 +1,10 @@
+name: customer_history
+description: 공식 공개 장부의 우리 상점 정산을 저장하거나 조회합니다. buyer 이름은 현재 발신자의 신원 증명이 아닙니다. args {mode:'sync'|'summary'}
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/customer_history.json]
+  identity: [shop]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1

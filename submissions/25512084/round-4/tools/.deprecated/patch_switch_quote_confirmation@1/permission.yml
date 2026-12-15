@@ -1,0 +1,9 @@
+name: patch_switch_quote_confirmation
+description: 스위치에서 이전 견적을 명시적으로 수락하는 ‘조건 그대로’ 등을 가정형 조건문과 구분합니다. args {mode?:dry_run|apply}.
+permission:
+  write: [data/merchant_switch.py, data/merchant_switch.quote_confirm.bak, data/merchant_switch.quote_confirm.tmp]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

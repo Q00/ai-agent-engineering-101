@@ -1,0 +1,11 @@
+name: market_snapshot
+description: 공식 시장 조회. args {items:[catalog,demand,restock,supply_prices,inventory], page?:0~, page_size?:기본20·최대50, offset?:0~(page보다 우선; 이어보기는 next_offset 사용), sku?:정확한 SKU}. inventory.total_count는 전체, matched_count는 필터 후, items는 상세, next_offset은 실제 반환된 상세 다음 위치(null이면 끝).
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 5
+replaces: market_snapshot@4

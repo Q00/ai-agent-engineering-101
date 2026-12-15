@@ -1,0 +1,8 @@
+name: patch_switch_gate
+description: merchant_switch.py에 상품 키워드 게이트(요청 키워드가 후보 상품명에 없으면 후보 거부)와 규격 토큰 게이트(40구 요청에 20구 안내 방지)를 삽입합니다. args {mode:'dry_run'|'apply'}. 반환 {ok,anchor,compile_ok,backup,preview}.
+permission:
+  write: [data/merchant_switch.py]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

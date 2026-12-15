@@ -1,0 +1,8 @@
+name: patch_buy_cond
+description: data/merchant_core.py에서 '이면/라면' 같은 조건 접속사가 명확한 구매 의사('살게','사겠습니다','결제하겠')를 막지 않도록 STRONG_BUY 예외를 추가합니다. args {mode?:'dry_run'|'apply', path?:str, source?:str(테스트용)}. 반환 {ok,applied,count,backup,compile_error}.
+permission:
+  write: [data/merchant_core.py, data/merchant_core.py.bak_buycond]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

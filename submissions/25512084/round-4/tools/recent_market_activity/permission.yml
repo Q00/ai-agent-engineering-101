@@ -1,0 +1,10 @@
+name: recent_market_activity
+description: 공개 장부 최근 활동을 카탈로그와 대조합니다. args {count?:20~200, kind?:goods|food, sample?:bool}. SKU별 주문/정산 수, 최신 정산가와 등급별 중앙값을 반환합니다.
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 45
+logic: logic.py
+test: test.py
+version: 2
+replaces: recent_market_activity@1

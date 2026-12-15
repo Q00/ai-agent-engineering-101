@@ -1,0 +1,9 @@
+name: patch_order_hint
+description: 자동응대 결제서 문구에 '구매자 주문(/api/orders) 먼저 열기' 안내 삽입. args {mode:'dry_run'|'apply', path?}. 반환 {ok,found_at,occurrences,applied,compile_error}.
+permission:
+  write: [data/merchant_core.py, data/merchant_core.py.bak_orderhint]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: patch_order_hint@1

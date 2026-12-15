@@ -1,0 +1,11 @@
+name: restock_observed_eggs
+description: 최근 정산이 관찰된 40구 계란 SKU G02595b69 한 개를 견적합니다. 표시가 기준 1% 시장 수수료, 210크레딧 네트워크 비용, 최소 500크레딧 순이익과 최소 24시간의 잔여 유통기한을 모두 확인한 경우에만 매입합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 25000
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

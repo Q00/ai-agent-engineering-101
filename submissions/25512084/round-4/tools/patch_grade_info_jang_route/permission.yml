@@ -1,0 +1,9 @@
+name: patch_grade_info_jang_route
+description: 일반 장류의 고정 B등급 덮어쓰기를 제거해 원문을 보존합니다. args {mode:dry_run|apply}.
+permission:
+  write: [data/merchant_grade_info.py, data/merchant_grade_info.jang_v3.bak, data/merchant_grade_info.jang_v3.tmp]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 3
+replaces: patch_grade_info_jang_route@2

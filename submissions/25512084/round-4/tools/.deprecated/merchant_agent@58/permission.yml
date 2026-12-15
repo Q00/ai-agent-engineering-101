@@ -1,0 +1,13 @@
+name: merchant_agent
+description: 실제 재고만 대상으로 고객 문의를 해석해 정보를 제공하고, 명시적 구매 요청에만 서명 checkout을 발급합니다. 상품명 부분일치+규격(중량/구) 검사로 불일치 시 결제서를 발급하지 않습니다. args: text, task_id.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/, data/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 58
+replaces: merchant_agent@57

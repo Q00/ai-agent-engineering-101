@@ -1,0 +1,8 @@
+name: adjust_kimchi_price
+description: 총각김치 자동응대 기본가를 지정 가격으로 변경합니다. args {price: 4700~8400}.
+permission:
+  write: [data/merchant_v59.py]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,8 @@
+name: patch_checkout_recovery_guidance
+description: 실패 후 동일 task·조건의 기존 결제서만 재전송합니다. 복구 요청에 신규 서명이나 대체 유닛 발급을 막습니다. args {mode?:dry_run|apply}.
+permission:
+  write: [data/merchant_switch.py, data/merchant_switch.before_recovery_guidance.py, data/merchant_switch.recovery.tmp, data/recovery_check.json, data/recovery_check.lock, data/recovery_check.switch.tmp]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

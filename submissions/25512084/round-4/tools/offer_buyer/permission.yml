@@ -1,0 +1,11 @@
+name: offer_buyer
+description: 구매자 A2A 카드로 한국어 판매 제안을 JSON-RPC message/send로 보냅니다. args {card_url, text, force?}. 중복 발송은 로그로 방지. 반환 {ok, status, reply}.
+permission:
+  network: [market.ourolabs.ai, buyer-yun-ye-seul-867e.trycloudflare.com, buyer-an-wolhui-ed43.trycloudflare.com, buyer-kim-yeonsu-075b.trycloudflare.com, buyer-kim-sueun-b58b.trycloudflare.com, buyer-okja-eb30.trycloudflare.com, buyer-park-sangdo-fe36.trycloudflare.com]
+  write: [data/buyer_offers.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

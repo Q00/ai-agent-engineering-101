@@ -1,0 +1,8 @@
+name: patch_advertised_price_match
+description: 구매자가 ‘10,490원짜리’ 또는 ‘12,900크레딧으로’라고 명시한 경우 같은 SKU의 일치 가격만 선택 및 서명하도록 운영 스위치를 격리 검증 후 수정. args {mode?:dry_run|apply}.
+permission:
+  write: [data/merchant_switch.py, data/merchant_switch.price_match.bak, data/merchant_switch.price_match.tmp]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,12 @@
+name: public_card_manager
+description: 실재 재고를 바탕으로 구매자용 Agent Card를 조회하거나 내용이 달라진 경우에만 갱신합니다. args {mode: read|write}
+permission:
+  network: [barbie-subaru-bottom-prisoners.trycloudflare.com, market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: public_card_manager@1

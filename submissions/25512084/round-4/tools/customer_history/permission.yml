@@ -1,0 +1,11 @@
+name: customer_history
+description: 공개 Round 4 정산 장부를 증분 동기화하고 top-level ts, 상품명, 상점, 등급, 가격, 구매 시점 잔여 유통기한을 buyer·SKU별로 저장합니다. args {mode:'sync'|'summary'|'buyer', buyer?:문자열}
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/customer_history.json]
+  identity: [shop]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 4
+replaces: customer_history@3

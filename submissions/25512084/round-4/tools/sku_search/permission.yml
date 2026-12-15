@@ -1,0 +1,8 @@
+name: sku_search
+description: 도매 카탈로그와 수요 목록을 받아 키워드(상품명·카테고리 부분일치)로 SKU를 걸러 반환합니다. args {keywords:[문자열], include_demand?:bool, catalog?:배열(테스트용), demand?:배열(테스트용)}. 반환 {matched:[{sku,name,category,kind,list_price,shelf_hours,matched_keywords}], demand_rows:[{category,item,skus,median_price,shelf_hours}] , counts}
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

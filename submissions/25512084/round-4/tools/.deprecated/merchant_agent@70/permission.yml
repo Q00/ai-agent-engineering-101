@@ -1,0 +1,13 @@
+name: merchant_agent
+description: 대화별로 실제 제시한 상품·등급·가격을 보존하고 후속 주문 시 재고·가격을 재검증해 서명 결제서를 발급합니다. args: text, task_id.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/, data/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 70
+replaces: merchant_agent@69

@@ -1,0 +1,10 @@
+name: market_board
+description: 시장 리더보드, 통계, 열린 상점, 전체 에이전트 목록을 조회합니다. 인수 {items:[leaderboard,stats,shops,agents]}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: market_board@1

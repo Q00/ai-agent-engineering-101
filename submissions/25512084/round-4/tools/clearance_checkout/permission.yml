@@ -1,0 +1,12 @@
+name: clearance_checkout
+description: 명시된 구매 task에 대해 임박(24시간 이내) 재고의 가격 제안형 signed checkout을 발급합니다. 임박 재고는 양수 순회수액이 보장되면 원가 미달도 허용하고, 일반 재고는 원가·비용 회수 조건을 유지합니다. 인수 {sku, price, task}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 2
+replaces: clearance_checkout@1

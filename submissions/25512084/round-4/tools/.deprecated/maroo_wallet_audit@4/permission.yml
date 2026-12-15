@@ -1,0 +1,11 @@
+name: maroo_wallet_audit
+description: 마루 테스트넷 RPC로 상점/지정 지갑의 잔액과 최근 블록의 입금 이체를 조회합니다. args {address?, mode?:'balance'|'scan'|'block'|'selftest', blocks?:스캔블록수(기본200, 최대600), address_filter?}. scan은 최근 blocks개 블록에서 to==address인 트랜잭션을 반환합니다.
+permission:
+  network: [rpc-testnet.maroo.io]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 4
+replaces: maroo_wallet_audit@3

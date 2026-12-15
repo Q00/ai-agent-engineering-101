@@ -1,0 +1,13 @@
+name: merchant_agent
+description: 실재 재고 기반 한국어 응대와 서명 결제서 발급. 다른 task의 문맥은 참고용으로만 제시하며 명시적 조건 확인을 요구합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/, data/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 76
+replaces: merchant_agent@75

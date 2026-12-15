@@ -1,0 +1,14 @@
+name: merchant_agent
+description: 고객 대화와 요청 조건에 따라 적격 재고를 찾아 공개 체크아웃을 제공합니다. 텍스트 없는 호출은 Agent Card를 갱신합니다. 인수 {text?}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, logs/customer_activity.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 25
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 24
+replaces: merchant_agent@23

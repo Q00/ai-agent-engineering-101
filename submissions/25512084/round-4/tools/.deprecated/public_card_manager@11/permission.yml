@@ -1,0 +1,12 @@
+name: public_card_manager
+description: 공개 카드·게시판 조회 또는 공식 전체 재고 목록 기반 카드 설명 동기화. args {mode:read|write}
+permission:
+  network: [market.ourolabs.ai, fri-mechanical-keyboards-media.trycloudflare.com]
+  write: [card.json, data/card_test]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 11
+replaces: public_card_manager@10

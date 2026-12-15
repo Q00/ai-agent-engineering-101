@@ -1,0 +1,12 @@
+name: public_card_manager
+description: 현재 상점 카드 조회 또는 실제 재고 SKU 기반 카드 갱신. args {mode:read|write}
+permission:
+  network: [object-isolated-silent-andrews.trycloudflare.com, market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 6
+replaces: public_card_manager@5

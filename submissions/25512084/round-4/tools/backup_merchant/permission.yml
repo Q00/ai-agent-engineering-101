@@ -1,0 +1,8 @@
+name: backup_merchant
+description: 자동 응대의 현행 소스를 안전한 백업 파일로 복사합니다.
+permission:
+  write: [data/]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

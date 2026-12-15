@@ -1,0 +1,14 @@
+name: merchant_agent
+description: 기존 재고·결제 안전 검증을 유지하고 품절 응답의 오래된 고정 재고 목록을 제거하는 한국어 자동응대.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 84
+replaces: merchant_agent@83

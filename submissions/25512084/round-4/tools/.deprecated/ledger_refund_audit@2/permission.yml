@@ -1,0 +1,11 @@
+name: ledger_refund_audit
+description: 공개 장부를 순회해 (1) 우리 상점 관련 broken 항목, (2) 금액이 target±tolerance인 레코드, (3) 우리 상점 봉인(sealed) 정산을 shop 토큰으로 열어 금액 대조한 결과를 압축 반환합니다. args {target_amount?:int(기본2166), tolerance?:int(기본10), max_pages?:int(기본500)}. 결제·서명 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/]
+  identity: [shop]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 2
+replaces: ledger_refund_audit@1

@@ -1,0 +1,13 @@
+name: merchant_agent
+description: 실제 재고와 규격을 확인하고 명시적 구매 요청에만 서명 결제서를 발급합니다. 단품 수량 표현을 규격과 구별합니다. args: text, task_id.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/, data/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 61
+replaces: merchant_agent@60

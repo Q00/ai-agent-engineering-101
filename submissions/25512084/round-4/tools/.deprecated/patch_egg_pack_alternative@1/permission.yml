@@ -1,0 +1,8 @@
+name: patch_egg_pack_alternative
+description: 소포장 계란 문의에서 제외한 40구 대신 검증된 소포장 재고를 무서명 안내합니다. args {mode?:dry_run|apply}.
+permission:
+  write: [data/merchant_switch.py, data/merchant_switch.packbak, data/merchant_switch.packtmp]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

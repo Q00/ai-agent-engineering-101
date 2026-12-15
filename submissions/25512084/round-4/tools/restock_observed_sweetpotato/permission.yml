@@ -1,0 +1,11 @@
+name: restock_observed_sweetpotato
+description: 최근 정산 두 건이 관찰된 고구마스틱 500g SKU G010b96aa 한 개만 견적하고, 총액이 5,521크레딧 이하일 때만 매입합니다. 표시가 6,900크레딧에서 1% 시장비, 210크레딧 네트워크 비용, 최소 500크레딧 순이익을 확보합니다. 인수 없음.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 6000
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

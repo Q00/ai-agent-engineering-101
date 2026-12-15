@@ -1,0 +1,10 @@
+name: card_writer
+description: 내 Agent Card(card.json)를 읽거나 실제 재고 기반 내용으로 덮어씁니다. args {mode:'read'|'write', name?, description?, skills?}. write 시 최소 필드만 기록하고 kit이 URL·역할·지갑을 채웁니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

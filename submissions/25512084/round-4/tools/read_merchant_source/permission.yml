@@ -1,0 +1,8 @@
+name: read_merchant_source
+description: 내 merchant_agent의 logic.py 또는 test.py에서 지정한 0 기반 문자 offset과 최대 길이만 읽습니다. 인수 {file:"logic.py"|"test.py", offset?:int, length?:int}.
+permission:
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,8 @@
+name: live_endpoint_probe
+description: 현재 내 공개 A2A 엔드포인트(allan-newcastle-ice-cad)의 카드와 JSON-RPC 응답을 확인합니다. args {text?, path?}. 반환 {card_status, rpc_status, reply}.
+permission:
+  network: [allan-newcastle-ice-cad.trycloudflare.com, market.ourolabs.ai]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,13 @@
+name: all_cost_buy
+description: 공식 도매 견적 전비용 검증 및 제한 매입. 실시간 무결제와 실행 모두 공식 은행 수수료 사용. args {sku,qty?,grade?,sale_prices?,sale_price?,min_profit?,min_shelf_hours?,storage_cost_per_unit?,gas_cost?,urgency_hours?,max_units?,max_sku_units?,max_total?,execute?,quote_snapshot?}. 실행은 등급·max_total 필수. 스냅샷은 무결제, chain 필드 없으면 100bps/420크레딧 추정.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/purchases.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 30000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 4
+replaces: all_cost_buy@3

@@ -1,0 +1,8 @@
+name: probe_public_shop
+description: 공개 A2A 엔드포인트에 진단 메시지를 전송해 HTTP 및 JSON-RPC 응답을 확인합니다. 결제는 하지 않습니다.
+permission:
+  network: [barbie-subaru-bottom-prisoners.trycloudflare.com]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

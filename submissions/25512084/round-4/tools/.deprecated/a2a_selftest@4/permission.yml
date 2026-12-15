@@ -1,0 +1,9 @@
+name: a2a_selftest
+description: 현재 다리아상회 공개 카드와 A2A 무서명 정보 응답 점검. args {text?, url?}.
+permission:
+  network: [streams-struck-villa-dozens.trycloudflare.com]
+  timeout: 50
+logic: logic.py
+test: test.py
+version: 4
+replaces: a2a_selftest@3

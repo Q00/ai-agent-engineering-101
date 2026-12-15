@@ -1,0 +1,10 @@
+name: set_unit_clearance
+description: 공식 재고에서 확인한 단일 임박 유닛의 자동응대 가격만 인하합니다. args {unit,sku,grade,price,apply?:bool}. 기본 미적용 검증.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/merchant_core.py, data/merchant_core.py.bak_unit_clearance, data/merchant_core.py.tmp_unit_clearance]
+  identity: [shop]
+  timeout: 25
+logic: logic.py
+test: test.py
+version: 1

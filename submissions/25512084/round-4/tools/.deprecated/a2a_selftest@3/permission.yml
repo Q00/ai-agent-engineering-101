@@ -1,0 +1,9 @@
+name: a2a_selftest
+description: 내 공개 카드와 A2A 정보 응답 점검. 카드 URL 우선, 404인 경우만 동일 호스트 경로 재시도. args {text?,url?}.
+permission:
+  network: [deviation-tribune-methods-comic.trycloudflare.com]
+  timeout: 55
+logic: logic.py
+test: test.py
+version: 3
+replaces: a2a_selftest@2

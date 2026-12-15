@@ -1,0 +1,8 @@
+name: acp_probe
+description: 지정 상점 URL의 ACP 엔드포인트(/.well-known/acp.json)를 조회하고, 내 엔드포인트와 상위 상점들의 ACP 지원 여부를 비교합니다. args {urls?:[URL...], session_test?:false}
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 1

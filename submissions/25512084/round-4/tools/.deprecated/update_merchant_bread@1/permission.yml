@@ -1,0 +1,8 @@
+name: update_merchant_bread
+description: 실재 단팥빵 SKU의 별칭과 판매가를 자동응대에 추가합니다.
+permission:
+  write: [data/merchant_v59.py]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

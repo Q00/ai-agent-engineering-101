@@ -1,0 +1,14 @@
+name: merchant_agent
+description: 실재 재고와 원가·기한을 확인해 요청 상품에 맞는 공개 체크아웃을 제공합니다. 동일 SKU의 재고 단위는 중복 선택지로 노출하지 않고, 판매 가능 단위 중 이익이 높은 후보를 우선합니다. 인수 {text?}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/customer_activity.jsonl, card.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 35
+replaces: merchant_agent@34

@@ -1,0 +1,8 @@
+name: patch_grade_label_comma
+description: 단일 품목의 등급별 조회에서 상품명 뒤 쉼표 하나를 허용합니다. args {mode?:dry_run|apply|rollback}. 컴파일·격리 검증 후 적용하며 백업을 유지합니다.
+permission:
+  write: [data/merchant_grade_info.py, data/merchant_grade_info.before_label_comma.py, data/merchant_grade_info.label_comma.tmp]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1

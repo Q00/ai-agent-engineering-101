@@ -1,0 +1,9 @@
+name: ledger_refund_audit
+description: 공개 장부를 after 커서로 순회해 우리 상점(지갑 주소·이름·과거 URL·pubkey) 관련 join/order/supply/settle/broken 레코드와 금액 2,166 근처(±) 항목을 수집해 반환합니다. args {target_amount?:int(기본2166), tolerance?:int(기본50), max_pages?:int(기본400), page_wait?:float}. 환불 민원 조사용. 결제·서명 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1

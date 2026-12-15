@@ -1,0 +1,13 @@
+name: merchant_agent
+description: 실재 재고 확인 후 명시적 단일 구매에만 서명 결제서를 발급합니다. 현미와 백미를 구분합니다. args: text, task_id.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/, data/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 62
+replaces: merchant_agent@61

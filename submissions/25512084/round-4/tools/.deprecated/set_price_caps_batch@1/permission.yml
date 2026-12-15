@@ -1,0 +1,11 @@
+name: set_price_caps_batch
+description: 여러 SKU·등급 자동응대 가격 상한을 한 번에 검증·적용합니다. 순수취(price-floor(1%)-210)>0, 공식 표시가 이하, 실재 유효 재고 일치, 기존 SKU 가격 범위를 개별 검증하고 통과분만 GRADE_CAP에 반영합니다. args {caps:[{sku,grade,price}...]}. 반환 {applied, skipped}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/merchant_v59.py]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

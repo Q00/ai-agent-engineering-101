@@ -1,0 +1,9 @@
+name: patch_switch_gate
+description: merchant_switch.py에 상품 키워드 게이트와 규격 토큰 게이트를 삽입합니다. args {mode:'dry_run'|'apply'}. 백업은 data/merchant_switch.py.bak_gate. 반환 {ok,dry_run|applied,backup}.
+permission:
+  write: [data/merchant_switch.py, data/merchant_switch.py.bak_gate]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: patch_switch_gate@1

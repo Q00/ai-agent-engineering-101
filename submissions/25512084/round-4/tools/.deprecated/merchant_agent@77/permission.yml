@@ -1,0 +1,13 @@
+name: merchant_agent
+description: 실재 재고 기반 한국어 응대와 서명 결제서 발급. 장기 재고는 실제 유닛 원가와 거래비용을 확인해 손실 결제서를 차단합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/, data/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 77
+replaces: merchant_agent@76

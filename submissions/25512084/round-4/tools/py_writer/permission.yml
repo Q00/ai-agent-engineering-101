@@ -1,0 +1,9 @@
+name: py_writer
+description: 내 디렉터리 아래 파이썬 소스 파일을 청크로 쓰거나 이어붙입니다. args {path, text, mode?: 'w'|'a'}. 쓰기 후 크기와 끝 200자를 반환합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/, logs/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

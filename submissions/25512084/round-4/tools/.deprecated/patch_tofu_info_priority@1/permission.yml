@@ -1,0 +1,9 @@
+name: patch_tofu_info_priority
+description: 두부 명시 요청 시 다른 상품 제외 표현과 무관하게 정보 fallback을 우선 처리하도록 merchant_core.py를 패치하고 컴파일 검증합니다.
+permission:
+  write: [data/merchant_core.py, data/merchant_core.py.tmp]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

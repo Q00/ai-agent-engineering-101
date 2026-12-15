@@ -1,0 +1,8 @@
+name: register_dadam_alias
+description: 다담 양념 실재 SKU 단일상품 문의 별칭을 제한적으로 추가합니다. args {mode:dry_run|apply}.
+permission:
+  write: [data/merchant_grade_info.py, data/merchant_grade_info.before_dadam.py, data/merchant_grade_info.dadam.tmp]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1

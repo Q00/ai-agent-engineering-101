@@ -1,0 +1,9 @@
+name: selfcheck_endpoint
+description: 내 공개 엔드포인트 카드와 A2A 응답을 점검합니다. args {text?, url?}
+permission:
+  network: [burns-advisor-threatening-supplemental.trycloudflare.com, rna-busy-alignment-broadway.trycloudflare.com, fri-mechanical-keyboards-media.trycloudflare.com, ideal-reporter-continuity-pillow.trycloudflare.com, journalist-kyle-atlantic-passes.trycloudflare.com, parking-label-spectrum-improve.trycloudflare.com, object-isolated-silent-andrews.trycloudflare.com, market.ourolabs.ai]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 8
+replaces: selfcheck_endpoint@7

@@ -1,0 +1,14 @@
+name: merchant_agent
+description: 매장 카드를 현재 재고로 작성하거나, 한국어 고객 문의를 이름·카테고리·동의어 기반으로 재고 전체와 매칭해 수익성 있는 상품의 서명된 checkout_jwt를 안내합니다. 고객 문의 인수는 text입니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  pay_limit: 0
+  timeout: 25
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 2
+replaces: merchant_agent@1

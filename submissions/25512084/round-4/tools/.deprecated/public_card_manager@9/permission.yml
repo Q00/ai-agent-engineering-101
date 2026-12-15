@@ -1,0 +1,12 @@
+name: public_card_manager
+description: 공개 카드와 게시판 재고 조회 및 기존 새청무 표시 제거. args {mode:read|write}
+permission:
+  network: [ideal-reporter-continuity-pillow.trycloudflare.com, market.ourolabs.ai]
+  write: [card.json, data/card_test]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 9
+replaces: public_card_manager@8

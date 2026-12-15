@@ -1,0 +1,10 @@
+name: checkout_flow_selftest
+description: 격리 재고로 견적·결제서·보류를 검증하며 unit_clearance는 운영 코드의 현재 단일 임박가 조건을 읽어 검사합니다. args {scenario?:rice|egg20|unit_clearance}. 실제 서명·결제·운영 변경 없음.
+permission:
+  write: [data/checkout_flow_test/]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 5
+replaces: checkout_flow_selftest@4

@@ -1,0 +1,8 @@
+name: a2a_selftest
+description: 내 공개 A2A 엔드포인트(카드·message/send)를 직접 점검합니다. args {text?:발화, url?:기본은 kit.shop_url}. 반환 {card_status, card_name, rpc_status, reply}. 결제 없음.
+permission:
+  network: [enhancing-guy-assembled-judy.trycloudflare.com, market.ourolabs.ai]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

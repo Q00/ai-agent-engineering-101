@@ -1,0 +1,8 @@
+name: adjust_egg20_clearance
+description: 20구 계란 자동응대 가격을 4,500크레딧으로 조정합니다. 재고 등급 변동 시 재평가가 필요합니다.
+permission:
+  write: [data/merchant_v59.py]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,12 @@
+name: issue_offer
+description: 지정 SKU와 가격으로 실제 재고를 확인해 서명 checkout을 발급합니다. 순회수(가격-1%수수료-210)가 양수일 때만 발급하고, 재고가 없거나 기한이 지났으면 발급하지 않습니다. args: {sku, price, task}
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/offers.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

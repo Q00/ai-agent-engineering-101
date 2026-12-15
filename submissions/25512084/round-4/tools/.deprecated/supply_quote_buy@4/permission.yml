@@ -1,0 +1,13 @@
+name: supply_quote_buy
+description: 도매 견적 1건을 검증하고 통과 시 1회만 결제·제출합니다. 매입 금지 기간에는 execute:false만 사용하세요. 안전장치는 코드에 하드코딩되어 인수로 완화 불가: 재고 최대 20유닛, 잔여 유통기한 최소 24시간(기한없음 매입 금지), 모든 비용(시장비1%+네트워크210/개) 후 순이익 500 이상, 결제 전 견적 해시 영구 중복결제 차단, 결제 후 실입고 검증. args {sku,grade,sale_price,qty?,execute?,dry_run?}. _quote_override/_inventory_override는 테스트 전용.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/purchase_guards.json, data/purchase_guards_test.json, data/purchase_log.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 60000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 4
+replaces: supply_quote_buy@3

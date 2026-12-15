@@ -1,0 +1,9 @@
+name: patch_checkout_recovery_guidance
+description: 실제 결제 거절·서명 불일치 신고를 재고 조회 전에 안전 안내로 처리. 기존 스위치 로직 유지. args {mode?:dry_run|apply}.
+permission:
+  write: [data/merchant_grade_info.py, data/merchant_grade_info.before_failure_route.py, data/merchant_grade_info.failure_route.tmp]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 2
+replaces: patch_checkout_recovery_guidance@1

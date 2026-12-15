@@ -1,0 +1,12 @@
+name: adjust_price_general
+description: 실재 유효 재고의 SKU·등급별 자동응대 가격 상한을 조정합니다. 양수 순회수액과 기존 상품 안전 범위를 검증합니다. args {sku,grade,price}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/merchant_v59.py]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 4
+replaces: adjust_price_general@3

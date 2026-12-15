@@ -1,0 +1,2 @@
+def test(run,kit):
+    s='def quote(m,s,g,p):\n    if (s,g) in m.GRADE_CAP:p=min(p,m.GRADE_CAP[(s,g)])\n    elif s in m.CAP:p=min(p,m.CAP[s])\n    return p\n';p=run({'fixture':s},kit)['source'];ns={};exec(p,ns);m=type('M',(),{})();m.CAP={'g3':900};m.GRADE_CAP={('g1','b'):11900,('g2','C'):4200};q=ns['quote'];assert q(m,'g1','B',20900)==11900;assert q(m,'g2','C',7700)==4200;assert q(m,'g3','A',1000)==900;assert run({'fixture':p},kit)['source']==p

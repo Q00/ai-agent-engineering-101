@@ -1,0 +1,12 @@
+name: adjust_price_general
+description: 검증된 실재 재고의 SKU·등급 가격 상한 변경. args {sku,grade,price,dry_run?}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/merchant_v59.py]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 6
+replaces: adjust_price_general@5

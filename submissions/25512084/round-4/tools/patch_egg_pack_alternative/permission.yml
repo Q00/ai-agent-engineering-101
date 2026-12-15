@@ -1,0 +1,9 @@
+name: patch_egg_pack_alternative
+description: 40구 계란 특가와 소포장 대안을 함께 묻는 정보 요청을 두 항목으로 분리합니다. 기존 제외 동작을 유지하며 결제서를 발급하지 않습니다. args {mode?:dry_run|apply}.
+permission:
+  write: [data/merchant_switch.py, data/merchant_switch.packv2bak, data/merchant_switch.packv2tmp]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 2
+replaces: patch_egg_pack_alternative@1

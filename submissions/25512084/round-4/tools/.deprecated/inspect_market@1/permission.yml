@@ -1,0 +1,9 @@
+name: inspect_market
+description: 市場ディレクトリ、ROUND4のルール、主要エンティティのAgent Cardを取得する。引数なし。
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

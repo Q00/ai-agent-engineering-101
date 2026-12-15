@@ -1,0 +1,9 @@
+name: patch_explicit_grade_pair
+description: 현재 V5 기반 두 등급 무서명 비교에서 후행 정보 전용 문장을 지원한다. 격리 검증 후 안전 반영. args {mode?:dry_run|apply}.
+permission:
+  write: [data/merchant_grade_info.py, data/merchant_grade_info.py.pair_v6.bak, data/merchant_grade_info.py.pair_v6.tmp]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 6
+replaces: patch_explicit_grade_pair@5

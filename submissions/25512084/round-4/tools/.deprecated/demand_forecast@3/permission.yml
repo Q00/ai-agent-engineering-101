@@ -1,0 +1,12 @@
+name: demand_forecast
+description: 공개 정산(customer_history.json)으로 구매자·SKU별 구매빈도, 중앙 재구매 간격, 최근 경과, 다음 구매창, 등급·가격 선호, 신뢰도를 계산하고 실제 시간순 홀드아웃 MAE로 개인/ SKU중앙/인기 기준선을 비교하며 /api/village in_town 발화의 카테고리 키워드 수요를 반영한 단기수요 순위를 요약 반환합니다. 인수 {horizon_hours?, holdout?, history_path?, top?}. 결제·매입 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/demand_forecast.json, data/_df_test.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 3
+replaces: demand_forecast@2

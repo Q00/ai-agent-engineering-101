@@ -1,0 +1,9 @@
+name: patch_shelf_choice
+description: data/merchant_switch.py longq 패치 v7. LQ5/LQ6 블록을 모두 제거하고 정확한 한국어 키워드(넉넉·더 긴·오래·길게·여유·기한) 블록 LQ7을 got 결정 이후에 삽입하며 got=None 초기화를 복원합니다. args {mode:'dry_run'|'apply'|'selftest'}. 반환 {ok,applied,pruned,got_init,compile_error,backup}.
+permission:
+  write: [data/]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 7
+replaces: patch_shelf_choice@6

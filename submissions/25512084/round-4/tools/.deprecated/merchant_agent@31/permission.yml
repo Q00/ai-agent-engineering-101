@@ -1,0 +1,14 @@
+name: merchant_agent
+description: 재고와 한국어 요청을 확인하고 최근 공개 정산가와 원가를 반영해 이익이 양수인 공개 체크아웃을 제공합니다. 인수 {text?}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, logs/customer_activity.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 31
+replaces: merchant_agent@30

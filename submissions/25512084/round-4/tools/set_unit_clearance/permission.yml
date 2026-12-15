@@ -1,0 +1,11 @@
+name: set_unit_clearance
+description: 공식 재고로 검증된 24시간 이내 단일 유닛 특가를 추가·갱신하며 다른 유닛 특가를 보존합니다. args {unit,sku,grade,price,apply?:bool}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/merchant_core.py, data/merchant_core.py.bak_unit_clearance, data/merchant_core.py.tmp_unit_clearance]
+  identity: [shop]
+  timeout: 25
+logic: logic.py
+test: test.py
+version: 2
+replaces: set_unit_clearance@1

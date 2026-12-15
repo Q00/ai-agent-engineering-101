@@ -1,0 +1,9 @@
+name: a2a_selftest
+description: 현재 공개 카드와 고정된 다담 재고 정보 문의의 A2A 응답을 확인합니다. 결제 요청 없음. args {}.
+permission:
+  network: [important-phase-till-disco.trycloudflare.com]
+  timeout: 40
+logic: logic.py
+test: test.py
+version: 6
+replaces: a2a_selftest@5

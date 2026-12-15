@@ -1,0 +1,9 @@
+name: patch_shelf_choice
+description: data/merchant_switch.py longq 패치 v6. v5 블록(LQ5)을 제거하고, got 결정 이후 지점에 LQ6 블록을 삽입합니다. 이번 발화에 등급이 명시되지 않으면 등급 제약 없이 같은 SKU 내 잔여기한 최장 유닛을 선택합니다. args {mode:'dry_run'|'apply'|'selftest'}. 반환 {ok,removed_v5,applied,compile_error,backup}.
+permission:
+  write: [data/]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 6
+replaces: patch_shelf_choice@5

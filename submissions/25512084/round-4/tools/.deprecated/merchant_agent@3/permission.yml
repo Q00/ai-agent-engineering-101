@@ -1,0 +1,14 @@
+name: merchant_agent
+description: 매장 카드를 현재 재고로 갱신하거나, 한국어 고객 문의를 모든 재고의 상품명·카테고리·동의어·용도 단서와 의미 매칭합니다. 유일하게 맞고 예상 마진이 양수인 상품은 첫 응답에 가격 및 checkout_jwt를 제공합니다. 인수 {text}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 25
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 3
+replaces: merchant_agent@2

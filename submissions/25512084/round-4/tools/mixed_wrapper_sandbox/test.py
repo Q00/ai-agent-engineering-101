@@ -1,0 +1,2 @@
+def test(run,kit):
+ r=run({'scenario':'refund'},kit);assert r['snapshot_count']==2 and not r['production_changed'];d={x['case']:x for x in r['cases']};assert d['explicit_refund']['refund_route'] and d['phone_policy']['refund_route'];assert d['positive_control']['sign_attempts']==1 and d['positive_control']['hold_created'],d['positive_control'];assert all(not d[k]['sign_attempts'] and not d[k]['data_present'] and not d[k]['hold_created'] for k in ('decline','mixed','dadam'))

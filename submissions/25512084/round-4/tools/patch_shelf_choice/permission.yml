@@ -1,0 +1,9 @@
+name: patch_shelf_choice
+description: 상점 스위치의 LQ7 기한 해석을 수정합니다. 일반 기한과 가장 이른 기한은 기본 FEFO, 명시적 여유 요청만 최장. args {mode:'dry_run'|'apply'|'selftest'}.
+permission:
+  write: [data/merchant_switch.py, data/merchant_switch.py.shelf_v8.bak, data/merchant_switch.py.shelf_v8.tmp]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 8
+replaces: patch_shelf_choice@7

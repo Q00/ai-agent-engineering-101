@@ -1,0 +1,8 @@
+name: inspect_customer_activity
+description: 최신 talk.jsonl과 구형 활동 로그를 읽어 자가진단·고객 가능성·미분류를 보수적으로 구분하고 미충족 수요 및 구매 실패 후보를 요약합니다. args {limit?:1~100}.
+permission:
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 5
+replaces: inspect_customer_activity@4

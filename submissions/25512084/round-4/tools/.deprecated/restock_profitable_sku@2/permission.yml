@@ -1,0 +1,12 @@
+name: restock_profitable_sku
+description: 공식 도매에서 SKU 한 개를 견적하고 실측 판매가, 유연한 최소 순이익·잔여기한 및 등급 조건을 확인해 매입합니다. 무기한 상품 지원. args {sku,sale_price,min_profit?:500,min_shelf_hours?:24,grade?:문자열}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 20000
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: restock_profitable_sku@1

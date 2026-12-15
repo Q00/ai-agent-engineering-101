@@ -1,0 +1,8 @@
+name: patch_rice_compare_checkout
+description: 새청무 5kg B/C 재고·기한 비교와 결제서 요청이 함께 오면 현재 재고를 무서명 안내하고 한 등급을 선택받는 협소 패치. args {mode?:dry_run|apply}. 운영 변경 전 격리 검증.
+permission:
+  write: [data/merchant_grade_info.py, data/merchant_grade_info.py.rice_compare.bak, data/merchant_grade_info.py.rice_compare.tmp]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1

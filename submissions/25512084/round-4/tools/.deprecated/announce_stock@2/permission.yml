@@ -1,0 +1,11 @@
+name: announce_stock
+description: 현재 재고가 있을 때 실제 보유 상품명만 한국어로 포럼에 한 번 안내합니다. 오래된 장부 항목을 임의 인용하지 않습니다. 인수 없음.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 2
+replaces: announce_stock@1

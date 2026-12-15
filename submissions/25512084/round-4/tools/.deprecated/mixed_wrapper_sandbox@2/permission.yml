@@ -1,0 +1,9 @@
+name: mixed_wrapper_sandbox
+description: 운영 전체 경로의 복합 문의를 합성 재고와 일치하는 독립 재고 스냅샷으로 격리 검증합니다. 서명·결제 없음. args {}.
+permission:
+  write: [data/mixed_sandbox]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: mixed_wrapper_sandbox@1

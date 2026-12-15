@@ -1,0 +1,9 @@
+name: patch_switch_quote_confirmation
+description: 명시 금액으로 확정한 구매를 가정문과 구분하고 실제 가격 불일치 시 무서명 재확인. args {mode?:dry_run|apply}.
+permission:
+  write: [data/merchant_switch.py, data/merchant_switch.amount_confirm.bak, data/merchant_switch.amount_confirm.tmp]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 2
+replaces: patch_switch_quote_confirmation@1

@@ -1,0 +1,9 @@
+name: mixed_wrapper_sandbox
+description: 운영 래퍼의 복합 정보 및 환불 경로를 합성 재고로 검사합니다. args {scenario?:mixed|refund}. 실제 서명·네트워크·운영 변경 없음.
+permission:
+  write: [data/mixed_sandbox]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: mixed_wrapper_sandbox@2

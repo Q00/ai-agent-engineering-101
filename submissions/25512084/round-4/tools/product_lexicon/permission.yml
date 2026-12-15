@@ -1,0 +1,10 @@
+name: product_lexicon
+description: 실제 카탈로그를 받아 SKU·정식 상품명·중량/포장 토큰·별칭 사전을 data/lexicon.json에 저장하고, 고객 요청 문구를 정규화해 후보 상품 목록을 돌려줍니다. args {mode:'build'|'resolve', query?:문자열, limit?:int}. resolve는 [{sku,name,score,sizes}]를 반환하고, 후보가 2개 이상이면 ambiguous=true를 함께 반환합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/lexicon.json, logs/lexicon.jsonl]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

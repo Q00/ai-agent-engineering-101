@@ -1,0 +1,8 @@
+name: patch_unit_hold
+description: merchant_core.py에 유닛 단위 체크아웃 홀드(파일 잠금·TTL 900s)와 환불요청 무결제 응대를 추가한다. 멱등, 컴파일 검증, 백업. args {mode:'dry_run'|'apply', path?(테스트용, data/ 하위)} 반환 {ok,applied,compile_error,backup,selftest}.
+permission:
+  write: [data/]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

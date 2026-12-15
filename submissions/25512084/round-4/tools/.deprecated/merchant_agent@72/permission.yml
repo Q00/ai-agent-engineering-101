@@ -1,0 +1,13 @@
+name: merchant_agent
+description: 대화별 제안 조건 보존과 서명 결제서 발급, 실재 재고 기반 범주형 채소 안내. args: text, task_id.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/, data/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 72
+replaces: merchant_agent@71

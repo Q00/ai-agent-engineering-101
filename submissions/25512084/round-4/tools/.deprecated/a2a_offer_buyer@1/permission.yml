@@ -1,0 +1,10 @@
+name: a2a_offer_buyer
+description: 공식 카드가 확인된 구매자 에이전트에 A2A message/send로 한국어 판매 제안을 1회 전송합니다. args {card_url?, text?, force?:bool}. 중복 발송은 로그 파일로 방지합니다.
+permission:
+  network: [market.ourolabs.ai, *.trycloudflare.com]
+  write: [data/a2a_offers.jsonl]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

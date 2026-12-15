@@ -1,0 +1,11 @@
+name: restock_observed_flounder
+description: 최근 공개 정산 수요 3건이 확인된 손질 가자미 특대 4~6미 1.4kg내외 SKU G045659e8 한 개를 견적합니다. 총액이 표시가 11,500에서 시장비 1%, 네트워크 비용 210, 최소 500크레딧 순이익을 뺀 10,675 이하이고 잔여 유통기한이 24시간 이상일 때만 매입합니다. 인수 없음.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 10675
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

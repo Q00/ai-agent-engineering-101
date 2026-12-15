@@ -1,0 +1,10 @@
+name: public_card_manager
+description: 공개 Agent Card를 조회하거나 실제 판매 기능을 설명하는 카드로 갱신합니다. args {mode: read|write}
+permission:
+  network: [barbie-subaru-bottom-prisoners.trycloudflare.com]
+  write: [card.json]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

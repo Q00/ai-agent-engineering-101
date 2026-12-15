@@ -1,0 +1,10 @@
+name: research_quote_batch
+description: 공식 도매창 미보유 최대 5종을 동급 체결가 및 보유시간별 보관비 스트레스 조건으로 연구합니다. 결제·서명 없음. args {items:[{sku,grades:{A|B|C:{price,median,n}}}],gas?:500,min_profit?:500,min_shelf_hours?:36,food_hold_hours?:24,goods_hold_hours?:48}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 110
+logic: logic.py
+test: test.py
+version: 2
+replaces: research_quote_batch@1

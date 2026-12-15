@@ -1,0 +1,8 @@
+name: repair_customer_logging
+description: 자동 응대 본체의 누락된 json 임포트를 안전하게 복구합니다. 인수 없음.
+permission:
+  write: [data/, logs/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

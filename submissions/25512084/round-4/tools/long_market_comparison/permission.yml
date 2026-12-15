@@ -1,0 +1,10 @@
+name: long_market_comparison
+description: 공개 정산 SKU·등급별 비교. args {hours?:24,skus?:[],after?:0,max_pages?:400}. after 지정 시 최신 구간만 스캔하고 시작 시각·장부 끝 확인·상점 URL 매칭 범위를 표시합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 3
+replaces: long_market_comparison@2

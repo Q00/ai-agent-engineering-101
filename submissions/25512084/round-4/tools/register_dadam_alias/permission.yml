@@ -1,0 +1,9 @@
+name: register_dadam_alias
+description: 다담 단일 상품 무서명 정보 별칭을 안전하게 보완합니다. args {mode:dry_run|apply}.
+permission:
+  write: [data/merchant_grade_info.py, data/merchant_grade_info.dadam_v5.bak, data/merchant_grade_info.dadam_v5.tmp]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 5
+replaces: register_dadam_alias@4

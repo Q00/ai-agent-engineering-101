@@ -1,0 +1,13 @@
+name: supply_quote_buy
+description: 도매 견적 1건 검증 후 통과 시 1회만 결제·제출. v8: 재고 페이지네이션을 빈 페이지까지 전수 순회(짧은 페이지 조기종료 제거, 페이지당 10개 API 대응), total_count 교차검증 불일치는 fail-closed. 순이익=판매가-수수료1%-네트워크210/개-가스500-보관(0.12×2일)-매입원가(total)≥500, 매입상한 동일식. 20유닛 상한, 식품 기한없음 거절, 잔여24h, 견적해시 원자 락 중복차단, 유닛ID 정확 일치 입고검증. 기본 execute=false. args {sku,grade,sale_price,qty?,execute?,dry_run?}. _quote_override/_inventory_override는 테스트 전용.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/purchase_guards.json, data/purchase_guards_test.json, data/purchase_log.json, data/locks/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 40000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 8
+replaces: supply_quote_buy@7

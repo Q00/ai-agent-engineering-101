@@ -1,0 +1,10 @@
+name: maroo_wallet_audit
+description: 마루 테스트넷 읽기 전용 감사. args {mode?:balance|block|scan|selftest|checkout,address?,blocks?}. checkout: {unit,iat,until?,resume_block?}; 캐시 JWT 원문을 노출하지 않고 상점 입금과 정확히 대조하며 페이지 검사 범위·누락 블록·다음 블록을 반환합니다.
+permission:
+  network: [rpc-testnet.maroo.io]
+  identity: [shop]
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 6
+replaces: maroo_wallet_audit@5

@@ -1,0 +1,11 @@
+name: restock_observed_spinach
+description: 최근 실제 정산 2건이 관찰된 국내산 시금치 1kg SKU G35745411 한 개만 견적합니다. 표시가 10,900크레딧에서 1% 시장비, 210크레딧 네트워크 비용, 최소 500크레딧 순이익을 확보하고 유통기한이 24시간 이상 남는 경우에만 매입합니다. 재입고 창이 닫혀 있으면 구매 시도 없이 반환합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 12000
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

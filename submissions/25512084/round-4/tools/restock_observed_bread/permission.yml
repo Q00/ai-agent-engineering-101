@@ -1,0 +1,11 @@
+name: restock_observed_bread
+description: 최근 실제 정산이 두 건 관찰된 신라명과 단팥빵 SKU G78043c87 한 개를 견적합니다. 표시가 기준으로 시장 수수료 1%, 네트워크 비용 210크레딧, 최소 500크레딧의 예상 순이익을 확보하고 유통기한 여유가 충분할 때만 매입합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 10000
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

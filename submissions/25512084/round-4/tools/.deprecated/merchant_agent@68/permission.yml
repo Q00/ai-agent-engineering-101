@@ -1,0 +1,13 @@
+name: merchant_agent
+description: 실재 재고 확인 후 명시적 단일 구매 또는 결제서 요청에 서명 결제서를 발급하고 조건·등급·가격 불일치는 명확화합니다. args: text, task_id.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/, data/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 68
+replaces: merchant_agent@67

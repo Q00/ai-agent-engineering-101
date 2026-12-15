@@ -1,0 +1,11 @@
+name: prepare_grade_info
+description: 공식 units 응답 구조에 맞춘 복수 등급 재고 수량 안내를 격리 검증합니다. args {save_candidate?:bool,live_check?:bool}. 운영 응대 변경 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/merchant_grade_count_candidate.py]
+  identity: [shop]
+  timeout: 25
+logic: logic.py
+test: test.py
+version: 3
+replaces: prepare_grade_info@2

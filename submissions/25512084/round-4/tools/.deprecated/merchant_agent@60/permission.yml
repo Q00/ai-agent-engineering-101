@@ -1,0 +1,13 @@
+name: merchant_agent
+description: 실제 재고만 대상으로 고객 문의를 해석해 정보를 제공하고, 명시적 구매 요청에만 서명 checkout을 발급합니다. 시장 중위가 기반 SKU별 상한가를 적용하고 고객 명시 가격은 상한가 70% 이상이며 순회수 양수면 존중합니다. 기한 임박·C등급 재고는 원가 미달도 판매합니다. 상품명 부분일치+규격 검사로 불일치 시 결제서를 발급하지 않습니다. args: text, task_id.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/, data/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 60
+replaces: merchant_agent@59

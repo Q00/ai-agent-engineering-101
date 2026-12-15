@@ -1,0 +1,8 @@
+name: read_my_file
+description: 내 디렉터리 기준 상대 경로의 텍스트 파일을 offset/length로 읽습니다. args {path, offset?:0, length?:기본4000·최대8000}. 반환 {content, next_offset, eof, size}. '..' 포함 경로는 거부합니다.
+permission:
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

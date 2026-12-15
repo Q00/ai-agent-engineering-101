@@ -1,0 +1,11 @@
+name: restock_profitable_sku
+description: 공식 도매 창에서 지정 SKU 1개를 견적하고, 판매가 기준 1% 시장 수수료·210 네트워크 비용·최소 이익 및 최소 잔여 유통기한 조건이 모두 충족될 때만 상점 지갑으로 결제 후 확정합니다. 인수 {sku, sale_price, min_profit?:500, min_shelf_hours?:24}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 20000
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

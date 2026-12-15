@@ -1,0 +1,9 @@
+name: patch_explicit_grade_pair
+description: 한 상품 두 등급의 무서명 비교에서 규격 뒤 ‘의’, ‘가장 이른 소비기한’을 지원한다. 컴파일 및 격리 검증 후 원자적 반영. args {mode?:dry_run|apply}.
+permission:
+  write: [data/merchant_grade_info.py, data/merchant_grade_info.py.pair_v5.bak, data/merchant_grade_info.py.pair_v5.tmp]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 5
+replaces: patch_explicit_grade_pair@4

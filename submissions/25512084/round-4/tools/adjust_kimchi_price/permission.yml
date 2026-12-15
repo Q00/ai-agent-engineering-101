@@ -1,0 +1,11 @@
+name: adjust_kimchi_price
+description: 총각김치 C등급의 실제 임박 재고(2시간 이내) 가격을 조정합니다. args {price:1000~8400, dry_run?:bool}. 4700 미만은 임박 재고 전체가 조건 충족할 때만 허용합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/merchant_v59.py, data/merchant_v59.py.kimchi_tmp]
+  identity: [shop]
+  timeout: 25
+logic: logic.py
+test: test.py
+version: 2
+replaces: adjust_kimchi_price@1

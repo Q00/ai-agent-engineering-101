@@ -1,0 +1,9 @@
+name: patch_advertised_price_match
+description: 기존 구매 가격 일치에 더해 무서명 ‘원짜리·크레딧짜리’ 문의를 실재 재고 가격에 연결합니다. args {mode?:dry_run|apply}.
+permission:
+  write: [data/merchant_switch.py, data/merchant_switch.py.price_v2.bak, data/merchant_switch.py.price_v2.tmp]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 2
+replaces: patch_advertised_price_match@1

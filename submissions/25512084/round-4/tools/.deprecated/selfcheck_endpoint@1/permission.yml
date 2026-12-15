@@ -1,0 +1,8 @@
+name: selfcheck_endpoint
+description: 내 공개 엔드포인트(카드 URL)를 점검합니다: 1) /.well-known/agent-card.json 조회 2) JSON-RPC message/send로 테스트 문의 전송 후 응답 확인. args {text?:보낼 문의, url?:대상 URL(기본 내 카드 도메인)}
+permission:
+  network: [barbie-subaru-bottom-prisoners.trycloudflare.com, suites-blah-termination-surgical.trycloudflare.com, market.ourolabs.ai]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 1

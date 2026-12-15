@@ -1,0 +1,10 @@
+name: live_switch_check
+description: 내 A2A 엔드포인트에 같은 contextId로 연속 두 메시지를 보내 상품 전환(계란→단팥빵) 시 이전 SKU·등급이 상속되지 않는지 라이브 검증한다. 결제·매입 없음. args {texts?:[첫발화,둘째발화], url?}.
+permission:
+  network: [burns-advisor-threatening-supplemental.trycloudflare.com]
+  write: [data/]
+  pay_limit: 0
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 1

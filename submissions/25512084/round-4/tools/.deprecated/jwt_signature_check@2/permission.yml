@@ -1,0 +1,9 @@
+name: jwt_signature_check
+description: JWT의 EIP-191 서명 검사. args {jwt?} 또는 {incident:true}: 운영 보류 캐시에서 취나물 사건의 JWT를 읽기 전용으로 검사하며 원문과 task는 출력하지 않습니다.
+permission:
+  identity: [shop]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 2
+replaces: jwt_signature_check@1

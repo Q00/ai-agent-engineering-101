@@ -1,0 +1,12 @@
+name: restock_profitable_sku
+description: 공식 견적 1개를 확인하고 매입가스 500, 정산비 250+1%, goods 48시간 보관비 및 최소이익을 반영하여 조건 충족 시 매입합니다. args {sku,sale_price,min_profit?:500,min_shelf_hours?:24,grade?:문자열}. 비용은 보수적 추정이며 결제 불확실 시 재결제하지 않습니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 20000
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: restock_profitable_sku@2

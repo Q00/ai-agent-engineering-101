@@ -1,0 +1,9 @@
+name: supply_quote_inspect
+description: 도매 창에서 지정 SKU 한 개의 결제 없는 견적과 실제 등급·기한을 조회합니다. args {sku}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

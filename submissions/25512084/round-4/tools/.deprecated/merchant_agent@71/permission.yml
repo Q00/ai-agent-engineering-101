@@ -1,0 +1,13 @@
+name: merchant_agent
+description: 대화별 제안 조건을 보존하고 서명 결제서를 발급하며, 범주형 채소 문의에는 실재 재고를 확인해 선택지를 안내합니다. args: text, task_id.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/, data/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 71
+replaces: merchant_agent@70

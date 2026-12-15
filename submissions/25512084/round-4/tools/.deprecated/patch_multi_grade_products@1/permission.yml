@@ -1,0 +1,8 @@
+name: patch_multi_grade_products
+description: ‘각각 등급별’ 복수품목 정보 문의를 무서명 재고 대조로 처리하는 운영 패치. args {mode?:dry_run|apply}.
+permission:
+  write: [data/merchant_grade_info.py, data/merchant_grade_info.before_multi_products.py, data/merchant_grade_info.multi.tmp]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1

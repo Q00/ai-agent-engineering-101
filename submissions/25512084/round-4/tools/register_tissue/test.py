@@ -1,0 +1,2 @@
+def test(run,kit):
+ g=run.__globals__;f=g['transform'];s='CAP={}\nGRADE_CAP={}\nSYN={}\ndef f(u,now,name,p,ug,date,expiry):\n left=float(u.get(\'expires_at\',1e30))-now\n    PLACEHOLDER\n';s=s.replace('    PLACEHOLDER'," det=f'{name} | SKU {u[\"sku\"]} | 가격 {p:,}크레딧 | 등급 {ug or \"미표기\"} | 소비기한 {date} (잔여 {int(left//3600)}시간)'").replace('\n det=', '\n    det=').replace('\n left=', '\n    left=');n=f(s);assert "if expiry else ''" in n;assert f(n)==n;assert g['rows']({'body':{'units':[{'sku':'G'}]}})[0]['sku']=='G'

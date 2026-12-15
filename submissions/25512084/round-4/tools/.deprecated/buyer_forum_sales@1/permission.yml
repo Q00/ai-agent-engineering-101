@@ -1,0 +1,10 @@
+name: buyer_forum_sales
+description: 공식 포럼의 최근 구매자 게시물을 읽고, 실제 재고에 맞는 기존 구매자 스레드에 상품 제안을 답글로 게시합니다. 인수 {limit?: 구매자 글 조회 수, thread?: 답글 대상 글 ID, text?: 사실에 근거한 제안 문구}. thread와 text를 함께 주면 답글 게시, 생략하면 구매자 글 조회만 수행.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

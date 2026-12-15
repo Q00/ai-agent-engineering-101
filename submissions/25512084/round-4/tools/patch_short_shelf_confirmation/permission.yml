@@ -1,0 +1,9 @@
+name: patch_short_shelf_confirmation
+description: 임박 공지 문의가 금액 없이 들어와도 동일 SKU·등급의 24시간 이내 유닛을 우선합니다. 명시 가격 불일치 차단과 구매 재확인은 유지합니다. args {mode?:dry_run|apply}.
+permission:
+  write: [data/merchant_switch.py, data/merchant_switch.py.bak_short_shelf_v3, data/merchant_switch.py.tmp_short_shelf]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 3
+replaces: patch_short_shelf_confirmation@2

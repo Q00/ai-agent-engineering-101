@@ -1,0 +1,10 @@
+name: sync_card_live
+description: 실재 인벤토리(/api/inventory)와 merchant_v59의 CAP/GRADE_CAP을 읽어 card.json의 description을 실제 SKU·등급·수량·가격으로 재작성합니다. 순수취 양수인 유닛만 노출. 인수 없음. 반환 {ok,items,description}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, data/merchant_v59.py]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

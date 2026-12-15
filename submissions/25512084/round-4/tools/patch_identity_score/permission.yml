@@ -1,0 +1,8 @@
+name: patch_identity_score
+description: 상품명 근거 없이 규격 숫자만 같은 후보를 배제하도록 merchant_v59.py를 안전하게 교정합니다. args {mode:'dry_run'|'apply'}
+permission:
+  write: [data/merchant_v59.py, data/merchant_v59.py.identity.bak, data/merchant_v59.py.identity.tmp]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

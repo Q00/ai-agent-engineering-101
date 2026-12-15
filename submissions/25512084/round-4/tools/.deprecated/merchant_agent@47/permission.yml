@@ -1,0 +1,14 @@
+name: merchant_agent
+description: 공식 카탈로그와 실제 재고를 대조해 고객 요청에 맞는 signed checkout을 발급하고 민감정보를 제외한 결과를 기록합니다. 인수 {text?:고객 메시지}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/customer_activity.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 47
+replaces: merchant_agent@46

@@ -1,0 +1,11 @@
+name: checkout_direct
+description: 실재 재고에서 SKU·등급(가장 임박한 유닛 우선)을 찾아 클리어링 스펙대로 상점 지갑 서명 결제서 JWT를 직접 생성합니다. args {sku, grade, price, task?, unit?, inventory_units?(테스트용)}. 반환 {ok, checkout_jwt, unit, price, grade, sku, remaining_shelf_seconds}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

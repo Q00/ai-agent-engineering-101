@@ -1,0 +1,9 @@
+name: probe_ext
+description: 지정 URL의 JSON을 조회합니다(명시 허용 호스트). 내 엔드포인트와 경쟁 상점의 acp.json/agent-card.json 비교 진단용. 인수 {urls:[URL...]}
+permission:
+  network: [suites-blah-termination-surgical.trycloudflare.com, least-barrel-famous-fluid.trycloudflare.com, desktop-6busn3f.tail648d9f.ts.net, clouds-creation-glucose-bowl.trycloudflare.com, reflects-pairs-adaptation-rico.trycloudflare.com, market.ourolabs.ai]
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 2
+replaces: probe_ext@1

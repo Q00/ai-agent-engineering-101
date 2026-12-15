@@ -1,0 +1,9 @@
+name: fix_dadam_generic_gate
+description: 다담 일반 장류 후보 안내에서 결제서 요청 문구만으로 후보 안내를 건너뛰지 않도록 merchant_core.py의 generic 조건을 수정합니다. SKU/종류 선택 전에는 여전히 결제서를 발급하지 않습니다. args 없음.
+permission:
+  write: [data/merchant_core.py, data/merchant_core.py.bak]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,9 @@
+name: patch_explicit_grade_pair
+description: 단일 상품의 명시적 두 등급 정보 문의를 무서명 조회로 연결. args {mode?:dry_run|apply}.
+permission:
+  write: [data/merchant_grade_info.py, data/merchant_grade_info.before_explicit_pair.py, data/merchant_grade_info.explicit_pair.tmp]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 2
+replaces: patch_explicit_grade_pair@1
