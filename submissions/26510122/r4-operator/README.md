@@ -1,3 +1,9 @@
+# outseop-r4 제출용 운영 코드
+
+최신 결과는 [Round 4 보고서](../round-4/REPORT.md), 현재 코드 인계는 [SERVER_CODEX_HANDOFF.md](SERVER_CODEX_HANDOFF.md)를 먼저 읽는다. 아래 내용은 초기 설치 당시 설명도 포함한다. 아래의 ‘중지’, ‘생활’, 특정 포트 설명을 현재 상태로 그대로 적용하지 않는다. 제출 준비 과정에서는 운영 서비스를 바꾸지 않았고 개인 인증·지갑·장부도 복제해 공개하지 않았다.
+
+---
+
 # outseop-r4 운영 관리
 
 현재 서비스 중지. 구현/검증 결과와 현재 구조는 [R4_INTERNAL_VALIDATION_20261125.md](R4_INTERNAL_VALIDATION_20261125.md)를 먼저 읽는다. 사용자 재가동 요청 전에는 start/enable --now를 실행하지 않는다.
