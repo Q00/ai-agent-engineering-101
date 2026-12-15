@@ -1,0 +1,12 @@
+name: reconcile_sales
+description: Reconciles checkouts.json issued records against live GET /api/inventory (shop token). An issued unit no longer held is matched to a kind 'settle' ledger entry with the same data.unit, found by paging the full plain GET /api/ledger from after=0 (500 rows per page, advancing after to the last seq). Matched records become status 'sold' with order, buyer, amount, tx_hash and evidence_seq. Unmatched units stay issued. Args: optional fixture (test only). Returns {ok, issued_checked, held_units, newly_sold, unmatched}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [checkouts.json, checkouts.json.tmp]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 2
+replaces: reconcile_sales@1

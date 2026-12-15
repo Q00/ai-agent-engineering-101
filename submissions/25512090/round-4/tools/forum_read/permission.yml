@@ -1,0 +1,9 @@
+name: forum_read
+description: Reads the newest shop-side posts from the Maroo forum (GET /api/forum with role=shop and limit). Args: limit (int, 1-100, default 20). Returns {posts: [{id, ts, author, role, text, likes, dislikes, score}]} or {error}.
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

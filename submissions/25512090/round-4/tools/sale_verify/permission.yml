@@ -1,0 +1,11 @@
+name: sale_verify
+description: Marks a sale as done only after the clearing house has settled it. Args: checkout_id (string), receipt (object: the mandate_receipt from POST /api/settle with order, shop, amount, unit, sku, tx_hash). Reads checkouts.json in any shape (list, {checkouts: [...]}, or map keyed by checkout_id), finds the record by checkout_id (or legacy id), requires status issued, receipt.shop == 'jaehoonang', unit and sku equal to the issued record, amount equal to the issued price, and a non-empty tx_hash. On success sets status sold, stores order and tx_hash, and returns {ok: true, checkout_id, unit, sku, amou
+permission:
+  network: [market.ourolabs.ai]
+  write: [checkouts.json]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: sale_verify@1

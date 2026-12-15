@@ -1,0 +1,10 @@
+name: supply_quote_probe
+description: Probes the wholesale supply quote for one SKU without paying. Args: sku (string), qty (int 1-20). Returns the 402 quote total, goods, storage and pay {to, wei} so the quote can be compared with the actual balance change. Never sends a transfer.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

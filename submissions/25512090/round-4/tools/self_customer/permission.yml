@@ -1,0 +1,10 @@
+name: self_customer
+description: Sends one customer-style A2A message to my own shop endpoint (kit.shop_url) via JSON-RPC message/send and returns the reply text and data. Args: text (string, the customer's message), data (object, optional, e.g. checkout_id and receipt). Allowed hosts: the current shop tunnel centuries-fame-misc-recipe.trycloudflare.com.
+permission:
+  network: [centuries-fame-misc-recipe.trycloudflare.com]
+  pay_limit: 0
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 6
+replaces: self_customer@5

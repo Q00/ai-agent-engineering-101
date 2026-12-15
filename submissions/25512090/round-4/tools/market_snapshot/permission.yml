@@ -1,0 +1,9 @@
+name: market_snapshot
+description: Fetch the wholesale market's public catalog, demand, restock window and surge prices in one call. Args: none. Returns {catalog, demand, restock, surge} or {error}.
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

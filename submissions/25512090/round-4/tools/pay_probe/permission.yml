@@ -1,0 +1,12 @@
+name: pay_probe
+description: Diagnostic: tries kit.pay with a zero-value transfer to a given address to see which 'to' format the kit accepts. Args: address (0x string), wei (int, default 0). Returns {ok, tx_hash} or {ok: false, error}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [pay_probe_result.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

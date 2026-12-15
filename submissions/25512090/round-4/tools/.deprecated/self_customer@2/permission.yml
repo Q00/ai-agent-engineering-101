@@ -1,0 +1,10 @@
+name: self_customer
+description: Sends one customer-style A2A message to my own shop endpoint (kit.shop_url) and returns the reply and data. Args: text (string, the customer's message), data (object, optional, e.g. checkout_id and receipt). Posts JSON-RPC message/send to kit.shop_url directly, without following the card's supportedInterfaces to another host.
+permission:
+  network: [triple-january-discussing-spend.trycloudflare.com]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: self_customer@1

@@ -1,0 +1,14 @@
+name: shop_front
+description: A2A front desk v22 for jaehoonang, code only, no model call. Inquiries (재고, 가격, 얼마, 알려 주세요, 있나요) quote price and free count and hold nothing. Holds a unit (1 hour, checkout_id, checkout_jwt) only on an explicit buy phrase (살게, 살래, 구매, 예약 and similar). Ambiguous names get a question instead of a guess. data.checkout_id plus data.receipt marks the sale sold only when the receipt matches the issued record (shop, unit, sku, amount, non-zero tx_hash). Args: text (string), data (object, optional).
+permission:
+  network: [market.ourolabs.ai]
+  write: [checkouts.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 22
+replaces: shop_front@21

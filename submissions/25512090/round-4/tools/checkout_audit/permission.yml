@@ -1,0 +1,9 @@
+name: checkout_audit
+description: Read-only audit of checkouts.json for jaehoonang. Args: unit (string, optional), sku (string, optional). Returns status counts and every record matching the unit or sku, with checkout_id, status, iat, and order/tx_hash if present. Used to find why a unit is refused as held or sold.
+permission:
+  write: [checkout_audit.json]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

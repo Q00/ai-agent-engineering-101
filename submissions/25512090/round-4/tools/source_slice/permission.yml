@@ -1,0 +1,8 @@
+name: source_slice
+description: Read-only. Returns a slice of a local tool source file. Args: path (string, default 'logic.py'), offset (int, default 0), length (int, default 4000). Returns {total, offset, text} or {error, path}.
+permission:
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

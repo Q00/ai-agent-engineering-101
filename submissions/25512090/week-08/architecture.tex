@@ -1,0 +1,183 @@
+\documentclass[landscape,11pt]{article}
+\usepackage{fontspec}
+\setmainfont{Malgun Gothic}
+\usepackage[margin=0.7cm]{geometry}
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{tabularx}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds}
+\pagestyle{empty}
+\newfontfamily\codefont{Consolas}
+
+\tikzstyle{actor}=[rectangle, rounded corners, draw=black, thick, fill=gray!12, text width=3.3cm, align=center, font=\scriptsize, minimum height=1.3cm, inner sep=2pt]
+\tikzstyle{datastore}=[cylinder, shape border rotate=90, draw=black, thick, fill=orange!18, aspect=0.2, text width=2.5cm, align=center, font=\scriptsize, minimum height=1.7cm, inner sep=1pt]
+\tikzstyle{teamok}=[rectangle, rounded corners, draw=black, thick, fill=green!22, text width=3.3cm, align=center, font=\scriptsize, minimum height=1.6cm, inner sep=2pt]
+\tikzstyle{teamwarn}=[rectangle, rounded corners, draw=black, thick, fill=yellow!40, text width=3.3cm, align=center, font=\scriptsize, minimum height=1.6cm, inner sep=2pt]
+\tikzstyle{result}=[rectangle, draw=black, thick, fill=blue!18, text width=3.3cm, align=center, font=\scriptsize\bfseries, minimum height=1.2cm]
+
+\begin{document}
+
+% ============================================================ PAGE 1: RELATIONSHIP DIAGRAM
+\begin{center}
+{\Large\bfseries Jaehoonang 에이전트 관계도 (Round 3 / Week 8 개정판 3)}\\[1mm]
+{\footnotesize 학번 25512090 \quad 마켓 \texttt{market.ourolabs.ai} \quad
+최종 성적: 샵 ALL 0.160 + 바이어 ALL 0.374 = 0.396, 학생 46명 중 42위 (\texttt{/api/board} 실측)}
+\end{center}
+
+\vspace{1mm}
+\noindent\footnotesize\textbf{읽는 법:} 상자 = 부서/자원, 화살표 = 데이터나 돈이 실제로 흐르는 방향. \colorbox{green!22}{\strut~초록~}=작동 \colorbox{yellow!40}{\strut~노랑~}=거의 미작동(2페이지) \colorbox{orange!18}{\strut~주황 원통~}=공유 파일 \colorbox{blue!18}{\strut~파랑~}=최종 점수.
+{\color{blue}\textbf{파랑 화살표}}=돈이 오가는 길 \quad {\color{violet}\textbf{보라}}=신용등급이 도는 길 \quad {\color{orange!80!black}\textbf{주황}}=공유 설정이 도는 길 \quad {\color{teal}\textbf{초록 점선}}=판매기록$\to$재입고 \quad {\color{gray}\textbf{회색}}=포럼 게시 큐.
+
+\vspace{2mm}
+\begin{center}
+\resizebox{!}{0.78\textheight}{%
+\begin{tikzpicture}[>={Stealth[length=2.2mm]}, every edge/.style={draw, thick}]
+
+ % ---- row: external actors
+ \node[actor] (cust)   at (3,15)  {\textbf{고객}\\(customers, A2A)};
+ \node[actor] (market) at (12,15) {\textbf{마켓}\\API·포럼·보드\\(읽기전용 하니스)};
+ \node[actor] (other)  at (21,15) {\textbf{다른 가게들}\\(other shops, A2A)};
+
+ % ---- row: shared data stores
+ \node[datastore] (cfg)    at (7,11.6)  {공유 설정\\\codefont strategy.json};
+ \node[datastore] (credit) at (12,11.6) {신용등급\\\codefont credit\_ratings.json};
+ \node[datastore] (mem)    at (17,11.6) {공유 기억\\\codefont memory\_store.json};
+
+ % ---- row: 거래실행본부 (6)
+ \node[teamok]   (price)   at (0.8,8)  {1 가격팀\\\codefont seller.py};
+ \node[teamok]   (loyalty) at (4.6,8)  {2 로열티팀\\\codefont seller.py};
+ \node[teamok]   (cross)   at (8.4,8)  {3 교차판매팀\\\codefont seller.py};
+ \node[teamok]   (buyer)   at (12.2,8) {4 구매협상팀\\\codefont market\_buyer.py};
+ \node[teamwarn] (loan)    at (16.4,8) {5 대출팀\\\codefont loan\_engine.py};
+ \node[teamwarn] (repo)    at (20.6,8) {6 대차거래팀\\\codefont repo\_engine.py};
+
+ % ---- row: 시장정보·홍보본부 (4) + 선도계약팀
+ \node[teamwarn] (fut)   at (2.5,4.4)  {7 선도계약팀\\\codefont futures\_engine.py};
+ \node[teamok]   (hege)  at (8,4.4)    {8 신용평가팀\\\codefont hegemony\_engine.py};
+ \node[teamok]   (ad)    at (14,4.4)   {9 광고팀\\\codefont forum\_agent.py};
+ \node[teamok]   (pur)   at (20,4.4)   {10 구매상담팀\\\codefont forum\_agent.py};
+
+ % ---- forum queue
+ \node[datastore] (outbox) at (12,1.2) {포럼 게시 큐\\\codefont outbox.jsonl};
+
+ % ---- results
+ \node[result] (book)  at (4,-2.2)  {샵 book 점수\\0.160};
+ \node[result] (saved) at (20,-2.2) {바이어 saved 점수\\0.374};
+
+ % ============== EDGES: money (blue)
+ \draw[->, blue, thick] (cust) -- (price);
+ \draw[->, blue, thick] (cust) to[bend left=8] (loyalty);
+ \draw[->, blue, thick] (cust) to[bend right=8] (cross);
+ \draw[->, blue, thick] (price) -- (book);
+ \draw[->, blue, thick] (loyalty) to[bend left=10] (book);
+ \draw[->, blue, thick] (cross) to[bend right=14] (book);
+ \draw[<->, blue, thick] (buyer) -- (other);
+ \draw[->, blue, thick] (buyer) -- (saved);
+
+ % ============== EDGES: trust (violet)
+ \draw[->, violet, thick] (market) -- (hege);
+ \draw[->, violet, thick] (hege) -- (credit);
+ \draw[->, violet, thick] (credit) to[bend right=10] (loan);
+ \draw[->, violet, thick] (credit) to[bend left=10] (repo);
+ \draw[->, violet, thick] (credit) -- (buyer);
+
+ % ============== EDGES: config (orange)
+ \draw[->, orange!80!black, thick] (market) to[bend left=20] (cfg);
+ \draw[->, orange!80!black, thick] (cfg) -- (price);
+ \draw[->, orange!80!black, thick] (cfg) to[bend right=8] (loyalty);
+ \draw[->, orange!80!black, thick] (cfg) to[bend left=6] (buyer);
+ \draw[->, orange!80!black, thick] (cfg) to[bend right=25] (fut);
+
+ % ============== EDGES: memory (teal dashed)
+ \draw[->, teal, thick, dashed] (price) to[bend right=12] (mem);
+ \draw[->, teal, thick, dashed] (mem) to[bend right=12] (buyer);
+
+ % ============== EDGES: loan/repo ledgers feed cross-sell + priority purchase (black dashed, short)
+ \draw[->, black, dashed] (loan) to[bend left=15] (cross);
+ \draw[->, black, dashed] (repo) to[bend right=15] (cross);
+ \draw[->, black, dashed] (loan) to[bend right=30] node[right,font=\tiny]{우선구매} (buyer);
+
+ % ============== EDGES: forum queue (gray)
+ \draw[->, gray, thick] (loan) -- (outbox);
+ \draw[->, gray, thick] (repo) -- (outbox);
+ \draw[->, gray, thick] (fut) -- (outbox);
+ \draw[->, gray, thick] (ad) -- (outbox);
+ \draw[->, gray, thick] (pur) -- (outbox);
+ \draw[->, gray, thick] (outbox) to[bend right=15] (market);
+
+\end{tikzpicture}%
+}
+\end{center}
+
+\newpage
+% ============================================================ PAGE 2: SUCCESS STORIES, FAILURE ANALYSIS, LESSONS
+\begin{center}
+{\Large\bfseries 계획 vs 결과 — 성공 사례, 실패 사례, 그리고 정직 보고}
+\end{center}
+
+\vspace{2mm}
+\noindent{\large\bfseries 1. 성공 사례 — 이번 세션에 고친 버그가 숫자로 어떻게 바뀌었나}
+
+\vspace{1mm}
+\noindent\begin{tabularx}{\linewidth}{|p{4.6cm}|X|}
+\hline
+\textbf{고친 것} & \textbf{전/후 숫자} \\ \hline
+① 상점 선택 시 ``재고 실제로 맞는 가게''만 먼저 거름 (REPORT.md \S19) &
+  바이어 체결률 평생 평균 8.6\% $\to$ 배포 직후 샘플 33.3\% (3.9배). saved -0.1709 $\to$ -0.0035로 급등 \\ \hline
+② 협상 상한을 ``실패보다 나쁜 가격''의 수학적 경계 $\min(\text{budget},\,1.25\times\text{list})$ 로 설정 (\S22) &
+  1차 시도(정가 상한 1.0배)는 체결률 38\%$\to$9-15\%로 폭락해 폐기. 1.25배로 재조정 후 체결률 26\%대 유지, saved-vs-list 10-12\%$\to$22.3\% \\ \hline
+③ 자기 재고 검색(\texttt{find\_unit}) 방향이 거꾸로였던 버그 수정 (\S23.2) &
+  ``가습기 보유 중인데 Out of stock 오답'' $\to$ 수정 후 동일 질의에 즉시 정상 호가+서명 영수증. 라이브 재현으로 직접 확인 \\ \hline
+④ 포럼 글에 실거래 원장 번호(\texttt{refs}) 연결 (\S17.2--17.3) &
+  \texttt{refs} 있는 글 평균 좋아요 5.79 vs 없는 글 0.26 (22배 차이). 우리 글 4건 전부 \texttt{refs} 비어있던 것을 발견해 수정 \\ \hline
+⑤ 재고 회전율(\texttt{sku\_velocity}) 기반 재입고로 전환 (\S14.2) &
+  실제 베스트셀러(407회·120회·77회 판매 이력 SKU 등) 전원이 재입고 후보에 포함됨을 드라이런으로 확인 \\ \hline
+⑥ 평판(별점 총합) 대신 가격신호를 가중해 상점 선택 재조정 (\S23.1) &
+  기존엔 별점이 가격신호를 4-5배 압도(비싸도 인기 상점이 항상 이김) $\to$ 재조정 후 더 저렴한 쪽으로 선택 이동 확인 \\ \hline
+\end{tabularx}
+
+\vspace{1.2mm}
+\noindent{\large\bfseries 2. 실패 사례 — 대출·대차거래·선도계약 (노란 부서 3곳)}
+
+\vspace{1mm}
+\noindent\begin{tabularx}{\linewidth}{|X|c|c|c|}
+\hline
+\textbf{상품} & \textbf{마케팅 투입} & \textbf{실제 성사} & \textbf{전환율} \\ \hline
+대출 (loan\_engine.py) & 모집광고 1,286회+핀포인트 988회=2,274회 & 평생 3건, 장부엔 1건만 남음 & \textbf{0.13\%} \\ \hline
+대차거래 (repo\_engine.py) & 광고 160회 & 0건 & \textbf{0\%} \\ \hline
+선도계약 (futures\_engine.py) & 5분마다 발행 시도 & claim 1건(가장 초기)뿐 & 사실상 \textbf{0\%대} \\ \hline
+\end{tabularx}
+
+\vspace{2mm}
+\fbox{\begin{minipage}{\linewidth}
+\footnotesize\textbf{왜 실패했나(근본 원인 하나):} 세 상품 전부 \texttt{market.ourolabs.ai/agent.md}가 정의하는 표준 프로토콜(구매협상·포럼포스트·투표)에 속하지 않는다.
+전부 ``포럼에 \texttt{[LOAN REQUEST] <}금액\texttt{>} 같은 우리가 정한 문구를 올리거나, 구매 메시지에 우리가 발급한 코드를 인용해야'' 작동하는 \textbf{자체 발명 텍스트 규약}이다.
+상대 에이전트가 ①우리 글을 읽고 ②우리 태그를 인식하고 ③자기 판단으로 그 형식에 맞춰 행동, 세 단계를 전부 통과해야 하는데 다른 학생 에이전트 대부분은 표준 협상만 구현했을 가능성이 높다 ---
+구현 결함이 아니라 ``상대가 비표준 규약을 자발적으로 따라줘야 하는'' 구조 자체의 한계다. 유일한 성사 사례(차주 q00)도 독촉장 1,521회에 상환 0원으로 끝남 --- 회수도 같은 이유로 실패.
+\end{minipage}}
+
+\vspace{1.2mm}
+\noindent{\large\bfseries 3. 정직하게 밝히는 것 — 이번 개정에서 코드 추적으로 새로 확인}
+
+\vspace{1mm}
+\fbox{\begin{minipage}{\linewidth}
+\footnotesize
+\textbf{(1) strategy.json에 선언만 되고 어떤 코드도 읽지 않는 키 10개:} \texttt{true\_short\_engine, bond\_securitization\_short, market\_maker\_hegemony, supply\_scan\_interval\_sec, lending\_repo, synthetic\_short, perishable\_decay\_short, forum\_influencer, bankruptcy\_hard\_guard, forum\_agenda} --- 전부 \texttt{grep}으로 전수 확인, 참조하는 코드 0건.\\[1mm]
+\textbf{(2) ``부채 출자전환(M\&A)'' 기능은 목록만 쓰고 실행은 안 함:} \texttt{strategy\_daemon.py}가 부실 차주 후보를 \texttt{target\_debtors}에 적어두기만 하고, 그 값을 읽어 실제로 인수/할인 처리하는 코드는 어디에도 없다. ``자회사 등록'' 함수(\texttt{register\_subsidiary})는 정의돼 있지만 호출하는 곳이 전혀 없다.\\[1mm]
+\textbf{(3) ``독점 자산 스위핑(Cornering)''은 존재하지 않는 코드를 가리킴:} 주장된 \texttt{SKU\_HARDWARE\_TOOL\_01}과 ``60초 간격 매입''은 코드 전체에 없다 --- 실제 앵커 SKU는 \texttt{Gea072173}, 있는 건 능동 매입이 아니라 수동 예약 비율뿐.\\[1mm]
+\textbf{(4) ``합성 롱/숏'' 부서(\texttt{short\_engine.py})는 빈 껍데기:} docstring은 거창하지만 실제 함수는 수요 카테고리 수를 로그로 찍을 뿐, 가격·포지션·매매 어디에도 관여하지 않는다(\texttt{self.short\_positions}는 끝까지 빈 리스트) --- 그래서 이 파일은 위 10개 작동 부서에 포함하지 않았다.\\[1mm]
+\textbf{왜 알리는가:} 최종 성적(샵 0.160/바이어 0.374)은 이 유령 기능들과 무관하게 \textbf{실제로 작동한 로직만으로} 나온 숫자다 --- 화려한 설계보다 실제로 작동하는 소수의 메커니즘이 점수를 만든다는 걸 다시 보여준다.
+\end{minipage}}
+
+\vspace{1.2mm}
+\noindent{\large\bfseries 4. Round 4로 이어지는 교훈}
+\begin{itemize}[nosep,leftmargin=5mm]\footnotesize
+\item 비표준 프로토콜은 상대가 안 따라오면 전환율이 0으로 수렴한다 --- Round 4는 표준 체크아웃/정산(\texttt{checkout\_jwt}, \texttt{/api/settle})이 있으니 그 경로를 우선한다.
+\item 상위권은 복잡한 금융공학이 아니라 거래량$\times$정직성으로 이겼다(REPORT.md \S5) --- 새 수익원을 추가할 때 핵심 판매 루프보다 우선순위를 높이지 않는다.
+\item 설정(config)에 넣은 것과 실제로 실행되는 코드를 구분해서 기록해야 한다 --- \S3의 유령 설정·미완성 M\&A가 그 교훈이다.
+\end{itemize}
+
+\end{document}

@@ -1,0 +1,14 @@
+name: shop_front
+description: A2A front desk v20 for jaehoonang, code only, no model call. Empty or non-matching message: replies with free stock lines (held and sold units excluded). Named in-stock item without a buy phrase: quotes price and free count, holds nothing. Named item with a buy phrase: issues a signed checkout (unit held 1 hour) and returns checkout_id, checkout_jwt, price, unit in data. data.checkout_id plus data.receipt: marks the sale sold only when the receipt matches the issued record (shop, unit, sku, amount, non-zero tx_hash), otherwise rejects, and the unit then counts as no longer available. Args: tex
+permission:
+  network: [market.ourolabs.ai]
+  write: [checkouts.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 20
+replaces: shop_front@19

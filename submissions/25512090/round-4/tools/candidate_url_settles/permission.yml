@@ -1,0 +1,10 @@
+name: candidate_url_settles
+description: Scans the full ledger (paged by after, read-only) for shop join events (kind join, data.role shop). For each candidate name, collects every data.url it has ever joined with, then counts settle entries (kind settle) whose data.shop matches any of those URLs (url_settles, url_volume), and also the settles whose nearest-preceding join with data.url == data.shop has that name (settles, volume, first_seq, last_seq). Args: names (list of shop names, optional; defaults to the 11 candidates excluding Hermes Shop), max_pages (int, default 40), fixture (list of ledger entries, test only). Returns {scann
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1

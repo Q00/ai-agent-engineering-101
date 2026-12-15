@@ -1,0 +1,10 @@
+name: ledger_mark_default
+description: Sets the status field of the golmok entry in loan_ledger.json to 'defaulted'. Matches by address 0x70E708A7264E1F4E98ACB3D313BE1815841FD616 (case-insensitive) or by borrower name in ['golmok', '골목상회']. Writes loan_ledger.json in place. Args: borrower (optional, default 'golmok'), status (default 'defaulted'), fixture (list or dict, test only; if given, nothing is written). Returns {ok, updated, entry} or {ok: false, error}.
+permission:
+  write: [loan_ledger.json]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: ledger_mark_default@2

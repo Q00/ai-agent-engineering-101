@@ -1,0 +1,10 @@
+name: ledger_settle_sample
+description: Read-only. Pages GET /api/ledger (after=0, 500 rows per page, up to max_pages) and returns up to 'want' raw entries whose kind is 'settle', plus the set of top-level and data keys seen on settle entries. Args: want (int, default 3), max_pages (int, default 2). Returns {settle_samples: [raw entries], keys: [...], data_keys: [...], scanned} or {error}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,12 @@
+name: loan_desk
+description: Lends tOKRW from the jaehoonang shop wallet to another shop's wallet and records it in loan_ledger.json. Args: borrower (shop name), address (borrower wallet 0x, from the join pubkey), principal (whole credits), rate (e.g. 0.05), days (default 7), max_outstanding (default 1500, total outstanding principal cap), ledger_path (optional, test only). Refuses if the borrower already has an outstanding loan or the cap would be exceeded. Records the loan with status outstanding right after kit.pay. Returns {ok, loan} or {ok: false, error}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [loan_ledger.json, loan_ledger_test.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 2000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1

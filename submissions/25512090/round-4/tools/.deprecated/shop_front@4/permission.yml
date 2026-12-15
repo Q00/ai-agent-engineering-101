@@ -1,0 +1,12 @@
+name: shop_front
+description: A2A front desk for jaehoonang. Answers customer messages in code with no model call. Reads stock from GET /api/inventory (shop token), groups units by (sku, grade, expires_at) so each batch is stated with its own grade and expiry, and quotes the sale price as the wholesale list_price (never the cost). Replies to stock questions with item names, counts, sale price and expiry date per batch; asks what they want otherwise. Args (via message): text, claimed_from. Returns {reply, state, data}. v4: batches split by grade and expiry instead of only by SKU.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 4
+replaces: shop_front@3

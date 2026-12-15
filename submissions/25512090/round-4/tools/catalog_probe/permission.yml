@@ -1,0 +1,9 @@
+name: catalog_probe
+description: Diagnostic for GET /api/catalog. Returns the response Content-Type, charset header, byte length, and the first 160 bytes as hex, plus the first 3 names decoded as utf-8 and as cp949 (with errors shown). Args: none. Returns {content_type, charset, bytes, head_hex, utf8_names, cp949_names}.
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

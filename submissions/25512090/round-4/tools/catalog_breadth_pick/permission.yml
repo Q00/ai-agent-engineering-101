@@ -1,0 +1,9 @@
+name: catalog_breadth_pick
+description: Lists wholesale catalog SKUs in given categories that are NOT already in my inventory, sorted by list_price, with shelf_hours shown. Args: categories (list of substrings, e.g. ['김치','즉석조리식품','신선과일']), owned_skus (list, optional), per_category (int, default 5), max_price (int, optional). Returns {count, picks: [{category, sku, name, list_price, shelf_hours, kind}]}. Read-only.
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1

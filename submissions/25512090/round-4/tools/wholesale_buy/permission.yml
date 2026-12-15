@@ -1,0 +1,11 @@
+name: wholesale_buy
+description: Buys 1-20 units of one wholesale SKU for shop jaehoonang, paid in tOKRW from the shop wallet. Args: sku (string), qty (int 1-20), max_total (int, credits; the buy is refused if the quote total is higher). Steps: reads /api/inventory for balance, POST /api/supply {sku, qty} for the 402 quote, pays the quote exactly once with kit.pay, then POST /api/supply {quote, tx_hash} to settle. Returns {ok, total, units, balance_before} or {ok: false, stage, ...} with tx_hash when paid but not settled.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 30000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1
