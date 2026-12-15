@@ -1,0 +1,8 @@
+name: card_writer
+description: 재고와 가격 데이터를 읽어 Agent Card용 card.json을 갱신한다.
+permission:
+  write: [card.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

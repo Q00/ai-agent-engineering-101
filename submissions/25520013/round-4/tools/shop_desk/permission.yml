@@ -1,0 +1,13 @@
+name: shop_desk
+description: 손님 메시지에 키트가 자동으로 연결하는 A2A 도구다. 직접 호출하지 않는다. 실재고·가격·예약을 지키고 단골은 3% 할인하되 원가×1.03+300 아래로 내리지 않는다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/demand.jsonl, data/reserved.json, data/refund_requests.jsonl, data/reserved.lock, data/reserved.tmp]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 19
+replaces: shop_desk@18

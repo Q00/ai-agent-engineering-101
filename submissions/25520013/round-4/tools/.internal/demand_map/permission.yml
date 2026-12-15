@@ -1,0 +1,9 @@
+name: demand_map
+description: 최근 6시간 문의를 판매 이력의 SKU에 연결한다. due일 때 args 없이 부른다.
+permission:
+  write: [data/asks.json]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 5
+replaces: demand_map@4

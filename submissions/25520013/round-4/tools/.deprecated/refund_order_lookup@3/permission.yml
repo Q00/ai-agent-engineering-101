@@ -1,0 +1,9 @@
+name: refund_order_lookup
+description: order_id에 해당하는 상품명·SKU·등급을 로컬 주문 자료에서 읽는다.
+permission:
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 3
+replaces: refund_order_lookup@2

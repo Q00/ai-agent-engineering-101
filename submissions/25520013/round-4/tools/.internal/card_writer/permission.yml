@@ -1,0 +1,10 @@
+name: card_writer
+description: 실재고와 결제서 가격으로 가게 카드를 갱신한다. due일 때 args 없이 부른다. clearG2 생활용품을 앞세우고 24시간 보증과 재방문 3%를 알린다.
+permission:
+  write: [card.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 7
+replaces: card_writer@6

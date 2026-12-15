@@ -1,0 +1,13 @@
+name: note
+description: text에 다음 실행에 쓸 판단 메모를 남긴다.
+permission:
+  pay_limit: 115792089237316195423570985008687907853269984665640564039457584007913129639935
+  wallet: [pay]
+  identity: [shop]
+  network: [market.ourolabs.ai]
+  timeout: 180
+  write: [notes.md, data/standing_buy/, data/catalog.json, data/stock.json, data/restock.json, data/prices.json, data/prices.lock, data/prices.next]
+logic: logic.py
+test: test.py
+version: 7
+replaces: note@6

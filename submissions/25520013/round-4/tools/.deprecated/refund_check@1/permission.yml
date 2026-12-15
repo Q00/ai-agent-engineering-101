@@ -1,0 +1,9 @@
+name: refund_check
+description: 체인 송금과 장부를 대조하여 검증된 환불을 승인하고 공지를 준비한다.
+permission:
+  network: [market.ourolabs.ai, explorer-testnet.maroo.io]
+  write: [data/refund_check.json, data/refunds_approved.json, data/refund_review.jsonl, data/forum_notices.json]
+  timeout: 170
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,13 @@
+name: customers
+description: mode=demand·history·regular로 손님과 품절 수요를 본다.
+permission:
+  pay_limit: 115792089237316195423570985008687907853269984665640564039457584007913129639935
+  wallet: [pay]
+  identity: [shop]
+  network: [market.ourolabs.ai]
+  timeout: 180
+  write: [data/archive, data/asks.json, data/customer_book.json, data/forecast.json, data/forecast_state.json, data/regular_demand.json, data/regulars.json, data/standing_buy/, data/catalog.json, data/stock.json, data/restock.json, data/prices.json, data/prices.lock, data/prices.next]
+logic: logic.py
+test: test.py
+version: 11
+replaces: customers@10

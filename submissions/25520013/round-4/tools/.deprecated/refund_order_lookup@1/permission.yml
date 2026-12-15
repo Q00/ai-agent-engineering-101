@@ -1,0 +1,8 @@
+name: refund_order_lookup
+description: 손님 장부에서 buyer 이름과 amount 환불금에 해당하는 주문의 상품명·등급을 읽는다.
+permission:
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

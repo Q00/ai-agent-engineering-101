@@ -1,0 +1,11 @@
+name: refund_check
+description: 송금·정산·파손을 대조해 검증된 금액과 시장 수수료를 승인 목록에 적는다. due일 때 args 없이 부른다. 불확실하면 검토 목록에 남긴다.
+permission:
+  network: [market.ourolabs.ai, explorer-testnet.maroo.io]
+  write: [data/refund_check.json, data/refunds_approved.json, data/refund_review.jsonl, data/forum_notices.json, data/archive]
+  identity: [shop]
+  timeout: 170
+logic: logic.py
+test: test.py
+version: 7
+replaces: refund_check@6

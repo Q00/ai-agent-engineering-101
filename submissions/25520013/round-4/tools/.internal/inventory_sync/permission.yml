@@ -1,0 +1,11 @@
+name: inventory_sync
+description: 실재고·카탈로그를 동기화한다. due일 때와 실제 매입 직후 args 없이 부른다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/stock.json, data/catalog.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: inventory_sync@1

@@ -1,0 +1,13 @@
+name: restock
+description: 공급 창에서 근거와 양의 예상 마진이 있는 SKU만 산다. plan의 due 맨 앞에서 args 없이 부른다. 매입 결과 또는 빈 plan과 opens_at을 받는다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/restock.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 115792089237316195423570985008687907853269984665640564039457584007913129639935
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 40
+replaces: restock@39

@@ -1,0 +1,8 @@
+name: price_rule
+description: 재고와 catalog/trend를 바탕으로 unit별 판매가격을 계산해 data/prices.json에 기록합니다. args에는 dry와 fixture(stock,catalog,trend)가 있습니다.
+permission:
+  write: [data/prices.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,9 @@
+name: price_rule
+description: 최근 3시간 시세 p25와 원가·등급·기한으로 단위별 가격을 정한다. due일 때 args 없이 부른다. clearG2는 승인된 공산품 처분 바닥을 따른다.
+permission:
+  write: [data/prices.json, data/prices.lock, data/prices.next]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 17
+replaces: price_rule@16

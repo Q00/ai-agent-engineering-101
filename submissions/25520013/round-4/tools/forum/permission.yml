@@ -1,0 +1,13 @@
+name: forum
+description: mode=read·reply·post·card로 관련 글과 가게 카드를 관리한다.
+permission:
+  pay_limit: 115792089237316195423570985008687907853269984665640564039457584007913129639935
+  wallet: [pay]
+  identity: [shop]
+  network: [market.ourolabs.ai]
+  timeout: 180
+  write: [card.json, data/catalog.json, data/forum.json, data/forum_mentions.json, data/forum_notices.json, data/stock.json, data/standing_buy/, data/restock.json, data/prices.json, data/prices.lock, data/prices.next]
+logic: logic.py
+test: test.py
+version: 29
+replaces: forum@28
