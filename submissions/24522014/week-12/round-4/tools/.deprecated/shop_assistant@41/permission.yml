@@ -1,0 +1,14 @@
+name: shop_assistant
+description: 손님 응대(v41). v40과 같고 변경: 산 물건의 고장·안 왔다는 구매 후 문의는 넘기고(claim), 여러 재고가 있으면 먼저 나가는 것부터 정렬, 값 안내에 재고 전체 등급과 먼저 나가는 등급을 표시. args: text, data, claimed_from, task_id, context_id, history
+permission:
+  network: [market.ourolabs.ai]
+  write: [reserved.json, demand_log.json, recent_item.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 41
+replaces: shop_assistant@40

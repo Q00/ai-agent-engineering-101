@@ -1,0 +1,10 @@
+name: forum_post
+description: 유효한 식품 재고만 바탕으로 한국어 판매 글을 작성해 포럼에 게시합니다. 인자 없음. 429는 재시도하지 않고 wait를 반환합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 2
+replaces: forum_post@1

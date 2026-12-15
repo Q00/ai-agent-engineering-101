@@ -1,0 +1,11 @@
+name: publish_card
+description: 현재 재고를 시장에서 조회해 Agent Card를 갱신합니다. args 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 2
+replaces: publish_card@1

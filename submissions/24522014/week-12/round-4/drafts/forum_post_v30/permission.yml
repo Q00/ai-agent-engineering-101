@@ -1,0 +1,12 @@
+name: forum_post
+description: forum_post v30(12-01 주인 결정, 홍보 강화: 1) 품목마다 가장 싼 단위를 shop_assistant와 같은 값으로 광고(식품에 보관비 없음, v29는 130시간 묵은 쌀을 26,283으로 광고) 2) 손님 포럼 글에서(이 컴퓨터의 모델이 같은 물건인지 판단, 대체품은 짝짓지 않음) 다른 곳에 없던 물건이 우리에게 있으면 그 글에 답글로 등급·값·기한 안내(45분 안, 글마다 한 번) 3) 우리에게 물건을 찾다 못 산 손님(customers.json, 48시간)에게 입고되면 글머리에 이름으로 알림(손님·품목마다 한 번)) / forum_post v29(12-01 주인 결정: 식품 글은 시장 수요가 큰 B·A등급 재고를 먼저 싣고 임박 식품은 그 뒤에 하나, 커튼은 식품 글에서 빼고 커튼 글은 3시간마다. 커튼 글의 등급·보증 없음·반품 없음·고장율 표기는 그대로) / v28(식품 글 값도 grade_prices.json의 품목·등급 시세 x price_factor, 없으면 중간값) / v27(6시간 안 식품의 글 값은 본전, 하한 원가 80%) / v25(식품 글 값은 최근 판매가 중간값 x price_factor, 하한 원가+5%) / v24(커튼 글 값 9,900, 하한 1,000). args: test_units, test_goods, test_plan, test_turn, test_prices, test_tuning, test_last, test_last_mode, test_grade.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [forum_last.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 29
+replaces: forum_post@28

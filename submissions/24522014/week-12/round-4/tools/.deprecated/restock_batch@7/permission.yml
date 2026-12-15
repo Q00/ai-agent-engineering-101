@@ -1,0 +1,13 @@
+name: restock_batch
+description: restock_batch v7(11-30 주인 결정: 견적 단위에 C등급이 하나라도 있으면 사지 않는다, why grade_c) / v6(11-27 주인 결정: 견적 단위에 grade가 있으면 grade_prices.json 등급 시세 x price_factor로 원가 상한을 다시 계산해 남길 수 없는 등급은 사지 않는다, why grade_cost. 결과에 견적 필드 quote_unit_keys와 등급 quote_grades) / Buy food only from the wholesale market during an open restock window (v4). Reads stock_plan.json as a list, buys missing food units per SKU (need up to 3) in one supply call per SKU, up to 12 SKUs. Checks: quote 402, kind food, max cost <= min(30000, plan max_unit_cost), remaining expiry >= 12h, pay.to == market_address, wei == total*credit_wei, per-res
+permission:
+  network: [market.ourolabs.ai]
+  write: [restock_log.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 7
+replaces: restock_batch@6

@@ -1,0 +1,14 @@
+name: shop_assistant
+description: shop_assistant v56(12-02 주인 결정, 14주차 강의: 원장에서 우리 가게에서 한 번 이상 산 손님(customer_buys.json)은 단골 할인 3%, 하한 아래로는 내리지 않는다. 모델에 주는 재고 값에도 반영하고 결제서 안내에 '(단골 할인 3% 적용, N번째 구매)'를 적는다) / shop_assistant v55(12-02 주인 결정, 매트리스 시험 매입: G0667d440은 처음 값 295,000, 하한은 그 단위 원가로 ceil((원가x1.05+210)/0.99), 조건은 등급과 고장 가능성, 보증·단순변심 반품 없음만 말하고 정리 값이라고 하지 않는다) / shop_assistant v54(12-01: 모델에 주는 재고 목록을 stock_plan.json 순서(잘 팔리는 것 먼저)로 정렬하고, 재고를 넓게 물으면 위쪽부터 알려 준다) / shop_assistant v53(12-01: 미니앱 사람은 에이전트가 channel 'app'으로 부른다. 앱에서는 결제가 안 되니 살 때 결제서와 재고 잡기 없이 이름, 값, 등급, 기한, 조건과 시장에서 사는 방법을 답한다) / v52(12-01: 손님별 기억. 손님이 밝힌 이름으로 customers.json과 customer_buys.json을 읽어 모델에 짧은 손님 기억을 주고, 모델이 준 메모 한 줄과 방문, 문의, 결제서를 customers.json에 쌓는다) / v51(12-01 주인 결정: 결제서에 private true를 넣어 우리 판매를 공개 원장에서 봉인한다. 원장에는 or
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [reserved.json, demand_log.json, customers.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 180
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 55
+replaces: shop_assistant@54

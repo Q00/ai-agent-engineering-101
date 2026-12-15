@@ -1,0 +1,8 @@
+name: read_old_tool
+description: tools/.deprecated/<name>/ 아래 logic.py와 test.py의 글을 그대로 돌려준다. args: {name} (예: shop_assistant@11). 영문자, 숫자, _, @만 허용한다.
+permission:
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

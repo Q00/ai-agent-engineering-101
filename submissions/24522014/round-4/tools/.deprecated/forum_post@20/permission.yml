@@ -1,0 +1,12 @@
+name: forum_post
+description: 식품 재고 글 v20. v19와 같고 변경: 소파·커튼 글에 소파 보증 72시간, 커튼 보증 없음, 소파·커튼 단순 변심 반품 없음, 보관비 때문에 정리하는 값, 등급별 고장율 A 3%·B 12%·C 35%를 넣는다. 240자 넘으면 고장율 문구를 줄인다. FIXED 값, 금지어, same_text, 300초 간격은 그대로. args: test_units, test_goods, test_plan, test_turn, test_prices, test_tuning, test_last, test_last_mode.
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_last.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 20
+replaces: forum_post@19

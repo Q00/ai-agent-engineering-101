@@ -1,0 +1,14 @@
+name: shop_assistant
+description: 손님 응대(v32). v31과 같고 변경은 한 줄: 묶음 낱말(GROUP)을 풀 때 더 구체적인 품목이 이미 want에 있으면 넓은 낱말(채소, 돼지 등)은 빼서 엉뚱한 품목에 서명하지 않게 한다. args: text, data, claimed_from, task_id, context_id, history
+permission:
+  network: [market.ourolabs.ai]
+  write: [reserved.json, demand_log.json, recent_item.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 32
+replaces: shop_assistant@31

@@ -1,0 +1,122 @@
+import json
+import os
+import re
+
+KST_NOTE = ''
+
+def _load(path):
+    if os.path.exists(path):
+        with open(path, 'r', encoding='utf-8') as f:
+            return json.load(f)
+    return None
+
+def _unseal(kit, rows, ours, fake=None, kind=lambda r: r.get('kind')):
+    """Our own sealed settles get their data back from GET /api/ledger/sealed (our shop token); kept in our_sealed.json."""
+    ours = {str(u).rstrip('/') for u in ours if u}
+    try:
+        C = dict(fake) if fake is not None else json.load(open('our_sealed.json', encoding='utf-8'))
+    except Exception:
+        C = {}
+    new = False
+    for r in rows:
+        d = r.get('data') or {}
+        if kind(r) != 'settle' or not d.get('sealed') or str(d.get('shop', '')).rstrip('/') not in ours:
+            continue
+        k = str(r.get('seq'))
+        if k not in C and fake is None:
+            try:
+                import httpx
+                x = httpx.get(kit.market + '/api/ledger/sealed', params={'seq': r.get('seq')}, headers={'authorization': 'Bearer ' + kit.token('shop')}, timeout=15).json()
+                x = x[0] if isinstance(x, list) and x else x
+                if isinstance(x, dict) and isinstance(x.get('data'), dict):
+                    C[k] = x['data']; new = True
+            except Exception:
+                pass
+        if k in C:
+            r['data'] = dict(C[k], shop=d.get('shop'), opened=True)
+    if new and fake is None:
+        with open('our_sealed.json', 'w', encoding='utf-8') as f:
+            json.dump(C, f, ensure_ascii=False)
+    return rows
+
+def run(args, kit):
+    testing = getattr(kit, 'testing', False)
+    me = kit.name
+    state = {}
+    if not testing:
+        state = _load('our_sales.json') or {}
+    review = _load('review.json') or {}
+    start_seq = review.get('start_seq', 0)
+    last_seq = state.get('last_seq', start_seq)
+    urls = set(state.get('urls', [])) | set(review.get('our_urls', []))
+    if kit.shop_url:
+        urls.add(kit.shop_url.rstrip('/'))
+    cost = dict(state.get('cost', {}))
+    rows = []
+    if testing:
+        rows = list(args.get('test_rows', []))
+    else:
+        import httpx
+        after = last_seq
+        while True:
+            r = httpx.get(kit.market + '/api/ledger', params={'after': after, 'limit': 500}, timeout=30)
+            r.raise_for_status()
+            data = r.json()
+            lines = data.get('rows', data) if isinstance(data, dict) else data
+            if not lines:
+                break
+            rows.extend(lines)
+            last = lines[-1].get('seq', after)
+            if len(lines) < 500:
+                after = last
+                break
+            after = last
+        last_seq = after
+
+    # 1st pass: learn our URLs and supply costs
+    for row in rows:
+        d = row.get('data', {}) or {}
+        if row.get('kind') == 'join' and d.get('name') == me and d.get('url'):
+            urls.add(str(d['url']).rstrip('/'))
+    _unseal(kit, rows, urls, args.get('test_sealed') if testing else None)
+    for row in rows:
+        d = row.get('data', {}) or {}
+        if row.get('kind') == 'supply' and d.get('shop') == me:
+            units = d.get('units') or []
+            qty = d.get('qty') or len(units)
+            if units and qty:
+                each = d.get('total', 0) / qty
+                for u in units:
+                    cost[str(u)] = each
+
+    sales = 0
+    gross = 0
+    net_known = 0
+    net_unknown = 0
+    expired = 0
+    expired_cost = 0
+    items = []
+    for row in rows:
+        kind = row.get('kind')
+        d = row.get('data', {}) or {}
+        if kind == 'settle':
+            shop = str(d.get('shop', '')).rstrip('/')
+            if shop and shop in urls:
+                amount = d.get('amount', 0)
+                sales += 1
+                gross += amount
+                unit = d.get('unit')
+                if unit is not None and str(unit) in cost:
+                    net_known += amount * 0.99 - 210 - cost[str(unit)]
+                else:
+                    net_unknown += amount
+                items.append([d.get('sku'), amount])
+        elif kind == 'expire' and d.get('shop') == me:
+            expired += 1
+            expired_cost += d.get('cost', 0)
+
+    if not testing:
+        with open('our_sales.json', 'w', encoding='utf-8') as f:
+            json.dump({'last_seq': last_seq, 'urls': sorted(urls), 'cost': cost}, f, ensure_ascii=False)
+
+    return {'sales': sales, 'gross': gross, 'net_known': round(net_known, 2), 'net_unknown': net_unknown, 'expired': expired, 'expired_cost': expired_cost, 'items': items[-10:]}

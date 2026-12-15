@@ -1,0 +1,47 @@
+import types, time
+
+def test(run, kit):
+    g=run.__globals__
+    keep={k:g[k] for k in ('httpx','_load','_save')}
+    C={}
+    class R:
+        def __init__(s,c,j): s.status_code=c; s._j=j
+        def json(s): return s._j
+    class H:
+        def get(s,u,**k):
+            if u.endswith('/api/restock'): return R(200,{'open':C['open'],'opens_at':1,'closes_at':time.time()+3600})
+            if u.endswith('/api/inventory'): return R(200,{'units':C['inv']})
+            return R(200,{'market_address':'M','credit_wei':1})
+        def post(s,u,**k):
+            if 'quote' in k.get('json',{}): return R(200,{})
+            return R(402,C['q'])
+    pays=[]
+    kk=types.SimpleNamespace(market='m',token=lambda r:'t',pay=lambda to,wei,data,role='shop': (pays.append(wei),'0x'+'0'*64)[1])
+    now=time.time()
+    base=lambda **o: dict({'sku':'a','kind':'food','cost':5000,'expires_at':now+13*3600},**o)
+    cases=[(base(),{},[],{},True,1),(base(kind='goods'),{},[],{},True,0),(base(cost=40000),{},[],{},True,0),(base(expires_at=now+11*3600),{},[],{},True,0),(base(),{'pay':{'to':'X','wei':5000,'data':'0x'}},[],{},True,0),(base(),{'pay':{'to':'M','wei':4000,'data':'0x'}},[],{},True,0),(base(cost=6000),{},[],{'1':{'spent':95000,'bought':[]}},True,0),(base(cost=3000),{},[base(sku='z',cost=398000)],{},True,0),(base(),{},[],{},False,0)]
+    res=[]
+    try:
+        for u,qo,inv,lg,op,exp in cases:
+            pays.clear()
+            C.update(open=op,inv=inv,q=dict({'quote':'q','total':u['cost'],'units':[u],'pay':{'to':'M','wei':u['cost'],'data':'0x'}},**qo))
+            g['httpx']=H()
+            g['_load']=lambda p,d,lg=lg: [{'sku':'a','target':1,'max_unit_cost':20000}] if p=='stock_plan.json' else dict(lg)
+            g['_save']=lambda p,o: None
+            run({},kk); res.append(len(pays)==exp)
+    finally:
+        g.update(keep)
+    try:
+        for u,lg,exp in ((base(grade='C'),{'a':{'C':3000}},0),(base(grade='A'),{'a':{'A':9000}},1),(base(grade='C'),{},1)):
+            pays.clear()
+            C.update(open=True,inv=[],q={'quote':'q','total':u['cost'],'units':[u],'pay':{'to':'M','wei':u['cost'],'data':'0x'}})
+            g['httpx']=H()
+            g['_load']=lambda p,d,lg=lg: [{'sku':'a','target':1,'max_unit_cost':20000}] if p=='stock_plan.json' else dict(lg)
+            g['_save']=lambda p,o: None
+            out=run({},kk); res.append(len(pays)==exp)
+            if exp==0: res.append(out['skipped'][0]['why']=='grade_cost')
+        res.append(out.get('quote_unit_keys')==['cost','expires_at','grade','kind','sku'] and out.get('quote_grades')==['C'])
+    finally:
+        g.update(keep)
+    assert all(res), res
+    return res

@@ -1,0 +1,10 @@
+name: buy_plan
+description: 원장 최근 4시간 판매(settle)와 원가(supply)를 세어 식품 매입 후보 15개를 점수 순으로 돌려준다. args 없음(시험용 fixture 선택). 출력: [{sku, name(12자), max_unit_cost, sold, median}]
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

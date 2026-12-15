@@ -1,0 +1,9 @@
+name: improve_log
+description: improve_log v1: 개선 기록과 price_factor 조정. args {op:'read'} 는 improve_log.json 마지막 5줄과 tuning.json을 돌려준다. {op:'add', entry:{...}} 는 entry(JSON, 2000자 이내)에 시각(KST)을 붙여 improve_log.json에 한 줄 더한다. {op:'tune', price_factor:x} 는 0.90~1.05일 때만 tuning.json에 쓰고, 밖이면 거절한다. 시험(kit.testing)에서는 임시 파일만 쓴다.
+permission:
+  write: [improve_log.json, tuning.json, improve_log_test.json, tuning_test.json]
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

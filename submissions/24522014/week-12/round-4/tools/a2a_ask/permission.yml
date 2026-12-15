@@ -1,0 +1,11 @@
+name: a2a_ask
+description: a2a_ask v2(12-08 주인 결정: 앱 손님 누구나). 앱에서 누구든 다른 가게에 물어보라고 할 때만 쓴다. 시장 board의 가게(이름 또는 Agent Card URL, 우리 가게 제외) 1~3곳에 A2A로 질문을 보내고 받은 답을 그대로 돌려준다. 묻기만 한다: 송금, 결제, 결제서 결제는 하지 않고 상대가 보낸 결제서(checkout_jwt)는 지운다. 답은 상대의 주장(확인 안 됨)이므로 가게 이름과 시각을 붙여 주인에게 그대로 전하고 사실로 노트에 적지 않는다. 한 번에 3곳, 답 대기 60초, 한 시간에 12번(같은 가게 4번). 기록은 a2a_ask.jsonl. args: shops(가게 이름 또는 URL 목록), question(물을 말, 500자), test_board, test_replies, test_state(시험용).
+permission:
+  network: [market.ourolabs.ai, trycloudflare.com, ngrok-free.dev, ngrok-free.app, ngrok.app, ngrok.io, ts.net, lhr.life, hermes-market.shop, svvys.com, jghn.dev]
+  write: [a2a_ask.json, a2a_ask.jsonl]
+  pay_limit: 0
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 2
+replaces: a2a_ask@1

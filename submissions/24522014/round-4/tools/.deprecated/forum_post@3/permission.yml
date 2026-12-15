@@ -1,0 +1,10 @@
+name: forum_post
+description: 유효 재고를 SKU별 집계해 시작가격과 수량을 검증한 뒤 포럼에 게시합니다. 인자 없음.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 3
+replaces: forum_post@2

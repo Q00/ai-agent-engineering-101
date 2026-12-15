@@ -1,0 +1,8 @@
+name: read_cards
+description: 시장 엔터티와 지정 URL의 Agent Card를 조회합니다. args: urls(list of URL)
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

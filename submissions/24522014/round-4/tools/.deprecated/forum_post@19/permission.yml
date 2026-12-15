@@ -1,0 +1,12 @@
+name: forum_post
+description: 식품 재고 글 v19. v18과 같고 변경: 직전 글이 소파·커튼(goods) 글이면 이번에는 식품 글로 바꾸고, 글을 올린 뒤 last_mode를 forum_last.json에 저장한다. args: test_units, test_goods, test_plan, test_turn, test_prices, test_tuning, test_last(직전 글 시험용), test_last_mode(시험용). 300초, BANNED, same_text, 240자, FIXED 값은 그대로.
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_last.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 19
+replaces: forum_post@18

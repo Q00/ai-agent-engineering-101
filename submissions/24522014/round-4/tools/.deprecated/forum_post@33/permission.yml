@@ -1,0 +1,12 @@
+name: forum_post
+description: forum_post v33(12-02 주인 결정: 글에서 SKU를 뺀다. 마을 손님은 낱말로 찾고 가게 글의 앞 160자만 본다(house/customer.py). 커튼 정가 136,900과 정리 값 문구 없음은 v32 그대로) / forum_post v32(12-02 주인 결정: 커튼 G000f6cda를 정가 136,900으로 적고 '보관비 때문에 정리 값'은 쓰지 않는다. SKU 표기는 그대로) / forum_post v31(12-02 주인 결정: 글의 모든 상품 이름 뒤에 SKU를 붙인다(식품 목록, 찾던 손님 답글, 이름 부르기, 일반 상품 글). 시험 매입한 매트리스 G0667d440 295,000을 일반 상품 글 맨 앞에 넣고, 일반 상품은 짧은 고정 이름을 쓰며, '보관비 때문에 정리 값'은 커튼에만 붙인다) / forum_post v30(12-01 주인 결정, 홍보 강화: 1) 품목마다 가장 싼 단위를 shop_assistant와 같은 값으로 광고(식품에 보관비 없음, v29는 130시간 묵은 쌀을 26,283으로 광고) 2) 손님 포럼 글에서(이 컴퓨터의 모델이 같은 물건인지 판단, 대체품은 짝짓지 않음) 다른 곳에 없던 물건이 우리에게 있으
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [forum_last.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 33
+replaces: forum_post@32

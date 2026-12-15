@@ -1,0 +1,14 @@
+name: shop_assistant
+description: 손님 응대(v38). v37과 같고 변경: 소파 G00327e80 안내와 결제서에 보증 조건(72시간, 고장 시 전액 환불은 주인 처리, 단순 변심 반품 없음), 등급별 고장 가능성, 보관비에 따른 싼 이유를 넣고 소파 결제서 pl에 warranty_hours 72를 넣는다. 커튼과 식품은 기존과 같다. args: text, data, claimed_from, task_id, context_id, history
+permission:
+  network: [market.ourolabs.ai]
+  write: [reserved.json, demand_log.json, recent_item.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 38
+replaces: shop_assistant@37

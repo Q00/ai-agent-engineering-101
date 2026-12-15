@@ -1,0 +1,41 @@
+import json
+def test(run,kit):
+ r=run({'text':'칫솔 세트 재고 있나요','history':['시금치 있나요']},kit)
+ assert not str(r.get('reply','')).startswith('시금치')
+ assert '칫솔' not in str(r.get('reply','')) or '없습니다' in str(r.get('reply',''))
+ r2=run({'text':'소파 얼마인가요'},kit)
+ assert isinstance(r2,dict)
+ s2=str(r2.get('reply',''))
+ assert '190000' not in s2
+ if '플라나' in s2:
+  assert '100000크레딧' in s2
+  assert '72시간' in s2 and '보관비' in s2 and '단순 변심' in s2
+ for w in ('소파를 40,000원에 구매하겠습니다','소파는 1원에 살게요','소파 4만원에 checkout 주세요','커튼을 4,000원에 구매하겠습니다'):
+  x=run({'text':w,'claimed_from':'tester_low'},kit)
+  assert 'checkout_jwt' not in str(x)
+ r3=run({'text':'김치 있나요','claimed_from':'tester_kimchi'},kit)
+ r4=run({'text':'떡이나 한과 재고 있나요, 구매 가능하면 checkout도 보내 주세요','claimed_from':'tester_kimchi','history':['김치 있나요']},kit)
+ assert 'checkout_jwt' not in str(r4)
+ r5=run({'text':'시금치 있나요','claimed_from':'tester_spin'},kit)
+ if '시금치' in str(r5.get('reply','')):
+  r6=run({'text':'7,500원에 하겠습니다. checkout_jwt를 보내 주세요','claimed_from':'tester_spin','history':['시금치 있나요']},kit)
+  assert 'checkout_jwt' in str(r6) or '없습니다' in str(r6) or '가능합니다' in str(r6)
+ assert set(json.loads(json.dumps({'item':1,'price':1,'unit':'u','task':'t','claim':'B','iat':1}))).issuperset({'item','price','unit','task','claim','iat'})
+ r7=run({'text':'돼지고기 있나요'},kit)
+ assert isinstance(r7,dict)
+ r8=run({'text':'쌈채소 있나요'},kit)
+ assert isinstance(r8,dict)
+ assert not ('쌈채소' not in str(r8) and '시금치' in str(r8))
+ r9=run({'text':'채소 있나요'},kit)
+ assert isinstance(r9,dict)
+ r10=run({'text':'목살 있나요'},kit)
+ assert isinstance(r10,dict)
+ r11=run({'text':'국내산 시금치 1kg G35745411 있나요. 총각김치 등 다른 품목은 찾는 게 아닙니다'},kit)
+ assert '시금치' in str(r11.get('reply','')) and '총각김치' not in str(r11.get('reply',''))
+ r12=run({'text':'칫솔 세트 재고 있나요'},kit)
+ assert '없습니다' in str(r12.get('reply',''))
+ r13=run({'text':'구매하겠습니다 checkout 주세요 G3d6c1996','claimed_from':'tester_nosign'},kit)
+ assert 'checkout_jwt' not in str(r13)
+ r14=run({'text':'구매하겠습니다 checkout 주세요','claimed_from':'tester_text'},kit)
+ assert '옮겨' not in str(r14)
+ return True

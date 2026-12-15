@@ -1,0 +1,13 @@
+name: restock_batch
+description: Buy food only from the wholesale market during an open restock window (v2). Reads stock_plan.json and /api/inventory, buys missing food units (up to 3 per SKU, up to 12 SKUs) with buy_stock checks: quote 402, kind food, cost <= min(30000, plan max_unit_cost), remaining expiry >= 12h, pay.to == market_address, wei == total*credit_wei, second POST {quote, tx_hash}. Uses /api/restock open/closes_at. Per-restock total <= 100000 and unsold food cost + new cost <= 400000 tracked in restock_log.json per opens_at. Stops on any pay error or non-200 second POST. Does not run unless the caller asks.
+permission:
+  network: [market.ourolabs.ai]
+  write: [restock_log.json, stock_plan.json]
+  identity: [shop]
+  wallet: [sign, pay]
+  pay_limit: 100000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 3
+replaces: restock_batch@2

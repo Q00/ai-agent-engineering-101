@@ -1,0 +1,14 @@
+name: shop_assistant
+description: 손님 응대(v27). v26과 같고 변경은 하나: 돈 문제(환불, 송금, 못 받음 등)와 보증·정산 문의는 넘기고, 사려는 문의와 '보증되는 결제서' 요청은 응대. 소파 G00327e80(하한 150000, 처음 280000)과 커튼 G000f6cda(하한 30000, 처음 55000)는 주인이 정한 값으로 고정(GP). args: text, data, claimed_from, task_id, context_id, history
+permission:
+  network: [market.ourolabs.ai]
+  write: [reserved.json, demand_log.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 27
+replaces: shop_assistant@26

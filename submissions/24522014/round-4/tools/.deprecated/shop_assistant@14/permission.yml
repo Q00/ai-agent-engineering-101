@@ -1,0 +1,14 @@
+name: shop_assistant
+description: v14. v13과 같은 손님 응대. 변경: 일반 상품(kind goods, 또는 kind 없고 expires_at None)은 list_price 기준으로 하한과 처음 값을 정하고 sales_prices.json을 쓰지 않는다. list 1,000,000 이상: 하한 50%, 처음 값 60%. 미만: 하한 55%, 처음 값 62%. 식품은 v13과 같다. args: text, data, claimed_from, task_id, context_id, history
+permission:
+  network: [market.ourolabs.ai]
+  write: [sales_prices.json, demand_log.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 14
+replaces: shop_assistant@13

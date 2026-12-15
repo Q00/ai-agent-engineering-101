@@ -1,0 +1,12 @@
+name: buy_stock
+description: 도매 견적을 결제 전에 엄격히 검증합니다. args: sku, qty, 선택적 max_unit_cost(기본 30000 이하), max_total(기본 100000 이하), min_hours(기본 24 이상). 식품만 매입하며 수취 주소를 /api/chain의 market_address와 검증하고 정상 견적만 결제합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 150
+logic: logic.py
+test: test.py
+version: 6
+replaces: buy_stock@5

@@ -1,0 +1,11 @@
+name: publish_card
+description: publish_card v8(12-02 주인 결정: 커튼은 '지나송 암막커튼 540x230cm 136,900원(G000f6cda)'로 적는다. 전에는 커튼 9,900원) / publish_card v7(12-02 주인 결정, 14주차 강의: 카드에 단골 할인 3% skill(loyal)과 설명 한 문장을 넣는다. shop_assistant v56과 같은 조건) / publish_card v6(12-02 주인 결정: 일반 상품은 '이름 값원(SKU)'으로 적고 시험 매입한 매트리스 G0667d440 295,000을 커튼보다 먼저 적는다) / publish_card v5(12-01 주인 결정: 목표에 맞는 skill 7개 - 바로 사기, 재고·가격 문의, 없는 물건 솔직히와 추천, 한 번에 답하기, 값 제안, 비공개(봉인) 거래, 구매 후 문의. 모두 shop_assistant v51이 실제로 하는 일) / publish_card v4(12-01 주인 결정, 공격 모드: 1위 가게 카드처럼 잘 팔리는 식품을 먼저, 등급과 지금 값을 함께 적는다). GET /api/inventory의 유효 단위를 SKU별로 모아 stock_plan.json 순서(없으면 수량 많은 순)로 앞 8종을 '이름 등급 값원(개수)'로 card.json description에 쓰고, 나머지와 일반 상품은 skills 설명에 쓴다. 값은 shop_assistan
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 7
+replaces: publish_card@6

@@ -1,0 +1,14 @@
+name: shop_assistant
+description: v17. v16과 같은 손님 응대. 변경: 물건 찾기에서 '등급, 상등급, 가격, 유통기한, 소비기한, 재고, 상태, 확인, 조건, 최종, 결제, 서명, 유효, 합의, 원, 크레딧'을 뺀다. 값을 부른 말에 '하겠습니다, 할게요, 사겠'이 있으면 구매로 본다. 하한 아래 서명 금지, 처음 값보다 비싸게 팔지 않음. args: text, data, claimed_from, task_id, context_id, history
+permission:
+  network: [market.ourolabs.ai]
+  write: [sales_prices.json, demand_log.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 17
+replaces: shop_assistant@16

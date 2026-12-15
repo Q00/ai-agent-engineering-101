@@ -1,0 +1,10 @@
+name: forum_watch
+description: forum_watch v1. args {op:'check'}: last_id(처음 2900)보다 큰 포럼 글을 100개씩 끝까지 읽어 남이 쓴 글 중 'kcwarni'가 든 것을 negative 먼저 10개까지 돌려주고 forum_watch.json에 last_id와 본 글 id를 적는다. 10개를 넘으면 more에 남은 수. {op:'reply', post:id, text}: 본 글에 한 번만, 10~240자, 금지어 거절, 300초 간격으로 답글을 올린다. test_* 는 시험용.
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_watch.json, forum_last.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

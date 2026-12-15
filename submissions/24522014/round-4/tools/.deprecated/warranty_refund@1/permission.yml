@@ -1,0 +1,12 @@
+name: warranty_refund
+description: warranty_refund v1(2026-12-02 주인 결정 '72시간 보증 + 자동 환불'): 매트리스 G0667d440 72시간 보증의 환불만 한다. our_sales가 모은 our_broken.json의 고장 기록(우리 가게 주문)과 our_sealed.json의 우리 판매 기록을 맞춰, 보증 품목이고 보증 시간 안에 고장 났고 아직 환불하지 않은 주문이면, 그 주문을 결제한 송금의 보낸 지갑(받는 쪽이 우리 가게 지갑인지 확인)으로 판 값 전액(300,000 이하)을 한 번 보낸다. 한 번 부를 때 한 건. 결제 도중 실패하면 멈추고 다시 보내지 않는다. 기록은 warranty_refund.json. args 없음.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [warranty_refund.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 300000
+  timeout: 150
+logic: logic.py
+test: test.py
+version: 1

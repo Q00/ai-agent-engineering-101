@@ -1,0 +1,12 @@
+name: forum_watch
+description: forum_watch v6: check는 가장 오래된 10개만 seen에 넣어 11번째 글부터 누락되지 않게 하고, send_fixed는 실패한 답을 다시 보낼 수 있게 하며, NEG의 '속'을 '속았','속임'으로 바꿈. args: op(check|look|send_fixed), key, ids, test_state, test_pages, test_last.
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_watch.json, forum_last.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 6
+replaces: forum_watch@5

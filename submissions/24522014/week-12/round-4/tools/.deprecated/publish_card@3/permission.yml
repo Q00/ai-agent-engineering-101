@@ -1,0 +1,11 @@
+name: publish_card
+description: GET /api/inventory의 유효 units를 SKU별 집계해 card.json의 재고 설명을 갱신합니다. args 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 3
+replaces: publish_card@2

@@ -1,0 +1,14 @@
+name: shop_assistant
+description: v15. v14와 같은 손님 응대. 변경: 쉼표가 낀 가격(3,600원)과 만 단위(1만4천원)를 값으로 읽는다. '진행하겠/진행할게/checkout/체크아웃'은 구매로 본다. 값 답과 서명 답에 유통기한(한국 시간)을 넣는다. 하한 아래 서명 금지, 처음 값보다 비싸게 팔지 않음. args: text, data, claimed_from, task_id, context_id, history
+permission:
+  network: [market.ourolabs.ai]
+  write: [sales_prices.json, demand_log.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 15
+replaces: shop_assistant@14

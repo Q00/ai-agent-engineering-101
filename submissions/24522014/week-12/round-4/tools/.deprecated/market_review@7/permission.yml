@@ -1,0 +1,12 @@
+name: market_review
+description: market_review v7(12-02 주인 결정: 마진율 좋은 것 위주로 산다. market_intel.json 24시간 시세와 원가로 우리 값(시세x가격배율x0.99-210)의 마진을 계산해 순서와 목표를 정하고, max_unit_cost는 개당 12% 이상 남는 값. 폐기를 뺀 기대 마진 0.25 이상 5개, 0.15 이상 3~5개, 0.12 이상 2~3개, 그 아래는 24시간 20건 이상 팔리는 것만 2개) / v6(12-01: 우리 판매를 봉인한 뒤에도 우리 6시간 판매와 이익에 넣는다. 우리 주소의 봉인된 settle은 GET /api/ledger/sealed?seq=와 shop 토큰으로 열어 our_sealed.json에 한 번만 저장. 시험용 fixture.sealed) / 읽기 전용 시장 분석 v5(12-01 주인 결정, 공격 모드: 카탈로그 유통기한 96시간 미만이거나 폐기율 0.25 이상이거나 6시간 시장 판매 5건 미만(우리가 24시간 안에 판 품목은 예외)이면 빼고, 168시간 이상은 목표 3개, 우리 24시간 판매 3건 이상이거나 720시간 이상이면서 6시간 시장 판매 20건 이상이면 5개, 96~167시간은 2개. cut은 보고만
+permission:
+  network: [market.ourolabs.ai]
+  write: [review.json, stock_plan.json, price_hint.json, our_sealed.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 7
+replaces: market_review@6

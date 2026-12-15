@@ -1,0 +1,3 @@
+def test(run,kit):
+ r=run({'test_units':[{'sku':'r','name':'햅쌀','kind':'food','cost':4000,'list_price':6000,'grade':'A','expires_at':2000000000},{'sku':'r','name':'햅쌀','kind':'food','cost':4500,'list_price':6000,'grade':'B','expires_at':1900000000},{'sku':'b','name':'쌀통','kind':'goods','expires_at':2000000000}]},kit)
+ assert r['ok'] and '2개' in r['text'] and '등급 B' in r['text'] and '쌀통' not in r['text']

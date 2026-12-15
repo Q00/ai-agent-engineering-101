@@ -1,0 +1,13 @@
+name: refund_once
+description: 주인 결정 환불 v2 (1회). 받는 주소 0x734C6779877041A1C61d4Bc28De95E80246E1935, 금액 7235크레딧(7235e15 wei), 원래 tx 0xe0054ae7...d3d7ca7를 코드에 고정했고 args는 받지 않는다. refund_done2.json이 있으면 보내지 않고, 원장에 이 tx가 있어도 보내지 않는다. 보내기 직전에 refund_done2.json을 먼저 쓰고, 보낸 뒤 tx를 적는다. 기록 파일은 refund_done2.json만 쓴다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [refund_done2.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 7235
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 2
+replaces: refund_once@1

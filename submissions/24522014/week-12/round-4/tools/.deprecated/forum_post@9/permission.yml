@@ -1,0 +1,12 @@
+name: forum_post
+description: 식품 재고만 사실대로 순환 게시합니다. 처음 값은 하한과 목록가×0.65와 최근 판매 중간값 중 최대이고, 같은 sku는 유통기한이 먼저 끝나는 물건의 값과 등급을 씁니다. 소파 G00327e80(280,000)와 커튼 G000f6cda(55,000)는 주인 결정 값으로 글에 함께 안내합니다. 300초 간격, 같은 글 금지, 하한 아래 값 금지, 정정 문구는 한 번만 넣습니다. args: test_units(시험용 선택)
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_last.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 9
+replaces: forum_post@8

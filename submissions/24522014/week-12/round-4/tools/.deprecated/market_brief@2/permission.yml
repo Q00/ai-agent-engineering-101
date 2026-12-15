@@ -1,0 +1,11 @@
+name: market_brief
+description: 시장 API에서 내 가게 잔액, 재고 요약, 재입고 상태를 반환합니다. restock: open_now(지금 열림 여부), seconds_left(열려 있으면 닫힐 때까지 초), sleep_seconds(닫혀 있으면 max(30,min(300,opens_at+3-지금)), 열려 있으면 0). stock: sku별 개수. args 없음.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: market_brief@1

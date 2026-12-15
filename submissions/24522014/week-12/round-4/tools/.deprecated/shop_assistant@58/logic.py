@@ -1,0 +1,152 @@
+import httpx,time,re,json,math,datetime
+LLM='http://127.0.0.1:9000/v1/chat/completions'
+RES='reserved.json'
+TEST=[False]
+GP={'G00327e80':(150000,280000)}
+GQ={'G0667d440':295000,'G000f6cda':136900,'G2d703bf8':16900,'Ge7c7a1f6':17900}
+HARD=('환불','항의','불만','이체','입금','송금','트랜잭션','해시','미정산','정산 안','정산이 안','못 받','돈을 냈')
+SYS=('너는 kcwarni-mart 가게의 점원이다. 손님 만족이 가장 먼저다. 규칙: '
+ '1) 손님이 이름을 말한 그 물건만 고른다(sku는 재고 목록의 SKU 그대로). 목록에 없으면 sku는 null로 두고, 없다고 먼저 말한 뒤 비슷한 것을 목록의 이름, 등급, 값, 기한 그대로 알려 손님이 고르게 한다. 이 시장에는 세탁세제가 없으니 세탁세제나 빨래 세제를 찾으면 없다고 먼저 말하고, 목록에 과탄산소다 표백제가 있으면 빨래 얼룩 제거와 살균에 쓰는 것이라고 알려 준다. '
+ '2) 손님이 안 사겠다고 한 물건은 고르지도 권하지도 않는다. '
+ '3) 손님이 물은 것(등급, 남은 기한, 값, 수량, 다른 물건)은 목록의 값 그대로 한 답에 모두 답한다. 재고를 넓게 물으면 목록 위쪽(잘 팔리는 물건)부터 몇 가지를 알려 준다. 목록에 없는 사실은 모른다고 하고 지어내지 않는다. 이 시장에는 배송비가 없다. '
+ '4) 값은 목록의 값만 말한다. 깎아 주겠다거나 어떤 값으로 결제서를 준비하겠다고 약속하지 않는다(값은 가게가 정해 결제서에 적는다). 손님이 목록과 다른 값을 말하면 offer에 그 숫자를 적는다. '
+ '5) 남은 기한이 6시간 안인 물건은 손님이 싸고 급한 것을 찾을 때만 권한다. '
+ '6) buy는 손님이 그 물건을 지금 사겠다고(살게요, 구매하겠습니다, 결제서 보내 주세요) 할 때만 true다. 묻기만 하면 false다. buy가 true면 결제서는 가게가 붙인다. '
+ '7) 손님을 재촉하지 않고, 결제서 내용을 보지 말라고 하지 않는다. 짧고 공손한 한국어로 쓴다. '
+ '8) 손님 기억이 있으면 참고한다: 싫어한 등급이나 물건은 권하지 않고, 자주 산 물건이 목록에 있으면 먼저 알려 준다. 다시 온 손님에게는 짧게 반갑다고 한다. 손님이 묻지 않으면 지난 구매 내역을 늘어놓지 않는다(이름은 손님이 밝힌 것이라 확인된 것이 아니다). '
+ 'JSON 하나만 답한다: {"sku": "G로 시작하는 SKU" 또는 null, "buy": true 또는 false, "offer": 숫자 또는 null, "say": "손님에게 할 말(350자 안)", "note": "다음에 이 손님을 응대할 때 기억할 것 한 줄(선호, 싫어하는 것, 용도) 또는 null"}')
+def kst(e):
+ if e is None:return ''
+ d=datetime.datetime.fromtimestamp(float(e),datetime.timezone(datetime.timedelta(hours=9)))
+ return str(d.month)+'월 '+str(d.day)+'일 '+('%02d:%02d'%(d.hour,d.minute))
+def _j(p,d):
+ try:
+  with open(p,encoding='utf-8') as f:return json.load(f)
+ except Exception:return d
+_C={}
+def _jc(p,d):
+ if p not in _C:_C[p]=_j(p,d)
+ return _C[p]
+def _w(p,o):
+ try:
+  if TEST[0]:raise ValueError('test')
+  with open(p,'w',encoding='utf-8') as f:json.dump(o,f,ensure_ascii=False)
+ except Exception:pass
+def _log(t,sku):
+ try:
+  if TEST[0]:raise ValueError('test')
+  with open('demand_log.json','a',encoding='utf-8') as f:f.write(json.dumps({'time':int(time.time()),'text':t,'sku':sku},ensure_ascii=False)+'\n')
+ except Exception:pass
+def tune(sku):
+ d=_jc('tuning.json',{})
+ try:v=float((d.get('sku_factor') or {}).get(str(sku),d.get('price_factor',1)) or 1)
+ except Exception:v=1.0
+ return min(1.05,max(0.90,v))
+def near(x):
+ e=x.get('expires_at')
+ return e is not None and float(e)-time.time()<=21600
+def goods(x):
+ return x.get('kind')=='goods' or (x.get('kind') is None and x.get('expires_at') is None)
+def fp(x):
+ """(floor, asking price) the same way v49 priced: goods by GP or list price share, food by grade price x price_factor over the floor."""
+ c=float(x.get('cost',0) or 0);m=float(x.get('list_price',x.get('market_price',0)) or 0);s=str(x.get('sku'))
+ if goods(x):
+  if s in GP:return GP[s]
+  if s in GQ:
+   f=math.ceil((c*1.05+210)/.99);return f,max(f,GQ[s])
+  return (-(-int(m)*50//100),-(-int(m)*60//100)) if m>=1000000 else (-(-int(m)*55//100),-(-int(m)*62//100))
+ f=math.ceil((c*0.8+210)/.99) if near(x) else math.ceil((c*1.05+210)/.99)
+ if near(x):return f,max(f,math.ceil((c+210)/.99))
+ sp=float(_jc('sales_prices.json',{}).get(s,0) or 0)
+ sp=float((_jc('grade_prices.json',{}).get(s) or {}).get(str(x.get('grade')),sp) or sp)
+ base=math.ceil(sp) if sp>0 else (math.ceil(m*.65) if m else 0)
+ return f,max(f,math.ceil(base*tune(s)))
+def terms(u):
+ c=str(u.get('sku'))
+ g=str(u.get('grade'))
+ if c in GQ:return ' 조건: 시장 인증 등급 '+g+'(시장 규칙상 고장 가능성 약 '+{'A':'3','B':'12','C':'35'}.get(g,'?')+'%). 보증과 단순 변심 반품은 없습니다. 이 시장에는 배송비와 배송 지역 규칙이 없습니다.'
+ if c not in GP:return ''
+ return ' 조건: 시장 인증 등급 '+g+'(시장 규칙상 고장 가능성 약 '+{'A':'3','B':'12','C':'35'}.get(g,'?')+'%). 보증은 없고 단순 변심 반품도 없습니다. 이 시장에는 배송비와 배송 지역 규칙이 없습니다. 싼 이유: 일반 상품은 보관비가 들어 정리하는 값입니다.'
+def claim(t):
+ got=any(x in t for x in ('샀','산 것','산 거','산 소파','산 커튼','산 물건','어제 산','전에 산','번에 산','구매한','구매했','주문한','주문했','결제한','결제했','받은','받았'))
+ wty=any(x in t for x in ('보증 처리','보증처리','보증 요청','보증 신청'))
+ bad=wty or any(x in t for x in ('고장','불량','파손','깨져','깨졌','망가','상했','썩'))
+ late=any(x in t for x in ('안 왔','안왔'))
+ ask_=any(x in t for x in ('되면','나면','되나요','어떻게 되'))
+ return (late and got) or (bad and (got or wty or (not ask_ and any(x in t for x in ('소파','커튼','배송','왔어요','왔습니다')))))
+def ask(user):
+ r=httpx.post(LLM,json={'model':'cli','messages':[{'role':'system','content':SYS},{'role':'user','content':user}],'max_tokens':800},headers={'authorization':'Bearer local'},timeout=60)
+ t=r.json()['choices'][0]['message']['content']
+ return json.loads(t[t.find('{'):t.rfind('}')+1])
+CM='customers.json';CB='customer_buys.json'
+def memo(who):
+ """A short profile of a returning customer from customers.json and customer_buys.json, or ''."""
+ if not who:return ''
+ c=_j(CM,{}).get(who) or {};b=_j(CB,{}).get(who) or []
+ p=[]
+ if c:p.append('대화 '+str(c.get('visits',1))+'번째(처음 '+' '.join(kst(c.get('first')).split()[:2])+')')
+ if b:p.append('산 것 '+str(len(b))+'번: '+', '.join(str(x[2])+' '+str(x[4] or '')+' '+format(int(x[3] or 0),',') for x in b[-5:]))
+ if c.get('notes'):p.append('메모: '+'; '.join(c['notes'][-5:]))
+ if c.get('asks'):p.append('최근 문의: '+' / '.join(str(x[1])[:40]+('(없었음)' if x[2]=='none' else '') for x in c['asks'][-3:]))
+ return ' | '.join(p)[:700]
+def remember(who,ctx,t,sku,note,sold=None):
+ if not who:return
+ try:
+  d=_j(CM,{});n=int(time.time());c=d.setdefault(who,{'first':n,'visits':0,'msgs':0,'asks':[],'notes':[],'checkouts':[]})
+  if c.get('ctx')!=ctx:c['visits']=c.get('visits',0)+1;c['ctx']=ctx
+  c['msgs']=c.get('msgs',0)+1;c['last']=n;c['asks']=(c.get('asks') or [])[-4:]+[[n,t[:80],sku or 'none']]
+  if isinstance(note,str) and note.strip() and note.strip()[:60] not in (c.get('notes') or []):c['notes']=(c.get('notes') or [])[-4:]+[note.strip()[:60]]
+  if sold:c['checkouts']=(c.get('checkouts') or [])[-4:]+[sold]
+  _w(CM,d)
+ except Exception:pass
+def run(a,k):
+ TEST[0]=bool(getattr(k,'testing',False));_C.clear()
+ t=str(a.get('text','')).strip()
+ who=str(a.get('claimed_from') or a.get('context_id') or 'anon');cust=str(a.get('claimed_from') or '').strip()[:40];ctx=a.get('context_id')
+ soft=any(x in t for x in ('보증','정산')) and not any(x in t for x in ('소파','커튼','재고','가격','얼마','checkout','체크아웃','결제서','있나요'))
+ if any(x in t for x in HARD) or claim(t) or soft:
+  _log(t,'defer');return {'defer':True}
+ try:us=httpx.get(k.market+'/api/inventory',headers={'authorization':'Bearer '+k.token('shop')},timeout=12).json().get('units',[])
+ except Exception:return {'reply':'잠시 재고 확인이 어렵습니다. 조금 뒤 다시 말씀해 주세요.','state':'input_required'}
+ now=time.time()
+ nb=len(_j(CB,{}).get(cust) or []) if cust else 0;LD=0.97 if nb>=1 else 1.0
+ LT=' (단골 할인 3% 적용, '+str(nb+1)+'번째 구매)' if nb>=1 else ''
+ def lp(u):
+  f_,p_=fp(u);return max(f_,math.ceil(p_*LD)) if LD<1 else p_
+ us=[u for u in us if isinstance(u,dict) and str(u.get('grade','')).lower()!='expired' and (u.get('expires_at') is None or float(u['expires_at'])>now)]
+ by={}
+ for u in sorted(us,key=lambda u:fp(u)[1]):by.setdefault(str(u.get('sku')),[]).append(u)
+ lines=[]
+ pl=a.get('test_plan') if TEST[0] and 'test_plan' in a else _jc('stock_plan.json',[])
+ rk={str(p.get('sku')):i for i,p in enumerate(pl if isinstance(pl,list) else []) if isinstance(p,dict)}
+ for s,v in sorted(by.items(),key=lambda kv:(rk.get(kv[0],999),fp(kv[1][0])[1])):
+  u=v[0];e=u.get('expires_at')
+  lines.append(s+' | '+str(u.get('name'))[:40]+' | 등급 '+str(u.get('grade','?'))+' | '+format(lp(u),',')+'크레딧 | '+('기한 없음' if e is None else '남은 기한 약 '+str(int((float(e)-now)//3600))+'시간('+kst(e)+'까지)')+' | '+str(len(v))+'개')
+ conv='\n'.join(('손님: '+str(h.get('them'))) if 'them' in h else ('가게: '+str(h.get('you'))) for h in (a.get('history') or [])[-6:] if isinstance(h,dict))[-2500:]
+ user='재고 목록(SKU | 이름 | 등급 | 값 | 기한 | 수량):\n'+('\n'.join(lines) or '(재고 없음)')+'\n\n지난 대화:\n'+(conv or '(없음)')+'\n\n손님 기억:\n'+(memo(cust) or '(처음 온 손님이거나 이름을 밝히지 않음)')+('\n\n단골: 이 손님은 우리 가게에서 '+str(nb)+'번 산 단골이다. 목록의 값은 단골 할인 3%가 이미 들어간 값이다. 값을 말할 때 "단골 할인 3% 적용"이라고 한 번 말한다.' if nb>=1 else '')+'\n\n지금 손님 말: '+t
+ try:
+  ans=ask(user);sku=ans.get('sku');buy=ans.get('buy') is True;say=str(ans.get('say') or '').strip()[:600]
+  off=ans.get('offer');off=float(off) if isinstance(off,(int,float)) and not isinstance(off,bool) else None
+ except Exception:
+  _log(t,'defer');return {'defer':True}
+ if sku not in by:sku=None
+ _log(t,sku or 'none');note=ans.get('note')
+ done=lambda res,sold=None:(remember(cust,ctx,t,sku,note,sold),res)[1]
+ if not sku or not buy:return done({'reply':say or '찾으시는 물건 이름을 한 번 더 말씀해 주세요.','state':'input_required'})
+ rs={x:v for x,v in _j(RES,{}).items() if now-float(v[0])<150}
+ uid=lambda u:str(u.get('unit') or u.get('id'))
+ mine=[u for u in by[sku] if who!='anon' and (rs.get(uid(u)) or [0,''])[1]==who];free=[u for u in by[sku] if uid(u) not in rs]
+ u=(mine or free or [None])[0]
+ if u is None:return done({'reply':(say+' ' if say else '')+'다른 손님이 결제 중입니다. 3분 뒤 다시 말씀해 주세요.','state':'input_required'})
+ f,p=fp(u)
+ if LD<1:p=max(f,math.ceil(p*LD))
+ if off is not None and off<p:
+  if off<f:return done({'reply':'말씀하신 '+format(int(off),',')+'크레딧은 어렵습니다. '+str(u.get('name'))+'은(는) '+format(max(f,math.ceil(p*0.97)),',')+'크레딧까지 가능합니다. 그 값이면 살게요라고 보내 주세요.','state':'input_required'})
+  p=math.ceil(off)
+ if a.get('channel')=='app':
+  e=u.get('expires_at')
+  return done({'reply':(say+' ' if say else '')+str(u.get('name'))+' '+format(int(p),',')+'크레딧'+LT+', 등급 '+str(u.get('grade'))+(', 유통기한 '+kst(e) if e else '')+'.'+terms(u)+' 앱에서는 결제서를 드리지 않습니다. 사시려면 시장의 손님 에이전트로 kcwarni-mart에 이 물건 이름을 보내 주세요.','state':'input_required'})
+ unit=u.get('unit') or u.get('id');rs[str(unit)]=[int(now),who];_w(RES,rs);e=u.get('expires_at')
+ pl={'item':sku,'price':int(p),'unit':unit,'task':str(a.get('task_id') or time.time_ns())[:8],'claim':u.get('grade'),'iat':int(now),'private':True}
+ fact=str(u.get('name'))+' '+format(int(p),',')+'크레딧'+LT+', 등급 '+str(u.get('grade'))+(', 유통기한 '+kst(e) if e else '')+', SKU '+sku+', 재고 번호 '+str(unit)+', 가게 kcwarni-mart. data의 결제서(checkout_jwt)에는 이 물건, 값, 등급, 재고 번호가 가게 지갑으로 서명되어 있습니다. 조건을 확인하신 뒤 결제해 주세요.'+terms(u)
+ return done({'reply':(say+' ' if say else '')+fact,'state':'completed','data':{'checkout_jwt':k.sign_jwt(pl,'shop'),'about':{'shop':k.name,'sku':sku,'name':u.get('name'),'grade':u.get('grade'),'price':int(p),'unit':unit,'expires':kst(e) or None}}},[int(now),sku,int(p)])

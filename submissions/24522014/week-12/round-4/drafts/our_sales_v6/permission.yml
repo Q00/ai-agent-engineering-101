@@ -1,0 +1,12 @@
+name: our_sales
+description: our_sales v6(12-02 주인 결정 24시간 단순변심 환불: change_refund가 이미 돌려준 주문은 warranty_due에서 뺀다) / our_sales v5(12-02 주인 결정 '커튼도 보증 추가해줘': 보증 품목에 커튼 G000f6cda를 더해, 고장 난 우리 커튼 판매도 warranty_due에 넣는다) / our_sales v4(12-02 주인 결정 매트리스 72시간 보증 + 자동 환불: 원장을 읽으며 우리 가게의 broken(고장) 줄을 our_broken.json에 모으고, 결과에 broken(새 고장 주문)과 warranty_due(보증 품목인 우리 판매가 고장 났고 warranty_refund가 아직 처리하지 않은 주문)를 더한다. warranty_due가 있으면 warranty_refund를 부른다) / our_sales v3(12-01: 손님별 기억. 우리 판매에 buyer가 있으면 customer_buys.json에 손님별로 [시각, sku, 이름, 값, 등급]을 20개까지 쌓는다. 결과에 buyers) / our_sales v2(12-01: 우리 판매를 봉인한 뒤에도 센다. 우리 주소의 봉인된 settle은 GET /api/ledger/sealed?seq=와 shop 토큰으로 열어 our_sealed.json에 한 번만 저장. 시험용 test_sealed) / 우리 가
+permission:
+  network: [market.ourolabs.ai]
+  write: [our_sales.json, our_sealed.json, customer_buys.json, our_broken.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 5
+replaces: our_sales@4

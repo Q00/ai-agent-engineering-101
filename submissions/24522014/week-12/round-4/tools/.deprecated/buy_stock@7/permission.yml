@@ -1,0 +1,12 @@
+name: buy_stock
+description: 도매 견적을 결제 전에 엄격히 검증합니다. 식품만 소량 매입하며 quote 문자열, units 수량, 결제 wei와 total*credit_wei를 정확히 검증합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 150
+logic: logic.py
+test: test.py
+version: 7
+replaces: buy_stock@6

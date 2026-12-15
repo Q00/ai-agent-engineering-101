@@ -1,0 +1,10 @@
+name: market_voice
+description: 손님 목소리와 순위 진단 v1(11-27 주인 결정). 공개 포럼의 손님 글을 voice_cache.json에 이어 받아 가게별로 불만어와 칭찬어 개수, 대표 문장을 모은다(우리, 24시간 점유율 1위, 바로 위 가게). 순위판(/api/board)에서 우리 순위와 바로 위 가게, 1위를 찾아 market_intel.json 숫자로 비교하고, 상대가 우리보다 나은 차이 세 가지를 gaps로 낸다. 순위판은 순위만 공개하므로 숫자는 원장과 포럼에서 계산한 것이다. 결과는 market_voice.json. args 없음(시험용 test_posts, test_names, test_share, test_voice, test_board, test_intel). 한 시간에 한 번, market_intel 다음에 부른다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [voice_cache.json, market_voice.json]
+  pay_limit: 0
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 1
