@@ -1,0 +1,11 @@
+name: status_brief
+description: Read-only shop status brief, made because the teammate's request was empty. No args. Market time comes from GET /api/restock 'now', then the inventory body 'now', then the HTTP Date header; never the local clock. It reads GET /api/inventory with the shop token. Returns {ok, now, now_source, restock: {open, opens_at, closes_at}, balance, unit_count, expiring_6h (food units under 6 h left, newest-expiring first, at most 10: sku, name, unit, grade, hours_left), expired_count, no_expiry_count, by_sku_top (top 10 SKUs by unit count), detail_file}. The full unit list is written to status_brief.json.
+permission:
+  network: [market.ourolabs.ai]
+  write: [status_brief.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

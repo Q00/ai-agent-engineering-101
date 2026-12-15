@@ -1,0 +1,10 @@
+name: settle_diag
+description: settle_diag v3: read-only diagnosis of the newest ledger end. It takes no args and writes nothing. It never calls our own tunnel. Market now comes from GET /api/restock now, then the HTTP Date header. It fetches GET /api/ledger?after=-300 and then after=-3000, removes duplicates by seq, sorts by seq and uses the highest-seq end. It returns {ok, now, now_source, newest_seq, newest_age_s, entries_read, kinds: {settle, supply, expire, broken, other} counted over entries with ts >= now-7200, market_settles_2h, last_settle_age_s, our_unit_count, our_settles: [{seq, sku, amount, unit}] (newest 20), 
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: settle_diag@2

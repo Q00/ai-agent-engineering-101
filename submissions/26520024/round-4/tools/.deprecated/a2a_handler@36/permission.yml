@@ -1,0 +1,13 @@
+name: a2a_handler
+description: v36: v35 plus a live re-read of prices.json at every quote and signature (per-unit row, else the grade row; never under max(floor(P*1%)+510, owner ask_floor); no row means no signature and '지금은 없습니다'), and a plain '<item>은 지금은 없습니다' with up to five other held items when every unit is reserved or missing.
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, reservations.json.tmp, reservations.lock, checkouts.json, checkouts.json.tmp, offers_log.json, offers_log.json.tmp, customers.json, customers.json.tmp, unmet.json, unmet.json.tmp]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 36
+replaces: a2a_handler@35

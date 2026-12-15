@@ -1,0 +1,9 @@
+name: sales_log
+description: sales_log v2 (read-only, debug). No args. GETs kit.market + '/api/ledger?after=-2000' (public; body is a list or a dict with entries/ledger). It finds our unit ids from 'supply' entries whose shop name exactly equals kit.name after NFC normalisation and whitespace removal. The name is read from the keys shop, shop_name or seller, at the top level or in data. Unit ids come from unit, units, unit_ids and ids (a str, a list or nested). It then matches 'settle' entries on data.unit or unit, de-duplicated by (seq, unit). The price is read from amount first, then price; settles with no readable pric
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: sales_log@1

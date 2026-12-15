@@ -1,0 +1,206 @@
+import json, math, httpx, statistics
+from email.utils import parsedate_to_datetime
+
+FOOD_WORDS = ['식품','음식','food','채소','야채','나물','과일','정육','고기','수산','생선','유제품','우유','계란','달걀','라면','면','김치','반찬','빵','베이커리','과자','간식','떡','음료','두부','쌀','곡물','신선','냉장','냉동','가공식품']
+GRADE_PCT = {'A': 0.77, 'B': 0.64, 'C': 0.51}
+FEE = 210
+MARGIN = 300
+MIN_HOURS = 6.0
+
+def _get(kit, path, token=None):
+    h = {'authorization': 'Bearer ' + token} if token else {}
+    return httpx.get(kit.market.rstrip('/') + path, headers=h, timeout=15)
+
+def load_inventory(kit):
+    try:
+        r = _get(kit, '/api/inventory', kit.token('shop'))
+        if r.status_code != 200:
+            return {'_error': 'inventory HTTP %s: %s' % (r.status_code, r.text[:200])}
+        return r.json()
+    except Exception as e:
+        return {'_error': 'inventory %s: %s' % (type(e).__name__, e)}
+
+def load_now(kit):
+    try:
+        r = _get(kit, '/api/restock')
+        if r.status_code == 200:
+            n = (r.json() or {}).get('now')
+            if n:
+                return float(n)
+        d = r.headers.get('date')
+        if d:
+            return parsedate_to_datetime(d).timestamp()
+    except Exception:
+        pass
+    return None
+
+def load_catalog(kit):
+    try:
+        r = _get(kit, '/api/catalog')
+        if r.status_code != 200:
+            return {}
+        b = r.json()
+        items = b if isinstance(b, list) else (b.get('items') or b.get('catalog') or b.get('skus') or [])
+        out = {}
+        for it in items if isinstance(items, list) else []:
+            if isinstance(it, dict):
+                s = it.get('sku') or it.get('id')
+                if s:
+                    out[s] = it
+        return out
+    except Exception:
+        return {}
+
+def load_ledger(kit):
+    try:
+        r = _get(kit, '/api/ledger?after=-3000')
+        if r.status_code != 200:
+            return []
+        b = r.json()
+        e = b if isinstance(b, list) else (b.get('entries') or b.get('ledger') or b.get('items') or [])
+        return e if isinstance(e, list) else []
+    except Exception:
+        return []
+
+def _grade_of(d):
+    if not isinstance(d, dict):
+        return None
+    g = d.get('grade') or d.get('claim')
+    if isinstance(g, dict):
+        g = g.get('grade')
+    if not g:
+        c = d.get('cert')
+        if isinstance(c, dict):
+            g = c.get('grade')
+    return str(g).upper() if g else None
+
+def ledger_medians(entries, now):
+    acc = {}
+    for e in entries or []:
+        if not isinstance(e, dict) or e.get('kind') != 'settle':
+            continue
+        d = e.get('data') if isinstance(e.get('data'), dict) else e
+        ts = _ts(e.get('ts') or d.get('ts'))
+        if ts is not None and now is not None and ts < now - 86400:
+            continue
+        sku = d.get('sku') or d.get('item')
+        g = _grade_of(d) or _grade_of(e)
+        amt = d.get('amount') if d.get('amount') is not None else e.get('amount')
+        if not sku or not g or not isinstance(amt, (int, float)) or amt <= 0:
+            continue
+        acc.setdefault((sku, g), []).append(amt)
+    return {k: int(round(statistics.median(v))) for k, v in acc.items()}
+
+def is_food(u, c):
+    for src in (u, c or {}):
+        f = src.get('food')
+        if isinstance(f, bool):
+            return f
+        k = str(src.get('kind') or src.get('type') or '').lower()
+        if k in ('food', 'fresh', 'grocery'):
+            return True
+        if k in ('goods', 'nonfood', 'non-food'):
+            return False
+    cat = ' '.join(str(x) for x in [u.get('category'), u.get('category_path'), (c or {}).get('category'), (c or {}).get('category_path')] if x).lower()
+    return any(w in cat for w in FOOD_WORDS)
+
+def unit_floor(ask):
+    return math.floor(ask * 0.01) + FEE + MARGIN
+
+def market_ask(sku, grade, lp, food, asks_in, med=None):
+    a = asks_in.get(sku)
+    if isinstance(a, dict):
+        v = a.get(grade)
+        if isinstance(v, (int, float)) and v > 0:
+            return int(round(v)), 'asks'
+    elif isinstance(a, (int, float)) and a > 0:
+        return int(round(a)), 'asks'
+    m = (med or {}).get((sku, grade))
+    if isinstance(m, (int, float)) and m > 0:
+        return int(m), 'ledger'
+    if isinstance(lp, (int, float)) and lp > 0:
+        if not food:
+            return int(round(lp * GRADE_PCT['C'] * 0.75)), 'goods75C'
+        return int(round(lp * GRADE_PCT.get(grade, 0.51))), 'list'
+    return None, None
+
+def _ts(v):
+    try:
+        return float(v)
+    except Exception:
+        return None
+
+def run(args, kit):
+    try:
+        args = args or {}
+        asks_in = args.get('asks') or {}
+        if not isinstance(asks_in, dict):
+            asks_in = {}
+        inv = load_inventory(kit)
+        if not isinstance(inv, dict) or inv.get('_error'):
+            return {'ok': False, 'error': (inv or {}).get('_error', 'bad inventory') if isinstance(inv, dict) else 'bad inventory'}
+        now = load_now(kit) or _ts(inv.get('now'))
+        if now is None:
+            return {'ok': False, 'error': 'no market time'}
+        units = inv.get('units') or inv.get('stock') or []
+        if not isinstance(units, list) or not units:
+            return {'ok': False, 'error': 'inventory has no units'}
+        catalog = load_catalog(kit)
+        try:
+            med = ledger_medians(load_ledger(kit), now)
+        except Exception:
+            med = {}
+        by_sku, no_price, excluded, rows = {}, [], 0, []
+        for u in units:
+            if not isinstance(u, dict):
+                continue
+            sku, uid = u.get('sku'), u.get('unit') or u.get('id') or u.get('unit_id')
+            if not sku or not uid:
+                continue
+            grade = str(u.get('grade') or 'C').upper()
+            exp = _ts(u.get('expires_at') or u.get('expires'))
+            hl = None
+            if exp is not None:
+                hl = (exp - now) / 3600.0
+                if hl < MIN_HOURS:
+                    excluded += 1
+                    continue
+            c = catalog.get(sku, {})
+            food = is_food(u, c)
+            lp = u.get('list_price') or c.get('list_price')
+            ask, src = market_ask(sku, grade, lp, food, asks_in, med)
+            if ask is None or ask <= 0:
+                no_price.append(sku)
+                continue
+            got = _ts(u.get('acquired_at') or u.get('bought_at') or u.get('received_at') or u.get('supplied_at') or u.get('created_at'))
+            ish = None if got is None else round((now - got) / 3600.0, 1)
+            if ish is not None and ish > 24:
+                ask = int(round(ask * 0.97))
+            fl = unit_floor(ask)
+            if ask < fl:
+                ask = fl
+                fl = unit_floor(ask)
+                ask = max(ask, fl)
+            if grade == 'C' or (food and hl is not None and hl < 48):
+                hm = max(fl, int(round(ask * 0.85)))
+            else:
+                hm = ask
+            name = str(u.get('name') or c.get('name') or sku)
+            cost = u.get('cost')
+            by_sku.setdefault(sku, {})[uid] = {'ask': int(ask), 'floor': int(fl), 'haggle_min': int(hm), 'grade': grade, 'hours_left': None if hl is None else round(hl, 1), 'name': name, 'food': food, 'in_stock_h': ish, 'source': src, 'cost': cost if isinstance(cost, (int, float)) else None}
+            rows.append((hl if hl is not None else 1e9, '%s %s %s a%d f%d h%d' % (sku, str(uid)[-6:], grade, ask, fl, hm)))
+        floors, asks, out = {}, {}, {}
+        for sku, us in by_sku.items():
+            fmax = max(v['floor'] for v in us.values())
+            amin = min(v['ask'] for v in us.values())
+            floors[sku] = fmax
+            asks[sku] = max(amin, fmax)
+            g = sorted(set(v['grade'] for v in us.values()))
+            out[sku] = {'ask': asks[sku], 'floor': fmax, 'grade': ''.join(g), 'units': len(us)}
+        out.update({'by_sku': by_sku, 'asks': asks, 'floors': floors, 'now': now, 'version': 5})
+        with open('prices.json', 'w', encoding='utf-8') as f:
+            json.dump(out, f, ensure_ascii=False)
+        rows.sort()
+        return {'ok': True, 'written': len(by_sku), 'units': sum(len(v) for v in by_sku.values()), 'excluded_under_6h': excluded, 'skus_no_price': sorted(set(no_price))[:20], 'note': 'floor=floor(ask*1%)+510; sign with by_sku[sku][unit]', 'rows': [r[1] for r in rows[:15]]}
+    except Exception as e:
+        return {'ok': False, 'error': '%s: %s' % (type(e).__name__, e)}

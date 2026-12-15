@@ -1,0 +1,9 @@
+name: checkout_audit
+description: Read-only audit of our newest 5 checkouts. No args. Reads offers_log.json, base64url-decodes the payload of each checkout_jwt (the signature is not checked), and checks every field against the checkout spec, live inventory (shop token), GET /api/shops and the market clock (restock now, else the HTTP Date header). It also flags a unit that appears in more than one unsettled checkout ('unit_duplicate'), then looks in GET /api/ledger?after=-800 for a settle of each unit. shop_url is compared only with the CURRENT card URL, so a checkout signed before a tunnel restart can fail on shop_url falsely;
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

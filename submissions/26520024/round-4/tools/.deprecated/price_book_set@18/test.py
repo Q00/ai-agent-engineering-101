@@ -1,0 +1,751 @@
+import json, math
+
+def test(run, kit):
+    g = run.__globals__
+    NOW = 1795682660.0
+    ORIG = {k: g[k] for k in ('load_overrides', 'save_overrides', 'load_floor_files_ok', 'load_ask_floor', 'check_floor_files')}
+    g['check_floor_files'] = lambda: {'errors': [], 'fatal': False, 'bad_skus': []}
+    inv = {'units': [
+        {'sku': 'Gfood5h', 'unit': 'u-5h', 'grade': 'A', 'cost': 9000, 'list_price': 20000, 'expires_at': NOW + 5*3600, 'category': '라면', 'name': '라면'},
+        {'sku': 'Gfood5h', 'unit': 'u-exp', 'grade': 'A', 'list_price': 20000, 'expires_at': NOW - 60, 'category': '라면'},
+        {'sku': 'Gkim', 'unit': 'u-a', 'grade': 'A', 'cost': 99999, 'list_price': 20000, 'expires_at': NOW + 100*3600, 'food': True, 'name': '김치'},
+        {'sku': 'Gkim', 'unit': 'u-b', 'grade': 'B', 'cost': 1, 'list_price': 20000, 'expires_at': NOW + 30*3600, 'food': True, 'name': '김치', 'acquired_at': NOW - 30*3600},
+        {'sku': 'Gkim', 'unit': 'u-c', 'grade': 'C', 'cost': 5000, 'list_price': 20000, 'expires_at': NOW + 100*3600, 'food': True},
+        {'sku': 'Gtool', 'unit': 'u-g', 'grade': 'A', 'cost': 8000, 'list_price': 10000, 'category': '생활용품'},
+        {'sku': 'Grice', 'unit': 'u-r', 'grade': 'B', 'cost': 30000, 'list_price': 40000, 'expires_at': NOW + 200*3600, 'food': True}]}
+    g['load_inventory'] = lambda k: inv
+    g['load_now'] = lambda k: NOW
+    g['load_catalog'] = lambda k: {}
+    sold_led = [{'kind': 'settle', 'ts': NOW - 10, 'data': {'sku': s, 'amount': 0, 'grade': 'Z'}} for s in ('Gfood5h', 'Gkim', 'Grice')]
+    g['load_ledger'] = lambda k: sold_led
+    g['load_overrides'] = lambda: {}
+    g['load_prices'] = lambda: {}
+    r = run({'asks': {'Grice': {'B': 25000}}}, kit)
+    assert r['ok'], r
+    assert r['excluded_expired'] == 1
+    p = json.load(open('prices.json', encoding='utf-8'))
+    b = p['by_sku']
+    assert b['Gfood5h']['u-5h']['ask'] == 6800 and 'u-exp' not in b['Gfood5h']
+    assert b['Gfood5h']['u-5h']['haggle_min'] == round(6800 * 0.85)
+    a = b['Gkim']['u-a']
+    assert a['ask'] == 15400 and a['floor'] == 154 + 510 and a['haggle_min'] == a['ask']
+    ub = b['Gkim']['u-b']
+    assert ub['ask'] == round(12600 * 0.97) and ub['haggle_min'] == round(ub['ask'] * 0.85)
+    assert ub['floor'] == math.floor(ub['ask'] * 0.01) + 510
+    uc = b['Gkim']['u-c']
+    assert uc['ask'] == 10400 and uc['haggle_min'] == round(10400 * 0.85)
+    assert b['Gtool']['u-g']['ask'] == round(10000 * 0.51 * 0.75)
+    assert b['Gtool']['u-g']['haggle_min'] == b['Gtool']['u-g']['ask']
+    assert b['Grice']['u-r']['ask'] == 25000 and b['Grice']['u-r']['haggle_min'] == 25000
+    for us in b.values():
+        for v in us.values():
+            assert v['floor'] == math.floor(v['ask'] * 0.01) + 510
+            assert isinstance(v['floor'], int) and isinstance(v['ask'], int)
+            assert v['ask'] >= v['haggle_min'] >= v['floor']
+            for k in ('ask', 'floor', 'haggle_min', 'grade', 'hours_left', 'name'):
+                assert k in v
+    assert p['floors']['Gkim'] == max(v['floor'] for v in b['Gkim'].values())
+    assert p['Gkim']['units'] == 3
+    assert len(json.dumps(r, ensure_ascii=False)) < 1800
+    assert p['version'] == 5
+    test_ledger_and_noprice(run, kit, NOW)
+    test_c_rungs(run, kit, NOW)
+    test_markdowns(run, kit, NOW)
+    test_ledger_down(run, kit, NOW)
+    test_rice_min(run, kit, NOW)
+    test_override(run, kit, NOW)
+    test_override_guards(run, kit, NOW)
+    test_cap_rules(run, kit, NOW)
+    test_prev_keep(run, kit, NOW)
+    test_override_rows_kept(run, kit, NOW)
+    test_merge_overrides(run, kit, NOW)
+    test_overrides_json_no_revive(run, kit, NOW)
+    test_grade_rows_kept(run, kit, NOW)
+    test_no_override_ladder(run, kit, NOW)
+    test_missing_prices(run, kit, NOW)
+    test_grade_row_guards(run, kit, NOW)
+    test_book_floors(run, kit, NOW)
+    test_single_override_source(run, kit, NOW, ORIG)
+    test_override_below_floor(run, kit, NOW)
+    test_files_ok_flags(run, kit, NOW)
+    test_tolerant_files(run, kit, NOW, ORIG)
+    test_gateway_floor_path(run, kit, ORIG)
+
+def test_ledger_and_noprice(run, kit, NOW):
+    g = run.__globals__
+    inv = {'units': [
+        {'sku': 'Gled', 'unit': 'u-l', 'grade': 'B', 'list_price': 20000, 'food': True, 'expires_at': NOW + 100*3600},
+        {'sku': 'Gnone', 'unit': 'u-n', 'grade': 'A', 'cost': 0, 'category': '생활용품'}]}
+    led = [{'kind': 'settle', 'ts': NOW - 100, 'data': {'sku': 'Gled', 'amount': 9000, 'claim': 'B'}},
+           {'kind': 'settle', 'ts': NOW - 200, 'data': {'sku': 'Gled', 'amount': 11000, 'cert': {'grade': 'B'}}},
+           {'kind': 'settle', 'ts': NOW - 90000, 'data': {'sku': 'Gled', 'amount': 99999, 'grade': 'B'}}]
+    g['load_inventory'] = lambda k: inv
+    g['load_now'] = lambda k: NOW
+    g['load_catalog'] = lambda k: {}
+    g['load_ledger'] = lambda k: led
+    r = run({}, kit)
+    assert r['ok'], r
+    assert r['marked']['slow'] == 0
+    assert 'Gnone' in r['skus_no_price']
+    p = json.load(open('prices.json', encoding='utf-8'))
+    assert 'Gnone' not in p['by_sku']
+    v = p['by_sku']['Gled']['u-l']
+    assert v['ask'] == 8200 and v['source'] == 'ledger', v
+    assert v['floor'] < v['ask'] and v['floor'] == math.floor(v['ask'] * 0.01) + 510
+
+
+def test_c_rungs(run, kit, NOW):
+    g = run.__globals__
+    def U(uid, grade, h, sku='Gc'):
+        return {'sku': sku, 'unit': uid, 'grade': grade, 'list_price': 10000, 'food': True, 'expires_at': NOW + h*3600}
+    inv = {'units': [U('c200', 'C', 200), U('c100', 'C', 100), U('c30', 'C', 30), U('c3', 'C', 3),
+                     U('a200', 'A', 200, 'Gab'), U('a3', 'A', 3, 'Gab'), U('b200', 'B', 200, 'Gab'), U('b3', 'B', 3, 'Gab'),
+                     U('m200', 'C', 200, 'Gm')]}
+    led = [{'kind': 'settle', 'ts': NOW - 50, 'data': {'sku': s, 'amount': 5000 if s == 'Gm' else 0, 'grade': 'C' if s == 'Gm' else 'Z'}} for s in ('Gm', 'Gc', 'Gab')]
+    g['load_inventory'] = lambda k: inv
+    g['load_now'] = lambda k: NOW
+    g['load_catalog'] = lambda k: {}
+    g['load_ledger'] = lambda k: led
+    r = run({}, kit)
+    assert r['ok'], r
+    assert r['excluded_expired'] == 0
+    assert r['c_food_rungs'] == {'168+': 2, '48-168': 1, '6-48': 1, '<6': 1}
+    b = json.load(open('prices.json', encoding='utf-8'))['by_sku']
+    c = b['Gc']
+    assert [c[u]['ask'] for u in ('c200', 'c100', 'c30', 'c3')] == [5200, 5200, 4500, 3400]
+    assert c['c3']['hours_left'] == 3.0 and c['c3']['haggle_min'] == round(3400 * 0.85)
+    ab = b['Gab']
+    assert ab['a200']['ask'] == 7700 and ab['a3']['ask'] == 3400
+    assert ab['b200']['ask'] == 6300 and ab['b3']['ask'] == 3400
+    assert ab['a200']['haggle_min'] == 7700 and ab['a3']['haggle_min'] == round(3400 * 0.85)
+    assert b['Gm']['m200']['ask'] == 3000 and b['Gm']['m200']['source'] == 'ledger'
+    assert len(json.dumps(r, ensure_ascii=False)) < 1500
+
+
+def test_markdowns(run, kit, NOW):
+    g = run.__globals__
+    inv = {'units': [
+        {'sku': 'Gslow', 'unit': 's1', 'grade': 'C', 'list_price': 10000, 'food': True, 'expires_at': NOW + 200*3600, 'acquired_at': NOW - 96*3600},
+        {'sku': 'Gslow', 'unit': 's2', 'grade': 'C', 'list_price': 10000, 'food': True, 'expires_at': NOW + 200*3600, 'acquired_at': NOW - 30*24*3600},
+        {'sku': 'Ggood', 'unit': 'g1', 'grade': 'A', 'list_price': 10000, 'category': '생활용품', 'acquired_at': NOW - 96*3600},
+        {'sku': 'Ggood', 'unit': 'g2', 'grade': 'A', 'list_price': 10000, 'category': '생활용품', 'acquired_at': NOW - 30*24*3600},
+        {'sku': 'Gask', 'unit': 'k1', 'grade': 'C', 'list_price': 10000, 'food': True, 'expires_at': NOW + 200*3600, 'acquired_at': NOW - 96*3600}]}
+    g['load_inventory'] = lambda k: inv
+    g['load_now'] = lambda k: NOW
+    g['load_catalog'] = lambda k: {}
+    g['load_ledger'] = lambda k: [{'kind': 'settle', 'ts': NOW - 60, 'data': {'sku': 'Gother', 'amount': 5000, 'grade': 'A'}}]
+    r = run({'asks': {'Gask': 7000}}, kit)
+    assert r['ok'], r
+    assert r['ledger_unavailable'] is False
+    b = json.load(open('prices.json', encoding='utf-8'))['by_sku']
+    s1 = b['Gslow']['s1']
+    assert s1['ask'] == round(5200 * 0.85 * 0.95 * 0.95), s1
+    assert s1['source'].endswith('+slow')
+    assert b['Gslow']['s2']['ask'] == 3000
+    g1 = b['Ggood']['g1']
+    assert g1['ask'] == round(3825 * 0.25) and g1['source'].endswith('+goods_clear'), g1
+    g2 = b['Ggood']['g2']['ask']
+    assert g2 >= math.floor(g2 * 0.01) + 510 + 300
+    assert b['Gask']['k1']['ask'] == 7000 and b['Gask']['k1']['source'] == 'asks'
+    assert r['marked'] == {'slow': 2, 'goods_clear': 2}, r['marked']
+    for us in b.values():
+        for v in us.values():
+            assert isinstance(v['ask'], int) and v['ask'] >= v['floor']
+
+
+def test_ledger_down(run, kit, NOW):
+    g = run.__globals__
+    inv = {'units': [
+        {'sku': 'Gslow', 'unit': 's1', 'grade': 'C', 'list_price': 10000, 'food': True, 'expires_at': NOW + 200*3600, 'acquired_at': NOW - 96*3600},
+        {'sku': 'Ggood', 'unit': 'g1', 'grade': 'A', 'list_price': 10000, 'category': '생활용품', 'acquired_at': NOW - 96*3600}]}
+    g['load_inventory'] = lambda k: inv
+    g['load_now'] = lambda k: NOW
+    g['load_catalog'] = lambda k: {}
+    for led in (None, []):
+        g['load_ledger'] = lambda k, led=led: led
+        r = run({}, kit)
+        assert r['ok'], r
+        assert r['ledger_unavailable'] is True
+        assert r['marked'] == {'slow': 0, 'goods_clear': 0}, r['marked']
+        b = json.load(open('prices.json', encoding='utf-8'))['by_sku']
+        s1, g1 = b['Gslow']['s1'], b['Ggood']['g1']
+        assert '+slow' not in s1['source'] and '+goods_clear' not in g1['source']
+        assert s1['ask'] == round(5200 * 0.97), s1
+        assert g1['ask'] == round(3825 * 0.97), g1
+
+
+def test_rice_min(run, kit, NOW):
+    g = run.__globals__
+    inv = {'units': [
+        {'sku': 'G08f8a849', 'unit': 'r1', 'grade': 'B', 'list_price': 20900, 'food': True, 'name': '새청무쌀', 'expires_at': NOW + 300*3600},
+        {'sku': 'GA', 'unit': 'a1', 'grade': 'A', 'list_price': 22000, 'food': True, 'expires_at': NOW + 300*3600},
+        {'sku': 'GC', 'unit': 'c1', 'grade': 'A', 'list_price': 10000, 'food': True, 'expires_at': NOW + 300*3600}]}
+    def S(s, gr, a):
+        return {'kind': 'settle', 'ts': NOW - 60, 'data': {'sku': s, 'amount': a, 'grade': gr}}
+    led = [S('G08f8a849', 'B', 15800), S('G08f8a849', 'B', 15900), S('G08f8a849', 'B', 16000),
+           S('GA', 'A', 16730), S('GA', 'A', 16730), S('GA', 'A', 16730),
+           S('GC', 'A', 5000), S('GC', 'A', 5000), S('GC', 'A', 5000)]
+    g['load_inventory'] = lambda k: inv
+    g['load_now'] = lambda k: NOW
+    g['load_catalog'] = lambda k: {}
+    g['load_overrides'] = lambda: {}
+    g['load_ledger'] = lambda k: led
+    r = run({}, kit)
+    assert r['ok'], r
+    b = json.load(open('prices.json', encoding='utf-8'))['by_sku']
+    v = b['G08f8a849']['r1']
+    assert v['ask'] == 17900 and v['source'] == 'ask_floor', v
+    assert ['G08f8a849', 'B', round(20900 * 0.63), 17900] in r['kept_by_floor'], r
+    assert b['GA']['a1']['ask'] == 16730
+    assert b['GC']['c1']['ask'] == 5000
+    cb = r['capped_by_market']
+    assert {'sku': 'GC', 'grade': 'A', 'base': 7700, 'paid': 5000, 'ask': 5000} in cb, cb
+    assert all(x['sku'] != 'G08f8a849' for x in cb)
+    assert r['ledger_unavailable'] is False
+    for us in b.values():
+        for x in us.values():
+            assert isinstance(x['ask'], int) and x['ask'] >= x['floor'] == math.floor(x['ask'] * 0.01) + 510
+
+
+def test_override(run, kit, NOW):
+    g = run.__globals__
+    inv = {'units': [
+        {'sku': 'Gov', 'unit': 'o1', 'grade': 'A', 'list_price': 20900, 'food': True, 'expires_at': NOW + 200*3600},
+        {'sku': 'Gov', 'unit': 'o2', 'grade': 'B', 'list_price': 20900, 'food': True, 'expires_at': NOW + 200*3600},
+        {'sku': 'Gov', 'unit': 'o3', 'grade': 'C', 'list_price': 20900, 'food': True, 'expires_at': NOW + 200*3600}]}
+    raw = {'o1': 15900, 'o2': {'ask': 300}, 'gone': 9999, 'Gov:C': 9000}
+    saved = []
+    g['load_inventory'] = lambda k: inv
+    g['load_now'] = lambda k: NOW
+    g['load_catalog'] = lambda k: {}
+    g['load_ledger'] = lambda k: []
+    g['load_overrides'] = lambda: dict(raw)
+    g['save_overrides'] = lambda d: saved.append(d)
+    for _ in range(2):
+        r = run({}, kit)
+        assert r['ok'], r
+        assert r['overrides_kept'] >= 1 and r['overrides_kept'] == 2, r
+        assert r['overrides_ignored'] == 1 and r['ledger_unavailable'] is True
+        b = json.load(open('prices.json', encoding='utf-8'))['by_sku']['Gov']
+        assert b['o1']['ask'] == 15900 and b['o1']['source'] == 'override'
+        assert b['o1']['floor'] == math.floor(15900 * 0.01) + 510
+        assert b['o2']['ask'] == round(20900 * 0.63) and b['o2']['source'] != 'override'
+        assert b['o3']['ask'] == 9000
+        for x in b.values():
+            assert x['ask'] >= x['haggle_min'] >= x['floor']
+    assert saved and 'gone' not in saved[-1] and 'o1' in saved[-1] and 'Gov:C' in saved[-1]
+
+
+def test_override_guards(run, kit, NOW):
+    g = run.__globals__
+    def U(uid, grade, h, lp=20900):
+        return {'sku': 'Gog', 'unit': uid, 'grade': grade, 'list_price': lp, 'food': True, 'expires_at': NOW + h*3600}
+    inv = {'units': [U('gc', 'C', 200), U('old', 'B', 200), U('f3', 'A', 3, 20000), U('cap', 'A', 300), U('n1', 'B', 200)]}
+    raw = {'gc': {'ask': 9000, 'grade': 'A', 'set_at': NOW - 60},
+           'old': {'ask': 15000, 'grade': 'B', 'set_at': NOW - 7*3600},
+           'f3': {'ask': 15000, 'grade': 'A', 'set_at': NOW - 60},
+           'cap': {'ask': 19000, 'grade': 'A', 'set_at': NOW - 60},
+           'n1': 15900}
+    saved = []
+    g['load_inventory'] = lambda k: inv
+    g['load_now'] = lambda k: NOW
+    g['load_catalog'] = lambda k: {}
+    g['load_ledger'] = lambda k: []
+    g['load_overrides'] = lambda: dict(raw)
+    g['save_overrides'] = lambda d: saved.append(d)
+    r = run({}, kit)
+    assert r['ok'], r
+    assert r['overrides_stale'] == 2 and r['overrides_kept'] == 3, r
+    b = json.load(open('prices.json', encoding='utf-8'))['by_sku']['Gog']
+    assert b['gc']['ask'] == round(20900 * 0.52) and b['gc']['source'] != 'override'
+    assert b['old']['ask'] == round(20900 * 0.63) and b['old']['source'] != 'override'
+    assert b['f3']['ask'] == 6800 and b['f3']['source'] == 'override'
+    assert b['cap']['ask'] == int(20900 * 0.80) == 16720
+    assert b['n1']['ask'] == 15900
+    s = saved[-1]
+    assert 'gc' not in s and 'old' not in s
+    assert s['n1'] == {'ask': 15900, 'grade': 'B', 'set_at': NOW}
+    for x in b.values():
+        assert x['ask'] >= x['haggle_min'] >= x['floor'] == math.floor(x['ask'] * 0.01) + 510
+
+
+def test_cap_rules(run, kit, NOW):
+    g = run.__globals__
+    F = lambda sku, uid, gr, lp: {'sku': sku, 'unit': uid, 'grade': gr, 'list_price': lp, 'food': True, 'expires_at': NOW + 300*3600}
+    inv = {'units': [F('Grc', 'rc', 'C', 22500), F('Gone', 'o1', 'C', 20000), F('Gkp', 'keep', 'A', 20000), F('Gkp', 'old', 'A', 20000),
+        {'sku': 'Ggd', 'unit': 'g72', 'grade': 'A', 'list_price': 10000, 'category': '생활용품', 'acquired_at': NOW - 72*3600},
+        {'sku': 'Ggd', 'unit': 'g30', 'grade': 'A', 'list_price': 10000, 'category': '생활용품', 'acquired_at': NOW - 30*24*3600}]}
+    def S(s, a, gr='C'):
+        return {'kind': 'settle', 'ts': NOW - 120, 'data': {'item': s, 'amount': a, 'grade': gr}}
+    led = [S('Grc', a) for a in [13700]*10 + [13745]*10 + [13790]*10 + [7000, 7000]] + [S('Gone', 10000)]
+    prev = {'now': NOW - 3600, 'by_sku': {'Gkp': {
+        'keep': {'ask': 15000, 'floor': 660, 'haggle_min': 15000, 'grade': 'A', 'override': True, 'set_at': NOW - 3600, 'source': 'override'},
+        'old': {'ask': 9999, 'floor': 609, 'haggle_min': 9999, 'grade': 'A', 'override': True, 'set_at': NOW - 3*3600, 'source': 'override'}}}}
+    g['load_inventory'] = lambda k: inv
+    g['load_now'] = lambda k: NOW
+    g['load_catalog'] = lambda k: {}
+    g['load_overrides'] = lambda: {'keep': {'ask': 15000, 'grade': 'A', 'set_at': NOW - 3600}}
+    g['save_overrides'] = lambda d: None
+    g['load_ledger'] = lambda k: led
+    g['load_prices'] = lambda: prev
+    r = run({}, kit)
+    g['load_prices'] = lambda: {}
+    g['load_overrides'] = lambda: {}
+    assert r['ok'], r
+    assert r['overrides_preserved'] == 1, r
+    b = json.load(open('prices.json', encoding='utf-8'))['by_sku']
+    rc = b['Grc']['rc']['ask']
+    assert 13000 <= rc <= 13745, rc
+    assert b['Gone']['o1']['ask'] == 6000, b['Gone']
+    assert b['Gkp']['keep']['ask'] == 15000 and b['Gkp']['keep']['override'] is True
+    assert b['Gkp']['old']['ask'] != 9999 and b['Gkp']['old']['source'] != 'override'
+    assert b['Ggd']['g72']['ask'] == round(3825 * 0.5)
+    g30 = b['Ggd']['g30']
+    assert g30['ask'] == g30['floor'] + 300 == 818, g30
+    for us in b.values():
+        for x in us.values():
+            assert isinstance(x['ask'], int) and x['ask'] >= x['floor']
+    assert len(json.dumps(r, ensure_ascii=False)) < 1800
+
+
+def test_prev_keep(run, kit, NOW):
+    g = run.__globals__
+    F = lambda uid, gr, h: {'sku': 'Gpk', 'unit': uid, 'grade': gr, 'list_price': 20000, 'food': True, 'expires_at': NOW + h*3600}
+    inv = {'units': [F('k6', 'A', 3), F('kr', 'A', 200), F('ks', 'B', 100)]}
+    def P(a, gr, hl):
+        return {'ask': a, 'floor': 999, 'haggle_min': a, 'grade': gr, 'override': True, 'set_at': NOW - 600, 'hours_left': hl, 'source': 'override'}
+    prev = {'now': NOW - 600, 'by_sku': {'Gpk': {'k6': P(15000, 'A', 50), 'kr': P(9999, 'A', 200), 'ks': P(12000, 'B', 300)}}}
+    g['load_inventory'] = lambda k: inv
+    g['load_now'] = lambda k: NOW
+    g['load_catalog'] = lambda k: {}
+    g['load_ledger'] = lambda k: []
+    g['load_prices'] = lambda: prev
+    g['save_overrides'] = lambda d: None
+    g['load_overrides'] = lambda: {'k6': {'ask': 15000, 'grade': 'A', 'set_at': NOW - 600}, 'ks': {'ask': 12000, 'grade': 'B', 'set_at': NOW - 600}}
+    r = run({}, kit)
+    g['load_prices'] = lambda: {}
+    g['load_overrides'] = lambda: {}
+    assert r['ok'], r
+    assert r['overrides_preserved'] == 3, r
+    b = json.load(open('prices.json', encoding='utf-8'))['by_sku']['Gpk']
+    k6 = b['k6']
+    assert k6['ask'] == 6800 and k6['hours_left'] == 3.0, k6
+    assert k6['floor'] == math.floor(6800 * 0.01) + 510 and k6['haggle_min'] == round(6800 * 0.85)
+    kr = b['kr']
+    assert kr['ask'] == 9999 and kr['source'] == 'override', kr
+    ks = b['ks']
+    assert ks['ask'] == 12000 and ks['hours_left'] == 100.0 and ks['override'] is True, ks
+    assert ks['floor'] == 630 and ks['haggle_min'] == 12000
+    for x in b.values():
+        assert x['ask'] >= x['haggle_min'] >= x['floor'] == math.floor(x['ask'] * 0.01) + 510
+
+
+def test_override_rows_kept(run, kit, NOW):
+    g = run.__globals__
+    F = lambda sku, uid, lp, name: {'sku': sku, 'unit': uid, 'grade': 'C', 'list_price': lp, 'food': True, 'name': name, 'expires_at': NOW + 200*3600}
+    def P(a):
+        return {'ask': a, 'floor': math.floor(a * 0.01) + 510, 'haggle_min': round(a * 0.85), 'grade': 'C', 'source': 'override', 'set_at': NOW - 600}
+    prev = {'now': NOW - 600, 'by_sku': {'Grice': {'r1': P(9900)}, 'Gkal': {'k1': P(4400)}}}
+    g['load_now'] = lambda k: NOW
+    g['load_catalog'] = lambda k: {}
+    g['load_ledger'] = lambda k: []
+    g['load_overrides'] = lambda: {}
+    g['save_overrides'] = lambda d: None
+    g['load_prices'] = lambda: prev
+    inv = {'units': [F('Grice', 'r1', 20900, '새청무쌀'), F('Gkal', 'k1', 8000, '칼국수')]}
+    g['load_inventory'] = lambda k: inv
+    r = run({}, kit)
+    assert r['ok'], r
+    assert r['overrides_kept'] == 2, r
+    b = json.load(open('prices.json', encoding='utf-8'))['by_sku']
+    for sku, uid, a in (('Grice', 'r1', 9900), ('Gkal', 'k1', 4400)):
+        x = b[sku][uid]
+        for k in ('ask', 'floor', 'haggle_min'):
+            assert x[k] == prev['by_sku'][sku][uid][k], (k, x)
+    inv2 = {'units': inv['units'] + [F('Grice', 'r2', 20900, '새청무쌀')]}
+    g['load_inventory'] = lambda k: inv2
+    r = run({}, kit)
+    g['load_prices'] = lambda: {}
+    assert r['ok'], r
+    b = json.load(open('prices.json', encoding='utf-8'))['by_sku']
+    assert b['Grice']['r2']['ask'] == 9900, b['Grice']
+    assert b['Grice']['r1']['ask'] == 9900 and b['Gkal']['k1']['ask'] == 4400
+    for us in b.values():
+        for x in us.values():
+            assert x['ask'] >= x['haggle_min'] >= x['floor'] == math.floor(x['ask'] * 0.01) + 510
+
+
+def test_merge_overrides(run, kit, NOW):
+    m = run.__globals__['merge_overrides']
+    T = NOW - 60
+    out = m({'u1': 5000}, [{'sku': 'Grice', 'grade': 'c', 'ask': 9900, 'set_at': T}, {'unit': 'u1', 'ask': 1, 'set_at': T}, {'sku': 'Gkal', 'grade': 'C', 'ask': 4400, 'set_at': T}, {'sku': 'Gx'}, {'sku': 'Gns', 'grade': 'A', 'ask': 5000}])
+    assert out['u1'] == 5000
+    assert out['Grice:C'] == {'ask': 9900, 'set_at': T} and out['Gkal:C'] == {'ask': 4400, 'set_at': T}
+    assert 'Gns:A' not in out and len(out) == 3
+    assert m({}, None) == {} and m({'a': 1}, {'b': 2}) == {'a': 1}
+    assert m({}, {'b': {'ask': 2, 'set_at': T}}) == {'b': {'ask': 2, 'set_at': T}}
+    assert m({}, {'overrides': [{'sku': 'S', 'grade': 'A', 'ask': 700, 'set_at': T}]}) == {'S:A': {'ask': 700, 'set_at': T}}
+    assert m({}, {'overrides': [{'sku': 'S', 'grade': 'A', 'ask': 700}]}) == {}
+    assert m({'S:A': {'ask': 700, 'set_at': T - 99}}, [{'sku': 'S', 'grade': 'A', 'ask': 800, 'set_at': T}])['S:A']['set_at'] == T - 99
+
+
+def test_overrides_json_no_revive(run, kit, NOW):
+    g = run.__globals__
+    m = g['merge_overrides']
+    F = lambda sku, uid: {'sku': sku, 'unit': uid, 'grade': 'B', 'list_price': 20000, 'food': True, 'expires_at': NOW + 200*3600}
+    inv = {'units': [F('Gst', 'n1'), F('Gst2', 'o1'), F('Gfr', 'f1')]}
+    ovjson = [{'sku': 'Gst', 'grade': 'B', 'ask': 15000},
+              {'sku': 'Gst2', 'grade': 'B', 'ask': 15000, 'set_at': NOW - 7*3600},
+              {'sku': 'Gfr', 'grade': 'B', 'ask': 15000, 'set_at': NOW - 60}]
+    state = {}
+    def save(d):
+        state.clear()
+        state.update(d)
+    g['load_inventory'] = lambda k: inv
+    g['load_now'] = lambda k: NOW
+    g['load_catalog'] = lambda k: {}
+    g['load_ledger'] = lambda k: []
+    g['load_prices'] = lambda: {}
+    g['save_overrides'] = save
+    g['load_overrides'] = lambda: m(dict(state), ovjson)
+    for _ in range(2):
+        r = run({}, kit)
+        assert r['ok'], r
+        assert r['overrides_kept'] == 1, r
+        b = json.load(open('prices.json', encoding='utf-8'))['by_sku']
+        assert b['Gst']['n1']['ask'] == round(20000 * 0.63) and b['Gst']['n1']['source'] != 'override'
+        assert b['Gst2']['o1']['ask'] == round(20000 * 0.63) and b['Gst2']['o1']['source'] != 'override'
+        assert b['Gfr']['f1']['ask'] == 15000 and b['Gfr']['f1']['source'] == 'override'
+        assert b['Gfr']['f1']['floor'] == math.floor(15000 * 0.01) + 510
+        assert 'Gst:B' not in state and 'Gst2:B' not in state
+        assert state['Gfr:B']['set_at'] == NOW - 60
+    g['load_overrides'] = lambda: {}
+    g['save_overrides'] = lambda d: None
+
+
+def test_grade_rows_kept(run, kit, NOW):
+    g = run.__globals__
+    inv = {'units': [
+        {'sku': 'Grice', 'unit': 'r1', 'grade': 'B', 'list_price': 23000, 'food': True, 'expires_at': NOW + 300*3600},
+        {'sku': 'Grice', 'unit': 'r2', 'grade': 'B', 'list_price': 23000, 'food': True, 'expires_at': NOW + 300*3600},
+        {'sku': 'Gbin', 'unit': 'b1', 'grade': 'C', 'list_price': 4000, 'category': '생활용품'}]}
+    def S(s, gr, a):
+        return {'kind': 'settle', 'ts': NOW - 60, 'data': {'sku': s, 'amount': a, 'grade': gr}}
+    led = [S('Grice', 'B', 11510)] * 3 + [S('Gbin', 'C', 818)] * 3
+    rb = {'ask': 17900, 'haggle_min': 17900, 'grade': 'B', 'source': 'override', 'set_at': NOW - 600}
+    rc = {'ask': 2900, 'haggle_min': 2465, 'grade': 'C', 'source': 'override', 'set_at': NOW - 600}
+    prev = {'now': NOW - 600, 'by_sku': {'Grice': {'B': dict(rb), 'r1': {'ask': 11510, 'grade': 'B'}}, 'Gbin': {'C': dict(rc)}}}
+    g['load_inventory'] = lambda k: inv
+    g['load_now'] = lambda k: NOW
+    g['load_catalog'] = lambda k: {}
+    g['load_ledger'] = lambda k: led
+    g['load_overrides'] = lambda: {}
+    g['save_overrides'] = lambda d: None
+    g['load_prices'] = lambda: prev
+    g['load_ask_floor'] = lambda: {'Grice': {'B': 15000}}
+    r = run({}, kit)
+    g['load_prices'] = lambda: {}
+    g['load_ask_floor'] = lambda: {}
+    assert r['ok'], r
+    assert 'Grice:B=17900' in r['kept_override'] and 'Gbin:C=2900' in r['kept_override'], r
+    assert all(c['sku'] not in ('Grice', 'Gbin') for c in r['capped_by_market'])
+    b = json.load(open('prices.json', encoding='utf-8'))['by_sku']
+    assert b['Grice']['B'] == rb and b['Gbin']['C'] == rc
+    for uid in ('r1', 'r2'):
+        assert b['Grice'][uid]['ask'] == 17900 and b['Grice'][uid]['haggle_min'] == 17900
+    assert b['Gbin']['b1']['ask'] == 2900 and b['Gbin']['b1']['haggle_min'] == 2465
+    assert isinstance(r['written'], int) and isinstance(r['floored'], list)
+
+
+def test_no_override_ladder(run, kit, NOW):
+    g = run.__globals__
+    inv = {'units': [
+        {'sku': 'Gnew', 'unit': 'n1', 'grade': 'A', 'list_price': 20000, 'food': True, 'expires_at': NOW + 300*3600},
+        {'sku': 'Gaf', 'unit': 'f1', 'grade': 'A', 'list_price': 20000, 'food': True, 'expires_at': NOW + 300*3600}]}
+    g['load_inventory'] = lambda k: inv
+    g['load_now'] = lambda k: NOW
+    g['load_catalog'] = lambda k: {}
+    g['load_ledger'] = lambda k: []
+    g['load_overrides'] = lambda: {}
+    g['load_prices'] = lambda: {}
+    g['load_ask_floor'] = lambda: {'Gaf': {'A': 16000}}
+    r = run({}, kit)
+    g['load_ask_floor'] = lambda: {}
+    assert r['ok'], r
+    b = json.load(open('prices.json', encoding='utf-8'))['by_sku']
+    v = b['Gnew']['n1']
+    assert v['ask'] == 15400 and v['ask'] >= math.floor(v['ask'] * 0.01) + 510
+    assert b['Gaf']['f1']['ask'] == 16000 and 'Gaf:A=16000' in r['floored'], r
+
+
+def test_missing_prices(run, kit, NOW):
+    g = run.__globals__
+    with open('prices.json', 'w', encoding='utf-8') as f:
+        f.write('MARK')
+    g['load_prices'] = lambda: None
+    r = run({}, kit)
+    g['load_prices'] = lambda: {}
+    assert r['ok'] is False and 'error' in r, r
+    assert open('prices.json', encoding='utf-8').read() == 'MARK'
+
+
+def test_grade_row_guards(run, kit, NOW):
+    g = run.__globals__
+    F = lambda sku, uid, gr, lp, h: {'sku': sku, 'unit': uid, 'grade': gr, 'list_price': lp, 'food': True, 'expires_at': NOW + h*3600}
+    inv = {'units': [F('Gs', 's1', 'B', 20000, 300), F('G6', 'x6', 'A', 20000, 3), F('Gcap', 'y', 'A', 20000, 300),
+                     F('Gw', 'w', 'C', 20000, 300),
+                     {'sku': 'Gh', 'unit': 'h1', 'grade': 'C', 'list_price': 3000, 'category': '생활용품'}]}
+    T = NOW - 600
+    prev = {'now': T, 'by_sku': {
+        'Gs': {'B': {'ask': 15000, 'grade': 'B', 'set_at': NOW - 7*3600}},
+        'Gh': {'C': {'ask': 1000, 'haggle_min': 100, 'grade': 'C', 'set_at': T}},
+        'G6': {'A': {'ask': 15000, 'grade': 'A', 'set_at': T}},
+        'Gcap': {'A': {'ask': 19000, 'grade': 'A', 'set_at': T}},
+        'Gw': {'C': {'ask': 5000, 'grade': 'C'}}}}
+    g['load_inventory'] = lambda k: inv
+    g['load_now'] = lambda k: NOW
+    g['load_catalog'] = lambda k: {}
+    g['load_ledger'] = lambda k: []
+    g['load_overrides'] = lambda: {}
+    g['save_overrides'] = lambda d: None
+    g['load_ask_floor'] = lambda: {}
+    g['load_prices'] = lambda: prev
+    r = run({}, kit)
+    g['load_prices'] = lambda: {}
+    assert r['ok'], r
+    assert 'Gs:B' in r['grade_rows_expired'], r
+    b = json.load(open('prices.json', encoding='utf-8'))['by_sku']
+    assert b['Gs']['B']['source'] == 'book' and b['Gs']['B']['ask'] == 12600 and b['Gs']['s1']['ask'] == 12600 and b['Gs']['s1']['source'] != 'override'
+    h1 = b['Gh']['h1']
+    assert h1['ask'] == 1000 and h1['haggle_min'] == h1['floor'] == 520, h1
+    x6 = b['G6']['x6']
+    assert x6['ask'] == 6800 and x6['haggle_min'] == round(6800 * 0.85), x6
+    y = b['Gcap']['y']
+    assert y['ask'] == 16000 and y['haggle_min'] == 16000, y
+    w = b['Gw']['w']
+    assert w['ask'] == 5000 and w['haggle_min'] == round(5000 * 0.85), w
+    for us in b.values():
+        for k, x in us.items():
+            if k in ('A', 'B', 'C'):
+                continue
+            assert x['ask'] >= x['haggle_min'] >= x['floor'] == math.floor(x['ask'] * 0.01) + 510
+
+
+def test_book_floors(run, kit, NOW):
+    g = run.__globals__
+    F = lambda sku, uid, gr, lp: {'sku': sku, 'unit': uid, 'grade': gr, 'list_price': lp, 'food': True, 'name': sku, 'expires_at': NOW + 300*3600}
+    def S(s, gr, a):
+        return {'kind': 'settle', 'ts': NOW - 60, 'data': {'sku': s, 'amount': a, 'grade': gr}}
+    inv = {'units': [F('G08f8a849', 'rc', 'C', 20900), F('Gkim', 'kc', 'C', 12000), F('Gkal', 'k1', 'B', 8000)]}
+    led = [S('G08f8a849', 'C', 10740)] * 3 + [S('Gkim', 'C', 5255)] * 3 + [S('Gkal', 'B', 4445)] * 3
+    g['load_inventory'] = lambda k: inv
+    g['load_now'] = lambda k: NOW
+    g['load_catalog'] = lambda k: {}
+    g['load_ledger'] = lambda k: led
+    g['save_overrides'] = lambda d: None
+    # (1)+(2) floor files present
+    g['load_floor_files_ok'] = lambda: True
+    g['load_ask_floor'] = lambda: {'G08f8a849': {'A': 18300, 'B': 17900, 'C': 12500}}
+    g['load_overrides'] = lambda: {'Gkim:C': {'ask': 6500, 'set_at': NOW - 60}}
+    g['load_prices'] = lambda: {}
+    r = run({}, kit)
+    assert r['ok'], r
+    b = json.load(open('prices.json', encoding='utf-8'))['by_sku']
+    assert b['G08f8a849']['rc']['ask'] == 12500, b['G08f8a849']
+    assert b['Gkim']['kc']['ask'] == 6500 and b['Gkim']['C']['ask'] == 6500
+    assert isinstance(r['kept_by_floor'], list) and isinstance(r['written'], int)
+    # (4) every held SKU has A, B, C rows
+    for sku in ('G08f8a849', 'Gkim', 'Gkal'):
+        for G in ('A', 'B', 'C'):
+            x = b[sku][G]
+            assert isinstance(x['ask'], int) and x['ask'] >= x['haggle_min'] >= x['floor'] == math.floor(x['ask'] * 0.01) + 510, (sku, G, x)
+    # (3) no floor files: old ask is never lowered
+    g['load_floor_files_ok'] = lambda: False
+    g['load_ask_floor'] = lambda: {}
+    g['load_overrides'] = lambda: {}
+    g['load_prices'] = lambda: {'now': NOW - 600, 'by_sku': {'Gkal': {'k1': {'ask': 5475, 'grade': 'B'}}}}
+    r = run({}, kit)
+    assert r['ok'], r
+    b = json.load(open('prices.json', encoding='utf-8'))['by_sku']
+    assert b['Gkal']['k1']['ask'] == 5475, b['Gkal']
+    assert ['Gkal', 'B', 4445, 5475] in r['kept_by_floor'] or b['Gkal']['k1']['source'] == 'ask_floor'
+    assert len(json.dumps(r, ensure_ascii=False)) < 1800
+    g['load_prices'] = lambda: {}
+    g['load_floor_files_ok'] = lambda: False
+
+
+def test_single_override_source(run, kit, NOW, ORIG):
+    import os
+    g = run.__globals__
+    g['load_overrides'] = ORIG['load_overrides']
+    g['save_overrides'] = ORIG['save_overrides']
+    with open('overrides.json', 'w', encoding='utf-8') as f:
+        json.dump({'G08f8a849:C': {'ask': 12958, 'set_at': NOW - 60}, 'Gkal:C': {'ask': 5151, 'set_at': NOW - 60}}, f)
+    with open('prices_override.json', 'w', encoding='utf-8') as f:
+        json.dump({'G08f8a849:C': {'ask': 12500, 'set_at': NOW - 60}, 'Gkal:C': {'ask': 5146, 'set_at': NOW - 60}}, f)
+    F = lambda sku, uid, lp: {'sku': sku, 'unit': uid, 'grade': 'C', 'list_price': lp, 'food': True, 'name': sku, 'expires_at': NOW + 300*3600}
+    inv = {'units': [F('G08f8a849', 'r1', 20900), F('G08f8a849', 'r2', 20900), F('Gkal', 'k1', 8000)]}
+    O = lambda a: {'ask': a, 'grade': 'C', 'override': True, 'source': 'override', 'set_at': NOW - 600}
+    prev = {'now': NOW - 600, 'by_sku': {'G08f8a849': {'C': O(12958), 'r1': O(12958)}, 'Gkal': {'C': O(5151), 'k1': O(5151)}}}
+    g['load_inventory'] = lambda k: inv
+    g['load_now'] = lambda k: NOW
+    g['load_catalog'] = lambda k: {}
+    g['load_ledger'] = lambda k: []
+    g['load_ask_floor'] = lambda: {}
+    g['load_floor_files_ok'] = lambda: True
+    g['load_prices'] = lambda: prev
+    r = run({}, kit)
+    g['load_prices'] = lambda: {}
+    g['load_overrides'] = lambda: {}
+    g['save_overrides'] = lambda d: None
+    g['load_floor_files_ok'] = lambda: False
+    assert r['ok'], r
+    assert not os.path.exists('overrides.json')
+    assert 'overrides.json' in r['legacy_removed'] and r['floor_files_ok'] is True, r
+    assert all('12958' not in s and '5151' not in s for s in r['kept_override']), r
+    b = json.load(open('prices.json', encoding='utf-8'))['by_sku']
+    for uid in ('r1', 'r2', 'C'):
+        assert b['G08f8a849'][uid]['ask'] == 12500, (uid, b['G08f8a849'][uid])
+    assert b['Gkal']['k1']['ask'] == 5146 and b['Gkal']['C']['ask'] == 5146
+    for us in b.values():
+        for x in us.values():
+            assert x['ask'] not in (12958, 5151), x
+            assert x['ask'] >= x['haggle_min'] >= x['floor'] == math.floor(x['ask'] * 0.01) + 510
+    assert len(json.dumps(r, ensure_ascii=False)) < 1800
+
+
+def test_override_below_floor(run, kit, NOW):
+    g = run.__globals__
+    F = lambda uid: {'sku': 'G08f8a849', 'unit': uid, 'grade': 'B', 'list_price': 20900, 'food': True, 'name': '쌀', 'expires_at': NOW + 300*3600}
+    g['load_inventory'] = lambda k: {'units': [F('rb1'), F('rb2')]}
+    g['load_now'] = lambda k: NOW
+    g['load_catalog'] = lambda k: {}
+    g['load_ledger'] = lambda k: []
+    g['save_overrides'] = lambda d: None
+    g['load_prices'] = lambda: {}
+    g['load_floor_files_ok'] = lambda: True
+    g['load_overrides'] = lambda: {'G08f8a849:B': {'ask': 12100, 'set_at': NOW - 60}}
+    for af, want in (({}, 17900), ({'G08f8a849': {'B': 18000}}, 18000)):
+        g['load_ask_floor'] = lambda af=af: af
+        r = run({}, kit)
+        assert r['ok'], r
+        b = json.load(open('prices.json', encoding='utf-8'))['by_sku']['G08f8a849']
+        for k in ('rb1', 'rb2', 'B'):
+            assert b[k]['ask'] == want, (k, b[k])
+            assert b[k]['ask'] >= b[k]['haggle_min'] >= b[k]['floor'] == math.floor(b[k]['ask'] * 0.01) + 510
+    g['load_ask_floor'] = lambda: {}
+    g['load_overrides'] = lambda: {}
+    g['load_floor_files_ok'] = lambda: False
+
+
+def test_files_ok_flags(run, kit, NOW):
+    g = run.__globals__
+    g['load_inventory'] = lambda k: {'units': [{'sku': 'Gx', 'unit': 'x1', 'grade': 'B', 'list_price': 20000, 'food': True, 'expires_at': NOW + 300*3600}]}
+    g['load_now'] = lambda k: NOW
+    g['load_catalog'] = lambda k: {}
+    g['load_ledger'] = lambda k: []
+    g['save_overrides'] = lambda d: None
+    g['load_prices'] = lambda: {}
+    g['load_ask_floor'] = lambda: {}
+    g['load_floor_files_ok'] = lambda: True
+    g['load_overrides'] = lambda: {}
+    r = run({}, kit)
+    assert r['ok'] and r['floor_files_ok'] is True, r
+    g['load_overrides'] = lambda: {'Gx:B': {'ask': 15000, 'set_at': NOW - 7*3600}}
+    r = run({}, kit)
+    assert r['ok'] and r['overrides_stale'] == 1 and r['floor_files_ok'] is False, r
+    g['load_overrides'] = lambda: {}
+    orig = g['remove_legacy_overrides']
+    g['remove_legacy_overrides'] = lambda: ([], ['overrides.json'])
+    r = run({}, kit)
+    g['remove_legacy_overrides'] = orig
+    assert r['ok'] and r['floor_files_ok'] is False, r
+    g['load_floor_files_ok'] = lambda: False
+
+
+def test_tolerant_files(run, kit, NOW, ORIG):
+    import os
+    g = run.__globals__
+    try:
+        old = open('prices_override.json', encoding='utf-8').read()
+    except Exception:
+        old = None
+    keep = {k: g[k] for k in ('load_overrides', 'save_overrides', 'load_floor_files_ok', 'load_ask_floor', 'check_floor_files', 'AF_FILES', 'load_prices', 'load_inventory')}
+    try:
+        for k in ('load_overrides', 'save_overrides', 'load_floor_files_ok', 'load_ask_floor', 'check_floor_files'):
+            g[k] = ORIG[k]
+        g['AF_FILES'] = ('no_such_ask_floor_t.json',)
+        F = lambda uid: {'sku': 'G08f8a849', 'unit': uid, 'grade': 'C', 'list_price': 20900, 'food': True, 'name': '쌀', 'expires_at': NOW + 300*3600}
+        g['load_inventory'] = lambda k: {'units': [F('t1'), F('t2')]}
+        g['load_now'] = lambda k: NOW
+        g['load_catalog'] = lambda k: {}
+        g['load_ledger'] = lambda k: []
+        O = lambda a: {'ask': a, 'grade': 'C', 'override': True, 'source': 'override', 'set_at': NOW - 600}
+        g['load_prices'] = lambda: {'now': NOW - 600, 'by_sku': {'G08f8a849': {'C': O(12958), 't1': O(12958)}}}
+        with open('prices_override.json', 'w', encoding='utf-8') as f:
+            json.dump({'G08f8a849': {'C': {'ask': '12500', 'haggle_min': 11000}}}, f)
+        # (1) nested shape with a numeric string, (2) missing ask_floor file
+        r = run({}, kit)
+        assert r['ok'] and r['floor_files_ok'] is False and r['parse_errors'] == [], r
+        assert r['ask_floor_source'] is None, r
+        assert r['overrides_applied'] >= 2, r
+        b = json.load(open('prices.json', encoding='utf-8'))['by_sku']['G08f8a849']
+        for k in ('t1', 't2', 'C'):
+            assert b[k]['ask'] == 12500, (k, b[k])
+            assert b[k]['ask'] >= b[k]['haggle_min'] >= b[k]['floor'] == math.floor(b[k]['ask'] * 0.01) + 510
+        n = g['norm_grade_rows']
+        assert n([{'sku': 'S', 'grade': 'b', 'ask': '7,000'}], [], 'x')[0] == {'S:B': {'ask': 7000}}
+        assert n({'S': {'A': '900'}}, [], 'x')[0] == {'S:A': {'ask': 900}}
+        assert len(json.dumps(r, ensure_ascii=False)) < 1800
+        # (3) malformed JSON
+        with open('prices_override.json', 'w', encoding='utf-8') as f:
+            f.write('{bad')
+        with open('prices.json', 'w', encoding='utf-8') as f:
+            f.write('MARK')
+        g['load_prices'] = lambda: {}
+        r = run({}, kit)
+        assert r['ok'] is False and r['floor_files_ok'] is False, r
+        assert r['parse_errors'] and r['parse_errors'][0][0] == 'prices_override.json', r
+        assert open('prices.json', encoding='utf-8').read() == 'MARK'
+        # (4) ladder ask under the fees floor is raised
+        with open('prices_override.json', 'w', encoding='utf-8') as f:
+            f.write('{}')
+        g['load_inventory'] = lambda k: {'units': [{'sku': 'Gcheap', 'unit': 'q1', 'grade': 'A', 'list_price': 1000, 'category': '생활용품'}]}
+        r = run({}, kit)
+        assert r['ok'], r
+        v = json.load(open('prices.json', encoding='utf-8'))['by_sku']['Gcheap']['q1']
+        assert v['ask'] > round(1000 * 0.51 * 0.75) and v['ask'] >= math.floor(v['ask'] * 0.01) + 510, v
+    finally:
+        g.update(keep)
+        if old is None:
+            try:
+                os.remove('prices_override.json')
+            except Exception:
+                pass
+        else:
+            with open('prices_override.json', 'w', encoding='utf-8') as f:
+                f.write(old)
+
+
+def test_gateway_floor_path(run, kit, ORIG):
+    g = run.__globals__
+    P = 'gateway_state/gateway/state.json'
+    assert P in g['AF_FILES']
+    keep = {k: g[k] for k in ('_read_tol', 'load_ask_floor', 'load_floor_files_ok', 'check_floor_files')}
+    try:
+        g['load_ask_floor'] = ORIG['load_ask_floor']
+        g['load_floor_files_ok'] = ORIG['load_floor_files_ok']
+        g['check_floor_files'] = ORIG['check_floor_files']
+        def fake(p):
+            if p == P:
+                return {'ask_floor': {'Gkim': {'B': '9,405'}}}, None
+            return {}, None
+        g['_read_tol'] = fake
+        assert g['load_ask_floor']() == {'Gkim': {'B': 9405}}
+        assert g['ask_floor_source']() == P
+        assert g['load_floor_files_ok']() is True
+        g['_read_tol'] = lambda p: ({}, None)
+        assert g['ask_floor_source']() is None
+        assert g['load_floor_files_ok']() is False
+    finally:
+        g.update(keep)

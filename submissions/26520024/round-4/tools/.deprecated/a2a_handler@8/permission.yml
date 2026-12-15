@@ -1,0 +1,13 @@
+name: a2a_handler
+description: A2A handler v7e (handles a2a). Output shape is unchanged from v7c: {reply, data:{checkout_jwt, checkout}, state} or {defer:true}. Args: {text, data, claimed_from, task_id, context_id, history}. 1) Refund or unsettled-payment messages (refund words, a co- order id or a tx hash): it apologises and asks for the order number and the tx hash, never keys or seed words. When both are given it defers. It signs nothing on this path. 2) Items: Korean keywords (particles stripped) are matched to unit names and categories. OVERRIDE maps 생수 to G81ed2825/G09b4f5ce, 김치 to G02f9f99c and 콩나물 to G7debc60c. BLOC
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, checkouts.json, offers_log.json, unmet.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 8
+replaces: a2a_handler@7

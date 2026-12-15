@@ -1,0 +1,13 @@
+name: a2a_handler
+description: A2A handler v18 (handles a2a). Args {text, data, claimed_from, task_id, context_id, history}. Returns {reply, data:{checkout_jwt, checkout}, state} or {defer:true}. Patch of v17: exact-kind item matching, acceptance and haggle resolve to the customer's last-offered SKU, a vague or unknown-word message gets a menu (input_required) and never '<word>은 지금 없습니다', and a unit under 6 h or without a floor is never offered.
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, checkouts.json, offers_log.json, customers.json, unmet.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 18
+replaces: a2a_handler@17

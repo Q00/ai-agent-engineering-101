@@ -1,0 +1,11 @@
+name: price_book_set
+description: Price-book writer (v30). Owner asks come only from owner_asks.json {sku:{grade: ask | {ask, haggle_min}}} (else gateway_state.json owner_asks); the tool never writes that file. If no owner source is readable or both are empty it writes nothing and returns {ok:false, wrote:false, floor_files_ok:false, reason:'floor_files_unreadable'}. floor_gate still applies: a missing, unparseable or empty ask_floor switches to the fallback (owner asks + last good ask_floor, never under previous asks). Per live unit (GET /api/inventory, shop token; grades from inventory now; market time from GET /api/restock
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json, prices.json.tmp, prices_override.json, prices_override.json.tmp, overrides.json, ask_floor.last_good.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 29
+replaces: price_book_set@28

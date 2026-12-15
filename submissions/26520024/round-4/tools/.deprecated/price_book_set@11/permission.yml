@@ -1,0 +1,11 @@
+name: price_book_set
+description: Computes the ladder asks per unit, but never replaces a row that prices_override wrote.
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json, prices.json.tmp, prices_override.json, prices_override.json.tmp]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 11
+replaces: price_book_set@10

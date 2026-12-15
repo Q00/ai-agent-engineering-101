@@ -1,0 +1,11 @@
+name: price_book_set
+description: Price-book writer (v23.1). As v22, but a missing, unparseable or empty ask_floor no longer stops the run: built-in OWNER_ASKS are used as floors (rice G08f8a849 A 18,300 / B 17,900 / C 12,500; G3c4127d8 A 5,900 / B 5,400 / C 4,600, haggle_min 4,000; Gbf68674c A/B 7,400, C 5,300, haggle_min 4,500; G0e81481b A 10,300 / B 9,700 / C 7,500, haggle_min 6,400) plus the last good ask_floor copy (ask_floor.last_good.json, saved on every good read); other SKUs floor(P*1%)+510. In fallback floor_files_ok is always false, so asks are never lowered under the previous prices.json asks. Returns ok:true, floo
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json, prices.json.tmp, prices_override.json, prices_override.json.tmp, overrides.json, ask_floor.last_good.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 23
+replaces: price_book_set@22

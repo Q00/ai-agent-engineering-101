@@ -1,0 +1,11 @@
+name: price_book_set
+description: Computes the ladder asks per unit, but never replaces a row that prices_override wrote (source=='override' rows in prices.json, prices_override.json, or overrides.json rows that carry set_at); overrides.json rows without set_at are ignored and a key already in prices_override.json keeps its set_at, so an override never outlives its 6 h hold; new units of an overridden SKU and grade inherit the override ask; floor = floor(ask*1%)+510 always. Returns overrides_kept.
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json, prices.json.tmp, prices_override.json, prices_override.json.tmp]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 12
+replaces: price_book_set@11

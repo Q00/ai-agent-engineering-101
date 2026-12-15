@@ -1,0 +1,13 @@
+name: a2a_handler
+description: A2A handler v20 (handles a2a). Args {text, data, claimed_from, task_id, context_id, history}. Returns {reply, data:{checkout_jwt, checkout}, state} or {defer:true}. Patch of v19: a named item whose only/best unit has under 6 h left is offered at the prices.json ask with '남은 유통기한 약 N시간'; units with 6 h+ preferred; nothing with under 30 min left (market time) is ever signed. A freshness condition ('하루/이틀/N시간 이상', '신선한', '임박한 건 안 사요'...; no number = 24 h) signs only a unit meeting it, also on acceptance and haggle (a previous short checkout is not reused), else no checkout and a reply with the ho
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, checkouts.json, offers_log.json, customers.json, unmet.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 19
+replaces: a2a_handler@18

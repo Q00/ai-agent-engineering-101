@@ -1,0 +1,11 @@
+name: price_book_set
+description: price_book_set v12: writes prices.json (atomically) by_sku[sku][unit] {ask, floor, haggle_min, set_at, hours_left, in_stock_h, ...} for every unit in inventory. Ladder base: food A 0.77 / B 0.63 x list, C 0.62/0.54/0.45/0.34 by hours left, goods 0.51x0.75 x list; slow-mover and goods markdowns (goods over 48 h halve per day down to floor+300). Cap per (SKU, grade) from 24 h ledger settles (market time): grade median if n>=3, else SKU all-grade median x A 1.0/B 0.82/C 0.6, else list x 0.77/0.64/0.52; never under 0.8 x all-grade median for SKUs with 20+ sales. Deliberate: the C fallback (list x
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json, prices.json.tmp, prices_override.json, prices_override.json.tmp]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 10
+replaces: price_book_set@9

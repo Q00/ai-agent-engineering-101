@@ -1,0 +1,11 @@
+name: price_book_set
+description: Price-book writer (v19). As v18, plus: the rice floors G08f8a849 A 18,300 / B 17,900 / C 12,500 always apply (max with any ask_floor row and override), also when ask_floor lists rice with a grade missing. Reads prices_override.json and the ask_floor state tolerantly; a file that does not parse means nothing is written (ok false, prices.json untouched). Overrides applied and counted (overrides_applied); expired units dropped; non-food goods halve down to the fee floor floor(P*1%)+510. Args: {asks: optional {sku: ask or {G: ask}}}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json, prices.json.tmp, prices_override.json, prices_override.json.tmp, overrides.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 21
+replaces: price_book_set@20

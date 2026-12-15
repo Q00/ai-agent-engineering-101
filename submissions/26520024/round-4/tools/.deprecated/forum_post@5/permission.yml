@@ -1,0 +1,11 @@
+name: forum_post
+description: forum_post v3. Posts a forum stock notice with the shop token. The tool builds the item list itself from GET /api/inventory and prices.json by_sku[sku][unit] (per-unit asks). For each SKU it picks the unsold, unexpired unit with the lowest per-unit ask, the same unit the handler signs. It shows that unit's current grade (never a better one), its per-unit ask and its list price. It skips units with under 1 h left, food with no expires/expires_at (goods with no expiry may stay) and SKUs with no per-unit ask. Market time comes from GET /api/restock now, then the inventory body now, then the HTTP
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_post_state.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 5
+replaces: forum_post@4

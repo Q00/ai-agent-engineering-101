@@ -1,0 +1,11 @@
+name: price_book_set
+description: v4. Rebuilds prices.json from live inventory, one row per unit in by_sku[sku][unit] with {ask, floor, haggle_min, grade, hours_left, name, food, in_stock_h, source, cost (information only)}. Args (all optional): {asks: {sku: {grade: price} or price}}. How each field is set: (1) ask is the market-paid price for the unit's grade now. It comes from args asks first, else list_price x 0.77 / 0.64 / 0.51 for grade A / B / C. Non-food goods with no asks entry get 75% of the C estimate. The ask is 3% lower when the unit has been in stock over 24 h. (2) floor = floor(ask*0.01) + 210 + 300 and is never 
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 4
+replaces: price_book_set@3

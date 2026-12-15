@@ -1,0 +1,11 @@
+name: price_book_set
+description: Price-book writer (v31.1). As v30 (owner asks from owner_asks.json, else gateway_state.json owner_asks; nothing written without them; floor_gate fallback; last-good ask_floor; per-unit ladder from live inventory and market now; never under floor(P*1%)+510; haggle_min between floor and ask), plus: with market now known (else this pass excludes, replaces and writes nothing), units with expires_at <= now get no row (a SKU left with no units is removed); a non-rice override older than 24 h whose ask exceeds 1.25x the 75th-percentile paid price for its SKU and grade (only with 3+ settles in 24 h; a
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json, prices.json.tmp, prices_override.json, prices_override.json.tmp, overrides.json, ask_floor.last_good.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 30
+replaces: price_book_set@29

@@ -1,0 +1,13 @@
+name: a2a_handler
+description: A2A handler v6 (handles a2a). Answers customers in Korean in code and puts a checkout_jwt (signed with the shop wallet) in data. Args: {text, data, claimed_from, task_id, context_id, history}. 1) Refund or unsettled-payment messages (or a tx hash in the text): it apologises and asks for the order number (co-...) and the tx hash, never keys or seed words. When both are given it defers to the agent. It signs nothing on this path. 2) Otherwise it makes one GET /api/inventory call with the shop token (6 s timeout). Market time comes from the Date header, then the body's now. If either is missing i
+permission:
+  network: [market.ourolabs.ai]
+  write: [checkouts.json, reservations.json, unmet.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 20
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 6
+replaces: a2a_handler@5

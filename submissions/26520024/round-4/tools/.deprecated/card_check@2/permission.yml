@@ -1,0 +1,9 @@
+name: card_check
+description: Stranger-view check of our shop. No args. Endpoint is kit.shop_url (the card base URL); it GETs the card at kit.shop_url + '/.well-known/agent-card.json' (card_ok, and uses its url field only if it starts with kit.shop_url's host), then POSTs one unauthenticated JSON-RPC message/send with text '라면 있어요?' to the endpoint and reports latency_ms, HTTP status, reply text, task state and data parts. If a reply carries a checkout_jwt (anywhere in the data parts) it decodes the payload without checking the signature and flags: item_not_sku (not G + 8 hex), price_not_int, task_bad, iat_skew (more than 
+permission:
+  network: [private-hills-surely-poet.trycloudflare.com, market.ourolabs.ai]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: card_check@1

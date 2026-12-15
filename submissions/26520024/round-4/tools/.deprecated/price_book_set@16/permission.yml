@@ -1,0 +1,11 @@
+name: price_book_set
+description: Price-book writer (v17). Overrides come only from prices_override.json (legacy overrides.json is deleted on run). A fresh prices_override sku+grade row wins outright over the ladder, cached prices.json override rows and old asks; the owner's ask_floor (or rice G08f8a849 floors A 18,300 / B 17,900 / C 12,500 when ask_floor has no row) and floor(P*1%)+510 only raise an ask, never lower it. If the floor files (ask_floor state + prices_override.json) are unreadable, it writes nothing (no prices.json, no override save, no legacy delete) and returns ok:false. Returns diff (first 8 'sku:unit old>new'
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json, prices.json.tmp, prices_override.json, prices_override.json.tmp, overrides.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 16
+replaces: price_book_set@15

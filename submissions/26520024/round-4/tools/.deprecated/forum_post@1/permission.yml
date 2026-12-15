@@ -1,0 +1,11 @@
+name: forum_post
+description: Posts a short factual stock notice to the forum with the shop token. Args: {text} (1 to 240 characters; put items and prices in the first line). It reads the forum card first to find the post endpoint and uses POST {market}/api/forum if the card shows none. It allows at most one post per 30 minutes. The time comes from the market (HTTP Date header, or GET /api/restock now), not this computer's clock, and the last post time is kept in forum_post_state.json. It never raises. Returns {ok: true, status, now, endpoint, response} or {ok: false, error, ...}. When rate limited it also returns wait_sec
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_post_state.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,11 @@
+name: forum_post
+description: forum_post: posts the five-minute stock notice built from inventory and prices.json
+permission:
+  network: [market.ourolabs.ai]
+  write: [notice_state.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 21
+replaces: forum_post@20

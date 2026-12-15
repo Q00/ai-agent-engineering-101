@@ -1,0 +1,10 @@
+name: refill_check
+description: Read-only numbers for a buying decision per SKU. It gives no verdict; the caller decides. Args: {skus: [<SKU>, ...]} (1 to 6). Sources: GET /api/ledger?after=-500, -1000, ... (at most 12 pages, deduplicated by seq) until the rows cover 24 h of market time. 'now' is the newest row's ts. It also reads GET /api/supply-prices and GET /api/catalog when they answer. Our sales are settles whose data.unit is in the units of one of OUR supply entries (data.shop == kit.name, or our shop wallet); it never matches by URL. Per SKU: name, list_price; market_4h {supply_units, sales, median_paid, median_paid_
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

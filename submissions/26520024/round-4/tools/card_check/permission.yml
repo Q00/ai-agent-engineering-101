@@ -1,0 +1,10 @@
+name: card_check
+description: card_check v3: uptime check that makes no call to our own tunnel. No args. It makes one public GET {kit.market}/api/shops and finds our shop by name (kit.name), or by our shop wallet if the name does not match. Returns {ok, listed, stock, stock_by_sku (top 20), reviews (our 2 newest, if present), shop_url_host (for information only, never called), matched_by, shop_count}. ok = listed and stock > 0. It never raises: a network error, a non-200 answer or an unexpected body gives {ok:false, error}. Writes nothing.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 3
+replaces: card_check@2

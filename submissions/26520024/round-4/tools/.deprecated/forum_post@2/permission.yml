@@ -1,0 +1,11 @@
+name: forum_post
+description: Posts a forum stock notice with the shop token. The tool builds the item list itself; the caller does not type items or prices. It reads GET /api/inventory and keeps only units with grade A, B or C that have not expired on market time. Food whose expiry cannot be checked is left out. Each ask comes from prices.json and each list price from the unit. Args: {opening: optional Korean line (cut to 30 chars), proof: optional line about real sales, refs: list of ledger seq numbers (required when proof is given; each must be a 'settle' entry for this shop in GET /api/ledger), skus: optional list of S
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_post_state.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: forum_post@1

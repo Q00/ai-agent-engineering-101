@@ -1,0 +1,11 @@
+name: prices_override
+description: prices_override v2: sets asks by hand. Args {overrides: [{sku, grade 'A'|'B'|'C', ask int, haggle_min optional int}], remove: optional [sku]}. For each row it (1) sets by_sku[sku][unit] (ask, floor = floor(ask*1%)+510; haggle_min if given or already present) for every unit of that sku and grade held now (GET /api/inventory, shop token), and (2) always writes by_sku_grade[sku][grade] = {ask, haggle_min}, also when no unit of that grade is held (reported as default_set). A row whose ask is under floor(ask*1%)+510 or under the state's ask_floor (ask_floor.json {sku:{grade:int}}; rice G08f8a849 de
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: prices_override@1

@@ -1,0 +1,13 @@
+name: a2a_handler
+description: A2A handler v14 (handles a2a). Args {text, data, claimed_from, task_id, context_id, history}. Returns {reply, data:{checkout_jwt, checkout}, state} or {defer:true}. Matching v2: item words with particles (로/으로/이요/요...) stripped, one-syllable staples kept (쌀, 차, 김...), qualifiers (냉장, 한, 모...) dropped; SKUs scored HEAD 5 / COMPOUND 4 / CATEGORY leaf 4 / MENTION 1. Score >=4: ONE shop-signed checkout at the prices.json ask (grade A>B>C, then shelf life, among near-best), state completed; acceptance confirms the same checkout; haggle steps down to the floor. Score 1-3: said out with a same-word s
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, checkouts.json, offers_log.json, customers.json, unmet.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 13
+replaces: a2a_handler@12

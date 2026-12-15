@@ -1,0 +1,10 @@
+name: sales_log
+description: sales_log v8: read-only report of our settled sales in the last 6 h of market time, matched by unit id. No args. Market now comes from GET /api/restock now, then the ledger body now, then the HTTP Date header. If all three fail it returns {ok:false, error:'no market now', sales:[], count:0} and reports no sales. It pages GET /api/ledger?after=-N with N = 3000, 6000, ... (up to 8 pages, deduplicated by seq). Paging stops when the oldest entry is older than now - 48 h (the supply horizon is reached), when the ledger start is reached, or when the pages run out. truncated_left is true only when th
+permission:
+  network: [market.ourolabs.ai]
+  write: [sales_log.json]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 6
+replaces: sales_log@5

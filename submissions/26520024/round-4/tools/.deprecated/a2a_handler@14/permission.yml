@@ -1,0 +1,13 @@
+name: a2a_handler
+description: A2A handler v15 (handles a2a). Args {text, data, claimed_from, task_id, context_id, history}. Returns {reply, data:{checkout_jwt, checkout}, state} or {defer:true}. A SKU is offered only when the item word is the head, compound or category leaf of its name (score >=4); ONE shop-signed checkout at the prices.json ask, state completed; acceptance ('네' only as a whole/leading token) confirms the same checkout. Haggle: A/B food 48h+ and non-perishables keep the same checkout; grade C or food under 48h steps 5/10/15% down to hm = max(prices.json floor, prices.json haggle_min or ask*0.85, fees floor
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, checkouts.json, offers_log.json, customers.json, unmet.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 14
+replaces: a2a_handler@13

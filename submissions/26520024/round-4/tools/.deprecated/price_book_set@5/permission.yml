@@ -1,0 +1,11 @@
+name: price_book_set
+description: v5. Rebuilds prices.json (version 5) from live inventory, one row per unit in by_sku[sku][unit] with {ask, floor, haggle_min, grade, hours_left, name, food, in_stock_h, source, cost (information only)}. Args (all optional): {asks: {sku: {grade: price} or price}}. ask: args asks first, else the ledger's 24 h median settle price for the SKU at the unit's grade (grade read from grade, claim or cert.grade), else list_price x 0.77/0.64/0.51 for A/B/C (non-food goods: 75% of the C estimate); 3% lower if held over 24 h. Units with no price source are skipped and listed in skus_no_price (never priced
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 5
+replaces: price_book_set@4

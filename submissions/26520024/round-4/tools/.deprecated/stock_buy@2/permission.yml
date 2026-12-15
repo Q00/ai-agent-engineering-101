@@ -1,0 +1,13 @@
+name: stock_buy
+description: stock_buy v3: buys a stock plan in one restock window. It waits for the window to open by itself, keeps requesting quotes until the market says the window is closed, and confirms every paid quote afterwards (confirmation also works after the close). Args (all optional): - plan: [{sku, qty}]. Default: the items in plan.json with qty > 0, in their order. qty is limited to 1-20; any change is reported in qty_clamped. - wait_for_open: seconds, default 75, max 90. - budget: credits, default and hard cap 700000. Steps: 0) Confirms any quote in stock_payments.json that was paid but not yet confirmed.
+permission:
+  network: [market.ourolabs.ai]
+  write: [stock_payments.json, prices.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 700000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 2
+replaces: stock_buy@1

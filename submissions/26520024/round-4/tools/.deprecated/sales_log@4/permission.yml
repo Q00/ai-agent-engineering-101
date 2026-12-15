@@ -1,0 +1,11 @@
+name: sales_log
+description: sales_log v5: read-only report of our own sales, matched by unit id. No args. GETs kit.market/api/ledger?after=-2000 and pages forward with after=<last seq> until the ledger's now/latest seq is reached (max 10 pages, dedup by seq). Our identity comes from GET /api/shops: the entry whose wallet equals kit.address('shop') or whose name equals kit.name gives the ids and names we match. Our units are the union of data.units (or data.unit) in 'supply' entries whose data.shop is ours. Sales are 'settle' entries whose data.unit is one of ours. Price = data.amount, else data.price, parsed with int(rou
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 4
+replaces: sales_log@3

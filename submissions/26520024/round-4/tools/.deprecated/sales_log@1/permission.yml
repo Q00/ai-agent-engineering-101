@@ -1,0 +1,8 @@
+name: sales_log
+description: Read-only sales log for our shop. No args. GETs kit.market + '/api/ledger?after=-2000' (public). Collects our unit ids from 'supply' entries whose data.shop (or shop) equals kit.name (data.units list, or data.unit). Then matches 'settle' entries whose data.unit is one of ours. Returns {ok, our_units_count, sales_count, revenue_gross, revenue_net, by_sku:{sku:{n, net}}, sales:[{seq, sku, price, net, unit}] (newest 25)}, with net = price - floor(price*0.01) - 210. Settles with no readable price are counted in skipped_no_price. On HTTP or parse errors returns {ok:false, status, error}. Writes not
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

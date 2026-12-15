@@ -1,0 +1,10 @@
+name: buy_plan
+description: Builds a buy plan of staple items. No args. Reads the public GET /api/catalog and GET /api/supply-prices. For each word (쌀, 라면, 계란, 우유, 두부, 휴지, 세제, 생수) it takes the first catalog item whose name contains the word. It skips the herd SKUs G00b8acf0, G0132317a and G13e9d565, any SKU on the surge list, and any item with list_price*4 above 120000. It picks at most 6 SKUs, one per word, qty 4 each. It writes plan.json as a list of {sku, name, category, list_price, qty} and returns {ok, plan, skipped_surge, warnings}, or {ok: false, error}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [plan.json]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

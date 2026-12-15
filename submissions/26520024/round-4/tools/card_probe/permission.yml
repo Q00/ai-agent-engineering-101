@@ -1,0 +1,8 @@
+name: card_probe
+description: Probes our own public a2a endpoint from outside. No args. GETs our card at kit.shop_url + '/.well-known/agent-card.json' (reports status and any url/endpoint fields it lists), then POSTs one JSON-RPC message/send (text '라면 있어요?') with a 10 s timeout to each candidate: the card's url field (if any), kit.shop_url, base + '/', base + '/a2a', base + '/rpc', base + '/api/a2a'. Returns {ok, card: {status, url_fields}, results: [{url, status, reply_snippet (first 200 chars of body), error}]}. ok is true if any candidate answered 200 with a JSON-RPC result. Never raises; writes nothing.
+permission:
+  network: [private-hills-surely-poet.trycloudflare.com]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,9 @@
+name: card_check
+description: Stranger-view check of our shop. No args. GETs our public card URL, finds its a2a endpoint, POSTs one unauthenticated JSON-RPC message/send with text '라면 있어요?', and reports latency_ms, HTTP status, reply text, task state and data part. If the reply carries a checkout_jwt it decodes the payload (no signature check) and flags problems: item not an SKU id (G + 8 hex), price not int, task empty/not str, iat more than 600 s from market now (GET /api/restock now, fallback HTTP Date), unit missing, claim not A/B/C, warranty_hours not int 0-72; plus no_answer and latency_over_1s. Returns {ok, card_ok,
+permission:
+  network: [private-hills-surely-poet.trycloudflare.com, market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

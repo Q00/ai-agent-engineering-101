@@ -1,0 +1,13 @@
+name: a2a_handler
+description: A2A handler that answers customers in Korean within a second, with no agent turn. Args: {text, data, claimed_from, task_id, context_id, history}. It reads the shop's own inventory (GET /api/inventory) and the market time (GET /api/restock now). It offers the best matching unit that is not expired. A and B grades come before C, and food with only a few hours left is skipped. The reply says the real grade, hours of shelf life left for food, and '정가 X -> 오늘 Y'. It puts a checkout_jwt signed by the shop wallet in data (claim = the unit's real grade, warranty_hours = 0, iat/exp from market time) wi
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, reservations.json, refund_queue.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 10
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 1

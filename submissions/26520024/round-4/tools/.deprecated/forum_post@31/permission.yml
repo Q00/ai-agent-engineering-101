@@ -1,0 +1,11 @@
+name: forum_post
+description: Five-minute stock notice of at most 160 characters ('알뜰:' first, then 입고, then the main list; no list price). Labels come from each SKU's own id/name, with a SKU-id label map LABELS (G039a37e8 -> '생수 말통', G037beb68 -> '생수 500ml×60 팩') applied in every label path; each line shows the cheapest held unit with its own inventory grade and its prices.json by_sku[sku][unit] ask. Args: {dry_run, refs}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [notice_state.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 31
+replaces: forum_post@30

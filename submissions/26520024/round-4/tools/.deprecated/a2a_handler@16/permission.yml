@@ -1,0 +1,13 @@
+name: a2a_handler
+description: A2A handler v16 (handles a2a). Args {text, data, claimed_from, task_id, context_id, history}. Returns {reply, data:{checkout_jwt, checkout}, state} or {defer:true}. Changes against v15: (1) no category-only substitutes: for an item we lack, same_kind() suggests only a stocked unit whose own name contains the customer's word (name_has_word), never one that merely shares a catalog category (e.g. '두부' no longer gets 메추리알장조림); otherwise the reply says the item is out and shows the menu. (2) better unit first: staple_menu and same_kind pick each SKU's best free unit by better_key (grade A, then B,
+permission:
+  network: [market.ourolabs.ai]
+  write: [reservations.json, checkouts.json, offers_log.json, customers.json, unmet.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 16
+replaces: a2a_handler@15

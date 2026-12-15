@@ -1,0 +1,11 @@
+name: price_book_set
+description: price_book_set: rebuilds prices.json per unit from inventory, the ledger's prices and the price ladder
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 7
+replaces: price_book_set@6

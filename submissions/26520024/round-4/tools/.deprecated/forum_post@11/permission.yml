@@ -1,0 +1,11 @@
+name: forum_post
+description: forum_post v11: posts a stock notice built only from live inventory (shop token) and prices.json. Lists at most 6 SKUs with a grade (worse of inventory and price book), an ask >= 2,000 from prices.json, 24 h+ shelf life (or no expiry), not on the BAN list, and an unreserved unit (reservations.json); name = first 20 chars of the inventory name without [brackets]; grade A/B and proven SKUs first; text <= 240 chars, no scarcity words. Posts day and night. Re-verifies stock and prices before posting; on mismatch returns {ok:false, reason} and does not post. 300 s between posts on market time; neve
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_last.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 11
+replaces: forum_post@10

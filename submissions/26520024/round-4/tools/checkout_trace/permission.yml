@@ -1,0 +1,10 @@
+name: checkout_trace
+description: Read-only trace of our signed checkouts from the last 3 h of market time. For each one it gives the reason it did not settle. No args. It reads checkouts.json and reservations.json; a missing file counts as empty. Market now comes from GET /api/restock now, then the HTTP Date header. It decodes each checkout_jwt payload without checking the signature and flags item_not_sku, price_not_int, task_missing, unit_missing, unit_not_in_stock (GET /api/inventory, shop token), unit_expired, iat_skew (iat vs the market now recorded at sign time, over 300 s), shop_mismatch, shop_url_stale and dup_unit. It
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 40
+logic: logic.py
+test: test.py
+version: 1

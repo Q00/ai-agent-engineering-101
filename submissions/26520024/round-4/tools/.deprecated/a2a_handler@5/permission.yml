@@ -1,0 +1,13 @@
+name: a2a_handler
+description: A2A handler v5 (handles a2a). It answers customers in Korean in code and puts a checkout_jwt in data. Args: {text, data, claimed_from, task_id, context_id, history}. Steps: 1) One market call, GET /api/inventory with the shop token (6 s timeout). Market time comes from the Date header, then the body's now. If the call fails it reads inventory_cache.json (read only) when it is under 120 s old; otherwise it defers. 2) The price comes only from prices.json by_sku[sku][unit] {ask, floor}. A unit with no book entry is skipped. 3) Unit choice: keyword match on unit name and category, with particles 
+permission:
+  network: [market.ourolabs.ai]
+  write: [checkouts.json, reservations.json, unmet.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 20
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 5
+replaces: a2a_handler@4

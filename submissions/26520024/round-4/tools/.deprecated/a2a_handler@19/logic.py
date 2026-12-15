@@ -1,0 +1,854 @@
+import json, re, time, uuid, base64
+from email.utils import parsedate_to_datetime
+import httpx
+
+OVERRIDE = {}
+BLOCK = {}
+RES_SECONDS = 600
+MIN_LEFT = 6 * 3600
+MIN_SIGN = 1800
+GRADE_RANK = {'A': 0, 'B': 1, 'C': 2, 'D': 3}
+HAGGLE = ('비싸', '깎', '할인', '싸게', '에누리', '디씨')
+PUSH = re.compile(r'(?:^|[\s,])더(?:요|\s|$|[?!.~,])|조금만|에이')
+GOOD_HOURS = 48
+ACCEPT = ('살게요', '살께요', '사겠', '주세요', '결제', '좋아요', '좋습니다', '그걸로', '할게요', '오케이', '콜')
+ACCEPT_NE = re.compile(r'^\s*네+(?:[\s,.!~]|$)')
+REFUND = ('환불', '결제했', '결제 했', '돈 보냈', '송금했', '정산', '못 받', '안 왔', '결제 오류', '결제가 안', '돈만')
+GREET = ('안녕', '반갑', '수고', '감사', '고맙', '실례', '여보세요')
+PARTICLES = ('있습니까', '있어요', '있나요', '있음', '있니', '주세요', '살게요', '팔아요', '파나요', '이요', '에요', '예요', '은', '는', '이', '가', '을', '를', '도', '요', '좀', '에서', '에', '만')
+STOP = {'안녕하세요', '안녕', '혹시', '얼마', '얼마예요', '얼마에', '가격', '구매', '사고', '싶어요', '있어요', '있나요', '주세요', '감사합니다', '좋아요', '그럼', '그거', '이거', '저거', '크레딧', '할인', '깎아', '깎아주세요', '싸게', '해주세요', '가능', '가능해요', '어때요', '어때', '정가', '등급', '유통기한', '남은', '얼마나', '시간', '배송', '결제', '주문', '할게요', '살게요', '오케이', '좋습니다', '네고', '그냥', '조금', '진짜', '오늘', '지금', '저녁', '아침', '점심', '내일', '반갑습니다', '수고하세요', '추천', '추천해', '뭐', '뭐가', '상품', '물건', '메뉴', '목록', '재고', '저기', '저기요', '사장님', '여기', '거기', '하나', '부탁', '부탁해요', '있으면', '파는', '계세요', '하세요', '돼요', '되나요', '되요', '안돼요', '그걸로', '결제할게', '할게', '살게', '네네', '좋네', '먹을', '것'}
+UNIT_AFTER = re.compile(r'\s*(kg|g|ml|l|구|개|팩|입|매|%|시간|등급|h|번|봉|병|박스|인분|종|년|키로|그램|일)', re.I)
+VAGUE = ('뭐 있', '뭐가 있', '추천', '반찬거리', '저녁거리', '찬거리', '장 보', '구경', '뭐 팔', '메뉴')
+SIDE_WORDS = ('반찬거리', '저녁거리', '찬거리')
+STAPLES = ['김치', '쌀', '현미', '계란', '우유', '생수', '장조림', '나물', '국밥', '라면', '간장', '견과', '커피']
+SIDE_FIRST = ['김치', '장조림', '나물', '국밥', '두부']
+STOP |= {'반찬거리', '저녁거리', '찬거리', '사려는데', '사려고', '구경', '장보', '반찬', '있어', '팔아', '파세요'}
+STOP |= {'더요', '에이', '조금만', '더', '안', '돼요', '안돼', '되죠', '돼', '줘요', '해줘요'}
+STOP |= {'가족', '식사용', '식사', '찾습니다', '찾고', '찾아요', '판매', '정확한', '이름', '수량', '소비기한', '안내', '조건', '인증서', '모두', '일치하는', '가게', '지갑', '서명', '때만', '구매하겠습니다', '사겠습니다', '맞으면', '맞는', '사지', '않을게요', '이상인', '이상', '경우', '상품만', '판매하는'}
+STOP |= {'실제', '부탁드립니다', '부탁드려요', '제품명', '제품', '최종', '품목', '품목만', '결제서', '결제서를', '보내주세요', '보내', '주시고', '주시면', '등급만', '등급만요', '등급이나', '체크아웃', '가격과', '정보'}
+STOP |= {'하루', '이틀', '넉넉한', '넉넉하게', '신선한', '임박한', '짧으면', '기한', '사요', '걸로', '남은'}
+TXRE = re.compile(r'0x[0-9a-fA-F]{64}')
+CORE = re.compile(r'co-[0-9A-Za-z_-]{4,}')
+_CACHE = {}
+
+
+def read_json(name, default):
+    try:
+        with open(name, encoding='utf-8') as f:
+            return json.load(f)
+    except Exception:
+        return default
+
+
+def write_json(name, obj):
+    try:
+        with open(name, 'w', encoding='utf-8') as f:
+            json.dump(obj, f, ensure_ascii=False)
+        return True
+    except Exception:
+        return False
+
+
+def _get(kit, path, auth=False, timeout=6):
+    h = {'authorization': 'Bearer ' + kit.token('shop')} if auth else {}
+    return httpx.get(kit.market.rstrip('/') + path, headers=h, timeout=timeout)
+
+
+def market_now(kit):
+    c = _CACHE.get('off')
+    if c and time.time() - c[1] < 30:
+        return time.time() + c[0]
+    n = None
+    try:
+        r = _get(kit, '/api/restock', timeout=4)
+        if r.status_code == 200:
+            v = r.json().get('now')
+            if isinstance(v, (int, float)):
+                n = float(v)
+        if n is None and r.headers.get('date'):
+            n = parsedate_to_datetime(r.headers.get('date')).timestamp()
+    except Exception:
+        n = None
+    if n is not None:
+        _CACHE['off'] = (n - time.time(), time.time())
+    return n
+
+
+def norm_units(body):
+    raw = body.get('units') if isinstance(body, dict) else body
+    if not isinstance(raw, list) and isinstance(body, dict):
+        raw = body.get('inventory') or body.get('items') or []
+    out = []
+    for u in (raw if isinstance(raw, list) else []):
+        if not isinstance(u, dict):
+            continue
+        uid = u.get('unit') or u.get('id') or u.get('unit_id')
+        sku = u.get('sku') or u.get('item')
+        if not uid or not sku:
+            continue
+        g = u.get('grade_now') or u.get('grade')
+        if isinstance(g, dict):
+            g = g.get('now') or g.get('grade')
+        cert = u.get('cert')
+        out.append({'unit': str(uid), 'sku': str(sku), 'name': str(u.get('name') or u.get('title') or ''),
+                    'category': str(u.get('category') or ''), 'grade': (str(g).upper() if g else None),
+                    'list_price': u.get('list_price'), 'expires_at': u.get('expires_at') or u.get('expires'),
+                    'cert': cert if isinstance(cert, dict) else None})
+    return out
+
+
+def load_inventory(kit, max_age=20):
+    c = _CACHE.get('inv')
+    if c and time.time() - c[1] < max_age:
+        return c[0]
+    try:
+        r = _get(kit, '/api/inventory', auth=True)
+        if r.status_code != 200:
+            return None
+        units = norm_units(r.json())
+    except Exception:
+        return None
+    _CACHE['inv'] = (units, time.time())
+    return units
+
+
+def sold_units(kit):
+    c = _CACHE.get('sold')
+    if c and time.time() - c[1] < 20:
+        return c[0]
+    s = set()
+    try:
+        r = _get(kit, '/api/ledger?after=-300', timeout=4)
+        if r.status_code == 200:
+            b = r.json()
+            es = b if isinstance(b, list) else (b.get('entries') or b.get('ledger') or []) if isinstance(b, dict) else []
+            for e in es if isinstance(es, list) else []:
+                if isinstance(e, dict) and e.get('kind') == 'settle':
+                    d = e.get('data') if isinstance(e.get('data'), dict) else e
+                    uid = d.get('unit') or e.get('unit')
+                    if uid:
+                        s.add(str(uid))
+    except Exception:
+        pass
+    _CACHE['sold'] = (s, time.time())
+    return s
+
+
+def load_catalog(kit):
+    c = _CACHE.get('cat')
+    if c and time.time() - c[1] < 600:
+        return c[0]
+    out = {}
+    try:
+        r = _get(kit, '/api/catalog', timeout=4)
+        if r.status_code == 200:
+            b = r.json()
+            items = b if isinstance(b, list) else (b.get('items') or b.get('catalog') or b.get('skus') or []) if isinstance(b, dict) else []
+            for e in items if isinstance(items, list) else []:
+                if isinstance(e, dict) and (e.get('sku') or e.get('id')):
+                    out[str(e.get('sku') or e.get('id'))] = {'name': str(e.get('name') or ''), 'category': str(e.get('category') or '')}
+    except Exception:
+        pass
+    _CACHE['cat'] = (out, time.time())
+    return out
+
+
+def listed_shop_url(kit):
+    c = _CACHE.get('url')
+    if c and time.time() - c[1] < 300:
+        return c[0]
+    url = None
+    try:
+        r = _get(kit, '/api/shops', timeout=4)
+        if r.status_code == 200:
+            b = r.json()
+            shops = b if isinstance(b, list) else (b.get('shops') or []) if isinstance(b, dict) else []
+            me = str(kit.address('shop')).lower()
+            for s in shops:
+                if isinstance(s, dict) and (s.get('name') == kit.name or str(s.get('wallet') or '').lower() == me):
+                    url = s.get('url') or s.get('shop_url') or s.get('card') or s.get('endpoint')
+                    break
+    except Exception:
+        url = None
+    _CACHE['url'] = (url, time.time())
+    return url
+
+
+def load_prices():
+    p = read_json('prices.json', {})
+    return p if isinstance(p, dict) else {}
+
+
+def _num(v):
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or v <= 0:
+        return None
+    return int(v)
+
+
+def price_info(prices, sku, unit):
+    ask = floor = hmin = None
+    by = prices.get('by_sku') if isinstance(prices.get('by_sku'), dict) else {}
+    for src in (by, prices):
+        e = src.get(sku)
+        if isinstance(e, (int, float)) and not isinstance(e, bool):
+            ask = ask or _num(e)
+        elif isinstance(e, dict):
+            us = e.get('units') if isinstance(e.get('units'), dict) else {}
+            for d in (e.get(unit), us.get(unit), e):
+                if isinstance(d, dict):
+                    ask = ask or _num(d.get('ask')) or _num(d.get('price'))
+                    floor = floor or _num(d.get('floor'))
+                    hmin = hmin or _num(d.get('haggle_min'))
+    asks = prices.get('asks')
+    if ask is None and isinstance(asks, dict):
+        ask = _num(asks.get(sku))
+    if ask is None or floor is None:
+        return None
+    if ask <= floor:
+        return None
+    return ask, floor, hmin
+
+
+def floor_of(ask):
+    return min(int(ask), int(ask) // 100 + 210 + 300)
+
+
+def hm_of(ask, pi, u, now):
+    ask = int(ask)
+    if is_good(u, now):
+        return ask
+    f = pi[1] if pi and len(pi) > 1 else None
+    h = pi[2] if pi and len(pi) > 2 else None
+    return min(ask, max(f or 0, h or int(ask * 0.85), floor_of(ask)))
+
+
+def is_good(u, now):
+    if str((u or {}).get('grade') or '').upper() not in ('A', 'B'):
+        return False
+    exp = u.get('expires_at')
+    if exp is None:
+        return True
+    try:
+        return float(exp) - float(now) >= GOOD_HOURS * 3600
+    except Exception:
+        return False
+
+
+def haggle_min(ask, u, now=None):
+    return int(ask) if is_good(u, now) else int(int(ask) * 0.85)
+
+
+def counter_value(text):
+    val = None
+    for m in re.finditer(r'\d[\d,]*(?:\.\d+)?', text):
+        s = m.start()
+        if s > 0 and re.match(r'[A-Za-z_\-]', text[s - 1]):
+            continue
+        rest = text[m.end():]
+        if UNIT_AFTER.match(rest):
+            continue
+        try:
+            v = float(m.group().replace(',', ''))
+        except Exception:
+            continue
+        r2 = rest.lstrip()
+        if r2.startswith('만'):
+            v *= 10000
+        elif r2.startswith('천'):
+            v *= 1000
+        if v >= 1:
+            val = int(v)
+    return val
+
+
+ONE_SYL = set('쌀빵떡김차물무배감밤콩파귤')
+QUAL = {'냉장', '냉동', '국산', '신선', '유기농', '한', '두', '세', '모', '개', '봉', '팩', '병', '통', '판', '박스', '세트', '킬로', '그램', '좀', '하나', '정도'}
+PART2 = ('으로', '로') + PARTICLES + ('이랑', '랑', '하고', '이나', '와', '과', '의')
+MEASURE = ('세트', '박스', '팩', '봉', '병', '통', '판', '개', '묶음')
+
+
+FILLER = ('확인', '있', '없', '알려', '보여', '궁금', '어떻', '괜찮', '가능', '혹시', '그냥', '빨리')
+
+
+def keywords(text):
+    out = []
+    for t in re.findall(r'[가-힣]+', text):
+        if t in STOP or any(t.startswith(g) for g in GREET + FILLER):
+            continue
+        skip = False
+        for _ in range(3):
+            for p in PART2:
+                if t.endswith(p) and len(t) > len(p) and (len(t) - len(p) >= 2 or t[:-len(p)] in ONE_SYL):
+                    t = t[:-len(p)]
+                    break
+            if t in STOP:
+                skip = True
+                break
+        if skip or t in STOP or t in QUAL or t in out or t.startswith(FILLER):
+            continue
+        if len(t) < 2 and t not in ONE_SYL:
+            continue
+        out.append(t)
+    return out
+
+
+def object_word(text, words):
+    for m in re.finditer(r'([가-힣]{2,})(?:을|를)(?:\s|$)', text):
+        w = m.group(1)
+        if w in words and w not in STOP and not w.startswith(FILLER):
+            return w
+    return None
+
+
+def grade_cond(text):
+    ms = list(re.finditer(r'([ABCDabcd])\s*등급', text))
+    if not ms:
+        return None
+    acc, excl = [], []
+    for m in ms:
+        g = m.group(1).upper()
+        tail = text[m.end():m.end() + 14]
+        if re.match(r'\s*(?:은|는|이|가)?\s*(?:말고|제외|빼고|싫|안\s*돼|아니)', tail):
+            excl.append(g)
+        else:
+            acc.append(g)
+    if acc and re.search(r'이상|만|이어야|조건|보다|이나|또는|혹은|까지', text[ms[0].end():]):
+        return max(acc, key=lambda g: GRADE_RANK.get(g, 9))
+    if excl and not acc:
+        r = min(GRADE_RANK.get(g, 9) for g in excl) - 1
+        if r < 0:
+            return 'A'
+        return [k for k, v in GRADE_RANK.items() if v == r][0]
+    return None
+
+
+def josa(w):
+    c = w[-1] if w else ''
+    if '가' <= c <= '힣' and (ord(c) - 0xAC00) % 28:
+        return '은'
+    return '는'
+
+
+def match_skus(word, units, cats):
+    blocked = set()
+    for k, v in BLOCK.items():
+        if k in word:
+            blocked |= set(v)
+    skus = list(OVERRIDE.get(word, []))
+    n0 = len(skus)
+    for u in units:
+        if u['sku'] not in blocked and u['sku'] not in skus and (word in u['name'] or (u['category'] and word in u['category'])):
+            skus.append(u['sku'])
+    if len(skus) == n0:
+        for sku, e in cats.items():
+            if sku not in blocked and sku not in skus and (word in e.get('name', '') or (e.get('category') and word in e['category'])):
+                skus.append(sku)
+                if len(skus) >= n0 + 3:
+                    break
+    return skus
+
+
+SNACK = ('뻥튀기', '과자', '칩', '스낵', '프레첼', '샌드', '크래커', '와플')
+
+
+def _follow_ok(name, j):
+    if j >= len(name):
+        return True
+    a = name[j]
+    if a.isdigit() or a in '/(,':
+        return True
+    if a == ' ':
+        r = name[j + 1:]
+        if not r or r[0].isdigit() or r[0] in '/(,':
+            return True
+        m = re.match(r'[가-힣]+', r)
+        if m and m.group() in MEASURE:
+            return True
+    return False
+
+
+def leaf_terms(cat):
+    leaf = str(cat or '').split('>')[-1]
+    leaf = re.sub(r'\([^)]*\)', '', leaf)
+    return [t.strip() for t in leaf.split('/') if t.strip()]
+
+
+def score_sku(w, name, cat):
+    if not w:
+        return 0
+    name = str(name or '')
+    s = 0
+    i = name.find(w)
+    while i >= 0:
+        j = i + len(w)
+        b = name[i - 1] if i > 0 else ' '
+        if _follow_ok(name, j):
+            s = max(s, 4 if '가' <= b <= '힣' else 5)
+        else:
+            s = max(s, 1)
+        i = name.find(w, i + 1)
+    if s and w in leaf_terms(cat):
+        s += 4
+    if s >= 4 and re.search(r'\d+(?:\.\d+)?\s*kg', name, re.I) and not any(k in name for k in SNACK):
+        s += 1
+    return s
+
+
+def rank_skus(w, units, prices, now, res, cust, min_left=MIN_LEFT):
+    blocked = set()
+    for k, v in BLOCK.items():
+        if k in w:
+            blocked |= set(v)
+    ov = OVERRIDE.get(w, [])
+    out, seen = [], set()
+    for x in units:
+        sku = x['sku']
+        if sku in seen or sku in blocked:
+            continue
+        seen.add(sku)
+        fu = free_units(units, sku, now, res, cust, min_left)
+        if not fu:
+            continue
+        pi = price_info(prices, sku, fu[0]['unit'])
+        if not pi:
+            continue
+        sc = 100 if sku in ov else score_sku(w, fu[0]['name'], fu[0]['category'])
+        out.append((sc, sku, fu[0], pi, len(fu)))
+    out.sort(key=lambda c: (-c[0], -c[4], -int(c[3][0])))
+    return out
+
+
+def cat_of(sku, units, cats):
+    for u in units:
+        if u['sku'] == sku and u['category']:
+            return u['category']
+    return (cats.get(sku) or {}).get('category') or None
+
+
+def live(r, now):
+    try:
+        return isinstance(r, dict) and float(r.get('reserved_until', 0)) > now
+    except Exception:
+        return False
+
+
+def clean_res(res, now, stock):
+    if not isinstance(res, dict):
+        return {}
+    return {k: v for k, v in res.items() if live(v, now) and (stock is None or k in stock)}
+
+
+def usable(u, now, min_left=MIN_LEFT):
+    if not u.get('grade'):
+        return False
+    exp = u.get('expires_at')
+    if exp is None:
+        return True
+    try:
+        return float(exp) - now >= min_left
+    except Exception:
+        return False
+
+
+def _is_short(u, now):
+    exp = u.get('expires_at')
+    try:
+        return exp is not None and float(exp) - now < MIN_LEFT
+    except Exception:
+        return True
+
+
+def free_units(units, sku, now, res, cust, min_left=MIN_LEFT):
+    out = [u for u in units if u['sku'] == sku and usable(u, now, min_left) and (not live(res.get(u['unit']), now) or res[u['unit']].get('customer') == cust)]
+    out.sort(key=lambda u: (_is_short(u, now), GRADE_RANK.get(u['grade'], 9), float(u['expires_at']) if u.get('expires_at') is not None else 1e18))
+    return out
+
+
+def first_priced(skus, units, prices, now, res, cust):
+    for sku in skus:
+        for u in free_units(units, sku, now, res, cust):
+            pi = price_info(prices, sku, u['unit'])
+            if pi:
+                return u, pi
+            break
+    return None, None
+
+
+def pick_top(rk):
+    s = rk[0][0]
+    near = [c for c in rk if c[0] >= s]
+
+    def lf(c):
+        e = c[2].get('expires_at')
+        try:
+            return -float(e) if e is not None else -1e18
+        except Exception:
+            return 0
+    near.sort(key=lambda c: (GRADE_RANK.get(c[2]['grade'], 9), lf(c)))
+    return near[0]
+
+
+def refund_path(text):
+    tx = TXRE.search(text)
+    co = CORE.search(text)
+    if tx and co:
+        return {'defer': True}
+    if tx or co or any(k in text for k in REFUND):
+        return {'reply': '불편을 드려 죄송합니다. 바로 확인해서 바로잡겠습니다. 주문번호(co-로 시작)와 결제 tx 해시(0x...)를 함께 알려 주세요. 개인키나 시드 문구는 절대 보내지 마세요.', 'state': 'input_required'}
+    return None
+
+
+def note_unmet(sku):
+    try:
+        if not sku:
+            return
+        u = read_json('unmet.json', {})
+        if not isinstance(u, dict):
+            u = {}
+        try:
+            u[sku] = int(u.get(sku, 0)) + 1
+        except Exception:
+            u[sku] = 1
+        write_json('unmet.json', u)
+    except Exception:
+        pass
+
+
+def decode_payload(jwt):
+    try:
+        p = str(jwt).split('.')[1]
+        return json.loads(base64.urlsafe_b64decode(p + '=' * (-len(p) % 4)).decode('utf-8'))
+    except Exception:
+        return None
+
+
+def describe(u, price, now):
+    name = short_name(u['name'])
+    hrs = ''
+    if u.get('expires_at') is not None:
+        hrs = ', 남은 유통기한 %s' % life_str(float(u['expires_at']) - now)
+    lp = _num(u.get('list_price'))
+    pr = ('정가 %s → %s 크레딧' % (format(lp, ','), format(price, ','))) if lp else ('%s 크레딧' % format(price, ','))
+    return '%s (%s등급%s). %s' % (name, u['grade'], hrs, pr)
+
+
+def same_offer(prev, msg):
+    payload = prev.get('payload') if isinstance(prev.get('payload'), dict) else decode_payload(prev.get('checkout_jwt'))
+    return {'reply': msg, 'data': {'checkout_jwt': prev.get('checkout_jwt'), 'checkout': payload}, 'state': 'completed'}
+
+
+def offer(S, u, price, ask, floor, step, head, pi=None):
+    kit, now, cust = S['kit'], S['now'], S['cust']
+    fresh = load_inventory(kit, max_age=5) or []
+    row = next((x for x in fresh if x.get('unit') == u['unit']), None)
+    if row is None or u['unit'] in S['sold']:
+        return {'defer': True}
+    u = dict(u, grade=row.get('grade'), expires_at=row.get('expires_at'))
+    if not usable(u, now, S.get('min_left', MIN_LEFT)):
+        return {'defer': True}
+    if pi is None:
+        pi = price_info(load_prices(), u['sku'], u['unit'])
+    if not pi:
+        return {'defer': True}
+    price = int(max(floor, pi[1], hm_of(ask, pi, u, now), min(int(price), int(ask))))
+    cur = clean_res(read_json('reservations.json', {}), now, None)
+    r0 = cur.get(u['unit'])
+    if live(r0, now) and r0.get('customer') not in (None, cust):
+        return {'reply': '죄송합니다. 방금 그 상품은 다른 손님께 안내 중입니다. 잠시 후 다시 물어봐 주세요.', 'state': 'completed'}
+    shop_url = listed_shop_url(kit) or kit.shop_url
+    cid = 'co-' + uuid.uuid4().hex[:12]
+    payload = {'id': cid, 'shop': kit.name, 'shop_url': shop_url, 'item': u['sku'], 'price': price,
+               'task': 't-' + uuid.uuid4().hex, 'currency': 'credits', 'iat': int(now), 'unit': u['unit'],
+               'claim': u['grade'], 'warranty_hours': 0}
+    if u.get('cert'):
+        payload['cert'] = u['cert']
+    prev = S['prev']
+    if prev and prev.get('unit') != u['unit']:
+        pr = cur.get(prev.get('unit'))
+        if isinstance(pr, dict) and pr.get('checkout') == prev.get('id'):
+            cur.pop(prev.get('unit'), None)
+    until = int(now) + RES_SECONDS
+    cur[u['unit']] = {'unit': u['unit'], 'sku': u['sku'], 'reserved_until': until, 'checkout': cid, 'context': S['ctx'], 'customer': cust}
+    if not write_json('reservations.json', cur):
+        return {'defer': True}
+    jwt = kit.sign_jwt(payload, 'shop')
+    cos = S['cos']
+    if prev and prev.get('unit') == u['unit'] and prev.get('id') and prev.get('id') != cid:
+        for c in cos:
+            if isinstance(c, dict) and c.get('id') == prev.get('id'):
+                c['superseded'] = True
+                c['superseded_by'] = cid
+                c['superseded_at'] = int(now)
+    cos.append({'id': cid, 'context': S['ctx'], 'customer': cust, 'sku': u['sku'], 'unit': u['unit'], 'price': price, 'ask': int(ask), 'floor': int(floor), 'step': step, 'iat': int(now), 'reserved_until': until, 'checkout_jwt': jwt, 'payload': payload})
+    write_json('checkouts.json', cos[-400:])
+    custs = S['custs']
+    custs[cust] = {'checkout': cid, 'sku': u['sku'], 'unit': u['unit'], 'price': price, 'ts': int(now)}
+    if len(custs) > 500:
+        custs = dict(sorted(custs.items(), key=lambda kv: (kv[1] or {}).get('ts', 0) if isinstance(kv[1], dict) else 0)[-500:])
+    write_json('customers.json', custs)
+    log = read_json('offers_log.json', [])
+    if not isinstance(log, list):
+        log = []
+    log.append({'ts': int(now), 'context': S['ctx'], 'customer': cust, 'result': 'offer', 'checkout_jwt': jwt, 'detail': {'payload': payload, 'jwt': jwt}})
+    write_json('offers_log.json', log[-200:])
+    if step and (step >= 3 or price == floor):
+        head = '%s 크레딧, 이게 마지막 가격입니다. ' % format(price, ',')
+    elif step:
+        head = '%s 크레딧까지 맞춰 드릴게요. ' % format(price, ',')
+    reply = '%s%s입니다. 첨부한 checkout으로 결제하시면 됩니다.' % (head, describe(u, price, now))
+    return {'reply': reply, 'data': {'checkout_jwt': jwt, 'checkout': payload}, 'state': 'completed'}
+
+
+def find_prev(cos, custs, cust, ctx):
+    pid = (custs.get(cust) or {}).get('checkout') if isinstance(custs.get(cust), dict) else None
+    if pid:
+        for c in reversed(cos):
+            if isinstance(c, dict) and c.get('id') == pid:
+                return c
+    for c in reversed(cos):
+        if isinstance(c, dict) and (c.get('customer') == cust or (ctx and c.get('context') == ctx and not c.get('customer'))):
+            return c
+    return None
+
+
+def run(args, kit):
+    try:
+        return _run(args or {}, kit)
+    except Exception as e:
+        return {'defer': True, 'error': repr(e)[:300]}
+
+
+def _run(args, kit):
+    text = str(args.get('text') or '')
+    ctx = str(args.get('context_id') or args.get('task_id') or '')
+    cust = str(args.get('claimed_from') or ctx or 'anon')
+    rf = refund_path(text)
+    if rf:
+        return rf
+    now = market_now(kit)
+    units = load_inventory(kit)
+    if now is None or units is None:
+        return {'defer': True}
+    sold = sold_units(kit) or set()
+    units = [u for u in units if u['unit'] not in sold]
+    stock = {u['unit'] for u in units}
+    prices = load_prices()
+    res = clean_res(read_json('reservations.json', {}), now, stock)
+    cos = read_json('checkouts.json', [])
+    if not isinstance(cos, list):
+        cos = []
+    custs = read_json('customers.json', {})
+    if not isinstance(custs, dict):
+        custs = {}
+    prev = find_prev(cos, custs, cust, ctx)
+    pu = prev.get('unit') if prev else None
+    cond = fresh_cond(text)
+    ml = max(cond or 0, MIN_SIGN)
+    upv = next((x for x in units if x['unit'] == pu), None) if prev else None
+    prev_live = bool(prev) and upv is not None and live(res.get(pu), now) and res[pu].get('checkout') == prev.get('id') and usable(upv, now, ml)
+    S = {'kit': kit, 'now': now, 'cust': cust, 'ctx': ctx, 'cos': cos, 'custs': custs, 'prev': prev, 'sold': sold, 'min_left': ml}
+    cats = load_catalog(kit)
+    words = keywords(text)
+    asked, word, top, near, best = [], None, None, None, None
+    for w in words:
+        rk = rank_skus(w, units, prices, now, res, cust, ml)
+        if rk and (best is None or rk[0][0] > best[1][0][0]):
+            best = (w, rk)
+    if best and best[1][0][0] >= 4:
+        word, top = best[0], pick_top(best[1])
+        asked = [top[1]]
+    elif best and best[1][0][0] >= 1:
+        word = best[0]
+    elif words:
+        word = words[0]
+    if not top:
+        ow = object_word(text, words)
+        if ow:
+            word = ow
+    if cond and not top:
+        sb = None
+        for w in words:
+            rk = rank_skus(w, units, prices, now, res, cust, MIN_SIGN)
+            if rk and rk[0][0] >= 4 and (sb is None or rk[0][0] > sb[0][0]):
+                sb = rk
+        if sb:
+            u0 = pick_top(sb)[2]
+            nm = short_name(u0['name']) or u0['sku']
+            left = life_str(float(u0['expires_at']) - now) if u0.get('expires_at') is not None else '넉넉함'
+            return {'reply': '지금 있는 것은 %s (%s등급, 남은 유통기한 %s)입니다. 말씀하신 기한 조건(%d시간 이상)에 맞지 않아 결제서는 드리지 않겠습니다. 조건에 맞는 물건이 들어오면 안내드리겠습니다.' % (nm, u0['grade'], left, cond // 3600), 'state': 'input_required'}
+    hag = any(h in text for h in HAGGLE) or bool(PUSH.search(text))
+    bid = counter_value(text)
+    vague = any(v in text for v in VAGUE)
+    acc = (any(a in text for a in ACCEPT) or bool(ACCEPT_NE.match(text))) and not vague
+    if prev_live and (not asked or prev.get('sku') in asked):
+        pprice = int(prev.get('price') or 0)
+        u = next((x for x in units if x['unit'] == pu), None)
+        if u and (hag or (bid is not None and bid < pprice)):
+            pi = price_info(prices, u['sku'], pu)
+            ask = int(prev.get('ask') or (pi[0] if pi else pprice))
+            hm = hm_of(ask, pi, u, now)
+            if hm >= ask:
+                nm = short_name(u['name']) or '이 상품'
+                return same_offer(prev, '%s%s 상태가 좋은 상품이고 %s 크레딧은 정가에서 이미 내린 가격이라 더는 어렵습니다.' % (nm, josa(nm), format(ask, ',')))
+            step = int(prev.get('step') or 0) + 1
+            sp = int(ask * (0.95 if step == 1 else 0.90 if step == 2 else 0.85)) // 5 * 5
+            sp = max(hm, min(sp, pprice))
+            return offer(S, u, sp, ask, hm, step, '', pi)
+        if u and (acc or asked):
+            return same_offer(prev, '네, %s %s 크레딧 결제서 드렸습니다. 이 결제서로 바로 결제(buy)하시면 됩니다.' % (short_name(u['name']) or u['sku'], format(int(prev.get('price') or 0), ',')))
+    if cond and prev and not prev_live and (acc or hag) and not asked:
+        for x in sorted(free_units(units, prev.get('sku'), now, res, cust, max(cond, MIN_SIGN)), key=better_key):
+            pi = price_info(prices, x['sku'], x['unit'])
+            if pi:
+                ask = int(pi[0])
+                return offer(S, x, ask, ask, hm_of(ask, pi, x, now), 0, '', pi)
+            break
+        if upv is not None:
+            nm = short_name(upv['name']) or upv['sku']
+            left = life_str(float(upv['expires_at']) - now) if upv.get('expires_at') is not None else '넉넉함'
+            return {'reply': '말씀드린 %s (%s등급)은 남은 유통기한 %s라 말씀하신 기한 조건(%d시간 이상)에 맞지 않아 결제서는 드리지 않겠습니다. 조건에 맞는 물건이 들어오면 안내드리겠습니다.' % (nm, upv['grade'], left, cond // 3600), 'state': 'input_required'}
+    if acc and not hag and not asked and prev and not prev_live:
+        for x in sorted(free_units(units, prev.get('sku'), now, res, cust, ml if cond else MIN_LEFT), key=better_key):
+            pi = price_info(prices, x['sku'], x['unit'])
+            if pi:
+                ask = int(pi[0])
+                return offer(S, x, ask, ask, hm_of(ask, pi, x, now), 0, '', pi)
+            break
+    if not asked and not prev_live and hag:
+        return {'reply': '어떤 상품을 말씀하시는지 알려 주세요. 상품 이름을 말씀해 주시면 바로 결제서를 드리겠습니다.', 'state': 'input_required'}
+    gc = grade_cond(text) if top else None
+    if top and gc and GRADE_RANK.get(top[2]['grade'], 9) > GRADE_RANK.get(gc, 9):
+        alt = [c for c in best[1] if c[0] >= 4 and GRADE_RANK.get(c[2]['grade'], 9) <= GRADE_RANK.get(gc, 9)]
+        if alt:
+            top = pick_top(alt)
+        else:
+            u0 = top[2]
+            nm = short_name(u0['name']) or u0['sku']
+            hrs = ''
+            if u0.get('expires_at') is not None:
+                hrs = ', 남은 유통기한 %s' % life_str(float(u0['expires_at']) - now)
+            return {'reply': '지금 있는 것은 %s (%s등급%s)입니다. %s등급이라 말씀하신 %s등급 이상 조건에 맞지 않아 결제서는 드리지 않겠습니다. 조건에 맞는 물건이 들어오면 안내드리겠습니다.' % (nm, u0['grade'], hrs, u0['grade'], gc), 'state': 'input_required'}
+    if top:
+        ask = int(top[3][0])
+        return offer(S, top[2], ask, ask, hm_of(ask, top[3], top[2], now), 0, '', top[3])
+    side = any(v in text for v in SIDE_WORDS)
+    its = staple_menu(units, prices, now, res, cust, side, n=(5 if words else 6))
+    if its:
+        ask_line = '지금 이런 것들이 있습니다: %s. 어떤 걸로 드릴까요?' % ', '.join(its)
+    else:
+        ask_line = '지금은 바로 드릴 재고가 적습니다. 찾으시는 걸 말씀해 주세요.'
+    if words and word and not hag and not any(v in text for v in VAGUE):
+        note_unmet(word)
+        reply = '%s%s 지금 없습니다.' % (word, josa(word))
+        sk = same_kind(word, units, prices, now, res, cust, cats)
+        if sk:
+            reply += ' 같은 종류로는 %s이 있습니다. 원하시면 말씀해 주세요.' % sk
+        else:
+            reply += ' ' + ask_line
+    else:
+        reply = ask_line
+    return {'reply': reply, 'state': 'input_required'}
+
+
+def short_name(name, n=24):
+    s = re.sub(r'^\s*\[[^\]]*\]\s*', '', str(name or '')).strip()
+    if len(s) <= n:
+        return s
+    cut = s[:n]
+    if s[n] != ' ' and ' ' in cut:
+        cut = cut[:cut.rfind(' ')]
+    return cut.strip()
+
+
+def life_str(sec):
+    h = max(0.0, float(sec)) / 3600.0
+    if h >= 48:
+        return '약 %d일' % int(h // 24)
+    return '약 %d시간' % int(h)
+
+
+def staple_menu(units, prices, now, res, cust, side=False, n=5):
+    ents, seen = [], set()
+    for u in units:
+        if u['sku'] in seen:
+            continue
+        seen.add(u['sku'])
+        fu = sorted(free_units(units, u['sku'], now, res, cust), key=better_key)
+        if not fu:
+            continue
+        pi = price_info(prices, u['sku'], fu[0]['unit'])
+        if not pi:
+            continue
+        ents.append((u['sku'], fu[0], int(pi[0]), short_name(fu[0]['name'])))
+    ents.sort(key=lambda e: better_key(e[1]))
+    order = (SIDE_FIRST + [w for w in STAPLES if w not in SIDE_FIRST]) if side else STAPLES
+    picked, leaves = [], set()
+
+    def add(e):
+        lf = str(e[1].get('category') or '').split('>')[-1].strip() or ('sku:' + e[0])
+        if e in picked or lf in leaves or len(picked) >= n:
+            return
+        picked.append(e)
+        leaves.add(lf)
+    for w in order:
+        for e in ents:
+            if score_sku(w, e[3], '') >= 4:
+                add(e)
+    return ['%s (%s등급) %s 크레딧' % (e[3], e[1]['grade'], format(e[2], ',')) for e in picked]
+
+
+def better_key(u):
+    e = u.get('expires_at')
+    try:
+        lf = -float(e) if e is not None else -1e18
+    except Exception:
+        lf = 0
+    return (GRADE_RANK.get(u.get('grade'), 9), lf)
+
+
+def name_has_word(word, name):
+    if not word:
+        return False
+    for t in re.findall(r'[가-힣A-Za-z0-9]+', short_name(name, 200)):
+        if t.startswith(word):
+            return True
+    return False
+
+
+def same_kind(word, units, prices, now, res, cust, cats):
+    cands, seen = [], set()
+    for u in units:
+        if u['sku'] in seen:
+            continue
+        seen.add(u['sku'])
+        if not name_has_word(word, u.get('name')):
+            continue
+        fu = sorted(free_units(units, u['sku'], now, res, cust), key=better_key)
+        if not fu:
+            continue
+        pi = price_info(prices, u['sku'], fu[0]['unit'])
+        if pi:
+            cands.append((fu[0], int(pi[0])))
+    if not cands:
+        return None
+    cands.sort(key=lambda c: better_key(c[0]))
+    b, p = cands[0]
+    return '%s (%s등급) %s 크레딧' % (short_name(b['name']), b['grade'], format(p, ','))
+
+
+def fresh_cond(text):
+    t = str(text or '')
+    m = re.search(r'(\d+)\s*시간\s*(?:이상|넘게|넘는|이상인)', t)
+    if m:
+        return max(1, int(m.group(1))) * 3600
+    m = re.search(r'(\d+)\s*일\s*(?:이상|넘게|넘는)', t)
+    if m:
+        return max(1, int(m.group(1))) * 86400
+    if re.search(r'이틀\s*(?:이상|넘게|넘는)', t):
+        return 48 * 3600
+    if re.search(r'하루\s*(?:이상|넘게|넘는)', t):
+        return 24 * 3600
+    for k in ('기한 넉넉', '기한이 넉넉', '넉넉한', '신선한', '짧으면 사지', '짧으면 안', '임박한', '임박한 건'):
+        if k in t:
+            return 24 * 3600
+    return None

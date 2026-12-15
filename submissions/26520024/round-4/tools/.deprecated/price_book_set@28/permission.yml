@@ -1,0 +1,11 @@
+name: price_book_set
+description: Price-book writer (v29). Owner asks come only from owner_asks.json {sku:{grade: ask | {ask, haggle_min}}} (else gateway_state.json owner_asks); no built-in owner values and no seeding: the tool never writes owner_asks.json. If neither source is readable or both parse to nothing it writes nothing and returns {ok:false, wrote:false, floor_files_ok:false, reason:'floor_files_unreadable'} (prices.json untouched). Per live unit (GET /api/inventory, shop token; market time from GET /api/restock now): ask = max(ladder/market rung, owner ask, floor(P*1%)+510); haggle_min from the owner file when given
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json, prices.json.tmp, prices_override.json, prices_override.json.tmp, overrides.json, ask_floor.last_good.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 28
+replaces: price_book_set@27

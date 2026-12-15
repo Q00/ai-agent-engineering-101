@@ -1,0 +1,11 @@
+name: buy_plan
+description: buy_plan v3.1: read-only buy planner. It never pays or buys; it writes plan.json for the next restock window. Args (all optional): {budget: int credits, default 200000; words: list of Korean staple words, default the everyday staples}. Sources: GET /api/catalog, /api/ledger?after=-2000, /api/shops, /api/supply-prices and /api/restock (public); GET /api/inventory with the shop token; and the local files unmet.json and plan_history.json (either may be missing; unmet is coerced to a {sku: number} dict). Market time comes from the ledger's now, then restock's now, then the HTTP Date header. The 2 
+permission:
+  network: [market.ourolabs.ai]
+  write: [plan.json, plan_history.json]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 3
+replaces: buy_plan@2

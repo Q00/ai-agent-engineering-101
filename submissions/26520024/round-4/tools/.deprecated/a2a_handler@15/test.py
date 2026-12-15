@@ -1,0 +1,417 @@
+import base64, copy, json
+
+RC = [0x0000000000000001, 0x0000000000008082, 0x800000000000808A, 0x8000000080008000, 0x000000000000808B, 0x0000000080000001, 0x8000000080008081, 0x8000000000008009, 0x000000000000008A, 0x0000000000000088, 0x0000000080008009, 0x000000008000000A, 0x000000008000808B, 0x800000000000008B, 0x8000000000008089, 0x8000000000008003, 0x8000000000008002, 0x8000000000000080, 0x000000000000800A, 0x800000008000000A, 0x8000000080008081, 0x8000000000008080, 0x0000000080000001, 0x8000000080008008]
+ROT = [[0, 36, 3, 41, 18], [1, 44, 10, 45, 2], [62, 6, 43, 15, 61], [28, 55, 25, 21, 56], [27, 20, 39, 8, 14]]
+M64 = (1 << 64) - 1
+
+
+def rol(v, n):
+    return ((v << n) | (v >> (64 - n))) & M64 if n else v
+
+
+def kf(A):
+    for rc in RC:
+        C = [A[x] ^ A[x + 5] ^ A[x + 10] ^ A[x + 15] ^ A[x + 20] for x in range(5)]
+        D = [C[(x - 1) % 5] ^ rol(C[(x + 1) % 5], 1) for x in range(5)]
+        A = [A[i] ^ D[i % 5] for i in range(25)]
+        B = [0] * 25
+        for x in range(5):
+            for y in range(5):
+                B[y + 5 * ((2 * x + 3 * y) % 5)] = rol(A[x + 5 * y], ROT[x][y])
+        A = [B[i] ^ ((~B[(i % 5 + 1) % 5 + 5 * (i // 5)]) & B[(i % 5 + 2) % 5 + 5 * (i // 5)]) for i in range(25)]
+        A[0] ^= rc
+    return A
+
+
+def keccak(data):
+    m = bytearray(data)
+    m.append(1)
+    while len(m) % 136:
+        m.append(0)
+    m[-1] |= 0x80
+    A = [0] * 25
+    for off in range(0, len(m), 136):
+        for i in range(17):
+            A[i] ^= int.from_bytes(m[off + 8 * i:off + 8 * i + 8], 'little')
+        A = kf(A)
+    return b''.join(A[i].to_bytes(8, 'little') for i in range(4))
+
+
+P = 2 ** 256 - 2 ** 32 - 977
+N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
+G = (0x79BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798, 0x483ADA7726A3C4655DA4FBFC0E1108A8FD17B448A68554199C47D08FFB10D4B8)
+
+
+def padd(a, b):
+    if a is None:
+        return b
+    if b is None:
+        return a
+    if a[0] == b[0] and (a[1] + b[1]) % P == 0:
+        return None
+    if a == b:
+        l = 3 * a[0] * a[0] * pow(2 * a[1], -1, P) % P
+    else:
+        l = (b[1] - a[1]) * pow(b[0] - a[0], -1, P) % P
+    x = (l * l - a[0] - b[0]) % P
+    return (x, (l * (a[0] - x) - a[1]) % P)
+
+
+def pmul(k, pt):
+    r = None
+    while k:
+        if k & 1:
+            r = padd(r, pt)
+        pt = padd(pt, pt)
+        k >>= 1
+    return r
+
+
+def recover(h, sig):
+    r = int.from_bytes(sig[:32], 'big')
+    s = int.from_bytes(sig[32:64], 'big')
+    v = sig[64]
+    if v >= 27:
+        v -= 27
+    y = pow((r ** 3 + 7) % P, (P + 1) // 4, P)
+    if y % 2 != v % 2:
+        y = P - y
+    e = int.from_bytes(h, 'big')
+    ri = pow(r, -1, N)
+    Q = padd(pmul(s * ri % N, (r, y)), pmul((-e * ri) % N, G))
+    return '0x' + keccak(Q[0].to_bytes(32, 'big') + Q[1].to_bytes(32, 'big'))[-20:].hex()
+
+
+def b64u(s):
+    return base64.urlsafe_b64decode(s + '=' * (-len(s) % 4))
+
+
+def legacy(run, kit, store):
+    assert keccak(b'').hex() == 'c5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470'
+    g = run.__globals__
+    NOW = 1795650000.0
+
+    def U(uid, sku, name, grade, hours, cat='채소'):
+        return {'unit': uid, 'sku': sku, 'name': name, 'category': cat, 'grade': grade, 'list_price': 4900, 'expires_at': NOW + hours * 3600, 'cert': {'grade': grade, 'unit': uid}}
+
+    INV = [U('u-c1', 'Gchwi', '국산 취나물 300g', 'B', 20), U('u-c2', 'Gchwi', '국산 취나물 300g', 'B', 30), U('u-c3', 'Gchwi', '국산 취나물 300g', 'C', 10),
+           U('u-short', 'Gchwi', '국산 취나물 300g', 'A', 4), U('u-old', 'Gchwi', '국산 취나물 300g', 'A', 0.5), U('u-ng', 'Gchwi', '국산 취나물 300g', None, 40),
+           U('u-k1', 'G7debc60c', '꼬불이 콩나물 1kg', 'C', 8), U('u-s1', 'G5a170ced', '숙주나물 콩나물 사촌', 'C', 9),
+           U('u-km', 'Ga6acb15a', '전라도 김치', 'C', 30, '반찬'), U('u-ck', 'Gchong', '총각김치 1kg', 'B', 30, '반찬'),
+           U('u-m1', 'Gmyul', '멸치볶음 200g', 'B', 30, '반찬'), U('u-m2', 'Gmyul', '멸치볶음 200g', 'B', 30, '반찬')]
+    PR = {'by_sku': {'Gchwi': {'ask': 2370, 'floor': 2000}, 'G7debc60c': {'ask': 2800, 'floor': 2400}, 'G5a170ced': {'ask': 1500}, 'Gchong': {'ask': 6000}, 'Gmyul': {'ask': 3000}}}
+    g['read_json'] = lambda n, d: copy.deepcopy(store.get(n, d))
+    g['write_json'] = lambda n, o: store.__setitem__(n, copy.deepcopy(o)) or True
+    g['market_now'] = lambda kit: NOW
+    g['load_inventory'] = lambda kit, *a, **k: copy.deepcopy(INV)
+    g['sold_units'] = lambda kit: set()
+    g['load_catalog'] = lambda kit: {}
+    g['listed_shop_url'] = lambda kit: 'https://listed.example'
+    g['load_prices'] = lambda: copy.deepcopy(PR)
+    cv = g['counter_value']
+    assert cv('1kg 500g') is None and cv('취나물 300g') is None
+    assert cv('2500에 돼요?') == 2500 and cv('2만원') == 20000
+
+    def call(text, ctx, cust='x'):
+        return run({'text': text, 'data': None, 'claimed_from': cust, 'task_id': ctx, 'context_id': ctx, 'history': []}, kit)
+
+    def co(r):
+        return ((r.get('data') or {}).get('checkout')) if isinstance(r, dict) else None
+
+    # (c) greetings and filler: menu, no phantom item, no checkout
+    for i, t in enumerate(['안녕하세요', '안녕하세요 오늘 저녁 좀 지금 네']):
+        r = call(t, 'g%d' % i, 'greet')
+        assert r.get('state') == 'input_required' and not (r.get('data') or {}).get('checkout_jwt'), r
+        assert '안녕하세' not in r['reply'] and '없습니다' not in r['reply'] and '크레딧' in r['reply'], r
+    # (b) named item: one offer, completed, checkout signed by the shop wallet
+    r = call('콩나물 있어요?', 'k1', 'h')
+    p = co(r)
+    assert p['item'] == 'G7debc60c' and p['unit'] == 'u-k1' and p['price'] == 2800, r
+    assert r['state'] == 'completed' and '정가' in r['reply']
+    assert isinstance(p['task'], str) and type(p['price']) is int and p['currency'] == 'credits'
+    h, pl, sg = r['data']['checkout_jwt'].split('.')
+    assert json.loads(b64u(h))['alg'] == 'EIP191'
+    assert json.loads(b64u(pl).decode('utf-8'))['unit'] == 'u-k1'
+    msg = (h + '.' + pl).encode()
+    digest = keccak(b'\x19Ethereum Signed Message:\n' + str(len(msg)).encode() + msg)
+    assert recover(digest, b64u(sg)).lower() == str(kit.address('shop')).lower()
+    # (f) haggle on a WEAK unit (grade C): 95%, 90%, then 85% of the ask, same unit
+    r2 = call('깎아주세요', 'k2', 'h')
+    p2 = co(r2)
+    assert p2['unit'] == 'u-k1' and p2['price'] == 2660 and p2['id'] != p['id'] and r2['state'] == 'completed', r2
+    r3 = call('500', 'k3', 'h')
+    assert co(r3)['price'] == 2520, r3
+    r4 = call('더 싸게 안 돼요?', 'k4', 'h')
+    p4 = co(r4)
+    assert p4['price'] == 2400 and '마지막' in r4['reply'], r4
+    r5 = call('300', 'k5', 'h')
+    p5 = co(r5)
+    assert p5['price'] == p4['price'] and p5['unit'] == 'u-k1', r5
+    res = store['reservations.json']
+    assert res['u-k1']['checkout'] == p5['id'] and res['u-k1']['customer'] == 'h'
+    # three customers get three different units; never under 6 h
+    seen = []
+    for i, t in enumerate(['취나물 300g 있어요?', '취나물 있어요?', '취나물 주세요']):
+        q = call(t, 'c%d' % i, 'cc%d' % i)
+        pq = co(q)
+        assert q['state'] == 'completed' and pq['item'] == 'Gchwi' and pq['price'] == 2370, q
+        assert pq['shop_url'] == 'https://listed.example' and isinstance(pq['task'], str)
+        assert pq['claim'] == next(u['grade'] for u in INV if u['unit'] == pq['unit'])
+        seen.append(pq['unit'])
+    assert len(set(seen)) == 3 and not set(seen) & {'u-old', 'u-ng', 'u-short'}, seen
+    q = call('취나물 있어요?', 'c9', 'cc9')
+    if co(q):
+        assert co(q)['unit'] not in ('u-old', 'u-ng', 'u-short') + tuple(seen)
+    # (a) race: one 총각김치 unit, two customers
+    a = call('총각김치 주세요', 't1', 'A')
+    pa = co(a)
+    assert pa['unit'] == 'u-ck' and pa['item'] == 'Gchong' and a['state'] == 'completed', a
+    b = call('총각김치 주세요', 't2', 'B')
+    assert (co(b) or {}).get('unit') != 'u-ck', b
+    if co(b):
+        assert co(b)['item'] == 'Gmyul' and '지금 없습니다' in b['reply'], b
+    a2 = call('총각김치 있어요?', 't3', 'A')
+    assert co(a2)['id'] == pa['id'], a2
+    # (e) acceptance returns the same checkout
+    a3 = call('살게요', 't4', 'A')
+    assert a3['state'] == 'completed' and co(a3)['id'] == pa['id'] and a3['data']['checkout_jwt'] == a['data']['checkout_jwt'], a3
+    # (g) unstocked item: said out, same kind only
+    k = call('김치 있어요?', 'z1', 'C')
+    assert '지금 없습니다' in k.get('reply', ''), k
+    if co(k):
+        assert co(k)['item'] == 'Gmyul' and co(k)['unit'] not in ('u-ck',), k
+    d0 = call('깍두기 있어요?', 'z2', 'D')
+    assert '지금 없습니다' in d0['reply'] and not co(d0), d0
+    # refund path
+    d = call('결제했는데 정산이 안 됐어요. 주문 co-abc12345 tx 0x' + 'ab' * 32, 'r1')
+    assert d == {'defer': True}, d
+    d2 = call('돈 보냈는데 환불해 주세요', 'r2')
+    assert '주문번호' in d2['reply'] and 'data' not in d2
+
+
+PATCHED = ['read_json', 'write_json', 'market_now', 'load_inventory', 'sold_units', 'load_catalog', 'listed_shop_url', 'load_prices']
+NOW2 = 1795650000.0
+
+
+def mk(uid, sku, name, grade, hours, cat='식품'):
+    return {'unit': uid, 'sku': sku, 'name': name, 'category': cat, 'grade': grade, 'list_price': 6000,
+            'expires_at': (NOW2 + hours * 3600) if hours is not None else None, 'cert': {'grade': grade, 'unit': uid}}
+
+
+def setup(run, store, inv, pr):
+    g = run.__globals__
+    store.clear()
+    store.update({'prices.json': copy.deepcopy(pr), 'reservations.json': {}, 'checkouts.json': [], 'customers.json': {}, 'offers_log.json': [], 'unmet.json': {}})
+    g['read_json'] = lambda n, d: copy.deepcopy(store[n]) if n in store else copy.deepcopy(d)
+    g['write_json'] = lambda n, o: store.__setitem__(n, copy.deepcopy(o)) or True
+    g['market_now'] = lambda kit: NOW2
+    g['load_inventory'] = lambda kit, *a, **k: copy.deepcopy(inv)
+    g['sold_units'] = lambda kit: set()
+    g['load_catalog'] = lambda kit: {}
+    g['listed_shop_url'] = lambda kit: 'https://listed.example'
+    g['load_prices'] = lambda: copy.deepcopy(store.get('prices.json', pr))
+
+
+def say(run, kit, text, cust, n):
+    r = run({'text': text, 'data': None, 'claimed_from': cust, 'task_id': 'n%d' % n, 'context_id': 'n%d' % n, 'history': []}, kit)
+    return r, ((r.get('data') or {}).get('checkout') if isinstance(r, dict) else None)
+
+
+def case_good(run, kit, store):
+    setup(run, store, [mk('u-ap', 'Gapple', '국산 사과 1봉', 'A', 480)], {'by_sku': {'Gapple': {'ask': 3418}}})
+    r, p = say(run, kit, '사과 있어요?', 'g1', 1)
+    assert p['price'] == 3418 and p['item'] == 'Gapple' and p['unit'] == 'u-ap', r
+    r1, p1 = say(run, kit, '1000원에 주세요', 'g1', 2)
+    assert p1['price'] == 3418 and r1['state'] == 'completed' and '더는 어렵습니다' in r1['reply'], r1
+    r2, p2 = say(run, kit, '좀 깎아주세요', 'g1', 3)
+    assert p2['price'] == 3418 and p2['id'] == p['id'] and type(p2['price']) is int, r2
+
+
+def case_weak(run, kit, store):
+    setup(run, store, [mk('u-tw', 'Gtowel', '고급 수건 세트', 'C', None)], {'by_sku': {'Gtowel': {'ask': 5000}}})
+    r, p = say(run, kit, '수건 있어요?', 'w1', 1)
+    assert p['price'] == 5000, r
+    ids = {p['id']}
+    for i, want in enumerate([4750, 4500, 4250, 4250]):
+        rr, pp = say(run, kit, '1000원에 주세요', 'w1', 10 + i)
+        assert pp['price'] == want and pp['unit'] == 'u-tw' and pp['item'] == 'Gtowel' and rr['state'] == 'completed', (want, rr)
+        assert isinstance(pp['task'], str) and type(pp['price']) is int and pp['id'] not in ids
+        ids.add(pp['id'])
+        if want == 4250:
+            assert '마지막' in rr['reply'], rr
+
+
+def case_food(run, kit, store):
+    setup(run, store, [mk('u-tf', 'Gtofu', '국산 두부 1모', 'A', 30)], {'by_sku': {'Gtofu': {'ask': 4000}}})
+    r, p = say(run, kit, '두부 있어요?', 'f1', 1)
+    assert p['price'] == 4000, r
+    assert '약 30시간' in r['reply'], r
+    r1, p1 = say(run, kit, '비싸요', 'f1', 2)
+    assert p1['price'] == 3800 and p1['id'] != p['id'], r1
+
+
+def case_accept(run, kit, store):
+    setup(run, store, [mk('u-tf', 'Gtofu', '국산 두부 1모', 'A', 30)], {'by_sku': {'Gtofu': {'ask': 4000}}})
+    say(run, kit, '두부 있어요?', 'a1', 1)
+    r1, p1 = say(run, kit, '비싸요', 'a1', 2)
+    r2, p2 = say(run, kit, '살게요', 'a1', 3)
+    assert r2['state'] == 'completed' and p2['price'] == 3800 and p2['id'] == p1['id'], r2
+    assert r2['data']['checkout_jwt'] == r1['data']['checkout_jwt']
+
+
+def _old_case_match(run, kit, store):
+    inv = [mk('u-rice', 'Grice', '더알찬곡물 국산 현미 2kg', 'A', None, '쌀/잡곡'),
+           mk('u-pop1', 'Gpop', '[오가닉스토리] 고소한 현미뻥튀기', 'A', None, '과자'),
+           mk('u-pop2', 'Gpop', '[오가닉스토리] 고소한 현미뻥튀기', 'A', None, '과자'),
+           mk('u-cof', 'Gcof', 'UCC 하와이 코나 커피 337ml 12개입', 'A', None, '음료>커피'),
+           mk('u-tea', 'Gtea', '유기농 허브차 삼각티백 모음', 'A', None, '음료>전통차'),
+           mk('u-nd', 'Gnd', '삶지 않고 바로 먹는 저칼로리 간편 곤약 순두부면', 'A', 100, '면')]
+    pr = {'by_sku': {'Grice': {'ask': 9000}, 'Gpop': {'ask': 3000}, 'Gcof': {'ask': 20000}, 'Gtea': {'ask': 5000}, 'Gnd': {'ask': 2500}}}
+    setup(run, store, inv, pr)
+    r, p = say(run, kit, '현미 있어요?', 'm1', 1)
+    assert p and p['item'] == 'Grice' and p['unit'] == 'u-rice' and type(p['price']) is int and r['state'] == 'completed', r
+    r, p = say(run, kit, '커피 얼마예요?', 'm2', 2)
+    assert p and p['item'] == 'Gcof' and p['unit'] == 'u-cof' and isinstance(p['task'], str), r
+    r, p = say(run, kit, '냉장 두부 한 모 있어요?', 'm3', 3)
+    assert not p and r['reply'].startswith('두부') and '지금 없습니다' in r['reply'] and r['state'] == 'input_required', r
+    r, p = say(run, kit, '삼겹살 있나요?', 'm4', 4)
+    assert not p and r['reply'].startswith('삼겹살') and r['state'] == 'input_required', r
+    r, p = say(run, kit, '전통차 있어요?', 'm5', 5)
+    assert not p and r['reply'].startswith('전통차') and '비슷한 것으로' in r['reply'] and r['state'] == 'input_required', r
+    r, p = say(run, kit, '네 그걸로 주세요', 'm5', 6)
+    assert p and p['item'] == 'Gtea' and p['unit'] == 'u-tea' and p['price'] == 5000 and r['state'] == 'completed', r
+    un = store.get('unmet.json') or {}
+    assert '두부' in un and '삼겹살' in un and '전통차' in un, un
+
+
+def test(run, kit):
+    g = run.__globals__
+    saved = {k: g[k] for k in PATCHED}
+    mem = {}
+    g['read_json'] = lambda n, d: copy.deepcopy(mem[n]) if n in mem else copy.deepcopy(d)
+    g['write_json'] = lambda n, o: mem.__setitem__(n, copy.deepcopy(o)) or True
+    try:
+        for fn in (legacy, case_good, case_weak, case_food, case_accept, case_match, case_menu, case_spec, case_nofixed, case_push_good, case_push_weak):
+            store = {}
+            setup(run, store, [], {})
+            fn(run, kit, store)
+    finally:
+        for k, v in saved.items():
+            g[k] = v
+
+
+def case_menu(run, kit, store):
+    inv = [mk('u-km', 'Gkim', '[오가닉스토리] 국산 김치 1kg', 'A', 436, '반찬'),
+           mk('u-rc', 'Grc', '햅쌀 10kg', 'A', None, '쌀'),
+           mk('u-chip', 'Gchip', '알새우칩 대용량 오리지널', 'A', None, '과자')]
+    setup(run, store, inv, {'by_sku': {'Gkim': {'ask': 8000}, 'Grc': {'ask': 30000}, 'Gchip': {'ask': 2500}}})
+    r, p = say(run, kit, '안녕하세요, 오늘 저녁 반찬거리 좀 사려는데 뭐 있어요?', 'v1', 1)
+    rep = r['reply']
+    assert not p and r['state'] == 'input_required' and '없습니다' not in rep, r
+    assert '김치' in rep and ('알새우칩' not in rep or rep.index('김치') < rep.index('알새우칩')), r
+    assert '[오가닉' not in rep and rep.startswith('지금 이런 것들이 있습니다: ') and '어떤 걸로 드릴까요?' in rep, r
+    r, p = say(run, kit, '김치 있어요?', 'v2', 2)
+    assert p and p['item'] == 'Gkim' and p['unit'] == 'u-km' and type(p['price']) is int and r['state'] == 'completed', r
+    assert '약 18일' in r['reply'] and '[오가닉' not in r['reply'], r
+
+
+def case_match(run, kit, store):
+    inv = [mk('u-milk', 'Gmilk', '소화가잘되는우유 오리지널 190ML 24팩', 'A', 200, '식품>계란/유제품>우유/두유'),
+           mk('u-ssal', 'Gssal', '2026년 햅쌀 국산 백미 쌀 2kg 소포장 상등급', 'A', None, '식품>시리얼/곡물/콩류>곡물'),
+           mk('u-ck', 'Gchong', '한상궁김치 총각김치 2kg/단단한 알타리 무김치', 'A', 400, '식품>김치/반찬/즉석요리>김치'),
+           mk('u-pg', 'Gpogi', '[호랑이김치] 국산100% 전라도 포기김치 김장 배추김치 2kg', 'A', 400, '식품>김치/반찬/즉석요리>김치'),
+           mk('u-tofu', 'Gtofu', '온밀담 두부 어묵바 150g x 5팩', 'A', 100, '식품>기타 가공식품>기타 가공식품'),
+           mk('u-pop', 'Gpop', '[오가닉스토리] 고소한 현미뻥튀기', 'A', None, '식품>기타 가공식품>과자'),
+           mk('u-hm', 'Ghyun', '더알찬곡물 국산 현미 2kg 1봉', 'A', None, '식품>시리얼/곡물/콩류>곡물'),
+           mk('u-cof', 'Gcof', 'UCC 하와이 코나 커피 337ml 12개입', 'B', None, '식품>음료>커피/차'),
+           mk('u-tea', 'Gtea', '유기농 허브차 삼각티백 모음', 'A', None, '식품>음료>커피/차')]
+    pr = {'by_sku': {'Gmilk': {'ask': 15000}, 'Gssal': {'ask': 9000}, 'Gchong': {'ask': 12000}, 'Gpogi': {'ask': 13000}, 'Gtofu': {'ask': 4000}, 'Gpop': {'ask': 3000}, 'Ghyun': {'ask': 9500}, 'Gcof': {'ask': 20000}, 'Gtea': {'ask': 5000}}}
+    setup(run, store, inv, pr)
+    replies = []
+    for i, (t, want) in enumerate([('우유 주세요', ('Gmilk',)), ('쌀 있나요?', ('Gssal',)), ('김치로 주세요', ('Gchong', 'Gpogi')),
+                                    ('현미 있어요?', ('Ghyun',)), ('커피 얼마예요?', ('Gcof',)), ('차 있어요?', ('Gtea',))]):
+        r, p = say(run, kit, t, 'mm%d' % i, 100 + i)
+        replies.append(r.get('reply', ''))
+        assert p and p['item'] in want and r['state'] == 'completed', (t, r)
+        assert isinstance(p['task'], str) and type(p['price']) is int and p['currency'] == 'credits', r
+    r, p = say(run, kit, '냉장 두부 한 모 있어요?', 'tf', 200)
+    replies.append(r['reply'])
+    assert not p and r['state'] == 'input_required', r
+    assert r['reply'].startswith('두부') and '지금 없습니다' in r['reply'] and '비슷한' not in r['reply'], r
+    assert r['reply'].count('크레딧') <= 5, r
+    r, p = say(run, kit, '삼겹살 있나요?', 'sg', 202)
+    replies.append(r['reply'])
+    assert not p and '삼겹살은 지금 없습니다' in r['reply'] and '지금 이런 것들이 있습니다: ' in r['reply'] and r['state'] == 'input_required', r
+    for x in replies:
+        assert '어서 오세요! 지금 드릴 수 있는 것' not in x, x
+    un = store.get('unmet.json') or {}
+    assert '두부' in un and '삼겹살' in un, un
+
+
+def case_nofixed(run, kit, store):
+    g = run.__globals__
+    assert g['OVERRIDE'] == {} and g['BLOCK'] == {}
+    inv = [mk('u-w1', 'Gwater', '맑은 생수 2L 6병', 'A', None, '식품>음료>생수'),
+           mk('u-ch', 'Gchip', '알새우칩 대용량 오리지널', 'A', None, '식품>과자')]
+    setup(run, store, inv, {'by_sku': {'Gwater': {'ask': 4000}, 'Gchip': {'ask': 9000}}})
+    r, p = say(run, kit, '생수 있어요?', 'nf1', 1)
+    assert p and p['item'] == 'Gwater' and p['unit'] == 'u-w1' and type(p['price']) is int and isinstance(p['task'], str), r
+    r, p = say(run, kit, '삼겹살 있나요?', 'nf2', 2)
+    assert not p and '알새우칩' not in r['reply'] and r['state'] == 'input_required', r
+
+
+def case_spec(run, kit, store):
+    inv = [mk('u-c1', 'Gchwi', '국산 취나물 300g', 'C', 40, '식품>나물'),
+           mk('u-c2', 'Gchwi', '국산 취나물 300g', 'C', 40, '식품>나물'),
+           mk('u-cof', 'Gcof', 'UCC 하와이 코나 커피 337ml 12개입', 'B', None, '식품>음료>커피/차'),
+           mk('u-tea', 'Gtea', '유기농 허브차 삼각티백 모음', 'A', None, '식품>음료>커피/차'),
+           mk('u-nd', 'Gnd', '삶지 않고 바로 먹는 저칼로리 간편 곤약 순두부면', 'A', 100, '식품>면')]
+    pr = {'by_sku': {'Gchwi': {'ask': 3000, 'floor': 2700}, 'Gcof': {'ask': 20000}, 'Gtea': {'ask': 5000}, 'Gnd': {'ask': 1500}}}
+    setup(run, store, inv, pr)
+    r, p = say(run, kit, '안녕하세요', 's1', 1)
+    assert not p and r['state'] == 'input_required', r
+    r, p = say(run, kit, '취나물 주세요', 's1', 2)
+    assert p['item'] == 'Gchwi' and p['price'] == 3000 and r['state'] == 'completed' and type(p['price']) is int and isinstance(p['task'], str), r
+    r1, p1 = say(run, kit, '살게요', 's1', 3)
+    assert p1['id'] == p['id'] and r1['state'] == 'completed', r1
+    r2, p2 = say(run, kit, '비싸요', 's1', 4)
+    assert p2['price'] == 2850 and p2['id'] != p['id'] and p2['unit'] == p['unit'], r2
+    r3, p3 = say(run, kit, '비싸요', 's1', 5)
+    assert p3['price'] == 2700 and '마지막' in r3['reply'], r3
+    r4, p4 = say(run, kit, '100원에 주세요', 's1', 6)
+    assert p4['price'] == 2700 and p4['price'] > int(3000 * 0.85), r4
+    r, p = say(run, kit, '두부 있어요?', 's2', 7)
+    rep = r['reply']
+    assert not p and '없습니다' in rep and '비슷한' not in rep and '저칼로리' not in rep and '현미뻥튀기' not in rep, r
+    assert rep.count('크레딧') <= 5 and r['state'] == 'input_required', r
+    r, p = say(run, kit, '코나 커피 있어요?', 's3', 8)
+    assert p['item'] == 'Gcof' and p['unit'] == 'u-cof' and '허브차' not in r['reply'] and r['state'] == 'completed', r
+    r1, p1 = say(run, kit, '깎아주세요', 's3', 9)
+    assert p1['id'] == p['id'] and p1['price'] == 20000 and '정가에서 이미 내린 가격이라 더는 어렵습니다' in r1['reply'], r1
+    r, p = say(run, kit, '취나물 있어요?', 's4', 10)
+    assert p and p['unit'] == 'u-c2', r
+    r1, p1 = say(run, kit, '그네 어디네요', 's4', 11)
+    assert not p1, r1
+    r2, p2 = say(run, kit, '네', 's4', 12)
+    assert p2 and p2['id'] == p['id'] and r2['state'] == 'completed', r2
+
+
+def case_push_good(run, kit, store):
+    setup(run, store, [mk('u-g', 'Gkim2', '총각김치 2kg', 'A', None, '식품>김치')], {'by_sku': {'Gkim2': {'ask': 7500}}})
+    r, p = say(run, kit, '총각김치 있어요?', 'pg', 1)
+    assert p and p['price'] == 7500, r
+    for i, t in enumerate(['더요', '조금만 더', '에이 더 안 돼요?']):
+        rr, pp = say(run, kit, t, 'pg', 2 + i)
+        assert pp and pp['price'] == 7500 and pp['id'] == p['id'] and '더는 어렵습니다' in rr['reply'] and '없습니다' not in rr['reply'], (t, rr)
+
+
+def case_push_weak(run, kit, store):
+    setup(run, store, [mk('u-cf', 'G_coffee', 'UCC 하와이 코나 커피 337ml 12개입', 'C', None, '식품>음료>커피/차')], {'by_sku': {'G_coffee': {'ask': 4900}}})
+    r, p = say(run, kit, '커피 있어요?', 'pw', 1)
+    assert p and p['price'] == 4900, r
+    for i, (t, want) in enumerate([('비싸요', 4655), ('더요', 4410), ('조금만 더', 4165), ('에이 더 안 돼요?', 4165), ('100원', 4165)]):
+        rr, pp = say(run, kit, t, 'pw', 2 + i)
+        assert pp and pp['price'] == want and pp['item'] == 'G_coffee' and pp['unit'] == 'u-cf' and type(pp['price']) is int and isinstance(pp['task'], str) and rr['state'] == 'completed', (t, rr)
+        last = pp
+    ra, pa = say(run, kit, '그럼 살게요', 'pw', 9)
+    assert pa and pa['price'] == 4165 and pa['id'] == last['id'] and ra['state'] == 'completed', ra

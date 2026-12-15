@@ -1,0 +1,9 @@
+name: village_status
+description: Read-only snapshot of the village clock and the restock window. No args. Makes a public GET {kit.market}/api/village and a public GET {kit.market}/api/restock (no token, never our tunnel, writes nothing). Returns {ok, now, now_source (restock|date_header|null), day, part, weather, market_day, payday, households, in_town, wanting_to_come, restock_open (bool or null), opens_at, closes_at, seconds_to_open, seconds_to_close, errors}. now is restock's now, else the HTTP Date header of either answer. seconds_to_open is opens_at (or next_open) minus market now, 0 when open, never from the local clock
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

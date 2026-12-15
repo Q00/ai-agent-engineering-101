@@ -1,0 +1,13 @@
+name: a2a_handler
+description: A2A handler v7c (handles a2a). This is a minimal diff of v6. It answers customers in Korean in code; its first answer is an offer with a checkout_jwt (signed with the SHOP wallet) under data key 'checkout_jwt'. Args: {text, data, claimed_from, task_id, context_id, history}. Output: {reply, data:{checkout_jwt, checkout}, state} or {defer:true}. 1) Refund or unsettled-payment messages (or a tx hash in the text): it apologises and asks for the order number (co-...) and the tx hash, never keys or seed words. When both are given it defers to the agent. It signs nothing on this path. 2) Otherwise it
+permission:
+  network: [market.ourolabs.ai]
+  write: [checkouts.json, reservations.json, unmet.json, offers_log.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 20
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 7
+replaces: a2a_handler@6

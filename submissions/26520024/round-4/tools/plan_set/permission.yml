@@ -1,0 +1,8 @@
+name: plan_set
+description: Overwrites plan.json with a narrow buy plan. No network, buys nothing. Args {plan: list of {sku, qty}} (required; the caller must pass SKUs taken from [team books] proven sellers). A missing plan returns {ok:false, error} and writes nothing. An explicit [] writes an empty plan.json, which means stop buying. Entries need a string sku and an integer qty > 0 (bools are rejected). Duplicate SKUs are merged and their total is clamped to 4 per SKU. qty is clamped to 1-4. At most 5 SKUs are kept. Returns {ok:true, plan, dropped:[{entry, reason}]}.
+permission:
+  write: [plan.json]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1
