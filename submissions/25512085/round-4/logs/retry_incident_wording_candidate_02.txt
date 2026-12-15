@@ -1,0 +1,28 @@
+﻿{"base_bundle_reference": "e4e5612cc81ec1a883b6a50e9cc22eafe45020c6a6419cff9238878387e04947", "base_git": "df87e54500b6ec4529d67171e263562eeb8f42f1", "sha256": {"kit/agent_kit.py": "58ca0c6b29df5b17336ef175adc6c91cc2c89ce4578cde0cd3aed4226cdbbf22", "tools/sales_handler/logic.py": "74dbab7cb19a4da8180a80abe3e513980a6812dd697bf34ecb2ff541c0154627", "tools/sales_handler/test.py": "caaebb3c9cb330bf520054e26a388f11f7f75e06733b1b73675cce0d3b93f038"}}
+python.exe : test_concurrent_processes_do_not_overwrite_or_sign_twice (__main__.CandidateTest.test_concurrent_processes
+_do_not_overwrite_or_sign_twice) ... ok
+At line:1 char:376
++ ... ed'};$tests=& $py -B -X utf8 "$r/staging/reservation_retry_v90/test_c ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_concurrent...n_twice) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_exact_until_and_no_inventory_on_live_retry (__main__.CandidateTest.test_exact_until_and_no_inventory_on_live_retry
+) ... ok
+test_failed_write_and_uncertain_signer (__main__.CandidateTest.test_failed_write_and_uncertain_signer) ... ok
+test_real_a2a_original_and_no_artifact_echo (__main__.CandidateTest.test_real_a2a_original_and_no_artifact_echo) ... Di
+spatcher task is not running. Cannot wait for event dispatch.
+Dispatcher task is not running. Cannot wait for event dispatch.
+Dispatcher task is not running. Cannot wait for event dispatch.
+ok
+test_verified_runner_live_hold_with_no_write_or_wallet_permission (__main__.CandidateTest.test_verified_runner_live_hol
+d_with_no_write_or_wallet_permission) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 2.936s
+
+OK
+{"check": "17:20 customer wording, synthetic prior attachment and hold", "kit_sha": "58ca0c6b29df5b17336ef175adc6c91cc2c89ce4578cde0cd3aed4226cdbbf22", "ok": true, "points_to_original": true, "new_signatures": 0, "new_artifacts": 0, "expiry_delta": 0, "both_forms_passed": true, "live_customer_calls": 0}
+{"check": "legacy_tool_only", "mode": "fast", "cases": 57, "original_fail": 24, "candidate_fail": 24, "new_fail": 0, "identical_reasons": true, "candidate_pass": false, "wrong": 0, "missing": 14, "bundle": "c045b1d660258e78f0f040d548d0f60b38c6764b8f63a466863ca89bb3884171"}
+{"check": "legacy_tool_only", "mode": "full", "cases": 753, "original_fail": 46, "candidate_fail": 46, "new_fail": 0, "identical_reasons": true, "candidate_pass": false, "wrong": 0, "missing": 36, "bundle": "c045b1d660258e78f0f040d548d0f60b38c6764b8f63a466863ca89bb3884171"}
+unit_exit=0 incident_exit=0 comparison_exit=0

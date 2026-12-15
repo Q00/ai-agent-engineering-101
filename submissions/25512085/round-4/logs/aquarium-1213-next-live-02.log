@@ -1,0 +1,45 @@
+2026-12-13T14:06:53.609432+09:00
+PASS customer-specific fresh prices, private fields excluded, stale quote omitted
+PASS exactly one bounded live inventory lookup, no second call for the same customer
+PASS answered while supply still blocked, no nested batch, pending owner message preserved
+PASS one attempt on worker error, no automatic payment retry
+PASS stock, BDI freshness, regular price, goods clearance and stale quote
+PASS exact task, price conflict, existing reservation, single attachment, no replay
+PASS short deadline before issuer, expired output, other buyer's reservation
+Inventory, supply, conversation, settlement checks 2026-12-13T14:06:54.487594+09:00
+PASS original archive verified, v5 bytes, unique payments, pending 394318 739 0
+Journal and market supply counts 39 39
+PASS supply count, merchandise and gross debit 39 263253 315156
+PASS every SKU and grade, units 37 {'A': 7, 'B': 30, 'C': 17, 'null': 0} 54
+Since recovery, replies, median seconds, timeouts 314 17.3205 2
+Requests starting after morning wake, count, median seconds, timeouts 299 17.125 0
+Batches with purchases, successful no-ops, blocked 24 32 5
+PASS signature, attachment and ledger price, counts 60 60 33
+Since 13:56:48 KST, signed, attached, confirmed 1 1 1
+After change, mature conversions exclude last 4 minutes {'hours': 24, 'turns': 6, 'attached': 1, 'waiting': 0, 'eligible': 1, 'converted': 1, 'conversion_pct': 100.0, 'median': 12.7, 'p90': 25.0, 'timeouts': 0}
+After change, supply entries and goods cost 1 19308
+24h visits, attached sessions, store visits with purchase, receipts 478 91 49 49
+24h revenue, net estimate, collected storage, expired cost, estimated carry/h 416451 -59971 64445 52618 2644
+PASS fresh owner feed, no unconfirmed payments
+PASS 24h sealed confirmed, unresolved, allocated storage and period estimate 3 0 63504 -59030
+PASS quantity bounds, clearance exclusions. Lines, excluded, overrides, hourly clearance carry 34 30 0 2322
+client-app/workers/ops_watchdog.py 2002b7ecd7bff1c6
+client-app/workers/restock_demand_review.py 7a35f9b813f3b1af
+client-app/workers/customer_flow_feed.py 0b95bc2d457d0e27
+client-app/workers/onj_accounts.py 89b267dfdc90adfc
+client-app/workers/onj_economy.py 51c283fd810d61b0
+client-app/round4/onj_advice.py c6cf80f572997aa8
+client-app/workers/onj_kpi.py cd2d35318b6c4692
+client-app/round4/agent_kit.py 809b86ea33e4d4b8
+client-app/round4/market_kit.py adff0f3d4a707c3a
+client-app/round4/onj_stock.py d290052eee654270
+client-app/round4/onj_turn.py d5ee5c2fb77f821d
+client-app/round4/onj_service.py 91034fb78460da1f
+client-app/round4/onj_prices.py 496c940c459c8283
+client-app/round4/harness_bdi.py dca175fb194d9e3d
+client-app/round4/harness_tool_linter.py 93cfecf7c9b4f8c7
+client-app/round4/harness_tool_router.py 1f1e00f80c6633e4
+project/app/market-board/index.html 9eacfd9d73bac90b
+project/app/customer-flow/index.html c7b8fa5e47fdc213
+project/app/store-presence/index.html 247245bbeda45287
+project/app/store-presence/visitors.js 0559ca8d8c0d25b3

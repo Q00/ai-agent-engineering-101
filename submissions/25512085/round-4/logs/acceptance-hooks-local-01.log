@@ -1,0 +1,88 @@
+$ <python> -B -m unittest discover -s submissions/25512085/round-4/management -p test_acceptance_nomination.py -v
+Python 3.10.20 (main, Jul 23 2026, 14:42:02) [MSC v.1944 64 bit (AMD64)]
+test_completed_return_directly_in_run_is_also_supported (test_acceptance_nomination.HookScopeTests) ... ok
+test_exact_hook_abi_accepts_synthetic_scaffold (test_acceptance_nomination.HookScopeTests) ... ok
+test_exact_scaffold_and_single_write_are_required (test_acceptance_nomination.HookScopeTests) ... test_hook_language_refuses_scope_or_unbounded_constructs (test_acceptance_nomination.HookScopeTests) ... ok
+test_byte_and_spool_limits_and_pins (test_acceptance_nomination.NominationTests) ... ok
+test_candidate_hash_rechecked_by_both_readers (test_acceptance_nomination.NominationTests) ... ok
+test_cas_and_replays_never_replace_immutable_artifacts (test_acceptance_nomination.NominationTests) ... ok
+test_empty_then_verified_exact_receipt (test_acceptance_nomination.NominationTests) ... ok
+test_interrupted_job_does_not_replace_winner (test_acceptance_nomination.NominationTests) ... ok
+test_manifest_never_accepts_results_or_fabricated_receipts (test_acceptance_nomination.NominationTests) ... ok
+test_permissions_fail_closed (test_acceptance_nomination.NominationTests) ... ok
+test_pure_early_reply_is_allowed (test_acceptance_nomination.NominationTests) ... ok
+test_recover_job_published_before_current_with_same_generation (test_acceptance_nomination.NominationTests) ... ok
+test_recover_object_published_before_job (test_acceptance_nomination.NominationTests) ... ok
+test_rejects_changed_imports_tool_calls_or_test_specific_names (test_acceptance_nomination.NominationTests) ... ok
+test_replay_after_current_published_before_receipt (test_acceptance_nomination.NominationTests) ... ok
+test_scope_reasserted_even_if_root_seals_an_old_valid_receipt (test_acceptance_nomination.NominationTests) ... ok
+test_two_distinct_registrations_same_generation_only_one_wins (test_acceptance_nomination.NominationTests) ... ok
+test_uninstalled_cli_refuses_before_reading_any_candidate (test_acceptance_nomination.NominationTests) ... ok
+
+======================================================================
+FAIL: test_exact_scaffold_and_single_write_are_required (test_acceptance_nomination.HookScopeTests) (changed=b'def run(args, kit):\n    reserved, us, now = {}, [], 0\n    try:\n       ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\clair\Desktop\Projects\ai-agent-engineering-101\submissions\25512085\round-4\management\test_acceptance_nomination.py", line 414, in test_exact_scaffold_and_single_write_are_required
+    with self.subTest(changed=changed[:70]), self.assertRaises(n.NominationError):
+AssertionError: NominationError not raised
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.560s
+
+FAILED (failures=1)
+exit=1
+$ <python> -B -m unittest discover -s submissions/25512085/round-4/management -p test_acceptance_nomination.py -v
+Python 3.10.20 (main, Jul 23 2026, 14:42:02) [MSC v.1944 64 bit (AMD64)]
+test_completed_return_directly_in_run_is_also_supported (test_acceptance_nomination.HookScopeTests) ... ok
+test_exact_hook_abi_accepts_synthetic_scaffold (test_acceptance_nomination.HookScopeTests) ... ok
+test_exact_scaffold_and_single_write_are_required (test_acceptance_nomination.HookScopeTests) ... ok
+test_hook_language_refuses_scope_or_unbounded_constructs (test_acceptance_nomination.HookScopeTests) ... ok
+test_byte_and_spool_limits_and_pins (test_acceptance_nomination.NominationTests) ... ok
+test_candidate_hash_rechecked_by_both_readers (test_acceptance_nomination.NominationTests) ... ok
+test_cas_and_replays_never_replace_immutable_artifacts (test_acceptance_nomination.NominationTests) ... ok
+test_empty_then_verified_exact_receipt (test_acceptance_nomination.NominationTests) ... ok
+test_interrupted_job_does_not_replace_winner (test_acceptance_nomination.NominationTests) ... ok
+test_manifest_never_accepts_results_or_fabricated_receipts (test_acceptance_nomination.NominationTests) ... ok
+test_permissions_fail_closed (test_acceptance_nomination.NominationTests) ... ok
+test_pure_early_reply_is_allowed (test_acceptance_nomination.NominationTests) ... ok
+test_recover_job_published_before_current_with_same_generation (test_acceptance_nomination.NominationTests) ... ok
+test_recover_object_published_before_job (test_acceptance_nomination.NominationTests) ... ok
+test_rejects_changed_imports_tool_calls_or_test_specific_names (test_acceptance_nomination.NominationTests) ... ok
+test_replay_after_current_published_before_receipt (test_acceptance_nomination.NominationTests) ... ok
+test_scope_reasserted_even_if_root_seals_an_old_valid_receipt (test_acceptance_nomination.NominationTests) ... ok
+test_two_distinct_registrations_same_generation_only_one_wins (test_acceptance_nomination.NominationTests) ... ok
+test_uninstalled_cli_refuses_before_reading_any_candidate (test_acceptance_nomination.NominationTests) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.578s
+
+OK
+exit=0
+$ <python> -B -m unittest discover -s submissions/25512085/round-4/management -p test_acceptance_nomination.py -v
+Python 3.13.14 (main, Jul 23 2026, 14:44:10) [MSC v.1944 64 bit (AMD64)]
+test_completed_return_directly_in_run_is_also_supported (test_acceptance_nomination.HookScopeTests.test_completed_return_directly_in_run_is_also_supported) ... ok
+test_exact_hook_abi_accepts_synthetic_scaffold (test_acceptance_nomination.HookScopeTests.test_exact_hook_abi_accepts_synthetic_scaffold) ... ok
+test_exact_scaffold_and_single_write_are_required (test_acceptance_nomination.HookScopeTests.test_exact_scaffold_and_single_write_are_required) ... ok
+test_hook_language_refuses_scope_or_unbounded_constructs (test_acceptance_nomination.HookScopeTests.test_hook_language_refuses_scope_or_unbounded_constructs) ... ok
+test_byte_and_spool_limits_and_pins (test_acceptance_nomination.NominationTests.test_byte_and_spool_limits_and_pins) ... ok
+test_candidate_hash_rechecked_by_both_readers (test_acceptance_nomination.NominationTests.test_candidate_hash_rechecked_by_both_readers) ... ok
+test_cas_and_replays_never_replace_immutable_artifacts (test_acceptance_nomination.NominationTests.test_cas_and_replays_never_replace_immutable_artifacts) ... ok
+test_empty_then_verified_exact_receipt (test_acceptance_nomination.NominationTests.test_empty_then_verified_exact_receipt) ... ok
+test_interrupted_job_does_not_replace_winner (test_acceptance_nomination.NominationTests.test_interrupted_job_does_not_replace_winner) ... ok
+test_manifest_never_accepts_results_or_fabricated_receipts (test_acceptance_nomination.NominationTests.test_manifest_never_accepts_results_or_fabricated_receipts) ... ok
+test_permissions_fail_closed (test_acceptance_nomination.NominationTests.test_permissions_fail_closed) ... ok
+test_pure_early_reply_is_allowed (test_acceptance_nomination.NominationTests.test_pure_early_reply_is_allowed) ... ok
+test_recover_job_published_before_current_with_same_generation (test_acceptance_nomination.NominationTests.test_recover_job_published_before_current_with_same_generation) ... ok
+test_recover_object_published_before_job (test_acceptance_nomination.NominationTests.test_recover_object_published_before_job) ... ok
+test_rejects_changed_imports_tool_calls_or_test_specific_names (test_acceptance_nomination.NominationTests.test_rejects_changed_imports_tool_calls_or_test_specific_names) ... ok
+test_replay_after_current_published_before_receipt (test_acceptance_nomination.NominationTests.test_replay_after_current_published_before_receipt) ... ok
+test_scope_reasserted_even_if_root_seals_an_old_valid_receipt (test_acceptance_nomination.NominationTests.test_scope_reasserted_even_if_root_seals_an_old_valid_receipt) ... ok
+test_two_distinct_registrations_same_generation_only_one_wins (test_acceptance_nomination.NominationTests.test_two_distinct_registrations_same_generation_only_one_wins) ... ok
+test_uninstalled_cli_refuses_before_reading_any_candidate (test_acceptance_nomination.NominationTests.test_uninstalled_cli_refuses_before_reading_any_candidate) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.502s
+
+OK
+exit=0

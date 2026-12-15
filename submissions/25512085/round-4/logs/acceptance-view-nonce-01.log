@@ -1,0 +1,30 @@
+node --test test_acceptance_view.cjs test_management_ui.cjs test_experiment_ui.cjs
+✔ one static card is hidden until authenticated GET queue → watermark → begin → 16 markers → end → bound answer (20.6858ms)
+✔ zero, missing, unauthorized, stale and offline never issue a challenge; zero polls slowly (3.3945ms)
+✔ missing or malformed watermark fails closed before opening the trigger (7.4873ms)
+✔ begin is a capped static schema-1 response; errors never open markers (4.9447ms)
+✔ begin must complete before all parallel markers, and end waits for every marker (3.2787ms)
+✔ missing crypto or too few distinct secure bytes never opens a proof route (1.3651ms)
+✔ changed serial is not enough: another tab, null nonce, wrong ID, stale/future proof, or malformed fields fail closed (13.7409ms)
+✔ a regressed Date cannot make a delayed answer with the correct nonce fresh (1.7662ms)
+✔ unchanged watermark retries without reopening begin; stopped or hung verifier times out (4.6296ms)
+✔ renewal hides the card before any GET and no card returns with only the old serial (1.7594ms)
+✔ same ID can renew with a newly verified serial without adding a second card (3.6695ms)
+✔ proof TTL and earlier queue TTL clear the card without a network response (3.564ms)
+✔ visibility clears synchronously and discards late results from the aborted generation (5.0456ms)
+✔ reject non-projected, failed, future or malformed queue data before any verifier request (9.9831ms)
+✔ only back navigation and the parent keeps the historical links (1.1218ms)
+✔ one read-only request and clearly historical results with each fixed case (17.8754ms)
+✔ an empty candidate phase does not invent results or model success (1.384ms)
+✔ unauthorized, invalid, or unavailable responses show no report data (9.0057ms)
+✔ unknown suite strings never become markup or visible report text; only navigation is back (1.9144ms)
+✔ owner sees only evidence and clearly marked proposed tests; no writes (19.4556ms)
+✔ no login or incomplete sync never shows trade values (1.8482ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 209.5214

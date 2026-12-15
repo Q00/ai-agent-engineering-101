@@ -1,0 +1,38 @@
+2026-11-25 · local Windows · Node v24.19.0 · offline, no Gate/VM/market calls
+
+> node --check submissions/25512085/round-4/app/mj-observation/view.js
+> node --check submissions/25512085/round-4/mj_preview/test_owner_ui.cjs
+Both syntax checks exited 0.
+
+First functional attempt: 7 passed, 1 failed. Malformed JSON from the
+host Response produced a different-realm SyntaxError in the mocked DOM;
+the script mislabeled it as a connection error. The script now maps the
+exception's name to a fixed label without rendering its text.
+
+> node --test submissions/25512085/round-4/mj_preview/test_owner_ui.cjs
+✔ static read-only page wires only its local script and existing miniapp link (1.4515ms)
+✔ fresh aggregates, true zero vs null, and ledger progress without partial counts (1.1887ms)
+✔ top-level and per-section expiry, invalid time, missing and failed states hide values (0.7285ms)
+✔ a wholesale boundary is not a fresh claim that the window opened or closed (0.3797ms)
+✔ HTTP Date wins over device wall clock and numbers expire even during a hung refresh (25.4464ms)
+✔ window restore and visibility resume start hidden and reject expired/future snapshots (1.9405ms)
+✔ an unchanged snapshot stays expired even if the Gate continues returning HTTP 200 (1.4499ms)
+✔ 401, 404, other HTTP errors, invalid JSON and network rejection clear previous numbers (5.6942ms)
+✔ opaque extra fields and non-allowlisted content never reach textContent (1.1046ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 142.5601
+
+> node submissions/25512085/round-4/mj_preview/test_owner_ui.cjs --fixture $tmp --now 1795560000
+Exit 0. Synthetic fixture: 0 SKU / 0 units; ledger 23 with no unsettled
+aggregate exposed; previously closed wholesale with next opening/closing in KST.
+> node submissions/25512085/round-4/mj_preview/test_owner_ui.cjs --fixture $tmp --now 1795560301
+Exit 0. All cards omit values and progress; snapshot expired.
+$tmp was a unique local JSON under Temp/opencode and was removed.
+
+Real collector DB, Gate auth/serving and live rendering were not tested in this work.

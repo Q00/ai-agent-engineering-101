@@ -1,0 +1,78 @@
+$ installed CPython 3.10 -VV; installed CPython 3.10 -B -m unittest -v test_acceptance_nomination test_acceptance_archive
+Python 3.10.20 (main, Jul 23 2026, 14:42:02) [MSC v.1944 64 bit (AMD64)]
+test_byte_and_spool_limits_and_pins (test_acceptance_nomination.NominationTests) ... ok
+test_candidate_hash_rechecked_by_both_readers (test_acceptance_nomination.NominationTests) ... ok
+test_cas_and_replays_never_replace_immutable_artifacts (test_acceptance_nomination.NominationTests) ... ok
+test_empty_then_verified_exact_receipt (test_acceptance_nomination.NominationTests) ... ok
+test_interrupted_job_does_not_replace_winner (test_acceptance_nomination.NominationTests) ... ok
+test_manifest_never_accepts_results_or_fabricated_receipts (test_acceptance_nomination.NominationTests) ... ok
+test_permissions_fail_closed (test_acceptance_nomination.NominationTests) ... ok
+test_pure_early_reply_is_allowed (test_acceptance_nomination.NominationTests) ... ok
+test_recover_job_published_before_current_with_same_generation (test_acceptance_nomination.NominationTests) ... ok
+test_recover_object_published_before_job (test_acceptance_nomination.NominationTests) ... ok
+test_rejects_changed_imports_tool_calls_or_test_specific_names (test_acceptance_nomination.NominationTests) ... ok
+test_replay_after_current_published_before_receipt (test_acceptance_nomination.NominationTests) ... ok
+test_scope_reasserted_even_if_root_seals_an_old_valid_receipt (test_acceptance_nomination.NominationTests) ... ok
+test_two_distinct_registrations_same_generation_only_one_wins (test_acceptance_nomination.NominationTests) ... ok
+test_uninstalled_cli_refuses_before_reading_any_candidate (test_acceptance_nomination.NominationTests) ... ok
+test_blob_is_once_and_verifies_existing (test_acceptance_archive.ArchiveTests) ... ok
+test_blob_torn_stage_then_publish_before_index (test_acceptance_archive.ArchiveTests) ... ok
+test_bounds_and_formats (test_acceptance_archive.ArchiveTests) ... ok
+test_canonical_replay_conflicts_and_kst_boundary (test_acceptance_archive.ArchiveTests) ... ok
+test_full_event_tail_before_index_commit_is_not_duplicated (test_acceptance_archive.ArchiveTests) ... ok
+test_hex_id_case_does_not_create_another_event (test_acceptance_archive.ArchiveTests) ... ok
+test_index_does_not_keep_committed_result_payload (test_acceptance_archive.ArchiveTests) ... ok
+test_nonmatching_torn_tail_fails_closed (test_acceptance_archive.ArchiveTests) ... ok
+test_rotation_crash_after_source_remove_before_index (test_acceptance_archive.ArchiveTests) ... ok
+test_rotation_crash_leaves_source_then_recovers (test_acceptance_archive.ArchiveTests) ... ok
+test_rotation_discards_only_its_incomplete_scratch (test_acceptance_archive.ArchiveTests) ... ok
+test_rotation_exact_bytes_closed_only_and_late_refusal (test_acceptance_archive.ArchiveTests) ... ok
+test_rotation_never_unlinks_on_mismatch (test_acceptance_archive.ArchiveTests) ... ok
+test_rotation_rejects_bad_published_gzip (test_acceptance_archive.ArchiveTests) ... ok
+test_torn_event_and_abrupt_process_exit (test_acceptance_archive.ArchiveTests) ... ok
+test_unindexed_history_is_not_replaced (test_acceptance_archive.ArchiveTests) ... ok
+
+----------------------------------------------------------------------
+Ran 31 tests in 1.248s
+
+OK
+exit=0
+$ python -VV; python -B -m unittest -v test_acceptance_nomination test_acceptance_archive
+Python 3.13.14 (main, Jul 23 2026, 14:44:10) [MSC v.1944 64 bit (AMD64)]
+test_byte_and_spool_limits_and_pins (test_acceptance_nomination.NominationTests.test_byte_and_spool_limits_and_pins) ... ok
+test_candidate_hash_rechecked_by_both_readers (test_acceptance_nomination.NominationTests.test_candidate_hash_rechecked_by_both_readers) ... ok
+test_cas_and_replays_never_replace_immutable_artifacts (test_acceptance_nomination.NominationTests.test_cas_and_replays_never_replace_immutable_artifacts) ... ok
+test_empty_then_verified_exact_receipt (test_acceptance_nomination.NominationTests.test_empty_then_verified_exact_receipt) ... ok
+test_interrupted_job_does_not_replace_winner (test_acceptance_nomination.NominationTests.test_interrupted_job_does_not_replace_winner) ... ok
+test_manifest_never_accepts_results_or_fabricated_receipts (test_acceptance_nomination.NominationTests.test_manifest_never_accepts_results_or_fabricated_receipts) ... ok
+test_permissions_fail_closed (test_acceptance_nomination.NominationTests.test_permissions_fail_closed) ... ok
+test_pure_early_reply_is_allowed (test_acceptance_nomination.NominationTests.test_pure_early_reply_is_allowed) ... ok
+test_recover_job_published_before_current_with_same_generation (test_acceptance_nomination.NominationTests.test_recover_job_published_before_current_with_same_generation) ... ok
+test_recover_object_published_before_job (test_acceptance_nomination.NominationTests.test_recover_object_published_before_job) ... ok
+test_rejects_changed_imports_tool_calls_or_test_specific_names (test_acceptance_nomination.NominationTests.test_rejects_changed_imports_tool_calls_or_test_specific_names) ... ok
+test_replay_after_current_published_before_receipt (test_acceptance_nomination.NominationTests.test_replay_after_current_published_before_receipt) ... ok
+test_scope_reasserted_even_if_root_seals_an_old_valid_receipt (test_acceptance_nomination.NominationTests.test_scope_reasserted_even_if_root_seals_an_old_valid_receipt) ... ok
+test_two_distinct_registrations_same_generation_only_one_wins (test_acceptance_nomination.NominationTests.test_two_distinct_registrations_same_generation_only_one_wins) ... ok
+test_uninstalled_cli_refuses_before_reading_any_candidate (test_acceptance_nomination.NominationTests.test_uninstalled_cli_refuses_before_reading_any_candidate) ... ok
+test_blob_is_once_and_verifies_existing (test_acceptance_archive.ArchiveTests.test_blob_is_once_and_verifies_existing) ... ok
+test_blob_torn_stage_then_publish_before_index (test_acceptance_archive.ArchiveTests.test_blob_torn_stage_then_publish_before_index) ... ok
+test_bounds_and_formats (test_acceptance_archive.ArchiveTests.test_bounds_and_formats) ... ok
+test_canonical_replay_conflicts_and_kst_boundary (test_acceptance_archive.ArchiveTests.test_canonical_replay_conflicts_and_kst_boundary) ... ok
+test_full_event_tail_before_index_commit_is_not_duplicated (test_acceptance_archive.ArchiveTests.test_full_event_tail_before_index_commit_is_not_duplicated) ... ok
+test_hex_id_case_does_not_create_another_event (test_acceptance_archive.ArchiveTests.test_hex_id_case_does_not_create_another_event) ... ok
+test_index_does_not_keep_committed_result_payload (test_acceptance_archive.ArchiveTests.test_index_does_not_keep_committed_result_payload) ... ok
+test_nonmatching_torn_tail_fails_closed (test_acceptance_archive.ArchiveTests.test_nonmatching_torn_tail_fails_closed) ... ok
+test_rotation_crash_after_source_remove_before_index (test_acceptance_archive.ArchiveTests.test_rotation_crash_after_source_remove_before_index) ... ok
+test_rotation_crash_leaves_source_then_recovers (test_acceptance_archive.ArchiveTests.test_rotation_crash_leaves_source_then_recovers) ... ok
+test_rotation_discards_only_its_incomplete_scratch (test_acceptance_archive.ArchiveTests.test_rotation_discards_only_its_incomplete_scratch) ... ok
+test_rotation_exact_bytes_closed_only_and_late_refusal (test_acceptance_archive.ArchiveTests.test_rotation_exact_bytes_closed_only_and_late_refusal) ... ok
+test_rotation_never_unlinks_on_mismatch (test_acceptance_archive.ArchiveTests.test_rotation_never_unlinks_on_mismatch) ... ok
+test_rotation_rejects_bad_published_gzip (test_acceptance_archive.ArchiveTests.test_rotation_rejects_bad_published_gzip) ... ok
+test_torn_event_and_abrupt_process_exit (test_acceptance_archive.ArchiveTests.test_torn_event_and_abrupt_process_exit) ... ok
+test_unindexed_history_is_not_replaced (test_acceptance_archive.ArchiveTests.test_unindexed_history_is_not_replaced) ... ok
+
+----------------------------------------------------------------------
+Ran 31 tests in 2.681s
+
+OK
+exit=0

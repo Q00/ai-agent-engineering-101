@@ -1,0 +1,39 @@
+test_age_boundary_and_new_failed_attempt (test_observation.PreviewTests.test_age_boundary_and_new_failed_attempt) ... ok
+test_bad_round_duplicate_name_negative_or_future (test_observation.PreviewTests.test_bad_round_duplicate_name_negative_or_future) ... ok
+test_missing_database_not_created (test_observation.PreviewTests.test_missing_database_not_created) ... ok
+test_page_tool_returns_aggregate_via_real_kit_without_model (test_observation.PreviewTests.test_page_tool_returns_aggregate_via_real_kit_without_model) ... ok
+test_partial_or_unmatched_watermark_not_a_zero_hour (test_observation.PreviewTests.test_partial_or_unmatched_watermark_not_a_zero_hour) ... ok
+test_real_gate_serves_aggregates_without_changing_existing_radar (test_observation.PreviewTests.test_real_gate_serves_aggregates_without_changing_existing_radar) ... ok
+test_snapshot_counts_and_no_raw_identifiers (test_observation.PreviewTests.test_snapshot_counts_and_no_raw_identifiers) ... ok
+test_unknown_is_not_zero (test_observation.PreviewTests.test_unknown_is_not_zero) ... ok
+test_collect_deduplicate_minimize_and_publish (test_owner_worker.WorkerTests.test_collect_deduplicate_minimize_and_publish) ... ok
+test_other_database_not_adopted (test_owner_worker.WorkerTests.test_other_database_not_adopted) ... ok
+test_rate_limit_persisted_no_previous_success_after_failed_attempt (test_owner_worker.WorkerTests.test_rate_limit_persisted_no_previous_success_after_failed_attempt) ... ok
+test_wrong_chain_never_counts_new_data (test_owner_worker.WorkerTests.test_wrong_chain_never_counts_new_data) ... ok
+test_matching_is_one_to_one_then_minimum_lag (test_windows.WindowTests.test_matching_is_one_to_one_then_minimum_lag) ... ok
+test_predicted_or_joined_open_is_not_a_complete_window (test_windows.WindowTests.test_predicted_or_joined_open_is_not_a_complete_window) ... ok
+test_radar_repeated_timestamp_stale_and_missing_not_zero (test_windows.WindowTests.test_radar_repeated_timestamp_stale_and_missing_not_zero) ... ok
+test_skew_round_type_and_inconsistent_flag_are_not_edges (test_windows.WindowTests.test_skew_round_type_and_inconsistent_flag_are_not_edges) ... ok
+test_unpaired_or_missing_is_not_agreement (test_windows.WindowTests.test_unpaired_or_missing_is_not_agreement) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.292s
+
+OK
+✔ static read-only page wires only its local script and existing miniapp link (0.9881ms)
+✔ fresh aggregates, true zero vs null, and ledger progress without partial counts (0.7247ms)
+✔ top-level and per-section expiry, invalid time, missing and failed states hide values (0.4911ms)
+✔ a wholesale boundary is not a fresh claim that the window opened or closed (0.2067ms)
+✔ HTTP Date wins over device wall clock and numbers expire even during a hung refresh (18.8895ms)
+✔ window restore and visibility resume start hidden and reject expired/future snapshots (1.7879ms)
+✔ an unchanged snapshot stays expired even if the Gate continues returning HTTP 200 (1.2074ms)
+✔ 401, 404, other HTTP errors, invalid JSON and network rejection clear previous numbers (5.885ms)
+✔ opaque extra fields and non-allowlisted content never reach textContent (1.1713ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 115.6269

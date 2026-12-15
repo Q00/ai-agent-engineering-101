@@ -1,0 +1,14 @@
+name: sales_handler
+description: 공식 실재고와 정책을 확인하여 명시된 SKU 또는 실물 ID의 단일 실물을 원자적으로 보류하고, 동일 task 재시도에는 동일 checkout JWT를 반환합니다. A2A text/data(sku, unit, qty, min_grade)를 받습니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [reserved_units.json, reserved_units.json.tmp, reserved_units.lock]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 17
+replaces: sales_handler@16

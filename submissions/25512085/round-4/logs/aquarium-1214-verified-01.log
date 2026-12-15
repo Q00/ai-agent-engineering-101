@@ -1,0 +1,25 @@
+2026-12-14T12:21:25.594357+09:00
+PASS unchanged URL and Shop PID 15028 verified release files 5
+PASS authenticated Gonari health, PID 22208
+PASS authenticated board, HTML and harness feed 2026-12-14 12:21:19
+PASS same classifier, transition and linter totals, ranking 2000 21
+supply_batch {'calls': 106, 'ok': 39, 'fail': 0, 'measured': 39, 'transport_ok': 106, 'bought': 26, 'policy_blocked': 66, 'rate_limited': 0, 'uncertain': 0, 'unknown': 1, 'success_rate': 100.0, 'transport_error': 0, 'runtime_error': 0, 'business_error': 0}
+sales_handler to supply_batch {'flow': 'sales_handler -> supply_batch', 'count': 5, 'calls': 5, 'ok': 1, 'fail': 0, 'measured': 1, 'transport_ok': 5, 'bought': 1, 'policy_blocked': 4, 'rate_limited': 0, 'uncertain': 0, 'unknown': 0, 'success_rate': 100.0, 'transport_error': 0, 'runtime_error': 0, 'business_error': 0}
+PASS all transitions recomputed via the linter using the same destination calls
+Traceback (most recent call last):
+  File "<stdin>", line 110, in <module>
+  File "<stdin>", line 101, in verify
+  File "C:\ProgramData\AquariumMarketApproval\client-app\runtime\Lib\pathlib.py", line 1019, in read_bytes
+supply_batch -> shop_inventory {'ok': 13, 'fail': 9, 'measured': 22, 'policy_blocked': 0, 'rate_limited': 0, 'uncertain': 0, 'unknown': 2, 'bought': 0, 'success_rate': 59.1}
+shop_inventory -> app_say {'ok': 15, 'fail': 0, 'measured': 15, 'policy_blocked': 0, 'rate_limited': 7, 'uncertain': 0, 'unknown': 0, 'bought': 0, 'success_rate': 100.0}
+shop_inventory -> shop_inventory {'ok': 11, 'fail': 1, 'measured': 12, 'policy_blocked': 0, 'rate_limited': 0, 'uncertain': 0, 'unknown': 1, 'bought': 0, 'success_rate': 91.7}
+sales_handler -> shop_inventory {'ok': 7, 'fail': 0, 'measured': 7, 'policy_blocked': 0, 'rate_limited': 0, 'uncertain': 0, 'unknown': 0, 'bought': 0, 'success_rate': 100.0}
+sales_handler -> supply_batch {'ok': 1, 'fail': 0, 'measured': 1, 'policy_blocked': 4, 'rate_limited': 0, 'uncertain': 0, 'unknown': 0, 'bought': 1, 'success_rate': 100.0}
+app_say -> shop_inventory {'ok': 3, 'fail': 0, 'measured': 3, 'policy_blocked': 0, 'rate_limited': 0, 'uncertain': 0, 'unknown': 0, 'bought': 0, 'success_rate': 100.0}
+PASS 400-line linter supply_batch {'calls': 24, 'ok': 12, 'fail': 0, 'measured': 12, 'transport_ok': 24, 'bought': 5, 'policy_blocked': 12, 'rate_limited': 0, 'uncertain': 0, 'unknown': 0, 'success_rate': 100.0, 'transport_error': 0, 'runtime_error': 0, 'business_error': 0}
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+  File "C:\ProgramData\AquariumMarketApproval\client-app\runtime\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\ProgramData\\AquariumMarketApproval\\project\\tools\\.active\\sales_handler.json'

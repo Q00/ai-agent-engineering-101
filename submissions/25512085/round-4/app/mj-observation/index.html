@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>점주 보조조회</title>
+<style>
+  :root{color-scheme:light dark;--bg:#f6f8fa;--card:#fff;--ink:#17212b;--muted:#465664;--line:#c7d1da;--link:#0755ab}
+  @media(prefers-color-scheme:dark){:root{--bg:#10151a;--card:#182128;--ink:#f2f6fa;--muted:#c3ced8;--line:#475460;--link:#8ec4ff}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+  main{max-width:42rem;margin:auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+  a{display:inline-flex;align-items:center;min-height:44px;color:var(--link)}
+  h1{margin:.25em 0;font-size:1.8rem}
+  h2{margin:0;font-size:1.15rem}
+  p{margin:.35em 0}
+  section{margin-top:12px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+  .note,.meta{color:var(--muted);font-size:.875rem}
+  .value{font-weight:700;font-variant-numeric:tabular-nums}
+</style>
+<script src="./view.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <a href="/">← 기존 미니앱으로 돌아가기</a>
+    <h1>점주 보조조회</h1>
+    <a href="/shop-management/index.html">샵 내부관리: 거래 손익과 개선 제안 →</a>
+    <p class="note">공개 집계 조회 전용입니다. 판매 가능 재고, 사입 지시, 결제 근거가 아닙니다.</p>
+    <p id="summary" role="status">자료를 불러오는 중입니다.</p>
+    <noscript>자료를 조회하려면 자바스크립트가 필요합니다.</noscript>
+  </header>
+  <section aria-labelledby="shops-heading">
+    <h2 id="shops-heading">자점 공개재고</h2>
+    <p id="shops-state"></p>
+    <p class="value" id="shops-value"></p>
+    <p id="shops-detail"></p>
+    <p class="meta"><span id="shops-time">관측: 미확인</span> · 화면 조회 5초마다 · 관측 후 5분만 유효</p>
+  </section>
+  <section aria-labelledby="ledger-heading">
+    <h2 id="ledger-heading">시장 전체 R4 정산 · 원장</h2>
+    <p class="note">관측 직전 1시간의 시장 전체 정산(봉인 포함)이며 자점 매출이 아닙니다.</p>
+    <p id="ledger-state"></p>
+    <p class="value" id="ledger-value"></p>
+    <p id="ledger-detail"></p>
+    <p class="meta"><span id="ledger-time">관측: 미확인</span> · 화면 조회 5초마다 · 관측 후 5분만 유효</p>
+  </section>
+  <section aria-labelledby="restock-heading">
+    <h2 id="restock-heading">공개 도매창</h2>
+    <p id="restock-state"></p>
+    <p class="value" id="restock-value"></p>
+    <p id="restock-detail"></p>
+    <p class="meta"><span id="restock-time">관측: 미확인</span> · 화면 조회 5초마다 · 관측 후 5분만 유효</p>
+  </section>
+</main>
+</body>
+</html>

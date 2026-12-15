@@ -1,0 +1,74 @@
+{"base": "e1d1fa8935b983da1b9a83ecac54bb1154b6278e1a6e3127f415d61b2c4a38db", "candidate": {"agent_kit.py": "035c5cf7e4b66f0e34c4ff1cf7d0b4b77ca42c2afe0ccc63065b6e8a2f98da56", "sync_policy_trust.json": "f8a38645f61a8a71f9730f8b109c7efca30e39962b1cce34d5a8736d379024e8"}}
+command_exit=0
+{"candidate": {"agent_kit.py": "035c5cf7e4b66f0e34c4ff1cf7d0b4b77ca42c2afe0ccc63065b6e8a2f98da56", "sync_policy_trust.json": "f8a38645f61a8a71f9730f8b109c7efca30e39962b1cce34d5a8736d379024e8"}, "python": "3.13.14"}
+test_actual_transport_gets_remaining_customer_budget (__main__.Harness.test_actual_transport_gets_remaining_customer_budget) ... ok
+test_asgi_customer_turn_enforces_allowlist_independent_of_ranking (__main__.Harness.test_asgi_customer_turn_enforces_allowlist_independent_of_ranking) ... Dispatcher task is not running. Cannot wait for event dispatch.
+ok
+test_context_failure_visible_without_exception_message (__main__.Harness.test_context_failure_visible_without_exception_message) ... ok
+test_customer_budget_expiry_is_not_a_provider_outage (__main__.Harness.test_customer_budget_expiry_is_not_a_provider_outage) ... ok
+test_history_same_task_http (__main__.Harness.test_history_same_task_http) ... Dispatcher task is not running. Cannot wait for event dispatch.
+Dispatcher task is not running. Cannot wait for event dispatch.
+ok
+test_sleep_values (__main__.Harness.test_sleep_values) ... ok
+test_stop_signal_after_directory_failure (__main__.Harness.test_stop_signal_after_directory_failure) ... ok
+test_stop_signal_on_interrupt_and_promo_worker (__main__.Harness.test_stop_signal_on_interrupt_and_promo_worker) ... ok
+test_versioned_listing_routes_only_executable_tools (__main__.Harness.test_versioned_listing_routes_only_executable_tools) ... ok
+test_waiting_model_and_policy_observation_newlines (__main__.Harness.test_waiting_model_and_policy_observation_newlines) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.621s
+
+OK
+test_close_can_finish_an_interrupted_cleanup (__main__.ModelTests.test_close_can_finish_an_interrupted_cleanup) ... ok
+test_close_prevents_spawn_while_a_call_is_preparing (__main__.ModelTests.test_close_prevents_spawn_while_a_call_is_preparing) ... ok
+test_close_reaps_active_daemon_request_before_returning (__main__.ModelTests.test_close_reaps_active_daemon_request_before_returning) ... ok
+test_connection_refused_preserves_urlerror_reason (__main__.ModelTests.test_connection_refused_preserves_urlerror_reason) ... ok
+test_deadline_reaps_child_even_if_it_never_reads_stdin (__main__.ModelTests.test_deadline_reaps_child_even_if_it_never_reads_stdin) ... ok
+test_line_too_long_message_is_not_rewrapped (__main__.ModelTests.test_line_too_long_message_is_not_rewrapped) ... ok
+test_repeated_eof_preserves_errors_and_reaps_workers (__main__.ModelTests.test_repeated_eof_preserves_errors_and_reaps_workers) ... ok
+test_response_errors_redact_body_and_preserve_status (__main__.ModelTests.test_response_errors_redact_body_and_preserve_status) ... ok
+test_running_event_loop_headers_body_and_token_rotation (__main__.ModelTests.test_running_event_loop_headers_body_and_token_rotation) ... ok
+test_slow_drip_closes_peer_after_total_deadline (__main__.ModelTests.test_slow_drip_closes_peer_after_total_deadline) ... ok
+test_unknown_transport_error_is_sanitized (__main__.ModelTests.test_unknown_transport_error_is_sanitized) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 20.545s
+
+OK
+close: elapsed=0.003s child reaped, pipes/pump closed, peer_closed=True
+connection refused: errno=10061, winerror=10061
+blocked stdin: elapsed=0.566s child reaped, pipes closed
+eof: 8 errors, 1 recovery, 9 reaped workers, 0 leftover threads
+drip: elapsed=2.004s writes=51 peer_closed=True
+drip: elapsed=2.013s writes=51 peer_closed=True
+drip: elapsed=2.004s writes=51 peer_closed=True
+test_bundle_path_resolution_runtime_error_is_a_fixed_diagnostic (__main__.SyncPolicyTest.test_bundle_path_resolution_runtime_error_is_a_fixed_diagnostic) ... ok
+test_corrupt_bundle_does_not_use_retained_snapshot (__main__.SyncPolicyTest.test_corrupt_bundle_does_not_use_retained_snapshot) ... ok
+test_corrupt_manifest_never_even_uses_a_valid_entry (__main__.SyncPolicyTest.test_corrupt_manifest_never_even_uses_a_valid_entry) ... ok
+test_hardlinked_manifest_is_not_a_trust_boundary (__main__.SyncPolicyTest.test_hardlinked_manifest_is_not_a_trust_boundary) ... ok
+test_kit_inside_project_is_not_a_trust_boundary (__main__.SyncPolicyTest.test_kit_inside_project_is_not_a_trust_boundary) ... ok
+test_missing_manifest_never_falls_back_to_project_or_tools (__main__.SyncPolicyTest.test_missing_manifest_never_falls_back_to_project_or_tools) ... ok
+test_missing_post_write_bytes_is_not_success_or_retryable (__main__.SyncPolicyTest.test_missing_post_write_bytes_is_not_success_or_retryable) ... ok
+test_missing_pre_write_bytes_blocks_approved_replacement_before_grant (__main__.SyncPolicyTest.test_missing_pre_write_bytes_blocks_approved_replacement_before_grant) ... ok
+test_operator_can_replace_approved_bundle_without_source_change (__main__.SyncPolicyTest.test_operator_can_replace_approved_bundle_without_source_change) ... ok
+test_other_tools_do_not_require_sync_policy_approval (__main__.SyncPolicyTest.test_other_tools_do_not_require_sync_policy_approval) ... ok
+test_transition_error_is_not_success_or_retryable (__main__.SyncPolicyTest.test_transition_error_is_not_success_or_retryable) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.237s
+
+OK
+test_approval_rotation_worker_and_audit_bytes (__main__.RoundTrip.test_approval_rotation_worker_and_audit_bytes) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.302s
+
+OK
+test_interrupt_while_model_has_open_socket (__main__.Stop.test_interrupt_while_model_has_open_socket) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.114s
+
+OK
+{"exit_codes": {"test_react.py": 0, "test_model_fix.py": 0, "test_policy_fix.py": 0, "test_real_policy_worker.py": 0, "test_service_exit.py": 0}, "passed": true}
+command_exit=0

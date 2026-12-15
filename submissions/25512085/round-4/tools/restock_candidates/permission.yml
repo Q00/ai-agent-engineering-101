@@ -1,0 +1,11 @@
+name: restock_candidates
+description: 최근 원장 settle을 집계해 실제 판매 SKU 순위·체결가 중앙값을 산출하고, 96~720시간 유통기한의 베스트셀러만 소량 입고 후보로 추천합니다. 저회전 갈비탕·귀리·카라멜·두부 8팩 묶음은 제외합니다. args는 비워 둡니다. allow_restock=false이면 호출하지 말고 손님 응대와 판매에 집중하세요.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 5
+replaces: restock_candidates@4

@@ -1,0 +1,35 @@
+2026-12-14T14:25:15.168466+09:00
+snapshot 12-14 14:25:07 12-14 14:25:04 12-14 14:25:03 12-13 08:25:04 12-13 14:25:04
+shop {'pid': 44800, 'phase': 'inbox', 'failures': 0, 'a2a_active': 0} same url True
+current 95 36 {'sales': 52, 'revenue': 405335, 'margin': 50345, 'storage': 59783, 'network_actual': 7594, 'expired': 36934, 'net': -53966, 'period_net': -57560, 'carry': 2644, 'pending': 0, 'stock_current': True}
+matched 1 hours, recent, dropped, impact, change: 2342 -3177 3177 5519
+matched 3 hours, recent, dropped, impact, change: 1890 -5679 5679 7569
+matched 6 hours, recent, dropped, impact, change: -17748 -9627 9627 -8121
+planner {'active': True, 'version': 2, 'limited': True} 34
+observed [('오로니아 멀티 비타민 미네랄', 653, 2, 1988.67, 206), ('[반찬천국] 취나물', -133, 0, 19.96, 206), ('동서 둥굴레차 50T 60g', -80, 0, 0, 206), ('UCC 하와이 코나 커피 3', 263, 2, 0, 206)]
+model context matched 3 exclusions 33 maxima 0
+served index.html 200 verified
+served visitors.js?v=24 200 verified
+served owner-summary.json 200 verified
+latest operational record 12-14 14:24:42 12-14 14:24:07
+open True 12-14 14:23:01 12-14 14:26:01 12-14 14:25:06
+asof 12-14 14:25:07 period 12-14 14:25:04 {'stock_current': True, 'pending': 0, 'margin': 50345, 'network_actual': 7594, 'storage': 59783, 'expired': 36934, 'net': -53966, 'period_net': -57560}
+window amounts [(1, 2342, 3177, 5519), (3, 1890, 5679, 7569), (6, -17748, 9627, -8121)]
+Shop {'phase': 'inbox', 'failures': 0, 'a2a_active': 0, 'pid': 44800} url same True
+eligible (sku,name,profit,held,cap) 3 [('G08f8a849', '독도사랑 새청무 쌀 5kg ', 1003, 0, 2), ('G00c60e91', 'UCC 하와이 코나 커피 3', 263, 0, 2), ('G0e81481b', '반야월할매 국물떡볶이 499', 556, 0, 2)]
+held nonpositive 17
+actions [('12-14 14:24:09', 'supply_batch'), ('12-14 14:24:16', 'shop_inventory'), ('12-14 14:24:26', 'shop_inventory'), ('12-14 14:24:36', 'post_inventory_forum'), ('12-14 14:24:42', 'sleep')]
+supply 12-14 14:24:09 ['max_items'] 0 1 Outcome(kind='success', transport=True, bought=True) {'ok': True, 'confirmed_total_credits': 6487.0, 'uncertain_total_credits': 0.0}
+progress 12-14 14:24:07
+last ledger [('12-14 14:24:05', 'supply', 'Gee21123c', {'total': 6487, 'qty': 1, 'storage': 0})]
+direct balances 12-14 14:25:03 0
+journal 1 1 0 matches ledger True
+new orders [('Gee21123c', 6487)]
+transactions 1 1 6487 0
+against pre-open caps {'Gee21123c': 1}
+tool records 12-14 14:24:09 [{'sku': 'G08f8a849', 'status': 'blocked', 'reason': 'C_grade'}, {'sku': 'G00c60e91', 'status': 'blocked', 'reason': 'C_grade'}, {'sku': 'G0e81481b', 'status': 'blocked', 'reason': 'cost_above_cap'}, {'sku': 'Gee21123c', 'status': 'bought', 'reason': 'confirmed'}]
+ledger/network [('Gee21123c', 1, 6487, 0, 205.254)]
+live vs cat 12-14 14:25:08 12-14 14:24:44 43 43 33 True {'unknown_grade_skus': 0, 'grade_count_mismatch_skus': 0, 'grade_totals': {'A': 5, 'B': 24, 'C': 14, 'null': 0}}
+diff []
+plan info 12-14 14:25:07 {'stock_current': True, 'pending': 0, 'net': -53966, 'period_net': -57560, 'carry': 2644} {'active': True}
+last event [('12-14 13:32:00', 'settle', 'G159be1f8'), ('12-14 14:13:33', 'settle', 'G08f8a849'), ('12-14 14:16:19', 'settle', 'G08f8a849'), ('12-14 14:24:05', 'supply', 'Gee21123c')]

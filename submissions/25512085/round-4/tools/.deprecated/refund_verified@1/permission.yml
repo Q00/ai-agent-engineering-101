@@ -1,0 +1,12 @@
+name: refund_verified
+description: 원장 번호(ledger_seq)와 환불 사유(reason)를 받아, 온종일마트로 들어온 실제 판매대금을 원장 및 Maroo RPC로 검증한 뒤 실수령액만 원 송금인에게 1회 환불합니다. args {ledger_seq, reason}.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [refunded.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 5000000
+  timeout: 45
+logic: logic.py
+test: test.py
+version: 1

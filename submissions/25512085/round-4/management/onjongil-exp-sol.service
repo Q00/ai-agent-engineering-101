@@ -1,0 +1,37 @@
+[Unit]
+Description=One bounded Sol medium research draft for Onjongil, no market tool access
+ConditionPathExists=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/shop_experiment/input/request.json
+ConditionPathExists=!/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/shop_experiment/output/answer.json
+
+[Service]
+Type=oneshot
+User=comalswjd
+UMask=0077
+WorkingDirectory=/
+Environment=HOME=/nonexistent PATH=/usr/bin:/bin
+ExecStart=/usr/bin/python3 -E -s -B -S /home/comalswjd/round4-work/submissions/25512085/round-4/.kit/shop_experiment/release/experiment_sol.py
+ProtectSystem=strict
+ProtectHome=tmpfs
+BindReadOnlyPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/shop_experiment/release
+BindReadOnlyPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/shop_experiment/input
+BindReadOnlyPaths=/home/comalswjd/.codex/auth.json
+BindPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/shop_experiment/output
+InaccessiblePaths=-/run/user -/run/dbus -/run/systemd/private
+NoNewPrivileges=yes
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+IPAddressDeny=127.0.0.0/8 ::1 169.254.0.0/16 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 fd00::/8
+IPAddressAllow=127.0.0.53/32
+TimeoutStartSec=165
+TimeoutStopSec=5
+CPUQuota=35%
+Nice=15
+MemoryMax=448M
+MemorySwapMax=0
+TasksMax=48
+LimitFSIZE=8388608

@@ -1,0 +1,105 @@
+
+> python -B -m unittest discover -s submissions/25512085/round-4/bridge -p test_codedesk.py -v
+test_approval_promotes_only_after_second_isolation (test_codedesk.API.test_approval_promotes_only_after_second_isolation) ... ok
+test_auth_and_no_public_routes (test_codedesk.API.test_auth_and_no_public_routes) ... ok
+test_candidate_hash_and_changed_base_become_stale (test_codedesk.API.test_candidate_hash_and_changed_base_become_stale) ... ok
+test_fast_receipt_idempotency_capacity_and_no_autoapply (test_codedesk.API.test_fast_receipt_idempotency_capacity_and_no_autoapply) ... ok
+test_rejection_block_and_restart (test_codedesk.API.test_rejection_block_and_restart) ... ok
+test_second_verification_failure_preserves_old_tool (test_codedesk.API.test_second_verification_failure_preserves_old_tool) ... ok
+test_secrets_and_static_limits (test_codedesk.API.test_secrets_and_static_limits) ... ok
+test_probe_and_candidate (test_codedesk.SandboxSmoke.test_probe_and_candidate) ... skipped 'real smoke needs Linux bwrap'
+test_timeout_or_cpu_limit (test_codedesk.SandboxSmoke.test_timeout_or_cpu_limit) ... skipped 'real smoke needs Linux bwrap'
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.965s
+
+OK (skipped=2)
+exit=0
+
+> node --check submissions/25512085/round-4/bridge/codedesk_sdk.js
+exit=0
+
+> Extract inline scripts and check with node --check -
+exit=0
+
+> node submissions/25512085/round-4/bridge/test_codedesk_ui.cjs
+Code Desk UI offline state and approval test passed
+exit=0
+
+> python -B -m unittest discover -s submissions/25512085/round-4/bridge -p test_*.py -v
+test_cli_errors_via_http_and_model_reader (test_bridge.BridgeTests.test_cli_errors_via_http_and_model_reader) ... ok
+test_heartbeat_then_structured_error (test_bridge.BridgeTests.test_heartbeat_then_structured_error) ... ok
+test_malformed_request_and_wrong_route (test_bridge.BridgeTests.test_malformed_request_and_wrong_route) ... ok
+test_overload_is_429_without_launch (test_bridge.BridgeTests.test_overload_is_429_without_launch) ... ok
+test_preserves_token_refresh_request_and_socket_timeout (test_bridge.BridgeTests.test_preserves_token_refresh_request_and_socket_timeout) ... ok
+test_reader_ignores_untrusted_error_text_and_never_falls_through_to_choices (test_bridge.BridgeTests.test_reader_ignores_untrusted_error_text_and_never_falls_through_to_choices) ... ok
+test_reader_uses_total_deadline_and_sanitizes_non_json (test_bridge.BridgeTests.test_reader_uses_total_deadline_and_sanitizes_non_json) ... ok
+test_success_preserves_last_message_and_invocation (test_bridge.BridgeTests.test_success_preserves_last_message_and_invocation) ... ok
+test_approval_promotes_only_after_second_isolation (test_codedesk.API.test_approval_promotes_only_after_second_isolation) ... ok
+test_auth_and_no_public_routes (test_codedesk.API.test_auth_and_no_public_routes) ... ok
+test_candidate_hash_and_changed_base_become_stale (test_codedesk.API.test_candidate_hash_and_changed_base_become_stale) ... ok
+test_fast_receipt_idempotency_capacity_and_no_autoapply (test_codedesk.API.test_fast_receipt_idempotency_capacity_and_no_autoapply) ... ok
+test_rejection_block_and_restart (test_codedesk.API.test_rejection_block_and_restart) ... ok
+test_replacement_archives_base_and_live_test_path_is_unchanged (test_codedesk.API.test_replacement_archives_base_and_live_test_path_is_unchanged) ... ok
+test_second_verification_failure_preserves_old_tool (test_codedesk.API.test_second_verification_failure_preserves_old_tool) ... ok
+test_secrets_and_static_limits (test_codedesk.API.test_secrets_and_static_limits) ... ok
+test_probe_and_candidate (test_codedesk.SandboxSmoke.test_probe_and_candidate) ... skipped 'real smoke needs Linux bwrap'
+test_timeout_or_cpu_limit (test_codedesk.SandboxSmoke.test_timeout_or_cpu_limit) ... skipped 'real smoke needs Linux bwrap'
+test_missing_or_duplicate_entry_fails_closed (test_launch_codedesk.LauncherTests.test_missing_or_duplicate_entry_fails_closed) ... ok
+test_only_entry_point_changes (test_launch_codedesk.LauncherTests.test_only_entry_point_changes) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 1.824s
+
+OK (skipped=2)
+exit=0
+
+> Parse and compile bridge/*.py in-memory with Python 3.10 grammar
+11 Python files parsed and compiled
+exit=0
+
+> python -B -m unittest discover -s submissions/25512085/round-4/bridge -p test_*.py -v
+test_cli_errors_via_http_and_model_reader (test_bridge.BridgeTests.test_cli_errors_via_http_and_model_reader) ... ok
+test_heartbeat_then_structured_error (test_bridge.BridgeTests.test_heartbeat_then_structured_error) ... ok
+test_malformed_request_and_wrong_route (test_bridge.BridgeTests.test_malformed_request_and_wrong_route) ... ok
+test_overload_is_429_without_launch (test_bridge.BridgeTests.test_overload_is_429_without_launch) ... ok
+test_preserves_token_refresh_request_and_socket_timeout (test_bridge.BridgeTests.test_preserves_token_refresh_request_and_socket_timeout) ... ok
+test_reader_ignores_untrusted_error_text_and_never_falls_through_to_choices (test_bridge.BridgeTests.test_reader_ignores_untrusted_error_text_and_never_falls_through_to_choices) ... ok
+test_reader_uses_total_deadline_and_sanitizes_non_json (test_bridge.BridgeTests.test_reader_uses_total_deadline_and_sanitizes_non_json) ... ok
+test_success_preserves_last_message_and_invocation (test_bridge.BridgeTests.test_success_preserves_last_message_and_invocation) ... ok
+test_approval_promotes_only_after_second_isolation (test_codedesk.API.test_approval_promotes_only_after_second_isolation) ... ok
+test_auth_and_no_public_routes (test_codedesk.API.test_auth_and_no_public_routes) ... ok
+test_candidate_hash_and_changed_base_become_stale (test_codedesk.API.test_candidate_hash_and_changed_base_become_stale) ... ok
+test_fast_receipt_idempotency_capacity_and_no_autoapply (test_codedesk.API.test_fast_receipt_idempotency_capacity_and_no_autoapply) ... ok
+test_rejection_block_and_restart (test_codedesk.API.test_rejection_block_and_restart) ... ok
+test_replacement_archives_base_and_live_test_path_is_unchanged (test_codedesk.API.test_replacement_archives_base_and_live_test_path_is_unchanged) ... ok
+test_second_verification_failure_preserves_old_tool (test_codedesk.API.test_second_verification_failure_preserves_old_tool) ... ok
+test_secrets_and_static_limits (test_codedesk.API.test_secrets_and_static_limits) ... ok
+test_staged_tamper_during_promotion_never_installs (test_codedesk.API.test_staged_tamper_during_promotion_never_installs) ... ok
+test_probe_and_candidate (test_codedesk.SandboxSmoke.test_probe_and_candidate) ... skipped 'real smoke needs Linux bwrap'
+test_timeout_or_cpu_limit (test_codedesk.SandboxSmoke.test_timeout_or_cpu_limit) ... skipped 'real smoke needs Linux bwrap'
+test_missing_or_duplicate_entry_fails_closed (test_launch_codedesk.LauncherTests.test_missing_or_duplicate_entry_fails_closed) ... ok
+test_only_entry_point_changes (test_launch_codedesk.LauncherTests.test_only_entry_point_changes) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 1.877s
+
+OK (skipped=2)
+exit=0
+
+> node --check submissions/25512085/round-4/bridge/codedesk_sdk.js
+exit=0
+
+> Extract inline script and check with node --check -
+exit=0
+
+> node submissions/25512085/round-4/bridge/test_codedesk_ui.cjs
+Code Desk UI offline state and approval test passed
+exit=0
+
+> Parse and compile bridge/*.py in-memory with Python 3.10 grammar
+11 Python files parsed and compiled
+exit=0
+
+> git diff --check
+exit=0

@@ -1,0 +1,9 @@
+ledger DB quick_check ok
+KST 2026-11-25T14:13:19+09:00
+existing shop/observer/adviser PIDs preserved 76032 178159 201448 evidence reader new PID 201876
+known transaction {"settle_seq": 4965, "settled_at": 1795578884, "order_seq": 4962, "supply_seq": 945, "price": 3064, "fee": 240, "net": 2824, "cost": 2392, "margin": 432}
+management {'state': 'current', 'through_seq': 5467, 'as_of': 1795583598} eligible evidence:  {'complete': False, 'clipped_observations': 30, 'issued': 11, 'sent': 6, 'sent_unkeyed': 1, 'failed': 4, 'distinct_failed_units': 3, 'unmatched_units': 3, 'unit_match_only': True, 'scope_hours': 24}
+model_confirmed {"topic": "delivery_repeats", "test": "late_reply", "recommendation": "응답 대기시간이 지난 요청에 답해도 기존 예약과 결제서는 바뀌지 않아야 합니다.", "decision": 1795583463}
+HTTP: original unauthenticated 401 x3; owner test Gate 200 x4; both units active/enabled; namespaces verified incl no wallets/logs in adviser
+limits actual: [('onjongil-mgmt-evidence.service', '11874304', '0'), ('onjongil-mgmt-adviser.service', '9474048', '0')]
+final parser sha 058b0a82bda76621bea68cb0206dd480dfed5c12f397ed36f4fb4904c98ee585

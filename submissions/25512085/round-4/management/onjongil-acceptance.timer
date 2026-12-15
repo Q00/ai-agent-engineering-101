@@ -1,0 +1,11 @@
+[Unit]
+Description=Check finished shop experiments and update manager decision memory
+
+[Timer]
+OnBootSec=55s
+OnUnitInactiveSec=120s
+AccuracySec=8s
+Unit=onjongil-acceptance.service
+
+[Install]
+WantedBy=timers.target

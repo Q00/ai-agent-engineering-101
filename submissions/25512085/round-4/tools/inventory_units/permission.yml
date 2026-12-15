@@ -1,0 +1,10 @@
+name: inventory_units
+description: 지정 SKU의 판매 가능 실물과 현재 실제 판매가만 조회합니다. args {sku}. 같은 SKU·등급에 결제서와 동일한 가격을 표시하며 임박 할인은 예외입니다. 원가·정가는 반환하지 않습니다. 다품목·조건 조회는 shop_inventory의 items를 사용하세요.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2

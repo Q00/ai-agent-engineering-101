@@ -1,0 +1,27 @@
+node --test test_acceptance_view.cjs test_management_ui.cjs test_experiment_ui.cjs
+✔ one static card is hidden until authenticated GET queue → watermark → check → distinct proof (7.1291ms)
+✔ zero, missing, unauthorized, stale and offline never read attest or trigger check (3.0847ms)
+✔ missing or malformed watermark fails closed before opening the trigger (5.9926ms)
+✔ trigger is a capped static schema-1 response; errors never produce a card (3.773ms)
+✔ changed serial is not enough: null or changed ID, stale/future proof and invalid fields fail closed (5.274ms)
+✔ unchanged watermark retries without re-opening check; stopped or hung verifier times out (1.9803ms)
+✔ renewal hides the card before any GET and no card returns with only the old serial (2.0592ms)
+✔ same ID can renew with a newly verified serial without adding a second card (1.1531ms)
+✔ proof TTL and earlier queue TTL clear the card without a network response (1.8821ms)
+✔ visibility clears synchronously and discards late results from the aborted generation (1.1292ms)
+✔ reject non-projected, failed, future or malformed queue data before any verifier request (11.3448ms)
+✔ only back navigation and the parent keeps the historical links (0.615ms)
+✔ one read-only request and clearly historical results with each fixed case (16.3857ms)
+✔ an empty candidate phase does not invent results or model success (1.2402ms)
+✔ unauthorized, invalid, or unavailable responses show no report data (9.2046ms)
+✔ unknown suite strings never become markup or visible report text; only navigation is back (1.3281ms)
+✔ owner sees only evidence and clearly marked proposed tests; no writes (16.3165ms)
+✔ no login or incomplete sync never shows trade values (1.7272ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 173.152

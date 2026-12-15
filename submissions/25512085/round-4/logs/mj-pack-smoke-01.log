@@ -1,0 +1,63 @@
+python 3.13.14 at 2026-11-25T01:15:23+09:00 package_has {'agent.json': False, 'tools': False, 'app': False, 'bridge': False}
+test_corruption_after_checkpoint (test_observer.TestObserver.test_corruption_after_checkpoint) ... ok
+test_failure_and_empty_source (test_observer.TestObserver.test_failure_and_empty_source) ... ok
+test_lock_released_by_other_connection (test_observer.TestObserver.test_lock_released_by_other_connection) ... ok
+test_restart_and_sealed (test_observer.TestObserver.test_restart_and_sealed) ... ok
+test_status_and_absent_inventory (test_observer.TestObserver.test_status_and_absent_inventory) ... ok
+test_throttle_persists (test_observer.TestObserver.test_throttle_persists) ... ok
+test_caps_premium_and_base (test_price.PriceCases.test_caps_premium_and_base) ... ok
+test_configured_profit_target_and_zero_cap (test_price.PriceCases.test_configured_profit_target_and_zero_cap) ... ok
+test_exit_can_use_customer_cap_without_historical_reference (test_price.PriceCases.test_exit_can_use_customer_cap_without_historical_reference) ... ok
+test_exit_floor_can_reach_exact_break_even (test_price.PriceCases.test_exit_floor_can_reach_exact_break_even) ... ok
+test_fractional_cost_percentage_rounds_up_and_extra_is_not_marked_up (test_price.PriceCases.test_fractional_cost_percentage_rounds_up_and_extra_is_not_marked_up) ... ok
+test_minimum_price_at_one_percent_fee_step (test_price.PriceCases.test_minimum_price_at_one_percent_fee_step) ... ok
+test_missing_invalid_or_negative_inputs_fail (test_price.PriceCases.test_missing_invalid_or_negative_inputs_fail) ... ok
+test_premium_is_applied_only_to_a_quote_above_reference (test_price.PriceCases.test_premium_is_applied_only_to_a_quote_above_reference) ... ok
+test_premium_rounds_down_and_accounts_for_seller_fee (test_price.PriceCases.test_premium_rounds_down_and_accounts_for_seller_fee) ... ok
+test_regular_quotes_cannot_bypass_margin_or_owner_floor (test_price.PriceCases.test_regular_quotes_cannot_bypass_margin_or_owner_floor) ... ok
+test_boundaries_and_read_only (test_scarcity.Scout.test_boundaries_and_read_only) ... ok
+test_empty_and_uninitialized_db (test_scarcity.Scout.test_empty_and_uninitialized_db) ... ok
+test_incomplete_ledger_after_good_checkpoint (test_scarcity.Scout.test_incomplete_ledger_after_good_checkpoint) ... ok
+test_latest_and_older_age_boundaries (test_scarcity.Scout.test_latest_and_older_age_boundaries) ... ok
+test_loss_of_shop_is_not_zero (test_scarcity.Scout.test_loss_of_shop_is_not_zero) ... ok
+test_missing_between_or_before_two_matching_snapshots (test_scarcity.Scout.test_missing_between_or_before_two_matching_snapshots) ... ok
+test_missing_ledger_and_old_markers (test_scarcity.Scout.test_missing_ledger_and_old_markers) ... ok
+test_one_household_and_hidden_sales (test_scarcity.Scout.test_one_household_and_hidden_sales) ... ok
+test_private_or_own_missing_is_unknown (test_scarcity.Scout.test_private_or_own_missing_is_unknown) ... ok
+test_three_rivals_even_with_three_total (test_scarcity.Scout.test_three_rivals_even_with_three_total) ... ok
+test_total_includes_own_and_both_snapshots_must_pass (test_scarcity.Scout.test_total_includes_own_and_both_snapshots_must_pass) ... ok
+test_two_close_or_stale_shops_or_wrong_round (test_scarcity.Scout.test_two_close_or_stale_shops_or_wrong_round) ... ok
+test_confirmed_upcoming_and_arrived_are_distinct (test_visits.Visits.test_confirmed_upcoming_and_arrived_are_distinct) ... ok
+test_direct_plan_and_subsequent_exact_public_cancellation (test_visits.Visits.test_direct_plan_and_subsequent_exact_public_cancellation) ... ok
+test_exact_id_stale_future_and_missed_cases (test_visits.Visits.test_exact_id_stale_future_and_missed_cases) ... ok
+test_forum_authorship_and_watermark (test_visits.Visits.test_forum_authorship_and_watermark) ... ok
+test_matches_duplicate_and_blocks_conflicting_plans (test_visits.Visits.test_matches_duplicate_and_blocks_conflicting_plans) ... ok
+test_missed_visit_with_and_without_current_presence (test_visits.Visits.test_missed_visit_with_and_without_current_presence) ... ok
+test_missed_wholesale_and_own_stock (test_visits.Visits.test_missed_wholesale_and_own_stock) ... ok
+test_natural_wish_saving_and_retractions (test_visits.Visits.test_natural_wish_saving_and_retractions) ... ok
+test_repeat_hint_is_never_an_appointment (test_visits.Visits.test_repeat_hint_is_never_an_appointment) ... ok
+test_savings_mention_and_explicit_readiness_do_not_establish_a_visit (test_visits.Visits.test_savings_mention_and_explicit_readiness_do_not_establish_a_visit) ... ok
+test_state_as_known_and_matching_settlement (test_visits.Visits.test_state_as_known_and_matching_settlement) ... ok
+test_untrusted_refs_do_not_confirm_or_close (test_visits.Visits.test_untrusted_refs_do_not_confirm_or_close) ... ok
+test_default_once_does_not_run_reports (test_watchloop.WatchLoop.test_default_once_does_not_run_reports) ... ok
+test_reports_read_committed_observation_with_and_without_plans (test_watchloop.WatchLoop.test_reports_read_committed_observation_with_and_without_plans) ... ok
+test_summary_shows_eligible_candidate_and_counts_excluded_skus (test_watchloop.WatchLoop.test_summary_shows_eligible_candidate_and_counts_excluded_skus) ... ok
+test_throttle_does_not_republish_previous_observation (test_watchloop.WatchLoop.test_throttle_does_not_republish_previous_observation) ... ok
+test_watch_error_warns_and_next_cycle_recovers (test_watchloop.WatchLoop.test_watch_error_warns_and_next_cycle_recovers) ... ok
+test_watch_flags_only_apply_to_current_collection (test_watchloop.WatchLoop.test_watch_flags_only_apply_to_current_collection) ... ok
+
+----------------------------------------------------------------------
+Ran 46 tests in 44.292s
+
+OK
+status: exit=0
+shops | 2026-11-25 00:33:03 KST | 영업 31곳 | 재고 공개 31곳 | 공개 수량 합 600개
+ledger | 2026-11-25 00:33:04 KST | 원장 seq 1834 | 조회 완료
+R4 · 원장 마지막 조회 기준 1시간 | 정산 92건 | 봉인 0건 | SKU 공개 92건 | 금액 공개 92건
+scout replay exit=0; SKU verdict counts {'후보': 3, '미확인': 0, '기준 미달': 152} coverage_or_freshness_warning= False
+scout now exit=0; SKU verdict counts {'후보': 0, '미확인': 38, '기준 미달': 0} coverage_or_freshness_warning= True
+visit-replay: exit=0 confirmed_visit_rows= 0 periodic_clues= 1 (no plans; no identifiers logged)
+price synthetic premium price= 6180 profit= 809
+price synthetic base price= 6000 profit= 630
+price synthetic exit price= 5363 profit= 0
+original files verified unchanged: 20 seed sha256= 353526050d990b0034f6ad3b81435b0604f750159ba3b71ec128f689ac35e119

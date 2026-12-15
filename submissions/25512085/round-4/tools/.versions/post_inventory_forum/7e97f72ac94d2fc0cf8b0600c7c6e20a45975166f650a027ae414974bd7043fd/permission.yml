@@ -1,0 +1,8 @@
+name: post_inventory_forum
+description: 마켓 게시판에 홍보 글을 게시합니다. args: {text: 게시할 홍보 문구, thread: 선택적 스레드 ID 또는 null}.
+version: 13
+replaces: post_inventory_forum@12
+permission:
+  identity: ["shop"]
+  network: ["market.ourolabs.ai"]
+  timeout: 20

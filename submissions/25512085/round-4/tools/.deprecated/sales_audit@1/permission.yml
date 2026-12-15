@@ -1,0 +1,10 @@
+name: sales_audit
+description: 공식 재고와 reserved_units.json의 활성 예약을 SKU별로 대조해 판매 가능 수량과 만료 예약 수를 읽기 전용으로 진단합니다. args {sku?: SKU}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,11 @@
+name: shop_inventory
+description: 온종일마트의 공식 인증 재고를 SKU별 초압축 요약으로 조회합니다. 각 행은 SKU, 짧은 상품명, A/B/C 수량, 최소 잔여시간, 최저 원가를 포함하며 총 SKU·총 수량·현금을 반환합니다. args는 비워 둡니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_inventory@1

@@ -1,0 +1,12 @@
+name: sales_handler
+description: A2A 판매 핸들러. 정확한 SKU 구매 문의만 실제 재고와 인증서를 확인해 마진 하한을 지키는 서명 checkout_jwt를 반환합니다. 추천·불량·환불 등 해석이 필요한 문의는 defer합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 1

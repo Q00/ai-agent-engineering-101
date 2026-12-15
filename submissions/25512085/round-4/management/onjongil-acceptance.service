@@ -1,0 +1,46 @@
+[Unit]
+Description=Onjongil internal acceptance memory, offline tests and owner review queue only
+Wants=user@1001.service
+After=user@1001.service
+
+[Service]
+Type=oneshot
+User=comalswjd
+UMask=0077
+WorkingDirectory=/
+Environment=HOME=/nonexistent PATH=/usr/bin:/bin XDG_RUNTIME_DIR=/run/user/1001 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1001/bus TMPDIR=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/management_acceptance/scratch
+ExecStart=/usr/bin/python3 -E -s -B -S -u /home/comalswjd/round4-work/submissions/25512085/round-4/.kit/management_acceptance/release/acceptance_worker.py
+RuntimeDirectory=onjongil-acceptance
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+ProtectSystem=strict
+ProtectHome=tmpfs
+BindReadOnlyPaths=/run/user/1001/bus /run/user/1001/systemd/private
+BindReadOnlyPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/management_acceptance/release
+BindReadOnlyPaths=-/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/shop_experiment
+# Observe the named tool after an atomic directory rename; never mount the wallet or shop root.
+BindReadOnlyPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/tools
+BindReadOnlyPaths=-/home/comalswjd/round4-work/submissions/25512085/round-4/app/shop-management/experiments/data
+BindPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/management_acceptance/archive
+BindPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/management_acceptance/state
+BindPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/management_acceptance/scratch
+BindPaths=-/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/shop_experiment/state/acceptance-outbox
+BindPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/app/shop-management/approval-review/data
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+CapabilityBoundingSet=
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+TimeoutStartSec=300
+TimeoutStopSec=5
+CPUQuota=30%
+Nice=15
+MemoryMax=128M
+MemorySwapMax=0
+TasksMax=20

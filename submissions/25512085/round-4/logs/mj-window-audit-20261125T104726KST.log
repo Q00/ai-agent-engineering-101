@@ -1,0 +1,17 @@
+Run: 20261125T104726KST Python 3.13.14
+SQLite SHA256 d9fb15fec697205bb92fe584449fbca4c47eee35a5892b42d0c406960d9b9e00
+Independent radar JSONL SHA256 56ce35b87904b8ac6055d4bb3f2da6391c28c9fcb145ed0cb155bd783a7876ce
+raw records / unique radar file timestamps 487 157
+Public cycle bounds (KST) 2026-11-25T10:47:34+09:00 2026-11-25T11:28:07+09:00
+public rounds= 119 total endpoint errors= 0
+distinct public / radar stock (SKUs,units) [(7, 21)] [(7, 21)]
+time basis: UTC+09:00
+window 1 KST 2026-11-25T11:04:38+09:00 2026-11-25T11:07:38+09:00 MJ first observed 2026-11-25T11:04:39+09:00 2026-11-25T11:07:39+09:00 radar first observed 2026-11-25T11:04:46+09:00 2026-11-25T11:07:53+09:00
+window 2 KST 2026-11-25T11:23:47+09:00 2026-11-25T11:26:47+09:00 MJ first observed 2026-11-25T11:23:47+09:00 2026-11-25T11:26:47+09:00 radar first observed 2026-11-25T11:23:58+09:00 2026-11-25T11:26:49+09:00
+restock full= {'all_equal': 112, 'paired': 112, 'unpaired_mj': 7, 'unpaired_radar': 45} open_windows= {'all_equal': 23, 'paired': 23, 'unpaired_mj': 7, 'unpaired_radar': 0}
+stock full= {'all_equal': 111, 'paired': 111, 'unpaired_mj': 8, 'unpaired_radar': 46} open_windows= {'all_equal': 23, 'paired': 23, 'unpaired_mj': 7, 'unpaired_radar': 0}
+village full= {'all_equal': 108, 'paired': 111, 'unpaired_mj': 8, 'unpaired_radar': 46} open_windows= {'all_equal': 23, 'paired': 23, 'unpaired_mj': 7, 'unpaired_radar': 0}
+mismatch 2026-11-25T10:52:29+09:00 4.64 fields part two sources agree before and after within 60s= True
+mismatch 2026-11-25T10:59:59+09:00 6.58 fields weekday,part,weather,market_day two sources agree before and after within 60s= True
+mismatch 2026-11-25T11:12:40+09:00 -7.41 fields part two sources agree before and after within 60s= True
+PASS aggregate report replay, source coverage, unique maximum pair counts, SQLite integrity

@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>시장 관측기 · 온종일마트</title>
+  <link rel="stylesheet" href="/market-control/radar.css?v=8">
+  <script defer src="/market-control/radar.js?v=9"></script>
+</head>
+<body class="mc-page">
+  <main id="market-control" class="mc-shell">
+    <header class="mc-hero">
+      <div class="mc-hero-top">
+        <a class="mc-back" href="/store-presence/index.html" target="_top">← 매장 현황</a>
+        <span class="mc-pill" id="mcVillagePill">마을 시황 연결 중...</span>
+      </div>
+      <div class="mc-hero-row">
+        <img class="mc-mascot" src="/store-presence/observer_machine.jpg" alt="시장 관측기" width="52" height="52">
+        <div>
+          <p class="mc-eyebrow">온종일마트 · 실시간 시장 관측기</p>
+          <h1>시장 레이더 <span class="mc-level" data-mc="level">Lv2</span></h1>
+        </div>
+      </div>
+      <p class="mc-sub">포럼 수요와 타운 생각을 구분하고, 온체인 지갑과 장터 출현을 대조해 공급 공백을 살펴봅니다.</p>
+    </header>
+
+<section class="mc-card" id="mcLiveInv" style="margin:12px 0;background:#fffdf8;border:1.5px solid #e5d7c1;border-radius:14px;padding:12px">
+  <h2 style="margin:0 0 8px;font-size:15px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+    <span>📦 우리 매장 실시간 실재고 · A/B/C 등급 현황</span>
+    <span id="mcInvMeta" style="font-size:11.5px;font-weight:700;color:#1b6b46;background:#e6f6ee;padding:2px 8px;border-radius:999px">동기화 중...</span>
+  </h2>
+  <div id="mcInvTabs" style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px">
+    <button type="button" data-kind="all" style="padding:5px 12px;border-radius:999px;border:1px solid #d65f22;background:#d65f22;color:#fff;font-size:12px;font-weight:700;cursor:pointer">전체</button>
+    <button type="button" data-kind="food" style="padding:5px 12px;border-radius:999px;border:1px solid #d7c7ad;background:#fffaf0;color:#4e3a20;font-size:12px;font-weight:700;cursor:pointer">🍎 식품</button>
+    <button type="button" data-kind="goods" style="padding:5px 12px;border-radius:999px;border:1px solid #d7c7ad;background:#fffaf0;color:#4e3a20;font-size:12px;font-weight:700;cursor:pointer">🧴 비식품</button>
+  </div>
+  <div style="overflow-x:auto">
+    <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+      <thead><tr style="background:#fbf7ef;color:#786756;text-align:left">
+        <th style="padding:6px 8px">상품명 (SKU)</th>
+        <th style="padding:6px 8px;text-align:right">수량</th>
+        <th style="padding:6px 8px;text-align:center">등급 (A/B/C)</th>
+        <th style="padding:6px 8px;text-align:right">최저 판매가</th>
+        <th style="padding:6px 8px;text-align:right">최소 잔여</th>
+      </tr></thead>
+      <tbody id="mcInvBody"><tr><td colspan="5" style="padding:12px;text-align:center;color:#786756">불러오는 중...</td></tr></tbody>
+    </table>
+  </div>
+</section>
+<script>
+(function(){
+  let curKind = "all";
+  let lastData = null;
+  function isGoods(it){
+    return it.kind === "goods" || it.min_h == null;
+  }
+  function paintTabs(allItems){
+    const foodItems = allItems.filter(it => !isGoods(it));
+    const goodsItems = allItems.filter(it => isGoods(it));
+    const labels = {
+      all: `전체 (${allItems.length}종)`,
+      food: `🍎 식품 (${foodItems.length}종)`,
+      goods: `🧴 비식품 (${goodsItems.length}종)`
+    };
+    document.querySelectorAll("#mcInvTabs button").forEach(btn => {
+      const k = btn.dataset.kind;
+      btn.textContent = labels[k] || k;
+      const active = k === curKind;
+      btn.style.background = active ? "#d65f22" : "#fffaf0";
+      btn.style.borderColor = active ? "#d65f22" : "#d7c7ad";
+      btn.style.color = active ? "#fff" : "#4e3a20";
+    });
+  }
+  function renderInv(){
+    if (!lastData) return;
+    const d = lastData;
+    const allItems = d.items || [];
+    paintTabs(allItems);
+    const items = curKind === "food" ? allItems.filter(it => !isGoods(it))
+                : curKind === "goods" ? allItems.filter(it => isGoods(it))
+                : allItems;
+    const gt = d.grade_totals || {};
+    document.getElementById("mcInvMeta").textContent = `총 ${d.total_skus}종 ${d.total_units}개 · A:${gt.A||0} / B:${gt.B||0} / C:${gt.C||0} · 등급 확인중 ${d.unknown_grade_skus ?? gt.null ?? 0}종 · 수량 불일치 ${d.grade_count_mismatch_skus ?? 0}종`;
+    document.getElementById("mcInvBody").innerHTML = items.map(it => {
+      const hasC = (it.grade_c || 0) > 0 || (String(it.abc || "").endsWith("/0") === false && String(it.abc || "").includes("/"));
+      const isUrgentC = hasC && it.min_h != null && Number(it.min_h) <= 12;
+      const isValueC = hasC && (it.min_h == null || Number(it.min_h) > 12);
+      const tag = isUrgentC
+        ? ` <span style="background:#fde2e2;color:#b91c1c;font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:999px">🔥 마감특가</span>`
+        : (isValueC ? ` <span style="background:#fef3c7;color:#92400e;font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:999px">🏷️ C알뜰가</span>` : "");
+      return `<tr style="border-bottom:1px solid #efe4d2">
+        <td style="padding:6px 8px"><b>${it.name}</b>${tag} <span style="color:#786756;font-size:11px">(${it.sku})</span></td>
+        <td style="padding:6px 8px;text-align:right;font-weight:700">${it.count}개</td>
+        <td style="padding:6px 8px;text-align:center"><span style="background:#fff2e6;color:#9a3f07;padding:2px 7px;border-radius:999px;font-weight:700">${it.abc}</span></td>
+        <td style="padding:6px 8px;text-align:right">${it.min_price ? Number(it.min_price).toLocaleString("ko-KR") + "원" : "-"}</td>
+        <td style="padding:6px 8px;text-align:right">${it.min_h != null ? it.min_h + "시간" : "-"}</td>
+      </tr>`;
+    }).join("") || '<tr><td colspan="5" style="padding:12px;text-align:center">해당 분류 보유 재고 없음</td></tr>';
+  }
+  document.querySelectorAll("#mcInvTabs button").forEach(btn => {
+    btn.addEventListener("click", () => { curKind = btn.dataset.kind; renderInv(); });
+  });
+  async function loadInv(){
+    try {
+      const r = await fetch("./live_inventory.json?t=" + Date.now(), {cache:"no-store"});
+      if (!r.ok) return;
+      lastData = await r.json();
+      renderInv();
+    } catch {}
+  }
+  loadInv();
+  setInterval(loadInv, 15000);
+})();
+</script>
+
+
+    <div class="mc-filter">
+      <label for="mc-sku-filter">통합 검색 (고객명 · 상품명 · SKU)</label>
+      <input id="mc-sku-filter" data-mc="filter" type="search" placeholder="예: 김승하, 이정희, 청소기, 계란, 라면..." autocomplete="off">
+    </div>
+
+    <!-- 1. 틈새 기회 레이더 -->
+    <section class="mc-card mc-accent-card" aria-labelledby="mc-gaps-heading">
+      <div class="mc-card-head">
+        <div>
+          <p class="mc-eyebrow">🎯 공급 공백 · 독점 상품 포착</p>
+          <h2 id="mc-gaps-heading">틈새 기회 레이더</h2>
+        </div>
+        <span class="mc-meta-tag" id="mcGapsTime">집계 중...</span>
+      </div>
+      <div id="mcNicheGaps" class="mc-gap-grid"><p class="mc-note">기회 레이더를 스캔 중입니다...</p></div>
+    </section>
+
+    <section class="mc-card mc-forecast" aria-labelledby="mc-town-heading">
+      <div class="mc-card-head">
+        <div>
+          <p class="mc-eyebrow">💭 장터 타운 · 공개 생각에서 포착한 간접 수요</p>
+          <h2 id="mc-town-heading">타운 생각 수요 상위</h2>
+        </div>
+        <span class="mc-meta-tag" id="mcTownTime">집계 중...</span>
+      </div>
+      <p class="mc-note">최근 6시간 · 주민 중복 제거 · 직접 문의나 구매 확정과는 다릅니다.</p>
+      <div id="mcTownThinking"><p class="mc-note">타운 생각 수요를 불러오는 중입니다...</p></div>
+    </section>
+
+    <!-- 2. 고객 추적 리스트 (지갑 + 장터 출현 + 교체/저축 신호) -->
+    <section class="mc-card" aria-labelledby="mc-buyers-heading">
+      <div class="mc-card-head">
+        <div>
+          <p class="mc-eyebrow">🕵️ 포럼 수요 · 타운 생각 × 온체인 지갑 × 장터 출현</p>
+          <h2 id="mc-buyers-heading">고객 추적 리스트</h2>
+        </div>
+        <span class="mc-meta-tag" id="mcBuyersCount">—</span>
+      </div>
+      <div id="mcTrackedBuyers" class="mc-buyer-list"><p class="mc-note">추적 고객 데이터를 불러오는 중입니다...</p></div>
+    </section>
+
+    <!-- 3. 기존 시장 판매 & 조건부 수요 (summary.json 유지) -->
+    <p class="mc-status" data-mc="status" role="status">관측 요약을 불러오는 중입니다.</p>
+    <div class="mc-stack" data-mc="data" hidden>
+      <div class="mc-grid">
+        <section class="mc-card mc-observed" aria-labelledby="mc-sales-heading">
+          <p class="mc-eyebrow">관측 · 공개 정산 기록</p>
+          <h2 id="mc-sales-heading">시장 판매 TOP</h2>
+          <p class="mc-note">최근 2시간 · 시장 전체 상위 체결</p>
+          <div data-mc="sales"></div>
+        </section>
+        <section class="mc-card mc-forecast" aria-labelledby="mc-demand-heading">
+          <p class="mc-eyebrow">전망 · 조건부 수요</p>
+          <h2 id="mc-demand-heading">조건부 수요</h2>
+          <p class="mc-note">마을 활동 가구 기준 예상 수요</p>
+          <div data-mc="demand"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

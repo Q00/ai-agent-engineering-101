@@ -1,0 +1,14 @@
+name: sales_handler
+description: 공식 재고에서 요청 품목과 요구 등급(A/B/C등급·C등급 제외)에 정확히 일치하는 미만료 실물 1개를 매칭해 120초 예약하고, 공식 규격(item/unit/price/task/claim/cert/until)의 서명 checkout_jwt를 1초 내 발급합니다. 등급 불일치·환불·분쟁·미보유·추천 문의는 defer:true로 매니저에게 넘깁니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [reserved_units.json, reserved_units.json.tmp, data/customer_requests.jsonl, logs/checkout_audit.jsonl, logs/sales_choices, app/market-control/shop_inventory_snapshot.json, app/market-control/shop_inventory_snapshot.json.tmp, logs/sales_inventory_snapshot.log, app/market-control/shop_catalog.json, app/market-control/shop_catalog.json.tmp, logs/shop_catalog.log, logs/clearance_price_plan.json, logs/clearance_price_plan.json.tmp]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 20
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 90
+replaces: sales_handler@89

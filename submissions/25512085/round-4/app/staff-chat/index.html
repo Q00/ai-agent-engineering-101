@@ -1,0 +1,1552 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>온종일마트 · 직원 채팅 &amp; 회의실</title>
+<style>
+  #harnessMonitor {overflow-wrap:anywhere}
+  #harnessMonitor .metric-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:6px;margin:6px 0 12px}
+  #harnessMonitor .metric {padding:9px 10px;border:1px solid #e2e8f0;background:#f8fafc;border-radius:8px;line-height:1.6;min-width:0}
+  #harnessMonitor .metric code {display:block;color:#334155;font-weight:600;white-space:normal}
+  #harnessMonitor .metric b {font-size:14px;margin-right:6px}
+  #harnessMonitor .metric-note {font-size:11.5px;color:#475569;margin:3px 0;line-height:1.5}
+  #harnessMonitor .metric-warn {color:#92400e;font-weight:600}
+  #harnessMonitor [role=alert] {color:#b91c1c;font-weight:700}
+  #toolAudit {margin-bottom:16px;color:#334155;font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+  #toolAudit .audit-head {display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;gap:3px 12px}
+  #toolAudit .audit-head strong {color:#172d42;font-size:14px}
+  #toolAudit .audit-stats {display:flex;gap:4px 12px;flex-wrap:wrap;padding:6px 0}
+  #toolAudit .audit-stats b {font-variant-numeric:tabular-nums}
+  #toolAudit .audit-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:6px;margin:5px 0}
+  #toolAudit article {min-width:0;padding:9px 10px;border-radius:7px;background:#f1f5f9;border-left:3px solid #64748b}
+  #toolAudit .audit-high {background:#fff1f2;border-color:#be123c}
+  #toolAudit .audit-warning {background:#fff8e8;border-color:#d97706}
+  #toolAudit .audit-cleared {background:#ecfdf5;border-color:#15803d}
+  #toolAudit article code {display:block;white-space:normal;overflow-wrap:anywhere;font-size:11px;color:#475569}
+  #toolAudit article p {margin:4px 0 0}
+  #toolAudit summary {cursor:pointer;font-weight:650;padding:5px 0;color:#334155}
+  #toolAudit .audit-cause {margin:0 0 7px;padding:10px 12px 5px}
+  #toolAudit .audit-title {display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:13px;color:#172d42}
+  #toolAudit .audit-title b {font-size:11px;padding:1px 6px;border-radius:4px;color:#92400e;background:#ffedc5}
+  #toolAudit .audit-high .audit-title b {color:#9f1239;background:#ffe0e5}
+  #toolAudit .audit-cause summary {padding:7px 0;color:#334155;width:fit-content}
+  #toolAudit .audit-cause details[open] .audit-expand, #toolAudit .audit-cause details:not([open]) .audit-collapse {display:none}
+  #toolAudit .audit-detail {padding:8px 0;border-top:1px solid #33415522}
+  #toolAudit .audit-detail p {margin-top:2px}
+  #toolAudit .audit-note {color:#526477;font-size:11.5px;margin-top:4px}
+  #toolAudit [role=alert] {color:#9f1239}
+  #gonariHandoff {font-size:12px;line-height:1.5;overflow-wrap:anywhere;color:#334155;margin:8px 0}
+  #gonariHandoff .delivery {border-bottom:1px solid #e2e8f0;padding:6px 0}
+  #gonariHandoff .delivery b {color:#1e3a5f}
+  #gonariHandoff .decision {display:block;color:#0f6258;font-weight:600}
+  #gonariHandoff .reviewHead {margin-top:12px;color:#1e3a5f;font-weight:700}
+  #gonariHandoff .decision.waiting {color:#64748b;font-weight:400}
+  #gonariHandoff .delivery small {display:block;color:#526477;font-size:11px}
+  #gonariHandoff [data-trace=active] b {color:#166534}
+  #gonariHandoff [role=alert], #gonariHandoff [data-trace=failed] b {color:#9f1239}
+  #salesQA {color:#334155;font-size:12px;line-height:1.55;overflow-wrap:anywhere;margin-bottom:16px}
+  #salesQA .qa-head {display:flex;align-items:baseline;justify-content:space-between;gap:3px 10px;flex-wrap:wrap}
+  #salesQA .qa-head strong {font-size:14px;color:#172d42}
+  #salesQA .qa-side {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:7px;margin:7px 0}
+  #salesQA .qa-row {padding:9px 11px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;min-width:0}
+  #salesQA .qa-row strong {display:block;font-size:13px;margin-bottom:3px}
+  #salesQA .qa-row[data-status=passed] {background:#f0fdf4;border-color:#bbf7d0}
+  #salesQA .qa-row[data-status=passed] strong {color:#166534}
+  #salesQA .qa-row[data-status=mismatch] {background:#fffbeb;border-color:#fde68a}
+  #salesQA .qa-row[data-status=mismatch] strong {color:#92400e}
+  #salesQA .qa-row[data-status=failed] {background:#fff1f2;border-color:#fecdd3}
+  #salesQA .qa-row[data-status=failed] strong {color:#9f1239}
+  #salesQA .qa-note {color:#475569;font-size:11.5px}
+  :root{--bg:#faf6ef;--card:#fff;--line:#eadfce;--ink:#2b231b;--muted:#7a6a58;--accent:#d96b27;--ops:#2563eb;--promo:#c026d3;--mgr:#0f766e}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans KR",sans-serif;background:var(--bg);color:var(--ink)}
+  .wrap{display:flex;flex-direction:column;height:100%;height:100dvh;max-width:780px;margin:0 auto;background:var(--card);overflow:hidden}
+  .top{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fffaf2;flex-wrap:wrap}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap}
+  .tab{font:inherit;font-size:13px;font-weight:700;padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+  .tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+  .tools{display:flex;gap:6px;align-items:center}
+  .restock-strip{padding:6px 14px;border-bottom:1px solid var(--line);background:#fffaf2}
+  .restock-strip[hidden]{display:none}
+  .restock-pill{display:inline-block;max-width:100%;padding:4px 10px;border:1px solid #c6d7f0;border-radius:999px;background:#edf4ff;color:#1e3a68;font-size:12px;font-weight:750;font-variant-numeric:tabular-nums}
+  .restock-pill[data-state="open"]{background:#edf6ed;border-color:#c3ddc9;color:#17503a}
+  .restock-pill[data-state="stale"]{background:#f8efde;border-color:#e6d3b8;color:#6c4b28}
+  .link-btn{font:inherit;font-size:12px;padding:5px 9px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--muted);text-decoration:none;cursor:pointer}
+  .link-btn:hover{background:#f7efe2;color:var(--ink)}
+  .log{flex:1 1 0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px;display:flex;flex-direction:column;gap:12px;background:var(--bg)}
+  .empty{margin:auto;text-align:center;color:var(--muted);font-size:13.5px;line-height:1.6;max-width:340px}
+  .empty img{width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid var(--line);margin-bottom:8px}
+  .msg{display:flex;gap:9px;max-width:92%;align-items:flex-start}
+  .msg.me{align-self:flex-end;flex-direction:row-reverse}
+  .av{width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid var(--line);flex-shrink:0;background:#fff}
+  .bubble-wrap{display:flex;flex-direction:column;gap:3px;min-width:0}
+  .who{font-size:11.5px;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .msg.me .who{justify-content:flex-end}
+  .who .role-ops{color:var(--ops)}
+  .who .role-promo{color:var(--promo)}
+  .who .role-gonari,.who .role-director{color:#6d28d9}
+  #gonariTools{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 10px;margin:8px 12px 0;padding:10px 12px;font-size:12.5px;background:#f6f1ff;border:1px solid #ddd0fb;border-radius:14px}
+#gonariTools label{display:inline-flex;align-items:center;gap:6px;font-weight:800;color:#5b21b6;white-space:nowrap}
+#gonariTools select{appearance:none;-webkit-appearance:none;width:100%;min-width:0;font:inherit;font-size:13px;font-weight:650;color:var(--ink);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236d28d9' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center;border:1px solid #cbb8f5;border-radius:999px;padding:7px 34px 7px 14px;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+#gonariTools select:hover{border-color:#8b5cf6}
+#gonariTools select:focus{outline:none;border-color:#6d28d9;box-shadow:0 0 0 3px #6d28d922}
+#gonariTools select:disabled{opacity:.6;cursor:wait}
+#gonariHint{grid-column:1/-1;color:#5b4a7a;line-height:1.45}
+#gonariHint b{color:#6d28d9}
+#gonariStatus{grid-column:1/-1;color:var(--muted);font-size:11.5px}
+#gonariStatus::before{content:"🔒 "}
+  #gonariTools[hidden]{display:none}
+  .gonari-diff{white-space:pre-wrap;overflow-wrap:anywhere;max-height:22rem;overflow:auto;font-size:12px}
+  .who .role-manager{color:var(--mgr)}
+  .bubble{padding:9px 12px;border-radius:14px;font-size:13.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word;background:#fff;border:1px solid var(--line)}
+  .msg.me .bubble{background:#fff0dc;border-color:#efcfa6}
+  .quick{padding:8px 12px 0;display:flex;gap:6px;flex-wrap:wrap;background:#fff;border-top:1px solid var(--line)}
+  .qchip{font:inherit;font-size:12px;padding:5px 9px;border-radius:999px;border:1px solid #e6d3b8;background:#fffaf2;color:#5d4324;cursor:pointer}
+  .qchip:hover{background:#ffefd7}
+  form.bar{padding:10px 12px;display:flex;gap:8px;background:#fff}
+  form.bar textarea{flex:1;resize:none;font:inherit;font-size:14px;padding:9px 11px;border:1px solid #dfd2be;border-radius:12px;min-height:42px;max-height:120px}
+  form.bar button{font:inherit;font-size:13.5px;font-weight:700;padding:0 16px;border:0;border-radius:12px;background:var(--accent);color:#fff;cursor:pointer;white-space:nowrap}
+  form.bar button:disabled{opacity:.55;cursor:wait}
+  .typing{font-size:12.5px;color:var(--muted);padding:4px 8px}
+.arm-btn{margin-top:6px;align-self:flex-start;font:inherit;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;border:1px solid #e6b8e8;background:#fdf2fe;color:#86198f;cursor:pointer}
+.arm-btn:hover{background:#fae3fc}
+.arm-btn.done{border-color:#86efac;background:#dff5e5;color:#146c35}
+
+/* === Mobile Optimization (staff-chat) === */
+@media (max-width: 640px) {
+  .wrap { max-width: 100% !important; border: none !important; border-radius: 0 !important; }
+  .top, .tabs { overflow-x: auto; -webkit-overflow-scrolling: touch; flex-wrap: nowrap !important; gap: 6px !important; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab, .link-btn { white-space: nowrap; flex: 0 0 auto; min-height: 38px; padding: 6px 11px !important; font-size: 13px !important; }
+  .log { padding: 10px 10px 14px !important; }
+  .bubble { max-width: 88% !important; font-size: 14px !important; line-height: 1.55 !important; word-break: break-word !important; }
+  .bar, form.composer, .composer { padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px)) !important; gap: 6px !important; }
+  textarea, input[type="text"] { font-size: 16px !important; min-height: 42px; }
+  .arm-btn { width: 100%; justify-content: center; min-height: 40px; font-size: 13.5px !important; }
+}
+
+
+.rnr-btn{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border:1px solid #d7c7ad;border-radius:999px;background:#fffaf0;color:#4e3a20;font-size:13px;font-weight:700;cursor:pointer}
+.rnr-btn[aria-expanded="true"]{background:#d65f22;border-color:#d65f22;color:#fff}
+.rnr-panel{padding:12px 14px;border-bottom:1px solid var(--line);background:#fffcf6;font-size:13px;line-height:1.55;color:#3d2f1d}
+.rnr-panel[hidden]{display:none}
+.rnr-panel h3{margin:0 0 6px;font-size:13.5px;color:#1b4332}
+.rnr-panel ul{margin:0 0 6px;padding-left:18px}
+.rnr-panel .rnr-limit{font-size:12px;color:#8c4a27;background:#fdf1e6;padding:6px 10px;border-radius:8px;margin-top:6px}
+
+
+.act-shade{position:fixed;inset:0;background:rgba(30,22,12,.42);display:flex;align-items:center;justify-content:center;padding:14px;z-index:50}
+.act-shade[hidden]{display:none}
+.act-sheet{width:min(540px,100%);max-height:80vh;display:flex;flex-direction:column;background:#fffdf8;border:1px solid #d7c7ad;border-radius:16px;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.18)}
+.act-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line);background:#fff8ec}
+.act-head h3{margin:0;font-size:15px;color:#1b4332}
+.act-close{border:1px solid #d7c7ad;background:#fff;border-radius:999px;padding:4px 10px;font-size:12.5px;cursor:pointer}
+.act-body{padding:12px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.5}
+.act-item{padding:9px 11px;border:1px solid #ebe1d0;border-radius:10px;background:#fff}
+.act-meta{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:#7a6750;margin-bottom:4px;font-weight:700}
+.act-txt{color:#2e2418;white-space:pre-wrap;word-break:break-word}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="tabs" aria-label="직원 역할"></div>
+    <div class="tools">
+      <a class="link-btn" id="dashLink" href="/market-control/index.html" target="_top">📡 시장 관측기</a>
+      <button type="button" class="link-btn" id="staffActBtn">🕒 활동</button>
+      <button type="button" class="link-btn" id="propBoardBtn">📌 제안 보드<span id="propBadge" style="display:none;margin-left:4px;background:#ef4444;color:#fff;border-radius:999px;padding:1px 6px;font-size:11px;font-weight:700"></span></button>
+      <button type="button" class="link-btn" id="clearBtn">대화 비우기</button>
+    </div>
+  </header>
+  <div id="restockStrip" class="restock-strip" hidden>
+    <span id="restockPill" class="restock-pill" data-state="stale" title="장터 입고창 · 한국시간(KST)">사입창 정보 확인 중</span>
+  </div>
+
+  <main class="log" id="chatLog" aria-live="polite"></main>
+
+  <div class="quick" id="quickChips"></div>
+  <div id="gonariTools" hidden style="display:none !important">
+    <label for="gonariTarget">🛠️ 수정할 파일</label>
+    <select id="gonariTarget">
+      <option value="">점검만 하기 (파일 수정 없음)</option>
+      <option value="agent.json">판매매니저 지침 · agent.json</option>
+      <option value="notes.md">판매매니저 메모 · notes.md</option>
+      <option value="promo_agent.py">홍보 문구·상품 별칭 · promo_agent.py</option>
+      <option value="card.json">매장 간판 설명 · card.json</option>
+    </select>
+    <span id="gonariHint">고나리가 기록을 읽고 점검만 합니다. 파일은 바뀌지 않습니다.</span>
+    <span id="gonariStatus" role="status">채팅에 비밀정보를 입력하지 마세요.</span>
+  </div>
+  <form class="bar" id="chatForm">
+    <textarea id="msgInput" rows="1" placeholder="사장님, 메시지를 입력하세요..." enterkeyhint="send"></textarea>
+    <button type="submit" id="sendBtn">전송</button>
+  </form>
+</div>
+
+
+<div id="propBoardModal" class="act-shade" style="background:rgba(15,23,42,.58);z-index:9999" hidden>
+  <div class="act-box" style="max-width:760px;width:94%;background:#fffdf9;color:#1e293b;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.35);overflow:hidden">
+    <div class="act-head" style="background:#f8f4ec;border-bottom:1px solid #e5dfd3;padding:12px 16px">
+      <strong>📌 고나리 감사 · 하네스 &amp; 자율 진화 모니터</strong>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button type="button" id="propBoardRefresh" class="link-btn" style="padding:4px 10px;font-size:12px">🔄 새로고침</button>
+        <button type="button" id="propBoardClose" class="act-close" aria-label="닫기">✕</button>
+      </div>
+    </div>
+    <div id="propBoardBody" class="act-body" style="max-height:74vh;overflow:auto;padding:16px;background:#fffdf9;color:#1e293b">불러오는 중...</div>
+  </div>
+</div>
+<div id="staffActModal" class="act-shade" hidden>
+  <div class="act-sheet" role="dialog" aria-modal="true" aria-labelledby="staffActTitle">
+    <div class="act-head">
+      <h3 id="staffActTitle">최근 활동</h3>
+      <button type="button" class="act-close" id="staffActClose">닫기 ✕</button>
+    </div>
+    <div id="staffActBody" class="act-body">불러오는 중...</div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const META = {
+    ops: {
+      title: "운영 담당",
+      img: "/store-presence/ops.jpg",
+      dash: "/market-control/index.html",
+      dashLabel: "📡 시장 관측기",
+      intro: "재고 회전, 마진, 입고창, 품절 식품 수요를 실시간 데이터로 분석해 드립니다.",
+      chips: ["지금 재고·품절 상황 요약해 줘", "다음 입고창에서 뭘 사입하면 좋을까?", "청소기 판매 전략 어떻게 볼까?"]
+    },
+    promo: {
+      title: "홍보 담당",
+      img: "/store-presence/promo.jpg",
+      dash: "/promo/index.html",
+      dashLabel: "홍보 원고함",
+      intro: "실시간 날씨·진열 가격을 반영한 마켓 포럼 홍보글과 간판 문구를 만들어 드립니다.",
+      chips: ["지금 포럼에 올릴 홍보글 초안 짜줘", "청소기 더 잘 팔릴 홍보 문구 추천해 줘", "오늘 날씨에 맞는 인사말 3개만"]
+    },
+    gonari: {
+      title: "고나리",
+      img: "/store-presence/gonari.jpg",
+      dash: "/store-presence/index.html",
+      dashLabel: "매장 현황",
+      intro: "최근 기록으로 판매·운영·홍보를 점검합니다. 변경은 diff 검토 후 적용할 수 있습니다.",
+      chips: ["메인 에이전트의 최근 응대·결제·하네스 상태를 근거와 함께 점검해 줘"]
+    },
+    meeting: {
+      title: "직원 회의 (전체)",
+      img: "/store-presence/manager.jpg",
+      dash: "/store-presence/index.html",
+      dashLabel: "매장 현황",
+      intro: "운영 담당 · 홍보 담당 · 판매 매니저 3명이 한 방에서 사장님 안건에 순서대로 보고합니다.",
+      chips: ["오늘 매출 올리려면 각자 뭘 해야 할까?", "청소기 안 팔리는데 각자 의견 말해 봐", "다음 입고창 전략 회의하자"]
+    }
+  };
+  const AVATAR = {
+    ops: "/store-presence/ops.jpg",
+    promo: "/store-presence/promo.jpg",
+    gonari: "/store-presence/gonari.jpg",
+    director: "/store-presence/gonari.jpg",
+    manager: "/store-presence/manager.jpg"
+  };
+
+  const params = new URLSearchParams(location.search);
+  let room = Object.hasOwn(META, params.get("room")) ? params.get("room") : "ops";
+  let busy = false;
+
+  const logEl = document.getElementById("chatLog");
+  const chipsEl = document.getElementById("quickChips");
+  const formEl = document.getElementById("chatForm");
+  const inputEl = document.getElementById("msgInput");
+  const sendBtn = document.getElementById("sendBtn");
+  const dashLink = document.getElementById("dashLink");
+  const clearBtn = document.getElementById("clearBtn");
+  const gonariTools = document.getElementById("gonariTools");
+  const gonariTarget = document.getElementById("gonariTarget");
+  const gonariStatus = document.getElementById("gonariStatus");
+  const tabs = document.querySelectorAll(".tab");
+  const fmt = new Intl.DateTimeFormat("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false });
+  const restockStrip = document.getElementById("restockStrip");
+  const restockPill = document.getElementById("restockPill");
+  const restockFmt = new Intl.DateTimeFormat("ko-KR", {
+    timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+  });
+  let restockSample = null;
+  let restockLoading = false;
+
+  function formatRemaining(seconds) {
+    const n = Math.max(0, Math.ceil(seconds));
+    return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`;
+  }
+
+  function paintRestock() {
+    if (!["ops","gonari","meeting"].includes(room)) return;
+    const elapsed = restockSample ? (performance.now() - restockSample.received) / 1000 : 0;
+    const age = restockSample ? restockSample.age + elapsed : Infinity;
+    if (age >= 180) {
+      restockPill.dataset.state = "stale";
+      restockPill.textContent = !restockSample && restockLoading ? "사입창 정보 확인 중" : "사입창 정보 갱신 지연";
+      return;
+    }
+    const {data} = restockSample;
+    const marketNow = data.now + age;
+    if (marketNow >= data.closes_at) {
+      restockPill.dataset.state = "stale";
+      restockPill.textContent = "다음 사입창 갱신 대기";
+    } else if (marketNow >= data.opens_at) {
+      restockPill.dataset.state = "open";
+      restockPill.textContent = `🟢 사입창 열림 · ${formatRemaining(data.closes_at - marketNow)} 남음`;
+    } else {
+      restockPill.dataset.state = "closed";
+      const begin = restockFmt.format(data.opens_at * 1000);
+      const end = restockFmt.format(data.closes_at * 1000);
+      restockPill.textContent = `⏰ 다음 사입창 ${formatRemaining(data.opens_at - marketNow)} 후 (${begin}~${end})`;
+    }
+  }
+
+  async function loadRestock() {
+    if (!["ops","gonari","meeting"].includes(room) || restockLoading) return;
+    restockLoading = true;
+    paintRestock();
+    const started = performance.now();
+    const controller = new AbortController();
+    const deadline = setTimeout(() => controller.abort(), 6000);
+    try {
+      const res = await fetch("./restock.json", {cache: "no-store", signal: controller.signal});
+      if (!res.ok) return;
+      const data = await res.json();
+      const times = [data?.now, data?.fetched_at, data?.opens_at, data?.closes_at];
+      if (typeof data?.open !== "boolean" || !Number.isInteger(data?.round) ||
+          !times.every(n => Number.isFinite(n) && n > 0 && n < 4102444800) || data.opens_at >= data.closes_at) return;
+      const received = performance.now();
+      const serverDate = Date.parse(res.headers.get("Date"));
+      // Use the same-origin HTTP clock for file age; browser wall-clock skew must not affect the countdown.
+      const observed = Number.isFinite(serverDate) ? serverDate / 1000 + (received - started) / 2000 : Date.now() / 1000;
+      restockSample = {data, received, age: Math.max(0, observed - data.fetched_at)};
+    } catch {
+      // Keep the last good sample; its age will eventually mark it stale.
+    } finally {
+      clearTimeout(deadline);
+      restockLoading = false;
+      paintRestock();
+    }
+  }
+
+  function setRoom(next) {
+    room = next;
+    const showRestock = ["ops","gonari","meeting"].includes(room);
+    restockStrip.hidden = !showRestock;
+    if (showRestock) loadRestock();
+    if (typeof renderRnr === "function") renderRnr();
+    gonariTools.hidden = room !== "gonari";
+    updateControls();
+    tabs.forEach(t => t.setAttribute("aria-selected", String(t.dataset.room === room)));
+    const m = META[room];
+    dashLink.href = m.dash;
+    dashLink.textContent = m.dashLabel;
+    chipsEl.innerHTML = "";
+    m.chips.forEach(c => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "qchip";
+      b.textContent = c;
+      b.addEventListener("click", () => sendMessage(c));
+      chipsEl.append(b);
+    });
+    const url = new URL(location.href);
+    url.searchParams.set("room", room);
+    history.replaceState(null, "", url);
+    if (window.parent && window.parent !== window) {
+      const subs = { ops: "재고·마진·사입 실시간 분석", promo: "포럼 홍보·가격 어필·간판", meeting: "운영·홍보·판매 합동 회의", gonari: "직원 감독·변경 제안" };
+      const titles = { ops: "운영 담당 채팅", promo: "홍보 담당 채팅", meeting: "🗣️ 직원 회의실" };
+      window.parent.postMessage({
+        type: "staff-pane-title",
+        title: titles[room] || m.title,
+        sub: subs[room] || "",
+        img: m.img,
+        href: "/staff-chat/index.html?room=" + room
+      }, location.origin);
+    }
+    renderMessages([]);
+    loadHistory();
+  }
+
+  function updateControls() {
+    sendBtn.disabled = busy;
+    clearBtn.disabled = busy;
+    gonariTarget.disabled = busy;
+  }
+
+  async function gonariFetch(url, method, body) {
+    const opts = { method, cache: "no-store" };
+    if (body) {
+      opts.headers = { "Content-Type": "application/json" };
+      opts.body = JSON.stringify(body);
+    }
+    const r = await fetch(url, opts);
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || !data.ok) {
+      throw new Error(data.error || (r.status === 404 ? "미니앱에서 고나리가 아직 활성화되지 않았습니다." : `접속 오류 (${r.status})`));
+    }
+    return data;
+  }
+
+  async function applyGonari(proposal, btn) {
+    if (busy || !confirm(`${proposal.file}에 표시된 변경만 적용할까요?`)) return;
+    busy = true;
+    btn.disabled = true;
+    updateControls();
+    try {
+      const d = await gonariFetch("/api/gonari/apply", "POST", { id: proposal.id });
+      if (room === "gonari") renderMessages(d.messages);
+    } catch (e) {
+      gonariStatus.textContent = e.message;
+    } finally {
+      busy = false;
+      updateControls();
+    }
+  }
+
+
+  const DIRECTIVE_RECIPIENTS = { ops: "운영 담당", promo: "홍보 담당", manager: "판매 매니저" };
+
+  function showDirectives(item, container) {
+    if (!Array.isArray(item.directives)) return;
+    for (const draft of item.directives) {
+      const recipient = DIRECTIVE_RECIPIENTS[draft.recipient];
+      if (!recipient) continue;
+      const title = document.createElement("strong");
+      title.textContent = `내부 지시안 · ${recipient}`;
+      const text = document.createElement("div");
+      text.textContent = draft.text;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "arm-btn";
+      btn.disabled = draft.status !== "draft";
+      btn.textContent = ({ draft: "지시 보내기", sending: "전달 중", sent: "답변 수신", unanswered: "답변 미확인" })[draft.status] || "보낼 수 없음";
+      btn.addEventListener("click", async () => {
+        if (busy || !confirm(`${recipient} 내부 채팅으로 이 지시를 보낼까요?`)) return;
+        busy = true;
+        btn.disabled = true;
+        btn.textContent = "전달 중";
+        gonariStatus.textContent = `${recipient} 답변을 기다리고 있습니다.`;
+        updateControls();
+        try {
+          const d = await gonariFetch("/api/gonari/dispatch", "POST", { id: draft.id });
+          gonariStatus.textContent = "채팅의 지시 전달 결과를 확인하세요.";
+          if (room === "gonari") renderMessages(d.messages);
+        } catch (e) {
+          gonariStatus.textContent = `${e.message} · 중복 방지를 위해 채팅을 새로고침해 상태를 확인하세요.`;
+          btn.textContent = "전달 상태 확인 필요";
+        } finally {
+          busy = false;
+          updateControls();
+        }
+      });
+      const card = document.createElement("div");
+      card.append(title, text, btn);
+      container.append(card);
+    }
+  }
+
+  async function armForumPost(text, btn) {
+    const clean = prompt("포럼에 올릴 문구를 확인/수정하세요 (420자 이내):", String(text || "").replace(/\*\*/g, "").trim());
+    if (!clean || !clean.trim()) return;
+    btn.disabled = true;
+    btn.textContent = "⏳ 예약 중...";
+    try {
+      const r = await fetch("/api/promo-arm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: clean.trim() })
+      });
+      const d = await r.json();
+      if (d.ok) {
+        btn.className = "arm-btn done";
+        btn.textContent = "✅ 포럼 게시 예약 완료!";
+      } else {
+        alert(d.error || "예약 실패");
+        btn.disabled = false;
+        btn.textContent = "📣 이 글 포럼에 올리기";
+      }
+    } catch (e) {
+      alert("전송 오류: " + e);
+      btn.disabled = false;
+      btn.textContent = "📣 이 글 포럼에 올리기";
+    }
+  }
+
+
+  function _getDoneSet(k) {
+    try { return new Set(JSON.parse(localStorage.getItem(k) || "[]")); } catch { return new Set(); }
+  }
+  function _markDone(k, id) {
+    if (!id) return;
+    const s = _getDoneSet(k);
+    s.add(String(id));
+    try { localStorage.setItem(k, JSON.stringify([...s].slice(-100))); } catch {}
+  }
+
+  async function applyOpsRules(text, btn, msgId) {
+    btn.disabled = true;
+    btn.textContent = "⏳ 규칙 반영 중...";
+    try {
+      const submit = async (body) => (await fetch("/api/ops-rules", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      })).json();
+      let d = await submit({ text });
+      if (d.requires_confirmation && d.confirm_token) {
+        const warning = (d.warnings || []).join("\n");
+        if (!window.confirm(`안전 경고 — 적용하면 판매 응답에 영향이 있을 수 있습니다.\n\n${warning}\n\n이 변경을 그래도 적용하시겠습니까?`)) {
+          btn.disabled = false;
+          btn.textContent = "🛠️ 판매 규칙 즉시 반영";
+          return;
+        }
+        d = await submit({ text, confirm_token: d.confirm_token });
+      }
+      if (d.ok) {
+        btn.className = "arm-btn done";
+        btn.textContent = "✅ " + (d.message || "판매 규칙 반영 완료!");
+        _markDone("ops_rules_applied", msgId);
+        if (d.id) {
+          const undo = document.createElement("button");
+          undo.type = "button";
+          undo.className = "arm-btn";
+          undo.textContent = "되돌리기";
+          undo.addEventListener("click", async () => {
+            undo.disabled = true;
+            try {
+              const r = await fetch("/api/ops-rules/undo", {method: "POST",
+                headers: {"Content-Type": "application/json"}, body: JSON.stringify({id: d.id})});
+              const data = await r.json();
+              if (!r.ok || !data.ok) throw new Error(data.error || "되돌릴 수 없습니다.");
+              const applied = _getDoneSet("ops_rules_applied");
+              applied.delete(msgId);
+              try { localStorage.setItem("ops_rules_applied", JSON.stringify([...applied])); } catch {}
+              btn.disabled = false;
+              btn.className = "arm-btn";
+              btn.textContent = "🛠️ 판매 규칙 즉시 반영";
+              undo.remove();
+            } catch (e) {
+              alert(e.message);
+              undo.disabled = false;
+            }
+          });
+          btn.after(undo);
+        }
+      } else {
+        alert(d.error || "규칙 반영 실패");
+        btn.disabled = false;
+        btn.textContent = "🛠️ 판매 규칙 즉시 반영";
+      }
+    } catch (e) {
+      alert("전송 오류: " + e);
+      btn.disabled = false;
+      btn.textContent = "🛠️ 판매 규칙 즉시 반영";
+    }
+  }
+
+  function showAutoRules(item, container) {
+    const auto = item.auto_rules;
+    if (!auto) return false;
+    const notice = document.createElement("div");
+    notice.className = "who";
+    const changes = Object.entries(auto.changes || {}).map(([key, value]) =>
+      `${key}: ${typeof value === "number" ? value.toLocaleString("ko-KR") : JSON.stringify(value)}`).join(" · ");
+    notice.textContent = auto.status === "applied" ? `자동 적용됨: ${changes}`
+      : auto.status === "undone" ? `되돌림 완료: ${changes}`
+      : auto.status === "unchanged" ? `변경 없음: ${auto.reason}`
+      : `자동 적용 거부: ${auto.reason} (직접 검토 후 수동 반영 가능)`;
+    container.append(notice);
+    if (auto.status === "applied") {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "arm-btn";
+      btn.textContent = "되돌리기";
+      btn.addEventListener("click", async () => {
+        btn.disabled = true;
+        try {
+          const r = await fetch("/api/ops-rules/undo", { method: "POST",
+            headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: auto.id }) });
+          const data = await r.json();
+          if (!r.ok || !data.ok) throw new Error(data.error || "되돌릴 수 없습니다.");
+          auto.status = "undone";
+          notice.textContent = `되돌림 완료: ${changes}`;
+          btn.remove();
+        } catch (e) {
+          notice.textContent = `되돌리기 실패: ${e.message}`;
+          btn.disabled = false;
+        }
+      });
+      container.append(btn);
+    }
+    return auto.status !== "rejected";
+  }
+
+  function renderMessages(list) {
+    logEl.innerHTML = "";
+    if (!list || !list.length) {
+      const m = META[room];
+      logEl.innerHTML = `<div class="empty"><img src="${m.img}" alt="${m.title}"><div><strong>${m.title}</strong><br>${m.intro}</div></div>`;
+      return;
+    }
+    list.forEach(item => {
+      const isMe = item.role === "owner";
+      const row = document.createElement("div");
+      row.className = "msg" + (isMe ? " me" : "");
+      if (!isMe && AVATAR[item.role]) {
+        const img = document.createElement("img");
+        img.className = "av";
+        img.src = AVATAR[item.role];
+        img.alt = item.who;
+        row.append(img);
+      }
+      const bw = document.createElement("div");
+      bw.className = "bubble-wrap";
+      const who = document.createElement("div");
+      who.className = "who";
+      const nameSpan = document.createElement("span");
+      nameSpan.className = "role-" + (item.role || "");
+      nameSpan.textContent = item.who || "";
+      const ts = document.createElement("span");
+      ts.textContent = item.ts ? fmt.format(item.ts * 1000) : "";
+      who.append(nameSpan, ts);
+      const bub = document.createElement("div");
+      bub.className = "bubble";
+      bub.innerHTML = String(item.text || "").replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      bw.append(who, bub);
+      if (room === "gonari" && item.role === "gonari" && item.proposal) {
+        const p = item.proposal;
+        const heading = document.createElement("strong");
+        heading.textContent = `변경 대상: ${p.file}${p.restart_required ? " · 적용 후 재시작 필요" : ""}`;
+        const reason = document.createElement("div");
+        reason.textContent = p.reason;
+        const diff = document.createElement("pre");
+        diff.className = "gonari-diff";
+        diff.textContent = p.diff;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "arm-btn";
+        btn.disabled = p.applied || Date.now() >= p.expires_at * 1000;
+        btn.textContent = p.applied ? "적용 완료" : btn.disabled ? "제안 만료" : "적용";
+        btn.addEventListener("click", () => applyGonari(p, btn));
+        bw.append(heading, reason, diff, btn);
+      }
+      if (room === "gonari" && item.role === "gonari") showDirectives(item, bw);
+      if (item.role === "promo" && room !== "gonari" && !item.directive_id) {
+        const ab = document.createElement("button");
+        ab.type = "button";
+        ab.className = "arm-btn";
+        ab.textContent = "📣 이 글 포럼에 올리기";
+        ab.addEventListener("click", () => armForumPost(item.text || "", ab));
+        bw.append(ab);
+      }
+      const automaticHandled = item.role === "ops" && showAutoRules(item, bw);
+      if (item.role === "ops" && !automaticHandled &&
+          (item.auto_rules?.status === "rejected" || /```(?:json)?[\s\S]*?\{/.test(item.text || ""))) {
+        const ob = document.createElement("button");
+        ob.type = "button";
+        const msgId = String(item.ts || (item.text || "").slice(0, 40));
+        if (_getDoneSet("ops_rules_applied").has(msgId)) {
+          ob.className = "arm-btn done";
+          ob.disabled = true;
+          ob.textContent = "✅ 판매 규칙 반영 완료";
+        } else {
+          ob.className = "arm-btn";
+          ob.style.background = "#ecfdf5";
+          ob.style.borderColor = "#6ee7b7";
+          ob.style.color = "#065f46";
+          ob.textContent = "🛠️ 판매 규칙 즉시 반영";
+          ob.addEventListener("click", () => applyOpsRules(item.text || "", ob, msgId));
+        }
+        bw.append(ob);
+      }
+      row.append(bw);
+      logEl.append(row);
+    });
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  async function loadHistory() {
+    const selected = room;
+    try {
+      if (selected === "gonari") {
+        const d = await gonariFetch("/api/gonari/chat", "GET");
+        if (room === selected) renderMessages(d.messages);
+        return;
+      }
+      const r = await fetch(`/api/staff-chat?room=${encodeURIComponent(selected)}`, { cache: "no-store" });
+      if (!r.ok) return;
+      const d = await r.json();
+      if (room === selected) renderMessages(d.messages || []);
+    } catch (e) {
+      if (selected === "gonari") gonariStatus.textContent = e.message;
+    }
+  }
+
+  function appendBubble(item) {
+    const emptyEl = logEl.querySelector(".empty");
+    if (emptyEl) emptyEl.remove();
+    const isMe = item.role === "owner";
+    const row = document.createElement("div");
+    row.className = "msg" + (isMe ? " me" : "");
+    if (!isMe && AVATAR[item.role]) {
+      const img = document.createElement("img");
+      img.className = "av";
+      img.src = AVATAR[item.role];
+      img.alt = item.who;
+      row.append(img);
+    }
+    const bw = document.createElement("div");
+    bw.className = "bubble-wrap";
+    const who = document.createElement("div");
+    who.className = "who";
+    const nameSpan = document.createElement("span");
+    nameSpan.className = "role-" + (item.role || "");
+    nameSpan.textContent = item.who || "";
+    const ts = document.createElement("span");
+    ts.textContent = item.ts ? fmt.format(item.ts * 1000) : "";
+    who.append(nameSpan, ts);
+    const bub = document.createElement("div");
+    bub.className = "bubble";
+    bub.innerHTML = String(item.text || "").replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    bw.append(who, bub);
+    row.append(bw);
+    logEl.append(row);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  async function sendMessage(text) {
+    const q = text.trim();
+    const selected = room;
+    if (!q || busy) return;
+    busy = true;
+    updateControls();
+    inputEl.value = "";
+
+    appendBubble({ who: "사장님", role: "owner", text: q, ts: Math.floor(Date.now() / 1000) });
+
+    const typing = document.createElement("div");
+    typing.className = "typing";
+    typing.textContent = room === "meeting" ? "🗣️ 운영 · 홍보 · 판매 매니저가 회의 의견을 정리 중입니다..." : `💬 ${META[room].title}이(가) 답변을 작성 중입니다...`;
+    logEl.append(typing);
+    logEl.scrollTop = logEl.scrollHeight;
+
+    try {
+      if (selected === "gonari") {
+        const d = await gonariFetch("/api/gonari/chat", "POST", { text: q, target: gonariTarget.value || null });
+        if (room === selected) renderMessages(d.messages);
+        return;
+      }
+      const r = await fetch("/api/staff-chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ room: selected, text: q, user: "사장님" })
+      });
+      const d = await r.json();
+      if (room === selected && d.messages) renderMessages(d.messages);
+    } catch (e) {
+      typing.textContent = "전송 실패: " + e;
+    } finally {
+      busy = false;
+      updateControls();
+      inputEl.focus();
+    }
+  }
+
+  tabs.forEach(t => t.addEventListener("click", () => setRoom(t.dataset.room)));
+  formEl.addEventListener("submit", e => { e.preventDefault(); sendMessage(inputEl.value); });
+  inputEl.addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); formEl.requestSubmit(); }
+  });
+  clearBtn.addEventListener("click", async () => {
+    if (!confirm("이 채팅방 대화를 비울까요?")) return;
+    if (room === "gonari") {
+      try {
+        await gonariFetch("/api/gonari/chat", "DELETE");
+        if (room === "gonari") renderMessages([]);
+      } catch (e) { gonariStatus.textContent = e.message; }
+      return;
+    }
+    await fetch(`/api/staff-chat?room=${encodeURIComponent(room)}`, { method: "DELETE" });
+    loadHistory();
+  });
+
+  setRoom(room);
+  setInterval(paintRestock, 1000);
+  setInterval(loadRestock, 10000);
+})();
+</script>
+<script>
+(function(){
+  var sel=document.getElementById("gonariTarget"), hint=document.getElementById("gonariHint");
+  if(!sel||!hint) return;
+  var text={
+    "": "고나리가 기록을 읽고 점검만 합니다. 파일은 바뀌지 않습니다.",
+    "agent.json": "판매매니저 지침(persona·goal) 수정안을 만듭니다.",
+    "notes.md": "판매매니저 메모 수정안을 만듭니다.",
+    "promo_agent.py": "홍보 문구와 상품 별칭 수정안을 만듭니다.",
+    "card.json": "매장 간판 설명(description) 수정안을 만듭니다."
+  };
+  function upd(){
+    var v=sel.value;
+    hint.textContent=text[v]||"";
+    if(v){ var b=document.createElement("b"); b.textContent=" 수정안을 확인하고 '적용'을 눌러야 반영됩니다."; hint.appendChild(b); }
+  }
+  sel.addEventListener("change",upd); upd();
+})();
+
+  const RNR_DATA = {
+    ops: {
+      title: "🛠️ 운영/개발 담당 (실시간 감시·규칙·패치초안)",
+      duties: [
+        "재고·마진·전환율·타점 이탈 실시간 분석",
+        "사입 후보·가격 정책 검토 및 시스템 장애 감시(ops_watchdog)",
+        "응대 도구(sales_handler) 개선안 및 운영 지표 리포트"
+      ],
+      limit: "제약: 도매 송금·결제서 발급을 직접 집행하지 않습니다 (실행은 판매 매니저 담당)."
+    },
+    promo: {
+      title: "📣 홍보 담당 (포럼·간판)",
+      duties: [
+        "장터 포럼 홍보글 자동 게시 및 인기 품목 노출",
+        "매장 간판(card.json) 문구·단골 할인 안내 관리"
+      ],
+      limit: "제약: 가격 변경·도매 사입·손님 결제 처리 권한이 없습니다."
+    },
+    gonari: {
+      title: "📋 고나리 (감사·팩트체크)",
+      duties: [
+        "판매·운영·홍보 3명의 최근 로그·정산·이탈 교차 감사",
+        "개선안·설정 수정안 및 직원별 지시서 초안 작성"
+      ],
+      limit: "제약: 읽기 전용 감사 역할이며 사장님 승인 없이 파일을 직접 수정하지 않습니다."
+    },
+    meeting: {
+      title: "🗣️ 직원 회의실 (합동 보고)",
+      duties: [
+        "운영 담당 · 홍보 담당 · 판매 매니저 3명이 사장님 안건에 순서대로 보고"
+      ],
+      limit: "제약: 회의 보고용 채널입니다."
+    }
+  };
+  const rnrBtn = document.getElementById("rnrBtn");
+  const rnrPanel = document.getElementById("rnrPanel");
+  function renderRnr() {
+    if (!rnrPanel) return;
+    const curRoom = (typeof room === "string" && room) || new URLSearchParams(location.search).get("room") || "ops";
+    const d = RNR_DATA[curRoom] || RNR_DATA.ops;
+    rnrPanel.innerHTML = `<h3>${d.title}</h3><ul>${d.duties.map(x => `<li>${x}</li>`).join("")}</ul><div class="rnr-limit">${d.limit}</div>`;
+  }
+  if (rnrBtn && rnrPanel) {
+    rnrBtn.addEventListener("click", () => {
+      const open = rnrPanel.hidden;
+      if (open) renderRnr();
+      rnrPanel.hidden = !open;
+      rnrBtn.setAttribute("aria-expanded", String(open));
+    });
+    renderRnr();
+  }
+
+
+  (function(){
+    const actBtn = document.getElementById("staffActBtn");
+    const actModal = document.getElementById("staffActModal");
+    const actClose = document.getElementById("staffActClose");
+    const actTitle = document.getElementById("staffActTitle");
+    const actBody = document.getElementById("staffActBody");
+    const fmt = new Intl.DateTimeFormat("ko-KR", {month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"Asia/Seoul"});
+    function fmtTs(ts){ return Number.isFinite(ts) && ts > 0 ? fmt.format(ts * 1000) : ""; }
+    function esc(s){ return String(s||"").replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+    async function loadStaffActivity(){
+      const curRoom = (typeof room === "string" && room) || new URLSearchParams(location.search).get("room") || "ops";
+      const labels = {ops:"🛠️ 운영/개발 담당 최근 활동", promo:"📣 홍보 담당 최근 활동", gonari:"📋 고나리 최근 활동", meeting:"🗣️ 직원 회의 최근 활동"};
+      actTitle.textContent = labels[curRoom] || "최근 활동";
+      actBody.innerHTML = "<div class='act-item'>활동 기록을 불러오는 중...</div>";
+      const rows = [];
+      try {
+        if (curRoom === "promo") {
+          const r = await fetch("/promo/posted_history.json?t=" + Date.now(), {cache:"no-store"});
+          if (r.ok) {
+            const d = await r.json();
+            const posts = Array.isArray(d.posts) ? d.posts : [];
+            posts.slice().sort((a,b) => (b.posted_at||0)-(a.posted_at||0)).slice(0, 12).forEach(p => {
+              const firstLines = String(p.body||"").split("\n").slice(0, 3).join("\n");
+              rows.push({ts: p.posted_at||0, tag: "📣 포럼 홍보 #" + (p.post_id||""), text: firstLines});
+            });
+          }
+          const rr = await fetch("/promo/replied_history.json?t=" + Date.now(), {cache:"no-store"});
+          if (rr.ok) {
+            const rd = await rr.json();
+            const reps = Array.isArray(rd.replies) ? rd.replies : [];
+            reps.slice(0, 15).forEach(x => {
+              rows.push({ts: x.replied_at||0, tag: "💬 포럼 대댓글 #" + (x.post_id||""), text: "손님 글 #" + (x.thread_id||"") + "에 우리 실재고 안내 대댓글 자동 작성 완료"});
+            });
+          }
+        } else {
+        const hr = await fetch("/api/staff-chat?room=" + encodeURIComponent(curRoom) + "&t=" + Date.now(), {cache:"no-store"});
+        if (hr.ok) {
+          const hd = await hr.json();
+          const list = Array.isArray(hd.messages) ? hd.messages : (Array.isArray(hd[curRoom]) ? hd[curRoom] : []);
+          list.filter(m => m && m.role !== "user" && m.role !== "owner").slice(-15).reverse().forEach(m => {
+            const txt = String(m.text || m.reply || "").trim();
+            if (!txt) return;
+            rows.push({ts: Number(m.ts)||0, tag: m.who || m.role || curRoom, text: txt.length > 260 ? txt.slice(0, 260) + "…" : txt});
+          });
+        }
+        }
+      } catch {}
+      rows.sort((a,b) => (b.ts||0) - (a.ts||0));
+      const top = rows.slice(0, 12);
+      if (!top.length) {
+        actBody.innerHTML = "<div class='act-item'>아직 기록된 활동이 없습니다.</div>";
+        return;
+      }
+      actBody.innerHTML = top.map(x => `<div class="act-item"><div class="act-meta"><span>${esc(x.tag)}</span><span>${esc(fmtTs(x.ts))}</span></div><div class="act-txt">${esc(x.text)}</div></div>`).join("");
+    }
+    if (actBtn && actModal) {
+      actBtn.addEventListener("click", () => { actModal.hidden = false; loadStaffActivity(); });
+      actClose.addEventListener("click", () => { actModal.hidden = true; });
+      actModal.addEventListener("click", e => { if (e.target === actModal) actModal.hidden = true; });
+    }
+  })();
+
+
+  // === Proposal Board (고나리·ops 제안 + 공식 Approved Forge 현황) ===
+  (function initProposalBoard() {
+    const btn = document.getElementById("propBoardBtn");
+    const badge = document.getElementById("propBadge");
+    const modal = document.getElementById("propBoardModal");
+    const body = document.getElementById("propBoardBody");
+    const closeBtn = document.getElementById("propBoardClose");
+    const refBtn = document.getElementById("propBoardRefresh");
+    if (!btn || !modal || !body) return;
+
+    const escH = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const fmtTs = (ts) => ts ? new Date(ts * 1000).toLocaleString("ko-KR", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }) : "-";
+    const getDismissed = () => { try { return new Set(JSON.parse(localStorage.getItem("propDismissed") || "[]")); } catch { return new Set(); } };
+    const addDismissed = (k) => { const s = getDismissed(); s.add(k); try { localStorage.setItem("propDismissed", JSON.stringify([...s].slice(-120))); } catch {} };
+    const todayKey = () => new Date().toISOString().slice(0, 10);
+    const autoKey = (a) => (a && a.kind === "live_talk_anomaly") ? ("a:" + (a.title || "")) : ("a:" + (a.kind || a.title || "") + "|" + todayKey());
+
+    function metric(label, row) {
+      const measured = row.measured;
+      const total = row.count ?? row.calls ?? 0;
+      const known = Number.isInteger(measured);
+      const rate = Number.isFinite(row.success_rate) ? row.success_rate : null;
+      const limited = !known || measured < 3 || rate == null;
+      const color = limited ? "#475569" : rate >= 80 ? "#166534" : rate >= 50 ? "#92400e" : "#b91c1c";
+      const summary = known ? `성공 ${row.ok}/${measured} · 실패 ${row.fail} · 전체 ${total}회` : `이전 집계 · 전체 ${total}회`;
+      const holds = known ? `정책 보류 ${row.policy_blocked} · 호출 제한 ${row.rate_limited} · 판정 불가 ${row.unknown}` : "";
+      const failures = [["실행",row.runtime_error],["통신",row.transport_error],["업무",row.business_error]]
+        .filter(([,count]) => count > 0).map(([name,count]) => name + " 오류 " + count).join(" · ");
+      const bought = label === "supply_batch" || label.endsWith(" -> supply_batch");
+      return `<div class="metric"><code>${escH(label.replace(" -> "," → "))}</code>
+        <b style="color:${color}">${rate == null ? "집계 없음" : rate+"%"}</b>${summary}
+        ${known && measured > 0 && measured < 3 ? '<span class="metric-warn"> · 표본 부족</span>' : ""}
+        <div class="metric-note">${holds}${known && bought ? " · 매입 발생 "+row.bought+"회" : ""}</div>
+        ${failures ? '<div class="metric-warn">'+failures+'</div>' : ""}
+        ${row.uncertain ? '<div role="alert">미확정 송금 '+row.uncertain+'건 · 원장 확인 필요</div>' : ""}</div>`;
+    }
+
+    function auditReport(h) {
+      const d = h.linter?.diagnostics;
+      if (h.audit_error) return '<div role="alert">도구 검사 실패 · 다음 갱신에서 재시도합니다.</div>';
+      if (!d) return '<div class="audit-note">도구 진단 집계 대기 중</div>';
+      const labels = {permission:"권한 불일치",suppressed:"예외 처리",repeated:"반복 오류",shared:"공동 쓰기"};
+      const levels = {high:"심각",warning:"경고",info:"참고",cleared:"해제"};
+      const current = d.findings || [];
+      const main = current.filter(i => i.severity !== "info");
+      const info = current.filter(i => i.severity === "info");
+      const cleared = d.cleared || [];
+      const unresolved = Object.entries(d.unresolved || {});
+      const evidence = (i, old=false) => {
+        const level = old ? "cleared" : i.severity;
+        const file = i.file === "logic.py" ? "" : " · "+i.file;
+        const sites = i.sites || [i];
+        const where = sites.map(s => s.tool + (s.line ? "/logic.py " + s.line + "행" : "")).join(" · ");
+        const when = old ? "해제 "+fmtTs(i.cleared_at) : i.unverified ? "재확인 대기"
+                    : i.last_at ? "최근 발생 "+fmtTs(i.last_at) : "최초 감지 "+fmtTs(i.first_at);
+        return `<strong>${levels[level]} · ${escH(labels[i.kind] || "점검")}</strong>
+          <code>${escH(where + file)}</code>${i.path ? "<code>"+escH(i.path)+"</code>" : ""}
+          <p>${escH(i.reason)}</p>${old ? "" : "<p><b>제안</b> "+escH(i.advice)+"</p>"}
+          <div class="audit-note">${escH(when)}</div>`;
+      };
+      const cards = (rows, old=false) => '<div class="audit-grid">' + rows.map(i =>
+        `<article class="audit-${old ? "cleared" : "info"}">${evidence(i,old)}</article>`).join("") + "</div>";
+      // Use the scanner's evidence links. Older or incomplete data must never hide an alert.
+      const index = new Map();
+      for (const g of d.groups || []) for (const id of g.members || []) index.set(id,g);
+      const causes = new Map();
+      main.forEach((i,n) => {
+        const g = index.get(i.id);
+        const id = g?.id || i.id || "row-"+n;
+        if (!causes.has(id)) causes.set(id,{id,title:g?.title,rows:[],level:"warning"});
+        const group = causes.get(id);
+        group.rows.push(i);
+        if (i.severity==="high") group.level="high";
+      });
+      const groups = [...causes.values()];
+      const high = groups.filter(g=>g.level==="high").length;
+      const causeCard = ({id,title,rows,level}) => {
+        const first = rows[0];
+        const ticket = h.handoff?.items?.find(x=>x.group===id);
+        const repeated = rows.find(i=>i.kind==="repeated" && i.count);
+        const pending = rows.some(i=>i.unverified);
+        const location = first.tool + (rows.length===1 && first.line ? " · logic.py "+first.line+"행" : "");
+        const repeat = repeated ? ` · 최근 24시간 ${repeated.error_type || "같은 오류"} ${Number(repeated.count).toLocaleString("ko-KR")}회` : "";
+        const advice = rows.some(i=>i.kind==="permission") && rows.some(i=>i.kind==="suppressed")
+          ? "임시·최종 파일명과 쓰기 권한을 맞추고 저장 실패가 호출자에게 전달되는지 확인하세요."
+          : first.advice;
+        return `<article class="audit-cause audit-${level}">
+          <div class="audit-title"><b>${levels[level]}</b><strong>${escH(title || first.reason)}</strong></div>
+          <div class="audit-note">${escH(location + repeat)}${pending ? " · 재확인 대기" : ""}</div>
+          ${ticket ? '<div class="audit-note">'+escH(ticket.id)+(ticket.review?" · 승인 전용":" · 자율 검토")+'</div>' : ""}
+          <p><b>제안</b> ${escH(advice)}</p>
+          <details data-audit="cause-${escH(id)}">
+            <summary>상세 진단 ${rows.length}건 <span class="audit-expand">펼치기</span><span class="audit-collapse">접기</span></summary>
+            ${rows.map(i=>'<div class="audit-detail">'+evidence(i)+'</div>').join("")}
+          </details></article>`;
+      };
+      let html = `<div class="audit-head"><strong>고나리 · 도구 진단과 개선 제안</strong>
+        <span>${Number(d.checked)}개 검사 · ${escH(fmtTs(d.updated_at))}</span></div>
+        <div class="audit-stats"><strong>점검 항목 ${groups.length}개</strong><span>심각 ${high}개 · 경고 ${groups.length-high}개</span>
+          <span>관련 진단 ${main.length}건</span></div>`;
+      if (d.partial?.length) html += '<div role="alert">일부 검사 보류 · '+escH(d.partial.join(", "))+'</div>';
+      if (Date.now()/1000-d.updated_at>180) html += '<div role="alert">도구 진단 갱신 지연</div>';
+      html += groups.length ? groups.map(causeCard).join("") : '<div>현재 심각·경고 항목이 없습니다.</div>';
+      if (info.length || unresolved.length) {
+        html += `<details data-audit="info"><summary>참고 ${info.length}건 · 경로 미확인 ${unresolved.length}개 도구</summary>
+          ${cards(info)}${unresolved.map(([tool,lines])=>"<div>"+escH(tool)+" · 실행 중 정해지는 쓰기 경로 또는 모드 · "+escH(lines.join(", "))+"행</div>").join("")}</details>`;
+      }
+      if (cleared.length) html += `<details data-audit="cleared"><summary>최근 24시간 해제 ${cleared.length}건</summary>
+        <div>재검사에서 조건이 사라진 항목입니다. 집계 기간 경과나 버전 교체도 포함됩니다.</div>${cards(cleared,true)}</details>`;
+      html += '<div class="audit-note">참고 포함 전체 진단 · '+Object.entries(labels).map(([key,name])=>
+        name+" "+Number(d.counts?.[key] || 0)+"건").join(" · ")+"</div>";
+      return html + '<div class="audit-note">활성 버전의 최근 24시간 중 실행 기록 400줄과 도구별 로그 끝 512KB에서 같은 오류가 '
+        + Number(d.threshold) + '회 이상이면 표시합니다. 예외 처리와 공동 쓰기는 점검 대상이며 실행 성공률에는 영향을 주지 않습니다.</div>';
+    }
+
+    function handoffReport(h) {
+      const doc=h.handoff;
+      if (!doc || doc.error || !Number.isFinite(doc.ts) || Date.now()/1000-doc.ts>180)
+        return '<span role="alert">진단 전달 현황 확인 대기</span>';
+      const items=doc.items||[], results=doc.results||[];
+      const count=items.filter(x=>x.delivered).length;
+      const labels={proposed:"제작 제안 · 접수 미확인",queued:"제작 접수",skipped:"수동 검토 대기",
+                    failed:"배포 보류",published:"배포 기록",active:"매장 로드 확인",unconfirmed:"검증 기록 불일치"};
+      const choices={improve:"개선 선택",observe:"관찰",unnecessary:"개선 불필요",request_approval:"승인 요청 필요",
+                     hold:"보유",promote:"홍보 검토",price_review:"가격 검토 · 변경 전 승인 필요"};
+      const why={repeated:"오류 반복",recovered:"최근 정상",insufficient:"근거 부족",permission:"권한 제한",
+                 low_impact:"영향 작음",holding_cost:"보관료 부담",demand:"수요 확인",no_demand:"수요 부족",
+                 margin:"마진 고려",policy:"정책 준수",other:"기타"};
+      const showDecision=x=>{
+        const d=x.decision;
+        if (!d || !choices[d.choice] || !why[d.reason]) return '<span class="decision waiting">판단 기록 대기</span>';
+        return '<span class="decision">매니저 판단 · '+escH(choices[d.choice])+' · '+escH(why[d.reason])+
+               ' · '+fmtTs(d.ts)+'</span>';
+      };
+      const stock=(doc.stock||[]).filter(x=>x.expires>=Date.now()/1000);
+      const num=v=>Number(v).toLocaleString('ko-KR');
+      let out='<strong>진단 전달 '+count+'/'+items.length+'건</strong> · 판단 기록 '+items.filter(x=>x.decision).length+'건';
+      if (!items.length) out='<strong>현재 전달할 진단 없음</strong>';
+      out+='<div>유휴 턴의 판단입니다. 실제 제작·배포와 가격 변경은 별도 확인합니다.</div>';
+      for (const x of items) {
+        const state=x.delivered ? "전달 확인 "+fmtTs(x.delivered) : "유휴 턴 대기";
+        const quiet=x.quiet ? '최근 정상 '+Number(x.clean)+'회 · 재안내 최소 6시간 간격' : x.epoch ? '오류 재발 · 재검토' : '';
+        out+='<div class="delivery"><b>'+escH(x.tool)+' v'+Number(x.version)+'</b> · '+escH(x.reason)+
+          showDecision(x)+(quiet?'<small>'+quiet+'</small>':'')+
+          '<small>'+escH(x.id)+' · '+(x.review?"승인 전용":"자율 검토")+' · '+state+'</small></div>';
+      }
+      if (stock.length) out+='<div class="reviewHead">고비용 재고 판단</div>';
+      for (const x of stock) {
+        out+='<div class="delivery"><b>'+escH(x.label)+'</b> · '+num(x.qty)+'개 · 개당 '+num(x.price)+'cr'+
+          '<br>총 보관료 '+num(x.hourly)+'cr/h · '+num(x.wait)+'시간 대기 시 '+num(x.cost)+'cr'+
+          '<small>판매 '+num(x.sold)+'건 · 견적 '+num(x.quotes)+'건 · 시장 거래 '+num(x.trades)+'건</small>'+
+          showDecision(x)+'<small>'+escH(x.sku)+' · '+(x.delivered?'전달 확인 '+fmtTs(x.delivered):'유휴 턴 대기')+'</small></div>';
+      }
+      if (doc.effects?.length) out+='<div class="reviewHead">도구 교체 전후 · 각 24시간 내 최대 30건</div>';
+      for (const x of doc.effects||[]) {
+        const rate=v=>v.n ? num(v.ok)+'/'+num(v.n)+'건 ('+num(v.pct)+'%)' : '표본 없음';
+        const failures=v=>v.n ? num(v.failed)+'/'+num(v.n)+'건' : '표본 없음';
+        const change=Number.isFinite(x.delta) ? (x.delta>0?'+':'')+num(x.delta)+'%p' : '비교 보류 · 전후 각 5건 필요';
+        const s=x.snapshot;
+        out+='<div class="delivery"><b>'+escH(x.tool)+' v'+Number(x.previous)+' → v'+Number(x.version)+'</b> · '+fmtTs(x.at)+
+          '<br>호출 성공 '+rate(x.before)+' → '+rate(x.after)+'<small>'+change+' · 정책 차단·쿨다운 제외</small>'+
+          (s?'발급 시 저장 권한 오류 동반 '+failures(s.before)+' → '+failures(s.after)+
+             '<small>'+(s.saved?'최근 저장 '+fmtTs(s.saved):'저장 확인 대기')+
+             (s.recurred?' · <span role="alert">권한 오류 재발</span>':'')+'</small>':'')+
+          (x.snapshot_unknown?'<small>저장 오류 기록 확인 대기</small>':'')+
+          (x.ids?.length?'<small>관련 진단 '+escH(x.ids.join(' · '))+'</small>':'')+'</div>';
+      }
+      const checks=new Map(items.filter(x=>x.precheck).map(x=>[x.tool,x.precheck]));
+      for (const [tool,check] of checks) {
+        const hint=check.kind==="mock_inventory" ? "격리 시험에서 매장 인증 요구 · 모의 재고로 재검증 필요" :
+                   check.kind==="lint" ? "린터 통과 실패" : "시험 통과 미확인";
+        out+='<div class="delivery" data-trace="failed"><b>'+escH(tool)+' · 사전 검사 중단</b><br>'+hint+
+             '<small>'+fmtTs(check.ts)+' · 요청 ID가 없어 도구 단위로 표시</small></div>';
+      }
+      if (results.length) out+='<div style="margin-top:10px"><strong>진단별 제작 결과</strong></div>';
+      for (const x of results) {
+        const test={passed:"테스트 통과",failed:"테스트 실패",not_run:"테스트 미실행"}[x.test]||"테스트 미확인";
+        const lint={healthy:"린터 통과",needs_refactor:"린터 경고",unavailable:"린터 확인 불가",error:"구문 오류"}[x.lint]||"린터 미확인";
+        out+='<div class="delivery" data-trace="'+escH(x.status)+'"><b>'+escH(x.tool)+
+          (x.published_version?' v'+Number(x.published_version):'')+' · '+escH(labels[x.status]||"상태 확인 중")+
+          '</b><br>'+escH(lint+' · '+test)+'<small>'+escH(x.id)+' · 요청 '+escH(String(x.request_id).slice(0,10))+
+          ' · '+fmtTs(x.checked||x.ts)+'</small></div>';
+      }
+      return out;
+    }
+
+    function salesQA(h) {
+      const q=h.sales_qa || {};
+      const title='<strong>판매 도구 격리 검증</strong>';
+      const wait={running:"검증 중",stale:"결과 수집 지연",changed:"코드 변경 · 재검증 대기",
+                  unverified:"결과 확인 불가",waiting:"검증 대기"};
+      const delay=!h.updated_at || Date.now()/1000-h.updated_at>420;
+      if (delay || !["passed","failed","mismatch"].includes(q.status) || !q.manager || !q.legacy) {
+        const msg=delay ? wait.stale : (wait[q.status] || wait.waiting);
+        return `<div class="qa-head">${title}<span>${escH(msg)}</span></div>`;
+      }
+      const label={passed:"통과",failed:"실패",mismatch:"검증 환경 불일치"};
+      const row=(section,item,heading) => {
+        if (!["passed","failed","mismatch"].includes(item.status)) {
+          return `<div class="qa-row"><strong>${heading}</strong>결과 확인 불가</div>`;
+        }
+        const total=Number(item.cases), failed=Number(item.failed);
+        const counts=section==="manager"
+          ? `모의 결제서 첨부 ${Number(item.attached)}/${Number(item.expected)}건`
+          : `발급 누락 ${Number(item.missing)}건 · 안내 조건 위반 ${Number(item.offer)}건`;
+        return `<div class="qa-row" data-status="${item.status}" data-qa="${section}">
+          <strong>${heading} · ${label[item.status]}</strong>
+          <b>${total-failed}/${total}건 통과</b>${failed ? " · "+failed+"건 실패" : ""}<br>${counts}</div>`;
+      };
+      const note=q.status==="mismatch"
+        ? "기존 시험은 판매 도구가 즉시 답한다고 가정합니다. 현재는 매니저가 요청을 확인한 뒤 발급합니다. 기존 실패 기록은 유지됩니다."
+        : q.status==="failed" ? "실패한 시험과 운영 기록을 대조해 원인을 확인하세요." : "";
+      return `<div class="qa-head">${title}<span class="qa-note">v${Number(q.version)} · ${escH(fmtTs(q.checked))} 검증</span></div>
+        <div class="qa-side">${row("manager",q.manager,"현재 판매 흐름")}${row("legacy",q.legacy,"기존 회귀 시험")}</div>
+        <div class="qa-note">${note} 모의 고객·재고·서명으로 검사하며 실거래 성공률과 별도로 집계합니다.</div>`;
+    }
+
+    function salesAudit(h) {
+      const lint = h.linter || {};
+      const issue = (lint.diagnostics?.findings || []).find(i =>
+        i.tool.split("@")[0] === "sales_handler" && i.severity !== "info");
+      if (issue) return "점검 필요 · " + issue.reason;
+      const flag = (lint.flagged || []).find(i=>i.tool.split("@")[0]==="sales_handler");
+      return flag?.feedback?.[0] || (!lint.diagnostics || lint.diagnostics.partial?.length
+        ? "검사 확인 중" : "심각·경고 없음");
+    }
+
+    function harnessMonitor(h) {
+      if (!h.bdi_text) return '<div class="metric-note">하네스 집계 대기 중</div>';
+      let html = "";
+      const lint = h.linter || {};
+      const flagged = lint.flagged || [];
+      const trans = h.transitions || [];
+      const t5 = (h.top5_sample || {}).tools || [];
+      html += '<div style="margin-bottom:16px"><div style="font-weight:700;margin-bottom:8px;font-size:14px">🧠 하네스 모니터 (BDI · Top-5 도구 전이 · 정규식 품질 린터)</div>';
+      html += `<pre style="margin:0 0 8px 0;padding:10px;border-radius:8px;background:rgba(15,23,42,.06);font-size:11.5px;white-space:pre-wrap">${escH(h.bdi_text)}</pre>`;
+      if (t5.length) {
+        html += `<div style="font-size:12px;margin-bottom:8px;padding:8px 10px;border-radius:8px;background:rgba(14,165,233,.08)"><strong>🎯 최근 문의 Top-5 도구 선별</strong> (${escH((h.top5_sample||{}).query || "")})<br/>` +
+          t5.map((x, i) => `<span style="display:inline-block;margin:3px 6px 0 0;padding:2px 7px;border-radius:6px;background:#fff;border:1px solid rgba(14,165,233,.3)">${i+1}. ${escH(x.tool)} (${x.score})</span>`).join("") + '</div>';
+      }
+      const windowInfo = h.transition_window;
+      const updated = h.updated_at ? fmtTs(h.updated_at) : "확인 중";
+      const stale = Date.now()/1000 - h.updated_at > 180;
+      html += `<div style="font-size:12px"><strong>🔀 도구 → 도구 전이 성공률</strong>
+        <div class="metric-note">집계 ${updated} · 60초마다 갱신${stale ? ' <span class="metric-warn">갱신 지연</span>' : ''}</div>
+        ${windowInfo?.lines ? '<div class="metric-note">실행 기록 '+Number(windowInfo.lines).toLocaleString("ko-KR")+'줄 · '+fmtTs(windowInfo.start)+' ~ '+fmtTs(windowInfo.end)+'</div>' : ""}
+        <div class="metric-note">연속 호출 중 두 번째 도구의 성공률입니다. 성공과 실패만 분모에 포함하며, 정책 보류·호출 제한·미확정·판정 불가는 제외합니다.</div>
+        <div class="metric-grid" data-metrics="transitions">${trans.slice(0,6).map(r => metric(r.flow, r)).join("") || "집계할 전이가 없습니다."}</div></div>`;
+      const runtime = Object.entries(lint.runtime || {});
+      if (runtime.length) {
+        html += `<div style="font-size:12px"><strong>주요 도구 실행 결과</strong>
+          <div class="metric-note">린터는 최근 400줄 중 각 도구의 현재 버전 적용 이후 기록을 집계합니다.</div>
+          <div class="metric-grid" data-metrics="linter">${runtime.map(([name,row]) => metric(name,row)).join("")}</div></div>`;
+      }
+      html += `<div style="font-size:12px"><strong>🧹 도구 품질 린터 (${lint.total||0}개 중 리팩터링 경고 ${lint.needs_refactor||0}개)</strong>`;
+      for (const f of flagged.slice(0, 4)) {
+        html += `<div style="margin-top:4px;padding:6px 10px;border-left:3px solid #f59e0b;border-radius:6px;background:rgba(245,158,11,.08);font-size:11.5px">
+          <strong>${escH(f.tool)}</strong> · 정규식 ${f.regex_calls}회 · ${f.lines}줄 · ${Number(f.bytes||0).toLocaleString()}B${f.success_rate!=null?` · 성공률 <strong>${f.success_rate}%</strong>`:""}${f.live_anomaly_count?` · <span style="color:#dc2626">실시간 오류 ${f.live_anomaly_count}건</span>`:""}<br/>
+          <span style="color:#92400e">${(f.feedback||[]).map(x=>escH(x)).join("<br/>")}</span>
+        </div>`;
+      }
+      html += '</div></div>';
+      return html;
+    }
+
+    async function loadBoard(render) {
+      try {
+        const res = await fetch("/market-control/proposals.json?t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const d = await res.json();
+        const disNow = getDismissed();
+        const visAutos = (d.auto_suggestions || []).filter(a => !disNow.has(autoKey(a)));
+        if (badge) {
+          const baseProps = (d.active_proposals || []).filter(x => !x.applied && !x.expired).length
+                          + (d.directives || []).filter(x => !x.dispatched).length
+                          + visAutos.filter(a => a.kind === "live_talk_anomaly").length;
+          badge.textContent = String(baseProps);
+          badge.style.display = baseProps > 0 ? "inline-block" : "none";
+        }
+        const opened = new Set([...body.querySelectorAll("#toolAudit details[open]")].map(e=>e.dataset.audit));
+        const restoreAudit = () => body.querySelectorAll("#toolAudit details").forEach(e=>{
+          e.open=opened.has(e.dataset.audit);
+        });
+        if (!render) {
+          const panel = body.querySelector("#harnessMonitor");
+          if (!modal.hidden && panel && (d.harness?.updated_at || 0) >= Number(panel.dataset.updated)) {
+            const audit = body.querySelector("#toolAudit");
+            if (audit) {
+              audit.innerHTML = auditReport(d.harness || {});
+              restoreAudit();
+            }
+            const qa = body.querySelector("#salesQA");
+            if (qa) qa.innerHTML=salesQA(d.harness || {});
+            const handoff=body.querySelector("#gonariHandoff");
+            if (handoff) handoff.innerHTML=handoffReport(d.harness || {});
+            const sales = body.querySelector("#salesAudit");
+            if (sales) sales.textContent = salesAudit(d.harness || {});
+            panel.innerHTML = harnessMonitor(d.harness || {});
+            panel.dataset.updated = String(d.harness?.updated_at || 0);
+          }
+          return;
+        }
+
+        let html = "";
+        // Section 0: Zero-token Auto-Detected Suggestions
+        const dis = disNow;
+        const autos = visAutos;
+        if (autos.length) {
+          html += '<div style="margin-bottom:16px"><div style="font-weight:700;margin-bottom:8px;font-size:14px">🤖 실시간 매장 감지 알림 (토큰 0원 · 60초 자동 갱신)</div>';
+          for (const a of autos) {
+            const col = a.severity === "high" ? "#dc2626" : a.severity === "med" ? "#d97706" : "#0284c7";
+            const bg = a.severity === "high" ? "rgba(220,38,38,.08)" : a.severity === "med" ? "rgba(217,119,6,.08)" : "rgba(2,132,199,.08)";
+            html += `<div style="border-left:3px solid ${col};background:${bg};border-radius:8px;padding:10px 12px;margin-bottom:8px;font-size:12.5px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
+                <strong>${escH(a.title)}</strong>
+                <button type="button" class="link-btn prop-dismiss-btn" data-dkey="${escH(autoKey(a))}" style="background:rgba(100,116,139,.18);color:#334155;border:none;padding:4px 8px;font-size:11px;flex-shrink:0">✕ 확인</button>
+              </div>
+              <div style="color:#334155;word-break:break-word">${escH(a.detail)}</div>
+            </div>`;
+          }
+          html += '</div>';
+        }
+        // Section 1: Closed-Loop Gonari -> Main Agent Advisory + Any Manual Proposals
+        const hAll = d.harness || {};
+        html += `<section id="toolAudit" aria-label="도구 진단과 개선 제안">${auditReport(hAll)}</section>`;
+        html += `<section id="salesQA" aria-label="판매 도구 격리 검증">${salesQA(hAll)}</section>`;
+        const auditLine = String(hAll.bdi_text || "").split("\n").find(l => l.startsWith("[Gonari Audit]")) || "";
+        const ga = ((hAll.bdi || {}).belief || {}).gonari_audit || {};
+        const bsync = hAll.bdi_sync || {};
+        const isSynced = bsync.loaded_latest === true;
+        const syncColor = isSynced ? "#15803d" : "#b45309";
+        const syncBg = isSynced ? "rgba(22,163,74,.06)" : "rgba(245,158,11,.08)";
+        const syncBd = isSynced ? "rgba(22,163,74,.35)" : "rgba(245,158,11,.4)";
+        const syncLabel = isSynced
+          ? "상점 요약 코드 최신 · 유휴 턴 전용"
+          : "아래는 고나리의 운영 요약입니다. 상점의 최신 요약 코드 반영은 미확인입니다.";
+        const props = d.active_proposals || [];
+        const dirs = d.directives || [];
+        html += '<div style="margin-bottom:16px"><div style="font-weight:700;margin-bottom:8px;font-size:14px">🔁 고나리 → 메인 에이전트 자동 전달 (Closed-Loop)</div>';
+        html += '<section id="gonariHandoff" aria-label="매니저 진단 전달과 도구 제작 결과">'+handoffReport(hAll)+'</section>';
+        if (auditLine) {
+          html += `<div style="padding:10px 12px;border-radius:10px;border:1px solid ${syncBd};background:${syncBg};font-size:12.5px;color:#1e293b;line-height:1.55">
+            <div style="font-size:11.5px;color:${syncColor};font-weight:700;margin-bottom:3px">${syncLabel}</div>
+            <div>${escH(auditLine.replace(/^\[Gonari Audit\]\s*/, ""))}</div>
+          </div>`;
+        } else if (ga && "net_24h" in ga) {
+          html += `<div style="padding:10px 12px;border-radius:10px;border:1px solid ${syncBd};background:${syncBg};font-size:12.5px;color:#1e293b;line-height:1.55">
+            <div style="font-size:11.5px;color:${syncColor};font-weight:700;margin-bottom:3px">${syncLabel}</div>
+            <div>24h 순손익 ${Number(ga.net_24h || 0).toLocaleString()}cr (보관료 ${Number(ga.carry_per_hour || 0).toLocaleString()}cr/h · 폐기 ${Number(ga.expired_24h || 0).toLocaleString()}cr) · 임박/특가 홍보는 post_inventory_forum 자동 안내</div>
+          </div>`;
+        } else {
+          html += '<div style="padding:10px 12px;border-radius:10px;background:rgba(148,163,184,.12);font-size:12.5px;color:#64748b">유휴 턴 자동 전달(Closed-Loop) 대기 중 · 손님 응대가 없을 때 고나리 감사 요약이 메인 에이전트에 주입됩니다.</div>';
+        }
+        for (const p of props) {
+          const st = p.applied ? '<span style="color:#16a34a;font-weight:700">✅ 적용 완료</span>'
+                   : p.expired ? '<span style="color:#94a3b8">⏱️ 만료됨</span>'
+                   : `<button type="button" class="link-btn prop-apply-btn" data-pid="${escH(p.id)}" style="background:#16a34a;color:#fff;border:none;padding:4px 10px;font-size:12px">✅ 1클릭 적용</button>`;
+          html += `<div style="border:1px solid rgba(148,163,184,.3);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:12.5px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
+              <strong>[${escH(p.source)}] ${escH(p.file)} ${p.restart_required ? "· 재시작 필요" : "· 즉시 반영"}</strong>
+              <div>${st}</div>
+            </div>
+            <div style="color:#475569;margin-bottom:4px">${escH(p.reason)} <span style="opacity:.7">(${fmtTs(p.ts)})</span></div>
+            <pre style="margin:0;padding:8px;border-radius:6px;background:rgba(15,23,42,.06);overflow:auto;max-height:140px;font-size:11px;white-space:pre-wrap">${escH(p.diff)}</pre>
+          </div>`;
+        }
+        for (const dr of dirs) {
+          const st = dr.dispatched ? '<span style="color:#2563eb;font-weight:700">📤 전달 완료</span>'
+                   : `<button type="button" class="link-btn prop-dispatch-btn" data-ref="${escH(dr.ref)}" style="background:#2563eb;color:#fff;border:none;padding:4px 10px;font-size:12px">📤 담당자 전달</button>`;
+          html += `<div style="border:1px solid rgba(148,163,184,.3);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:12.5px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
+              <strong>[지시안 → ${escH(dr.target)}] ${escH(dr.label)}</strong>
+              <div>${st}</div>
+            </div>
+            <div>${escH(dr.change)}</div>
+            <div style="color:#64748b;font-size:12px;margin-top:3px">사유: ${escH(dr.reason)} (${fmtTs(dr.ts)})</div>
+          </div>`;
+        }
+        html += '</div>';
+
+        // Section 1b: Retired (sales_handler is now Pure Harness; ops regex rule patching disabled)
+        const opsRules = [];
+        if (opsRules.length) {
+          html += '<div style="margin-bottom:16px"><div style="font-weight:700;margin-bottom:8px;font-size:14px">🛠️ 운영담당(ops) 규칙 수정안 (1클릭 적용 · /api/ops-rules)</div>';
+          opsRules.forEach((op, idx) => {
+            html += `<div style="border:1px solid rgba(16,185,129,.4);background:rgba(16,185,129,.06);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:12.5px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
+                <strong>[ops 규칙] ${escH((op.keys||[]).join(", "))} <span style="opacity:.7">(${fmtTs(op.ts)})</span></strong>
+                <button type="button" class="link-btn ops-rule-apply-btn" data-idx="${idx}" style="background:#059669;color:#fff;border:none;padding:4px 10px;font-size:12px">✅ 규칙 1클릭 적용</button>
+              </div>
+              <pre style="margin:0;padding:8px;border-radius:6px;background:rgba(15,23,42,.06);overflow:auto;max-height:130px;font-size:11px;white-space:pre-wrap">${escH(JSON.stringify(op.patch, null, 2))}</pre>
+            </div>`;
+          });
+          html += '</div>';
+        }
+
+        // Section 1c: Isolated Codex Sandbox Verified Code Patch Drafts
+        const cpd = [];
+        if (cpd.length) {
+          html += '<div style="margin-bottom:16px"><div style="font-weight:700;margin-bottom:8px;font-size:14px">🧪 격리 샌드박스 검증 패치 초안 (Codex 자동 분석 · test.py 검증)</div>';
+          cpd.forEach((cp, idx) => {
+            const okBadge = cp.test_passed ? '<span style="color:#16a34a;font-weight:700">test.py 통과 ✅</span>' : '<span style="color:#dc2626;font-weight:700">검증 실패 ⚠️</span>';
+            html += `<div style="border:1px solid rgba(37,99,235,.35);background:rgba(37,99,235,.05);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:12.5px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
+                <strong>${escH(cp.title || cp.id)} · ${okBadge} <span style="opacity:.7">(${fmtTs(cp.created_at)})</span></strong>
+                <div style="display:flex;gap:5px;flex-shrink:0"><button type="button" class="link-btn copy-patch-draft-btn" data-idx="${idx}" style="background:#2563eb;color:#fff;border:none;padding:4px 10px;font-size:11.5px;white-space:nowrap">📋 검증 패치 적용 지시 복사</button><button type="button" class="link-btn prop-dismiss-btn" data-dkey="${escH("cp:" + (cp.id || ""))}" style="background:rgba(100,116,139,.18);color:#334155;border:none;padding:4px 8px;font-size:11px">✕ 완료</button></div>
+              </div>
+              <div style="color:#334155;margin-bottom:4px">${escH(cp.diagnosis || "")}</div>
+              <pre style="margin:0;padding:8px;border-radius:6px;background:rgba(15,23,42,.06);overflow:auto;max-height:160px;font-size:11px;white-space:pre-wrap">${escH(cp.diff || "")}</pre>
+            </div>`;
+          });
+          html += '</div>';
+        }
+
+        // Section 2: Pure Harness & Official Tool Status
+        const sb = (d.tools_status || {}).supply_batch || {};
+        const sh = (d.tools_status || {}).sales_handler || {};
+        const si = (d.tools_status || {}).shop_inventory || {};
+        const gs = d.goods_status || {};
+        const gl = gs.limits || {};
+        const gg = gs.groups || {};
+        const rt = ((d.harness || {}).linter || {}).runtime || {};
+        const fmtRate = (k) => rt[k] && rt[k].success_rate != null ? `${rt[k].success_rate}%` : "-";
+        html += '<div style="margin-bottom:16px"><div style="font-weight:700;margin-bottom:8px;font-size:14px">🛠️ 순수 하네스 · 자율 진화 도구 · 비식품 한도 현황</div>';
+        html += `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px;font-size:12.5px">
+          <div style="border:1px solid rgba(22,163,74,.35);background:rgba(22,163,74,.05);border-radius:10px;padding:10px">
+            <div style="color:#64748b;font-size:11.5px">sales_handler (순수 하네스)</div>
+            <div style="font-weight:700;font-size:15px;margin-top:2px">${Number(sh.bytes || 0).toLocaleString()}B</div>
+            <div id="salesAudit" style="font-size:11px;color:#475569;overflow-wrap:anywhere">${escH(salesAudit(hAll))}</div>
+          </div>
+          <div style="border:1px solid rgba(148,163,184,.3);border-radius:10px;padding:10px">
+            <div style="color:#64748b;font-size:11.5px">supply_batch (Approved Forge)</div>
+            <div style="font-weight:700;font-size:15px;margin-top:2px">v${escH(sb.version || "?")} ✅ · 성공률 ${fmtRate("supply_batch")}</div>
+            <div style="font-size:11px;color:#64748b">${escH(String(sb.bundle_sha || "").slice(0, 12))}${rt.supply_batch && rt.supply_batch.policy_blocked ? ` · 정책차단 ${rt.supply_batch.policy_blocked}건 분리` : ""}</div>
+          </div>
+          <div style="border:1px solid rgba(148,163,184,.3);border-radius:10px;padding:10px">
+            <div style="color:#64748b;font-size:11.5px">비식품 그룹별 보유 (전체 ${gs.total || 0}/${gs.max_total || 9})</div>
+            <div style="font-weight:700;font-size:13px;margin-top:4px">가전 ${gg["가전"] || 0}/${gl["가전"] || 2} · 가구 ${gg["가구"] || 0}/${gl["가구"] || 2} · 생활용품 ${gg["생활용품"] || 0}/${gl["생활용품"] || 6}</div>
+          </div>
+          <div style="border:1px solid rgba(37,99,235,.3);background:rgba(37,99,235,.04);border-radius:10px;padding:10px">
+            <div style="color:#64748b;font-size:11.5px">shop_inventory (자율 진화) · 핵심 성공률</div>
+            <div style="font-weight:700;font-size:15px;margin-top:2px">v${escH(si.version || "?")} ✅ ${si.lines ? `· ${si.lines}줄` : ""}</div>
+            <div style="font-size:11px;color:#64748b">정규식 0개 · 조회 ${fmtRate("shop_inventory")} · 결제 ${fmtRate("sales_handler")}</div>
+          </div>
+        </div>`;
+
+        const recent = d.forge_recent || [];
+        if (recent.length) {
+          html += '<div style="font-size:12px;color:#475569;margin-bottom:6px;font-weight:600">최근 도구 배포 · 자율 진화 이력</div>';
+          for (const r of recent.slice(0, 6)) {
+            const srcBadge = r.source ? `<span style="font-size:11px;padding:1px 6px;border-radius:999px;background:${r.source === "Approved Forge" ? "rgba(100,116,139,.15)" : "rgba(37,99,235,.12)"};color:${r.source === "Approved Forge" ? "#475569" : "#1d4ed8"};margin-left:4px">${escH(r.source)}</span>` : "";
+            html += `<div style="font-size:12px;padding:5px 8px;border-left:3px solid ${r.passed ? "#16a34a" : "#f59e0b"};background:rgba(148,163,184,.08);margin-bottom:4px;border-radius:4px">
+              <strong>${escH(r.tool)} v${escH(r.version)}</strong> · ${escH(r.status)} ${r.passed ? "✅" : "⚠️"}${srcBadge} <span style="color:#64748b">(${fmtTs(r.ts)})</span>
+            </div>`;
+          }
+        }
+        html += '</div>';
+
+        // Section 2b: Harness 3-Pack Monitor (BDI + Tool->Tool Transitions & Top-5 + Tool Linter)
+        const h = d.harness || {};
+        html += `<section id="harnessMonitor" data-updated="${Number(h.updated_at || 0)}">${harnessMonitor(h)}</section>`;
+
+        // Section 3: Missed Demand + Ops Tool Notes
+        const ms = d.missed_summary || [];
+        if (ms.length) {
+          html += '<div style="margin-bottom:12px"><div style="font-weight:700;margin-bottom:6px;font-size:14px">📊 최근 수요 이탈 요약 (사입·도구 개선 근거)</div><div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12.5px">';
+          for (const m of ms) {
+            html += `<div style="padding:6px 10px;border-radius:8px;background:rgba(245,158,11,.12)"><strong>${escH(m.window)}</strong>: 품절 ${m.oos}건 · 미취급 ${m.no_item}건</div>`;
+          }
+          html += '</div></div>';
+        }
+        const gcp = (d.gonari_code_proposals || []).filter(g => !dis.has("gcp:" + (g.ts || "")));
+        if (gcp.length) {
+          html += '<div style="margin-bottom:14px"><div style="font-weight:700;margin-bottom:6px;font-size:14px">💡 고나리 도구 코드 수정 제안 (운영자 검토)</div>';
+          for (const g of gcp.slice(0, 5)) {
+            html += `<div style="font-size:12.5px;padding:10px 12px;border-left:3px solid #7c3aed;border-radius:8px;background:rgba(124,58,237,.08);margin-bottom:8px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;color:#6d28d9;font-size:11.5px;margin-bottom:4px">
+                <span><strong>[${escH(g.source)}]</strong> ${fmtTs(g.ts)} · ${escH(g.note)}</span>
+                <div style="display:flex;gap:5px;flex-shrink:0"><button type="button" class="link-btn copy-code-prop-btn" data-txt="${escH(g.text)}" style="background:#7c3aed;color:#fff;border:none;padding:3px 9px;font-size:11px;white-space:nowrap">📋 수정 지시 복사</button><button type="button" class="link-btn prop-dismiss-btn" data-dkey="${escH("gcp:" + (g.ts || ""))}" style="background:rgba(100,116,139,.18);color:#334155;border:none;padding:3px 7px;font-size:11px">✕ 완료</button></div>
+              </div>
+              <div style="white-space:pre-wrap;word-break:break-word">${escH(g.text)}</div>
+            </div>`;
+          }
+          html += '</div>';
+        }
+        const notes = [];
+        if (notes.length) {
+          html += '<div><div style="font-weight:700;margin-bottom:6px;font-size:13.5px">💬 운영(ops) 도구 변경 논의 기록</div>';
+          for (const n of notes.slice(0, 3)) {
+            html += `<div style="font-size:12px;padding:8px 10px;border-radius:8px;background:rgba(148,163,184,.1);margin-bottom:6px">
+              <div style="color:#64748b;margin-bottom:2px">${fmtTs(n.ts)} · ${escH(n.note)}</div>
+              <div style="word-break:break-word">${escH(n.text)}</div>
+            </div>`;
+          }
+          html += '</div>';
+        }
+
+        body.innerHTML = html;
+        restoreAudit();
+
+        body.querySelectorAll(".copy-code-prop-btn").forEach((b) => {
+          b.addEventListener("click", async () => {
+            try { await navigator.clipboard.writeText("고나리 코드 수정 제안 반영해줘:\n" + (b.dataset.txt || "")); b.textContent = "✅ 복사됨"; setTimeout(() => { b.textContent = "📋 수정 지시 복사"; }, 2000); }
+            catch { alert("복사에 실패했습니다."); }
+          });
+        });
+        body.querySelectorAll(".prop-dismiss-btn").forEach((b) => {
+          b.addEventListener("click", () => { addDismissed(b.dataset.dkey); loadBoard(true); });
+        });
+        body.querySelectorAll(".auto-ask-btn").forEach((b) => {
+          b.addEventListener("click", () => {
+            modal.hidden = true;
+            const inp = document.getElementById("msg") || document.querySelector("textarea, input[type=text]");
+            if (inp) { inp.value = b.dataset.prompt || ""; inp.focus(); }
+          });
+        });
+        body.querySelectorAll(".ops-rule-apply-btn").forEach((b) => {
+          b.addEventListener("click", async () => {
+            const item = (d.ops_rule_proposals || [])[Number(b.dataset.idx)];
+            if (!item) return;
+            b.disabled = true; b.textContent = "적용 중...";
+            try {
+              let res = await fetch("/api/ops-rules", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rules: item.patch }) });
+              let j = await res.json();
+              if (res.status === 409 && j.requires_confirmation && j.confirm_token) {
+                if (!confirm("안전 경고 확인 후 적용할까요?\n" + (j.warnings || []).join("\n"))) { b.disabled = false; b.textContent = "✅ 규칙 1클릭 적용"; return; }
+                res = await fetch("/api/ops-rules", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rules: item.patch, confirm_token: j.confirm_token }) });
+                j = await res.json();
+              }
+              if (!res.ok || !j.ok) { alert("규칙 적용 실패: " + (j.error || res.status)); b.disabled = false; b.textContent = "✅ 규칙 1클릭 적용"; return; }
+              b.textContent = "✅ 적용 완료";
+              alert("판매 규칙이 즉시 반영되었습니다! (" + (j.changed || []).join(", ") + ")");
+            } catch (e) { alert("오류: " + e.message); b.disabled = false; b.textContent = "✅ 규칙 1클릭 적용"; }
+          });
+        });
+        body.querySelectorAll(".copy-patch-draft-btn").forEach((b) => {
+          b.addEventListener("click", async () => {
+            const item = (d.code_patch_drafts || [])[Number(b.dataset.idx)];
+            if (!item) return;
+            const txt = "격리 샌드박스에서 test.py 통과 확인된 아래 패치 초안을 sales_handler/logic.py에 반영해 줘:\n[진단] " + (item.diagnosis || "") + "\n```diff\n" + (item.diff || "") + "\n```";
+            try { await navigator.clipboard.writeText(txt); b.textContent = "✅ 복사됨"; setTimeout(() => { b.textContent = "📋 검증 패치 적용 지시 복사"; }, 2000); }
+            catch { alert("복사 실패"); }
+          });
+        });
+        body.querySelectorAll(".prop-apply-btn").forEach((b) => {
+          b.addEventListener("click", async () => {
+            b.disabled = true; b.textContent = "적용 중...";
+            try {
+              const r = await fetch("/api/gonari/apply", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: b.dataset.pid }) });
+              const j = await r.json();
+              if (!r.ok || !j.ok) alert("적용 실패: " + (j.error || r.status));
+              await loadBoard(true);
+            } catch (e) { alert("오류: " + e.message); b.disabled = false; b.textContent = "✅ 1클릭 적용"; }
+          });
+        });
+        body.querySelectorAll(".prop-dispatch-btn").forEach((b) => {
+          b.addEventListener("click", async () => {
+            b.disabled = true; b.textContent = "전달 중...";
+            try {
+              const r = await fetch("/api/gonari/dispatch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: b.dataset.ref }) });
+              const j = await r.json();
+              if (!r.ok || !j.ok) alert("전달 실패: " + (j.error || r.status));
+              await loadBoard(true);
+            } catch (e) { alert("오류: " + e.message); b.disabled = false; b.textContent = "📤 담당자 전달"; }
+          });
+        });
+      } catch (e) {
+        if (render) body.innerHTML = '<div style="color:#ef4444;padding:12px">제안 보드 불러오기 실패: ' + escH(e.message) + '</div>';
+      }
+    }
+
+    btn.addEventListener("click", () => { modal.hidden = false; body.innerHTML = "불러오는 중..."; loadBoard(true); });
+    if (closeBtn) closeBtn.addEventListener("click", () => { modal.hidden = true; });
+    if (refBtn) refBtn.addEventListener("click", () => loadBoard(true));
+    const boardPromoBtn = document.getElementById("propBoardPromoApprove");
+    if (boardPromoBtn) {
+      boardPromoBtn.addEventListener("click", async () => {
+        if (!confirm("현재 24시간 이내 임박 재고를 실시간 검증해 공식 포럼에 긴급특가로 게시할까요?")) return;
+        boardPromoBtn.disabled = true; boardPromoBtn.textContent = "게시 승인 중...";
+        try {
+          const r = await fetch("/api/staff-chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ room: "promo", text: "[게시승인] 임박·긴급특가 포럼 게시를 승인합니다. 실시간 재고 검증 후 바로 게시해 주세요." }),
+          });
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          boardPromoBtn.textContent = "✅ 게시 승인 완료";
+          setTimeout(() => { boardPromoBtn.disabled = false; boardPromoBtn.textContent = "📢 긴급특가 게시 승인"; }, 6000);
+        } catch (e) {
+          alert("게시 승인 실패: " + e.message);
+          boardPromoBtn.disabled = false; boardPromoBtn.textContent = "📢 긴급특가 게시 승인";
+        }
+      });
+    }
+    modal.addEventListener("click", (e) => { if (e.target === modal) modal.hidden = true; });
+    if (new URLSearchParams(location.search).get("board") === "1") {
+      modal.hidden = false;
+      loadBoard(true);
+    } else {
+      loadBoard(false);
+    }
+    setInterval(() => loadBoard(false), 60000);
+  })();
+
+
+  // === 1-Click Promo Forum Post Approval Button (promo room only) ===
+  (function initPromoApprove() {
+    const pbtn = document.getElementById("promoApproveBtn");
+    if (!pbtn) return;
+    const isPromo = (new URLSearchParams(location.search).get("room") || "") === "promo";
+    if (!isPromo) return;
+    pbtn.style.display = "inline-flex";
+    pbtn.addEventListener("click", async () => {
+      if (!confirm("현재 24시간 이내 임박 재고를 실시간 검증해 공식 포럼에 긴급특가로 게시할까요?")) return;
+      pbtn.disabled = true; pbtn.textContent = "게시 승인 전송 중...";
+      try {
+        const r = await fetch("/api/staff-chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ room: "promo", text: "[게시승인] 임박·긴급특가 포럼 게시를 승인합니다. 실시간 재고 검증 후 바로 게시해 주세요." }),
+        });
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        pbtn.textContent = "✅ 게시 승인 완료 (약 20~60초 내 자동 게시)";
+        setTimeout(() => { pbtn.disabled = false; pbtn.textContent = "📢 긴급특가 게시 승인"; }, 8000);
+      } catch (e) {
+        alert("승인 전송 실패: " + e.message);
+        pbtn.disabled = false; pbtn.textContent = "📢 긴급특가 게시 승인";
+      }
+    });
+  })();
+
+</script>
+
+</body>
+</html>

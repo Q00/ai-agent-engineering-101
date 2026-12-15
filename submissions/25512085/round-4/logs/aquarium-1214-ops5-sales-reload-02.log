@@ -1,0 +1,14 @@
+2026-12-14T21:12:40.018967+09:00
+registered 91 515c1b0051760966 12-14 21:11:33 registry warning False
+live heartbeat {'pid': 44800, 'phase': 'inbox', 'failures': 0, 'a2a_active': 0}
+tool worker heartbeat {'qa_error': None, 'at': 1797250277, 'mode': 'board_detect_verify'}
+worker qa 90 mismatch 12-14 15:59:03 {'cases': 10, 'attached': 3, 'status': 'passed'} {'passed': False, 'failed': 46}
+sales status {'status': 'changed'}
+mismatch 0
+snapshot saved False shop snapshot 12-14 21:12:40
+issued post 0 latest error 12-14 20:58:55
+items [('shop_inventory', 'repeated', 'GON-d9e4c8a5c76c5b83'), ('sales_handler', 'suppressed', 'GON-43abdc8c03f2a4f7'), ('sales_handler', 'suppressed', 'GON-a39091dd820da178'), ('sales_handler', 'suppressed', 'GON-61ea2ed62e18fba5'), ('supply_batch', 'size', 'GON-83329cc9dc3cbaa5')]
+Feed [('GON-d9e4c8a5c76c5b83', 17), ('GON-43abdc8c03f2a4f7', 91), ('GON-a39091dd820da178', 91), ('GON-61ea2ed62e18fba5', 91), ('GON-83329cc9dc3cbaa5', 5)]
+at 12-14 21:12:40
+snapshot logs [('sales_inventory_snapshot.log', '12-14 20:58:55')]
+reasons [('sales_handler@v91', 'suppressed', None), ('sales_handler@v91', 'suppressed', None), ('sales_handler@v91', 'suppressed', None), ('sales_handler@v91', 'suppressed', None), ('shop_inventory@v17', 'repeated', 26)]

@@ -1,0 +1,10 @@
+2026-12-14T21:37:28.643114+09:00
+Installed kit, runner, worker b85bf113a2aa779f 80ad4f8c434a6122 b0d1a25874ef7404
+Isolated replay of previously deployed v17, not a new production request ae25ae2f79
+21:37:29 [forge] loaded 1 tools: shop_inventory
+temporary worker 2d4ec2102e {'tool': 'shop_inventory', 'status': 'failed', 'lint': 'healthy', 'test': 'failed', 'reason': 'test_failed'}
+PASS failing test kept v16 unchanged
+temporary worker ae25ae2f79 {'tool': 'shop_inventory', 'status': 'published', 'lint': 'healthy', 'test': 'passed', 'version': 17}
+PASS worker publication, official Toolbox rescan, v16 to v17, exact bundle de1d25c1552b11
+PASS no duplicate request after publication
+Production registry, Shop and miniapp URL unchanged, end 12-14 21:37:29

@@ -1,0 +1,11 @@
+[Unit]
+Description=Read-only experiment reconciliation for the single Onjongil shop
+
+[Timer]
+OnBootSec=90s
+OnUnitInactiveSec=180s
+AccuracySec=10s
+Unit=onjongil-exp-lab.service
+
+[Install]
+WantedBy=timers.target

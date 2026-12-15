@@ -1,0 +1,11 @@
+name: sales_audit
+description: 공식 재고와 reserved_units.json의 활성 예약을 SKU별로 대조합니다. 같은 실물 ID를 중복 참조한 장부 항목은 하나의 홀드로 계산하고 중복 수를 별도로 진단합니다. args {sku?: SKU}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: sales_audit@1

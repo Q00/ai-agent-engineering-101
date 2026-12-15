@@ -1,0 +1,9 @@
+name: market_evidence_lookup
+description: 점포 디렉터리의 market_input/market-evidence.json에서 지정한 가구 또는 SKU와 일치하는 근거의 기준 시각·출처·내용을 읽기 전용으로 조회합니다. args {household?: string, sku?: string, limit?: integer}
+version: 1
+permission:
+  network: []
+  write: []
+  identity: []
+  pay_limit: 0
+  timeout: 10

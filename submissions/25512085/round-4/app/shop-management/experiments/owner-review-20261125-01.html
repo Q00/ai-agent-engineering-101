@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>점장 보고 · 판매 응대 검증</title>
+<style>:root{color-scheme:light dark;font:16px/1.6 system-ui,sans-serif}body{max-width:53rem;margin:auto;padding:1rem}
+h1{font-size:1.65rem}h2{font-size:1.18rem;margin:1.5rem 0 .3rem}table{width:100%;border-collapse:collapse}
+td,th{text-align:left;vertical-align:top;padding:.4rem;border-bottom:1px solid #888}small{display:block;font-weight:400}
+.verdict{border-inline-start:.28rem solid currentColor;padding:.35rem .75rem}code{overflow-wrap:anywhere}a{color:LinkText}</style></head>
+<body><nav><a href="../index.html">← 샵 내부관리</a> · <a href="./index.html">앞선 모의시험 기록</a></nav>
+<main><h1>점장 보고: 판매 응대 후보를 운영에 적용할 수 있는가?</h1>
+<p class="verdict"><strong>운영 반영 보류</strong><br>기존 후보: 기본 모의시험 5/5, 추가 검증 1/4 통과.
+같은 기준으로 운영 v11의 사본은 각각 3/5, 0/4 통과.</p>
+<p>확인 시각: 2026-11-25 15:59:52 KST. 실제 고객 주문이나 송금 없이 기존 두 사본에 같은 입력을 사용했습니다. 모델 재호출 0회. 운영 판매 도구는 변경하지 않았습니다.</p>
+<h2>1. 기존 모의시험 재실행</h2><p>보관한 이전 결과와 일치했습니다.</p>
+<table><thead><tr><th scope="col">시험</th><th scope="col">운영 v11의 사본</th><th scope="col">기존 Sol 후보</th></tr></thead><tbody><tr data-case="normal"><th scope="row">정상 구매</th><td data-result="pass"><b>통과</b></td><td data-result="pass"><b>통과</b></td></tr>
+<tr data-case="late_retry"><th scope="row">같은 주문을 81초 뒤 재시도</th><td data-result="fail"><b>실패</b></td><td data-result="pass"><b>통과</b></td></tr>
+<tr data-case="replay"><th scope="row">같은 주문을 1초 뒤 재전송</th><td data-result="fail"><b>실패</b></td><td data-result="pass"><b>통과</b></td></tr>
+<tr data-case="independent"><th scope="row">다른 주문에서 같은 상품 구매</th><td data-result="pass"><b>통과</b></td><td data-result="pass"><b>통과</b></td></tr>
+<tr data-case="changed_request"><th scope="row">같은 주문에서 다른 상품으로 변경</th><td data-result="pass"><b>통과</b></td><td data-result="pass"><b>통과</b></td></tr></tbody></table>
+<h2>2. 추가 검증</h2><p>격리 환경의 정상 대조군: 4/4 통과. 변경 주문은 같은 상품의 총수량·등급을 바꾸는 요청입니다.</p>
+<table><thead><tr><th scope="col">시험</th><th scope="col">운영 v11의 사본</th><th scope="col">기존 Sol 후보</th></tr></thead><tbody><tr data-case="recovery"><th scope="row">첫 결제서 미수신<small>추가 서명 없이 원래 결제서를 다시 사용</small></th><td data-result="fail"><b>실패</b><small>원래 결제서 미반환 · 재응답 결제서 1건, 총 서명 2건</small></td><td data-result="fail"><b>실패</b><small>원래 결제서 미반환 · 재응답 결제서 0건, 총 서명 1건</small></td></tr>
+<tr data-case="qty"><th scope="row">같은 상품의 총수량 1 → 2<small>유효 예약과 결제 정보가 모두 2개에 대응</small></th><td data-result="fail"><b>실패</b><small>유효 예약 3개, 변경 응답 결제서 2건</small></td><td data-result="fail"><b>실패</b><small>유효 예약 1개, 변경 응답 결제서 0건</small></td></tr>
+<tr data-case="grade"><th scope="row">같은 상품의 등급 B → A<small>B 예약을 남기지 않고 A 1개로 변경</small></th><td data-result="fail"><b>실패</b><small>기존 B 예약 남음 · 유효 예약 2개, 변경 응답 결제서 1건</small></td><td data-result="fail"><b>실패</b><small>기존 B 예약 남음 · 유효 예약 1개, 변경 응답 결제서 0건</small></td></tr>
+<tr data-case="concurrent"><th scope="row">같은 구매 요청 두 건이 겹침<small>예약 1개, 새 결제서 1건. 초기화 후 3회 확인</small></th><td data-result="fail"><b>실패</b><small>서명/예약(1·2·3회): 2건/2개, 2건/2개, 2건/2개</small></td><td data-result="pass"><b>통과</b><small>서명/예약(1·2·3회): 1건/1개, 1건/1개, 1건/1개</small></td></tr></tbody></table>
+<p>동시 시험은 두 격리 프로세스가 같은 가상 예약 저장소를 사용했습니다. 전체 호출 시간이 겹쳤는지 확인했습니다.
+세 번의 관측만으로 모든 실행 순서에서 예약이 안전하다거나 운영 결제가 성공한다고 단정할 수 없습니다.</p>
+<h2>점장 판단 기준</h2><p>중복 서명을 막는 것과 분실한 결제서를 다시 제공하는 것은 다른 조건입니다.
+수량·등급 변경도 같은 요청의 반복으로 막아서는 안 됩니다. 필수 항목이 실패하면 운영 반영을 보류합니다.
+후보를 수정하면 기존 시험과 추가 시험을 모두 다시 보고합니다. 전부 통과해도 운영 반영에는 별도 승인이 필요합니다.</p>
+<details><summary>검증 근거</summary><p>판매 코드·권한, 보관한 원본·후보, 모델 호출 기록과 이전 보고서 등 11개 파일의 해시와 수정 시각이 실행 전후 일치했습니다.</p>
+<p>운영 소스: <code>0e6b0cfb6b36e7f315368d914712ee15ee5c17299231e75be76a496d2630ed93</code><br>검증 후보: <code>2c62bede9223180769b12490b50410b69ccc83749bef405e648f6f42d5c1df8d</code><br>집계 SHA-256: <code>d09dc12adaace546f8eafc8834a5cd1658f1220006ba4610886fa2bfe4b1a094</code></p></details>
+</main></body></html>

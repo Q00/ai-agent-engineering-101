@@ -1,0 +1,10 @@
+name: read_market_cards
+description: 지정한 시장 엔티티의 Agent Card와 skills의 HTTP 요청 형식을 조회합니다. args {entity: entities id, 기본 forum}.
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 4
+replaces: read_market_cards@3

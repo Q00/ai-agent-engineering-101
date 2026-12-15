@@ -1,0 +1,16 @@
+PS> node --test submissions/25512085/round-4/management/test_experiment_ui.cjs submissions/25512085/round-4/management/test_management_ui.cjs
+✔ one read-only request and clearly historical results with each fixed case (14.3134ms)
+✔ an empty candidate phase does not invent results or model success (1.2155ms)
+✔ unauthorized, invalid, or unavailable responses show no report data (8.1361ms)
+✔ unknown suite strings never become markup or visible report text; only navigation is back (1.3319ms)
+✔ owner sees only evidence and clearly marked proposed tests; no writes (17.6874ms)
+✔ no login or incomplete sync never shows trade values (1.7581ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 101.3318
+Exit code: 0

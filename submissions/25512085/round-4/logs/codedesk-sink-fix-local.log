@@ -1,0 +1,94 @@
+
+> python -B -m unittest discover -s submissions/25512085/round-4/bridge -p test_codedesk.py -k HarnessStartupTests -v
+test_output_redirect_after_inode_guard_never_requests_create (test_codedesk.HarnessStartupTests.test_output_redirect_after_inode_guard_never_requests_create) ... 
+  test_output_redirect_after_inode_guard_never_requests_create (test_codedesk.HarnessStartupTests.test_output_redirect_after_inode_guard_never_requests_create) (test_error='NoneType') ... FAIL
+  test_output_redirect_after_inode_guard_never_requests_create (test_codedesk.HarnessStartupTests.test_output_redirect_after_inode_guard_never_requests_create) (test_error='AssertionError') ... FAIL
+
+======================================================================
+FAIL: test_output_redirect_after_inode_guard_never_requests_create (test_codedesk.HarnessStartupTests.test_output_redirect_after_inode_guard_never_requests_create) (test_error='NoneType')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\clair\Desktop\Projects\ai-agent-engineering-101\submissions\25512085\round-4\bridge\test_codedesk.py", line 124, in test_output_redirect_after_inode_guard_never_requests_create
+    self.assertEqual(context.exception.code, 20 if test_error else 0)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != 0
+
+======================================================================
+FAIL: test_output_redirect_after_inode_guard_never_requests_create (test_codedesk.HarnessStartupTests.test_output_redirect_after_inode_guard_never_requests_create) (test_error='AssertionError')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\clair\Desktop\Projects\ai-agent-engineering-101\submissions\25512085\round-4\bridge\test_codedesk.py", line 124, in test_output_redirect_after_inode_guard_never_requests_create
+    self.assertEqual(context.exception.code, 20 if test_error else 0)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != 20
+
+----------------------------------------------------------------------
+Ran 1 test in 0.003s
+
+FAILED (failures=2)
+exit=1
+
+> python -B -m unittest discover -s submissions/25512085/round-4/bridge -p test_codedesk.py -k HarnessStartupTests -v
+test_output_redirect_after_inode_guard_never_requests_create (test_codedesk.HarnessStartupTests.test_output_redirect_after_inode_guard_never_requests_create) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.002s
+
+OK
+exit=0
+
+> python -B -m unittest discover -s submissions/25512085/round-4/bridge -p test_*.py -v
+test_cli_errors_via_http_and_model_reader (test_bridge.BridgeTests.test_cli_errors_via_http_and_model_reader) ... ok
+test_heartbeat_then_structured_error (test_bridge.BridgeTests.test_heartbeat_then_structured_error) ... ok
+test_malformed_request_and_wrong_route (test_bridge.BridgeTests.test_malformed_request_and_wrong_route) ... ok
+test_overload_is_429_without_launch (test_bridge.BridgeTests.test_overload_is_429_without_launch) ... ok
+test_preserves_token_refresh_request_and_socket_timeout (test_bridge.BridgeTests.test_preserves_token_refresh_request_and_socket_timeout) ... ok
+test_reader_ignores_untrusted_error_text_and_never_falls_through_to_choices (test_bridge.BridgeTests.test_reader_ignores_untrusted_error_text_and_never_falls_through_to_choices) ... ok
+test_reader_uses_total_deadline_and_sanitizes_non_json (test_bridge.BridgeTests.test_reader_uses_total_deadline_and_sanitizes_non_json) ... ok
+test_success_preserves_last_message_and_invocation (test_bridge.BridgeTests.test_success_preserves_last_message_and_invocation) ... ok
+test_approval_promotes_only_after_second_isolation (test_codedesk.API.test_approval_promotes_only_after_second_isolation) ... ok
+test_auth_and_no_public_routes (test_codedesk.API.test_auth_and_no_public_routes) ... ok
+test_candidate_hash_and_changed_base_become_stale (test_codedesk.API.test_candidate_hash_and_changed_base_become_stale) ... ok
+test_extra_final_entry_triggers_recovery_lock (test_codedesk.API.test_extra_final_entry_triggers_recovery_lock) ... ok
+test_extra_staged_entry_during_promotion_never_installs (test_codedesk.API.test_extra_staged_entry_during_promotion_never_installs) ... ok
+test_failed_applied_write_quarantines_then_reconciles_without_repromotion (test_codedesk.API.test_failed_applied_write_quarantines_then_reconciles_without_repromotion) ... ok
+test_fast_receipt_idempotency_capacity_and_no_autoapply (test_codedesk.API.test_fast_receipt_idempotency_capacity_and_no_autoapply) ... ok
+test_live_call_waits_until_promotion_releases_toolbox_lock (test_codedesk.API.test_live_call_waits_until_promotion_releases_toolbox_lock) ... ok
+test_non_desk_forge_and_tests_denied_live_calls_preserved (test_codedesk.API.test_non_desk_forge_and_tests_denied_live_calls_preserved) ... ok
+test_post_install_mismatch_quarantines_and_persists (test_codedesk.API.test_post_install_mismatch_quarantines_and_persists) ... ok
+test_rejection_block_and_restart (test_codedesk.API.test_rejection_block_and_restart) ... ok
+test_restart_after_forge_installed_and_before_applied_event (test_codedesk.API.test_restart_after_forge_installed_and_before_applied_event) ... ok
+test_restart_started_unchanged_and_partial_forge (test_codedesk.API.test_restart_started_unchanged_and_partial_forge) ... ok
+test_second_verification_failure_preserves_old_tool (test_codedesk.API.test_second_verification_failure_preserves_old_tool) ... ok
+test_secrets_and_static_limits (test_codedesk.API.test_secrets_and_static_limits) ... ok
+test_staged_tamper_during_promotion_never_installs (test_codedesk.API.test_staged_tamper_during_promotion_never_installs) ... ok
+test_output_redirect_after_inode_guard_never_requests_create (test_codedesk.HarnessStartupTests.test_output_redirect_after_inode_guard_never_requests_create) ... ok
+test_mock_uses_declared_role_wallet_and_pay_limit (test_codedesk.MockPermissionTests.test_mock_uses_declared_role_wallet_and_pay_limit) ... ok
+test_no_declared_permissions_denies_token_signature_and_payment (test_codedesk.MockPermissionTests.test_no_declared_permissions_denies_token_signature_and_payment) ... ok
+test_mock_denies_undeclared_wallet_in_candidate (test_codedesk.SandboxSmoke.test_mock_denies_undeclared_wallet_in_candidate) ... skipped 'real smoke needs Linux bwrap'
+test_probe_and_candidate (test_codedesk.SandboxSmoke.test_probe_and_candidate) ... skipped 'real smoke needs Linux bwrap'
+test_timeout_or_cpu_limit (test_codedesk.SandboxSmoke.test_timeout_or_cpu_limit) ... skipped 'real smoke needs Linux bwrap'
+test_missing_or_duplicate_entry_fails_closed (test_launch_codedesk.LauncherTests.test_missing_or_duplicate_entry_fails_closed) ... ok
+test_only_entry_point_changes (test_launch_codedesk.LauncherTests.test_only_entry_point_changes) ... ok
+
+----------------------------------------------------------------------
+Ran 32 tests in 2.950s
+
+OK (skipped=3)
+exit=0
+
+> node submissions/25512085/round-4/bridge/test_codedesk_ui.cjs
+Code Desk UI offline state and approval test passed
+exit=0
+
+> Parse and compile bridge/*.py in-memory with Python 3.10 grammar
+11 Python files parsed and compiled
+exit=0
+
+> git diff --check
+warning: in the working copy of 'submissions/25512085/round-4/bridge/codedesk.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'submissions/25512085/round-4/bridge/codedesk_forge.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'submissions/25512085/round-4/bridge/codedesk_sandbox.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'submissions/25512085/round-4/bridge/codedesk_test_runner.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'submissions/25512085/round-4/bridge/test_codedesk.py', LF will be replaced by CRLF the next time Git touches it
+exit=0

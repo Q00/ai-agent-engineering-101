@@ -1,0 +1,11 @@
+name: restock_candidates
+description: 입고창, 잔고·재고, 장기보관 식품 후보와 관련 카테고리 수요·공급가를 압축해 조회합니다. args는 비워 둡니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: restock_candidates@1

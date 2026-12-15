@@ -1,0 +1,28 @@
+2026-12-14T23:26:13.898898+09:00
+HTTP health 200
+Gonari healthy True
+HTTP staff-chat/index.html?room=gonari&board=1 200
+board matches installed HTML True
+HTTP market-control/proposals.json 200
+HTTP market-control/harness_status.json 200
+handoff matches status True
+QA snapshot mismatch passed 46
+registered 21 mismatches [] warnings []
+active pointers missing from registry []
+work log health [('readonly_forge_log.jsonl', '12-14 17:22:50'), ('worker/service.log', '12-14 23:23:17')]
+approval worker last heartbeat {'mode': 'board_detect_verify', 'at': 1797258197, 'qa_error': None}
+worker last 12s change {'ReadOperationCount': 2, 'OtherOperationCount': 16, 'ReadTransferCount': 18}
+activity since previous check 12-14 21:38:02 manager forge 0 worker 0 latest active switch 12-14 21:11:33
+inventory since previous check {'success': 33}
+Today: operating manager actions, same-ID publication, active registry and bundle
+12-14 11:55:54 7f5089a8c9 {'queued': True, 'test': 'passed', 'deployable': True} published 12-14 11:56:03 post_inventory_forum 13 registry 12-14 13:22:20 SHA match True active 13
+12-14 13:35:29 ae25ae2f79 {'queued': True, 'test': 'passed', 'deployable': True} published 12-14 13:35:34 shop_inventory 17 registry 12-14 13:36:00 SHA match True active 17
+12-14 21:23:44 {'tool': 'shop_inventory', 'test': 'failed'} requires absent shop identity in isolated test
+since latest policy: forge attempts 1 since mock guidance 0
+since policy: worker {} inbox 0
+relay 12-14 21:23:44 shop_inventory proposed 4a6f0f02d3 worker records 0 queued 0
+review observe 12-14 21:25:03 next eligible 12-15 03:25:03 quiet True clean 42 last error 12-14 21:18:52
+mock guidance active True
+actual inventory outcomes since 21:20 {'success': 42}
+times 12-14 23:25:35 12-14 23:25:38 12-14 23:26:26 worker and shop [('agent_kit.py', 44800), ('readonly_forge_worker.py', 18504)]
+active tool 17 registry warning False URL unchanged True

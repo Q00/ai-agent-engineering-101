@@ -1,0 +1,44 @@
+[Unit]
+Description=Onjongil internal management evidence, no trading identity
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=comalswjd
+UMask=0077
+WorkingDirectory=/
+Environment=HOME=/nonexistent PATH=/usr/bin:/bin
+ExecStart=/usr/bin/python3 -E -s -B -S -u /home/comalswjd/round4-work/submissions/25512085/round-4/.kit/shop_management/release/evidence_worker.py
+Restart=on-failure
+RestartSec=20s
+RuntimeDirectory=onjongil-mgmt-input
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=restart
+NoNewPrivileges=yes
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=tmpfs
+BindReadOnlyPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/shop_management/release
+BindReadOnlyPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/logs
+InaccessiblePaths=-/home/comalswjd/round4-work/submissions/25512085/round-4/logs/agent-kit.log -/home/comalswjd/round4-work/submissions/25512085/round-4/logs/app.jsonl -/home/comalswjd/round4-work/submissions/25512085/round-4/logs/forge.jsonl
+BindPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/shop_management/data
+BindPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/app/shop-management/data
+ReadWritePaths=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/shop_management/data
+ReadWritePaths=/home/comalswjd/round4-work/submissions/25512085/round-4/app/shop-management/data
+InaccessiblePaths=/proc
+InaccessiblePaths=-/run/user
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+CapabilityBoundingSet=
+Nice=12
+CPUQuota=20%
+MemoryMax=160M
+TasksMax=10
+
+[Install]
+WantedBy=multi-user.target

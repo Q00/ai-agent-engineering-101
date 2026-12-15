@@ -1,0 +1,228 @@
+{
+  "method": "actual R4 closed/open/closed; independent source timestamps; one-to-one within period, <=15s",
+  "mj": {
+    "cycles": 91,
+    "start": 1795569444.159495,
+    "end": 1795571169.5241787,
+    "complete_ledger_cycles": 89,
+    "deferred": 0,
+    "endpoint_attempts": {
+      "forum": 91,
+      "ledger": 91,
+      "restock": 91,
+      "shops": 91,
+      "village": 91
+    },
+    "endpoint_errors": {},
+    "ledger_count_min_max_seq": [
+      4314,
+      1,
+      4314
+    ],
+    "checks": {
+      "restock_attempts": 91,
+      "village_attempts": 91,
+      "shops_attempts": 91
+    }
+  },
+  "radar": {
+    "checks": {},
+    "unique_fresh_updates": 0,
+    "first_read": null,
+    "last_read": null,
+    "read_minus_update_s_median": null,
+    "read_minus_update_s_max": null
+  },
+  "windows": [
+    {
+      "opens_at": 1795569867,
+      "closes_at": 1795570047,
+      "last_before": 1795569861,
+      "first_open": 1795569868,
+      "last_open": 1795570036,
+      "first_closed": 1795570048,
+      "open_samples": 15,
+      "radar": {
+        "confirmed": false,
+        "before": null,
+        "both_edges_within_90s": false,
+        "open_count": 0,
+        "first_open": null,
+        "last_open": null,
+        "first_closed": null,
+        "first_open_difference_from_mj_s": null,
+        "first_closed_difference_from_mj_s": null
+      }
+    },
+    {
+      "opens_at": 1795570909,
+      "closes_at": 1795571089,
+      "last_before": 1795570903,
+      "first_open": 1795570911,
+      "last_open": 1795571079,
+      "first_closed": 1795571090,
+      "open_samples": 15,
+      "radar": {
+        "confirmed": false,
+        "before": null,
+        "both_edges_within_90s": false,
+        "open_count": 0,
+        "first_open": null,
+        "last_open": null,
+        "first_closed": null,
+        "first_open_difference_from_mj_s": null,
+        "first_closed_difference_from_mj_s": null
+      }
+    }
+  ],
+  "periods": {
+    "outside": {
+      "restock": {
+        "mj": 61,
+        "radar": 0,
+        "paired": 0,
+        "all_equal": 0,
+        "field_equal": {
+          "open": 0,
+          "opens_at": 0,
+          "closes_at": 0
+        },
+        "unpaired_mj": 61,
+        "unpaired_radar": 0,
+        "median_abs_lag_s": null,
+        "max_abs_lag_s": null
+      },
+      "stock": {
+        "mj": 61,
+        "radar": 0,
+        "paired": 0,
+        "all_equal": 0,
+        "field_equal": {
+          "skus": 0,
+          "units": 0
+        },
+        "unpaired_mj": 61,
+        "unpaired_radar": 0,
+        "median_abs_lag_s": null,
+        "max_abs_lag_s": null,
+        "distinct_paired_mj_stock": []
+      },
+      "village": {
+        "mj": 61,
+        "radar": 0,
+        "paired": 0,
+        "all_equal": 0,
+        "field_equal": {
+          "weekday": 0,
+          "part": 0,
+          "weather": 0,
+          "market_day": 0,
+          "payday": 0
+        },
+        "unpaired_mj": 61,
+        "unpaired_radar": 0,
+        "median_abs_lag_s": null,
+        "max_abs_lag_s": null
+      }
+    },
+    "window_1": {
+      "restock": {
+        "mj": 15,
+        "radar": 0,
+        "paired": 0,
+        "all_equal": 0,
+        "field_equal": {
+          "open": 0,
+          "opens_at": 0,
+          "closes_at": 0
+        },
+        "unpaired_mj": 15,
+        "unpaired_radar": 0,
+        "median_abs_lag_s": null,
+        "max_abs_lag_s": null
+      },
+      "stock": {
+        "mj": 15,
+        "radar": 0,
+        "paired": 0,
+        "all_equal": 0,
+        "field_equal": {
+          "skus": 0,
+          "units": 0
+        },
+        "unpaired_mj": 15,
+        "unpaired_radar": 0,
+        "median_abs_lag_s": null,
+        "max_abs_lag_s": null,
+        "distinct_paired_mj_stock": []
+      },
+      "village": {
+        "mj": 15,
+        "radar": 0,
+        "paired": 0,
+        "all_equal": 0,
+        "field_equal": {
+          "weekday": 0,
+          "part": 0,
+          "weather": 0,
+          "market_day": 0,
+          "payday": 0
+        },
+        "unpaired_mj": 15,
+        "unpaired_radar": 0,
+        "median_abs_lag_s": null,
+        "max_abs_lag_s": null
+      }
+    },
+    "window_2": {
+      "restock": {
+        "mj": 15,
+        "radar": 0,
+        "paired": 0,
+        "all_equal": 0,
+        "field_equal": {
+          "open": 0,
+          "opens_at": 0,
+          "closes_at": 0
+        },
+        "unpaired_mj": 15,
+        "unpaired_radar": 0,
+        "median_abs_lag_s": null,
+        "max_abs_lag_s": null
+      },
+      "stock": {
+        "mj": 15,
+        "radar": 0,
+        "paired": 0,
+        "all_equal": 0,
+        "field_equal": {
+          "skus": 0,
+          "units": 0
+        },
+        "unpaired_mj": 15,
+        "unpaired_radar": 0,
+        "median_abs_lag_s": null,
+        "max_abs_lag_s": null,
+        "distinct_paired_mj_stock": []
+      },
+      "village": {
+        "mj": 15,
+        "radar": 0,
+        "paired": 0,
+        "all_equal": 0,
+        "field_equal": {
+          "weekday": 0,
+          "part": 0,
+          "weather": 0,
+          "market_day": 0,
+          "payday": 0
+        },
+        "unpaired_mj": 15,
+        "unpaired_radar": 0,
+        "median_abs_lag_s": null,
+        "max_abs_lag_s": null
+      }
+    }
+  },
+  "mismatches": []
+}

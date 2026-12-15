@@ -1,0 +1,42 @@
+[Unit]
+Description=Onjongil internal advisory agent, category-only input and review-only output
+After=onjongil-mgmt-evidence.service
+
+[Service]
+Type=simple
+DynamicUser=yes
+User=onjongil-mgmt-llm
+UMask=0077
+WorkingDirectory=/
+Environment=HOME=/nonexistent PATH=/usr/bin:/bin
+ExecStart=/usr/bin/python3 -E -s -B -S -u /opt/adviser.py
+Restart=on-failure
+RestartSec=25s
+StateDirectory=onjongil-mgmt-adviser
+StateDirectoryMode=0700
+RuntimeDirectory=onjongil-mgmt-adviser
+RuntimeDirectoryMode=0755
+NoNewPrivileges=yes
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=tmpfs
+TemporaryFileSystem=/opt:ro
+BindReadOnlyPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/shop_management/release/adviser.py:/opt/adviser.py
+BindReadOnlyPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/shop_management/release/manager_policy.py:/opt/manager_policy.py
+InaccessiblePaths=-/run/user
+ProtectProc=invisible
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET
+IPAddressDeny=any
+IPAddressAllow=127.0.0.1/32
+CapabilityBoundingSet=
+Nice=15
+CPUQuota=10%
+MemoryMax=64M
+TasksMax=4
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>온종일마트 · 손님 흐름 분석</title>
+<style>
+  :root{--bg:#fbf8f1;--card:#fffdf8;--ink:#2b241c;--muted:#7a6e60;--line:#e7decb;--green:#1f8a5b;--orange:#d97706;--red:#c93b3b;--purple:#7c3aed;--gray:#6b7280;--accent:#2f6f4e;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic",sans-serif;line-height:1.45}
+  .wrap{max-width:1040px;margin:0 auto;padding:18px 14px 48px}
+  header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+  h1{margin:0;font-size:20px;font-weight:800;display:flex;align-items:center;gap:8px}
+  .back{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;background:#fff;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:13px;font-weight:600}
+  .back:hover{background:#f5efe0}
+  .meta{font-size:12px;color:var(--muted)}
+  .tabs{display:flex;gap:8px;margin:10px 0 14px;flex-wrap:wrap}
+  .tab{padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:13px;font-weight:700;cursor:pointer}
+  .tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:10px;margin-bottom:14px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+  .kpi .lbl{font-size:12px;color:var(--muted);font-weight:600}
+  .kpi .val{font-size:22px;font-weight:800;margin-top:4px}
+  .kpi .sub{font-size:12px;color:var(--muted);margin-top:2px}
+  .c-green{color:var(--green)} .c-orange{color:var(--orange)} .c-red{color:var(--red)} .c-purple{color:var(--purple)} .c-gray{color:var(--gray)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+  .card h2{margin:0 0 10px;font-size:15px;font-weight:800}
+  .bar-wrap{height:22px;border-radius:999px;overflow:hidden;display:flex;background:#eee6d6;margin-bottom:8px}
+  .seg{height:100%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted)}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+  .comp-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px}
+  .comp{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}
+  .comp-top{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:14px}
+  .comp-items{font-size:12px;color:var(--muted);margin-top:4px}
+  .pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  .pill{padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:12px;font-weight:600;cursor:pointer}
+  .pill.active{background:#2b241c;color:#fff;border-color:#2b241c}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:8px 6px;border-bottom:1px solid #efe7d8;text-align:left;vertical-align:top}
+  th{font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap}
+  .badge{display:inline-block;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
+  .b-our{background:#dcfce7;color:#166534}
+  .b-other{background:#ffedd5;color:#9a3412}
+  .b-none{background:#f3f4f6;color:#4b5563}
+  .b-oos{background:#fee2e2;color:#991b1b}
+  .b-noitem{background:#fce7f3;color:#9d174d}
+  .b-qdrop{background:#ede9fe;color:#5b21b6}
+  .b-inq{background:#e5e7eb;color:#374151}
+  .qtxt{font-size:12px;color:#4a4035;max-width:340px;word-break:break-word}
+  .note{font-size:11.5px;color:var(--muted);margin-top:10px}
+  @media(max-width:680px){.hide-sm{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>📊 온종일마트 손님 흐름 분석</h1>
+      <div class="meta" id="updated">불러오는 중...</div>
+    </div>
+    <a class="back" href="/store-presence/index.html">← 매장으로 돌아가기</a>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-win="3h">최근 3시간</button>
+    <button class="tab" data-win="6h">최근 6시간</button>
+    <button class="tab" data-win="24h">최근 24시간</button>
+  </div>
+
+  <div class="grid" id="kpis"></div>
+
+  <div class="card">
+    <h2>1. 방문 결과 & 이탈 원인 퍼널</h2>
+    <div class="bar-wrap" id="outcomeBar"></div>
+    <div class="legend" id="outcomeLegend" style="margin-bottom:14px"></div>
+    <div class="bar-wrap" id="reasonBar"></div>
+    <div class="legend" id="reasonLegend"></div>
+  </div>
+
+  <div class="card">
+    <h2>2. 우리 매장 들렀다가 어느 다른 가게로 가서 샀나? (Top 10)</h2>
+    <div class="comp-list" id="compList"></div>
+  </div>
+
+  <div class="card">
+    <h2>3. 손님별 상세 흐름 (최신순)</h2>
+    <div class="pills" id="filterPills">
+      <button class="pill active" data-f="all">전체</button>
+      <button class="pill" data-f="our_buy">우리 구매</button>
+      <button class="pill" data-f="other_buy">다른 가게 구매</button>
+      <button class="pill" data-f="no_buy">구매 미확인</button>
+      <button class="pill" data-f="oos">품절</button>
+      <button class="pill" data-f="no_item">품목없음</button>
+      <button class="pill" data-f="quoted_drop">결제서 첨부 후 미정산</button>
+    </div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr><th>시각</th><th>손님</th><th>문의 요약</th><th>응대 상태</th><th>최종 결과 (이동 매장 · 상품)</th></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="note" id="sealedNote"></div>
+  </div>
+</div>
+
+<script>
+let DATA = null;
+let WIN = "6h";
+let FILTER = "all";
+
+const REASON_LABEL = {
+  converted: ["우리 구매", "b-our"],
+  oos: ["품절", "b-oos"],
+  no_item: ["품목없음", "b-noitem"],
+  quoted_drop: ["결제서 첨부 후 미정산", "b-qdrop"],
+  inquiry_drop: ["문의 후 이탈", "b-inq"],
+};
+
+function fmtKst(ts){
+  const d = new Date(ts * 1000);
+  return d.toLocaleTimeString("ko-KR", {hour:"2-digit", minute:"2-digit", hour12:false});
+}
+function esc(s){ return String(s||"").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+function render(){
+  if (!DATA) return;
+  const w = DATA.windows[WIN];
+  const r = w.reasons;
+  document.getElementById("updated").textContent = "최근 갱신: " + new Date(DATA.updated_at * 1000).toLocaleString("ko-KR") + " (60초 자동 갱신)";
+
+  // KPIs
+  const tot = w.total_visits || 0;
+  const pct = n => tot ? ((n / tot) * 100).toFixed(1) + "%" : "0%";
+  document.getElementById("kpis").innerHTML = `
+    <div class="kpi"><div class="lbl">총 방문 세션</div><div class="val">${tot}회</div><div class="sub">결제서 첨부 ${w.quoted_total}건</div></div>
+    <div class="kpi"><div class="lbl">우리 구매율</div><div class="val c-green">${w.our_rate_pct}%</div><div class="sub">${w.our_buy}건 체결</div></div>
+    <div class="kpi"><div class="lbl">타점 후속 구매율</div><div class="val c-orange">${w.other_rate_pct}%</div><div class="sub">${w.other_buy}회 타점 구매</div></div>
+    <div class="kpi"><div class="lbl">구매 미확인</div><div class="val c-gray">${w.no_buy_rate_pct}%</div><div class="sub">${w.no_buy}회 미확인</div></div>
+    <div class="kpi"><div class="lbl">품절 / 품목없음</div><div class="val c-red">${r.oos} / ${r.no_item}</div><div class="sub">품절 ${pct(r.oos)} · 미취급 ${pct(r.no_item)}</div></div>
+    <div class="kpi"><div class="lbl">결제서 첨부 후 미정산</div><div class="val c-purple">${r.quoted_drop}건</div><div class="sub">전체 방문의 ${pct(r.quoted_drop)}</div></div>
+  `;
+
+  // Outcome bar
+  const segs = [
+    ["우리 구매", w.our_buy, "#1f8a5b"],
+    ["다른 가게", w.other_buy, "#d97706"],
+    ["구매 미확인", w.no_buy, "#9ca3af"],
+  ];
+  document.getElementById("outcomeBar").innerHTML = segs.map(([lbl, n, col]) => {
+    const p = tot ? (n / tot * 100) : 0;
+    return p > 0 ? `<div class="seg" style="width:${p}%;background:${col}">${p >= 9 ? Math.round(p) + "%" : ""}</div>` : "";
+  }).join("");
+  document.getElementById("outcomeLegend").innerHTML = segs.map(([lbl, n, col]) =>
+    `<span><i class="dot" style="background:${col}"></i>${lbl} ${n}건 (${pct(n)})</span>`).join("");
+
+  // Dropoff reason bar
+  const dropTot = (r.oos + r.no_item + r.quoted_drop + r.inquiry_drop) || 0;
+  const rsegs = [
+    ["품절", r.oos, "#dc2626"],
+    ["품목없음(장터 미취급)", r.no_item, "#db2777"],
+    ["결제서 첨부 후 미정산", r.quoted_drop, "#7c3aed"],
+    ["문의 후 미확인", r.inquiry_drop, "#6b7280"],
+  ];
+  document.getElementById("reasonBar").innerHTML = rsegs.map(([lbl, n, col]) => {
+    const p = dropTot ? (n / dropTot * 100) : 0;
+    return p > 0 ? `<div class="seg" style="width:${p}%;background:${col}">${p >= 10 ? lbl.split("(")[0] + " " + Math.round(p) + "%" : ""}</div>` : "";
+  }).join("");
+  document.getElementById("reasonLegend").innerHTML = rsegs.map(([lbl, n, col]) =>
+    `<span><i class="dot" style="background:${col}"></i>${lbl} ${n}건</span>`).join("");
+
+  // Competitors
+  const comps = w.top_competitors || [];
+  document.getElementById("compList").innerHTML = comps.length ? comps.slice(0, 10).map((c, idx) => `
+    <div class="comp">
+      <div class="comp-top">
+        <span>#${idx+1} ${esc(c.shop)}</span>
+        <span class="c-orange">${c.count}명 · ${(c.revenue||0).toLocaleString()}원</span>
+      </div>
+      <div class="comp-items">주요 구매: ${esc((c.top_items||[]).join(", "))}</div>
+    </div>
+  `).join("") : `<div class="meta">선택한 기간에 공개 원장으로 확인된 타점 이동이 없습니다.</div>`;
+
+  // Detailed rows
+  const cut = DATA.updated_at - (WIN === "3h" ? 3 : WIN === "6h" ? 6 : 24) * 3600;
+  let list = (DATA.sessions || []).filter(s => s.ts >= cut);
+  if (FILTER !== "all") {
+    list = list.filter(s => s.outcome === FILTER || s.reason === FILTER);
+  }
+  document.getElementById("rows").innerHTML = list.slice(0, 80).map(s => {
+    const [rlbl, rcls] = REASON_LABEL[s.reason] || [s.reason, "b-inq"];
+    let destHtml = `<span class="badge b-none">구매 미확인</span>`;
+    if (s.outcome === "our_buy") {
+      destHtml = `<span class="badge b-our">우리 구매</span> <span style="font-size:12px">${esc(s.dest_item||"")} ${s.dest_price==null ? "" : s.dest_price.toLocaleString()+"원"}</span>`;
+    } else if (s.outcome === "other_buy") {
+      destHtml = `<span class="badge b-other">→ ${esc(s.dest_shop)}</span><div style="font-size:12px;color:#6b5c4c;margin-top:2px">${esc(s.dest_item||"")} · ${(s.dest_price||0).toLocaleString()}원</div>`;
+    }
+    return `<tr>
+      <td style="white-space:nowrap;font-size:12px;color:var(--muted)">${fmtKst(s.ts)}</td>
+      <td style="white-space:nowrap;font-weight:700;font-size:12px">${esc(s.buyer)}</td>
+      <td><div class="qtxt">${esc(s.query)}</div></td>
+      <td><span class="badge ${rcls}">${rlbl}</span></td>
+      <td>${destHtml}</td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:18px">해당 조건의 방문 기록이 없습니다.</td></tr>`;
+
+  document.getElementById("sealedNote").textContent =
+        `자점 구매는 첨부 해시와 정산을 대조합니다. 지난 24시간 비공개 정산 중 ${DATA.sealed_matched||0}건의 실물과 가격을 확인했고 ${DATA.sealed_settles_excluded||0}건은 미확인입니다. 타점은 방문 후 20분 이내의 공개 정산만 집계하며 동일 상품인지 알 수 없습니다.`;
+}
+
+async function load(){
+  try {
+    const res = await fetch("/customer-flow/flow.json?t=" + Date.now(), {cache:"no-store"});
+    DATA = await res.json();
+    render();
+  } catch(e) {
+    document.getElementById("updated").textContent = "데이터 로드 실패: " + e;
+  }
+}
+
+document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  WIN = btn.dataset.win;
+  render();
+}));
+document.querySelectorAll(".pill").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll(".pill").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  FILTER = btn.dataset.f;
+  render();
+}));
+
+// Default active tab = 6h
+document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.win === WIN));
+load();
+setInterval(load, 60000);
+</script>
+</body>
+</html>

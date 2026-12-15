@@ -1,0 +1,14 @@
+name: sales_handler
+description: 공식 보관본 sales_handler v18을 고정 경로와 SHA-256으로 검증해 재사용합니다. 명확한 한국어 요청을 SKU·주문 수량으로 정규화하고, 포장 구성보다 명시 주문 단위를 우선하며, 기존 별칭 매칭 실패 시 실제 재고 상품명의 유의미한 2자 이상 단어로 유일 SKU만 보조 선택해 실물별 checkout을 발행합니다. args {text,data?,task_id?,context_id?}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [reserved_units.json, reserved_units.json.tmp, reserved_units.lock]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 25
+replaces: sales_handler@24

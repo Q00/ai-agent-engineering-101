@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>매장 현황 · 온종일마트</title>
+  <link rel="stylesheet" href="./store.css?v=34">
+  <script defer src="./store.js"></script>
+  <script defer src="./visitors.js?v=26"></script>
+<link rel="stylesheet" href="/market-control/radar.css?v=8"><script defer src="/market-control/radar.js"></script>
+<style>
+.hero-title-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.live-trade-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;border:1px solid #c3ddc9;background:#edf6ed;color:#17503a;font-size:12.5px;font-weight:700;line-height:1.2}
+.live-trade-badge .dot{width:8px;height:8px;border-radius:50%;background:#1f9d55;display:inline-block}
+.live-trade-badge[data-state="reply"]{border-color:#f0d2a8;background:#fff6e8;color:#8c4a08}
+.live-trade-badge[data-state="reply"] .dot{background:#d97706}
+.live-trade-badge[data-state="off"]{border-color:#ddd4c6;background:#f5f0e8;color:#786c5c}
+.live-trade-badge[data-state="off"] .dot{background:#9a8f80}
+.hero-policy-btn{display:inline-flex;align-items:center;gap:4px;padding:4px 11px;border-radius:999px;border:1px solid #d7c7ad;background:#fffaf0;color:#4e3a20;font-size:12.5px;font-weight:700;text-decoration:none}
+.hero-policy-btn:hover{background:#f7ebd6}
+.staff-roster .staff-grid{display:grid !important;grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:12px !important;width:100%}
+.staff-roster .staff-grid .staff-card{width:100% !important;min-width:0;box-sizing:border-box;padding:14px 12px 12px !important;gap:6px !important;border-radius:14px}
+.staff-roster .staff-grid .staff-card img{width:112px !important;height:112px !important;aspect-ratio:1/1;border-radius:16px;object-fit:cover;box-shadow:0 2px 8px rgba(73,52,20,.08)}
+.staff-roster .staff-grid .staff-card b{font-size:14.5px !important;white-space:nowrap;margin-top:2px}
+.staff-roster .staff-grid .staff-card small{font-size:12px !important}
+.owner-strip{width:100%;min-width:0;flex:1 0 100%;color:#24392e;overflow-wrap:anywhere;font-size:14px;letter-spacing:-.02em}
+.owner-strip[hidden],.owner-strip [hidden]{display:none!important}
+.owner-strip .owner-ledger{background:#fffdf6;border:1px solid #cdbf9e;border-radius:16px;overflow:hidden;box-shadow:0 3px 0 #a18d6426}
+.owner-cap,.owner-bottom{display:flex;align-items:center;justify-content:space-between;gap:7px 15px;flex-wrap:wrap}
+.owner-cap{padding:11px 16px;background:#184e39;color:white;font-size:13px;font-weight:650}
+.owner-cap strong{font-size:15px;letter-spacing:-.03em}
+.owner-cap time{font-size:12px;color:#d6eadc;font-weight:450}
+.owner-cells{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:14px 0 10px;row-gap:10px}
+.owner-cells>div{padding:0 15px;min-width:0;border-left:1px solid #e7deca}
+.owner-cells>div:first-child{border-left:0}
+.owner-cells small,.owner-detail{font-size:12px;color:#625c4f;line-height:1.45}
+.owner-cells b{display:block;line-height:1.35;font-size:clamp(19px,2.4vw,25px);font-weight:780;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.owner-strip [data-loss="yes"]{color:#a53222}
+.owner-bottom{padding:8px 15px 0;font-size:13px;font-weight:650;line-height:1.5}
+.owner-detail{margin:9px 15px 13px;border-top:1px solid #e5dece;padding-top:9px}
+.owner-detail summary{color:#215940;font-weight:750;cursor:pointer;font-size:13px}
+.owner-detail p{margin-top:7px}
+.owner-tape{display:flex;flex-wrap:wrap;gap:4px 16px;margin:4px 14px 0;padding:9px 11px;border-radius:9px;background:#edf5ed;color:#214f38;font-size:13px;font-variant-numeric:tabular-nums;font-weight:650;line-height:1.45}
+.owner-evidence{display:grid;gap:6px;margin:10px 0 6px}
+.owner-evidence>div{display:grid;gap:3px;padding:8px 11px;background:#f6f1e6;border-radius:7px;line-height:1.55}
+.owner-evidence strong{color:#213a2c;font-size:13px}
+.owner-evidence span{font-variant-numeric:tabular-nums}
+.profit-panel{margin:3px 14px 10px;padding:10px 12px;background:#fff;border:1px solid #e4decf;border-radius:10px}
+.profit-panel table{display:table;border-collapse:collapse;width:100%;font-size:13px;line-height:1.35;font-variant-numeric:tabular-nums}
+.profit-panel caption{text-align:left;font-weight:750;padding-bottom:6px;color:#244332}
+.profit-panel th,.profit-panel td{padding:6px 2px;text-align:right;border-bottom:1px solid #eee9df}
+.profit-panel th:first-child{text-align:left}
+.profit-panel thead th{font-size:12px;color:#655d50;font-weight:600}
+.profit-panel tbody td{font-weight:700}
+.profit-panel [data-positive]{color:#12653e}
+.profit-panel p{margin:7px 0 0;font-size:12px;line-height:1.5;color:#665d50}
+.profit-panel .profit-change{color:#244332;background:#eff6ef;padding-right:5px}
+@media(max-width:480px){
+ .profit-panel{margin:4px 7px 8px;padding:8px}
+ .profit-panel table{font-size:12px !important}
+ .profit-panel thead th{font-size:11px;white-space:normal}
+ .profit-panel th,.profit-panel td{padding:6px 1px !important}
+ .profit-panel .profit-change{padding-right:2px !important}
+}
+@media(max-width:355px){
+ .profit-panel{margin-inline:4px;padding-inline:4px}
+ .profit-panel table{font-size:11px !important}
+}
+#owner-targets{max-height:275px;overflow:auto;overscroll-behavior:contain}
+.owner-notice{margin:0 0 8px;background:#fff5d9;color:#794515;border:1px solid #d8b576;border-radius:10px;padding:8px 12px;font-weight:650;line-height:1.5;font-size:13px}
+.owner-notice[data-urgent="yes"]{background:#fff1e9;color:#903820;border-color:#df9681}
+@media(max-width:680px){
+ .owner-cells{grid-template-columns:1fr 1fr}
+ .owner-cells>div:nth-child(odd){border:0}
+ .owner-cap{padding:10px 12px}
+ .owner-cap time{width:100%}
+ .owner-bottom{display:grid;gap:4px}
+ .owner-cells>div{padding:0 12px}
+ .owner-strip{max-width:100%}
+}
+</style>
+</head>
+<body>
+<div class="workspace" id="workspace">
+<main>
+  <header class="hero-head">
+    <div class="hero-copy">
+      <a href="/dual-role.html">← 판매·운영 보드</a>
+      <p class="eyebrow">온종일마트 · 점주용</p>
+      <div class="hero-title-row"><h1>매장 현황</h1><span id="liveTradeBadge" class="live-trade-badge" data-state="on"><span class="dot"></span><span id="liveTradeText">시장에서 거래 중</span></span><a class="hero-policy-btn" href="/policy.html">⚙️ 운영 정책</a></div>
+    </div>
+    <section class="owner-strip" id="owner-strip" aria-label="점주 영업 요약">
+      <div id="owner-notice" class="owner-notice" role="status">영업 자료를 확인하고 있습니다.</div>
+      <div class="owner-ledger" id="owner-ledger" hidden>
+        <div class="owner-cap"><strong>최근 24시간</strong><span id="owner-rank"></span><time id="owner-time"></time></div>
+        <div class="owner-cells">
+          <div><small>보유 현금</small><b id="owner-cash">—</b></div>
+          <div><small>확인된 매출</small><b id="owner-revenue">—</b></div>
+          <div><small>청구 기준 손익</small><b id="owner-net">—</b></div>
+          <div><small>보유 기간 기준 추정</small><b id="owner-period">—</b></div>
+        </div>
+        <div class="profit-panel" id="owner-profit-panel" hidden>
+          <table aria-describedby="owner-profit-note">
+            <caption>청구 기준 손익 변동 · 크레딧</caption>
+            <thead><tr><th scope="col">구간</th><th scope="col">최근 손익</th><th scope="col">제외 효과</th><th scope="col" class="profit-change">24시간 증감</th></tr></thead>
+            <tbody id="owner-profit-rows"></tbody>
+          </table>
+          <p id="owner-profit-note"></p>
+        </div>
+        <div class="owner-tape"><span id="owner-conversion"></span><span id="owner-speed"></span></div>
+        <div class="owner-bottom"><span id="owner-sales"></span><span id="owner-stock"></span><span id="owner-supply"></span></div>
+        <details class="owner-detail">
+          <summary>시간별 손익과 제외 내역 · 보관료 · 결제 전환</summary>
+          <div id="owner-profit-detail" class="owner-evidence"></div>
+          <p>청구 보관료와 폐기 원가 합계 <strong id="owner-loss">—</strong></p>
+          <p id="owner-calc"></p><p id="owner-turns"></p><p id="owner-carry"></p><p id="owner-journal"></p>
+          <p id="owner-private"></p><p id="owner-accrual"></p>
+          <p id="owner-network"></p>
+          <div id="owner-cohorts" class="owner-evidence"></div>
+          <p>결제 전환율은 첨부 후 4분이 지난 고유 결제서 중 정산된 비율입니다. 최근 4분 건은 대조를 기다립니다.</p>
+          <p>단위는 크레딧입니다. 청구 기준은 매출에서 판매 원가·수수료, 청구 보관료, 사입 수수료, 폐기 원가를 뺍니다. 기간 기준은 각 보관료를 청구 사이의 시간에 나눠 넣고 마지막 청구부터 현재까지는 현 재고로 추정합니다. 매출이나 원가가 빠지면 손익을 숨깁니다.</p>
+        </details>
+        <details class="owner-detail" id="owner-policy">
+          <summary id="owner-limits">사입 한도와 청산 검토</summary>
+          <p id="owner-mode"></p>
+          <div id="owner-clearance" class="owner-evidence"></div>
+          <p>검토가는 추가 인하로 아낄 수 있는 보관료와 현 판매가의 10% 중 작은 금액을 기준으로 계산합니다. 같은 등급의 공개 거래가 있으면 그 가격도 반영합니다. 실제 판매에는 기존 점주 지정가를 씁니다.</p>
+          <div id="owner-targets" class="owner-evidence" aria-label="품목별 목표 수량" tabindex="0"></div>
+          <p>수량은 목표 보유 상한입니다. 예상 마진에는 재매입 원가 상승분과 시장 전망, 판매 가능성을 반영합니다. 보관료·폐기 원가와 추가 송금비를 차감하고 수요 검토 결과로 이익 상한을 정합니다. 송금비는 최근 영수증 중앙값을 올림해 최소 195크레딧으로 계산합니다. 주문 직전에 재고·가격·현금을 다시 확인합니다.</p>
+        </details>
+      </div>
+    </section>
+    <section class="staff-roster" aria-label="근무 중인 직원과 매장 도구">
+      <div class="staff-head"><span class="staff-dot" aria-hidden="true"></span><span>근무 중인 에이전트 <strong>2명</strong> · 기계 <strong>1대</strong> · 도감 <strong>1권</strong></span></div>
+      <div class="staff-grid">
+        <a class="staff-card" href="/chat.html" data-title="메인 에이전트" data-sub="ReAct 본체 · 응대·사입·결제" data-img="./manager.jpg">
+          <img src="./manager.jpg" alt="메인 에이전트 캐릭터" width="84" height="84">
+          <b>메인 에이전트</b>
+          <small>응대·사입·결제</small>
+        </a>
+        <a class="staff-card" href="/staff-chat/index.html?room=gonari" data-title="고나리" data-sub="독립 감사관 · 제안보드 · 하네스" data-img="./gonari.jpg">
+          <img src="./gonari.jpg" alt="고나리 캐릭터" width="84" height="84">
+          <b>고나리</b>
+          <small>감사·하네스</small>
+        </a>
+        <a class="staff-card" href="/market-control/index.html" data-title="시장 관측기" data-sub="마을 시황·체결 자동 수집" data-img="./observer_machine.jpg">
+          <img src="./observer_machine.jpg" alt="시장 관측기 기계" width="84" height="84">
+          <b>시장 관측기</b>
+          <small>시황·수집</small>
+        </a>
+        <a class="staff-card" href="/catalog-map/index.html" data-title="도감" data-sub="분류·수요" data-img="./catalog_book.jpg" data-full-page>
+          <img src="./catalog_book.jpg" alt="" width="84" height="84" onerror="this.onerror=null;this.src='./observer_machine.jpg'">
+          <b>도감</b>
+          <small>분류·수요</small>
+        </a>
+      </div>
+      <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px"><a class="staff-card" href="/staff-chat/index.html?room=gonari&amp;board=1" data-title="📌 제안 보드 · 하네스 모니터" data-sub="고나리 감사 · BDI · 도구 린터" data-img="./gonari.jpg" style="display:inline-flex;flex-direction:row;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:#ecfdf5;border:1px solid #86efac;font-weight:700;font-size:12.5px;color:#166534;text-decoration:none">📌 제안 보드 · 하네스 모니터</a><a class="staff-card" href="/market-control/index.html#mc-buyers-heading" data-title="🕵️ 고객 추적 · 틈새 레이더" data-sub="지갑 잔고·장터 출현·공급 공백" data-img="./observer_machine.jpg" style="display:inline-flex;flex-direction:row;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:#eef6ff;border:1px solid #bfdbfe;font-weight:700;font-size:12.5px;color:#1e40af;text-decoration:none">🕵️ 고객 추적 · 틈새 레이더</a><a class="staff-card" href="/market-board/index.html" data-title="🏆 실시간 랭킹 · 매장별 손님" data-sub="1등~내 등수 자산·이익·손님 현황" data-img="./observer_machine.jpg" style="display:inline-flex;flex-direction:row;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:#fef3c7;border:1px solid #fcd34d;font-weight:700;font-size:12.5px;color:#92400e;text-decoration:none">🏆 실시간 랭킹 · 매장별 손님</a></div>
+    </section>
+  </header>
+  <div class="scene-layout">
+<figure class="scene" id="storeScene" data-time="day" data-weather="sunny">
+    <div class="village-hud" id="villageHud" aria-live="polite">
+      <span class="vhud-pill" id="vhudMain">마을 날씨 불러오는 중...</span>
+    </div>
+    <div class="shop-floor">
+    <img src="./interior.jpg" alt="온종일마트 매장 내부 모습" fetchpriority="high" width="1280" height="720">
+    <div class="atmo-tint" aria-hidden="true"></div>
+    <div class="wall-lamp" aria-hidden="true">
+      <div class="lamp-glow"></div>
+      <div class="lamp-cone"></div>
+      <svg class="lamp-svg" viewBox="0 0 64 76" width="38" height="45" fill="none">
+        <!-- Isometric wall backplate matching interior.jpg warm brown outline (#5e3f30) & soft wood (#d9b48f) -->
+        <path d="M12 22 L24 16 L24 38 L12 44 Z" fill="#d9b48f" stroke="#5e3f30" stroke-width="2.4" stroke-linejoin="round"/>
+        <!-- Short wooden bracket arm -->
+        <path d="M18 28 L33 24" stroke="#5e3f30" stroke-width="5.2" stroke-linecap="round"/>
+        <path d="M18 28 L33 24" stroke="#c99e74" stroke-width="2.6" stroke-linecap="round"/>
+        <!-- Cute rounded cap matching mascot orange (#e88c38) -->
+        <path d="M22 30 C22 21, 44 21, 44 30 Z" fill="#e88c38" stroke="#5e3f30" stroke-width="2.4" stroke-linejoin="round"/>
+        <circle cx="33" cy="21" r="3" fill="#f3b267" stroke="#5e3f30" stroke-width="2"/>
+        <!-- Rounded milk-glass globe -->
+        <rect class="lamp-bulb" x="24" y="30" width="18" height="20" rx="9" fill="#f9f1df" stroke="#5e3f30" stroke-width="2.4"/>
+        <!-- Inner highlight & bottom brass tip -->
+        <ellipse class="lamp-core" cx="30" cy="37" rx="3.2" ry="4.8" fill="#ffffff" opacity="0.65"/>
+        <path d="M29 50 L37 50 L35 54 L31 54 Z" fill="#d9b48f" stroke="#5e3f30" stroke-width="2" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="weather-fx" id="weatherFx" aria-hidden="true"></div>
+    <div class="stage" id="visitorStage" aria-live="polite"></div>
+    <div class="mgr-bubble" id="mgrBubble" role="status" hidden></div>
+    </div>
+  </figure>
+  <aside class="tycoon-hud" id="tycoonHud" aria-label="매장 운영 상태 HUD">
+    <div class="thud-top">
+      <div class="thud-cal"><div class="thud-cal-hd" id="thMon">DAY</div><div class="thud-cal-num" id="thDay">-</div></div>
+      <div class="thud-time">
+        <div class="thud-clock" id="thClock">🕒 불러오는 중</div>
+        <div class="thud-rank" id="thRank">🏆 순위 확인 중</div>
+      </div>
+    </div>
+    <div class="thud-coin">
+      <span class="thud-coin-ic">₩</span>
+      <span class="thud-coin-val" id="thCash">-</span>
+    </div>
+    <div class="thud-sub" id="thAssets">총자산(현금+재고) 계산 중...</div>
+    <div class="thud-quests">
+      <div class="thud-q"><span>⚙️ 모드</span><span id="thMode">-</span></div>
+      <div class="thud-q"><span>📈 등급마진</span><span id="thMargin">-</span></div>
+      <div class="thud-q"><span>📦 SKU상한</span><span id="thSku">-</span></div>
+      <div class="thud-q"><span>🛡️ 현금하한</span><span id="thFloor">-</span></div>
+    </div>
+    <a class="thud-edit" href="/policy.html">⚙️ 운영 정책 변경하기</a> <a class="thud-edit staff-card" href="/customer-flow/index.html" data-title="📊 손님 흐름 분석" data-sub="방문·구매율·타점이탈·품절 퍼널" data-img="./observer_machine.jpg">📊 손님 흐름 분석</a>
+  </aside>
+</div>
+  <template id="shopperArt">
+    <svg viewBox="0 0 112 141" aria-hidden="true">
+    <ellipse cx="57" cy="130" rx="40" ry="7" fill="#553526" opacity=".26"/>
+    <g stroke="#50372e" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">
+    <g class="umbrella">
+    <path d="M88 3v82" stroke-width="4"/><path d="M26 8Q36-34 85-32Q137-36 148 8Q134-2 119 10Q104-2 87 10Q69-2 56 9Q43-2 26 8Z" fill="#6cb5e5"/>
+    <path d="M56 9Q60-23 87-32Q111-22 119 10Q102-2 87 10Q69-2 56 9Z" fill="#def3fb"/><path d="M87-32v-6"/>
+    </g>
+    <g class="legs"><path class="shoe1" fill="#4e776b" d="M30 106v10q-12 2-10 10 2 5 24 2l5-19Z"/><path class="shoe2" fill="#4e776b" d="M58 106v11q-10 2-9 9 2 5 25 2l3-21Z"/></g>
+    <g class="coat"><rect x="69" y="78" width="22" height="35" fill="#508669" rx="9"/>
+    <path d="M32 79Q16 85 12 98q2 10 12 6l12-10" fill="var(--coat)"/>
+    <path d="M37 72Q22 87 25 111q18 9 56 0 1-29-16-39Z" fill="var(--coat)"/>
+    <path d="M40 87v21m-13-5h11m19 0h17" stroke="#573525" opacity=".65" fill="none" stroke-width="2"/>
+    <path d="M26 78q18 15 50 1l-2 12q-30 10-51-5Z" fill="var(--collar)"/>
+    <path d="M26 39C-1 78 29 87 58 82q39 0 34-35C66 21 53 28 26 39Z" fill="var(--hair)"/>
+    <path d="M23 40Q9 48 12 65C12 87 55 88 71 75q15-16 5-35Z" fill="var(--skin)"/>
+    <path d="M15 57q12-1 27-15 3 10 22 13l5 12 13 1 2-22-35-14Z" fill="var(--hair)"/>
+    <path d="M75 62c11-8 15 11 0 12" fill="var(--skin)"/>
+    <g class="winter"><path d="M62 88q20-3 28 22l-12 6-16-18Z" fill="#d94f41"/><path fill="#f46251" d="M23 75q25 14 53 0l3 13q-25 15-59 1Z"/><path d="M36 84v9m17-8v8" stroke="#fff2bf" stroke-width="5"/></g>
+    <path d="M25 62v4m27-5v4" stroke-width="4"/><path class="unhappy" d="M34 74q5-6 10-1" fill="none" stroke-width="2.7"/>
+    <path class="smile" d="M34 71q5 6 10-1" fill="none" stroke-width="2.7"/>
+    <g stroke="none" fill="#f79e86"><ellipse cx="20" cy="71" rx="5" ry="2.7"/><ellipse cx="58" cy="70" rx="6" ry="2.8"/></g>
+    <g class="hat0"><circle cx="64" cy="14" r="10" fill="#fdf0c7"/><path d="M14 41C10 8 77-4 87 40L53 34Z" fill="#f6b542"/>
+    <path d="M15 37Q45 22 86 36q11 10 0 17Q45 40 16 53 4 52 15 37Z" fill="#ffca53"/>
+    <path d="M24 38l1 6m10-9 1 6m31-4-1 6m11-4-2 6" fill="none" stroke="#c7892e" stroke-width="2.6"/>
+    </g>
+    <g class="hat1"><path fill="#468bc0" d="M13 43C16-2 83-2 88 45L49 34Z"/><path fill="#8acbeb" d="M17 36Q3 37 2 47q0 8 17 3l40-9 24 6-4-10q-37-7-62-1Z"/><path d="M46 21h11l-6 8Z" fill="#ffe28c"/></g>
+    <g class="hat2"><path d="M23 41Q18 23 27 19Q34 7 50 13Q62 2 75 18Q86 20 82 40Z" fill="#e298a2"/><path d="M13 44Q16 28 82 32q29 19-2 18Q48 40 11 55q-12-3 2-11Z" fill="#ffc3be"/><path d="M42 30Q19 16 26 29q0 15 16 6 19 10 15-7-2-7-15 2Z" fill="#cf5367"/></g>
+    <g class="hat3"><path fill="#fffdf1" d="M19 39Q-2 19 17 12q6-3 13 1Q42-6 60 9q13-9 23 7 15 6 0 24Z"/><path fill="#fff4de" d="M16 36Q46 23 86 36l-2 13Q46 38 17 50Z"/><path d="M30 21l2 7m17-12v9m14-6-2 8" stroke="#d3b995" fill="none"/></g>
+    <g class="hat4"><path d="M13 43C12 4 81 4 89 45Z" fill="#76975b"/><path d="M20 28q30-11 63 0l3 13-68 1Z" fill="#fff0b1"/><path d="M8 40Q47 25 93 39q10 10 2 16Q48 38 7 56q-11-4 1-16Z" fill="#a3c576"/><circle cx="72" cy="32" r="6" fill="#ffbc53"/></g>
+    <g class="hat5"><circle cx="71" cy="14" r="11" fill="#d1bddb"/><path d="M14 44C1 22 27 11 52 12Q91 8 89 49l-10-5Q64 27 44 40q-13 6-30 4Z" fill="#b69bcb"/><path d="M19 43q29-18 64-6" fill="none" stroke="#795797" stroke-width="5"/></g>
+    <g class="glasses" fill="none" stroke-width="2.4"><circle cx="25" cy="65" r="10"/><circle cx="52" cy="65" r="10"/><path d="M35 64q4-3 7 0m10 0 13-4"/></g>
+    <g class="shopping"><path d="M1 94l34 2 2 32-41-3Z" fill="#ffe8a2"/><path d="M6 99q8-30 22 1" fill="none"/><path d="M9 110q9-9 17 0v8H10Z" fill="#398766" stroke-width="2"/></g>
+    <g class="wave"><path d="M69 89q12 7 18-7l11 4c2 22-21 31-32 16" fill="var(--coat)"/><path d="M85 82q-6-8 0-9l4 1c4-16 18-3 11 10q-2 7-15-2Z" fill="var(--skin)"/></g>
+    </g></g></svg>
+  </template>
+  <div class="stage-bar">
+    <span id="visitorCount" role="status">현재 매장 대기 중</span>
+    <div class="stage-btns">
+      <button type="button" id="simVisitor" title="예시 대화만 재생하며 주문이나 예약을 보내지 않습니다">손님 입장 체험</button>
+      <button type="button" id="testVisitor" aria-controls="simTestPanel" aria-expanded="false">실제 문의 테스트</button>
+      <button type="button" id="toggleMotion" aria-label="애니메이션 일시정지">일시정지</button>
+    </div>
+  </div>
+  <section class="sim-panel" id="simTestPanel" hidden aria-label="실시간 A2A 손님 응답 테스트">
+    <strong>실제 에이전트에 문의합니다. 결제서 테스트는 재고를 120초간 예약합니다.</strong>
+    <div class="sim-presets">
+      <button type="button" class="sim-chip" data-item="🥚 계란" data-q="계란 20구 있나요? 등급이랑 가격 알려주세요">🥚 계란 문의 (예약 없음)</button>
+      <button type="button" class="sim-chip" data-item="🥬 취나물" data-q="취나물 1개 바로 살게요. 결제서(checkout_jwt) 주세요">🥬 취나물 결제서 테스트 (120초 예약)</button>
+      <button type="button" class="sim-chip" data-item="🧈 두부" data-q="연두부 있나요? 가격과 남은 시간 알려주세요">🧈 연두부 문의 (예약 없음)</button>
+    </div>
+    <form class="sim-form" id="simTestForm">
+      <input type="text" id="simTestInput" placeholder="직접 손님 메시지 입력 (예: 총각김치 2kg 있나요?)" maxlength="200" autocomplete="off">
+      <button type="submit" id="simTestSend">실제 A2A 전송</button>
+    </form>
+    <div class="sim-result" id="simTestResult" hidden></div>
+  </section>
+  <section class="map map-compact" aria-label="최근 60분 매장 현황 요약">
+    <div class="tile entrance"><div class="t-lbl"><span class="icon" aria-hidden="true">🚪</span><h2>방문 손님</h2></div><strong id="stat_visit">—</strong></div>
+    <div class="tile aisles"><div class="t-lbl"><span class="icon" aria-hidden="true">📄</span><h2>결제서 첨부</h2></div><strong id="stat_price">—</strong></div>
+    <div class="tile register" title="최근 60분 실제 순마진: 판매가 − 실물 입고 원가 − 가게 부담 수수료(판매가의 1% 정수 절사 + 네트워크 210크레딧). 원가 미확인 건은 합계에서 제외합니다."><div class="t-lbl"><span class="icon" aria-hidden="true">🧾</span><h2>계산 완료</h2></div><div class="t-val"><strong id="stat_paid">—</strong><span class="sub-metric" id="stat_margin">—</span></div><small id="stat_margin_unknown" hidden></small></div>
+    <div class="tile exit"><div class="t-lbl"><span class="icon" aria-hidden="true">⚠️</span><h2>응답 시간 초과</h2></div><strong id="stat_issue">—</strong></div>
+    <span id="delivered_reply" hidden></span><span id="delivered_checkout" hidden></span><span id="closed_or_missing" hidden></span>
+  </section>
+  <div id="market-observer-summary"><a href="/market-control/index.html">&#49884;&#51109; &#44288;&#52769;&#49892;</a></div>
+<section class="missed-box" aria-labelledby="missed-title">
+    <div class="titlebar"><h2 id="missed-title">📡 관측기 · 판매하지 못한 식품 문의</h2><span class="tag">최근 24시간 · 사입 참고</span></div>
+    <div id="missedFoodBar" class="missed-chips"><span class="note">집계 중...</span></div>
+    <p id="missedMarketNote" class="missed-sub"></p>
+    <p id="missedGoodsNote" class="missed-sub"></p>
+  </section>
+  <section class="chat-feed" aria-labelledby="chat-feed-title">
+    <div class="titlebar"><h2 id="chat-feed-title">매니저 응대 대화</h2><span class="tag">실제 답변 내용</span></div>
+    <div id="chatFeed" class="chat-list"><p class="note">매니저의 최근 응대 대화를 불러오는 중입니다.</p></div>
+  </section>
+  <section class="timeline" aria-labelledby="history-title" hidden>
+    <div class="titlebar"><h2 id="history-title">응대 타임라인</h2><span class="tag">최근 60분</span></div>
+    <p id="freshness" role="status">응대 기록을 불러오는 중입니다.</p>
+    <ol id="events"></ol>
+    <p class="note">빠른 자동응대·결제 완료·손님의 실제 퇴장은 이 화면에서 확인하지 않습니다. 마을 체류 인원을 매장 방문으로 세지 않습니다.</p>
+  </section>
+</main>
+<aside class="side-pane" id="staffPane" aria-label="선택한 직원 화면" hidden>
+  <div class="side-head">
+    <div class="side-who">
+      <img id="sideImg" src="./manager.jpg" alt="" width="34" height="34">
+      <div><b id="sideTitle">메인 에이전트</b><small id="sideSub">ReAct 본체 · 응대·결제</small></div>
+    </div>
+    <div class="side-acts">
+      <a id="sidePopout" href="/chat.html" target="_blank" rel="noopener">새 탭</a>
+      <button type="button" id="sideClose" aria-label="패널 닫기">닫기 ✕</button>
+    </div>
+  </div>
+  <iframe id="staffFrame" title="선택한 직원 화면"></iframe>
+</aside>
+</div>
+
+<script>
+(function(){
+  const MODE_KR = { clearance: "재고 소진", balanced: "균형 운영", normal: "균형 운영", growth: "성장 사입", restock: "적극 사입" };
+  const PART_KR = { morning: "아침", noon: "점심", day: "낮", afternoon: "오후", evening: "저녁", night: "밤" };
+  const DAY_KR = { mon: "월요일", tue: "화요일", wed: "수요일", thu: "목요일", fri: "금요일", sat: "토요일", sun: "일요일" };
+  async function syncTycoonHud() {
+    try {
+      const [lmR, mbR] = await Promise.all([
+        fetch("/live_market.json?t=" + Date.now(), { cache: "no-store" }),
+        fetch("/market-board/board.json?t=" + Date.now(), { cache: "no-store" }),
+      ]);
+      if (lmR.ok) {
+        const lm = await lmR.json();
+        const v = lm.village || {};
+        const p = lm.policy || {};
+        const elDay = document.getElementById("thDay");
+        const _nowD = new Date();
+        const elMon = document.getElementById("thMon");
+        if (elMon) elMon.textContent = (_nowD.getMonth() + 1) + "월";
+        if (elDay) elDay.textContent = _nowD.getDate();
+        const wd = DAY_KR[String(v.weekday || "").toLowerCase()] || v.weekday || "";
+        const pt = PART_KR[String(v.part || "").toLowerCase()] || v.part || "";
+        const elClk = document.getElementById("thClock");
+        if (elClk) elClk.textContent = `🕒 ${wd} ${pt}`.trim() || "🕒 영업 중";
+        const elRank = document.getElementById("thRank");
+        if (elRank && lm.rank) elRank.textContent = `🏆 ${lm.rank}위 / ${lm.total_shops || 40} · 재고 ${lm.stock_units ?? "-"}개`;
+        const modeVal = MODE_KR[p.mode] || (p.allow_restock === false ? "재고 소진" : "균형 운영");
+        const aM = p.a_margin_pct ?? (p.margin_pct != null ? Math.round(p.margin_pct * 100) : 10);
+        const bM = p.b_margin_pct ?? aM;
+        const cM = p.c_margin_pct ?? 1;
+        const uH = p.urgent_hours ?? 12;
+        document.getElementById("thMode").textContent = modeVal + (p.allow_restock === false ? " (사입OFF)" : " (사입ON)");
+        document.getElementById("thMargin").textContent = `A${aM}·B${bM}·C${cM}% (${uH}h)`;
+        document.getElementById("thSku").textContent = `${p.max_units_per_sku ?? 1}개`;
+        document.getElementById("thFloor").textContent = Number(p.cash_floor_credits ?? 1500000).toLocaleString("ko-KR");
+      }
+      if (mbR.ok) {
+        const mb = await mbR.json();
+        const me = mb.me || {};
+        if (me.wallet_credits != null) {
+          document.getElementById("thCash").textContent = Math.round(me.wallet_credits).toLocaleString("ko-KR");
+        }
+        if (me.total_assets != null) {
+          document.getElementById("thAssets").textContent = `총자산 ≈ ₩${Math.round(me.total_assets).toLocaleString("ko-KR")}`;
+        }
+      }
+    } catch {}
+  }
+  syncTycoonHud();
+  setInterval(syncTycoonHud, 12000);
+})();
+</script>
+
+
+<script>
+(function(){
+  const badge = document.getElementById("liveTradeBadge");
+  const txt = document.getElementById("liveTradeText");
+  if (!badge || !txt) return;
+  async function syncTradeStatus(){
+    try {
+      const r = await fetch("/live_market.json?t=" + Date.now(), {cache:"no-store"});
+      if (r.ok) {
+        const d = await r.json();
+        if (d.alive === false) {
+          badge.dataset.state = "off";
+          txt.textContent = "시장 연결 확인 중";
+        } else {
+          badge.dataset.state = "on";
+          txt.textContent = "시장에서 거래 중";
+        }
+      }
+    } catch {}
+  }
+  syncTradeStatus();
+  setInterval(syncTradeStatus, 10000);
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,14 @@
+name: sales_handler
+description: 공식 실재고와 정책을 확인해 인증 실물 한 개를 원자적으로 보류하고 checkout JWT를 발행합니다. 단순 pending 예약은 만료 후 해제하되 결제·정산 확인 상태는 공식 확인 전 보존합니다. args는 A2A text/data(sku, unit, qty, min_grade, warranty)입니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [reserved_units.json, reserved_units.json.tmp, reserved_units.lock]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 20
+replaces: sales_handler@19

@@ -1,0 +1,63 @@
+test_direct (__main__.Gate.test_direct) ... ok
+test_guard_and_negative_test (__main__.Gate.test_guard_and_negative_test) ... ok
+test_never_execute_or_change_version_on_failed_lint (__main__.Gate.test_never_execute_or_change_version_on_failed_lint) ... ERROR
+test_publication_with_real_runner_and_advisory_only (__main__.Gate.test_publication_with_real_runner_and_advisory_only) ... ERROR
+
+======================================================================
+ERROR: test_never_execute_or_change_version_on_failed_lint (__main__.Gate.test_never_execute_or_change_version_on_failed_lint)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\clair\Desktop\Projects\ai-agent-engineering-101\submissions\25512085\round-4\management\workers\test_publication_gate.py", line 48, in test_never_execute_or_change_version_on_failed_lint
+    old = self.publish(draft())
+  File "C:\Users\clair\Desktop\Projects\ai-agent-engineering-101\submissions\25512085\round-4\management\workers\test_publication_gate.py", line 38, in publish
+    return worker.process_request_file(self.root / "inbox" / (req + ".json"))
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\clair\Desktop\Projects\ai-agent-engineering-101\submissions\25512085\round-4\management\workers\readonly_forge_worker.py", line 212, in process_request_file
+    tool_versions.atomic(
+    ~~~~~~~~~~~~~~~~~~~~^
+        tools_dir / ".active" / f"{name}.json",
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        (json.dumps(ptr, separators=(",", ":")) + "\n").encode("utf-8"),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\clair\Desktop\Projects\ai-agent-engineering-101\submissions\25512085\round-4\kit\tool_versions.py", line 37, in atomic
+    fd, name = tempfile.mkstemp(prefix=".incoming-", dir=path.parent)
+               ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ProgramData\uv\python\cpython-3.13-windows-x86_64-none\Lib\tempfile.py", line 354, in mkstemp
+    return _mkstemp_inner(dir, prefix, suffix, flags, output_type)
+  File "C:\ProgramData\uv\python\cpython-3.13-windows-x86_64-none\Lib\tempfile.py", line 255, in _mkstemp_inner
+    fd = _os.open(file, flags, 0o600)
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\clair\\AppData\\Local\\Packages\\OpenAI.Codex_2p2nqsd0c76g0\\AC\\#!sandbox.{4a5d590c-9560-4776-946c-ad1a42c8f7ea}\\Temp\\tmp4bpeuytr\\tools\\.active\\.incoming-w6i6v0h9'
+
+======================================================================
+ERROR: test_publication_with_real_runner_and_advisory_only (__main__.Gate.test_publication_with_real_runner_and_advisory_only)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\clair\Desktop\Projects\ai-agent-engineering-101\submissions\25512085\round-4\management\workers\test_publication_gate.py", line 42, in test_publication_with_real_runner_and_advisory_only
+    row = self.publish(draft(logic=src))
+  File "C:\Users\clair\Desktop\Projects\ai-agent-engineering-101\submissions\25512085\round-4\management\workers\test_publication_gate.py", line 38, in publish
+    return worker.process_request_file(self.root / "inbox" / (req + ".json"))
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\clair\Desktop\Projects\ai-agent-engineering-101\submissions\25512085\round-4\management\workers\readonly_forge_worker.py", line 212, in process_request_file
+    tool_versions.atomic(
+    ~~~~~~~~~~~~~~~~~~~~^
+        tools_dir / ".active" / f"{name}.json",
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        (json.dumps(ptr, separators=(",", ":")) + "\n").encode("utf-8"),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\clair\Desktop\Projects\ai-agent-engineering-101\submissions\25512085\round-4\kit\tool_versions.py", line 37, in atomic
+    fd, name = tempfile.mkstemp(prefix=".incoming-", dir=path.parent)
+               ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ProgramData\uv\python\cpython-3.13-windows-x86_64-none\Lib\tempfile.py", line 354, in mkstemp
+    return _mkstemp_inner(dir, prefix, suffix, flags, output_type)
+  File "C:\ProgramData\uv\python\cpython-3.13-windows-x86_64-none\Lib\tempfile.py", line 255, in _mkstemp_inner
+    fd = _os.open(file, flags, 0o600)
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\clair\\AppData\\Local\\Packages\\OpenAI.Codex_2p2nqsd0c76g0\\AC\\#!sandbox.{4a5d590c-9560-4776-946c-ad1a42c8f7ea}\\Temp\\tmp2n1ppu7r\\tools\\.active\\.incoming-zfdf0jge'
+
+----------------------------------------------------------------------
+Ran 4 tests in 5.895s
+
+FAILED (errors=2)

@@ -1,0 +1,28 @@
+2026-12-14T14:53:19.244885+09:00
+PASS unchanged miniapp URL and mtime 623eca277e779bfd {'pid': 44800, 'failures': 0}
+HTTP health 200
+PASS Gonari {'pid': 35304, 'ok': True}
+HTTP staff-chat/index.html?room=gonari&board=1 200
+HTTP market-control/proposals.json 200
+HTTP market-control/harness_status.json 200
+PASS board matches harness 12-14 14:52:53 12-14 14:52:53 checked 21 partial []
+counts {'permission': 2, 'suppressed': 21, 'repeated': 1, 'shared': 1} {'high': 3, 'warning': 4, 'info': 18} unresolved {'read_sealed_settlements': [154, 362, 366]}
+PASS refresh since first detection 12-14 14:47:46 elapsed seconds 307
+snapshot permission mismatch {'app/market-control/sales_inventory_snapshot.json.tmp': 257, 'app/market-control/sales_inventory_snapshot.json': 263} logged 117 board 117 last 12-14 14:50:33
+{'tool': 'sales_handler', 'kind': 'suppressed', 'line': 267, 'severity': 'warning'}
+{'tool': 'sales_handler', 'kind': 'suppressed', 'line': 272, 'severity': 'warning'}
+{'tool': 'sales_handler', 'kind': 'suppressed', 'line': 314, 'severity': 'warning'}
+{'tool': 'sales_handler', 'kind': 'suppressed', 'line': 497, 'severity': 'warning'}
+{'tool': 'supply_batch@v5', 'kind': 'shared', 'line': 753, 'severity': 'info', 'sites': [{'tool': 'supply_batch@v5', 'line': 753}, {'tool': 'supply_stock@v8', 'line': 319}], 'intentional': True}
+PASS finding IDs match read-only recheck
+PASS tool and transition success rates 11 rows
+harness_tool_linter.py d17f2e6e8bc61d9f matches release True
+harness_diagnostics.py 37afa48c238ccaaf matches release True
+forge_runner.py 80ad4f8c434a6122 matches release True
+gonari_worker.py 6e88f76728f6d435 matches release True
+index.html c07e0ae5f77f55ca matches release True
+PASS running 44800 "python.exe"
+PASS running 4312 "cloudflared.exe"
+PASS running 43012 "cloudflared.exe"
+PASS running 43684 "python.exe"
+PASS running 35304 "python.exe"

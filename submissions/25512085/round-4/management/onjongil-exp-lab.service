@@ -1,0 +1,41 @@
+[Unit]
+Description=Onjongil fixed offline reservation experiment (never installs candidates)
+Wants=user@1001.service
+After=user@1001.service
+
+[Service]
+Type=oneshot
+User=comalswjd
+UMask=0077
+WorkingDirectory=/
+Environment=HOME=/nonexistent PATH=/usr/bin:/bin XDG_RUNTIME_DIR=/run/user/1001 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1001/bus TMPDIR=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/shop_experiment/scratch
+ExecStart=/usr/bin/python3 -E -s -B -S /home/comalswjd/round4-work/submissions/25512085/round-4/.kit/shop_experiment/release/experiment_lab.py
+ProtectSystem=strict
+ProtectHome=tmpfs
+# The trusted controller (not the candidate) calls the existing systemd user sandbox runner.
+BindReadOnlyPaths=/run/user/1001/bus /run/user/1001/systemd/private
+BindReadOnlyPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/shop_experiment/release
+BindReadOnlyPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/tools/sales_handler
+BindReadOnlyPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/shop_experiment/output
+BindPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/shop_experiment/state
+BindPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/shop_experiment/input
+BindPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/shop_experiment/scratch
+BindPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/app/shop-management/experiments/data
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+CapabilityBoundingSet=
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+TimeoutStartSec=210
+TimeoutStopSec=5
+CPUQuota=25%
+Nice=15
+MemoryMax=96M
+MemorySwapMax=0
+TasksMax=10

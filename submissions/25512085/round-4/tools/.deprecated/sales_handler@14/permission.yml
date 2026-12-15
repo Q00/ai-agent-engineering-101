@@ -1,0 +1,14 @@
+name: sales_handler
+description: 실재고·등급·소비기한·수수료 후 원가를 검증하고 120초 예약 뒤 checkout JWT를 발급합니다. SKU·unit 또는 계란·요거트 등 품목명 주문은 실제 상품명 기준으로 임박 재고 우선 선택합니다. 추천·비교·불량·파손·환불·흥정은 defer합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [reserved_units.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 14
+replaces: sales_handler@13

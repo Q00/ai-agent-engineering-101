@@ -1,0 +1,12 @@
+name: post_inventory_forum
+description: 실제 보유 재고만 한국어 포럼에 게시합니다. 성공한 게시 시각으로 5분 간격을 강제하며, 응답 post가 객체 또는 ID여도 안전하게 처리합니다. args {max_items?: 1-10}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_post_state.json, forum_post_state.json.tmp]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 6
+replaces: post_inventory_forum@5

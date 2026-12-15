@@ -1,0 +1,9 @@
+name: read_checkout_rules
+description: 공식 ROUND4.md에서 체크아웃 유효기간, 주문 교체, 정산 조회 관련 문단을 읽기 전용으로 가져옵니다. args {}.
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

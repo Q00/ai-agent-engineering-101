@@ -1,0 +1,17 @@
+2026-12-14T17:32:33.404063+09:00
+HTTP health 200
+health {'ok': True, 'pid': 28420}
+HTTP staff-chat/index.html?room=gonari&board=1 200
+HTTP market-control/proposals.json 200
+HTTP market-control/harness_status.json 200
+fresh 12-14 17:33:06 age 37 ticket count 5
+reports [('GON-d9e4c8a5c76c5b83', 'shop_inventory', False, '-'), ('GON-f13f4efbb2853de1', 'sales_handler', True, '12-14 17:32:15'), ('GON-d2b2492cefba71e2', 'sales_handler', True, '12-14 17:32:15'), ('GON-7ebad2e68e1f327c', 'sales_handler', True, '12-14 17:32:15'), ('GON-83329cc9dc3cbaa5', 'supply_batch', True, '12-14 17:32:15')]
+linked outcomes 0 legacy BDI False
+sales QA mismatch passed
+live {'pid': 44800, 'phase': 'model', 'failures': 0, 'a2a_active': 0} last action 12-14 17:33:09
+tasks [('agent_kit.py', 44800), ('cloudflared.exe', 4312), ('cloudflared.exe', 43012), ('readonly_forge_worker.py', 18504), ('gonari_worker.py', 28420), ('codex_keepalive.py', 32804), ('codex_keepalive.py', 42072)]
+pending requests 0
+URL file unchanged True
+Traceback (most recent call last):
+  File "<stdin>", line 78, in <module>
+AssertionError

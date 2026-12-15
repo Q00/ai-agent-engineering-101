@@ -1,0 +1,12 @@
+﻿Aquarium QA exit code: 0
+{"passed": true, "elapsed_ms": {"regular_quote": 142.6, "ordinary_quote": 133.1, "changed_acceptance": 135.8, "ordinary_purchase": 142.4, "second_regular_quote": 132.9, "regular_purchase": 146.1}, "ordinary_price": 3827, "regular_price": 3712, "fake_signatures": 2, "purchase_artifacts": 2, "live_calls": 0, "route": "react_first", "auto_sales_calls": 0, "budget_ms": 70000, "final_replies": 6, "model": "scripted"}
+{"shadow_qa": "PASS", "kit": "2c7f9ca3aa3863cfef17c310132b07ffd83bb94b34b9916bade8028c9794555a", "bundle": "ec6d62a8be793fae5cba394c3bcf9decec94ca88805ea604a06c82c72fd968b6", "helper": "943c6c6a9fcf4612560d99bd99a2a9674a8ec24db7129bc1ae74c7b024678206", "builder": "c11808864aa13004c1a8f5accd558859b11c9ba0efda7b4c243f38d513de965b", "installed": false, "operator_gate_changed": false}
+python.exe : agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or
+ empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be reje
+cted in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+At line:1 char:106
++ ...  $f)){ $out=& .\.venv\Scripts\python.exe -B "$r/staging/react_first/r ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (agent_card pass...and-optionality:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 

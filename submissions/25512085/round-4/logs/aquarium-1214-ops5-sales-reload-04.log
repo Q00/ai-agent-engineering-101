@@ -1,0 +1,14 @@
+2026-12-14T21:17:35.037753+09:00
+registered 91 515c1b0051760966 12-14 21:11:33 registry warning False
+live heartbeat {'pid': 44800, 'phase': 'model', 'failures': 0, 'a2a_active': 0}
+tool worker heartbeat {'qa_error': None, 'at': 1797250637, 'mode': 'board_detect_verify'}
+worker qa 91 mismatch 12-14 21:17:17 {'cases': 10, 'attached': 3, 'status': 'passed'} {'passed': False, 'failed': 46}
+sales status {'status': 'mismatch', 'version': 91, 'checked': 1797250637, 'manager': {'attached': 3, 'cases': 10, 'expected': 3, 'failed': 0, 'status': 'passed'}, 'legacy': {'cases': 753, 'expected': 36, 'failed': 46, 'matched': 0, 'missing': 36, 'offer': 10, 'wrong': 0, 'status': 'mismatch'}}
+mismatch 0
+snapshot saved True shop snapshot 12-14 21:17:15
+observed 12-14 21:14:32 {'total_skus': 30, 'total_units': 41} public fields ['observed_at', 'total_skus', 'total_units', 'items']
+issued post 1 latest error 12-14 20:58:55
+items [('shop_inventory', 'repeated', 'GON-d9e4c8a5c76c5b83'), ('sales_handler', 'suppressed', 'GON-43abdc8c03f2a4f7'), ('sales_handler', 'suppressed', 'GON-a39091dd820da178'), ('sales_handler', 'suppressed', 'GON-61ea2ed62e18fba5'), ('supply_batch', 'size', 'GON-83329cc9dc3cbaa5')]
+Feed [('GON-d9e4c8a5c76c5b83', 17), ('GON-43abdc8c03f2a4f7', 91), ('GON-a39091dd820da178', 91), ('GON-61ea2ed62e18fba5', 91), ('GON-83329cc9dc3cbaa5', 5)]
+at 12-14 21:17:35
+worker {'checked': 1797250637, 'status': 'mismatch'} state fields ['checked', 'job', 'legacy', 'manager', 'reason', 'revision', 'sources', 'status']

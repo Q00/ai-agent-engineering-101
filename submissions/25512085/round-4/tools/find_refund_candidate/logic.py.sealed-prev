@@ -1,0 +1,21 @@
+import httpx, json
+
+def run(args, kit):
+    query = str(args.get('query','')).strip().lower()
+    after = int(args.get('after', -1000))
+    if kit.testing:
+        return {'ok': True, 'matches': [], 'count': 0}
+    r = httpx.get(kit.market + '/api/ledger', params={'after': after}, headers={'authorization':'Bearer '+kit.token('shop')}, timeout=15)
+    r.raise_for_status()
+    data = r.json()
+    rows = data if isinstance(data, list) else (data.get('entries', data.get('ledger', [])) if isinstance(data, dict) else [])
+    if not isinstance(rows, list): rows=[]
+    matches=[]
+    mine=kit.name.lower()
+    addr=kit.address('shop').lower()
+    for row in rows:
+        if not isinstance(row, dict): continue
+        blob=json.dumps(row, ensure_ascii=False, sort_keys=True).lower()
+        if query in blob or mine in blob or addr in blob:
+            matches.append(row)
+    return {'ok': True, 'matches': matches[-100:], 'count': len(matches)}

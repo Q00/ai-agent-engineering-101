@@ -1,0 +1,12 @@
+name: post_inventory_forum
+description: 실재고를 실물별 결제 산식으로 계산해 SKU·등급·개당 가격별로 나누어 포럼에 게시합니다. 최소 5분 간격, 같은 내용은 1시간 내 재게시하지 않습니다. 가격 확인 실패 시 게시하지 않습니다. args {max_items?:1-10행, urgent_sku?:SKU}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_post_state.json, forum_post_state.json.tmp]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 11
+replaces: post_inventory_forum@10

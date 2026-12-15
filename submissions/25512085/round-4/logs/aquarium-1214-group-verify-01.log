@@ -1,0 +1,34 @@
+2026-12-14T15:10:08.734421+09:00
+PASS unchanged miniapp URL and mtime 623eca277e779bfd {'pid': 44800, 'failures': 0}
+HTTP health 200
+PASS Gonari {'pid': 42428, 'ok': True}
+HTTP staff-chat/index.html?room=gonari&board=1 200
+HTTP market-control/proposals.json 200
+HTTP market-control/harness_status.json 200
+PASS board matches harness 12-14 15:09:54 12-14 15:09:55 checked 21 partial []
+counts {'permission': 2, 'suppressed': 21, 'repeated': 1, 'shared': 1} {'high': 3, 'warning': 4, 'info': 18} unresolved {'read_sealed_settlements': [154, 362, 366]}
+PASS refresh since first detection 12-14 14:47:46 elapsed seconds 1329
+snapshot permission mismatch {'app/market-control/sales_inventory_snapshot.json.tmp': 257, 'app/market-control/sales_inventory_snapshot.json': 263} logged 116 board 116 last 12-14 15:02:29
+{'tool': 'sales_handler', 'kind': 'suppressed', 'line': 267, 'severity': 'warning'}
+{'tool': 'sales_handler', 'kind': 'suppressed', 'line': 272, 'severity': 'warning'}
+{'tool': 'sales_handler', 'kind': 'suppressed', 'line': 314, 'severity': 'warning'}
+{'tool': 'sales_handler', 'kind': 'suppressed', 'line': 497, 'severity': 'warning'}
+{'tool': 'supply_batch@v5', 'kind': 'shared', 'line': 753, 'severity': 'info', 'sites': [{'tool': 'supply_batch@v5', 'line': 753}, {'tool': 'supply_stock@v8', 'line': 319}], 'intentional': True}
+PASS finding IDs match read-only recheck
+PASS tool and transition success rates 11 rows
+harness_tool_linter.py d17f2e6e8bc61d9f matches release True
+harness_diagnostics.py 406296b4bcd765ab matches release True
+forge_runner.py 80ad4f8c434a6122 matches release True
+gonari_worker.py e4a9b384bb88274e matches release True
+index.html c6c79b733e5e867e matches release True
+PASS running 44800 "python.exe"
+PASS running 4312 "cloudflared.exe"
+PASS running 43012 "cloudflared.exe"
+PASS running 43684 "python.exe"
+PASS running 42428 "python.exe"
+tool count 21 all findings {'permission': 2, 'suppressed': 21, 'repeated': 1, 'shared': 1} partial []
+재고 스냅샷 저장 권한 불일치 [('permission', 257), ('permission', 263), ('repeated', 270), ('suppressed', 267), ('suppressed', 272)]
+결제서 감사 기록 저장 누락 위험 [('suppressed', 314)]
+예약 정보 저장 누락 위험 [('suppressed', 497)]
+PASS each diagnostic covered exactly once, split 5/1/1
+PASS groups identical on recheck, verified current URL and response markup

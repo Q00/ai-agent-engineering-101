@@ -1,0 +1,11 @@
+name: read_sealed_settlements
+description: 검증한 우리 봉인 정산 요약을 비공개 캐시에 저장합니다. args {seq?: 원장 번호}. 집계만 반환합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/sealed-cache, data/settlement-ledger/live/settlements]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 22
+logic: logic.py
+test: test.py
+version: 2

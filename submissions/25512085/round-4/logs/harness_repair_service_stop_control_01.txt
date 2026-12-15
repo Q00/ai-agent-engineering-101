@@ -1,0 +1,16 @@
+test_interrupt_while_model_has_open_socket (__main__.Stop.test_interrupt_while_model_has_open_socket) ... FAIL
+
+======================================================================
+FAIL: test_interrupt_while_model_has_open_socket (__main__.Stop.test_interrupt_while_model_has_open_socket)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\clair\Desktop\Projects\ai-agent-engineering-101\submissions\25512085\round-4\staging\harness_repair\test_service_exit.py", line 86, in test_interrupt_while_model_has_open_socket
+    self.assertFalse(mind_threads[0].is_alive())
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: True is not false
+
+----------------------------------------------------------------------
+Ran 1 test in 3.203s
+
+FAILED (failures=1)
+qa_exit=1
