@@ -1,0 +1,14 @@
+name: customer_reply
+description: 고객에게 재고와 등급, 기한, 서명 결제서를 안내한다. 환불·불만은 이관한다. args: {text,history?}
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 51
+replaces: customer_reply@50

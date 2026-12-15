@@ -1,0 +1,9 @@
+name: check_transfer
+description: 체인 원거래와 영수증을 조회한다. args: {tx_hash}
+permission:
+  network: [rpc-testnet.maroo.io]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

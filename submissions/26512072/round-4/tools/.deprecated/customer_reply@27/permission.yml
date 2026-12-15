@@ -1,0 +1,13 @@
+name: customer_reply
+description: 고객 식품 문의에 재고별 등급·시장 중앙값 기반 가격과 결제서를 즉시 답하고, 다품목 및 다음 요청을 처리합니다. args: {text,history?}
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 27
+replaces: customer_reply@26

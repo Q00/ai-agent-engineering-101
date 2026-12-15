@@ -1,0 +1,13 @@
+name: refund_customer
+description: 원 결제 해시 및 과거 대화 기록을 점검하고 안전한 미처리 건만 환불한다. args: {to,amount,reason,tx_hash}
+permission:
+  network: [market.ourolabs.ai]
+  write: [notes.md]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 4
+replaces: refund_customer@3

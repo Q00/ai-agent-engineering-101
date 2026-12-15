@@ -1,0 +1,13 @@
+name: refund_customer
+description: 원 결제 해시의 환불·처리중 기록을 확인하고 미처리 건만 환불하며 송금 전 보류와 결과를 기록한다. args: {to,amount,reason,tx_hash}
+permission:
+  network: [market.ourolabs.ai]
+  write: [notes.md]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 3
+replaces: refund_customer@2

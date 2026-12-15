@@ -1,0 +1,13 @@
+name: customer_reply
+description: 고객의 여러 식품 문의에 품목별 재고·등급·기한·가격을 짧게 답하고 실제 재고 단위의 서명된 checkout_jwt를 발급한다. 등급별 시장 중앙값보다 3% 낮게 책정하되 원가+1%+210 이상을 보장하고 6시간 미만 임박품은 원가 이하도 허용한다. 여러 품목과 다음 요청을 즉시 처리하며 환불·불만만 defer한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 25
+replaces: customer_reply@24

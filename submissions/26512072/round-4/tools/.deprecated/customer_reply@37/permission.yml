@@ -1,0 +1,14 @@
+name: customer_reply
+description: 고객 문의에 품목별 재고, 등급, 잔여기간, 시장 중앙값의 98% 가격과 결제서를 답합니다. 임박 식품은 원가 하한을 적용하지 않습니다. args: {text,history?}
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 37
+replaces: customer_reply@36

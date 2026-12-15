@@ -1,0 +1,13 @@
+name: customer_reply
+description: 질문한 품목의 가격·등급·남은 기한을 짧게 안내하고 구매 요청에는 재고 확인 후 서명 결제서를 발급한다. 환불 등은 직접 응대로 넘긴다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 14
+replaces: customer_reply@13

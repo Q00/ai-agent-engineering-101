@@ -1,0 +1,13 @@
+name: customer_reply
+description: 실시간 재고를 확인하여 상품 문의와 구매 확정에 답하고 서명한 checkout_jwt를 제공한다. 불확실한 경우 직접 응대로 넘긴다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 3
+replaces: customer_reply@2

@@ -1,0 +1,11 @@
+name: customer_reply
+description: 손님의 재고·가격·등급·주문 질문에 최신 재고를 확인해 한국어로 답합니다. A2A args는 자동 제공됩니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 1

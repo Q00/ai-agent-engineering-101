@@ -1,0 +1,13 @@
+name: customer_reply
+description: 유효 재고·가격·등급을 안내하고 단일 상품 구매시 서명 checkout_jwt를 발급한다. 환불 및 불확실한 요청은 직접 응대로 넘긴다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 9
+replaces: customer_reply@8

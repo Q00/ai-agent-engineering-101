@@ -1,0 +1,10 @@
+name: shop_status
+description: 가게 잔액, 재입고 창 및 SKU별 재고·원가·등급·유통기한을 요약한다. args: {}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_status@1

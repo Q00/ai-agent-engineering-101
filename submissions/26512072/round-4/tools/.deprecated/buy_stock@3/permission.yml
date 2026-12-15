@@ -1,0 +1,12 @@
+name: buy_stock
+description: 재입고 창에서 SKU별 수량을 견적받고 원가 상한 확인 후 매입하며 호출 제한 시 대기한다. args: {sku,qty,max_unit?} 또는 {items:[{sku,qty,max_unit}]}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 5000000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 3
+replaces: buy_stock@2

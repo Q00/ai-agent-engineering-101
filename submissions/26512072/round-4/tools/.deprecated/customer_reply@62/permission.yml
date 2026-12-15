@@ -1,0 +1,14 @@
+name: customer_reply
+description: 최신 실제 재고의 상품명·동의어·포장·등급·기한을 SKU 기준으로 대조해 한국어 안내와 shop 서명 결제서를 발급한다. args: {text,history?}
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 62
+replaces: customer_reply@61

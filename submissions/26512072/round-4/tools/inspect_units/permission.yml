@@ -1,0 +1,9 @@
+name: inspect_units
+description: 지정 SKU의 개별 재고와 기한을 확인한다. args: {skus:[문자열]}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

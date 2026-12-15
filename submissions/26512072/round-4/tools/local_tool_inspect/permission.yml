@@ -1,0 +1,9 @@
+name: local_tool_inspect
+description: 작업 디렉터리 파일 목록 또는 선택한 텍스트 파일 일부를 조회한다. args: {path?,offset?,length?}
+permission:
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 2
+replaces: local_tool_inspect@1

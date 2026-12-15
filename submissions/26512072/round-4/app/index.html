@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>TrueGrade Market</title>
+<style>
+/* TrueGrade Market: a small, cozy shop game. The shopkeeper bear runs the shop; the owner (you) watches,
+   approves big purchases, and leaves a note. Pastel colors, round corners, soft bounces. */
+:root{--font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+  --bg:#fff6e9;--paper:#fffdf8;--wood:#e9c89b;--wood-dark:#c89f6e;--ink:#5b4636;--ink-soft:#8a7261;--line:#f0dcc0;
+  --pink:#ffb7c8;--pink-deep:#ff8fab;--mint:#b6ebd3;--mint-deep:#5cc49a;--butter:#ffe28a;--sky:#bfe3ff;--lilac:#dccbff;
+  --A:#5cc49a;--B:#f6b73c;--C:#ff8fab;--shadow:0 6px 0 rgb(91 70 54/.12),0 10px 24px -8px rgb(91 70 54/.25);
+  --bounce:cubic-bezier(.34,1.56,.64,1);color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#2b2230;--paper:#372c3d;--wood:#6b5340;--wood-dark:#523f31;--ink:#fbeee0;--ink-soft:#d9c4b3;
+  --line:#4a3c4f;--shadow:0 6px 0 rgb(0 0 0/.25),0 10px 24px -8px rgb(0 0 0/.5);color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--font);-webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;overscroll-behavior:none;word-break:keep-all;
+  background-image:radial-gradient(circle at 12px 12px,rgb(255 183 200/.35) 2px,transparent 2.5px);background-size:28px 28px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.app{height:var(--app-h,100dvh);display:grid;grid-template-rows:auto auto 1fr auto auto;max-width:560px;margin:0 auto}
+
+/* ---------- shop sign + HUD ---------- */
+.sign{position:relative;margin:calc(8px + env(safe-area-inset-top)) 12px 0;padding:10px 12px 12px;border-radius:22px;
+  background:linear-gradient(var(--pink),var(--pink-deep));box-shadow:var(--shadow);display:flex;align-items:center;gap:10px;color:#5b2a3a}
+.sign:before{content:"";position:absolute;left:10px;right:10px;top:-6px;height:12px;border-radius:12px 12px 0 0;
+  background:repeating-linear-gradient(90deg,#fff 0 14px,var(--pink-deep) 14px 28px);opacity:.9}
+.bear{flex:none;width:54px;height:54px;border-radius:50%;background:#fffdf8;display:grid;place-items:center;font-size:32px;
+  box-shadow:inset 0 -4px 0 rgb(0 0 0/.06);animation:bob 2.6s ease-in-out infinite;cursor:pointer;user-select:none}
+.bear.happy{animation:hop .5s var(--bounce) 3}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes hop{0%{transform:translateY(0) scale(1)}40%{transform:translateY(-10px) scale(1.08)}100%{transform:translateY(0) scale(1)}}
+.title{flex:1;min-width:0}
+.title b{display:block;font-size:18px;font-weight:800;letter-spacing:-.02em;color:#fff;text-shadow:0 2px 0 rgb(91 42 58/.35)}
+.title small{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#6b3346}
+.dot{width:8px;height:8px;border-radius:50%;background:#bbb;flex:none}
+.on .dot{background:var(--mint-deep);box-shadow:0 0 0 3px rgb(92 196 154/.3)}
+.busy .dot{background:var(--butter);animation:blink 1s infinite}
+.off .dot{background:#e5484d}
+@keyframes blink{50%{opacity:.3}}
+.lv{flex:none;text-align:center;background:var(--paper);color:var(--ink);border-radius:14px;padding:4px 10px;font-weight:800;font-size:13px;box-shadow:inset 0 -3px 0 rgb(0 0 0/.06)}
+.lv span{display:block;font-size:10px;font-weight:700;color:var(--ink-soft)}
+
+.hud{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 12px 0}
+.pill{background:var(--paper);border-radius:16px;padding:6px 10px;box-shadow:var(--shadow);display:flex;align-items:center;gap:6px;min-width:0}
+.pill i{font-style:normal;font-size:18px}
+.pill b{font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill small{display:block;font-size:10px;color:var(--ink-soft);font-weight:700;line-height:1}
+.xp{grid-column:1/-1;height:12px;border-radius:12px;background:var(--paper);box-shadow:inset 0 2px 0 rgb(0 0 0/.06);overflow:hidden;position:relative}
+.xp div{height:100%;width:0;border-radius:12px;background:repeating-linear-gradient(45deg,var(--mint-deep) 0 8px,var(--mint) 8px 16px);
+  transition:width .8s var(--bounce)}
+.xp span{position:absolute;inset:0;display:grid;place-items:center;font-size:9px;font-weight:800;color:var(--ink)}
+
+/* ---------- pages ---------- */
+main{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 8px;min-height:0}
+.page[hidden]{display:none}
+.box{background:var(--paper);border-radius:20px;box-shadow:var(--shadow);padding:14px;margin-bottom:12px}
+.box h3{margin:0 0 10px;font-size:15px;font-weight:800;display:flex;align-items:center;gap:6px}
+.box h3 small{margin-left:auto;font-size:11px;color:var(--ink-soft);font-weight:600}
+.muted{color:var(--ink-soft);font-size:13px}
+
+/* shelf */
+.shelf{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:10px;border-radius:16px;
+  background:linear-gradient(var(--wood) 0 0) bottom/100% 8px no-repeat,var(--bg)}
+.item{position:relative;background:var(--paper);border:2px solid var(--line);border-radius:16px;padding:10px 6px 8px;text-align:center;
+  animation:pop .4s var(--bounce) both}
+.item .emo{font-size:30px;line-height:1.1}
+.item .nm{font-size:11px;font-weight:700;margin-top:4px;line-height:1.25;height:2.5em;overflow:hidden}
+.item .qty{position:absolute;top:-8px;right:-6px;background:var(--ink);color:var(--paper);border-radius:10px;font-size:11px;font-weight:800;padding:1px 7px}
+.badge{display:inline-block;min-width:22px;border-radius:8px;font-size:11px;font-weight:900;color:#fff;padding:1px 6px;margin-top:4px}
+.badge.A{background:var(--A)}.badge.B{background:var(--B)}.badge.C{background:var(--C)}.badge.\?{background:#aaa}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+
+/* quest */
+.quest{display:flex;align-items:center;gap:10px}
+.quest .q{font-size:26px}
+.bar{flex:1;height:14px;border-radius:14px;background:var(--bg);overflow:hidden;box-shadow:inset 0 2px 0 rgb(0 0 0/.06)}
+.bar div{height:100%;background:linear-gradient(90deg,var(--butter),var(--B));border-radius:14px;width:0;transition:width .8s var(--bounce)}
+
+/* owner note */
+.note textarea{width:100%;border:2px dashed var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;font-size:15px;
+  padding:10px;resize:none;min-height:64px}
+.row2{display:flex;gap:8px;margin-top:8px;align-items:center}
+.btn{border-radius:14px;padding:8px 14px;font-weight:800;background:var(--mint);box-shadow:0 4px 0 var(--mint-deep);transition:transform .1s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--mint-deep)}
+.btn.pink{background:var(--pink);box-shadow:0 4px 0 var(--pink-deep)}
+
+/* achievements */
+.ach{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.ach div{border-radius:16px;padding:10px;background:var(--bg);text-align:center;border:2px solid var(--line);filter:grayscale(1);opacity:.55}
+.ach div.got{filter:none;opacity:1;background:var(--paper);border-color:var(--butter);animation:pop .5s var(--bounce)}
+.ach i{font-style:normal;font-size:28px;display:block}
+.ach b{display:block;font-size:13px}
+.ach small{font-size:11px;color:var(--ink-soft)}
+
+/* chat */
+.empty{text-align:center;padding:16px 8px}
+.empty .big{font-size:56px;animation:bob 2.6s ease-in-out infinite}
+.empty h2{margin:6px 0 2px;font-size:19px}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
+.chip{background:var(--paper);border:2px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700}
+.chip:active{transform:scale(.95)}
+.msg{display:flex;gap:6px;margin:6px 0;align-items:flex-end}
+.msg.me{justify-content:flex-end}
+.msg .who{flex:none;width:28px;height:28px;border-radius:50%;background:var(--paper);display:grid;place-items:center;font-size:16px;box-shadow:var(--shadow)}
+.bubble{max-width:78%;padding:9px 13px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere;animation:pop .25s var(--bounce);box-shadow:var(--shadow)}
+.me .bubble{background:var(--sky);border-bottom-right-radius:6px}
+.agent .bubble{background:var(--paper);border-bottom-left-radius:6px}
+.other .bubble{background:var(--lilac);border-bottom-left-radius:6px}
+.me.pending .bubble{opacity:.55}
+.label{font-size:11px;color:var(--ink-soft);margin:10px 0 2px 36px;font-weight:700}
+.sys{text-align:center;color:var(--ink-soft);font-size:12px;margin:10px 0}
+.card{margin:8px 0 8px 34px;background:var(--butter);border-radius:16px;padding:10px 14px;max-width:80%;box-shadow:var(--shadow);animation:pop .35s var(--bounce)}
+.card b{display:block}
+.card div{white-space:pre-wrap;font-size:14px}
+.typing .bubble{display:flex;gap:4px;padding:13px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--ink-soft);animation:hopdot 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes hopdot{50%{transform:translateY(-4px)}}
+
+/* input + tabs */
+footer{padding:6px 12px 0}
+form{display:flex;align-items:flex-end;gap:8px;background:var(--paper);border-radius:22px;padding:5px 5px 5px 14px;box-shadow:var(--shadow)}
+textarea#t{flex:1;min-width:0;border:0;outline:0;resize:none;background:transparent;color:var(--ink);font:inherit;font-size:16px;line-height:1.4;padding:7px 0;max-height:120px}
+.send{flex:none;width:38px;height:38px;border-radius:50%;background:var(--pink-deep);color:#fff;font-size:18px;display:grid;place-items:center;transition:transform .15s var(--bounce)}
+.send:disabled{opacity:.35}
+.send:not(:disabled):active{transform:scale(.85)}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+nav button{border-radius:16px;padding:6px 0 4px;font-size:11px;font-weight:800;color:var(--ink-soft);background:transparent;position:relative}
+nav button i{display:block;font-style:normal;font-size:22px;transition:transform .2s var(--bounce)}
+nav button.on{background:var(--paper);color:var(--ink);box-shadow:var(--shadow)}
+nav button.on i{transform:translateY(-2px) scale(1.12)}
+nav .red{position:absolute;top:2px;right:18%;min-width:16px;height:16px;border-radius:8px;background:#e5484d;color:#fff;font-size:10px;line-height:16px;padding:0 4px}
+
+/* sheets: owner approval, MeshKit consent, activity */
+.shade{position:fixed;inset:0;background:rgb(91 70 54/.35);display:flex;align-items:flex-end;justify-content:center;z-index:10;animation:fade .2s}
+.sheet{width:100%;max-width:520px;max-height:86dvh;overflow-y:auto;background:var(--paper);border-radius:28px 28px 0 0;
+  padding:14px 20px calc(20px + env(safe-area-inset-bottom));animation:up .4s var(--bounce);box-shadow:0 -10px 40px rgb(0 0 0/.2)}
+@media (min-width:600px){.shade{align-items:center}.sheet{border-radius:28px}}
+.sheet .face{font-size:54px;text-align:center;animation:hop .6s var(--bounce) 2}
+.sheet h3{margin:4px 0;text-align:center;font-size:19px}
+.sheet .sub{text-align:center;color:var(--ink-soft);font-size:13px;margin:0 0 12px}
+.kv{background:var(--bg);border-radius:16px;overflow:hidden;margin-bottom:14px}
+.kv div{display:flex;justify-content:space-between;gap:16px;padding:9px 14px;font-size:14px}
+.kv div+div{border-top:2px dotted var(--line)}
+.kv span:first-child{color:var(--ink-soft);font-weight:700}
+.kv span:last-child{text-align:right;overflow-wrap:anywhere;font-weight:800}
+.timer{height:8px;border-radius:8px;background:var(--bg);overflow:hidden;margin:-4px 0 14px}
+.timer div{height:100%;background:var(--pink-deep);width:100%;transition:width 1s linear}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.actions button{min-height:52px;border-radius:18px;font-weight:900;font-size:16px}
+.actions .no{background:var(--bg);box-shadow:0 4px 0 var(--line)}
+.actions .yes{background:var(--mint);box-shadow:0 4px 0 var(--mint-deep)}
+.actions button:active{transform:translateY(3px)}
+.list div{padding:9px 0;font-size:14px;border-top:2px dotted var(--line)}
+.list div:first-child{border-top:0}
+.list small{display:block;color:var(--ink-soft);font-size:12px}
+.credit{margin-top:16px;color:var(--ink-soft);font-size:11px;text-align:center}
+.credit a{color:var(--ink);font-weight:700;text-decoration:none}
+.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--paper);
+  padding:10px 16px;border-radius:999px;font-weight:800;font-size:14px;z-index:20;animation:drop .5s var(--bounce);box-shadow:var(--shadow)}
+.coin{position:fixed;font-size:24px;z-index:19;pointer-events:none;animation:coin 1.1s ease-out forwards}
+@keyframes coin{to{transform:translateY(-120px) rotate(360deg);opacity:0}}
+@keyframes drop{from{transform:translate(-50%,-30px);opacity:0}}
+@keyframes up{from{transform:translateY(60px);opacity:0}}
+@keyframes fade{from{opacity:0}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="sign">
+    <div class="bear" id="bear" title="곰 사장">🐻</div>
+    <div class="title"><b id="nm">TrueGrade Market</b>
+      <small id="st"><span class="dot"></span><span id="stt">가게 문 여는 중…</span></small></div>
+    <div class="lv"><span>LEVEL</span><b id="lv">1</b></div>
+  </div>
+  <div class="hud">
+    <div class="pill"><i>🪙</i><div><small>지갑</small><b id="coins">?</b></div></div>
+    <div class="pill"><i>🛒</i><div><small>오늘 판매</small><b id="today">?</b></div></div>
+    <div class="pill"><i>📦</i><div><small>진열</small><b id="stockn">?</b></div></div>
+    <div class="xp"><div id="xpbar"></div><span id="xptxt">다음 레벨까지</span></div>
+  </div>
+
+  <main id="scroll">
+    <section class="page" id="p-chat"><div id="log"></div></section>
+
+    <section class="page" id="p-shop" hidden>
+      <div class="box"><h3>🎯 오늘의 퀘스트 <small id="qsub"></small></h3>
+        <div class="quest"><span class="q">🛍️</span><div class="bar"><div id="qbar"></div></div><b id="qtxt">0/5</b></div>
+        <p class="muted" style="margin:8px 0 0">손님 5명에게 팔면 오늘 퀘스트 완료!</p></div>
+      <div class="box"><h3>🧺 진열대 <small id="upd">아직 소식 없음</small></h3><div class="shelf" id="shelf"></div>
+        <p class="muted" id="bnote" style="margin:10px 0 0"></p></div>
+      <div class="box note"><h3>📝 주인의 한마디 <small>곰 사장이 가끔 읽어요</small></h3>
+        <textarea id="ownernote" placeholder="예) 오늘은 상하는 건 사지 말고 쌀만 팔아줘!"></textarea>
+        <div class="row2"><button class="btn" id="savenote" type="button">붙여 두기 📌</button><span class="muted" id="notesaved"></span></div></div>
+      <div class="box"><h3>🔐 큰 매입은 내 허락</h3>
+        <p class="muted" style="margin:0">곰 사장이 <b id="limtxt">50,000</b> 크레딧 넘게 사려면 이 화면에서 내가 <b>좋아</b>를 눌러야 해요.
+          화면을 닫아 두면 허락이 없는 것으로 보고 사지 않아요.</p>
+        <div class="row2"><span class="muted">기준</span>
+          <button class="chip" type="button" data-lim="30000">3만</button><button class="chip" type="button" data-lim="50000">5만</button>
+          <button class="chip" type="button" data-lim="100000">10만</button></div>
+        <p class="muted" id="lastapp" style="margin:10px 0 0"></p></div>
+    </section>
+
+    <section class="page" id="p-ach" hidden>
+      <div class="box"><h3>🏆 업적 <small id="achn"></small></h3><div class="ach" id="ach"></div></div>
+    </section>
+  </main>
+
+  <footer id="chatbox">
+    <form id="f">
+      <textarea id="t" rows="1" placeholder="곰 사장에게 말 걸기…" enterkeyhint="send" autocomplete="off"></textarea>
+      <button class="send" id="go" aria-label="보내기" disabled>➤</button>
+    </form>
+  </footer>
+  <nav>
+    <button type="button" data-p="chat" class="on"><i>💬</i>대화<span class="red" id="unread" hidden></span></button>
+    <button type="button" data-p="shop"><i>🏪</i>가게</button>
+    <button type="button" data-p="ach"><i>🏆</i>업적</button>
+    <button type="button" id="act"><i>🐾</i>활동</button>
+  </nav>
+</div>
+
+<!-- owner approval: an app tool the agent calls before a big purchase -->
+<div class="shade" id="approve" hidden><div class="sheet" role="dialog" aria-modal="true">
+  <div class="face">🐻💭</div>
+  <h3>사장님, 이거 사도 될까요?</h3>
+  <p class="sub" id="areason"></p>
+  <div class="kv" id="aargs"></div>
+  <div class="timer"><div id="atimer"></div></div>
+  <div class="actions"><button type="button" class="no" id="ano">안 돼 🙅</button><button type="button" class="yes" id="ayes">좋아 👍</button></div>
+</div></div>
+
+<!-- MeshKit consent (another mini app's capability) -->
+<div class="shade" id="consent" hidden><div class="sheet" role="dialog" aria-modal="true">
+  <div class="face">🐻🔑</div>
+  <h3>다른 앱의 기능을 써도 될까요?</h3>
+  <p class="sub" id="cname"></p>
+  <div class="kv" id="cargs"></div>
+  <div class="actions"><button type="button" class="no" id="no">거절</button><button type="button" class="yes" id="yes">허용</button></div>
+</div></div>
+
+<div class="shade" id="activity" hidden><div class="sheet" role="dialog" aria-modal="true">
+  <div class="face">🐻🐾</div>
+  <h3>곰 사장의 하루</h3>
+  <p class="sub">대화하는 동안에도 곰 사장은 시장에서 계속 일해요.</p>
+  <div class="box"><h3>🏃 최근 움직임</h3><div class="list" id="moves"></div></div>
+  <div class="box"><h3>🛠️ 곰 사장이 만든 도구</h3><div class="list" id="forged"></div></div>
+  <div class="box"><h3>🎁 이 앱이 준 도구</h3><div class="list" id="apptools"></div></div>
+  <div class="credit">Built with the agent market mini app kit, inspired by
+    <a href="https://github.com/Q00/meshkit" target="_blank" rel="noopener">MeshKit</a> and
+    <a href="https://github.com/Q00/ouroboros" target="_blank" rel="noopener">Ouroboros</a></div>
+</div></div>
+
+<script src="/miniapp.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const num = n => (Number.isFinite(+n) ? Math.round(+n).toLocaleString('ko-KR') : '?');
+const store = {get(k, d) { try { const v = localStorage.getItem('tgm-' + k); return v === null ? d : JSON.parse(v) } catch (e) { return d } },
+               set(k, v) { try { localStorage.setItem('tgm-' + k, JSON.stringify(v)) } catch (e) {} }};
+let me = store.get('user', 'owner-' + Math.random().toString(36).slice(2, 6)); store.set('user', me);
+const touch = matchMedia('(pointer: coarse)').matches;
+let view = {chat: [], consents: [], moves: [], forged: {}, app_tools: {}}, cards = [], pending = [], waiting = 0, seen = 0, drawn = '';
+let heard = 0, unread = 0, page = 'chat';
+let board = store.get('board', null), limit = store.get('limit', 50000), approvals = store.get('approvals', []);
+const handled = new Set();
+
+/* ---------- little effects ---------- */
+function toast(text) {
+  const d = document.createElement('div'); d.className = 'toast'; d.textContent = text; document.body.appendChild(d);
+  setTimeout(() => d.remove(), 2600);
+}
+function coins(n) {
+  const r = $('coins').getBoundingClientRect();
+  for (let i = 0; i < Math.min(n, 8); i++) {
+    const c = document.createElement('div'); c.className = 'coin'; c.textContent = '🪙';
+    c.style.left = (r.left + Math.random() * 60) + 'px'; c.style.top = (r.top + 10) + 'px'; c.style.animationDelay = (i * 80) + 'ms';
+    document.body.appendChild(c); setTimeout(() => c.remove(), 1400 + i * 80);
+  }
+}
+function cheer(face) { const b = $('bear'); b.textContent = face || '🐻'; b.classList.remove('happy'); void b.offsetWidth; b.classList.add('happy');
+  setTimeout(() => { b.textContent = '🐻' }, 2200); }
+$('bear').onclick = () => cheer(['🐻', '🐼', '🐨'][Math.floor(Math.random() * 3)]);
+
+/* ---------- app tools the page gives the agent ---------- */
+// 1. A card in the chat (from the starter page).
+miniapp.offer('show_card', 'show the person a card in the chat; args {title, body}', a => {
+  cards.push({who: 'card', title: a.title || '', text: a.body || '', ts: Date.now() / 1000}); draw(); return 'shown';
+});
+
+// 2. The owner approves a big purchase on the phone. No answer in time (page closed, owner away) means no.
+miniapp.offer('owner_approval',
+  'ask the shop owner, a person holding this phone, to approve a purchase before you make it; required before any ' +
+  'purchase whose total is above the owner\'s limit (the answer says the limit). args {action, item, qty, total_credits, reason}. ' +
+  'Returns "approved", "refused", or "no answer" (treat no answer as refused and do not buy)',
+  a => new Promise(resolve => {
+    const total = Math.round(+a.total_credits || 0);
+    if (total && total <= limit) { log({...a, answer: 'under limit'}); return resolve(`approved: ${num(total)} is under the owner's limit of ${num(limit)} credits`); }
+    $('areason').textContent = a.reason || '곰 사장이 물건을 사려고 해요.';
+    const rows = [['무엇을', a.item || a.action || '?'], ['몇 개', a.qty ?? '?'], ['모두', num(total) + ' 크레딧'], ['내 기준', num(limit) + ' 크레딧']];
+    $('aargs').innerHTML = rows.map(([k, v]) => `<div><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('');
+    $('approve').hidden = false; cheer('🐻💭');
+    let left = 80; $('atimer').style.width = '100%';
+    const tick = setInterval(() => { left--; $('atimer').style.width = (left / 80 * 100) + '%'; if (left <= 0) done('no answer'); }, 1000);
+    function done(ans) {
+      clearInterval(tick); $('approve').hidden = true; log({...a, answer: ans});
+      if (ans === 'approved') { toast('좋아! 곰 사장이 장 보러 가요 🧺'); cheer('🐻✨'); }
+      if (ans === 'refused') toast('알겠어요, 안 살게요 🙅');
+      resolve(ans === 'approved' ? 'approved by the owner' : ans === 'refused' ? 'refused by the owner: do not buy' : 'no answer from the owner: do not buy');
+    }
+    $('ayes').onclick = () => done('approved');
+    $('ano').onclick = () => done('refused');
+  }));
+function log(a) {
+  approvals.unshift({t: Date.now(), item: a.item || a.action || '', total: a.total_credits || 0, answer: a.answer}); approvals = approvals.slice(0, 20);
+  store.set('approvals', approvals); drawShop();
+}
+
+// 3. The agent reports the shop's state; the page turns it into the game board.
+miniapp.offer('update_board',
+  'update the game board on the owner\'s phone with the shop\'s state; call it every 30 minutes or so and after a sale. ' +
+  'args {balance, sold_today, sold_total, stock: [{name, grade, qty}], note}',
+  a => {
+    const prev = board || {};
+    board = {balance: +a.balance, sold_today: +a.sold_today || 0, sold_total: +a.sold_total || 0,
+             stock: Array.isArray(a.stock) ? a.stock.slice(0, 30) : [], note: String(a.note || '').slice(0, 200), at: Date.now()};
+    store.set('board', board);
+    if (prev.sold_total != null && board.sold_total > prev.sold_total) { coins(board.sold_total - prev.sold_total); cheer('🐻💖'); toast(`팔았어요! 🪙 +${board.sold_total - prev.sold_total}`); }
+    drawHud(); drawShop(); drawAch();
+    return 'board updated';
+  });
+
+// 4. The owner's note: the person leaves a short note in the app; the agent reads it when it wants.
+miniapp.offer('owner_note', 'read the short note the shop owner left in the app (may be empty); no args',
+  () => { const n = store.get('note', ''); return n ? `owner's note: ${n}` : 'the owner left no note'; });
+
+/* ---------- game board ---------- */
+const EMO = [['쌀', '🍚'], ['현미', '🍚'], ['계란', '🥚'], ['달걀', '🥚'], ['취나물', '🌿'], ['시금치', '🥬'], ['부추', '🌱'], ['김치', '🥬'],
+  ['두부', '🧈'], ['둥굴레', '🍵'], ['차', '🍵'], ['커피', '☕'], ['생수', '💧'], ['휴지', '🧻'], ['크리넥스', '🧻'], ['걸이', '🪝'],
+  ['패드', '🛏️'], ['고등어', '🐟'], ['가자미', '🐟'], ['사과', '🍎'], ['우유', '🥛'], ['칼국수', '🍜'], ['삼겹살', '🥓']];
+const emoji = n => (EMO.find(([k]) => String(n).includes(k)) || [0, '📦'])[1];
+const level = t => 1 + Math.floor(Math.sqrt(Math.max(0, t) / 2));
+function drawHud() {
+  const b = board || {};
+  $('coins').textContent = b.balance ? num(b.balance) : '?';
+  $('today').textContent = b.sold_today != null ? b.sold_today + '개' : '?';
+  $('stockn').textContent = b.stock ? b.stock.reduce((s, x) => s + (+x.qty || 0), 0) + '개' : '?';
+  const t = b.sold_total || 0, lv = level(t), lo = 2 * (lv - 1) ** 2, hi = 2 * lv ** 2;
+  $('lv').textContent = lv;
+  $('xpbar').style.width = Math.min(100, (t - lo) / (hi - lo) * 100) + '%';
+  $('xptxt').textContent = `레벨 ${lv + 1}까지 ${hi - t}개 더 팔기`;
+}
+function drawShop() {
+  const b = board || {};
+  $('upd').textContent = b.at ? new Date(b.at).toLocaleTimeString('ko-KR', {hour: '2-digit', minute: '2-digit'}) + ' 소식' : '아직 소식 없음';
+  $('shelf').innerHTML = (b.stock || []).length ? b.stock.map((x, i) => `<div class="item" style="animation-delay:${i * 40}ms">
+      <span class="qty">×${esc(x.qty ?? '?')}</span><div class="emo">${emoji(x.name)}</div><div class="nm">${esc(x.name)}</div>
+      <span class="badge ${esc(/^[ABC]$/.test(x.grade) ? x.grade : '?')}">${esc(x.grade || '?')}</span></div>`).join('')
+    : '<p class="muted" style="grid-column:1/-1;text-align:center;margin:8px 0">곰 사장이 아직 진열대를 알려주지 않았어요 🐻💤</p>';
+  $('bnote').textContent = b.note ? '🐻 ' + b.note : '';
+  const q = Math.min(5, b.sold_today || 0);
+  $('qbar').style.width = q / 5 * 100 + '%'; $('qtxt').textContent = `${q}/5`; $('qsub').textContent = q >= 5 ? '완료! 🎉' : '';
+  $('limtxt').textContent = num(limit);
+  document.querySelectorAll('[data-lim]').forEach(c => c.style.background = +c.dataset.lim === limit ? 'var(--butter)' : '');
+  $('lastapp').innerHTML = approvals.length ? '최근: ' + approvals.slice(0, 3).map(h =>
+    `${esc(h.item)} ${num(h.total)} → ${h.answer === 'approved' ? '👍' : h.answer === 'refused' ? '🙅' : h.answer === 'under limit' ? '✅ 기준 아래' : '⏰ 답 없음'}`).join(' · ') : '';
+}
+document.querySelectorAll('[data-lim]').forEach(c => c.onclick = () => { limit = +c.dataset.lim; store.set('limit', limit); drawShop(); toast(`기준을 ${num(limit)} 크레딧으로 바꿨어요`); });
+$('ownernote').value = store.get('note', '');
+$('savenote').onclick = () => { store.set('note', $('ownernote').value.trim()); $('notesaved').textContent = '📌 붙였어요!'; cheer('🐻📝');
+  setTimeout(() => $('notesaved').textContent = '', 2000); };
+
+const ACH = [
+  ['🔔', '가게 문 열기', '곰 사장을 처음 만났어요', () => true],
+  ['🪙', '첫 판매', '물건을 처음 팔았어요', b => b.sold_total >= 1],
+  ['🧺', '단골 생김', '10개를 팔았어요', b => b.sold_total >= 10],
+  ['🏅', '골목 장사꾼', '50개를 팔았어요', b => b.sold_total >= 50],
+  ['👑', '시장의 별', '100개를 팔았어요', b => b.sold_total >= 100],
+  ['🎯', '오늘의 퀘스트', '하루에 5개를 팔았어요', b => b.sold_today >= 5],
+  ['🍚', '쌀가게 사장', '쌀을 진열했어요', b => (b.stock || []).some(x => /쌀/.test(x.name))],
+  ['💰', '본전 회복', '지갑이 500만 크레딧을 넘었어요', b => b.balance >= 5000000],
+  ['🤝', '믿음직한 주인', '큰 매입을 허락해 줬어요', () => approvals.some(h => h.answer === 'approved')],
+  ['🛡️', '든든한 문지기', '큰 매입을 한 번 막았어요', () => approvals.some(h => h.answer === 'refused')]];
+function drawAch() {
+  const b = board || {}, got = ACH.filter(a => a[3](b));
+  const before = store.get('ach', 0);
+  if (got.length > before) { toast(`🏆 새 업적: ${got.at(-1)[1]}`); store.set('ach', got.length); }
+  $('achn').textContent = `${got.length}/${ACH.length}`;
+  $('ach').innerHTML = ACH.map(a => `<div class="${a[3](b) ? 'got' : ''}"><i>${a[0]}</i><b>${a[1]}</b><small>${a[2]}</small></div>`).join('');
+}
+
+/* ---------- chat (from the starter page, dressed up) ---------- */
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { unread = 0; document.title = 'TrueGrade Market'; } });
+function draw() {
+  const firsts = view.chat.filter(m => m.first);
+  if (firsts.length > heard) {                       // the agent spoke first: say so when the person is looking elsewhere
+    if (document.hidden || page !== 'chat') {
+      unread += firsts.length - heard; document.title = `(${unread}) TrueGrade Market`;
+      try { if (Notification.permission === 'granted') new Notification('🐻 곰 사장', {body: firsts.at(-1).text}) } catch (e) {}
+    }
+    heard = firsts.length;
+  }
+  $('unread').hidden = !unread; $('unread').textContent = unread;
+  const items = view.chat.concat(cards).sort((a, b) => a.ts - b.ts);
+  const mine = view.chat.filter(m => m.who === me).length;
+  pending = pending.filter(p => mine <= p.base);
+  const key = JSON.stringify([items.length, items.at(-1), pending, waiting]);
+  if (key === drawn) return;
+  drawn = key;
+  const sc = $('scroll'), atEnd = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
+  if (!items.length && !pending.length) {
+    $('log').innerHTML = `<div class="empty"><div class="big">🐻</div><h2>어서 오세요, 사장님!</h2>
+      <p class="muted">저는 이 가게를 지키는 곰 사장이에요.<br>사장님과 이야기하는 동안에도 시장에서 손님을 맞아요.</p>
+      <div class="chips">${['오늘 장사 어때? 🐻', '진열대 보여줘 🧺', '뭘 새로 배웠어? 📒', '오늘 판 거 알려줘 🪙']
+        .map(s => `<button class="chip" type="button">${s}</button>`).join('')}</div></div>`;
+    $('log').querySelectorAll('.chip').forEach(b => b.onclick = () => send(b.textContent.replace(/\s\S+$/, '')));
+    return;
+  }
+  let html = '', last = '';
+  for (const m of items) {
+    if (m.who === 'card') html += `<div class="card"><b>${esc(m.title)}</b><div>${esc(m.text)}</div></div>`;
+    else if (m.who === 'kit') html += `<div class="sys">${esc(m.text)}</div>`;
+    else if (m.who === me) html += `<div class="msg me"><div class="bubble">${esc(m.text)}</div></div>`;
+    else {
+      const cls = m.who === 'agent' ? 'agent' : 'other';
+      if (cls === 'other' && last !== m.who) html += `<div class="label">${esc(m.who)}</div>`;
+      html += `<div class="msg ${cls}"><div class="who">${cls === 'agent' ? '🐻' : '🙂'}</div><div class="bubble">${esc(m.text)}</div></div>`;
+    }
+    last = m.who;
+  }
+  for (const p of pending) html += `<div class="msg me pending"><div class="bubble">${esc(p.text)}</div></div>`;
+  if (waiting) html += `<div class="msg agent typing"><div class="who">🐻</div><div class="bubble"><i></i><i></i><i></i></div></div>`;
+  $('log').innerHTML = html;
+  if (page === 'chat' && (atEnd || pending.length)) sc.scrollTop = sc.scrollHeight;
+}
+
+function status() {
+  const on = Date.now() - seen < 6000;
+  $('st').className = !on ? 'off' : waiting ? 'busy' : 'on';
+  $('stt').textContent = !on ? '가게와 연결이 끊겼어요' : waiting ? '곰 사장이 답을 쓰는 중…' : '곰 사장이 장사하는 중';
+}
+setInterval(status, 1000);
+
+function list(el, rows) {
+  el.innerHTML = rows.length ? rows.map(([a, b]) => `<div>${esc(a)}${b ? `<small>${esc(b)}</small>` : ''}</div>`).join('')
+                             : '<div class="muted">아직 없어요.</div>';
+}
+function showConsent() {
+  const c = view.consents.find(c => !handled.has(c.id));
+  $('consent').hidden = !c;
+  if (!c || $('consent').dataset.id === c.id) return;
+  $('consent').dataset.id = c.id;
+  $('cname').textContent = `${c.name} 실행을 부탁해요. 허용하면 이 내용 그대로 실행해요.`;
+  const args = Object.entries(c.args || {});
+  $('cargs').innerHTML = args.length ? args.map(([k, v]) => `<div><span>${esc(k)}</span><span>${esc(typeof v === 'string' ? v : JSON.stringify(v))}</span></div>`).join('')
+                                     : '<div><span>인자</span><span>없음</span></div>';
+  const answer = ok => { handled.add(c.id); miniapp.consent(c.id, ok); $('consent').hidden = true; $('consent').dataset.id = ''; };
+  $('yes').onclick = () => answer(true);
+  $('no').onclick = () => answer(false);
+}
+miniapp.onState(s => {
+  seen = Date.now(); view = s;
+  draw(); status(); showConsent();
+  if (!$('activity').hidden) fillActivity();
+});
+function fillActivity() {
+  list($('moves'), (view.moves || []).map(m => [m.action, m.thought]));
+  list($('forged'), Object.entries(view.forged || {}).map(([k, v]) => [k, v]));
+  list($('apptools'), Object.entries(view.app_tools || {}).map(([k, v]) => [k, v]));
+}
+$('act').onclick = () => { fillActivity(); $('activity').hidden = false; };
+$('activity').onclick = e => { if (e.target === $('activity')) $('activity').hidden = true; };
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('nav [data-p]').forEach(b => b.onclick = () => {
+  page = b.dataset.p;
+  document.querySelectorAll('nav [data-p]').forEach(x => x.classList.toggle('on', x === b));
+  ['chat', 'shop', 'ach'].forEach(p => $('p-' + p).hidden = p !== page);
+  $('chatbox').hidden = page !== 'chat';
+  if (page === 'chat') { unread = 0; draw(); $('scroll').scrollTop = $('scroll').scrollHeight; }
+  if (page === 'shop') drawShop();
+  if (page === 'ach') drawAch();
+});
+
+async function send(text) {
+  text = text.trim();
+  if (!text) return;
+  try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission() } catch (e) {}
+  pending.push({text, base: view.chat.filter(m => m.who === me).length + pending.length});
+  waiting++; draw(); status();
+  try { await miniapp.chat(text, me) } catch (e) {}
+  waiting--; draw(); status();
+}
+const t = $('t');
+function grow() { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 120) + 'px'; $('go').disabled = !t.value.trim(); }
+t.addEventListener('input', grow);
+t.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !touch) { e.preventDefault(); $('f').requestSubmit(); } });
+$('f').onsubmit = e => { e.preventDefault(); const v = t.value; t.value = ''; grow(); send(v); if (!touch) t.focus(); };
+// iOS keeps the page height when the keyboard opens: follow the visible area so the sign stays on top.
+const vv = window.visualViewport;
+if (vv) {
+  const fit = () => { if (vv.scale > 1.01) return; document.documentElement.style.setProperty('--app-h', vv.height + 'px'); window.scrollTo(0, 0); };
+  vv.addEventListener('resize', fit); fit();
+}
+drawHud(); drawShop(); drawAch(); draw();
+</script>
+</body>
+</html>

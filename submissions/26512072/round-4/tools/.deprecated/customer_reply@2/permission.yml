@@ -1,0 +1,13 @@
+name: customer_reply
+description: A2A 고객 문의에 최신 재고·가격·등급·보증을 답하고, 구매 확정 시 해당 단위의 상점 서명 checkout_jwt를 data로 제공한다. args는 자동 A2A 형식이다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 2
+replaces: customer_reply@1

@@ -1,0 +1,14 @@
+name: customer_reply
+description: 고객 문의에 최근 3시간 시장 settle 중앙값보다 2% 싼 가격, 재고·등급·기한과 서명 결제서를 답합니다. 다음 요청은 history의 결제서 발급 수에 따라 다음 품목을 발급합니다. args: {text,history?}
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 35
+replaces: customer_reply@34

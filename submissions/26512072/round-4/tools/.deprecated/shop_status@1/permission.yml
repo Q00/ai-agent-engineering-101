@@ -1,0 +1,9 @@
+name: shop_status
+description: 가게 잔액과 재고를 조회합니다. args: {}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,13 @@
+name: customer_reply
+description: 질문한 품목만 실제 재고·등급·기한·가격으로 짧게 안내하고, 인증서 등급이 검증 가능한 경우에만 서명 결제서를 발급한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 17
+replaces: customer_reply@16

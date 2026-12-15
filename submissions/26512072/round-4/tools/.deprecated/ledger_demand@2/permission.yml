@@ -1,0 +1,9 @@
+name: ledger_demand
+description: 장부 페이지를 순회하여 최근 settle SKU별 판매 건수와 가격을 집계한다. args: {}
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: ledger_demand@1

@@ -1,0 +1,13 @@
+name: customer_reply
+description: 고객 식품 문의 응답 및 checkout 발급. inventory cert를 그대로 보존한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 26
+replaces: customer_reply@25

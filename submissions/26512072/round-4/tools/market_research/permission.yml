@@ -1,0 +1,10 @@
+name: market_research
+description: 도매창·카탈로그·혼잡 정보를 조회하고 선택적으로 결제 없이 단일 SKU 견적을 받는다. args: {skus?: [문자열], query?: 문자열, quote?: {sku, qty}}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: market_research@2

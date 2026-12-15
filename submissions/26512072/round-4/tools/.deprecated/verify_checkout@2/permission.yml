@@ -1,0 +1,11 @@
+name: verify_checkout
+description: 결제 JWT의 EIP-191 서명자를 체인 RPC로 복원하여 가게 지갑과 비교한다. args: {jwt}
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: verify_checkout@1

@@ -1,0 +1,10 @@
+name: publish_card
+description: 가게 카드의 최신 상품과 가격 안내를 게시합니다. args: {}
+permission:
+  write: [card.json]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 6
+replaces: publish_card@5

@@ -1,0 +1,8 @@
+name: fetch_entity
+description: 시장 엔터티 카드 또는 문서를 조회합니다. args: {path} 예: /entities/wholesale/.well-known/agent-card.json
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,13 @@
+name: customer_reply
+description: 고객 문의에 재고·등급·기한·가격과 서명 결제서를 즉시 답합니다. ‘물’은 별칭으로 사용하지 않고 ‘생수’만 인식하며, 요청 품목의 문장상 순서대로 첫 결제서를 발급합니다. args: {text,history?}
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 30
+replaces: customer_reply@29

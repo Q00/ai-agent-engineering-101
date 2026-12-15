@@ -1,0 +1,9 @@
+name: market_research
+description: 재입고 상태와 지정 SKU의 도매 상품·가격을 간결히 조회한다. args: {skus?: [문자열]}
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: market_research@1

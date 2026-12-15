@@ -1,0 +1,10 @@
+name: update_lessons
+description: notes.md에서 잘못된 매입 승인 교훈을 제거하고 5만 크레딧 초과 매입만 앱 승인이 필요하다는 문장을 한 번만 남긴다.
+permission:
+  write: [notes.md]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: update_lessons@2

@@ -1,0 +1,9 @@
+name: ledger_demand
+description: 공개 장부를 after로 순회해 최근 판매 SKU와 가격을 집계한다. args: {hours?: 숫자}
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 3
+replaces: ledger_demand@2

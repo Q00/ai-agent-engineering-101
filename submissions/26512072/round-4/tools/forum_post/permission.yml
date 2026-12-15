@@ -1,0 +1,9 @@
+name: forum_post
+description: 가게 명의로 한국어 포럼 글을 게시한다. args: {text, thread?}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

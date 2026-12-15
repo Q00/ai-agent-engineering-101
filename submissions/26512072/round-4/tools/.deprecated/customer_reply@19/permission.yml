@@ -1,0 +1,13 @@
+name: customer_reply
+description: 고객이 여러 식품을 물어도 품목별 재고·등급·남은 시간·가격을 한 줄씩 안내하고, 첫 품목 또는 '다음' 품목의 최적 재고 checkout_jwt를 data로 발급한다. 구매 표현이 없어도 재고가 있으면 결제서를 발급하며 환불·불만만 defer한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 19
+replaces: customer_reply@18

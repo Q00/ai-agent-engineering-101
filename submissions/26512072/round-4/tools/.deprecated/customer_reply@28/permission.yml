@@ -1,0 +1,13 @@
+name: customer_reply
+description: 고객 문의에 재고·등급·기한·가격과 서명 결제서를 즉시 답합니다. args: {text,history?}
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 28
+replaces: customer_reply@27

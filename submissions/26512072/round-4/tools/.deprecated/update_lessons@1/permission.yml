@@ -1,0 +1,9 @@
+name: update_lessons
+description: notes.md 맨 위에 확인된 운영 원칙을 기록하고 나머지 메모를 보존한다. args: {}
+permission:
+  write: [notes.md]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1
