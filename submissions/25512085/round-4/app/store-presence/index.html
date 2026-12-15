@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>매장 현황 · 온종일마트</title>
-  <link rel="stylesheet" href="./store.css?v=33">
+  <link rel="stylesheet" href="./store.css?v=34">
   <script defer src="./store.js"></script>
-  <script defer src="./visitors.js?v=25"></script>
+  <script defer src="./visitors.js?v=26"></script>
 <link rel="stylesheet" href="/market-control/radar.css?v=8"><script defer src="/market-control/radar.js"></script>
 <style>
 .hero-title-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
@@ -159,6 +159,10 @@
   </header>
   <div class="scene-layout">
 <figure class="scene" id="storeScene" data-time="day" data-weather="sunny">
+    <div class="village-hud" id="villageHud" aria-live="polite">
+      <span class="vhud-pill" id="vhudMain">마을 날씨 불러오는 중...</span>
+    </div>
+    <div class="shop-floor">
     <img src="./interior.jpg" alt="온종일마트 매장 내부 모습" fetchpriority="high" width="1280" height="720">
     <div class="atmo-tint" aria-hidden="true"></div>
     <div class="wall-lamp" aria-hidden="true">
@@ -181,11 +185,9 @@
       </svg>
     </div>
     <div class="weather-fx" id="weatherFx" aria-hidden="true"></div>
-    <div class="village-hud" id="villageHud" aria-live="polite">
-      <span class="vhud-pill" id="vhudMain">마을 날씨 불러오는 중...</span>
-    </div>
     <div class="stage" id="visitorStage" aria-live="polite"></div>
-    <div class="mgr-bubble" id="mgrBubble" hidden></div>
+    <div class="mgr-bubble" id="mgrBubble" role="status" hidden></div>
+    </div>
   </figure>
   <aside class="tycoon-hud" id="tycoonHud" aria-label="매장 운영 상태 HUD">
     <div class="thud-top">
@@ -209,14 +211,52 @@
     <a class="thud-edit" href="/policy.html">⚙️ 운영 정책 변경하기</a> <a class="thud-edit staff-card" href="/customer-flow/index.html" data-title="📊 손님 흐름 분석" data-sub="방문·구매율·타점이탈·품절 퍼널" data-img="./observer_machine.jpg">📊 손님 흐름 분석</a>
   </aside>
 </div>
+  <template id="shopperArt">
+    <svg viewBox="0 0 112 141" aria-hidden="true">
+    <ellipse cx="57" cy="130" rx="40" ry="7" fill="#553526" opacity=".26"/>
+    <g stroke="#50372e" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">
+    <g class="umbrella">
+    <path d="M88 3v82" stroke-width="4"/><path d="M26 8Q36-34 85-32Q137-36 148 8Q134-2 119 10Q104-2 87 10Q69-2 56 9Q43-2 26 8Z" fill="#6cb5e5"/>
+    <path d="M56 9Q60-23 87-32Q111-22 119 10Q102-2 87 10Q69-2 56 9Z" fill="#def3fb"/><path d="M87-32v-6"/>
+    </g>
+    <g class="legs"><path class="shoe1" fill="#4e776b" d="M30 106v10q-12 2-10 10 2 5 24 2l5-19Z"/><path class="shoe2" fill="#4e776b" d="M58 106v11q-10 2-9 9 2 5 25 2l3-21Z"/></g>
+    <g class="coat"><rect x="69" y="78" width="22" height="35" fill="#508669" rx="9"/>
+    <path d="M32 79Q16 85 12 98q2 10 12 6l12-10" fill="var(--coat)"/>
+    <path d="M37 72Q22 87 25 111q18 9 56 0 1-29-16-39Z" fill="var(--coat)"/>
+    <path d="M40 87v21m-13-5h11m19 0h17" stroke="#573525" opacity=".65" fill="none" stroke-width="2"/>
+    <path d="M26 78q18 15 50 1l-2 12q-30 10-51-5Z" fill="var(--collar)"/>
+    <path d="M26 39C-1 78 29 87 58 82q39 0 34-35C66 21 53 28 26 39Z" fill="var(--hair)"/>
+    <path d="M23 40Q9 48 12 65C12 87 55 88 71 75q15-16 5-35Z" fill="var(--skin)"/>
+    <path d="M15 57q12-1 27-15 3 10 22 13l5 12 13 1 2-22-35-14Z" fill="var(--hair)"/>
+    <path d="M75 62c11-8 15 11 0 12" fill="var(--skin)"/>
+    <g class="winter"><path d="M62 88q20-3 28 22l-12 6-16-18Z" fill="#d94f41"/><path fill="#f46251" d="M23 75q25 14 53 0l3 13q-25 15-59 1Z"/><path d="M36 84v9m17-8v8" stroke="#fff2bf" stroke-width="5"/></g>
+    <path d="M25 62v4m27-5v4" stroke-width="4"/><path class="unhappy" d="M34 74q5-6 10-1" fill="none" stroke-width="2.7"/>
+    <path class="smile" d="M34 71q5 6 10-1" fill="none" stroke-width="2.7"/>
+    <g stroke="none" fill="#f79e86"><ellipse cx="20" cy="71" rx="5" ry="2.7"/><ellipse cx="58" cy="70" rx="6" ry="2.8"/></g>
+    <g class="hat0"><circle cx="64" cy="14" r="10" fill="#fdf0c7"/><path d="M14 41C10 8 77-4 87 40L53 34Z" fill="#f6b542"/>
+    <path d="M15 37Q45 22 86 36q11 10 0 17Q45 40 16 53 4 52 15 37Z" fill="#ffca53"/>
+    <path d="M24 38l1 6m10-9 1 6m31-4-1 6m11-4-2 6" fill="none" stroke="#c7892e" stroke-width="2.6"/>
+    </g>
+    <g class="hat1"><path fill="#468bc0" d="M13 43C16-2 83-2 88 45L49 34Z"/><path fill="#8acbeb" d="M17 36Q3 37 2 47q0 8 17 3l40-9 24 6-4-10q-37-7-62-1Z"/><path d="M46 21h11l-6 8Z" fill="#ffe28c"/></g>
+    <g class="hat2"><path d="M23 41Q18 23 27 19Q34 7 50 13Q62 2 75 18Q86 20 82 40Z" fill="#e298a2"/><path d="M13 44Q16 28 82 32q29 19-2 18Q48 40 11 55q-12-3 2-11Z" fill="#ffc3be"/><path d="M42 30Q19 16 26 29q0 15 16 6 19 10 15-7-2-7-15 2Z" fill="#cf5367"/></g>
+    <g class="hat3"><path fill="#fffdf1" d="M19 39Q-2 19 17 12q6-3 13 1Q42-6 60 9q13-9 23 7 15 6 0 24Z"/><path fill="#fff4de" d="M16 36Q46 23 86 36l-2 13Q46 38 17 50Z"/><path d="M30 21l2 7m17-12v9m14-6-2 8" stroke="#d3b995" fill="none"/></g>
+    <g class="hat4"><path d="M13 43C12 4 81 4 89 45Z" fill="#76975b"/><path d="M20 28q30-11 63 0l3 13-68 1Z" fill="#fff0b1"/><path d="M8 40Q47 25 93 39q10 10 2 16Q48 38 7 56q-11-4 1-16Z" fill="#a3c576"/><circle cx="72" cy="32" r="6" fill="#ffbc53"/></g>
+    <g class="hat5"><circle cx="71" cy="14" r="11" fill="#d1bddb"/><path d="M14 44C1 22 27 11 52 12Q91 8 89 49l-10-5Q64 27 44 40q-13 6-30 4Z" fill="#b69bcb"/><path d="M19 43q29-18 64-6" fill="none" stroke="#795797" stroke-width="5"/></g>
+    <g class="glasses" fill="none" stroke-width="2.4"><circle cx="25" cy="65" r="10"/><circle cx="52" cy="65" r="10"/><path d="M35 64q4-3 7 0m10 0 13-4"/></g>
+    <g class="shopping"><path d="M1 94l34 2 2 32-41-3Z" fill="#ffe8a2"/><path d="M6 99q8-30 22 1" fill="none"/><path d="M9 110q9-9 17 0v8H10Z" fill="#398766" stroke-width="2"/></g>
+    <g class="wave"><path d="M69 89q12 7 18-7l11 4c2 22-21 31-32 16" fill="var(--coat)"/><path d="M85 82q-6-8 0-9l4 1c4-16 18-3 11 10q-2 7-15-2Z" fill="var(--skin)"/></g>
+    </g></g></svg>
+  </template>
   <div class="stage-bar">
     <span id="visitorCount" role="status">현재 매장 대기 중</span>
     <div class="stage-btns">
-      <button type="button" id="simVisitor">손님 입장 체험</button>
-      <button type="button" id="toggleMotion">애니메이션 일시정지</button>
+      <button type="button" id="simVisitor" title="예시 대화만 재생하며 주문이나 예약을 보내지 않습니다">손님 입장 체험</button>
+      <button type="button" id="testVisitor" aria-controls="simTestPanel" aria-expanded="false">실제 문의 테스트</button>
+      <button type="button" id="toggleMotion" aria-label="애니메이션 일시정지">일시정지</button>
     </div>
   </div>
   <section class="sim-panel" id="simTestPanel" hidden aria-label="실시간 A2A 손님 응답 테스트">
+    <strong>실제 에이전트에 문의합니다. 결제서 테스트는 재고를 120초간 예약합니다.</strong>
     <div class="sim-presets">
       <button type="button" class="sim-chip" data-item="🥚 계란" data-q="계란 20구 있나요? 등급이랑 가격 알려주세요">🥚 계란 문의 (예약 없음)</button>
       <button type="button" class="sim-chip" data-item="🥬 취나물" data-q="취나물 1개 바로 살게요. 결제서(checkout_jwt) 주세요">🥬 취나물 결제서 테스트 (120초 예약)</button>

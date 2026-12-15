@@ -187,53 +187,193 @@
   const simBtn = document.getElementById("simVisitor");
   if (!stage || !scene) return;
 
-  // Waypoints matching interior.jpg landmarks (% of stage width/height)
-  const POS = {
-    door:     { x: 23, y: 49 },
-    aisle1:   { x: 46, y: 59 },
-    aisle2:   { x: 64, y: 74 },
-    aisle3:   { x: 43, y: 44 },
-    register: { x: 35, y: 72 },
-  };
-  const AISLES = [POS.aisle1, POS.aisle2, POS.aisle3];
-  const AVATARS = ["🧑🏻", "👩🏻", "🧑🏻‍🍳", "👵🏻", "👨🏻", "👧🏻", "🧔🏻"];
-  const SIM_POOL = [
-    { name: "손님-체험", item: "🥚 계란", stage: "register", bubble: "계란 20구 있나요?", reply: "네! 난각1번 유정란 20구 A등급(80시간 남음) 바로 결제서 발급해 드릴게요!" },
-    { name: "손님-체험", item: "🥬 취나물", stage: "aisle", bubble: "취나물 신선하네~", reply: "반찬천국 취나물 B등급 2,569원입니다. 원하시면 바로 결제 도와드릴게요!" },
-    { name: "손님-체험", item: "🥛 두유", stage: "register", bubble: "임박 두유 살게요!", reply: "임박 특가 두유 C등급 확인했습니다! 바로 결제서 발급해 드립니다." },
-    { name: "손님-체험", item: "🍵 둥굴레차", stage: "aisle", bubble: "둥굴레차 구경 중", reply: "동서 둥굴레차 50T A등급 보유 중입니다. 편하게 말씀해 주세요!" },
-    { name: "손님-체험", item: "🌶️ 김치", stage: "exit", bubble: "총각김치 있나요?", reply: "한상궁 총각김치 2kg B등급 준비되어 있습니다!" },
-  ];
-
-  let paused = false;
-  let simIdx = 0;
-  const activeMap = new Map(); // id -> { el, timer, stepTimer }
-
-  if (pauseBtn) {
-    pauseBtn.addEventListener("click", () => {
-      paused = !paused;
-      scene.classList.toggle("paused", paused);
-      pauseBtn.textContent = paused ? "애니메이션 재생" : "애니메이션 일시정지";
-    });
-  }
-
   const mgrBubble = document.getElementById("mgrBubble");
   const chatFeed = document.getElementById("chatFeed");
   const fmtTime = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
-  let mgrTimer = null;
+  const art = document.getElementById("shopperArt");
+  const testBtn = document.getElementById("testVisitor");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  // The preview is a local story. Never infer a sale from an invoice, a name or a word match.
+  const previews = [
+    ["계란 20구 있나요?", "네, 20구 있어요!", "bag"],
+    ["두유 한 팩 있나요?", "오늘은 다 팔렸어요.", "sad"],
+    ["당근 두 개 주세요!", "여기 담아 드릴게요.", "bag"],
+    ["우유는 어디 있나요?", "오른쪽 냉장고에 있어요.", ""],
+    ["사과 있나요?", "네, 방금 들어왔어요!", "bag"],
+    ["김치도 파시나요?", "내일 다시 들어와요.", "sad"]
+  ];
+  let previewIndex = 0;
+  const pending = [];
+  const seenLive = new Map();
+  let current = null, paused = false, tick = null;
 
-  function showManagerReply(who, text) {
-    if (!mgrBubble || !text) return;
-    const short = text.length > 62 ? text.slice(0, 62) + "…" : text;
-    mgrBubble.innerHTML = "";
-    const b = document.createElement("b");
-    b.textContent = `🤖 매니저 → ${who}`;
-    const span = document.createElement("span");
-    span.textContent = short;
-    mgrBubble.append(b, span);
-    mgrBubble.hidden = false;
-    clearTimeout(mgrTimer);
-    mgrTimer = setTimeout(() => { mgrBubble.hidden = true; }, 6500);
+  function lookFor(name) {
+    let h = 0;
+    for (const c of name) h = (h * 31 + c.codePointAt(0)) >>> 0;
+    return h % previews.length;
+  }
+
+  function say(node, title, text) {
+    const label = document.createElement("b");
+    label.textContent = title;
+    const words = document.createElement("span");
+    words.textContent = text;
+    node.replaceChildren(label, words);
+    node.hidden = false;
+  }
+
+  function updateCount() {
+    if (!countEl) return;
+    if (current?.kind === "preview") {
+      countEl.textContent = "손님 체험 · 예시 대화 (실제 거래 없음)";
+    } else if (current?.kind === "test") {
+      countEl.textContent = "실제 문의 테스트 · " + (current.waiting ? "답변 대기 중" : "응대 결과");
+    } else {
+      countEl.textContent = current
+        ? "최근 응대 재생 중" + (pending.length ? " · 다음 " + pending.length + "건" : "")
+        : "새 손님을 기다리고 있어요";
+    }
+  }
+
+  // One clock drives the two speakers. Pausing also freezes the pending scene transition.
+  function armClock() {
+    if (!tick || paused) return;
+    const job = tick;
+    job.start = performance.now();
+    job.id = setTimeout(() => {
+      if (job !== tick || paused) return;
+      tick = null;
+      job.run();
+    }, job.ms);
+  }
+
+  function later(ms, run) {
+    clearTimeout(tick?.id);
+    tick = { ms, run };
+    armClock();
+  }
+
+  function setPaused(value) {
+    if (paused === value) return;
+    paused = value;
+    scene.classList.toggle("paused", value);
+    if (pauseBtn) {
+      pauseBtn.textContent = value ? "재생" : "일시정지";
+      pauseBtn.setAttribute("aria-label", "애니메이션 " + pauseBtn.textContent);
+    }
+    if (value && tick) {
+      clearTimeout(tick.id);
+      tick.ms = Math.max(0, tick.ms - (performance.now() - tick.start));
+    } else {
+      armClock();
+      if (!paused) nextVisit();
+    }
+  }
+  pauseBtn?.addEventListener("click", () => setPaused(!paused));
+
+  function nextVisit() {
+    if (current || paused) return;
+    while (pending.length && Date.now() / 1000 - pending[0].ts > 120) pending.shift();
+    if (pending.length) playVisit(pending.shift());
+    else updateCount();
+  }
+
+  function clearStage() {
+    clearTimeout(tick?.id);
+    tick = null;
+    current = null;
+    stage.replaceChildren();
+    mgrBubble.hidden = true;
+    mgrBubble.replaceChildren();
+    delete scene.dataset.visit;
+  }
+
+  function playVisit(visit) {
+    // An explicit tap takes priority. Resume interrupted inquiries after the preview.
+    if (current?.kind === "live" && !current.answered) pending.unshift(current);
+    clearStage();
+    current = visit;
+    visit.ready = false;
+    const actor = document.createElement("div");
+    actor.className = "visitor";
+    actor.dataset.look = String(visit.look);
+    const body = document.createElement("div");
+    body.className = "vbody";
+    body.append(art.content.cloneNode(true));
+    const tag = document.createElement("div");
+    tag.className = "vname";
+    tag.textContent = visit.name;
+    actor.append(body, tag);
+    const bubble = document.createElement("div");
+    bubble.className = "vbubble";
+    bubble.hidden = true;
+    stage.append(actor, bubble);
+    scene.dataset.visit = "walk";
+    updateCount();
+
+    function leave() {
+      bubble.hidden = true;
+      mgrBubble.hidden = true;
+      scene.dataset.visit = "leave";
+      // A shopping bag is only part of the labelled, local preview.
+      actor.dataset.mood = visit.mood || "";
+      later(reduced.matches ? 1300 : 3000, () => {
+        clearStage();
+        nextVisit();
+      });
+    }
+
+    function answer() {
+      if (current !== visit || scene.dataset.visit !== "ask" || !visit.ready || visit.waiting) return;
+      visit.answered = true;
+      if (visit.failed) {
+        say(bubble, visit.name, "응답을 받지 못했어요.");
+        actor.dataset.mood = "sad";
+      } else if (visit.reply) {
+        say(mgrBubble, "매니저", visit.reply);
+      }
+      scene.dataset.visit = "reply";
+      later(visit.kind === "preview" ? 4600 : 6300, leave);
+    }
+    visit.answer = answer;
+    later(reduced.matches ? 240 : 2700, () => {
+      scene.dataset.visit = "ask";
+      say(bubble, visit.name, visit.question);
+      later(2300, () => {
+        visit.ready = true;
+        if (visit.waiting) later(50000, leave);
+        else answer();
+      });
+    });
+  }
+
+  simBtn?.addEventListener("click", () => {
+    const look = previewIndex++ % previews.length;
+    const [question, reply, mood] = previews[look];
+    setPaused(false);
+    playVisit({kind:"preview", name:"손님 · 체험", look, question, reply, mood});
+  });
+
+  function enqueueLive(visitors) {
+    const now = Date.now() / 1000;
+    for (const [key, ts] of seenLive) if (now - ts > 120) seenLive.delete(key);
+    for (const v of visitors.slice(0, 4).reverse()) {
+      if (!Number.isFinite(v.ts) || now - v.ts > 120 || v.ts > now + 5) continue;
+      const name = String(v.name || "손님");
+      const raw = String(v.reply || "");
+      // Feed ids include a changing position in the log. Identify the actual event.
+      const key = JSON.stringify([v.ts, name, v.item, raw]);
+      if (seenLive.has(key)) continue;
+      seenLive.set(key, v.ts);
+      const pair = raw.match(/^\[문의\]\s*([\s\S]*?)\n\[답변\]\s*([\s\S]*)$/);
+      const question = pair?.[1] || (v.stage === "aisle" && v.bubble) || (v.item || "상품") + " 문의";
+      pending.push({kind:"live", ts:v.ts, name, look:lookFor(name), question,
+        reply:pair ? pair[2] : raw, failed:v.failed === true});
+    }
+    // Only recent conversations animate. The history and KPI cards are independent.
+    if (pending.length > 4) pending.splice(0, pending.length - 4);
+    nextVisit();
+    updateCount();
   }
 
   function renderChatFeed(list) {
@@ -282,119 +422,14 @@
     chatFeed.replaceChildren(...nodes);
   }
 
-  function updateCount() {
-    if (!countEl) return;
-    const n = activeMap.size;
-    countEl.textContent = n ? `매장 안 손님 ${n}명 활동 중` : "현재 매장 안 손님 없음 (실시간 대기 중)";
-  }
-
-  function hashIdx(str, mod) {
-    let h = 0;
-    for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
-    return h % mod;
-  }
-
-  function moveEl(el, pt) {
-    el._pt = pt;
-    const w = stage.clientWidth || 800;
-    const h = stage.clientHeight || 450;
-    const px = Math.round((pt.x / 100) * w);
-    const py = Math.round((pt.y / 100) * h);
-    el.style.transform = `translate3d(${px}px, ${py}px, 0) translate(-50%, -85%)`;
-  }
-  new ResizeObserver(() => {
-    for (const rec of activeMap.values()) {
-      if (rec.el._pt) moveEl(rec.el, rec.el._pt);
-    }
-  }).observe(stage);
-
-  function spawnVisitor(v, isSim = false) {
-    if (activeMap.has(v.id)) return;
-    const el = document.createElement("div");
-    el.className = "visitor" + (isSim ? " sim" : "");
-    el.dataset.stage = v.stage || "aisle";
-
-    const avatar = AVATARS[hashIdx(v.name || v.id, AVATARS.length)];
-    const bubble = document.createElement("div");
-    bubble.className = "vbubble";
-    bubble.textContent = v.bubble || `${v.item || "🛒"} 구경 중`;
-
-    const body = document.createElement("div");
-    body.className = "vbody";
-    body.setAttribute("aria-hidden", "true");
-    body.textContent = avatar;
-
-    const tag = document.createElement("div");
-    tag.className = "vname";
-    tag.textContent = v.name || "손님";
-
-    el.append(bubble, body, tag);
-    moveEl(el, POS.door);
-    stage.appendChild(el);
-
-    const aisleSpot = AISLES[hashIdx(v.id, AISLES.length)];
-    // Small jitter so multiple visitors don't overlap identically
-    const jitterX = ((hashIdx(v.id + "x", 9) - 4) * 1.4);
-    const jitterY = ((hashIdx(v.id + "y", 7) - 3) * 1.2);
-    const browsePt = { x: aisleSpot.x + jitterX, y: aisleSpot.y + jitterY };
-    const browsePt2 = { x: browsePt.x + (jitterX >= 0 ? -4 : 4), y: browsePt.y + 2 };
-
-    const timers = [];
-    const rec = { el, timers };
-    activeMap.set(v.id, rec);
-  
-
-  updateCount();
-
-    // 1. Walk in through glass door -> shelf/aisle
-    timers.push(setTimeout(() => {
-      el.classList.add("entered");
-      moveEl(el, browsePt);
-    }, 120));
-
-    // 2. Wander slightly in front of shelves (서성거림)
-    timers.push(setTimeout(() => {
-      if (!paused) moveEl(el, browsePt2);
-      el.classList.add("browsing");
-      if (v.reply) showManagerReply(v.name || "손님", v.reply);
-    }, 2200));
-
-    // 3. Move to checkout counter if register, or wander more then leave
-    if (v.stage === "settled" || v.stage === "register") {
-      timers.push(setTimeout(() => {
-        el.classList.remove("browsing");
-        bubble.textContent = v.stage === "settled" ? `🎉 ${v.item || "상품"} 결제 완료!` : `🧾 ${v.item || "상품"} 결제서 확인 중...`;
-        moveEl(el, POS.register);
-      }, 7200));
-    } else if (v.stage === "exit") {
-      timers.push(setTimeout(() => {
-        el.classList.remove("browsing");
-        bubble.textContent = "다음에 또 올게요~";
-        moveEl(el, POS.door);
-      }, 8200));
-    }
-
-    // 4. Exit after 15s (sim) or 55s (real visitor stays visible longer)
-    const stayMs = isSim ? 14000 : 55000;
-    timers.push(setTimeout(() => {
-      moveEl(el, POS.door);
-      el.classList.add("leaving");
-      setTimeout(() => {
-        el.remove();
-        activeMap.delete(v.id);
-        updateCount();
-      }, 1400);
-    }, stayMs));
-  }
 
   const simPanel = document.getElementById("simTestPanel");
   const simForm = document.getElementById("simTestForm");
   const simInput = document.getElementById("simTestInput");
-  const simSend = document.getElementById("simTestSend");
   const simResult = document.getElementById("simTestResult");
   let simBusy = false;
 
-  async function runRealA2ATest(question, itemLabel) {
+  async function runRealA2ATest(question) {
     if (simBusy || !question.trim()) return;
     simBusy = true;
     const chips = simPanel ? simPanel.querySelectorAll("button") : [];
@@ -402,15 +437,19 @@
     if (simInput) simInput.disabled = true;
 
     const t0 = performance.now();
-    const simId = "sim-" + Date.now();
-    spawnVisitor({
-      id: simId,
-      name: "손님-체험",
-      item: itemLabel || "🛍️ 테스트",
-      stage: "aisle",
-      bubble: question.length > 26 ? question.slice(0, 26) + "…" : question,
-      reply: ""
-    }, false);
+    const visit = {kind:"test", name:"손님 · 테스트", look:0, question, waiting:true};
+    setPaused(false);
+    playVisit(visit);
+    // An answer may arrive before the walk ends or after another preview has started.
+    function finishTest(reply, failed) {
+      visit.waiting = false;
+      visit.failed = failed;
+      visit.reply = reply;
+      if (current === visit) {
+        visit.answer();
+        updateCount();
+      }
+    }
 
     if (simResult) {
       simResult.hidden = false;
@@ -431,7 +470,8 @@
       const data = await res.json();
       clearInterval(timer);
       const sec = ((data.elapsed_ms || (performance.now() - t0)) / 1000).toFixed(2);
-      if (!data.ok) {
+      if (!res.ok || !data.ok) {
+        finishTest("", true);
         if (simResult) {
           simResult.innerHTML = `<div class="sim-meta"><span class="sim-badge err">⚠️ 실패 (${sec}초)</span></div><div>${String(data.error || "오류").replace(/</g, "&lt;")}</div>`;
         }
@@ -446,11 +486,10 @@
         if (simResult) {
           simResult.innerHTML = `<div class="sim-meta">${pathBadge}${jwtBadge}</div><div>${replySafe}</div>`;
         }
-        if (typeof showManagerSpeech === "function" && data.reply) {
-          showManagerSpeech(data.reply.slice(0, 90));
-        }
+        finishTest(data.reply || "", !data.reply);
       }
     } catch (err) {
+      finishTest("", true);
       clearInterval(timer);
       const sec = ((performance.now() - t0) / 1000).toFixed(2);
       if (simResult) {
@@ -463,33 +502,20 @@
     }
   }
 
-  if (simBtn && simPanel) {
-    simBtn.addEventListener("click", () => {
+  if (testBtn && simPanel) {
+    testBtn.addEventListener("click", () => {
       simPanel.hidden = !simPanel.hidden;
-      simBtn.textContent = simPanel.hidden ? "손님 입장 체험" : "테스트 패널 닫기";
-      if (!simPanel.hidden && simInput) simInput.focus();
+      testBtn.setAttribute("aria-expanded", String(!simPanel.hidden));
+      testBtn.textContent = simPanel.hidden ? "실제 문의 테스트" : "테스트 패널 닫기";
     });
     simPanel.querySelectorAll(".sim-chip").forEach(chip => {
-      chip.addEventListener("click", () => {
-        runRealA2ATest(chip.dataset.q || "", chip.dataset.item || "🛍️ 테스트");
-      });
+      chip.addEventListener("click", () => runRealA2ATest(chip.dataset.q || ""));
     });
-    if (simForm && simInput) {
-      simForm.addEventListener("submit", (e) => {
-        e.preventDefault();
-        const q = simInput.value.trim();
-        if (!q) return;
-        runRealA2ATest(q, "💬 직접 문의");
-      });
-    }
-  } else if (simBtn) {
-    simBtn.addEventListener("click", () => {
-      const base = SIM_POOL[simIdx++ % SIM_POOL.length];
-      spawnVisitor({ ...base, id: "sim-" + Date.now() }, true);
+    simForm?.addEventListener("submit", e => {
+      e.preventDefault();
+      runRealA2ATest(simInput.value.trim());
     });
   }
-
-  const seenLive = new Set();
   async function pollVisitors() {
     if (document.hidden) return;
     try {
@@ -613,21 +639,10 @@
             ? "비식품 (사입 참고 제외): " + nongoods.map(r => `${r.item} ${count(r.count - r.market_unhandled)}`).join(" · ") : "";
         }
       }
-      // Legacy stages include word matches. Only the ledger and hash counters
-      // above are evidence of payment or delivery.
-      const recent = (data.visitors || []).map(v => ["register","settled"].includes(v.stage)
-        ? {...v, stage:"aisle"} : v);
+      // The old "register" and "settled" labels can be word matches.
+      const recent = Array.isArray(data.visitors) ? data.visitors : [];
       renderChatFeed(recent);
-      const list = recent.slice(0, 4);
-      const now = Math.floor(Date.now() / 1000);
-      // Show visitors from the last 25 minutes on initial load, or any brand-new visitor immediately
-      for (const v of list) {
-        if (seenLive.has(v.id)) continue;
-        if (now - (v.ts || 0) <= 120) {
-          seenLive.add(v.id);
-          spawnVisitor(v, false);
-        }
-      }
+      enqueueLive(recent);
     } catch (e) {}
   }
 
