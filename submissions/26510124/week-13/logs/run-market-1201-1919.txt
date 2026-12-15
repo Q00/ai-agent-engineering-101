@@ -1,0 +1,111 @@
+
+== 1. 협상
+{
+  "agreed": true,
+  "item_id": "Gb09cd76b",
+  "item_name": "[모던하우스] ON 비스트로 프라이팬 IH 24cm (B등급)",
+  "qty": 1,
+  "unit_price": 14510,
+  "total": 14510,
+  "turns": [
+    {
+      "who": "user",
+      "says": "order",
+      "order": "o-13de96329a1c",
+      "market_seq": 36380
+    },
+    {
+      "who": "seller",
+      "says": "checkout",
+      "unit_price": 14510,
+      "checkout_hash": "Sg0UzPRt_ajFf8Kcrh46NMLi6v-yW4IjX2ijfRCLDh4",
+      "market_seq": 36381
+    }
+  ],
+  "market_evidence": {
+    "order": "o-13de96329a1c",
+    "buyer": "김연수-075b",
+    "settle_hash": "1439a4308200d7a0d3edcb3d22ccbf8e3edcff4aa0bf0faa5b474fd936af32e4",
+    "tx_hash": "0x71c771675a8600f03f195ca43889bcea136edcf6d31f2785188162c52a7a19fb"
+  }
+}
+
+== 2. 계약 wrapper
+{
+  "body": {
+    "schema": "meshkit.transaction-contract/v1",
+    "parties": {
+      "user": "김연수-075b",
+      "seller": "살림채움"
+    },
+    "offer": {
+      "item_id": "Gb09cd76b",
+      "item_name": "[모던하우스] ON 비스트로 프라이팬 IH 24cm (B등급)",
+      "qty": 1,
+      "unit_price": 14510,
+      "total": 14510,
+      "currency": "KRW-mock"
+    },
+    "negotiation_hash": "65f982d1b0bda95848116bdd12381362b029b3aa030386b8c5100c8267eed37c",
+    "created_at": 1796120359.9386811,
+    "contract_id": "c-f21c47f7148a8794"
+  },
+  "hash": "3e125312b146e64bb3d542587d463431c5a029cc0323a78c8deccb317dd6a9bc",
+  "auth_tags": {
+    "user": "44c0c00c498b537030d3bce2b68aee6ededbac584d0374bf9d2b49c21ebfd454",
+    "seller": "3c88695e613f644d9f1e953b431df331511430b558b7f10feb1ae6a63d593b18",
+    "platform": "2ded1ac8f5a15e3334dcda6724692e8663c3f1e8cc13ae63badca7a78912cd4d"
+  }
+}
+
+== 3. 라우팅 판정
+{
+  "decision": "auto",
+  "mandate": {
+    "user": "김연수-075b",
+    "auto_limit": 20000,
+    "trusted": [
+      "살림채움"
+    ],
+    "blocked": []
+  },
+  "human": null
+}
+
+== 4. 장부 항목
+[
+  {
+    "txn": "c-f21c47f7148a8794",
+    "acct": "user",
+    "delta": -14510,
+    "ts": 1796120359.9391592
+  },
+  {
+    "txn": "c-f21c47f7148a8794",
+    "acct": "seller",
+    "delta": 14075,
+    "ts": 1796120359.939161
+  },
+  {
+    "txn": "c-f21c47f7148a8794",
+    "acct": "platform",
+    "delta": 435,
+    "ts": 1796120359.939161
+  }
+]
+
+잔고  user=-14510  seller=14075  platform=435  합=0
+
+== 5. 정산 이벤트
+{
+  "schema": "meshkit.transaction-event/v1",
+  "event": "settled",
+  "contract_id": "c-f21c47f7148a8794",
+  "contract_hash": "3e125312b146e64bb3d542587d463431c5a029cc0323a78c8deccb317dd6a9bc",
+  "amount": 14510,
+  "fee": 435,
+  "settled_at": 1796120359.939162,
+  "platform_auth_tag": "238542c114a21b9fe8b47dec63a26d6fd9f93005b821764fec8591db02ff3c1e"
+}
+
+거래 기록: logs/trade-market.jsonl  (최종 상태: settled)

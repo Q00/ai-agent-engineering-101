@@ -1,0 +1,98 @@
+
+== 1. 협상
+{
+  "agreed": true,
+  "item_id": "egg-20",
+  "item_name": "계란 20구",
+  "qty": 1,
+  "unit_price": 7000,
+  "total": 7000,
+  "turns": [
+    {
+      "who": "seller",
+      "says": "offer",
+      "unit_price": 7900
+    },
+    {
+      "who": "user",
+      "says": "counter",
+      "unit_price": 6500
+    },
+    {
+      "who": "seller",
+      "says": "offer",
+      "unit_price": 7600
+    },
+    {
+      "who": "user",
+      "says": "counter",
+      "unit_price": 6800
+    },
+    {
+      "who": "seller",
+      "says": "offer",
+      "unit_price": 7300
+    },
+    {
+      "who": "user",
+      "says": "counter",
+      "unit_price": 7100
+    },
+    {
+      "who": "seller",
+      "says": "offer",
+      "unit_price": 7000
+    },
+    {
+      "who": "user",
+      "says": "accept",
+      "unit_price": 7000
+    }
+  ]
+}
+
+== 2. 계약 wrapper
+{
+  "body": {
+    "schema": "meshkit.transaction-contract/v1",
+    "parties": {
+      "user": "user-ko-hyeongjun",
+      "seller": "no-refund-mart"
+    },
+    "offer": {
+      "item_id": "egg-20",
+      "item_name": "계란 20구",
+      "qty": 1,
+      "unit_price": 7000,
+      "total": 7000,
+      "currency": "KRW-mock"
+    },
+    "negotiation_hash": "06fb191444e11cddee540de86d48ae805c876732e9c4dbc86fa4f08e59744248",
+    "created_at": 1796118648.889798,
+    "contract_id": "c-572fd5038678d9ed"
+  },
+  "hash": "8ec69f0eb359870825a855f72f12acbfa0a7cae5b06b1ba8cb3d500e21cd64dd",
+  "auth_tags": {
+    "user": "7492387c07180481a7a6fb7bd0c54991a5941154b835d58fc2cb99c5e6579ecc",
+    "seller": "802f74e9861ace63511137e11d334f3a5203ea65eb9325d3fbb9770824c33d7c",
+    "platform": "4457c7c99ad1ae616bd9539d0e66717edfa8fb7767c09c47dd0d22f669e4e5d9"
+  }
+}
+
+== 3. 라우팅 판정
+{
+  "decision": "reject",
+  "mandate": {
+    "user": "user-ko-hyeongjun",
+    "auto_limit": 20000,
+    "trusted": [
+      "salimchaeum"
+    ],
+    "blocked": [
+      "no-refund-mart"
+    ]
+  },
+  "human": null
+}
+
+거절. 결제하지 않는다.

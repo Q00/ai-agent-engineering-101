@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-Users-ideog-yong-Library-Mobile-Documents-com-apple-CloudDocs-Documents-------AX------ai-agent-engineering-101/91101629-b80c-46a3-bbf2-dfbd5fe75a60/scratchpad/week13-wt/submissions/26510124/week-13/trade.py", line 167, in <module>
+    main()
+  File "/private/tmp/claude-501/-Users-ideog-yong-Library-Mobile-Documents-com-apple-CloudDocs-Documents-------AX------ai-agent-engineering-101/91101629-b80c-46a3-bbf2-dfbd5fe75a60/scratchpad/week13-wt/submissions/26510124/week-13/trade.py", line 163, in main
+    args.fn(args)
+  File "/private/tmp/claude-501/-Users-ideog-yong-Library-Mobile-Documents-com-apple-CloudDocs-Documents-------AX------ai-agent-engineering-101/91101629-b80c-46a3-bbf2-dfbd5fe75a60/scratchpad/week13-wt/submissions/26510124/week-13/trade.py", line 105, in refund
+    check_transition(log.state, "refunded")  # 장부를 건드리기 전에 먼저 막는다
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/claude-501/-Users-ideog-yong-Library-Mobile-Documents-com-apple-CloudDocs-Documents-------AX------ai-agent-engineering-101/91101629-b80c-46a3-bbf2-dfbd5fe75a60/scratchpad/week13-wt/submissions/26510124/week-13/record.py", line 26, in check_transition
+    raise IllegalTransition(f"허용되지 않는 전이: {current} -> {to}")
+record.IllegalTransition: 허용되지 않는 전이: cancelled -> refunded

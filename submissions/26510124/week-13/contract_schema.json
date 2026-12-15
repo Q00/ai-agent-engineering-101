@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "meshkit.transaction-contract/v1 wrapper (week-13, 26510124)",
+  "description": "contract.py의 seal()이 만드는 정본 계약. hash는 body를 키 정렬·공백 없는 UTF-8 JSON으로 만든 SHA-256이다. contract_id는 contract_id를 넣기 전의 body 해시 앞 16자에 c-를 붙인 값이다. auth_tags는 각 당사자의 데모 키로 만든 body의 HMAC-SHA256이다.",
+  "type": "object",
+  "required": ["body", "hash", "auth_tags"],
+  "additionalProperties": false,
+  "properties": {
+    "body": {
+      "type": "object",
+      "required": ["schema", "contract_id", "parties", "offer", "negotiation_hash", "created_at"],
+      "additionalProperties": false,
+      "properties": {
+        "schema": {"const": "meshkit.transaction-contract/v1"},
+        "contract_id": {"type": "string", "pattern": "^c-[0-9a-f]{16}$"},
+        "parties": {
+          "type": "object",
+          "required": ["user", "seller"],
+          "additionalProperties": false,
+          "properties": {"user": {"type": "string"}, "seller": {"type": "string"}}
+        },
+        "offer": {
+          "type": "object",
+          "required": ["item_id", "item_name", "qty", "unit_price", "total", "currency"],
+          "additionalProperties": false,
+          "properties": {
+            "item_id": {"type": "string"},
+            "item_name": {"type": "string"},
+            "qty": {"type": "integer", "minimum": 1},
+            "unit_price": {"type": "integer", "minimum": 0},
+            "total": {"type": "integer", "minimum": 0, "description": "unit_price * qty. 결제 레이어가 읽는 금액"},
+            "currency": {"const": "KRW-mock"}
+          }
+        },
+        "negotiation_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "합의문의 SHA-256"},
+        "created_at": {"type": "number", "description": "유닉스 시각"}
+      }
+    },
+    "hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "auth_tags": {
+      "type": "object",
+      "required": ["user", "seller", "platform"],
+      "additionalProperties": false,
+      "properties": {
+        "user": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "seller": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "platform": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    }
+  }
+}

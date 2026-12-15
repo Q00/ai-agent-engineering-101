@@ -1,0 +1,12 @@
+[PASS] 기록 사슬: seq가 이어지고 각 줄의 prev가 앞 줄의 해시와 같다  (5줄)
+[PASS] 협상 재생: 기록된 입력으로 다시 돌리면 같은 합의문이 나온다
+[PASS] 계약이 협상 바로 다음에 있고 스키마가 meshkit.transaction-contract/v1 이다
+[PASS] 계약 해시가 body에서 다시 계산한 값과 같다
+[PASS] 계약 인증 태그 셋(user, seller, platform)이 모두 맞다
+[PASS] 계약이 그 협상을 가리키고, 금액이 합의와 같다  (total=7000)
+[PASS] 라우팅 판정이 기록된 mandate로 다시 계산한 값과 같다  (reject)
+[PASS] 상태 전이가 전부 허용된 전이다  (created -> cancelled)
+[PASS] 승인되지 않은 거래는 cancelled로 끝나고, 승인된 거래는 settled 또는 refunded로 끝난다  (cancelled)
+[PASS] 결제하지 않은 거래에는 장부 항목도 이벤트도 없다
+
+OK: 10/10 통과

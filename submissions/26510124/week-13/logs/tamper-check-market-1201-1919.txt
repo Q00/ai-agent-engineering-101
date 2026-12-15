@@ -1,0 +1,23 @@
+
+## 계약 금액을 1/10로 고침 -> verify 종료 코드 1, FAIL 8개
+[FAIL] 기록 사슬: seq가 이어지고 각 줄의 prev가 앞 줄의 해시와 같다  (13줄)
+[FAIL] 계약 해시가 body에서 다시 계산한 값과 같다
+[FAIL] 계약 인증 태그 셋(user, seller, platform)이 모두 맞다
+[FAIL] 계약의 손님·가게·금액이 시장 정산 줄과 같다
+[FAIL] 계약이 그 협상을 가리키고, 금액이 합의와 같다  (total=1451)
+[FAIL] 정산 항목이 user -금액, seller +(금액-수수료), platform +수수료 이다  ({"user": -14510, "seller": 14075, "platform": 435})
+[FAIL] 정산 이벤트: 스키마·인증 태그가 맞고 계약 ID·해시·금액이 계약과 같다
+[FAIL] 환불 이벤트: 스키마·인증 태그가 맞고 같은 계약을 가리킨다
+
+## 원 결제 장부 묶음을 지움 -> verify 종료 코드 1, FAIL 6개
+[FAIL] 기록 사슬: seq가 이어지고 각 줄의 prev가 앞 줄의 해시와 같다  (12줄)
+[FAIL] 정산 항목이 user -금액, seller +(금액-수수료), platform +수수료 이다  ({"user": 14510, "seller": -14075, "platform": -435})
+[FAIL] 기록된 잔고(settle 뒤)가 항목을 다시 더한 값과 같고 합이 0이다  ({"user": -14510, "seller": 14075, "platform": 435})
+[FAIL] 기록된 잔고(refund 뒤)가 항목을 다시 더한 값과 같고 합이 0이다  ({"user": 0, "seller": 0, "platform": 0})
+[FAIL] 환불은 원 결제의 정확한 반대 항목을 덧붙인 것이고, 원 항목은 그대로 있다
+[FAIL] 환불 후 세 계정 잔고가 모두 거래 전(0)과 같다  ({"user": 14510, "seller": -14075, "platform": -435})
+
+## 마지막 줄(refunded 상태)을 잘라냄 -> verify 종료 코드 1, FAIL 1개
+[FAIL] 환불이 없으면 장부 묶음과 이벤트가 하나씩이다
+
+3/3 변조를 잡았다
