@@ -1,0 +1,14 @@
+name: a2a_handler
+description: 한국어 고객 요청을 본품명 기준으로 엄격 매칭한다. 요청 품목과 직접 일치하는 본품만 checkout_jwt를 발급하며 칫솔꽂이·거치대 등 액세서리, 카테고리 겹침, 무관 대체품은 제외한다. 명확한 재고가 없으면 품절 응답만 반환한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [customers.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 20
+replaces: a2a_handler@19

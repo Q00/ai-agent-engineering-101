@@ -1,0 +1,12 @@
+name: a2a_handler
+description: 실시간 재고에서 SKU 또는 상품명을 찾아 인증서·등급·가격과 서명된 체크아웃을 제공한다. 표준 A2A args.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 20
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 2
+replaces: a2a_handler@1

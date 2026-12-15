@@ -1,0 +1,10 @@
+name: shop_snapshot
+description: 내 재고와 거래를 조회한다. args {summary?: true}: 간결한 SKU 수·재고원가·내 장부 및 문의 기록만 표시.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 4
+replaces: shop_snapshot@3

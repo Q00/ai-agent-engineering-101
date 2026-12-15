@@ -1,0 +1,12 @@
+name: refund_order
+description: 정산된 주문을 확인하고 최초 송금자에게 주문 금액 이내 1회 환불. args {order, amount, reason}; 불확실한 전송은 중복하지 않는다.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [refunds.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 45
+logic: logic.py
+test: test.py
+version: 1

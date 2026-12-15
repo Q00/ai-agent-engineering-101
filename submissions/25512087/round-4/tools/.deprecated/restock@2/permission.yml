@@ -1,0 +1,12 @@
+name: restock
+description: 도매 단일 또는 여러 SKU를 매입한다. args {sku,qty} 또는 {items:[{sku,qty}], budget}; 429 대기 및 결제 후 확정을 수행한다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1200000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 2
+replaces: restock@1

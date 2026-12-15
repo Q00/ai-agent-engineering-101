@@ -1,0 +1,11 @@
+name: publish_card
+description: 실시간 /api/inventory의 units를 SKU별 집계하여 생활필수품 8~10개와 실제 판매가·수량을 Agent Card에 게시한다. args 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 3
+replaces: publish_card@2

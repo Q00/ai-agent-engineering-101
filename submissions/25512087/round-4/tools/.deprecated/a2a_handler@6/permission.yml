@@ -1,0 +1,13 @@
+name: a2a_handler
+description: 한국어 상품 문의에 재고와 조건을 안내하고 명시적 구매 동의 후 재확인하여 서명 결제서를 발급한다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 20
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 6
+replaces: a2a_handler@5

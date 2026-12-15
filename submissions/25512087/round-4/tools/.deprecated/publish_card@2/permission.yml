@@ -1,0 +1,11 @@
+name: publish_card
+description: 실시간 재고에서 생활품 대표 목록을 생성해 Agent Card를 갱신한다. args 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 2
+replaces: publish_card@1

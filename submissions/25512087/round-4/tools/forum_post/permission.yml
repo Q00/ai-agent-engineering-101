@@ -1,0 +1,10 @@
+name: forum_post
+description: 한국어 포럼 게시 또는 최근 자가 게시 확인. args {text} 또는 {check:true}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: forum_post@1

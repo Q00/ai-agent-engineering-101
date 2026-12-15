@@ -1,0 +1,13 @@
+name: a2a_handler
+description: 한국어 요청을 품목명·카테고리·동의어로 엄격 매칭한다. 명확히 일치하는 재고에만 등급·기한·보증·가격과 즉시 checkout_jwt를 제공하고, 불일치 품목은 품절 응답만 한다. 자동 A2A 입력을 받는다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [customer_history.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 16
+replaces: a2a_handler@15
