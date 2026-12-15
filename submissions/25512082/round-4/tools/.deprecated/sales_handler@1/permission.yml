@@ -1,0 +1,10 @@
+name: sales_handler
+description: A2A 판매 문의를 한국어로 응답한다. 신규 볶음밥의 SKU·가격·수량과 구매 의사가 명확히 합의되기 전에는 defer하고 결제서를 발급하지 않는다.
+permission:
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 1

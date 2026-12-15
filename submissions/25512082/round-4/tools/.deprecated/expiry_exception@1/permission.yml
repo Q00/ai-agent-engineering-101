@@ -1,0 +1,12 @@
+name: expiry_exception
+description: 승인된 임박품 두 unit의 확정 구매만 고정 가격·예산·재고·마감·공유 예약 및 손실 한도를 검증하여 결제서를 발급한다. args: {unit, sku, grade, price, budget, quantity, confirmed}
+permission:
+  network: [market.ourolabs.ai]
+  write: [offers.json, offers.json.lock, offers.json.tmp]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

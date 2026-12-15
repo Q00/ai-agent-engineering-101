@@ -1,0 +1,13 @@
+name: expiry_exception
+description: 승인된 두 임박품 할인 제한 v2의 격리 검사 전용. 운영 검토 전 실제 결제서 발급을 차단한다. args: {unit,sku,grade,price,budget,quantity,confirmed}
+permission:
+  network: [market.ourolabs.ai]
+  write: [offers.json, offers.json.lock, offers.json.tmp]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: expiry_exception@1

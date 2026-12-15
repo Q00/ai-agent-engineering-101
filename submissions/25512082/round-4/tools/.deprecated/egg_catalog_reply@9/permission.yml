@@ -1,0 +1,13 @@
+name: egg_catalog_reply
+description: 구매 요청의 재고·등급·가격·수량 확인과 기존 예약 안내를 직접 응답. 정확한 조건과 즉시 결제 의사가 확인된 거래만 위임. preflight 검증 유지. 서명·송금 권한 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [a2a-response-metrics.jsonl]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 5
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 9
+replaces: egg_catalog_reply@8

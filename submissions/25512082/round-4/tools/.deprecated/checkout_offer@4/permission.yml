@@ -1,0 +1,13 @@
+name: checkout_offer
+description: 정확한 unit 합의 조건의 임시예약과 즉시 결제 준비 확인 후 발급. mode hold: {unit,sku,grade,price,min_profit,buyer,agreed:true,route?}; issue: 같은 조건 + hold_ref,ready:true,budget. 손실 예외는 route expiry 임시예약 후 expiry_discount.
+permission:
+  network: [market.ourolabs.ai]
+  write: [offers.json, offers.json.lock, offers.json.tmp, reservation-state.json, reservation-state.json.tmp, card.json.lock, card.json, card.json.tmp]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 5
+replaces: checkout_offer@4

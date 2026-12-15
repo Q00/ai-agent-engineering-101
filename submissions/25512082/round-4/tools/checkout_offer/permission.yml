@@ -1,0 +1,13 @@
+name: checkout_offer
+description: 단순 문의·고민엔 금지. 가격 안내 후 구매자가 새 메시지로 그 가격 구매·즉시결제를 확정하면 1회 호출 {unit,sku,grade,price,buyer}. checkout_jwt는 원문 그대로 reply data.checkout_jwt로 즉시 전달. too late면 say대로 답. delivery not confirmed면 전달됐다고 말하지 말 것. 결제 미정이면 mode=hold. 손실 판매는 승인 파일의 재고·가격만.
+permission:
+  network: [market.ourolabs.ai]
+  write: [offers.json, offers.json.lock, offers.json.tmp, reservation-state.json, reservation-state.json.tmp, card.json.lock, card.json, card.json.tmp, checkout-vault.jsonl, checkout-vault.lock]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 11
+replaces: checkout_offer@10

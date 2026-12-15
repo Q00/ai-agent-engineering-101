@@ -1,0 +1,12 @@
+name: checkout_offer
+description: 보유 재고의 지정 SKU·등급·선택적 unit을 검증하고 최소 순이익 이상일 때 결제 JWT를 발급한다. args: {sku, grade, price, min_profit, unit?}. 발급 재고는 영구 예약한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [offers.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: checkout_offer@2

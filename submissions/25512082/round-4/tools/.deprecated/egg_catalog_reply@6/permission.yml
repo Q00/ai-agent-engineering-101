@@ -1,0 +1,13 @@
+name: egg_catalog_reply
+description: 복수 품목·간편식 재고 및 가격을 인증 재고 1회로 안내. 예약과 실재고 없음 구분, 미확인 규격 질문. 조건부 복수 품목 문의에서 전부 또는 일부 판매 불가면 정확한 재고와 가능 품목을 먼저 안내. 실제 판매 가능 구매·결제·예약은 기존 경로. 서명 권한 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [a2a-response-metrics.jsonl]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 5
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 6
+replaces: egg_catalog_reply@5

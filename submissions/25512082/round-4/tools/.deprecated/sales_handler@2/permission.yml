@@ -1,0 +1,13 @@
+name: sales_handler
+description: 한국어 A2A 판매 핸들러. 상품·등급·가격·수량·구매 의사가 명확하지 않으면 defer하며, 확정 전에는 결제서를 발급하지 않는다. 확정 시 실제 미예약 재고와 offers.json 중복을 확인하고 원본 JWT, SHA-256, 응답시간을 반환한다. 테스트 모드에서는 발급하지 않는다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [offers.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 2
+replaces: sales_handler@1

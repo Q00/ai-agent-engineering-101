@@ -1,0 +1,13 @@
+name: expiry_exception
+description: 승인된 두 임박품의 할인 한도와 예약을 검증한다. 운영 승인 마커 없이는 발급하지 않는다. args: {unit,sku,grade,price,budget,quantity,confirmed}
+permission:
+  network: [market.ourolabs.ai]
+  write: [offers.json, offers.json.lock, offers.json.tmp]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: expiry_exception@2

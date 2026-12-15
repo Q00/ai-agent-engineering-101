@@ -1,0 +1,11 @@
+name: shop_ops
+description: 상점 운영 API를 조회하고 공급을 구매한다. args: {op: catalog|demand|restock|prices|inventory|buy, sku: SKU, qty: 1..20}. buy는 quote를 받고 shop 지갑으로 정확히 결제한 뒤 확정한다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 20000000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1

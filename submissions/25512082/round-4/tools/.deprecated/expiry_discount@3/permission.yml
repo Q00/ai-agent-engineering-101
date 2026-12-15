@@ -1,0 +1,13 @@
+name: expiry_discount
+description: 승인 정책과 원장 증빙을 검증하는 임박 식품 손실 할인. args: {mode: preview|issue, unit, sku, grade, price, confirmed?, budget?, quantity?}
+permission:
+  network: [market.ourolabs.ai]
+  write: [offers.json, offers.json.tmp, offers.json.lock, expiry-general-loss.json, expiry-general-loss.json.tmp]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 3
+replaces: expiry_discount@2

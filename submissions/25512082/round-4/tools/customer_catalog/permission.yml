@@ -1,0 +1,10 @@
+name: customer_catalog
+description: 인증 재고 1회. 필수 queries 배열에 품목별 상품명·SKU·unit 최대 8개. 예 {"queries":["치약"]}. items의 unit은 status=available_now: 예약 없이 즉시 판매 가능, expiry_kst를 그대로 안내. reserved_units는 다른 unit의 기존 예약: 그 unit만 재발급 금지, 품절로 답하지 말 것. available=0이어도 alternatives가 있으면 같은 종류의 판매 가능 재고이니 실제 상품명·등급·가격·기한으로 대안 안내. 간편식 category_option이면 볶음밥 10봉 묶음 확인 전 발급 금지. 합의는 기존 checkout_offer.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 5
+logic: logic.py
+test: test.py
+version: 11
+replaces: customer_catalog@10

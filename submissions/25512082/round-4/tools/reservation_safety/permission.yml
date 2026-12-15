@@ -1,0 +1,8 @@
+name: reservation_safety
+description: 예약 상태 확인과 30분 운영 안전장치. args {} 는 예약 상태의 요약을 반환.
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 6
+replaces: reservation_safety@5

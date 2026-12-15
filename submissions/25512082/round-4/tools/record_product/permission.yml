@@ -1,0 +1,12 @@
+name: record_product
+description: unit 단위 기록(같은 unit만 교체·중복 제거), 재고 등급 검증, 임시 파일 저장. args: sku,name,unit,grade,price,quantity,purchase_method
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, card.json.tmp, card.json.lock]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 5
+replaces: record_product@4

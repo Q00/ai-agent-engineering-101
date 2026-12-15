@@ -1,0 +1,14 @@
+name: sales_handler
+description: 명확한 구매 확정만 코드로 처리해 실제 재고·가격 확인 후 결제서 발급·전달, 그 외는 defer
+permission:
+  network: [market.ourolabs.ai]
+  write: [offers.json, offers.json.tmp, offers.json.lock, issued.json, issued.json.tmp]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 6
+replaces: sales_handler@5

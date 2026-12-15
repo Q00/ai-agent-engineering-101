@@ -1,0 +1,12 @@
+name: shop_ops
+description: 상점 운영 조회, 카탈로그 이름 필터 및 한도·등급 검증 도매 구매. args: {op: catalog|demand|restock|prices|inventory|buy, query?, sku?, qty?, max_total?, grades?}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 20000000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 3
+replaces: shop_ops@2

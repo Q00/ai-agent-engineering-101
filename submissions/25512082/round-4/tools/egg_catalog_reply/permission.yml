@@ -1,0 +1,14 @@
+name: egg_catalog_reply
+description: 재고·등급·가격 문의 직접 응답(v16)+예약 원본 재전달(v17)+한 품목 결제서 즉시 발급·오발급 차단(v19)+승인 파일·소비기한 단계 상한 안 손실판매, 같은 구매자 정산 완료 품목 언급 제외 후 새 품목 발급(v20). 송금 권한 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [a2a-response-metrics.jsonl, a2a-inbox.jsonl, offers.json, offers.json.lock, offers.json.tmp, reservation-state.json, reservation-state.json.tmp, card.json.lock, card.json.tmp, card.json, checkout-vault.jsonl, checkout-vault.lock]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 20
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 20
+replaces: egg_catalog_reply@19

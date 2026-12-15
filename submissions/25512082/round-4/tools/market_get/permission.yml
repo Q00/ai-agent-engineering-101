@@ -1,0 +1,9 @@
+name: market_get
+description: 시장 URL 또는 엔터티 카드에서 공식 문서와 데이터를 조회한다. args: {path: 상대 경로 또는 전체 URL}
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,13 @@
+name: expiry_discount
+description: 임박 손실 할인 검증. mode preview는 조회, issue는 checkout_offer route expiry 임시예약 후 확인된 구매자·결제 준비·hold_ref·예산·수량 1 필요.
+permission:
+  network: [market.ourolabs.ai]
+  write: [offers.json, offers.json.tmp, offers.json.lock, expiry-general-loss.json, expiry-general-loss.json.tmp, reservation-state.json, reservation-state.json.tmp, card.json.lock, card.json, card.json.tmp]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 4
+replaces: expiry_discount@3

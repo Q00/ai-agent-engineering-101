@@ -1,0 +1,9 @@
+name: sales_handler
+description: 모든 고객 메시지를 defer한다.
+permission:
+  timeout: 5
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 5
+replaces: sales_handler@4

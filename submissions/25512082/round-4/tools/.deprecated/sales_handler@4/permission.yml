@@ -1,0 +1,14 @@
+name: sales_handler
+description: A2A 판매 요청을 검증하는 안전한 판매 핸들러. text/data/history에서 SKU·등급·수량·가격·확정을 파악하고 card.json products[].price와 inventory의 원가·재고를 대조한다. 등록 가격과 정확히 일치하고 비용 반영 순이익이 양수인 경우에만, 운영 승인 플래그가 있을 때 kit.sign_jwt로 원본 JWT를 생성한다. data.checkout_jwt와 SHA-256을 반환하며 중복 미정산 예약을 차단한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [offers.json, sales_test_offers.json, card.json, inventory.json, stock.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 4
+replaces: sales_handler@3

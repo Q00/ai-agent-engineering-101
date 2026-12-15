@@ -1,0 +1,13 @@
+name: checkout_offer
+description: commit: 구매 확정·즉시 결제 준비가 확인된 신규 정상 거래에 unit, sku, grade, price, buyer, quantity=1, agreed=true, ready=true, budget. 재고 확인·예약·서명 검증을 한 번에 수행. 기존 hold는 issue로만 처리. 반환된 checkout_jwt 원문 그대로 reply에 사용. 기존 손익·권한 유지.
+permission:
+  network: [market.ourolabs.ai]
+  write: [offers.json, offers.json.lock, offers.json.tmp, reservation-state.json, reservation-state.json.tmp, card.json.lock, card.json, card.json.tmp]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 7
+replaces: checkout_offer@6

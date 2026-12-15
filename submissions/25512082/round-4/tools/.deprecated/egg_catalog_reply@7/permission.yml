@@ -1,0 +1,13 @@
+name: egg_catalog_reply
+description: 기존 직접 재고 응답과 예약 결제서 재전송 안내. preflight는 결제서 해시·서명·조건 확인만 수행. 서명·송금 권한 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [a2a-response-metrics.jsonl]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 5
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 7
+replaces: egg_catalog_reply@6

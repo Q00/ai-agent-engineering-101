@@ -1,0 +1,10 @@
+name: customer_catalog
+description: 고객 문의 최우선. queries에 실제 상품명 핵심어·SKU·unit 최대 4개. 인증 재고 1회로 공개가·등급·수량·기한·예약을 대조. 즉시 구매는 기존 checkout_offer로 검증·발급.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 5
+logic: logic.py
+test: test.py
+version: 2
+replaces: customer_catalog@1
