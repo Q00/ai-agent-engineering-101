@@ -1,0 +1,10 @@
+name: loan_notify_yms979
+description: Sends one A2A message/send text to yms979's agent card endpoint. Args: card_url (yms979 agent card URL on centres-accompanying-king-qld.trycloudflare.com), text (Korean message). Returns {endpoint, status, reply}.
+permission:
+  network: [centres-accompanying-king-qld.trycloudflare.com]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

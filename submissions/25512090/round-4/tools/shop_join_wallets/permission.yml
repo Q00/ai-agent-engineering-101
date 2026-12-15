@@ -1,0 +1,11 @@
+name: shop_join_wallets
+description: Aggregates shop join entries (kind join, data.role shop) from GET /api/ledger per shop name: the distinct data.pubkey values, join count, first and last seq. Args: max_pages (int, default 12). Returns {shops: {name: {pubkeys, joins, first_seq, last_seq}}, scanned, after} or {error}. Read-only.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_join_wallets@1

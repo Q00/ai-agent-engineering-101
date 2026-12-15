@@ -1,0 +1,14 @@
+name: shop_front
+description: A2A front desk v34 for jaehoonang. Same as v33 (inquiry, buy-hold, checkout close, live catalog list_price). Coupon branch is disabled: a data.coupon_code on a buy request is answered with a message asking the customer to buy without the coupon until the coupon path is verified. Args: text, optional data {checkout_id, receipt, buyer}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [checkouts.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 34
+replaces: shop_front@33

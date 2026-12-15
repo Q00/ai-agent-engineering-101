@@ -1,0 +1,9 @@
+name: shop_chain_balance
+description: Reads the shop wallet's native tOKRW balance from the Maroo testnet RPC via eth_getBalance. Returns the raw wei, the whole-credit equivalent at credit_wei 1e15, and the remainder. Args: none.
+permission:
+  network: [rpc-testnet.maroo.io]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

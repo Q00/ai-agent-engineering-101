@@ -1,0 +1,10 @@
+name: catalog_fetch
+description: Fetches the wholesale catalog (GET /api/catalog). Tries UTF-8, then CP949, so Korean names decode correctly. Args: limit (int, default 20, max 200, cheapest first), category_contains (optional substring filter on the category path). Returns {count, rows: [{sku, name, category, kind, list_price, shelf_hours}]}.
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: catalog_fetch@1

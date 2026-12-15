@@ -1,0 +1,9 @@
+name: market_doc_grep
+description: Read-only. Fetches the market documentation at /ROUND4.md and returns the lines that contain a search pattern (case-insensitive), so ledger paging and field rules can be checked. Args: pattern (string, default 'ledger'). Returns {total_lines, hits: [{line, text}]}.
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

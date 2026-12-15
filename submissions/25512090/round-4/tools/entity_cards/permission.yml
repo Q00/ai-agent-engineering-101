@@ -1,0 +1,9 @@
+name: entity_cards
+description: Fetches the Agent Cards of the order desk, wholesale market, and scoreboard with GET requests. Args: none. Returns {orders, wholesale, board} each as the card JSON, or {error: <text>}.
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

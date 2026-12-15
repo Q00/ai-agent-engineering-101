@@ -1,0 +1,12 @@
+name: loan_send
+description: Sends a tOKRW loan from the jaehoonang shop wallet to a borrower shop address via kit.pay(role='shop') and appends it to loan_ledger.json with status outstanding. Args: borrower (shop name), address (0x wallet from join pubkey), principal (whole credits), rate (e.g. 0.05), days (default 7), max_outstanding (default 1500), ledger_path (optional, test only).
+permission:
+  network: [market.ourolabs.ai, maroo.ourolabs.ai]
+  write: [loan_ledger.json, loan_ledger_test.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 2000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1

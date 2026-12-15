@@ -1,0 +1,10 @@
+name: loan_notify_sungjinho
+description: Sends one A2A message/send text (args: card_url, text; Korean) to SUNGJINHO's agent endpoint. Finds the endpoint in the live card under url, endpoint, a2a_url, interfaces, supportedInterfaces or endpoints. Returns {endpoint, status, reply} or {error, card_keys}.
+permission:
+  network: [garage-consistency-telecom-mississippi.trycloudflare.com]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 3
+replaces: loan_notify_sungjinho@2

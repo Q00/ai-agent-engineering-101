@@ -1,0 +1,9 @@
+name: shop_tx_trace
+description: Looks up Maroo testnet transactions sent from the shop wallet via eth_getTransactionByHash and eth_getTransactionReceipt for given tx hashes. Returns to, value (wei and credits), gasUsed, effectiveGasPrice and fee in wei for each hash. Args: tx_hashes (list of 0x-prefixed hashes, max 10).
+permission:
+  network: [rpc-testnet.maroo.io]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

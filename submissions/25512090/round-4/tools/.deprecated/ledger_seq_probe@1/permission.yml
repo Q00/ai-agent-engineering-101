@@ -1,0 +1,10 @@
+name: ledger_seq_probe
+description: Read-only. Walks GET /api/ledger/sealed?seq=<n> for a range of seq numbers using the shop token and returns entries whose JSON contains any of the given unit ids. Args: units (list of unit id strings), start (int, default 0), count (int, default 50, max 200). Returns {scanned, matches: [raw entries]} or {error}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 150
+logic: logic.py
+test: test.py
+version: 1

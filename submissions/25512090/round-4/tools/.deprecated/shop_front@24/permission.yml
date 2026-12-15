@@ -1,0 +1,14 @@
+name: shop_front
+description: A2A front desk v24 for jaehoonang, code only, no model call. Args: text (string), data (object, optional). Inquiries quote price and free count and hold nothing. A buy phrase (살게, 살래, 구매, 예약, 담아, 주문) with a named item issues a 1-hour hold through the checkout path and replies with checkout_id and checkout_jwt. data.checkout_id plus data.receipt marks the sale sold only when the receipt matches the issued record (shop, unit, sku, amount, non-zero tx_hash) and the hold is still within 1 hour.
+permission:
+  network: [market.ourolabs.ai]
+  write: [checkouts.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 24
+replaces: shop_front@23

@@ -1,0 +1,9 @@
+name: shop_tx_scan
+description: Scans the latest N blocks (default 200, max 500) on the Maroo testnet RPC for transactions sent from the shop wallet, then reads each one's receipt. Returns head block, blocks scanned, and per-tx hash, to, value in credits, gasUsed, effectiveGasPrice, fee_wei and status (max 20 txs, newest first). Args: blocks (int, optional).
+permission:
+  network: [rpc-testnet.maroo.io]
+  pay_limit: 0
+  timeout: 170
+logic: logic.py
+test: test.py
+version: 1

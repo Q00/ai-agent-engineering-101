@@ -1,0 +1,12 @@
+name: checkout_issue
+description: Issues a signed shop checkout for one SKU. Args: sku (string). Reads my inventory and the wholesale catalog (first 200 rows) for the list price, picks the earliest-expiring free unit of that SKU, signs checkout_jwt with the shop wallet (payload: id, shop, shop_url, item, price, task, iat, unit, claim when grade is A/B/C), and records it in checkouts.json as status issued. Units already issued in the last hour or marked sold are skipped. Returns {checkout_jwt, checkout_id, unit, sku, name, price, claim} or {error}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [checkouts.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

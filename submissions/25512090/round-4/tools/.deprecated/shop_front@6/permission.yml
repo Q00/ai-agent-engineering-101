@@ -1,0 +1,14 @@
+name: shop_front
+description: A2A front desk for jaehoonang, answering customers in code with no model call. Stock questions get batch lines (item, count, sale price, expiry, grade). When a customer names an item in stock, it issues a signed checkout (checkout_id and checkout_jwt) and records it as issued. When a customer sends data.checkout_id plus data.receipt (the mandate_receipt from clearing /api/settle), it marks the sale sold only if the receipt matches the issued record, carries a sig and order, and the unit is no longer in the market's inventory (the market removes it on settlement). Args (via message): text, data
+permission:
+  network: [market.ourolabs.ai]
+  write: [checkouts.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 6
+replaces: shop_front@5

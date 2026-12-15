@@ -1,0 +1,9 @@
+name: chain_facts
+description: Fetches GET /api/chain from the Maroo bank (credit_wei, market_fee_bps, network_fee_credits, market_address, rpc) so the +205 balance difference seen on each wholesale_buy can be checked against published fees. Args: none. Returns {status, chain} or {error}.
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

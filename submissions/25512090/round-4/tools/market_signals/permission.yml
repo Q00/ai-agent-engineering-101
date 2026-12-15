@@ -1,0 +1,9 @@
+name: market_signals
+description: Fetches the public wholesale signals with GET requests: the SKU catalog, category demand, the restock window and surge prices. Args: none. Returns {catalog, demand, restock, surge} or {error: <text>}.
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 40
+logic: logic.py
+test: test.py
+version: 1

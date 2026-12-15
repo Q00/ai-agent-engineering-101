@@ -1,0 +1,14 @@
+name: shop_front
+description: A2A front desk v33 for jaehoonang. Same behavior as v32 (inquiry, buy-hold, checkout close, live catalog list_price) plus loyalty coupon: if data.coupon_code is present on a buy request, call coupon_desk redeem with buyer=data.buyer (or claimed_from) and price=list price, and store the discounted price in the checkout record and signed checkout_jwt before the customer pays. Args: text, optional data {checkout_id, receipt, coupon_code, coupon_jwt, buyer}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [checkouts.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 33
+replaces: shop_front@32

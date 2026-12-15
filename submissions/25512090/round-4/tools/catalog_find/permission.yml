@@ -1,0 +1,9 @@
+name: catalog_find
+description: Pages the wholesale catalog (GET /api/catalog, limit 200 per page) and returns SKUs whose name contains name_contains (default 주스) and whose category does not contain 생수, sorted by list_price. Args: name_contains (string, default 주스), category_contains (string, optional), want (int, default 30). Returns {count, hits: [{sku, name, category, list_price, shelf_hours, kind}]}.
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 1

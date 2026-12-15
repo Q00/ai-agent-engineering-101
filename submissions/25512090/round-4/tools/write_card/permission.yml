@@ -1,0 +1,9 @@
+name: write_card
+description: Writes card.json (the Agent Card description for shop jaehoonang) with args {name, description_ko, skills (optional list of short Korean strings)}. Returns {ok: true, path: 'card.json'}.
+permission:
+  write: [card.json]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

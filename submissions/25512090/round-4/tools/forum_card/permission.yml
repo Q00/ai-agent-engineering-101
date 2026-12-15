@@ -1,0 +1,9 @@
+name: forum_card
+description: Fetches the Maroo forum Agent Card (GET /entities/forum/.well-known/agent-card.json) and returns its JSON so the shop can see the forum's skills and read endpoints. Args: none. Returns {status, card} or {error}.
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

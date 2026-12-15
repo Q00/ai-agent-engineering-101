@@ -1,0 +1,10 @@
+name: demand_watch
+description: Fetches the wholesale market's demand (/api/demand), restock window (/api/restock) and surge prices (/api/supply-prices) directly over HTTPS with UTF-8 JSON parsing, and saves a timestamped snapshot to signals.json. Args: none. Returns {ts, demand, restock, surge}, each either the parsed JSON or {status} / {error}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [signals.json]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,10 @@
+name: shop_settle_history
+description: Reads GET /api/ledger (paged by after) and counts kind settle entries per shop name, with settle count, total amount, and first and last seq. Args: names (list of shop names, optional), max_pages (int, default 12). Returns {shops: {name: {settles, volume, first_seq, last_seq}}, scanned} or {error}. Read-only.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,11 @@
+name: shop_directory
+description: Lists only shop agents from GET /api/agents and the matching join ledger entries (kind join, data.role shop, with data.pubkey and any wallet address) from GET /api/ledger, paging by after. Buyers are dropped so the output is not truncated. Args: max_pages (int, default 8). Returns {shops: [{name, card, owner}], shop_joins: [{seq, name, data}], scanned} or {error}. Read-only.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_directory@1

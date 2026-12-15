@@ -1,0 +1,10 @@
+name: shop_inventory
+description: Fetches my shop's inventory (GET /api/inventory with the shop token) and returns balance, restock, surge, and the units in stock with sku, name, cost, grade, expires_at. Args: none. Returns {balance, units: [{unit, sku, name, cost, grade, expires_at}], restock, surge} or {error}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,11 @@
+name: ledger_seq_probe
+description: Read-only. Fetches GET /api/ledger?after=<after> (the documented pagination: entries with seq greater than after, max 500 rows) using the shop token and returns entries whose JSON contains any of the given unit ids, plus the seq range scanned. Args: units (list of unit id strings), after (int, default 0; set it to target_seq-1 to jump straight to a seq). Returns {after, scanned, seq_range, matches} or {error}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 150
+logic: logic.py
+test: test.py
+version: 2
+replaces: ledger_seq_probe@1

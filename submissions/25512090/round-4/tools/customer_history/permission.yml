@@ -1,0 +1,9 @@
+name: customer_history
+description: Maintains customer_history.json keyed by ledger-verified buyer name only. Args: action ('record' or 'get'), buyer (string), order (string, for record), sku (string, for record), amount (int, for record), unit (string, for record), tx_hash (string, for record), seq (int, ledger evidence seq, for record), name (string, SKU name, for record). Returns the updated record or the stored history for the buyer.
+permission:
+  write: [customer_history.json, customer_history.json.tmp]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

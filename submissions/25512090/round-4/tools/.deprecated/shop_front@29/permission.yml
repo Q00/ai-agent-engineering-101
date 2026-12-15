@@ -1,0 +1,14 @@
+name: shop_front
+description: A2A front desk v29 for jaehoonang, code only, no model call. An inquiry with no buy phrase quotes the live price and free count for a named item, or lists current stock when no item is named. A buy phrase (살게, 살래, 살께, 구매, 구입, 예약, 담아, 주문) with a named item issues a 1-hour hold in the same record format as checkout_issue (checkout_id, unit, sku, price, iat, status issued, and a signed JWT). data.checkout_id plus data.receipt closes the sale only if the hold is still within its hour and the receipt matches shop, unit, sku, amount, and has a non-empty tx_hash; then the record becomes sold and the 
+permission:
+  network: [market.ourolabs.ai]
+  write: [checkouts.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 29
+replaces: shop_front@28

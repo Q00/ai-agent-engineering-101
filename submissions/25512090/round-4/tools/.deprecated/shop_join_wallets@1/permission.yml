@@ -1,0 +1,10 @@
+name: shop_join_wallets
+description: Reads GET /api/ledger (paged by after) and returns only kind join entries with data.role shop, as {seq, name, pubkey, wallet}. Args: max_pages (int, default 8). Returns {shop_joins: [...], scanned} or {error}. Read-only.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1
