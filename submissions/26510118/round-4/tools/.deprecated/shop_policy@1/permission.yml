@@ -1,0 +1,8 @@
+name: shop_policy
+description: 내부 정책 data/policy.json을 초기화·조회·조정한다. args {op: init|get|change, changes?: {조정키: 값}, reason?: 변경 근거}. 초기화는 기존 파일을 덮지 않고 고정 규칙은 변경할 수 없다.
+permission:
+  write: [data/policy.json, data/policy.tmp, data/policy.lock]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

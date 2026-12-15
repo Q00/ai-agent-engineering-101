@@ -1,0 +1,10 @@
+name: meta_review
+description: 메타 검토 {op:review|apply|reject|list,id?,dry_run?}. 확인 가능한 증거만 적용하고 불명확한 재고·수요는 보류한다.
+permission:
+  write: [data/meta, data/tables/stock.json, data/tables/promo.json]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: meta_review@1

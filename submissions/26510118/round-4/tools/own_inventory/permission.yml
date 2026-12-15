@@ -1,0 +1,10 @@
+name: own_inventory
+description: 우리 창고와 잔고를 읽는다. args {q?: 품목명 일부 또는 정확한 SKU, offset?: 0 이상 정수, limit?: 1~12}. 반환: 잔고·원가 합계·도매 창, 현재 등급, 진열 시각과 결제서 잠금(만료 후에는 무효 확인 필요). 내부용.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 2
+replaces: own_inventory@1

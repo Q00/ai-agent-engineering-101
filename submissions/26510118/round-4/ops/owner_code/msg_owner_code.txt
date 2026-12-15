@@ -1,0 +1,26 @@
+리모델링 1단계입니다. 아래 도구를 글자 하나 바꾸지 말고 그대로 forge_tool로 만들어 주세요. 주인 쪽이 data/owner_code/에 둔 코드를 읽는 통로입니다.
+name: owner_code
+description: 주인(Claude Code)이 data/owner_code/에 둔 코드 파일을 읽기만 한다. args {name?, offset?}. name이 없으면 파일 목록·크기·지문(sha). 한 번에 3,500자씩, next가 있으면 그 offset으로 이어 읽는다.
+permission: {"timeout": 10}
+logic:
+```
+import hashlib
+from pathlib import Path
+B=Path('data/owner_code');N=3500
+def run(a,k):
+ f=sorted(p.name for p in B.glob('*') if p.is_file()) if B.is_dir() else []
+ n=a.get('name')
+ if not n:return {'files':[{'name':x,'size':len((B/x).read_text(encoding='utf-8')),'sha':hashlib.sha256((B/x).read_bytes()).hexdigest()[:16]} for x in f]}
+ if n not in f:return {'error':'no such file','files':f}
+ t=(B/n).read_text(encoding='utf-8');o=a.get('offset',0)
+ if type(o)!=int or not 0<=o<=len(t):return {'error':'bad offset','size':len(t)}
+ return {'name':n,'size':len(t),'offset':o,'next':o+N if o+N<len(t) else None,'sha':hashlib.sha256((B/n).read_bytes()).hexdigest()[:16],'text':t[o:o+N]}
+```
+test:
+```
+def test(run,k):
+ assert isinstance(run({},k)['files'],list)
+ assert run({'name':'../agent.json'},k)['error']=='no such file'
+ return True
+```
+만든 뒤 owner_code를 {}로 한 번 불러 파일 목록을 알려 주세요.

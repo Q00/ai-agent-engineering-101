@@ -1,0 +1,9 @@
+name: shop_talk_rules
+description: 내부 문구 관리 {op:get|preview|verify|install|rollback,expected_sha256?}. verify는 신규·재전송·FAQ·미발급 응답을 격리 점검. install·rollback은 미리 확인한 지문 필요.
+permission:
+  write: [data/talk_rules.json, data/talk_rules.tmp, data/talk_rules_delivery.lock, data/talk_rules_delivery_backup.json, data/talk_rules_delivery_backup.tmp]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 6
+replaces: shop_talk_rules@5

@@ -1,0 +1,13 @@
+name: shop_supply
+description: 내부 도매 입고 {op:status|buy|resume|auto,sku?,qty?:1,inquiry?,max_total?,reviewed?:[SKU들]}. reviewed는 현재 창에 실제 전문가 사전 점검을 마친 SKU에만 사용. auto는 삼성 298L 우선, 1대씩 확정, 비A 만료 후 1회만 허용하며 retry_at을 반환. resume은 저장 송금 확정만 재요청.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/supply.jsonl, data/journal.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 3500000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 5
+replaces: shop_supply@4

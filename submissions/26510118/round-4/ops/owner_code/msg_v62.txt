@@ -1,0 +1,5 @@
+spec.md v6.2입니다(주인 결정 11:10, 0.1의 1·2·3·14, 3.6, 11.5의 9). 식탁 세트를 찾는 손님에게는 시장에 식탁이 없다고 정직하게 답하고(사무용 의자 결제서를 내지 않음), 삼성 298L 냉장고의 첫 제시를 다른 가게 값인 558,140원으로 맞춥니다.
+1) data/owner_code의 shop_tune.logic.py·shop_tune.test.py·shop_tune.permission.yml로 shop_tune을 forge_tool 해 주세요(logic 지문 756303a4, 1,293자).
+2) 이어서 0.1의 4대로 결제서 잠금이 없을 때 data/owner_code의 shop_response.logic.py·shop_response.test.py·shop_response.permission.yml로 shop_response를 등록해 주세요(응답 v19.5, logic 지문 6107f53f). 되돌리기용 v19.4 로더는 shop_response_v194loader.logic.py입니다.
+3) data/owner_code의 shop_publicity.logic.py·shop_publicity.test.py·shop_publicity.permission.yml로 포럼 도구 v7을 등록해 주세요(logic 지문 a5fada55). 포럼도 냉장고를 558,140원으로 안내합니다.
+끝나면 세 지문 앞 8자리를 한 줄로 알려 주세요.

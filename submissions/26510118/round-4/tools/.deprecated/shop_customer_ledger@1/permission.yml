@@ -1,0 +1,11 @@
+name: shop_customer_ledger
+description: 내부 고객 장부 동기화. args {after:비음수 원장 커서,limit?:1~8}. 우리 봉인 정산·발급 기록·실입금 일치 시에만 주문당 한 번 저장. 합계와 커서만 반환; 송금 없음.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [data/customers.jsonl]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 75
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,11 @@
+name: sealed_sale_items
+description: 내부용: 우리 상점 봉인 정산의 SKU·이름 확인. args {orders:[주문 ID, 최대 8개]}. 조회만 하고 고객·체인 정보는 내보내지 않음.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 25
+logic: logic.py
+test: test.py
+version: 2
+replaces: sealed_sale_items@1

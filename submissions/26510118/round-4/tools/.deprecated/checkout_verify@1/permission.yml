@@ -1,0 +1,10 @@
+name: checkout_verify
+description: 내부 읽기 전용 결제서 서명 진단. args {jwt?:검증할 결제서}; 없으면 주문 불가한 실서명 시험 토큰 사용. 등록 지갑과 복원 주소 대조 결과만 반환.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 25
+logic: logic.py
+test: test.py
+version: 1

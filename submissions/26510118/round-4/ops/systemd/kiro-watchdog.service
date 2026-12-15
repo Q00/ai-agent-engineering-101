@@ -1,0 +1,6 @@
+[Unit]
+Description=Kiro Select watchdog: at the expert server's cap, move the kit to the market's model desk
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/kiro/kiro_ops.py watchdog

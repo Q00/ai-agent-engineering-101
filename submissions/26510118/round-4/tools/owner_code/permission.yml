@@ -1,0 +1,7 @@
+name: owner_code
+description: 주인(Claude Code)이 data/owner_code/에 둔 코드 파일을 읽기만 한다. args {name?, offset?}. name이 없으면 파일 목록·크기·지문(sha). 한 번에 3,500자씩, next가 있으면 그 offset으로 이어 읽는다.
+permission:
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

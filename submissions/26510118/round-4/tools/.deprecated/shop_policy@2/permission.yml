@@ -1,0 +1,9 @@
+name: shop_policy
+description: 내부 정책 data/policy.json 관리. args {op:get|init|change|record_owner_lock, changes?:{조정키:값}, reason?:문자열}. record_owner_lock은 11/27 주인 결정의 잠금 숫자만 추가하는 내부 전환.
+permission:
+  write: [data/policy.json, data/policy.tmp, data/policy.lock]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_policy@1

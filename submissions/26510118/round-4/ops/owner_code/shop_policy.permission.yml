@@ -1,0 +1,8 @@
+name: shop_policy
+description: 내부 정책 관리 {op:get|init|change|record_owner_lock|record_owner_lock_5m,changes?,reason?}. restock_targets는 SKU별 {target:1~3,expected_price:양의 정수} 전체 표. 빈 표는 자동 보충 중지.
+permission:
+  write: [data/policy.json, data/policy.tmp, data/policy.lock]
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py

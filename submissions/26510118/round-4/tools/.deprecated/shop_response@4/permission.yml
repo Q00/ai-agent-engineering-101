@@ -1,0 +1,13 @@
+name: shop_response
+description: A2A 실재고 상담과 구매 확정 결제서. args {text,data?,claimed_from?,task_id?,history?}; data {sku,action?:buy}. 명시 SKU는 공식 카탈로그 정확 일치로 먼저 확인한다.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [data/inquiries.jsonl, data/checkout_locks.json, data/checkout_locks.tmp, data/checkout_locks.lock, data/checkouts.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 4
+replaces: shop_response@3

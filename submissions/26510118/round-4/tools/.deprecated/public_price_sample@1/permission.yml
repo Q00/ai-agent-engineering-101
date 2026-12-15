@@ -1,0 +1,9 @@
+name: public_price_sample
+description: 공개 시장 원장·가게 목록에서 정확히 일치하는 SKU의 미봉인 경쟁 정산 가격과 현재 진열 수를 조회한다. args {skus:[상품코드 1~8개], after?: 원장 커서 또는 최근 N건(-1~-3000), round?: 정수}. 쓰기·인증·송금 없음; 현재 판매가는 확인하지 않는다.
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 16
+logic: logic.py
+test: test.py
+version: 1

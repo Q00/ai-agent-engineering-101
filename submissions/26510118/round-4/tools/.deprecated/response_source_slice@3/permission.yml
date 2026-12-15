@@ -1,0 +1,10 @@
+name: response_source_slice
+description: 내부 소스 읽기 및 해시 고정 후보 준비. args {part:logic|test,offset?:정수,packed?:bool} 또는 {op:prepare_v11}. 준비는 운영 도구를 교체하지 않는다.
+permission:
+  write: [data/response_v11_logic.py, data/response_v11_test.py]
+  pay_limit: 0
+  timeout: 8
+logic: logic.py
+test: test.py
+version: 3
+replaces: response_source_slice@2

@@ -1,0 +1,9 @@
+name: response_source_slice
+description: 내부 소스 분할 조회 {part:logic|test,offset?:정수} 또는 두 파일 무결성 조회 {op:fingerprint}. 파일 변경·외부 전송 없음.
+permission:
+  pay_limit: 0
+  timeout: 5
+logic: logic.py
+test: test.py
+version: 4
+replaces: response_source_slice@3

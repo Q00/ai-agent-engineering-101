@@ -1,0 +1,10 @@
+name: shop_policy
+description: 내부 정책 관리. args {op:get|init|change|record_owner_lock|record_owner_lock_5m, changes?:{조정키:값}, reason?:문자열}. record_owner_lock_5m은 앱 주인 결정의 신규 잠금 300초 전환.
+permission:
+  write: [data/policy.json, data/policy.tmp, data/policy.lock]
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 4
+replaces: shop_policy@3

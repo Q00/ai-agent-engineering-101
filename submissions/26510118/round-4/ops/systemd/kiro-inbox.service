@@ -1,0 +1,7 @@
+[Unit]
+Description=Kiro Select inbox watch: an unreported shop message -> ask the agent on the owner channel to check and tell the owner
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/kiro/kiro_ops.py inbox
+TimeoutStartSec=240

@@ -1,0 +1,5 @@
+spec.md v4.3입니다(주인 결정 02:45: 빨리 팔린 TV·의자·모니터를 상시 품목으로, 0.1의 10).
+1) shop_policy로 restock_targets를 지금 6개에 셋을 더한 전체로 바꿔 주세요: {"G4e4eabdb":{"target":3,"expected_price":558140},"G84e88e11":{"target":2,"expected_price":659840},"G0667d440":{"target":3,"expected_price":313065},"G59e3e5ff":{"target":2,"expected_price":167710},"G9718023b":{"target":1,"expected_price":1890000},"Gaae7863f":{"target":2,"expected_price":346500},"G9c9f8f94":{"target":1,"expected_price":539100},"G2cb8041b":{"target":1,"expected_price":266400},"G58b20aad":{"target":1,"expected_price":201600}}
+2) TV·의자·모니터는 이제 소파처럼 상시 품목입니다. 팔려도 목표에서 빼지 않고 1대씩 유지합니다. 값은 지금처럼 정가 90%부터입니다. 시험 품목으로 남은 것은 PC뿐입니다(팔리면 빼고 알림).
+3) 셋 다 원가가 50만 원 아래라 reviewed에 넣지 않습니다. auto는 지금처럼 {"op":"auto","reviewed":["G9718023b"]}로 부르면 됩니다.
+바꾼 뒤 restock_targets를 한 줄로 알려 주세요.

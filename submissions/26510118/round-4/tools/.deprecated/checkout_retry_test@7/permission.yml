@@ -1,0 +1,8 @@
+name: checkout_retry_test
+description: 내부 결제서 격리 진단. {} 재발송, {op:competition} 운영과 가상 공통 가격의 상담·홍보·모의 JWT 및 기존 잠금 대조. 시장 호출·실서명·운영 쓰기 없음.
+permission:
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 7
+replaces: checkout_retry_test@6

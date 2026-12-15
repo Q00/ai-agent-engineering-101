@@ -1,0 +1,9 @@
+name: meta_review
+description: 메타 판정 {op:review|list|apply|reject,id?,dry_run?,asks_min?,trial_sales_min?,trial_idle_hours?}. 요청은 승인 전 pending, 불확실한 수요 연결과 재고 나이는 보류.
+permission:
+  write: [data/meta, data/tables/stock.json, data/tables/promo.json]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

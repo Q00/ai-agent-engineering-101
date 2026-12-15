@@ -1,0 +1,12 @@
+name: shop_journal
+description: 내부 일지·시작 브리핑·마을 수요 레이더. args {op:brief|record|radar,kind?:owner_decision|snapshot|learning|radar,text?:문자열,facts?:객체}. brief에 문의·실재고·검증 판매와 도매 후보 표를 추가. 송금 없음.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1, rpc-testnet.maroo.io]
+  write: [data/journal.jsonl]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 95
+logic: logic.py
+test: test.py
+version: 3
+replaces: shop_journal@2

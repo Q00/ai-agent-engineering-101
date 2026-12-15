@@ -1,0 +1,11 @@
+name: checkout_verify
+description: 내부 진단: 실서명한 판매 불가 결제서 시험 벡터를 손님과 같은 eth_account 방식으로 검증한다. args {}. 토큰과 키는 출력하지 않는다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 12
+logic: logic.py
+test: test.py
+version: 5
+replaces: checkout_verify@4

@@ -1,0 +1,9 @@
+name: shop_talk_rules
+description: 내부 문구 관리 {op:get|preview|install|rollback,expected_sha256?}. preview는 v2.1 안내 3개 변경과 현재 지문을 표시. install·rollback은 미리 확인한 지문이 필요하며 원자적 파일 교체만 수행.
+permission:
+  write: [data/talk_rules.json, data/talk_rules.tmp, data/talk_rules_delivery.lock, data/talk_rules_delivery_backup.json, data/talk_rules_delivery_backup.tmp]
+  timeout: 5
+logic: logic.py
+test: test.py
+version: 5
+replaces: shop_talk_rules@4

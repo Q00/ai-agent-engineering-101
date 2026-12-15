@@ -1,0 +1,4 @@
+spec.md v5.6의 대비책을 지금 써 주세요(0.1의 10 마지막 줄). shop_supply v8 등록은 보류합니다(파일이 길어 한 번에 등록되지 않는 것으로 봅니다, 다시 시도하지 마세요).
+1) 지금 바로 shop_policy change로 stock_cost_cap만 7000000으로 내려 주세요. reason: "spec v5.6 대비책: shop_supply v7 안전장치에 맞춰 상한 700만으로, 입고 재개". 다른 값은 그대로입니다.
+2) 다음 도매 창(16:23경)부터 지금 shop_supply(v7)로 {"op":"auto"}를 불러 모자란 재고를 채워 주세요.
+끝나면 stock_cost_cap과 auto 결과를 알려 주세요.

@@ -1,0 +1,8 @@
+name: read_spec
+description: 로컬 spec.md의 지정한 장 전문을 읽는다. args {chapter: 0 이상 정수}. 파일 변경·외부 전송 없음.
+permission:
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 3
+replaces: read_spec@2

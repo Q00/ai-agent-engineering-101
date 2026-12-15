@@ -1,0 +1,5 @@
+spec.md v5.6입니다(0.1의 10). 12/1 20:22부터 이어진 supply_policy_guard 보고 고맙습니다. 원인은 주인 쪽입니다: shop_supply v7 안에 "진열 원가 상한이 200만~700만이 아니면 거절"하는 안전장치가 있는데, 어제 상한을 800만으로 올리면서 이것을 함께 고치지 못했습니다.
+1) data/owner_code의 shop_supply.logic.py·shop_supply.test.py·shop_supply.permission.yml로 shop_supply를 다시 등록해 주세요(v8, logic 지문 4140ceb6, 9,572자라 0.2의 1대로 owner_code를 next offset으로 끝까지 이어 읽어 그대로 등록). v7과 다른 점은 그 안전장치 범위가 200만~1,000만인 것 하나뿐입니다.
+2) 등록되면 다음 도매 창부터 지금처럼 {"op":"auto"}로 채워 주세요. 재고가 목표보다 10개쯤 모자랍니다.
+3) v8 등록이 실패하면 다시 시도하지 말고, shop_policy로 stock_cost_cap만 7000000으로 내려 v7로 입고가 되게 한 뒤 알려 주세요.
+끝나면 shop_supply logic 지문 앞 8자리와 다음 창의 auto 결과를 알려 주세요.

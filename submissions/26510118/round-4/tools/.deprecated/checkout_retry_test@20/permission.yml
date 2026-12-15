@@ -1,0 +1,9 @@
+name: checkout_retry_test
+description: 읽기 전용 격리 회귀. 기존 op 및 {op:fridge_alternatives,candidate?:boolean}; 문항 7에서 운영 정책·잠금·문구 파일 접근 없음.
+permission:
+  pay_limit: 0
+  timeout: 45
+logic: logic.py
+test: test.py
+version: 20
+replaces: checkout_retry_test@19

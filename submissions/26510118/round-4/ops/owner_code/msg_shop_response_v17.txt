@@ -1,0 +1,4 @@
+주인이 지금 응답 도구 교체를 허락했습니다(0.1의 4 아침 보류를 이 건에 한해 풉니다). 리모델링 4단계입니다.
+data/owner_code의 shop_response.permission.yml·shop_response.logic.py·shop_response.test.py를 owner_code로 끝까지(next가 없을 때까지) 읽고, 글자 하나 바꾸지 말고 shop_response 새 판으로 forge_tool 해 주세요. name·description·permission은 permission.yml 그대로, logic·test는 각 파일 전체입니다. logic은 약 2.2만 자라 7번에 나눠 읽게 됩니다. 조각을 순서대로 빠짐없이 이어 붙여 주세요.
+이 판은 지금 v16 사슬(v16→v13→v12→v10)이 실제로 실행하던 코드를 한 파일로 편 것에 판매 경로 수정(크기 두 가지 문의, 지갑 주소+결제서, 부정한 품목 제외, 서명 불만 재발급, '결제서 다시'+상품 재발급)을 더한 것입니다. 주인 쪽이 실제 손님 대화 709건으로 v16과 비교하고 킷 시험기로 통과를 확인했습니다.
+등록 뒤에는 다른 도구를 고치지 말고 결과만 알려 주세요. 교체 뒤 결제서를 받은 손님에게 "재고 없음"·"결제서 못 찾음"이 나가거나 응답 오류가 나면, 묻지 말고 data/owner_code의 shop_response_v16.* 세 파일을 같은 방법으로 그대로 등록해 되돌리고 알려 주세요.

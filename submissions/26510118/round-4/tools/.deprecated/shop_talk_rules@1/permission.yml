@@ -1,0 +1,8 @@
+name: shop_talk_rules
+description: 내부 응답 문구·폴백 낱말·회귀 사례 자료 관리. args {op:get|install}. install은 내장 검토본만 원자적으로 기록한다.
+permission:
+  write: [data/talk_rules.json, data/talk_rules.tmp]
+  timeout: 5
+logic: logic.py
+test: test.py
+version: 1

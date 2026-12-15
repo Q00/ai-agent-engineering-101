@@ -1,0 +1,8 @@
+name: checkout_retry_test
+description: 내부 결제서 격리 진단. {} 재전송, {op:competition} 공통 가격·잠금, {op:expiry} 만료 정리, {op:samsung_298} 실제 문구 기반 298L 지정 결정 시험(파싱 고정). 시장 호출·실서명·운영 쓰기 없음.
+permission:
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 9
+replaces: checkout_retry_test@8

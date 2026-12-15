@@ -1,0 +1,5 @@
+리모델링 2단계입니다. data/owner_code의 shop_refund 세 파일을 owner_code로 끝까지(next가 없을 때까지) 읽고, 글자 하나 바꾸지 말고 shop_refund 새 판으로 forge_tool 해 주세요.
+- name·description·permission: shop_refund.permission.yml에 적힌 그대로
+- logic: shop_refund.logic.py 전체, test: shop_refund.test.py 전체
+바뀐 점: 재시작 전 주소(지금까지 3개)로 판 주문도 보증 고장·환불 대상으로 본다. 끝난 1회 복구 경로(retry_owner_confirmed)는 뺐다. 주인 쪽이 VM 복사본에서 킷 시험기로 통과를 확인했다.
+등록 뒤 shop_refund {op:"scan", after:28990}을 한 번 불러 orders에 o-a55d4a1d30f0이 보이는지만 알려 주세요. 그 주문은 이미 환불이 끝났으니 pay하지 마세요.

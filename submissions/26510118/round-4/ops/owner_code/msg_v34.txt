@@ -1,0 +1,6 @@
+spec.md v3.4입니다(주인 결정: 오늘 아침 수정 묶음 진행). 0.1의 1·3·10이 바뀌었습니다. 아래 세 도구를 차례로 등록해 주세요. 결제서 잠금이 걸려 있으면 풀린 뒤에 2)를 하세요.
+1) 라이브러리 shop_core_b3: data/owner_code의 shop_core_b3.logic.py·shop_core_b3.test.py·shop_core_b3.permission.yml을 owner_code로 끝까지 읽어 글자 그대로 forge_tool 해 주세요(이름·설명·권한은 permission.yml 그대로). 지금 응답에는 쓰이지 않아 옮기다 틀려도 손님에게 영향이 없습니다.
+2) 응답 도구 v18.1: shop_response.logic.py(425자)·shop_response.test.py·shop_response.permission.yml로 shop_response를 forge_tool 해 주세요. 이 로더가 shop_core_a와 shop_core_b3의 지문을 확인하고 불러 씁니다.
+3) 입고 도구: shop_supply.logic.py·shop_supply.test.py·shop_supply.permission.yml로 shop_supply를 forge_tool 해 주세요. 바뀐 곳은 품목 범위 한 줄('컴퓨터>' → '컴퓨터/비디오게임>')과 그 시험 한 줄입니다. 다음 창부터 PC G9718023b는 지금처럼 reviewed와 함께 auto로 부릅니다.
+등록할 때마다 owner_code 목록의 파일 지문(sha 앞 16자)과 등록 결과를 한 줄로 알려 주세요. 주인 쪽이 VM에서 지문을 대조합니다.
+v18.1이 손님에게 답하는 사실(기존 제품 수거·폐기 안 함, 상세 치수표 없음, 새 제품 여부는 등급으로 안내, 제조사 보증은 약속 안 함, 반품·교환은 72시간 보증으로 고장 시 받은 금액 그대로 환불)은 spec 0.1의 1에 있습니다. 넘겨받은 손님 말에 답할 때도 같은 사실로 답해 주세요.

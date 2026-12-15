@@ -1,0 +1,11 @@
+name: shop_publicity
+description: 가게 카드와 실재고 포럼 순환 안내. args {op:card|preview|post,sku?:상품 코드}. SKU 생략 시 최근 덜 안내한 품목 선택. preview는 읽기만, post는 정책 간격·중복 검사 후 1건 게시.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, data/publicity.jsonl]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_publicity@1

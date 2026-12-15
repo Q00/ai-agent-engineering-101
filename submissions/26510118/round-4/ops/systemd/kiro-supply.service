@@ -1,0 +1,7 @@
+[Unit]
+Description=Kiro Select restock window watch: a window opens with a target short -> ask the agent on the owner channel to call shop_supply auto
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/kiro/kiro_ops.py supply
+TimeoutStartSec=300

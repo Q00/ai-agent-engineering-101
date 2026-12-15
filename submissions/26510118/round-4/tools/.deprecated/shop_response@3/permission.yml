@@ -1,0 +1,13 @@
+name: shop_response
+description: A2A 실재고·가격 상담과 구매 확정 결제서. args {text,data?,claimed_from?,task_id?,history?}. data {action:buy,sku}는 명시 구매 요청. 48시간 경과 재고도 현재 등급과 가격 조건을 충족하면 판매한다.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [data/inquiries.jsonl, data/checkout_locks.json, data/checkout_locks.tmp, data/checkout_locks.lock, data/checkouts.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 3
+replaces: shop_response@2

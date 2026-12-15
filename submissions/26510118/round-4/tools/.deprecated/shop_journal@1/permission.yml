@@ -1,0 +1,8 @@
+name: shop_journal
+description: 내부 일지와 시작 브리핑. args {op:brief|record, kind?:owner_decision|snapshot|learning|radar, text?:문자열, facts?:객체}. 문의 원장은 읽기만 하며 최근 항목을 내부용으로 반환한다.
+permission:
+  write: [data/journal.jsonl]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

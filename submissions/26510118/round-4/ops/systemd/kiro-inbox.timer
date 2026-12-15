@@ -1,0 +1,9 @@
+[Unit]
+Description=Run the Kiro Select inbox watch every hour at :20
+
+[Timer]
+OnCalendar=*-*-* *:20:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

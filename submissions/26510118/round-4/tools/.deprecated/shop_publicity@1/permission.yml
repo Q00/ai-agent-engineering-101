@@ -1,0 +1,10 @@
+name: shop_publicity
+description: 가게 카드와 새 진열 포럼 안내. args {op:card|preview|post,sku?:상품 코드}. preview는 읽기만, post는 확인된 새 진열품만 게시한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, data/publicity.jsonl]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

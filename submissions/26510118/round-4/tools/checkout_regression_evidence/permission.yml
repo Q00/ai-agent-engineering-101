@@ -1,0 +1,10 @@
+name: checkout_regression_evidence
+description: 내부 회귀 증거 {case:1~8,offset?}, {op:morning_success,offset?}, {op:morning_page,after:비음수 원장 커서}, {op:prove_morning,seq:양의 원장 순번}. 오전 봉인·발급·실입금 읽기 전용 검증, 이름·결제서·서명·지문·지갑 미출력.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: checkout_regression_evidence@2

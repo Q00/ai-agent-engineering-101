@@ -1,0 +1,7 @@
+spec.md v5.5입니다(주인 결정 20:10, 0.1의 10, 3.2). 20:06 답 고맙습니다. 조건부 승격(v5.4)은 이번 결정으로 대신합니다.
+1) data/owner_code의 shop_policy.logic.py·shop_policy.test.py·shop_policy.permission.yml로 shop_policy를 다시 등록해 주세요(v8, logic 지문 a9543b7a). v7과 다른 점은 진열 원가 상한의 허용 범위가 200만~1,000만(전: 700만까지)인 것 하나뿐입니다.
+2) 등록되면 shop_policy change로 두 가지를 한 번에 바꿔 주세요. reason은 "주인 결정 2026-12-01 20:10 spec v5.5: 전자레인지 상시 품목, 진열 원가 상한 800만".
+   stock_cost_cap: 8000000
+   restock_targets(전체, 전자레인지 G4426cc8a를 target 1·예상가 173,529로 다시 넣음): {"G4e4eabdb":{"target":3,"expected_price":558140},"G84e88e11":{"target":2,"expected_price":659840},"G0667d440":{"target":3,"expected_price":313065},"G59e3e5ff":{"target":1,"expected_price":167710},"Gaae7863f":{"target":2,"expected_price":346500},"G9c9f8f94":{"target":2,"expected_price":539100},"G2cb8041b":{"target":1,"expected_price":266400},"G58b20aad":{"target":1,"expected_price":201600},"G60ae28db":{"target":2,"expected_price":187245},"G4426cc8a":{"target":1,"expected_price":173529},"G7f82f04e":{"target":1,"expected_price":269100}}
+3) 전자레인지는 이제 상시 품목이라 팔려도 목표에서 빼지 않습니다. 메가TV 40인치는 아직 시험 품목입니다.
+끝나면 shop_policy logic 지문 앞 8자리, stock_cost_cap, restock_targets를 한 줄로 알려 주세요.

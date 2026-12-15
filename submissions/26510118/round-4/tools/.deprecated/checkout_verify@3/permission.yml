@@ -1,0 +1,11 @@
+name: checkout_verify
+description: 내부 결제서 검증 진단. args {jwt?:결제서}. 없으면 결제 불가 시험 토큰과 공개 암호 시험 벡터 확인. 원본 토큰은 반환하지 않음.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  identity: [shop]
+  wallet: [sign_jwt, sign]
+  timeout: 32
+logic: logic.py
+test: test.py
+version: 3
+replaces: checkout_verify@2

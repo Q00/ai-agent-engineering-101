@@ -1,0 +1,8 @@
+name: checkout_retry_test
+description: 내부 읽기 전용: 서명 오류의 같은 대화·다른 대화·이미 입금·재고 없음 회귀 시험. args {}. 실제 결제서 발급 없음.
+permission:
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

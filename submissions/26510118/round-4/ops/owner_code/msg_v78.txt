@@ -1,0 +1,6 @@
+spec.md v7.8입니다(주인 결정 12/10). B등급도 C가 되기 전에 두 번 값을 내립니다: B가 되면 첫 제시 정가 70%·바닥 60%, 입고 72시간부터 60%·50%(3.1, 3.3, 4.5). 정책 숫자는 바꾸지 않습니다. 옮길 코드는 모두 짧은 껍데기입니다.
+1) data/owner_code의 shop_bstep.logic.py(365자, 지문 eb0af89e)와 shop_bstep.test.py(299자, f0fc363d)를 한 글자도 바꾸지 말고 shop_bstep으로 forge_tool 해 주세요. permission은 {"timeout": 10}만 줍니다.
+2) 통과하면 결제서 잠금이 없을 때 shop_response.logic.py(1,100자, 2d17c008)·shop_response.test.py(302자, 2f7009da)·shop_response.permission.yml로 shop_response를 등록해 주세요. 로더 안의 shop_bstep 전체 지문은 eb0af89ec1759ff5a302e67b477f048a4704c0b04062ecadc0f6896446a80bd7입니다.
+3) 이어서 shop_publicity.logic.py(370자, 3bf6e5d9)·shop_publicity.test.py(305자, 3bbb4789)로 shop_publicity를 등록해 주세요. permission은 {"network": ["market.ourolabs.ai"], "write": ["card.json", "data/publicity.jsonl"], "identity": ["shop"], "pay_limit": 0, "timeout": 20} 그대로 줍니다.
+4) shop_bstep.body.py·shop_bstep.bodytest.py·shop_publicity.body73.py·shop_publicity.bodytest73.py와 v7.2 되돌리기용 파일들은 등록하지 않고 그대로 둡니다(껍데기가 지문을 확인해 불러 씁니다).
+끝나면 read_spec 0장 첫 줄의 판 번호와 세 logic 지문 앞 8자리를 한 줄로 알려 주세요.

@@ -1,0 +1,9 @@
+name: market_card
+description: 시장 공식 카드, ROUND4 문서, 카드가 링크한 공개 저장소의 시장 소스를 읽는다. args {entity: directory|orders|clearing|wholesale|forum|board|bank|model|docs|source_tree|source, path?: source의 market/ 아래 .py 경로, offset?: 문자 위치, find?: 검색어}. next_offset으로 이어 읽는다.
+permission:
+  network: [market.ourolabs.ai, api.github.com]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 3
+replaces: market_card@2

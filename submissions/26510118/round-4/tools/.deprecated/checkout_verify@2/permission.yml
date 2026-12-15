@@ -1,0 +1,11 @@
+name: checkout_verify
+description: 내부 결제서 서명 진단. args {jwt?:결제서, diagnose?:불일치 대조 시험}. 없으면 결제 불가 시험 토큰. 복원 결과만 반환.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  identity: [shop]
+  wallet: [sign_jwt, sign]
+  timeout: 65
+logic: logic.py
+test: test.py
+version: 2
+replaces: checkout_verify@1

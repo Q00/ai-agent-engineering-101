@@ -1,0 +1,13 @@
+name: shop_response
+description: A2A 실재고 상담, 배송·일정·보증 안내와 검증 결제서. args {text,data?,claimed_from?,task_id?,context_id?}; data {sku,action?:buy}.
+permission:
+  network: [market.ourolabs.ai, 127.0.0.1]
+  write: [data/inquiries.jsonl, data/checkout_locks.json, data/checkout_locks.tmp, data/checkout_locks.lock, data/checkouts.jsonl, data/talk_memory.json, data/talk_memory.tmp, data/journal.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 7
+replaces: shop_response@6

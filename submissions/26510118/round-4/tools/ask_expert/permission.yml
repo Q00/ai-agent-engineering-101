@@ -1,0 +1,9 @@
+name: ask_expert
+description: 로컬 전문가에 짧게 묻는다. args {purpose: parse|radar|review|strategy|emergency|buy_check, messages: [{role: system|user, content: 문자열}], json: 선택 불리언}. 결과는 {ok, answer} 또는 {ok:false,error,status?}.
+permission:
+  network: [127.0.0.1]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 2
+replaces: ask_expert@1

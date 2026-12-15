@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/a2z-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/app.css">
+<title>Kiro Select 운영실</title>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="mark" id="mark" aria-hidden="true"></span>
+    <div class="brand-t">
+      <div class="brand-n">Kiro Select <span class="brand-k">가구·가전</span></div>
+      <div class="brand-s"><span id="live" class="dot"></span><span id="livet">연결하는 중</span></div>
+    </div>
+  </div>
+  <div class="kpis">
+    <div class="kpi" title="현금 + 재고 원가(추정)"><span class="kpi-l">총자산</span><span class="kpi-v" id="k-assets">–</span></div>
+    <div class="kpi"><span class="kpi-l">현금</span><span class="kpi-v" id="k-cash">–</span></div>
+    <div class="kpi" title="아직 팔리지 않은 물건을 산 값(추정)"><span class="kpi-l">재고</span><span class="kpi-v" id="k-stock">–</span></div>
+    <div class="kpi"><span class="kpi-l">마감까지</span><span class="kpi-v" id="k-left">–</span></div>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs" aria-label="화면">
+  <button type="button" data-tab="home" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-6h4v6"/></svg><span>홈</span></button>
+  <button type="button" data-tab="chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>대화</span></button>
+  <button type="button" data-tab="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>현황</span></button>
+  <button type="button" data-tab="stock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10"/></svg><span>재고표</span></button>
+  <button type="button" data-tab="approve"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg><span>승인</span><b id="badge" class="badge" hidden>0</b></button>
+  <button type="button" data-tab="spec"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/></svg><span>명세서</span></button>
+</nav>
+
+<main id="main">
+  <section class="tab" id="tab-home">
+    <div class="hero">
+      <span class="hero-art" id="hero-art" aria-hidden="true"></span>
+      <div>
+        <h1>Kiro Select 가구·가전</h1>
+        <p class="muted" id="hero-sub">가구·침구·생활가전·TV와 모니터를 파는 가게예요.</p>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="nums" id="home-nums"></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><h2 id="grow-t">현금이 어떻게 늘었나</h2><p class="muted small" id="grow-s"></p></div>
+        <button type="button" class="btn btn-ghost small" id="grow-table">표로 보기</button></div>
+      <div class="chart" id="grow"></div>
+      <div class="ph sub"><h3>날마다 판 금액</h3><span class="muted small" id="bars-s"></span></div>
+      <div class="chart" id="bars"></div>
+      <div id="grow-tbl" hidden></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><h2>라운드 전체 기록</h2><p class="muted small" id="round-s"></p></div></div>
+      <div class="ph sub"><h3>날마다 들인 물건값과 보관비</h3><span class="muted small" id="sup-s"></span></div>
+      <div class="legend" id="sup-l"></div>
+      <div class="chart" id="sup"></div>
+      <div class="ph sub"><h3>날마다 바꾼 것</h3><span class="muted small" id="chg-s"></span></div>
+      <div class="legend" id="chg-l"></div>
+      <div class="chart" id="chg"></div>
+    </div>
+    <div class="grid two">
+      <div class="panel"><div class="ph"><h2>중요 기록</h2></div><ol class="records" id="records"></ol></div>
+      <div class="panel"><div class="ph"><h2>가장 많이 판 물건</h2><span class="muted small" id="top-s"></span></div><div id="top"></div></div>
+    </div>
+    <p class="muted small fresh" id="home-fresh"></p>
+  </section>
+
+  <section class="tab tab-chat" id="tab-chat" hidden>
+    <div class="chat-head">
+      <div class="who3">
+        <span class="chip chip-navy">주인</span><span class="chip chip-sky">가게</span><span class="chip chip-blue">Claude</span>
+        <span class="muted small" id="k-claude"></span>
+        <button type="button" class="chip chip-line notice-n" id="notice-n" hidden></button>
+      </div>
+      <button type="button" class="btn btn-ghost small" id="newconv">Claude와 새 대화</button>
+    </div>
+    <div class="log" id="log" aria-live="polite"></div>
+    <form class="composer" id="composer">
+      <div class="seg" role="tablist" aria-label="받는 쪽">
+        <button type="button" data-to="shop" class="on">가게에게</button>
+        <button type="button" data-to="claude">Claude에게</button>
+      </div>
+      <div class="inrow">
+        <textarea id="t" rows="1" placeholder="가게에게 말하기" autocomplete="off"></textarea>
+        <button class="btn btn-primary send" id="go" disabled aria-label="보내기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
+      </div>
+    </form>
+  </section>
+
+  <section class="tab" id="tab-status" hidden>
+    <div class="panel today">
+      <div class="ph"><h2>오늘</h2><span class="muted small" id="today-note"></span></div>
+      <div class="nums" id="nums"></div>
+      <div class="flowbox">
+        <p class="flow-t" id="flow-t"></p>
+        <div class="donut-wrap"><div class="donut" id="flow"></div><ul class="dlist" id="flow-l"></ul></div>
+      </div>
+    </div>
+    <div class="panel missed" id="missed" hidden></div>
+    <div class="panel">
+      <div class="ph"><div><h2>가게에 있는 물건</h2><p class="muted small" id="stock-sub"></p></div><span class="muted small" id="stock-note"></span></div>
+      <div class="legend shelf-l" id="shelf-l"></div>
+      <div class="shelf" id="shelf"></div>
+    </div>
+    <div class="grid two">
+      <div class="panel"><div class="ph"><h2>오늘 있었던 일</h2></div><div id="log2"></div></div>
+      <div class="panel"><div class="ph"><h2>손님이 찾은 물건</h2><span class="muted small" id="demand-note"></span></div><div id="demand"></div>
+        <details class="meta-d"><summary>가게의 마지막 자체 점검</summary><p id="meta" class="body-s"></p></details></div>
+    </div>
+    <p class="muted small fresh" id="fresh"></p>
+  </section>
+
+  <section class="tab" id="tab-stock" hidden>
+    <div class="panel">
+      <div class="ph">
+        <div><h2>재고표</h2><p class="muted small" id="st-meta"></p></div>
+        <div class="acts">
+          <button type="button" class="btn btn-ghost" id="st-add">품목 추가</button>
+          <button type="button" class="btn btn-ghost" id="st-reset">고친 것 지우기</button>
+          <button type="button" class="btn btn-primary" id="st-review">바뀐 곳 확인하기</button>
+        </div>
+      </div>
+      <div class="banner" id="st-banner" hidden></div>
+      <div class="addbox" id="st-addbox" hidden>
+        <input id="st-q" placeholder="품목 이름으로 찾기" autocomplete="off">
+        <p class="muted small">정가 10만 원 이상이고 우리가 다루는 범주만 나와요. 넣으면 시험 1대, 기대가는 정가의 90%로 시작해요.</p>
+        <div id="st-results"></div>
+      </div>
+      <div class="stock" id="stock"></div>
+      <details class="never"><summary>다시 사지 않는 품목</summary><div id="never"></div></details>
+      <details class="never"><summary>칸마다 하는 일</summary>
+        <ul class="howto">
+          <li><b>목표 · 상태</b> 가게가 몇 대까지 들일지 정해요. 늘리면 다음 입고 때 물건값이 나가요.</li>
+          <li><b>기대가</b> 주력 4종이 아닌 품목은 처음 부르는 값과 흥정 바닥이 여기에 맞춰져요.</li>
+          <li><b>유형</b> 시험 품목은 가게가 이틀 뒤 계속 둘지 판단해요.</li>
+          <li><b>메모</b> 기록으로만 남아요.</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-approve" hidden>
+    <div class="panel">
+      <div class="ph"><div><h2>가게의 요청</h2><p class="muted small">가게가 혼자 바꾸지 못하는 일이에요. 승인하면 가게가 바로 적용해요.</p></div></div>
+      <div id="pending"></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><h2>지난 결정</h2><p class="muted small" id="hist-note">주인과 Claude Code가 정해 명세서를 고친 일, 가게의 메타하네스가 스스로 고치거나 요청한 일이에요.</p></div>
+        <div class="seg" id="hist-seg" role="tablist" aria-label="누가 정했나">
+          <button type="button" data-f="all" class="on">전체</button><button type="button" data-f="owner">주인 결정</button><button type="button" data-f="meta">메타하네스</button>
+        </div></div>
+      <div id="history"></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><h2>도구 개정</h2><p class="muted small" id="forge-note"></p></div></div>
+      <div id="forge"></div>
+    </div>
+  </section>
+
+
+  <section class="tab" id="tab-spec" hidden>
+    <div class="spec-top">
+      <div class="seg" id="spec-seg" role="tablist" aria-label="명세서 보기">
+        <button type="button" data-v="now" class="on">지금 판</button>
+        <button type="button" data-v="hist">판 기록</button>
+      </div>
+      <div class="spec-find">
+        <input id="spec-q" type="search" placeholder="명세서에서 찾기" autocomplete="off">
+        <span class="muted small" id="spec-hits"></span>
+        <button type="button" class="btn btn-ghost small" id="spec-prev" hidden aria-label="이전 찾은 곳">↑</button>
+        <button type="button" class="btn btn-ghost small" id="spec-next" hidden aria-label="다음 찾은 곳">↓</button>
+      </div>
+    </div>
+    <p class="muted small spec-note" id="spec-meta"></p>
+    <div class="spec-body">
+      <details class="spec-toc" id="spec-toc"><summary>목차</summary><nav id="spec-toc-l"></nav></details>
+      <article class="panel spec-doc" id="spec-doc"></article>
+    </div>
+  </section>
+</main>
+
+<div class="scrim" id="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="m-title">
+    <h2 id="m-title"></h2>
+    <div id="m-body"></div>
+    <div class="sheet-acts">
+      <button type="button" class="btn btn-ghost" id="m-no">닫기</button>
+      <button type="button" class="btn btn-primary" id="m-yes">확인</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="/miniapp.js"></script>
+<script src="/a2ui.js"></script>
+<script src="/art.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

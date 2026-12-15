@@ -1,0 +1,11 @@
+name: owner_report
+description: 웹앱 현황 보고서를 생성한다. {dry_run?:bool}; 현금·재고는 시장 조회, 확인 판매·발급·입고·제안·수요는 로컬 장부 기준.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/report.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

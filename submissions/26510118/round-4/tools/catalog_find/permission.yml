@@ -1,0 +1,8 @@
+name: catalog_find
+description: 시장 카탈로그에서 이름·SKU 낱말, 정확한 범주, 정가 구간으로 검색한다. args {q?: 문자열, category?: 문자열, min_price?: 정수, max_price?: 정수, kind?: goods|food, offset?: 정수, limit?: 1~15}. 결과는 카탈로그이지 보유 재고가 아니다.
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1

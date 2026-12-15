@@ -1,0 +1,7 @@
+name: refund_receipt
+description: 읽기 전용 환불 영수증 확인 {order:"o-12자리"} 또는 {tx:"0x64자리"}. 체인에서 거래 성공 여부, 금액, 방향(손님→가게/가게→손님), 원래 결제 지갑으로 갔는지를 확인해 summary 한 줄로 돌려준다. 송금하지 않는다. 손님의 환불 문의에는 이 summary 사실대로 답한다.
+permission:
+  network: [rpc-testnet.maroo.io]
+  timeout: 30
+logic: logic.py
+test: test.py

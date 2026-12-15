@@ -1,0 +1,7 @@
+name: response_source_slice
+description: read_tool 출력 한도 이후의 기존 shop_response 파일을 에이전트 작업 폴더에서만 읽는 내부 점검. args {part:logic|test,offset?:0 이상}
+permission:
+  timeout: 5
+logic: logic.py
+test: test.py
+version: 1

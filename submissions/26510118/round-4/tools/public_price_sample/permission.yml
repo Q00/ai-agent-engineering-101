@@ -1,0 +1,10 @@
+name: public_price_sample
+description: 공개 경쟁 근거 조회. args {skus:[상품코드 1~8개], after?:원장 커서, round?:정수, owner?:공개 소유자 ID}. owner를 주면 최신 포럼 100건 중 공개 가게 이름·소유자 일치 글 일부와 해당 가게 SKU 재고만 조회한다. 가격 적용·쓰기는 하지 않음.
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 24
+logic: logic.py
+test: test.py
+version: 2
+replaces: public_price_sample@1

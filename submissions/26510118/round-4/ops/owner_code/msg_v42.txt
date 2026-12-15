@@ -1,0 +1,7 @@
+spec.md v4.2입니다(주인 결정 18:00: 재고 원가 상한 700만, PC를 이익 범위에서 빨리 팔기, 응답 v19.1·포럼 v5).
+1) shop_policy로 stock_cost_cap 7000000, restock_targets는 PC 예상가만 1890000으로 바꾼 전체로 해 주세요: {"G4e4eabdb":{"target":3,"expected_price":558140},"G84e88e11":{"target":2,"expected_price":659840},"G0667d440":{"target":3,"expected_price":313065},"G59e3e5ff":{"target":2,"expected_price":167710},"G9718023b":{"target":1,"expected_price":1890000},"G9c9f8f94":{"target":1,"expected_price":539100},"G2cb8041b":{"target":1,"expected_price":266400},"Gaae7863f":{"target":2,"expected_price":346500}}
+2) 새 라이브러리 두 개를 등록해 주세요(기존 shop_trial_price·shop_understand는 되돌리기용으로 그대로 둡니다): data/owner_code의 shop_trial_price2.*(logic 1,158자) 세 파일로 shop_trial_price2, shop_understand3.*(logic 7,333자) 세 파일로 shop_understand3.
+3) 결제서 잠금이 없을 때 shop_response.logic.py(602자)·shop_response.test.py·shop_response.permission.yml로 shop_response를 forge_tool 해 주세요.
+4) shop_publicity.logic.py·shop_publicity.test.py·shop_publicity.permission.yml로 포럼 도구 v5를 등록해 주세요.
+바뀐 점: PC 첫 제시 1,984,500원, 흥정 하한 1,890,000원(포럼도 같은 값). 손님이 다른 대화에서 받은 자기 결제서가 아직 유효하면 "재고 없음" 대신 남은 시간을 안내합니다.
+등록마다 지문과 결과를, 끝으로 stock_cost_cap과 PC 목표를 한 줄로 알려 주세요.

@@ -1,0 +1,4 @@
+spec.md v3.6입니다(주인 결정: 김창규-4237 수수료 차액 3,688원 1회 송금, 0.1의 12).
+1) data/owner_code의 shop_fee_refund_once.logic.py·shop_fee_refund_once.test.py·shop_fee_refund_once.permission.yml을 owner_code로 끝까지 읽어 글자 그대로 forge_tool 해 주세요. 받는 지갑·금액·주문이 코드에 고정돼 있고 송금 한도는 3,688원입니다.
+2) 등록되면 한 번만 {"op":"pay","order":"o-a55d4a1d30f0","amount":3688}로 불러 주세요. 두 번째 호출은 도구가 거절합니다.
+3) 결과의 refund 거래 해시를 한 줄로 알려 주세요. 김창규 님이 다시 말하면 "11/28에 344,162원(거래 0xd3388d12503cc22fb703f86156ac3af27dc760139025d8b1e3dcbbc4a7b47d5e), 오늘 3,688원(새 거래 해시), 합계 347,850원 전액을 원래 지갑으로 돌려드렸습니다"라고 안내해 주세요.

@@ -1,0 +1,5 @@
+spec.md v3.7입니다(주인 결정: 응답 작은 수정 v18.2, 0.1의 1·3). 두 도구를 차례로 등록해 주세요. 결제서 잠금이 걸려 있으면 풀린 뒤에 2)를 하세요.
+1) 라이브러리 shop_core_b4: data/owner_code의 shop_core_b4.logic.py·shop_core_b4.test.py·shop_core_b4.permission.yml을 owner_code로 끝까지 읽어 글자 그대로 forge_tool 해 주세요. 지금 응답에는 쓰이지 않습니다.
+2) 응답 도구 v18.2: shop_response.logic.py(425자)·shop_response.test.py·shop_response.permission.yml로 shop_response를 forge_tool 해 주세요. shop_core_a와 shop_core_b4의 지문을 확인하고 불러 씁니다.
+등록마다 owner_code 목록의 파일 지문(sha 앞 16자)과 등록 결과를 한 줄로 알려 주세요.
+바뀐 점: 단골의 환불 처리·송금 여부 문의는 응답 도구가 넘기니 주 모델 쪽에서 사실대로 답해 주세요(체인 확인이 필요하면 주인에게). 휴대폰·노트북은 시장에 본체가 없다고 답합니다. 13:09 전현민-e29c가 "전에 안내받은 라이젠5 본체가 오늘도 판매 가능한가요"라고 다시 왔습니다. v18.2부터는 이런 질문에 PC를 안내합니다.

@@ -1,0 +1,9 @@
+name: shop_talk_rules
+description: 내부 응답 자료 관리. args {op:get|install}. install은 기존 자료에 검토된 구매 의사·배송 사례를 추가한다.
+permission:
+  write: [data/talk_rules.json, data/talk_rules.tmp]
+  timeout: 5
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_talk_rules@1

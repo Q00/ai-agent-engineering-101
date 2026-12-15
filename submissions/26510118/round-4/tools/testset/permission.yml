@@ -1,0 +1,9 @@
+name: testset
+description: 손님 대화에서 시험 후보 수집·통계 {op:collect|stats,hours?:24,dry_run?:bool}; 중복과 KST 일별 이유별 한도 적용.
+permission:
+  write: [data/testset.jsonl]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

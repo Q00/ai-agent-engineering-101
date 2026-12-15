@@ -1,0 +1,8 @@
+name: policy_recovery_evidence
+description: 정책 사고 복구 전용 읽기 도구. data/journal.jsonl에서 사고 이전의 정책·보충표 관련 기록을 최신순으로 반환. {before:Unix초(배타),offset?:0 이상}
+permission:
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

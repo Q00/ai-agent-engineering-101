@@ -1,0 +1,9 @@
+name: shop_talk_rules
+description: 내부 응답 자료 관리. args {op:get|install}. install은 검토된 고정 문구와 회귀시험을 data/talk_rules.json에 추가한다.
+permission:
+  write: [data/talk_rules.json, data/talk_rules.tmp]
+  timeout: 5
+logic: logic.py
+test: test.py
+version: 3
+replaces: shop_talk_rules@2

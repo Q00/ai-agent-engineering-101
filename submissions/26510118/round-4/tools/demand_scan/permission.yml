@@ -1,0 +1,10 @@
+name: demand_scan
+description: 최근 문의를 결과별로 세고 카탈로그를 붙여 수요표 작성 {hours?:24,top?:15,dry_run?:bool}. 재고 칸은 실제 응답 결과 기준이며 SKU 보유를 보증하지 않음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/tables/demand.json]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,8 @@
+name: shop_understand
+description: 라이브러리. shop_response가 지문을 확인하고 불러 쓰는 손님 말 이해 층(주인 쪽 v19: 해석 모델이 정해진 칸을 채우고 기존 결정 코드가 결정, 손님 이름 기억, 실패 시 v18.3 규칙). 직접 부르지 않는다.
+permission:
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_understand@1

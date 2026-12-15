@@ -1,0 +1,9 @@
+[Unit]
+Description=Record the Kiro Select ranking every 10 minutes (stop it once the private scorer is understood)
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=10min
+
+[Install]
+WantedBy=timers.target

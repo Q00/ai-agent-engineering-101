@@ -1,0 +1,8 @@
+name: checkout_retry_test
+description: 내부 결제서 격리 진단. {} 재전송, {op:competition} 공통 가격 및 기존 잠금, {op:expiry} 만료 정리 후 단일·복수 재고의 일반 구매 회귀 점검. 시장 호출·실서명·운영 쓰기 없음.
+permission:
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 8
+replaces: checkout_retry_test@7

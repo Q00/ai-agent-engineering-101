@@ -1,0 +1,12 @@
+name: shop_publicity
+description: 가게 카드와 실재고를 포럼에 순환 게시합니다. args: {op: card|preview|post, sku?: 상품 코드}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign]
+  pay_limit: 0
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 10
+replaces: shop_publicity@9

@@ -1,0 +1,9 @@
+name: refund_attempt_audit
+description: 내부 읽기 전용 환불 로그·발신 체인 대조 {order,tx,to,amount,since,block?}. 송금·쓰기 없음. 검색 미발견은 미송금 확정 아님.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  identity: [shop]
+  timeout: 75
+logic: logic.py
+test: test.py
+version: 1

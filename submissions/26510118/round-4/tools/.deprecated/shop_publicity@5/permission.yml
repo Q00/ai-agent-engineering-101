@@ -1,0 +1,11 @@
+name: shop_publicity
+description: 가게 카드와 실재고 포럼 순환 안내. {op:card|preview|post,sku?:상품 코드}. preview는 읽기만, post는 정책 간격·중복 확인 후 한 건 게시. 48시간은 판매·안내 차단 조건이 아님.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, data/publicity.jsonl]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 5
+replaces: shop_publicity@4

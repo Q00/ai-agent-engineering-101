@@ -1,0 +1,43 @@
+from pathlib import Path
+from hashlib import sha256
+import re
+P=('logic','test')
+MAP={'archive_v10':('shop_response','response_v10_','00c3649ecc9797eddb04ec913029edc4ddd7260590fed7652bbe6ffe080416da','86381166202fe97c1bc7bef163c2b2c09b6904a2c53bd05db887510b00aa1cd1'),'archive_v12':('shop_response','response_v12_','8138b56fd009b61980b243844da0d857a61e05113ed79c93d2ccf612904b4a33','4d14fc2aa5546dc7fe2eb8a049d83fd3abaee8dd162cee6cf69aed2530293f55'),'archive_v13':('shop_response','response_v13_','9a8e7ddb703abcf13ead1cf1f00f3a72d09fdd31154fd6be7aa2edfea27acf31','eeabf5f16a2d9b9f91b9628388c12d693c80c89277ba43ad6e6f066e890cfd13'),'archive_supply_v4':('shop_supply','supply_v4_','11d52ec4a45ce7c9eeb98ce1e6ac491a8b620b4132aee4feab51e486d854c6ce','eb865dd0eef3b6d729b28f8b815828cdf9c171deabb13078716bf39b56ae10a04'),'archive_publicity_v3':('shop_publicity','publicity_v3_')}
+def safe(f):
+ if f.resolve()!=Path.cwd()/f:raise ValueError('unsafe path')
+ return f
+def read(f):
+ f=safe(f)
+ if not f.is_file() or f.stat().st_size>48000:raise ValueError('source unavailable')
+ return f.read_bytes()
+def run(a,k):
+ t=a.get('tool','shop_response');op=a.get('op');archive=a.get('archive',False)
+ if t not in ('shop_response','shop_supply','shop_publicity'):raise ValueError('invalid tool')
+ if op=='fingerprint' or op in MAP:
+  prefix=None;expected=None
+  if op in MAP:
+   t,prefix,*hashes=MAP[op];expected=dict(zip(P,hashes)) if hashes else a.get('sha256')
+   if not isinstance(expected,dict) or set(expected)!=set(P) or not all(isinstance(v,str) and re.fullmatch('[0-9a-f]{64}',v) for v in expected.values()):raise ValueError('fingerprint required')
+  blobs={p:read(Path('tools')/t/(p+'.py')) for p in P};dig={p:sha256(b).hexdigest() for p,b in blobs.items()}
+  if prefix:
+   if expected!=dig:return dict(ok=False,error='unexpected_version',sha256=dig)
+   files={p:safe(Path('data')/(prefix+p+'.py')) for p in P}
+   for p,f in files.items():
+    if f.exists() and read(f)!=blobs[p]:raise ValueError('archive differs')
+   if not k.testing:
+    for p,f in files.items():
+     if not f.exists():
+      with f.open('xb') as out:out.write(blobs[p])
+  return dict(ok=True,sha256=dig,written=bool(prefix and not k.testing))
+ p=a.get('part');o=a.get('offset',0)
+ if p not in P or type(o) is not int or not 0<=o<=48000:raise ValueError('invalid slice')
+ ref=None
+ if archive is True:ref={'shop_response':'archive_v10','shop_supply':'archive_supply_v4','shop_publicity':'archive_publicity_v3'}[t]
+ elif t=='shop_response' and type(archive) is int and archive in (12,13):ref=f'archive_v{archive}'
+ elif archive is not False:raise ValueError('invalid archive')
+ if ref:
+  _,prefix,*hashes=MAP[ref];b=read(Path('data')/(prefix+p+'.py'))
+ else:hashes=[];b=read(Path('tools')/t/(p+'.py'))
+ z=sha256(b).hexdigest()
+ if hashes and z!=hashes[P.index(p)]:raise ValueError('archive fingerprint mismatch')
+ s=b.decode();return dict(ok=True,sha256=z,text=s[o:o+3000],next_offset=o+3000 if o+3000<len(s) else None)

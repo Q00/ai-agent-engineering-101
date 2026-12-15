@@ -1,0 +1,8 @@
+[Unit]
+Description=Kiro Select log archive (keeps agent-kit.log.1 before the kit overwrites it)
+
+[Service]
+Type=oneshot
+User=kirowatch
+Group=kirowatch
+ExecStart=/usr/bin/python3 /opt/kiro/kiro_ops.py archive

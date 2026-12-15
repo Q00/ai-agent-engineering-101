@@ -1,0 +1,9 @@
+name: market_card
+description: 시장 공식 카드 또는 ROUND4 거래 문서를 읽는다. args {entity: directory|orders|clearing|wholesale|forum|board|bank|model|docs, offset?: 문자 위치, find?: 문서 검색어}. find를 주면 해당 위치부터 첫 일치 앞뒤 문맥과 다음 검색 위치를 반환한다.
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 2
+replaces: market_card@1
