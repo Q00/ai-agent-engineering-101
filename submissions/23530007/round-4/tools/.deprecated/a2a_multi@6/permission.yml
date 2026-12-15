@@ -1,0 +1,8 @@
+name: a2a_multi
+description: Library (exec after a2a_state, a2a_price, a2a_match). v6: MU_EXC ignores grade words (C/A/B/등급/씨) so 'C 빼고' is not an item exclusion; 'N번 ... 살게요/주세요' with one number returns only that list entry's checkout; mu_known rejects words with digits or 1 char. Otherwise as v5.
+permission:
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 6
+replaces: a2a_multi@5

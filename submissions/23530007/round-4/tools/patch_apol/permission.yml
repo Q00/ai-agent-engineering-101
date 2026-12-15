@@ -1,0 +1,8 @@
+name: patch_apol
+description: #451: in state/shop_a2a_v40.py replaces the APOL refund-time promise with a no-promise sentence. Backup state/shop_a2a_v40_bak_apol.py; compiles before writing; atomic. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

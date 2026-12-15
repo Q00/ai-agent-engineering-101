@@ -1,0 +1,8 @@
+name: patch_590
+description: Owner #590: appends CGOODS_ALT _flow wrapper to state/a2a_new_v11.py (no-stock/not-carried reply + C goods unit overlapping customer words -> one 'instead' line with checkout; once a day per customer+sku in state/cgoods_alt.json). Backup state/a2a_new_v11_bak_590.py. args {apply bool}.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,8 @@
+name: patch_rival
+description: Owner task 1: patches state/a2a_price_v14.py so pr_match uses _rival only when params price.rival_live.on is true, and _rival skips our own sales by unit ids in state/offers.jsonl. Backup state/a2a_price_v14_bak_riv.py. args {apply bool}
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

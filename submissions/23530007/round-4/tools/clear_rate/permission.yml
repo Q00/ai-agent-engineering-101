@@ -1,0 +1,12 @@
+name: clear_rate
+description: Writes state/clear_rate.json {sku:{sold6,held}} for a2a_price clear rule: held=units in inventory per sku, sold6=our settle rows in last 6h per sku (newest 500 ledger rows) plus our sealed sales from state/sales_private.jsonl (v2, owner m019e84; deduped by seq). No args. Call each run after pulse.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: clear_rate@1

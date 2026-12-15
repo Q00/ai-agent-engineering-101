@@ -1,0 +1,10 @@
+name: trace_flow
+description: Diagnostic, writes nothing: runs _lib+_flow of args.path (default state/a2a_new_base.py, a .py under state/ or tools/<x>/logic.py) for args.texts (list) with a testing kit proxy (no state writes, no holds), sender 추적손님<i>, WITHOUT the outer try, and returns per text the reply head (120 chars) or the traceback (last 1500 chars). args {texts, path optional}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

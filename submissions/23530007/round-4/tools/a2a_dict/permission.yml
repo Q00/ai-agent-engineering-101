@@ -1,0 +1,10 @@
+name: a2a_dict
+description: Library for shop_a2a (#397, exec). dc_front(text, kit) -> (clean_text, reply_or_None). v4 (owner m31651b rollback): as v3 but the alias SKU-code append is OFF (it added wrong codes: 사과->망고). Keeps newlines. Any error -> text unchanged. run {_t: text}.
+permission:
+  write: [state/]
+  identity: [shop]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 4
+replaces: a2a_dict@3

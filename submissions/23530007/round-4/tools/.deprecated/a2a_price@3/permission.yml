@@ -1,0 +1,13 @@
+name: a2a_price
+description: Library for shop_a2a (load with exec). pr_quote(unit, shelf_map, arm, params, now) -> {price, floor, m, adj, stale, cat, fresh, left_h, cheap}; m += params.price.adj[leaf category] clamped +-0.15; m += params.stale.h24 (-0.10) if unit unsold >24h since supplied_at, h48 (-0.20) if >48h; fresh last hours from params.price.fresh_last_hours; then list-price cap and floor (cost x floor_margin + fee). pr_floor; pr_discount(price, floor, pct); pr_cat(unit). run args {op: check (default) | refresh (downloads catalog -> state/a2a_cat.json)}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 3
+replaces: a2a_price@2

@@ -1,0 +1,12 @@
+name: a2a_new
+description: Trial/flow of shop_a2a v19 (no handles). v6 (#334) = v5 body from state/a2a_new_base.py, _flow wrapped: when the base answers '죄송합니다, 찾으시는 물건은 지금 없습니다' and the text has null/grade/인증/등급/기한/수량/용량/포장/규격/주문서/checkout/결제서 and this customer got an offer in the last 600 s (state/offers.jsonl) whose unit is still free, re-offer that unit at the same price (once per customer+unit, state/a2a_reoffer.json) with the line '식품 인증서의 grade 칸은 시장이 비워 둡니다...'; otherwise the 'none' list = units whose category word is in the text, then A/B of depth.top_fresh, then other A/B (max 6 SKUs). args {text, data, claime
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 6
+replaces: a2a_new@5

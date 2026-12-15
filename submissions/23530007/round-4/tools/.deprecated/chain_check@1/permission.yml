@@ -1,0 +1,10 @@
+name: chain_check
+description: Diagnostic, writes nothing: runs sentences (args.texts list, default the owner's 8 failed ones) through tools/<layer>/logic.py for each layer in args.layers (default [a2a_new, a2a_one, shop_a2a]) with a testing kit proxy (no state writes, no holds), sender 시뮬손님<i>. Returns per sentence per layer: checkouts count, skus (unit ids short), reply head (args.n chars, default 110). args {texts optional, layers optional, n optional}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

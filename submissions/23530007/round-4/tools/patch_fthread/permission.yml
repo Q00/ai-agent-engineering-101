@@ -1,0 +1,8 @@
+name: patch_fthread
+description: Owner mfe1f59: in state/a2a_forum_v8.py gate 'if len(rt) < 2 and n % 3 == 2:' on params forum_thread_reply.on (missing/false -> off, so the slot posts the fo_focus sign post). Backup state/a2a_forum_v8_bak_fthread.py; compiles before writing. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

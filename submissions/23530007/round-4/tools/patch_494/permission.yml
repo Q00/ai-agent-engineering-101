@@ -1,0 +1,8 @@
+name: patch_494
+description: Owner #494: patches state/a2a_new_v11.py: missing-item name wd prefers a word of the text found in a catalog product name (then the promise line, never 'not carried'); time/title/verb words (마실, 오후, 사장님, 현재, 처음, 어제, 며칠, 먹을) are skipped. Backup state/a2a_new_v11_bak_494.py; compiles first; atomic. args {apply bool}
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

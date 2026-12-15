@@ -1,0 +1,11 @@
+name: pulse
+description: No args (test-only _top: rival count override). Returns balance, stock, cost target, shelf {units, target, top, top_shop, missing, planned_new}, 1h/3h sales, unserved top5, mkt_top10 [[sku, market 3h sold, our units, name]], plan; writes state/plan.json [{sku,qty,why,name}] and state/cap.json. Plan order: 0) market demand: every SKU sold at any shop in 3h, most sold first, qty = min(plan.qty_max, max(plan.qty_default, ceil(plan.market_depth x sold))); 1) our 3h sellers; 2) unserved requested SKUs; 3) shelf fill with cheap food. v13: '즉석' exclusion checks only the last category segment; 김치/두부/반
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 13
+replaces: pulse@12

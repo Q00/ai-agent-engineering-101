@@ -1,0 +1,8 @@
+name: src_slice
+description: Returns a slice of a source file: tools/<name>/logic.py, or args.path (a .py file under state/). args {name (default shop_a2a), path optional, start (line, 0-based), n (lines), q optional list of substrings: then returns only matching lines with numbers}
+permission:
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 3
+replaces: src_slice@2

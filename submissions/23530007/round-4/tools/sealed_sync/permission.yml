@@ -1,0 +1,11 @@
+name: sealed_sync
+description: Owner m019e84 step 1: reads the public ledger forward from the seq saved in state/sales_private_seq.json (first run: newest 500), and for every row with data.sealed naming our shop (shop == kit.shop_url or contains kit.name) fetches GET /api/ledger/sealed?seq=<n> (shop token) and appends {seq, ts, kind, sealed:true, data:<held-back data>} to state/sales_private.jsonl (dedupe by seq+kind). Returns {added, last_seq, errors}. No args. Under testing writes nothing.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

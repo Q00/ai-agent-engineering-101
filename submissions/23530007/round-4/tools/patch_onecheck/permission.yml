@@ -1,0 +1,9 @@
+name: patch_onecheck
+description: Owner m5e7936: appends a run() wrapper to state/shop_a2a_v30.py. When ops/params.json reply.one_checkout is true and the reply data has more than one checkout, data keeps only one (the number the customer wrote, else item 1), checkouts list has 1 entry, reply says other numbers get their own checkout. false -> unchanged. Backup state/shop_a2a_v30_bak_oc.py; compiles first; atomic. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

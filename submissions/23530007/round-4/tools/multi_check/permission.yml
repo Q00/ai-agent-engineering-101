@@ -1,0 +1,11 @@
+name: multi_check
+description: Runs the owner's 10 multi-item test sentences through tools/<args.name default a2a_new>/logic.py with a fake inventory, testing mode (no state writes), one shared session. Returns per sentence: number of checkouts, skus, state, reply head. args {name optional}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

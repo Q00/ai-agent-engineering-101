@@ -1,0 +1,13 @@
+name: restock
+description: Buy in open window. args {plan optional, max_spend default 3000000}; test-only {_gate}, {_v}, {_f}, {_fast: {pj, have}} -> fast lines. v16 owner order: FAST LINES = top params.stock.fast_top(8) SKUs by market 3h sales (from state/plan.json why 'mkt3h:N') whose holding < max(2, ceil(N x fast_share 0.4 / 3 x fast_cover_hours 3)); bought first (lot >= 3) even when the cost gate says target/ceiling, up to params.stock.fast_budget (250,000) per window, wallet reserve kept. Slow lines and fillers follow the gate as before. Waits if window opens within 65 s; ends by 155 s; pending payments retried fi
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 300000
+  timeout: 175
+logic: logic.py
+test: test.py
+version: 16
+replaces: restock@15

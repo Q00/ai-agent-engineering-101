@@ -1,0 +1,11 @@
+name: chain_check
+description: Diagnostic, writes nothing: runs sentences (args.texts list) through tools/<layer>/logic.py for each layer in args.layers (default [a2a_new, a2a_one, shop_a2a]) with a testing kit proxy (no state writes, no holds), sender args.who (default 시뮬손님<i>). Returns per sentence per layer: checkouts count, skus, reply head (args.n chars, default 110) and tail (args.tail chars, default 0). args.diag true: also returns cfit info for who (c_fit value, c_buyers, C units hitting the text with ratio/hours left, and pr_quote price or error). args {texts optional, layers optional, n optional, who optional, tai
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: chain_check@1

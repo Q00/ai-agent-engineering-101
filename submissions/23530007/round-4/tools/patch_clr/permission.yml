@@ -1,0 +1,8 @@
+name: patch_clr
+description: #406: patches state/a2a_new_v11.py _flow: a clearance phrase (떨이/마감/처분/싸게/C등급도 괜찮아요) without C-빼고 matches grade C units only and returns the C checkout. Backup state/a2a_new_v11_bak406.py. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

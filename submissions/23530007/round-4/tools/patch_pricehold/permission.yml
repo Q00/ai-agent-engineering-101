@@ -1,0 +1,8 @@
+name: patch_pricehold
+description: Owner m9e1715: in state/a2a_price_v14.py the price lock uses params price_hold_seconds (fallback hold_seconds, 240) instead of hold_seconds only; a lower new price replaces the lock at once. Backup state/a2a_price_v14_bak_hold.py; compiles before writing; atomic. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

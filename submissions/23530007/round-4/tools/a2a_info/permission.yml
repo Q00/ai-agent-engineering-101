@@ -1,0 +1,10 @@
+name: a2a_info
+description: Library for shop_a2a (#258 info desk, exec). in_handle(args, kit, tst=None) -> None (sender not a shop: sell goods as usual) or {reply, data?, state}. Sender = claimed_from matched to a shop name (/api/agents roles with shop, cached 10 min in state/infodesk/agents_cache.json, plus catalog.shop_wallets). No tx hash -> menu with prices and how to pay (pay our shop wallet, data 'info:<product>', then send tx hash). Tx hash -> Maroo RPC: receipt ok, from == catalog.shop_wallets[shop], to == our shop wallet, value >= price x credit_wei, input 'info:<product>'; rivals (not_for) get no demand/prices/
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/]
+  identity: [shop]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1

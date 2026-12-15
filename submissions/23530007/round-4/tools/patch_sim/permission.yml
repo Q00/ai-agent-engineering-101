@@ -1,0 +1,8 @@
+name: patch_sim
+description: #387: in state/a2a_new_v11.py rename regex SIM to SIMRE so it no longer overwrites the base string SIM. Backup state/a2a_new_v11_bak387.py. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

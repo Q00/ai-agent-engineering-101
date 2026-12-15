@@ -1,0 +1,9 @@
+name: ledger_find
+description: Read-only: searches the public ledger for rows whose JSON contains any of args.q (list of substrings). Pages back from the newest rows, 500 rows per page, up to args.pages pages (default 6). Returns up to args.n matching rows (default 5), full JSON, each cut at 1500 chars. args {q, pages optional, n optional, kind optional}
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,13 @@
+name: shop_a2a
+description: A2A handler v27 = v25 flow (state/shop_a2a_v9.py) + compact v2 (#332): up to 2 lines taken from the reply's numbered lines 'N번 이름 (SKU G..) X등급 .. P원' as '1) 이름 · X등급 · 기한 · P원'. Expiry comes only from that SKU's checkout_jwt payload cert(.cert).expires_at: <48h 'N시간', else 'N.N일'. Leading [brackets] are removed from names. Head sentences (비슷한/맡겨/찾으시는 건 지금 없지만) and the grade hint are kept. '나머지 N개는 "다음"' when there are more lines. <=200 chars, ends with '사시려면 번호만 말씀하세요'. Checkout data untouched. Test-only args {_compact_test: result dict}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 27
+replaces: shop_a2a@26

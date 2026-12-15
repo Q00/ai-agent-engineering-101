@@ -1,0 +1,8 @@
+name: patch_restock_ab
+description: Owner #430: patches state/restock_base.py so gate scost and nunits count only grade A/B units (have per sku still counts all). args {apply bool}. Backup state/restock_base_bak430.py.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

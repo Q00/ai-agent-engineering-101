@@ -1,0 +1,13 @@
+name: restock_draw
+description: #492 v8: v7 plus rounds for every draw_order item (not need_grade A): retry count = retry or need; re-quote after gradeC/expiry/margin skip or after a bought unit while need-held-bought>0; re-quotes go to the end of the main list (next round, draw_order order). Quote cap 15. args {plan optional}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1100000
+  timeout: 175
+logic: logic.py
+test: test.py
+version: 8
+replaces: restock_draw@7

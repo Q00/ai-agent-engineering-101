@@ -1,0 +1,8 @@
+name: patch_repl
+description: Owner m09aac1 task 1: in state/a2a_new_base.py REPL accepts 고장 났어요/났어/났습니다/났고/났네요/났음/났거든요 (was only 나서/났는데/났어서), so '냉장고가 고장 났어요. 새 냉장고 있나요?' is offered instead of deferred. Checks is_complaint on samples (new-purchase -> False; ours/환불/no intent -> True) before writing; backup state/a2a_new_base_bak_repl.py; compiles; atomic. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

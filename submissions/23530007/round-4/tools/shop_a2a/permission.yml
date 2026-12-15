@@ -1,0 +1,13 @@
+name: shop_a2a
+description: v55 (#478): v54 plus pm_apply: per customer and SKU remember the last quoted price 24 h (state/price_mem.json); a higher new price is replaced by the remembered one (checkout re-signed, reply price text swapped) unless it is under cost x1.0 + fee. args as shop_a2a.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 55
+replaces: shop_a2a@54

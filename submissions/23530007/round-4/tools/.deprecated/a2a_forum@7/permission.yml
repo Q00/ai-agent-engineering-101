@@ -1,0 +1,12 @@
+name: a2a_forum
+description: Library (exec after a2a_state, a2a_price, a2a_match). fo_tick(kit, units=None, force=False, tmo=1.0): every 5 min posts a general info post (featured SKUs with grade, price) or ONE reply: only to buyer posts that mention yms979, or ask for an item without naming any shop. Replies at most 2 per 30 min and at most 1 of every 3 posts; other posts are general promo. Posts naming other shops are skipped. State state/forum_last.json. v7 owner #46.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 7
+replaces: a2a_forum@6

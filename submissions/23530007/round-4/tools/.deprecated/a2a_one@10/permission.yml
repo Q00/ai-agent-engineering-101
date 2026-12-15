@@ -1,0 +1,12 @@
+name: a2a_one
+description: shop_a2a v20 front. v10 (owner m7100bb, 11-25 decision restored): data carries exactly ONE checkout (first item, data.checkouts len 1); further items' checkouts go to a per-customer queue (state/a2a_next.json, 240 s); reply lists items only (no eyJ strings) plus '나머지 N개 주문서는 "다음"이라고 하시면 하나씩 드립니다'; '다음' -> next one checkout. Picks ('1번이랑 3번', '전부', 'X 빼고') rebuild the queue in that order. v9 kept: text normalized (/ · + 및 newline bullets -> commas, list headers dropped, G+8hex SKUs, receipt sentences dropped), missing-food line, is_fail re-offer. args as shop_a2a; test-only _nx, _last, _miss_te
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 10
+replaces: a2a_one@9

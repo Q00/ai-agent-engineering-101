@@ -1,0 +1,1730 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<!-- The status bar takes the signboard's colours: the first theme-color whose media matches wins (HTML spec), so these
+     two come before the starter's two theme-color lines, which stay below unchanged as the course asks. -->
+<meta name="theme-color" content="#3b2a1e" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#231b14" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>우리 가게</title>
+<script>
+// Before the first paint: the theme the owner picked, and the iOS shell app (its status bar follows the system).
+try { const t = JSON.parse(localStorage.getItem('r4-theme') || '"system"'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+if (/MiniAppShell/.test(navigator.userAgent)) document.documentElement.classList.add('shell');
+</script>
+<style>
+/* "Neighbourhood shop": warm paper, a dark signboard header, one brown accent. Status colours only mean status and
+   always come with a word. System fonts only, so the app works on a LAN without internet. */
+:root{--font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,Roboto,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"D2Coding",monospace;
+  --bg:#f6f1e9;--surface:#fffcf7;--sunken:#efe7db;--hover:#e8dfd1;--line:#e3d9ca;--line-strong:#cfc2ae;
+  --text:#2a2219;--text-soft:#4f4437;--text-mute:#6c5f4e;
+  --primary:#6b4226;--primary-ink:#fff8ef;--primary-soft:#f1e3d2;
+  --sign:#3b2a1e;--sign-ink:#f9f0e3;--sign-mute:#d2bfa6;--sign-chip:rgb(255 255 255/.12);--sign-line:rgb(255 255 255/.10);
+  --dot-ok:#74d69b;--dot-warn:#f3c55a;--dot-fail:#ff8d7e;--dot-idle:#bba892;--badge-ink:#2a0d08;
+  --ok:#2c7547;--ok-bg:#e2f0e5;--warn:#8a5800;--warn-bg:#f8ebcc;--fail:#b0302a;--fail-bg:#f8e1dd;--info:#2f5d86;--info-bg:#e1ebf4;
+  --spark:#8b5a35;--spark-wash:rgb(139 90 53/.12);--track:#ece2d4;
+  --focus:#2563c9;--scrim:rgb(30 20 10/.40);
+  --shadow-1:0 1px 2px rgb(60 40 20/.06);
+  --shadow-2:0 10px 28px -10px rgb(60 40 20/.25),0 2px 6px rgb(60 40 20/.06);
+  --shadow-3:0 24px 64px -12px rgb(40 25 10/.32),0 4px 12px rgb(40 25 10/.08);
+  --ease:cubic-bezier(.22,1,.36,1);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#15110d;--surface:#1d1814;--sunken:#27201a;--hover:#2f271f;--line:#2e261f;--line-strong:#45392d;
+  --text:#f4ede3;--text-soft:#d9cfc1;--text-mute:#a7998a;
+  --primary:#dca677;--primary-ink:#21150b;--primary-soft:#3a2b1e;
+  --sign:#231b14;--sign-ink:#f4ede3;--sign-mute:#bba892;
+  --ok:#72cf95;--ok-bg:#142a1c;--warn:#ebb653;--warn-bg:#2e2411;--fail:#f2877a;--fail-bg:#351c18;--info:#86b5e3;--info-bg:#15243a;
+  --spark:#dca677;--spark-wash:rgb(220 166 119/.12);--track:#2f2720;
+  --focus:#86b5ff;--scrim:rgb(0 0 0/.62);
+  --shadow-1:0 1px 2px rgb(0 0 0/.4);
+  --shadow-2:0 10px 28px -8px rgb(0 0 0/.7),0 2px 6px rgb(0 0 0/.4);
+  --shadow-3:0 28px 72px -12px rgb(0 0 0/.85),0 4px 12px rgb(0 0 0/.5);color-scheme:dark}}
+:root[data-theme=dark]{
+  --bg:#15110d;--surface:#1d1814;--sunken:#27201a;--hover:#2f271f;--line:#2e261f;--line-strong:#45392d;
+  --text:#f4ede3;--text-soft:#d9cfc1;--text-mute:#a7998a;
+  --primary:#dca677;--primary-ink:#21150b;--primary-soft:#3a2b1e;
+  --sign:#231b14;--sign-ink:#f4ede3;--sign-mute:#bba892;
+  --ok:#72cf95;--ok-bg:#142a1c;--warn:#ebb653;--warn-bg:#2e2411;--fail:#f2877a;--fail-bg:#351c18;--info:#86b5e3;--info-bg:#15243a;
+  --spark:#dca677;--spark-wash:rgb(220 166 119/.12);--track:#2f2720;
+  --focus:#86b5ff;--scrim:rgb(0 0 0/.62);
+  --shadow-1:0 1px 2px rgb(0 0 0/.4);
+  --shadow-2:0 10px 28px -8px rgb(0 0 0/.7),0 2px 6px rgb(0 0 0/.4);
+  --shadow-3:0 28px 72px -12px rgb(0 0 0/.85),0 4px 12px rgb(0 0 0/.5);color-scheme:dark}
+/* The iOS shell app draws the system status bar in dark ink on a light system: keep the header light there. */
+@media (prefers-color-scheme:light){:root.shell{--sign:#fffcf7;--sign-ink:#2a2219;--sign-mute:#6c5f4e;--sign-chip:#efe7db;
+  --sign-line:#e3d9ca;--dot-ok:#2c7547;--dot-warn:#a86f00;--dot-fail:#b0302a;--dot-idle:#8a7c69;--badge-ink:#fff}}
+
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.55 var(--font);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;
+  text-size-adjust:100%;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;word-break:keep-all;overflow-wrap:break-word}
+button{font:inherit;color:inherit;cursor:pointer}
+button:disabled{cursor:default}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mono,code{font-family:var(--mono)}
+
+.app{height:var(--app-h,100dvh);display:grid;grid-template-rows:auto minmax(0,1fr);max-width:760px;margin:0 auto;overflow:hidden;background:var(--bg)}
+@media (min-width:800px){.app{border-left:1px solid var(--line);border-right:1px solid var(--line)}}
+@media (min-width:1024px){.app{max-width:1240px}}
+
+/* header: the shop's signboard */
+.sign{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"av who gear" "tabs tabs tabs";column-gap:12px;
+  align-items:center;padding:calc(10px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));
+  background:var(--sign);color:var(--sign-ink);border-bottom:1px solid var(--sign-line)}
+.avatar{grid-area:av;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--sign-ink);color:var(--sign);
+  font-weight:800;font-size:17px;letter-spacing:-.02em;user-select:none}
+.who{grid-area:who;min-width:0}
+.who b{display:block;font-size:16px;font-weight:700;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.status{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--sign-mute);min-width:0;white-space:nowrap;margin-top:1px}
+.status .lbl{color:var(--sign-ink);font-weight:600;flex:none}
+.status .mv{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--dot-idle);flex:none}
+.status[data-s=on] .dot{background:var(--dot-ok)}
+.status[data-s=working] .dot{background:var(--dot-ok);animation:ring 1.6s ease-out infinite}
+.status[data-s=writing] .dot{background:var(--dot-warn);animation:pulse 1s ease-in-out infinite}
+.status[data-s=off] .dot{background:var(--dot-fail)}
+.gear{grid-area:gear;width:42px;height:42px;margin-right:-4px;border-radius:12px;border:0;background:transparent;color:var(--sign-ink);display:grid;place-items:center}
+.tabs{grid-area:tabs;display:flex;gap:4px;padding:8px 0}
+.tab{flex:1;min-height:38px;border:0;border-radius:10px;background:transparent;color:var(--sign-mute);font-size:14px;font-weight:650;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.tab[aria-selected=true]{background:var(--sign-chip);color:var(--sign-ink)}
+.badge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--dot-fail);color:var(--badge-ink);font-size:11px;font-weight:800;
+  display:inline-grid;place-items:center;line-height:1}
+@media (min-width:1024px){
+  .sign{grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"av who tabs gear";padding-bottom:10px}
+  .tabs{padding:0;margin-right:6px}
+  .tab{flex:none;padding:0 18px}
+  .tab[data-tab=chat]{display:none}
+}
+
+/* panes: one at a time on a phone; chat beside the dashboard on a wide screen */
+.panes{min-height:0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr)}
+.pane{min-height:0;min-width:0;display:none;flex-direction:column}
+.app[data-tab=chat] #pane-chat,.app[data-tab=dash] #pane-dash,.app[data-tab=act] #pane-act{display:flex}
+@media (min-width:1024px){
+  .panes{grid-template-columns:minmax(360px,440px) minmax(0,1fr)}
+  #pane-chat{display:flex;border-right:1px solid var(--line)}
+}
+.scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+
+/* chat */
+#log{padding:14px max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left))}
+#log.is-empty{min-height:100%;display:flex;flex-direction:column}
+#log.is-empty .empty{flex:1;min-height:0}
+.banner{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:11px 14px;border-radius:12px;background:var(--info-bg);font-size:13.5px}
+.banner.warn{background:var(--warn-bg)}.banner.fail{background:var(--fail-bg)}
+.banner b{display:block;font-weight:700}
+.banner .sp{flex:1;min-width:0}
+.banner button{flex:none;min-height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--line-strong);background:var(--surface);font-size:13px;font-weight:600}
+.empty{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px 8px;gap:6px}
+.empty .avatar{width:64px;height:64px;border-radius:18px;font-size:26px;background:var(--sign);color:var(--sign-ink);box-shadow:var(--shadow-2)}
+.empty h2{margin:12px 0 0;font-size:21px;letter-spacing:-.02em}
+.empty p{margin:0;color:var(--text-mute);font-size:14px;max-width:300px}
+.empty .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px;max-width:420px}
+.day{display:flex;justify-content:center;margin:16px 0 6px}
+.day span{font-size:12px;color:var(--text-mute);background:var(--sunken);border-radius:999px;padding:3px 11px}
+.row{display:flex;margin:2px 0;align-items:flex-end;gap:8px}
+.row.first{margin-top:10px}
+.row.me{justify-content:flex-end}
+.bubble{max-width:82%;padding:9px 14px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere;animation:in .22s var(--ease)}
+.me .bubble{background:var(--primary);color:var(--primary-ink)}
+.me.last .bubble{border-bottom-right-radius:6px}
+.agent .bubble,.other .bubble{background:var(--surface);border:1px solid var(--line)}
+.agent.last .bubble,.other.last .bubble{border-bottom-left-radius:6px}
+.me.pending .bubble{opacity:.55}
+.bubble code{font-size:.88em;background:var(--sunken);padding:1px 5px;border-radius:5px}
+.me .bubble code{background:rgb(255 255 255/.16)}
+.bubble .li{color:var(--text-mute)}
+.time{font-size:11px;color:var(--text-mute);margin:3px 8px 0}
+.time.me{text-align:right}
+.name{font-size:12px;color:var(--text-mute);margin:12px 0 3px 4px}
+.sys{text-align:center;color:var(--text-mute);font-size:12.5px;margin:12px auto;max-width:92%}
+.sys button{display:inline-block;margin:8px auto 0;min-height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line-strong);
+  background:var(--surface);color:var(--text);font-size:13px;font-weight:600}
+.typing .bubble{display:flex;gap:4px;padding:14px 15px}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--text-mute);animation:pulse 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+.typing .tsec{font-size:12px;color:var(--text-mute);padding-bottom:6px}
+.lcard{margin:10px 0;padding:12px 14px;max-width:88%;background:var(--surface);border:1px solid var(--line);border-radius:16px;
+  box-shadow:var(--shadow-2);animation:in .22s var(--ease)}
+.lcard .k{font-size:11.5px;font-weight:650;color:var(--text-mute);letter-spacing:.01em}
+.lcard .t{font-weight:700;font-size:15.5px;margin-top:2px;letter-spacing:-.01em}
+.lcard .body{white-space:pre-wrap;color:var(--text-soft);font-size:14px;margin-top:4px}
+.lcard .q{font-weight:600;margin-top:2px}
+.lcard .a{margin-top:8px;display:inline-block;font-size:13.5px;font-weight:650;padding:4px 10px;border-radius:8px;background:var(--primary-soft);color:var(--primary)}
+.lcard .a.none{background:var(--sunken);color:var(--text-mute)}
+.receipt{margin-top:8px;border-top:1px dashed var(--line-strong);padding-top:6px}
+.ri{display:flex;align-items:baseline;gap:6px;font-size:14px;padding:3px 0}
+.ri span:first-child{min-width:0;overflow-wrap:anywhere;color:var(--text-soft)}
+.ri i{flex:1;min-width:14px;border-bottom:1px dotted var(--line-strong);transform:translateY(-4px)}
+.ri span:last-child{flex:none;max-width:60%;font-weight:650;text-align:right;overflow-wrap:anywhere}
+.ri.solo{display:block;color:var(--text-soft)}
+.ri.solo::before{content:"· ";color:var(--text-mute)}
+.tbl{overflow-x:auto;margin-top:8px;-webkit-overflow-scrolling:touch}
+.tbl table{border-collapse:collapse;font-size:13px;min-width:100%}
+.tbl th{font-weight:650;color:var(--text-mute);text-align:left;padding:4px 12px 5px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:5px 12px 5px 0;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tbl td.n,.tbl th.n{text-align:right}
+.more{font-size:12px;color:var(--text-mute);margin-top:6px}
+.aline{display:flex;align-items:center;gap:8px;margin:10px auto;width:fit-content;max-width:92%;padding:7px 12px;border-radius:12px;
+  font-size:13.5px;background:var(--info-bg)}
+.aline.lv-warn{background:var(--warn-bg)}.aline.lv-urgent{background:var(--fail-bg)}
+.aline span:last-child{min-width:0;overflow-wrap:anywhere}
+.lvw{flex:none;font-size:11.5px;font-weight:750;padding:1px 7px;border-radius:6px;background:var(--info);color:var(--surface);line-height:1.5}
+.lv-warn .lvw,.lvw.lv-warn{background:var(--warn)}.lv-urgent .lvw,.lvw.lv-urgent{background:var(--fail)}
+
+.quick{display:flex;gap:8px;overflow-x:auto;padding:6px max(14px,env(safe-area-inset-right)) 4px max(14px,env(safe-area-inset-left));
+  scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.quick::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line-strong);background:var(--surface);color:var(--text-soft);
+  font-size:13.5px;font-weight:550;white-space:nowrap;transition:background .12s}
+.chip:active{transform:scale(.97)}
+.chip:disabled{opacity:.45;transform:none}
+.composer-wrap{padding:6px max(12px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.composer{display:flex;align-items:flex-end;gap:8px;background:var(--surface);border:1px solid var(--line-strong);border-radius:24px;padding:5px 5px 5px 16px;
+  transition:border-color .12s}
+.composer:focus-within{border-color:var(--primary)}
+.composer textarea{flex:1;min-width:0;border:0;outline:0;resize:none;background:transparent;color:var(--text);font:inherit;font-size:16px;
+  line-height:1.4;padding:7px 0;max-height:140px}
+.composer textarea::placeholder{color:var(--text-mute)}
+.send{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:var(--primary);color:var(--primary-ink);display:grid;place-items:center;
+  transition:opacity .12s}
+.send:disabled{opacity:.3}
+
+/* dashboard and activity */
+.wrap{padding:16px max(16px,env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));max-width:900px;
+  width:100%;margin:0 auto}
+.dhead{display:flex;align-items:center;gap:10px;margin:0 0 12px;flex-wrap:wrap}
+.dhead h2{margin:0;font-size:19px;letter-spacing:-.02em}
+.fresh{font-size:12.5px;color:var(--text-mute);display:inline-flex;align-items:center;gap:6px}
+.fresh::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.fresh.stale{color:var(--warn)}.fresh.stale::before{background:var(--warn)}
+.fresh.old{color:var(--fail)}.fresh.old::before{background:var(--fail)}
+.fresh.none::before{background:var(--line-strong)}
+.ghost{margin-left:auto;min-height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface);font-size:13px;font-weight:600}
+.dgrid{display:grid;gap:12px}
+/* one-glance tiles (user 11-27) */
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 14px}
+@media (min-width:640px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-1);padding:12px 14px;min-width:0}
+.tile .k{font-size:12.5px;color:var(--text-mute);margin-bottom:4px}
+.tile .v{font-size:24px;font-weight:800;letter-spacing:-.02em;color:var(--text);font-variant-numeric:tabular-nums;line-height:1.15}
+.tile .d{font-size:12.5px;color:var(--text-soft);margin-top:4px;font-variant-numeric:tabular-nums}
+.tile.good{border-color:var(--ok);background:linear-gradient(0deg,var(--ok-bg),var(--surface) 70%)}
+.tile.bad{border-color:var(--fail);background:linear-gradient(0deg,var(--fail-bg),var(--surface) 70%)}
+.tile .up{color:var(--ok);font-weight:700}.tile .dn{color:var(--fail);font-weight:700}
+@media (min-width:640px){.dgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.span2{grid-column:1/-1}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-1);padding:16px;min-width:0}
+.card h3{margin:0 0 10px;font-size:13.5px;font-weight:700;color:var(--text-soft);display:flex;align-items:center;gap:8px;white-space:nowrap}
+.card h3 .r{margin-left:auto;font-weight:500;color:var(--text-mute);font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stale-data .hero-num,.stale-data .kpi b{opacity:.6}
+.hero-top{display:flex;align-items:center;gap:8px}
+.hero-top .lbl{font-size:13.5px;font-weight:700;color:var(--text-soft)}
+.rank{margin-left:auto;display:inline-flex;align-items:baseline;gap:3px;padding:4px 10px;border-radius:999px;background:var(--sunken);font-size:13px;color:var(--text-mute)}
+.rank b{font-size:15px;color:var(--text)}
+.rank.first{background:var(--primary);color:var(--primary-ink)}.rank.first b{color:var(--primary-ink)}
+.hero-num{font-size:clamp(36px,11vw,52px);font-weight:750;letter-spacing:-.03em;line-height:1.1;margin-top:6px;overflow-wrap:anywhere}
+.hero-num .unit{font-size:15px;font-weight:600;color:var(--text-mute);margin-left:6px;letter-spacing:0}
+.delta{font-size:14px;font-weight:700;margin-top:6px}
+.delta.up{color:var(--ok)}.delta.down{color:var(--fail)}.delta.flat{color:var(--text-mute)}
+.delta span{font-weight:500;color:var(--text-mute)}
+.spark{position:relative;height:68px;margin-top:14px;touch-action:pan-y;outline-offset:4px}
+.spark svg{display:block;width:100%;height:100%;overflow:visible}
+.sp-area{fill:var(--spark-wash)}
+.sp-line{fill:none;stroke:var(--spark);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.sp-end,.sp-hd{fill:var(--spark);stroke:var(--surface);stroke-width:2}
+.sp-xh{stroke:var(--line-strong);stroke-width:1}
+.sp-tip{position:absolute;top:-8px;transform:translate(-50%,-100%);background:var(--text);color:var(--bg);font-size:12px;padding:4px 9px;border-radius:8px;
+  white-space:nowrap;pointer-events:none;box-shadow:var(--shadow-2)}
+.sp-tip b{font-weight:700}
+.sp-empty{height:100%;display:grid;place-items:center;border:1px dashed var(--line-strong);border-radius:10px;color:var(--text-mute);font-size:12.5px;text-align:center;padding:0 12px}
+.spark-cap{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--text-mute);margin-top:6px;flex-wrap:wrap}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kpi{padding:12px 12px 11px}
+.kpi .lbl{display:block;font-size:12px;color:var(--text-mute);font-weight:600}
+/* no ellipsis on a figure: "184…" would hide the 만. The unit wraps under the number (<wbr>) on a narrow phone instead. */
+.kpi b{display:block;font-size:clamp(17px,5.6vw,21px);font-weight:750;letter-spacing:-.02em;margin-top:2px;line-height:1.25;overflow-wrap:anywhere}
+.kpi b small{font-size:12px;font-weight:600;color:var(--text-mute);margin-left:2px;letter-spacing:0;white-space:nowrap}
+.pair{display:flex;gap:22px;flex-wrap:wrap}
+.nw svg{display:block;width:100%;height:150px}
+.nw .ln{fill:none;stroke:var(--ok);stroke-width:2.4;stroke-linejoin:round}
+.nw .lw{fill:none;stroke:var(--text-mute);stroke-width:1.2;opacity:.55}
+.nw .ls{fill:none;stroke:var(--info);stroke-width:1.2;opacity:.7;stroke-dasharray:3 3}
+.nw .rs{stroke:var(--warn);stroke-width:1;opacity:.55}.nw .z{stroke:var(--line-strong);stroke-width:1;stroke-dasharray:2 3}
+.nw .tk{font-size:10px;fill:var(--text-mute)}
+.nw .big{font-size:26px;font-weight:800;letter-spacing:-.02em}.nw .big.up{color:var(--ok)}.nw .big.down{color:var(--fail)}
+.guide{font-size:12.5px;color:var(--text-mute);line-height:1.55;margin-top:8px}.guide b{color:var(--text-soft)}
+.hbars{display:flex;align-items:flex-end;gap:4px;height:92px;margin-top:6px}
+.hbar{flex:1;min-width:6px;display:flex;flex-direction:column;justify-content:flex-end;position:relative}
+.hbar i{display:block;background:var(--line-strong);border-radius:3px 3px 0 0}
+.hbar i.o{background:var(--ok);position:absolute;bottom:0;left:22%;right:22%;border-radius:3px 3px 0 0}
+.hlab{display:flex;gap:4px;font-size:10.5px;color:var(--text-mute);margin-top:3px}.hlab span{flex:1;min-width:6px;text-align:center;overflow:hidden}
+.legend{display:flex;gap:12px;font-size:12px;color:var(--text-mute);margin-top:6px}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.tagok{color:var(--ok);font-weight:700}.tagbad{color:var(--fail);font-weight:700}
+.advice{border-left:3px solid var(--info);padding:6px 10px;margin:6px 0;background:var(--info-bg);border-radius:6px;font-size:13.5px;line-height:1.5}
+.advice button{margin-top:6px;min-height:32px;padding:0 12px;border-radius:9px;border:1px solid var(--line-strong);background:var(--surface);font-size:13px;font-weight:650}
+.pair b{font-size:24px;font-weight:750;letter-spacing:-.02em}
+.pair small{font-size:12.5px;color:var(--text-mute);margin-left:3px;font-weight:600}
+.mut{color:var(--text-mute);font-size:13px;margin:8px 0 0}
+.mrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center;margin-top:12px}
+.mrow:first-of-type{margin-top:2px}
+.mrow .ml{font-size:13px;font-weight:650;color:var(--text-soft);min-width:2.5em}
+.mrow .mv{font-size:13.5px;text-align:right;font-variant-numeric:tabular-nums}
+.mrow .mv b{font-weight:750}
+.meter{grid-column:1/-1;height:8px;border-radius:4px;background:var(--track);overflow:hidden}
+.meter i{display:block;height:100%;border-radius:4px;background:var(--spark);min-width:2px}
+.meter.warn{background:var(--warn-bg)}.meter.warn i{background:var(--warn)}
+.meter.fail{background:var(--fail-bg)}.meter.fail i{background:var(--fail)}
+.mword{grid-column:1/-1;font-size:12px;color:var(--text-mute)}
+.mword.warn{color:var(--warn)}.mword.fail{color:var(--fail)}
+.alist{list-style:none;margin:0;padding:0}
+.alist li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;padding:10px 0;border-top:1px solid var(--line)}
+.alist li:first-child{border-top:0;padding-top:2px}
+.alist .lvw{grid-row:span 2;align-self:start;margin-top:2px}
+.alist .at{font-size:12px;color:var(--text-mute)}
+.alist .tx b{font-weight:650}
+.alist .tx span{color:var(--text-soft)}
+.notif{margin-left:auto;min-height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--line-strong);background:var(--surface);font-size:12.5px;font-weight:600}
+.none{color:var(--text-mute);font-size:13.5px;padding:2px 0}
+
+.sec{font-size:13px;font-weight:700;color:var(--text-soft);margin:22px 4px 8px;display:flex;align-items:center;gap:8px}
+.sec:first-child{margin-top:4px}
+.sec small{margin-left:auto;font-weight:500;color:var(--text-mute);font-size:12px}
+.list{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.list li{padding:11px 14px;font-size:14px}
+.list li+li{border-top:1px solid var(--line)}
+.list .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.list .hd b{font-weight:650}
+.list code{font-size:12.5px;color:var(--text-soft);background:var(--sunken);padding:1px 6px;border-radius:6px;overflow-wrap:anywhere}
+.list p{margin:3px 0 0;color:var(--text-mute);font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.list .when{margin-left:auto;font-size:12px;color:var(--text-mute)}
+.list li.tool{cursor:pointer}
+.tname{background:none;border:0;padding:0;text-align:left;min-width:0;border-radius:6px}
+.list li.top{background:var(--primary-soft)}
+.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tag{font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;background:var(--primary-soft);color:var(--primary)}
+.tag.mesh{background:var(--info-bg);color:var(--info)}
+.list .none{padding:12px 14px}
+.nowcard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.nowcard div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:11px 12px;min-width:0}
+.nowcard span{display:block;font-size:12px;color:var(--text-mute);font-weight:600}
+.nowcard b{display:block;font-size:15px;font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.credit{margin-top:24px;padding-top:14px;border-top:1px solid var(--line);color:var(--text-mute);font-size:12px;text-align:center}
+.credit a{color:var(--text-soft);text-decoration:none;font-weight:650}
+
+/* sheets: MeshKit consent, the agent's questions, settings */
+.shade{position:fixed;inset:0;background:var(--scrim);display:flex;align-items:flex-end;justify-content:center;z-index:20;animation:fade .2s var(--ease)}
+#consent,#ask{z-index:21}               /* the agent's questions always sit above settings */
+.sheet:focus{outline:none}
+.sheet{width:100%;max-width:560px;max-height:88dvh;overflow-y:auto;background:var(--surface);border-radius:20px 20px 0 0;box-shadow:var(--shadow-3);
+  padding:8px 20px calc(20px + env(safe-area-inset-bottom));animation:up .32s var(--ease)}
+@media (min-width:600px){.shade{align-items:center}.sheet{border-radius:20px;padding-bottom:20px}}
+.grip{width:36px;height:4px;border-radius:2px;background:var(--line-strong);margin:4px auto 16px}
+.sheet h3{margin:0 0 4px;font-size:18px;letter-spacing:-.02em}
+.sheet .sub{color:var(--text-mute);font-size:13.5px;margin:0 0 14px}
+.sheet .eyebrow{font-size:12px;font-weight:700;color:var(--primary);margin:0 0 4px}
+.kv{background:var(--sunken);border-radius:12px;overflow:hidden;margin-bottom:14px}
+.kv div{display:flex;justify-content:space-between;gap:16px;padding:10px 14px;font-size:14px}
+.kv div+div{border-top:1px solid var(--line)}
+.kv span:first-child{color:var(--text-mute);font-family:var(--mono);font-size:13px;flex:0 1 auto;max-width:45%;overflow-wrap:anywhere}
+.kv span:last-child{flex:1 1 0;text-align:right;overflow-wrap:anywhere;font-weight:550;min-width:0}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.actions button,.opt{min-height:48px;border-radius:12px;border:1px solid var(--line-strong);background:var(--surface);font-weight:650}
+.actions .yes,.opt.primary{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+.actions button:active,.opt:active{transform:scale(.98)}
+.question{font-size:16.5px;font-weight:650;line-height:1.5;margin:0 0 14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.opts{display:grid;gap:8px;margin:0 0 14px}
+.opt{padding:11px 16px;text-align:left;overflow-wrap:anywhere}
+.opts textarea{width:100%;min-height:72px;border:1px solid var(--line-strong);border-radius:12px;background:var(--bg);color:var(--text);font:inherit;
+  font-size:16px;padding:10px 12px;resize:vertical}
+.timer{height:4px;border-radius:2px;background:var(--track);overflow:hidden;margin:4px 0 6px}
+.timer i{display:block;height:100%;background:var(--primary);transition:width 1s linear}
+.tleft{font-size:12.5px;color:var(--text-mute);margin:0 0 14px}
+.skip{width:100%;min-height:44px;border-radius:12px;border:0;background:transparent;color:var(--text-mute);font-weight:600}
+.field{display:block;margin:0 0 16px}
+.field span{display:block;font-size:13.5px;font-weight:650;margin-bottom:6px}
+.field small{display:block;font-size:12.5px;color:var(--text-mute);margin-top:5px}
+.field input{width:100%;height:46px;border:1px solid var(--line-strong);border-radius:12px;background:var(--bg);color:var(--text);font:inherit;font-size:16px;padding:0 14px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:12px;background:var(--sunken)}
+.seg button{min-height:38px;border:0;border-radius:9px;background:transparent;font-size:14px;font-weight:600;color:var(--text-mute)}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--text);box-shadow:var(--shadow-1)}
+.srow{display:flex;align-items:center;gap:10px;font-size:14px;margin:0 0 16px}
+.srow .sp{flex:1;min-width:0}
+.srow b{font-size:13.5px;font-weight:650}
+.srow small{display:block;color:var(--text-mute);font-size:12.5px;margin-top:2px}
+.srow button{flex:none;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface);font-size:13px;font-weight:600}
+.about{font-size:12px;color:var(--text-mute);text-align:center;margin:4px 0 14px}
+
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);transform:translateX(-50%);z-index:30;width:min(calc(100vw - 24px),440px);
+  display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);
+  box-shadow:var(--shadow-3);animation:drop .3s var(--ease);cursor:pointer;text-align:left}
+.toast .tx{min-width:0;font-size:13.5px}
+.toast b{display:block;font-weight:700}
+.toast .tb{display:block;color:var(--text-soft);overflow-wrap:anywhere}
+
+/* hover only with a pointer that hovers: on a phone a tap would leave the colour stuck */
+@media (hover:hover){
+  .gear:hover{background:var(--sign-chip)}
+  .tab:hover{color:var(--sign-ink)}
+  .chip:not(:disabled):hover,.ghost:hover,.skip:hover,.list li.tool:hover{background:var(--hover)}
+  .opt:not(.primary):hover{border-color:var(--primary);background:var(--primary-soft)}
+}
+
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
+@keyframes ring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--dot-ok) 70%,transparent)}100%{box-shadow:0 0 0 7px transparent}}
+@keyframes in{from{opacity:0;transform:translateY(4px)}}
+@keyframes up{from{transform:translateY(32px);opacity:0}}
+@keyframes drop{from{transform:translate(-50%,-12px);opacity:0}}
+@keyframes fade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app" data-tab="chat">
+  <header class="sign">
+    <div class="avatar" id="av" aria-hidden="true">가</div>
+    <div class="who">
+      <b id="nm">우리 가게</b>
+      <div class="status" id="st" data-s="connecting"><span class="dot"></span><span class="lbl" id="stt">연결하는 중</span><span class="mv" id="lm"></span></div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="화면">
+      <button class="tab" role="tab" type="button" data-tab="chat" aria-selected="true" aria-controls="pane-chat">대화</button>
+      <button class="tab" role="tab" type="button" data-tab="dash" aria-selected="false" aria-controls="pane-dash">현황<span class="badge" id="dashBadge" hidden></span></button>
+      <button class="tab" role="tab" type="button" data-tab="act" aria-selected="false" aria-controls="pane-act">활동</button>
+    </nav>
+    <button class="gear" id="gear" type="button" aria-label="설정">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+    </button>
+  </header>
+  <main class="panes">
+    <section class="pane" id="pane-chat" role="tabpanel" aria-label="대화">
+      <div class="scroll" id="scroll"><div id="log"></div></div>
+      <div class="quick" id="quick" role="group" aria-label="빠른 질문"></div>
+      <div class="composer-wrap">
+        <form class="composer" id="f" autocomplete="off">
+          <textarea id="t" rows="1" maxlength="2000" placeholder="메시지 보내기" enterkeyhint="send" aria-label="메시지"></textarea>
+          <button class="send" id="go" type="submit" aria-label="보내기" disabled>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+          </button>
+        </form>
+      </div>
+    </section>
+    <section class="pane" id="pane-dash" role="tabpanel" aria-label="현황">
+      <div class="scroll"><div class="wrap" id="dash"></div></div>
+    </section>
+    <section class="pane" id="pane-act" role="tabpanel" aria-label="활동">
+      <div class="scroll"><div class="wrap" id="act"></div></div>
+    </section>
+  </main>
+</div>
+
+<div class="shade" id="consent" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="consentT">
+  <div class="grip"></div>
+  <p class="eyebrow">MeshKit</p>
+  <h3 id="consentT">에이전트가 허락을 구합니다</h3>
+  <p class="sub" id="cname"></p>
+  <div class="kv" id="cargs"></div>
+  <div class="timer"><i id="cbar" style="width:100%"></i></div>
+  <p class="tleft" id="cleft"></p>
+  <div class="actions"><button type="button" id="no">거절</button><button type="button" class="yes" id="yes">허용</button></div>
+</div></div>
+
+<div class="shade" id="ask" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="askT" aria-describedby="askQ" tabindex="-1">
+  <div class="grip"></div>
+  <p class="eyebrow" id="askT">에이전트가 결정을 기다립니다</p>
+  <p class="question" id="askQ"></p>
+  <div class="opts" id="askOpts"></div>
+  <div class="timer"><i id="askBar" style="width:100%"></i></div>
+  <p class="tleft" id="askLeft"></p>
+  <button type="button" class="skip" id="askSkip">답하지 않기</button>
+</div></div>
+
+<div class="shade" id="settings" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="setT">
+  <div class="grip"></div>
+  <h3 id="setT">설정</h3>
+  <p class="sub">이 기기에만 저장됩니다.</p>
+  <label class="field"><span>내 이름</span><input id="setName" maxlength="20" autocomplete="off" spellcheck="false"><small id="setNameHint">에이전트는 앱에서 온 말을 이 이름으로 봅니다.</small></label>
+  <div class="field"><span>화면</span><div class="seg" id="setTheme" role="group" aria-label="화면 테마">
+    <button type="button" data-v="system">시스템</button><button type="button" data-v="light">밝게</button><button type="button" data-v="dark">어둡게</button></div></div>
+  <div class="srow"><div class="sp"><b>알림</b><small id="notifWord"></small></div><button type="button" id="notifBtn" hidden>알림 켜기</button></div>
+  <div class="srow"><div class="sp"><b>이 기기의 기록</b><small>카드, 알림, 결정 기록을 지웁니다. 대화는 에이전트 쪽에 남습니다.</small></div><button type="button" id="clearLocal">지우기</button></div>
+  <p class="about" id="about"></p>
+  <div class="actions"><button type="button" id="setClose">닫기</button><button type="button" class="yes" id="setSave">저장</button></div>
+</div></div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+<div class="sr" id="live" aria-live="polite"></div>
+
+<script src="/miniapp.js"></script>
+<script>
+'use strict';
+const VERSION = 'r4-app 1.0';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+};
+const obj = v => (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
+const cut = (s, n) => { s = String(s ?? '').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+const M = window.miniapp || {          // the kit's SDK did not load: keep the page usable and say so
+  chat: async () => ({error: 'miniapp.js did not load'}), offer: async () => null, onState() {}, consent: async () => null, missing: true};
+
+// --- time: the kit stamps chat and status in its own clock; follow it through the Date header
+let skew = 0, skewSet = false;
+const nowMs = () => Date.now() + skew;
+function noteDate(res, t0) {
+  const d = Date.parse(res.headers.get('date') || '');
+  if (isNaN(d)) return;
+  const s = d + 500 - (t0 + Date.now()) / 2;
+  skew = skewSet ? skew * 0.7 + s * 0.3 : s;
+  skewSet = true;
+}
+function toMs(v) {
+  if (v == null || v === '') return 0;
+  if (typeof v === 'number' || /^\d+(\.\d+)?$/.test(String(v))) { const n = Number(v); return n > 1e12 ? n : n * 1000; }
+  const p = Date.parse(String(v));
+  return isNaN(p) ? 0 : p;
+}
+function rel(ms) {
+  const d = nowMs() - ms;
+  if (d < 45e3) return '방금';
+  if (d < 3600e3) return Math.max(1, Math.round(d / 60e3)) + '분 전';
+  if (d < 86400e3) return Math.round(d / 3600e3) + '시간 전';
+  return Math.round(d / 86400e3) + '일 전';
+}
+const two = n => String(n).padStart(2, '0');
+const clock = ms => { const d = new Date(ms); return two(d.getHours()) + ':' + two(d.getMinutes()); };
+const dayKey = ms => { const d = new Date(ms); return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); };
+const dayWord = ms => { const d = new Date(ms); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + '일월화수목금토'[d.getDay()] + ')'; };
+const stamp = ms => { const d = new Date(ms); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + clock(ms); };
+
+// --- numbers
+const num = v => {
+  if (v == null || v === '' || typeof v === 'boolean') return null;
+  const n = typeof v === 'string' ? Number(v.replace(/[,\s_]/g, '')) : Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+const int = n => Math.round(n).toLocaleString('ko-KR');
+const trim0 = s => s.includes('.') ? s.replace(/0+$/, '').replace(/\.$/, '') : s;
+function kr(n) {                       // 12,345,678 -> 1,235만; 123,456,789 -> 1.23억
+  const a = Math.abs(n), s = n < 0 ? '−' : '';
+  if (a >= 1e8) return s + trim0((a / 1e8).toFixed(a >= 1e9 ? 1 : 2)) + '억';
+  if (a >= 1e4) return s + (a >= 1e5 ? int(a / 1e4) : trim0((a / 1e4).toFixed(1))) + '만';
+  return s + int(a);
+}
+const usd = n => '$' + (n >= 100 ? int(n) : n.toFixed(2));
+const fmtVal = v => typeof v === 'number' ? v.toLocaleString('ko-KR') : typeof v === 'boolean' ? (v ? '예' : '아니오')
+  : (v && typeof v === 'object') ? JSON.stringify(v) : String(v ?? '');
+
+// --- agent text: escaped first, then a little markdown (bold, inline code, bullets, headings)
+function rich(s) {
+  return esc(s)
+    .replace(/`([^`\n]{1,200})`/g, '<code>$1</code>')
+    .replace(/\*\*([^*\n]{1,300})\*\*/g, '<b>$1</b>')
+    .replace(/^(\s*)[-*•] /gm, '$1<span class="li">•</span> ')
+    .replace(/^#{1,4} (.+)$/gm, '<b>$1</b>');
+}
+
+// --- who is talking: the owner's name on this device (old names stay "me")
+const RESERVED = ['agent', 'kit'];        // the kit's own speakers in the chat: a person with these names would look like them
+let me = store.get('r4-user', '사장님');
+if (typeof me !== 'string' || !me.trim() || RESERVED.includes(me.trim().toLowerCase())) me = '사장님';
+let aliases = store.get('r4-user-aliases', []);
+if (!Array.isArray(aliases)) aliases = [];
+const isMe = who => who === me || aliases.includes(who);
+let theme = store.get('r4-theme', 'system');
+function applyTheme() {
+  const r = document.documentElement;
+  if (theme === 'light' || theme === 'dark') r.dataset.theme = theme; else delete r.dataset.theme;
+}
+applyTheme();
+
+// --- what the kit tells us (miniapp.onState), and what this page adds on its own
+let view = {agent: '', chat: [], consents: [], moves: [], app_tools: {}, forged: {}};
+let seen = 0, inflight = [], pending = [], accessLost = false, sdkMissing = !!M.missing;
+const handled = new Set();               // consent ids this page answered
+const BUSY = '(the agent is busy; ask again)';
+const QUICK = [
+  ['지금 상황 보고', '지금 상황 보고해 줘. 크레딧, 순위, 오늘 매출, 걱정되는 점 위주로 짧게.'],
+  ['오늘 매출', '오늘 매출 알려줘. 몇 건 팔았고 손님은 몇 명이었는지, 잘 팔린 물건도.'],
+  ['재고 점검', '재고 점검해 줘. 모자라거나 곧 상할 것, 너무 많이 쌓인 것 위주로.'],
+  ['만든 도구 보여줘', '지금까지 만든 도구 보여줘. 각각 무엇을 하는지 한 줄씩.'],
+  ['가격 정책 설명', '지금 가격 정책을 설명해 줘. 정가 대비 얼마에 팔고, 왜 그렇게 정했는지.'],
+];
+
+// Cards, data cards, owner alerts and decisions live on this device (the kit's chat keeps text only).
+const LOCAL_KEY = 'r4-items', LOCAL_MAX = 80, LOCAL_AGE = 3 * 86400e3;
+const clean = a => Array.isArray(a) ? a.filter(x => x && typeof x === 'object' && typeof x.at === 'number' && x.at > Date.now() - LOCAL_AGE).slice(-LOCAL_MAX) : null;
+let local = clean(store.get(LOCAL_KEY, [])) || [], localVer = 0;
+function addLocal(item, key) {
+  const cur = clean(store.get(LOCAL_KEY, null)) || local.slice();       // another tab of this browser may have written
+  const at = nowMs();
+  if (key && cur.some(x => x.key === key && Math.abs(x.at - at) < 90e3)) { local = cur; return false; }
+  cur.push(Object.assign(item, {key: key || '', at, id: Math.random().toString(36).slice(2, 10)}));
+  local = cur.slice(-LOCAL_MAX);
+  store.set(LOCAL_KEY, local);
+  localVer++;
+  draw(); renderAlerts(); renderActivity();
+  return true;
+}
+function dropLocal(id) {
+  local = (clean(store.get(LOCAL_KEY, null)) || local).filter(x => x.id !== id);
+  store.set(LOCAL_KEY, local);
+  localVer++;
+  draw();
+}
+window.addEventListener('storage', e => {
+  if (e.key === LOCAL_KEY) { local = clean(store.get(LOCAL_KEY, [])) || []; localVer++; draw(); renderAlerts(); renderActivity(); }
+});
+const sig = a => { let h = 0; const s = JSON.stringify(a ?? null); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+
+// --- header status: connecting / connected / working / writing / disconnected, in words and colour
+let movesKey = null, movesAt = 0, firstSeen = new Map(), liveWord = '';
+const MOVE_WORDS = {forge_tool: '도구 만들기', read_tool: '도구 살펴보기', reply: '답장', write_note: '메모', sleep: '쉬기',
+  app_show_card: '카드 보여주기', app_owner_alert: '사장님께 알림', app_ask_owner: '사장님께 질문'};
+const moveWord = a => MOVE_WORDS[a] || (String(a).startsWith('mesh_') ? 'MeshKit 요청' : String(a || ''));
+function statusNow() {
+  if (accessLost) return ['off', '접속 코드 필요'];
+  if (!seen) return ['connecting', sdkMissing ? '연결 안 됨' : '연결하는 중'];
+  if (Date.now() - seen > 6000) return ['off', '연결 끊김'];
+  if (inflight.length) return ['writing', '답을 쓰는 중'];
+  const top = view.moves[0];
+  if (top && top.action !== 'sleep' && Date.now() - movesAt < 120e3) return ['working', '일하는 중'];
+  return ['on', '연결됨'];
+}
+function paintStatus() {
+  const [s, word] = statusNow();
+  $('st').dataset.s = s;
+  $('stt').textContent = word;
+  const top = view.moves[0];
+  $('lm').textContent = top && s !== 'off' && s !== 'connecting' ? '· ' + moveWord(top.action) : '';
+  $('lm').title = top ? String(top.thought || '') : '';
+  if (word !== liveWord) { liveWord = word; $('st').setAttribute('aria-label', '상태: ' + word); }
+}
+
+// --- chat
+const myCount = () => view.chat.filter(m => isMe(String(m.who))).length;
+let drawnKey = '', retryText = '', lastAgentText = null;
+function draw(force) {
+  const n = myCount();
+  pending = pending.filter(p => n <= p.base && !(p.done && Date.now() - p.done > 5000));
+  const chat = view.chat;
+  const key = JSON.stringify([chat.length, chat[0] && chat[0].ts, chat[chat.length - 1], localVer, pending.map(p => p.text),
+    inflight.length, view.agent, me, accessLost, sdkMissing]);
+  if (!force && key === drawnKey) return;
+  drawnKey = key;
+  const sc = $('scroll'), atEnd = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 90;
+  const name = view.agent || '에이전트';
+  let html = '';
+  if (accessLost) html += `<div class="banner fail"><div class="sp"><b>접속 코드가 필요합니다</b>터미널에 나온 링크(?k=...)로 다시 열어 주세요.</div><button type="button" data-act="reload">새로고침</button></div>`;
+  else if (sdkMissing) html += `<div class="banner fail"><div class="sp"><b>에이전트와 연결하지 못했습니다</b>kit가 돌고 있는지 확인하고 새로고침해 주세요.</div><button type="button" data-act="reload">새로고침</button></div>`;
+
+  // the kit's chat (text only) plus this device's cards; a reply's data card follows that reply
+  const msgs = chat.map(m => ({type: 'msg', who: String(m.who ?? ''), text: String(m.text ?? ''), at: toMs(m.ts) + 999}));
+  const loose = [];
+  for (const it of local) {
+    if (it.kind === 'data') {
+      let host = null;
+      for (let j = msgs.length - 1; j >= 0; j--) {
+        const m = msgs[j];
+        if (m.who === 'agent' && m.text === it.reply && Math.abs(m.at - it.at) < 180e3) { host = m; break; }
+      }
+      if (host) { (host.after = host.after || []).push(it); continue; }
+    }
+    loose.push({type: 'local', item: it, at: it.at});
+  }
+  const all = msgs.concat(loose).sort((a, b) => a.at - b.at);
+  let lastMine = -1, lastMsg = -1;
+  all.forEach((x, i) => { if (x.type === 'msg') { lastMsg = i; if (isMe(x.who)) lastMine = i; } });
+  retryText = '';
+  if (!all.length && !pending.length) {
+    html += `<div class="empty"><div class="avatar">${esc(initial(name))}</div><h2>${esc(name)}</h2>
+      <p>시장에서 가게를 운영하는 AI 에이전트입니다. 대화하는 동안에도 손님을 받고 물건을 사고팝니다.</p>
+      <div class="chips">${QUICK.map((q, i) => `<button class="chip" type="button" data-q="${i}">${esc(q[0])}</button>`).join('')}</div></div>`;
+    $('log').innerHTML = html;
+    $('log').className = 'is-empty';
+    $('quick').hidden = true;
+    return;
+  }
+  $('log').className = '';
+  $('quick').hidden = false;
+  let prev = null, prevAt = 0, lastDay = '';
+  for (let k = 0; k < all.length; k++) {
+    const it = all[k], next = all[k + 1];
+    if (it.at > 1000) {
+      const dk = dayKey(it.at);
+      if (dk !== lastDay) { html += `<div class="day"><span>${esc(dayWord(it.at))}</span></div>`; lastDay = dk; prev = null; }
+    }
+    if (it.type === 'local') { html += localHtml(it.item, name); prev = null; continue; }
+    const {who, text} = it;
+    if (who === 'kit') { html += `<div class="sys">${esc(text)}</div>`; prev = null; continue; }
+    if (who === 'agent' && text === BUSY) {
+      const prevMsg = all.slice(0, k).reverse().find(x => x.type === 'msg');
+      const canRetry = k === lastMsg && prevMsg && isMe(prevMsg.who) && lastMine < k;
+      if (canRetry) retryText = prevMsg.text;
+      html += `<div class="sys">에이전트가 다른 일을 하느라 답하지 못했어요. 잠시 뒤 다시 물어봐 주세요.${canRetry ? '<br><button type="button" data-act="retry">다시 보내기</button>' : ''}</div>`;
+      prev = null; continue;
+    }
+    const mine = isMe(who), cls = mine ? 'me' : who === 'agent' ? 'agent' : 'other';
+    const first = who !== prev || it.at - prevAt > 180e3;
+    const last = !next || next.type !== 'msg' || next.who !== who || next.at - it.at > 180e3 || (next.who === 'agent' && next.text === BUSY);
+    if (first && cls === 'other') html += `<div class="name">${esc(who)}</div>`;
+    else if (first && cls === 'agent' && prev && prev !== 'agent' && !isMe(prev)) html += `<div class="name">${esc(name)}</div>`;
+    html += `<div class="row ${cls}${first ? ' first' : ''}${last ? ' last' : ''}"><div class="bubble">${cls === 'agent' ? rich(text) : esc(text)}</div></div>`;
+    if (it.after) for (const d of it.after) html += localHtml(d, name);
+    if (last && it.at > 1000) html += `<div class="time ${cls}">${clock(it.at)}</div>`;
+    prev = who; prevAt = it.at;
+  }
+  for (const p of pending) html += `<div class="row me first last pending"><div class="bubble">${esc(p.text)}</div></div>`;
+  if (inflight.length) html += `<div class="row agent first last typing"><div class="bubble" aria-label="답을 쓰는 중"><i></i><i></i><i></i></div><span class="tsec" id="tsec"></span></div>`;
+  $('log').innerHTML = html;
+  paintTyping();
+  if (atEnd || pending.length) sc.scrollTop = sc.scrollHeight;
+  const lastAgent = [...msgs].reverse().find(m => m.who === 'agent' && m.text !== BUSY);
+  if (lastAgent && lastAgentText !== null && lastAgent.text !== lastAgentText) $('live').textContent = name + ': ' + cut(lastAgent.text, 300);
+  lastAgentText = lastAgent ? lastAgent.text : '';
+}
+const initial = name => (Array.from(String(name).trim())[0] || '가').toUpperCase();
+function paintTyping() {
+  const el = $('tsec');
+  if (!el || !inflight.length) return;
+  const s = Math.round((Date.now() - Math.min(...inflight.map(f => f.since))) / 1000);
+  el.textContent = s >= 8 ? s + '초' : '';
+}
+
+const LEVEL_WORD = {info: '알림', warn: '주의', urgent: '긴급'};
+function normLevel(v) {
+  v = String(v || '').toLowerCase();
+  if (/urgent|critical|crit|error|danger|high|alarm|긴급|위험/.test(v)) return 'urgent';
+  if (/warn|caution|medium|주의|경고/.test(v)) return 'warn';
+  return 'info';
+}
+function normItems(v) {
+  if (v == null || v === '') return [];
+  if (!Array.isArray(v)) v = (typeof v === 'object') ? Object.entries(v).map(([k, x]) => ({label: k, value: x})) : [v];
+  return v.slice(0, 30).map(x => {
+    if (Array.isArray(x)) return {label: cut(fmtVal(x[0]), 80), value: cut(x.slice(1).map(fmtVal).join(' '), 120)};
+    if (x && typeof x === 'object') {
+      const label = x.label ?? x.name ?? x.title ?? x.key ?? x.sku ?? '';
+      const value = x.value ?? x.text ?? x.price ?? x.qty ?? x.amount ?? '';
+      if (label !== '' || value !== '') return {label: cut(fmtVal(label), 80), value: cut(fmtVal(value), 120)};
+      return {label: '', value: cut(JSON.stringify(x), 160)};
+    }
+    return {label: '', value: cut(fmtVal(x), 200)};
+  });
+}
+const itemsHtml = items => items.length ? `<div class="receipt">${items.map(r => r.label
+  ? `<div class="ri"><span>${esc(r.label)}</span><i></i><span>${esc(r.value)}</span></div>`
+  : `<div class="ri solo">${esc(r.value)}</div>`).join('')}</div>` : '';
+const KEY_WORDS = {credits: '크레딧', price: '가격', list_price: '정가', cost: '원가', qty: '수량', quantity: '수량', stock: '재고', units: '개수',
+  name: '이름', grade: '등급', sales: '매출', revenue: '매출', profit: '이익', rank: '순위', deals: '거래', customers: '손님', margin: '마진'};
+const keyWord = k => KEY_WORDS[String(k).toLowerCase()] || String(k);
+function dataHtml(d) {          // any JSON the agent passed to reply, shown as a card, a table or key-value rows
+  if (d == null) return '';
+  if (typeof d !== 'object') return `<div class="body">${esc(cut(fmtVal(d), 1500))}</div>`;
+  if (Array.isArray(d)) {
+    if (d.length && d.every(x => x && typeof x === 'object' && !Array.isArray(x))) {
+      const cols = [...new Set(d.flatMap(x => Object.keys(x)))].slice(0, 6), rows = d.slice(0, 20);
+      const isNum = c => rows.every(r => r[c] == null || typeof r[c] === 'number');
+      return `<div class="tbl"><table><thead><tr>${cols.map(c => `<th class="${isNum(c) ? 'n' : ''}">${esc(keyWord(c))}</th>`).join('')}</tr></thead><tbody>${
+        rows.map(r => `<tr>${cols.map(c => `<td class="${isNum(c) ? 'n' : ''}">${esc(cut(fmtVal(r[c]), 60))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+        + (d.length > rows.length ? `<div class="more">외 ${d.length - rows.length}줄</div>` : '');
+    }
+    return itemsHtml(normItems(d));
+  }
+  if ('title' in d || 'body' in d || 'items' in d) {
+    return (d.title != null ? `<div class="t">${esc(cut(fmtVal(d.title), 120))}</div>` : '')
+      + (d.body != null ? `<div class="body">${rich(cut(fmtVal(d.body), 2000))}</div>` : '') + itemsHtml(normItems(d.items));
+  }
+  return itemsHtml(Object.entries(d).slice(0, 30).map(([k, v]) => ({label: cut(keyWord(k), 80),
+    value: cut(Array.isArray(v) && v.every(x => typeof x !== 'object') ? v.map(fmtVal).join(', ') : fmtVal(v), 160)})));
+}
+function localHtml(it, name) {
+  if (it.kind === 'card') return `<div class="lcard"><div class="k">${esc(name)}의 카드</div>${it.title ? `<div class="t">${esc(it.title)}</div>` : ''}${
+    it.body ? `<div class="body">${rich(it.body)}</div>` : ''}${itemsHtml(it.items || [])}</div>`;
+  if (it.kind === 'data') return `<div class="lcard"><div class="k">${esc(name)} · 자료</div>${dataHtml(it.data)}</div>`;
+  if (it.kind === 'decision') {
+    const none = it.answer === 'no answer' || it.why === 'gone';
+    const word = it.why === 'gone' ? '다른 화면에서 처리됨' : it.why === 'timeout' ? '답 없음 (시간 초과)' : it.answer === 'no answer' ? '답하지 않음' : '답: ' + it.answer;
+    return `<div class="lcard"><div class="k">${esc(name)}의 질문</div><div class="q">${esc(it.question)}</div><span class="a${none ? ' none' : ''}">${esc(word)}</span></div>`;
+  }
+  if (it.kind === 'alert') return `<div class="aline lv-${esc(it.level)}"><span class="lvw">${LEVEL_WORD[it.level] || '알림'}</span><span>${esc(it.title)}${it.body ? ' — ' + esc(cut(it.body, 140)) : ''}</span></div>`;
+  if (it.kind === 'note') return `<div class="sys">${esc(it.text)}</div>`;
+  if (it.kind === 'unsent') return `<div class="sys">보내지 못했어요: “${esc(cut(it.text, 80))}”<br><button type="button" data-act="resend" data-id="${esc(it.id)}">다시 보내기</button></div>`;
+  return '';
+}
+
+async function send(text) {
+  text = String(text || '').trim().slice(0, 2000);
+  if (!text || accessLost) return;
+  const p = {text, base: myCount() + pending.length, done: 0};
+  const f = {since: Date.now()};
+  pending.push(p); inflight.push(f);
+  draw(true); paintStatus(); paintChips();
+  let r = null, err = '', unsent = false;
+  try { r = await M.chat(text, me); } catch (e) { err = String(e && e.message || e); unsent = Date.now() - f.since < 20e3; }
+  if (r && r.error) { err = String(r.error); if (/access code/.test(err)) accessLost = true; else unsent = sdkMissing; }
+  if (r && r.reply != null && r.data != null) addLocal({kind: 'data', reply: String(r.reply), data: r.data}, '');
+  // A fast failure usually means the kit never got the message, but only the response may have been lost: ask the kit,
+  // so a resend does not send it twice.
+  if (err && unsent && !accessLost && !sdkMissing && await pullState() && myCount() > p.base) unsent = false;
+  if (err && !accessLost) {
+    if (unsent) { pending = pending.filter(x => x !== p); addLocal({kind: 'unsent', text}, ''); }   // the kit never got it
+    else addLocal({kind: 'note', text: '답을 기다리는 동안 연결이 끊겼어요. 에이전트가 답하면 이 대화에 나타납니다.'}, '');
+  }
+  p.done = Date.now();
+  await pullState();                       // show the reply now rather than at the next poll
+  inflight = inflight.filter(x => x !== f);
+  draw(true); paintStatus(); paintChips();
+}
+function paintChips() {
+  const busy = inflight.length > 0 || accessLost;
+  document.querySelectorAll('.chip[data-q]').forEach(b => { b.disabled = busy; });
+}
+$('quick').innerHTML = QUICK.map((q, i) => `<button class="chip" type="button" data-q="${i}">${esc(q[0])}</button>`).join('');
+document.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.q != null && b.classList.contains('chip')) { if (!b.disabled) send(QUICK[+b.dataset.q][1]); }
+  else if (b.dataset.act === 'retry' && retryText) send(retryText);
+  else if (b.dataset.act === 'resend') { const it = local.find(x => x.id === b.dataset.id); if (it) { dropLocal(it.id); send(it.text); } }
+  else if (b.dataset.act === 'reload') location.reload();
+});
+
+const t = $('t'), touch = matchMedia('(pointer: coarse)').matches;
+function grow() { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 140) + 'px'; $('go').disabled = !t.value.trim(); }
+t.addEventListener('input', grow);
+t.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229 && !touch) { e.preventDefault(); $('f').requestSubmit(); }
+});
+$('f').onsubmit = e => { e.preventDefault(); const v = t.value; if (!v.trim() || accessLost) return; t.value = ''; grow(); send(v); if (!touch) t.focus(); };
+try {                                      // a draft kept across the reload that follows a kit restart (offerTools), once
+  const d = sessionStorage.getItem('r4-draft');
+  if (d) { sessionStorage.removeItem('r4-draft'); t.value = d; grow(); }
+} catch (e) {}
+
+// --- state from the kit. The SDK stops polling while a page tool runs, so a long tool (ask_owner) polls by itself.
+async function pullState() {
+  const t0 = Date.now();
+  try {
+    const res = await fetch('/api/state', {cache: 'no-store'});
+    noteDate(res, t0);
+    if (res.status === 401) { if (!accessLost) { accessLost = true; draw(true); paintStatus(); paintChips(); } return null; }
+    const s = await res.json();
+    if (!s || !Array.isArray(s.calls)) return null;
+    onState({agent: s.agent, chat: s.chat, consents: s.calls.filter(c => c.kind === 'consent' && !handled.has(c.id)),
+             moves: s.moves, app_tools: s.app_tools, forged: s.forged});
+    return s;
+  } catch (e) { return null; }
+}
+let lastReconnect = 0;
+function onState(v) {
+  try {
+    const gap = seen ? Date.now() - seen : 0;
+    const shrank = Array.isArray(v.chat) && v.chat.length < view.chat.length;
+    seen = Date.now();
+    if (accessLost) { accessLost = false; drawnKey = ''; paintChips(); }
+    view = {agent: String(v.agent || ''), chat: Array.isArray(v.chat) ? v.chat : [], consents: Array.isArray(v.consents) ? v.consents : [],
+            moves: Array.isArray(v.moves) ? v.moves : [], app_tools: obj(v.app_tools), forged: obj(v.forged)};
+    // A restarted kit has a new page token and none of this page's tools. Offering them again gets a 403, and the reload
+    // that follows picks up the new token. Signs: this page's tools are missing, a long gap, a shorter chat; and every
+    // 5 min anyway, for a restart that another open page already answered by offering the same tools.
+    const missing = TOOLS.some(([n]) => !(('app_' + n) in view.app_tools)), since = Date.now() - lastReconnect;
+    if (since > 10e3 && (gap > 8000 || shrank || missing || since > 300e3)) offerTools();
+    const name = view.agent || '우리 가게';
+    if ($('nm').textContent !== name) { $('nm').textContent = name; $('av').textContent = initial(name); document.title = name; }
+    trackMoves();
+    draw(); paintStatus(); showConsent(); renderActivity();
+  } catch (e) { console.error(e); }
+}
+function trackMoves() {
+  const mv = view.moves, key = JSON.stringify(mv[0] || null) + '|' + mv.length;
+  if (key === movesKey) return;
+  const next = new Map();
+  for (const m of mv) {
+    const k = m.action + '\u0000' + m.thought;
+    next.set(k, firstSeen.has(k) ? firstSeen.get(k) : movesKey === null ? 0 : nowMs());
+  }
+  if (movesKey !== null || (mv[0] && mv[0].action !== 'sleep')) movesAt = Date.now();
+  firstSeen = next;
+  movesKey = key;
+}
+
+// --- page tools: the only tools the agent gets without forging them. They run only while this page is open, and the agent
+// cannot see whether it is: a call with no page open blocks its one loop for the kit's 90 s (half a 180 s restock window).
+// So each description limits it to a run where a person in the app wrote (the kit labels those "a person in your app").
+const TOOLS = [
+  ['show_card', 'Show a card in the owner\'s app chat. args {title, body, items (optional list of strings or {label, value})}. '
+    + 'Use it for a report the owner asked for (sales, stock, prices). Call it only while answering a message from a person '
+    + 'in your app: with no page open the call blocks you 90 s and fails. Returns "shown".', toolShowCard],
+  ['owner_alert', 'Alert the owner in the app: an alert line in the chat, the alerts panel and, if allowed, a phone notification. '
+    + 'args {level: info|warn|urgent, title, body}. For what the owner must know or act on (stock out, losses, a rule change). '
+    + 'Call it only while answering a message from a person in your app: with no page open the call blocks you 90 s and fails. '
+    + 'Returns "shown".', toolOwnerAlert],
+  ['ask_owner', 'Ask the owner to decide: the question with option buttons in the app (no options: the owner types a short answer). '
+    + 'args {question, options: list of short strings}. Returns the chosen option, or "no answer" within 75 s. Call it only '
+    + 'while answering a message from a person in your app: with no page open it blocks you 90 s and fails. Without an answer '
+    + 'the choice is yours.', toolAskOwner],
+];
+let reloading = false;
+async function offerTools() {
+  lastReconnect = Date.now();
+  let stale = false;
+  for (const [name, desc, fn] of TOOLS) {
+    try { const r = await miniapp.offer(name, desc, fn); if (r && (r.status === 403 || r.status === 401)) stale = true; } catch (e) {}
+  }
+  if (stale && !reloading) {               // the kit restarted: this page's token is old; a reload gets the new one
+    let n = 0, at = 0;
+    try { n = Number(sessionStorage.getItem('r4-reloads') || 0); at = Number(sessionStorage.getItem('r4-reload-at') || 0); } catch (e) {}
+    if (n < 3 || Date.now() - at > 300e3) {
+      reloading = true;
+      try {
+        sessionStorage.setItem('r4-reloads', String(Date.now() - at > 300e3 ? 1 : n + 1)); sessionStorage.setItem('r4-reload-at', String(Date.now()));
+        if (t.value.trim()) sessionStorage.setItem('r4-draft', t.value);   // the message being typed survives the reload
+      } catch (e) {}
+      setTimeout(() => location.reload(), 300);
+    }
+  }
+}
+function toolShowCard(args) {
+  const a = obj(args);
+  addLocal({kind: 'card', title: cut(fmtVal(a.title ?? ''), 120), body: cut(fmtVal(a.body ?? a.text ?? ''), 2000), items: normItems(a.items)}, 'card:' + sig(a));
+  return 'shown';
+}
+function toolOwnerAlert(args) {
+  const a = obj(args), level = normLevel(a.level);
+  const title = cut(fmtVal(a.title ?? ''), 120) || LEVEL_WORD[level], body = cut(fmtVal(a.body ?? a.text ?? ''), 600);
+  const key = 'alert:' + sig(a);
+  if (addLocal({kind: 'alert', level, title, body}, key)) {
+    toast(level, title, body);
+    notify((level === 'urgent' ? '[긴급] ' : level === 'warn' ? '[주의] ' : '') + title, body, key);
+    paintBadge();
+  }
+  return 'shown';
+}
+const ASK_MS = 75000;                      // the kit waits 90 s for a page tool; answer well before that
+let askCur = null, askTimer = 0, kaTimer = 0, sdkStale = false;
+const askQ = [];
+function toolAskOwner(args) {
+  const a = obj(args);
+  return new Promise(resolve => {
+    const item = {a, sig: JSON.stringify(args ?? null), settled: false};
+    item.resolve = v => {
+      if (item.settled) return;
+      item.settled = true;
+      sdkStale = true;                     // the SDK next hands onState the state it read before this tool ran: skip that one
+      resolve(v);
+    };
+    setTimeout(() => {                     // backstop: the SDK's poll waits on this promise, so never hold it past the kit's wait
+      if (item.settled) return;
+      if (askCur === item) { finishAsk('no answer', 'timeout'); return; }
+      const i = askQ.indexOf(item);
+      if (i >= 0) askQ.splice(i, 1);
+      item.resolve('no answer');
+    }, ASK_MS + 8000);
+    askQ.push(item);
+    if (!askCur) nextAsk();
+  });
+}
+function nextAsk() {
+  askCur = askQ.shift() || null;
+  if (!askCur) return;
+  const a = askCur.a;
+  let opts = a.options ?? a.choices ?? [];
+  if (typeof opts === 'string') opts = opts.split(/\s*[|,\n]\s*/);
+  if (!Array.isArray(opts)) opts = [];
+  opts = opts.map(o => (o && typeof o === 'object') ? (o.label ?? o.value ?? JSON.stringify(o)) : o).map(o => String(o ?? '')).filter(o => o.trim()).slice(0, 8);
+  askCur.opts = opts;
+  askCur.q = cut(fmtVal(a.question ?? a.text ?? a.title ?? ''), 600) || '결정이 필요합니다.';
+  askCur.t0 = askCur.shown = Date.now();   // t0 moves back to when the agent asked once the kit's list shows it (syncAsk)
+  $('askQ').textContent = askCur.q;
+  $('askOpts').innerHTML = opts.length
+    ? opts.map((o, i) => `<button type="button" class="opt" data-i="${i}">${esc(cut(o, 160))}</button>`).join('')
+    : `<textarea id="askFree" maxlength="500" placeholder="답을 적어 주세요"></textarea><button type="button" class="opt primary" id="askGo">보내기</button>`;
+  openSheet('ask');
+  paintAsk();
+  clearTimeout(askTimer);
+  askTimer = setTimeout(() => finishAsk('no answer', 'timeout'), ASK_MS);
+  keepAlive();
+  if (document.hidden) notify('에이전트가 결정을 기다립니다', askCur.q, 'ask:' + askCur.sig.length);
+}
+function finishAsk(result, why) {
+  const cur = askCur;
+  if (!cur) return;
+  askCur = null;
+  clearTimeout(askTimer);
+  closeSheet('ask');
+  addLocal({kind: 'decision', question: cur.q, answer: String(result), why}, '');
+  cur.resolve(why === 'gone' ? 'no answer' : result);
+  if (askQ.length) setTimeout(nextAsk, 300);
+}
+function paintAsk() {
+  if (!askCur) return;
+  const left = Math.max(0, ASK_MS - (Date.now() - askCur.t0));
+  $('askBar').style.width = (100 * left / ASK_MS) + '%';
+  $('askLeft').textContent = Math.ceil(left / 1000) + '초 안에 고르지 않으면 "답 없음"으로 에이전트에게 돌아갑니다.';
+}
+$('askOpts').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || !askCur) return;
+  if (b.id === 'askGo') { const v = $('askFree').value.trim(); if (v) finishAsk(v, 'owner'); return; }
+  const o = askCur.opts[Number(b.dataset.i)];
+  if (o != null) finishAsk(o, 'owner');
+});
+$('askSkip').onclick = () => finishAsk('no answer', 'skipped');
+function keepAlive() {                     // while ask_owner waits, the SDK's poll is paused: keep the page live
+  if (kaTimer) return;
+  const tick = async () => {
+    const s = await pullState();
+    if (s && askCur) {
+      const call = s.calls.find(c => c.kind === 'tool' && c.name === 'app_ask_owner' && JSON.stringify(c.args ?? null) === askCur.sig);
+      if (call) syncAsk(call);
+      else if (Date.now() - askCur.shown > 3000) finishAsk('no answer', 'gone');   // answered in another tab, or the kit stopped waiting
+    }
+    kaTimer = askCur ? setTimeout(tick, 1500) : 0;
+  };
+  kaTimer = setTimeout(tick, 200);
+}
+// Count down from when the agent asked (the kit's clock), not from when this page first saw the question: a page opened
+// late, or woken from the background, still answers before the kit stops waiting at 90 s.
+function syncAsk(call) {
+  if (askCur.synced || !skewSet) return;
+  askCur.synced = true;
+  const at = toMs(call.at);
+  if (!at) return;
+  const asked = at - skew;                 // the kit's clock -> this device's
+  if (asked >= askCur.t0) return;
+  askCur.t0 = Math.max(asked, askCur.t0 - ASK_MS);
+  clearTimeout(askTimer);
+  askTimer = setTimeout(() => finishAsk('no answer', 'timeout'), Math.max(0, ASK_MS - (Date.now() - askCur.t0)));
+  paintAsk();
+}
+
+// --- MeshKit consent (the kit waits 180 s for a person)
+const CONSENT_MS = 180000;
+let consentCur = null;
+function showConsent() {
+  const c = view.consents.find(x => !handled.has(x.id));
+  if (!c) { if (consentCur) { consentCur = null; closeSheet('consent'); } return; }
+  if (consentCur && consentCur.id === c.id) return;
+  consentCur = c;
+  $('cname').innerHTML = `<span class="mono">${esc(c.name)}</span> 실행을 요청했습니다. 허용하면 아래 내용 그대로 실행합니다.`;
+  const args = Object.entries(obj(c.args));
+  $('cargs').innerHTML = args.length ? args.map(([k, v]) => `<div><span>${esc(k)}</span><span>${esc(typeof v === 'string' ? v : JSON.stringify(v))}</span></div>`).join('')
+    : '<div><span>인자</span><span>없음</span></div>';
+  openSheet('consent');
+  paintConsent();
+  if (document.hidden) notify('에이전트가 허락을 구합니다', String(c.name), 'consent:' + c.id);
+}
+function paintConsent() {
+  if (!consentCur) return;
+  const at = toMs(consentCur.at) || nowMs(), left = Math.min(CONSENT_MS, Math.max(0, CONSENT_MS - (nowMs() - at)));
+  $('cbar').style.width = (100 * left / CONSENT_MS) + '%';
+  $('cleft').textContent = Math.ceil(left / 1000) + '초 안에 답하지 않으면 실행하지 않습니다.';
+}
+function answerConsent(ok) {
+  const c = consentCur;
+  if (!c) return;
+  handled.add(c.id);
+  consentCur = null;
+  closeSheet('consent');
+  M.consent(c.id, ok);
+  showConsent();
+}
+$('yes').onclick = () => answerConsent(true);
+$('no').onclick = () => answerConsent(false);
+
+// --- sheets
+let lastFocus = null;
+function openSheet(id) {
+  const el = $(id);
+  if (!el.hidden) return;
+  lastFocus = document.activeElement;
+  el.hidden = false;
+  $('app').inert = true;
+  // focus: deny on a MeshKit consent, the text box of a question without options, the name in settings, else the sheet
+  // itself, so an Enter or Space meant for the message box never answers the agent
+  const f = el.querySelector('#no, #askFree, input') || el.querySelector('.sheet');
+  if (f && !touch) setTimeout(() => f.focus(), 50);
+}
+function closeSheet(id) {
+  $(id).hidden = true;
+  if (['consent', 'ask', 'settings'].every(x => $(x).hidden)) {
+    $('app').inert = false;
+    if (lastFocus && lastFocus.focus && !touch) lastFocus.focus();
+  }
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('settings').hidden) closeSheet('settings'); });
+$('settings').addEventListener('click', e => { if (e.target === $('settings')) closeSheet('settings'); });
+
+// --- toasts and notifications
+let toastTimer = 0;
+function toast(level, title, body) {
+  const el = $('toast');
+  el.innerHTML = `<span class="lvw lv-${esc(level)}">${LEVEL_WORD[level] || '알림'}</span><span class="tx"><b></b><span class="tb"></span></span>`;
+  el.querySelector('b').textContent = title;
+  el.querySelector('.tb').textContent = cut(body, 200);
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, level === 'urgent' ? 10000 : 6000);
+}
+$('toast').onclick = () => { $('toast').hidden = true; setTab('dash'); };
+async function notify(title, body, tag) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return false;
+  const opts = {body: cut(body, 300), tag, icon: '/icon-192.png', badge: '/icon-192.png'};
+  try {
+    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    if (reg && reg.active) { await reg.showNotification(title, opts); return true; }
+  } catch (e) {}
+  try { new Notification(title, opts); return true; } catch (e) { return false; }
+}
+function notifState() {
+  if (!('Notification' in window)) return ['unsupported', '이 브라우저는 알림을 지원하지 않습니다. (iPhone은 홈 화면에 추가한 앱에서만)'];
+  if (Notification.permission === 'granted') return ['granted', '켜져 있습니다. 앱이 열려 있을 때 에이전트 알림이 뜹니다.'];
+  if (Notification.permission === 'denied') return ['denied', '차단되어 있습니다. 브라우저 설정에서 이 사이트의 알림을 허용해 주세요.'];
+  return ['default', '꺼져 있습니다. 켜면 앱이 뒤에 있어도 에이전트 알림이 뜹니다.'];
+}
+async function askNotif() {
+  try { await Notification.requestPermission(); } catch (e) {}
+  renderAlerts(); paintNotif();
+}
+if ('serviceWorker' in navigator && window.isSecureContext && !/MiniAppShell/.test(navigator.userAgent)) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
+
+// --- tabs
+const wideMq = matchMedia('(min-width: 1024px)');
+let tab = store.get('r4-tab', 'chat');
+if (!['chat', 'dash', 'act'].includes(tab)) tab = 'chat';
+function shownTab() { return wideMq.matches && tab === 'chat' ? 'dash' : tab; }
+function setTab(x) {
+  tab = x;
+  store.set('r4-tab', x);
+  applyTab();
+}
+function applyTab() {
+  const eff = shownTab();
+  $('app').dataset.tab = eff;
+  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === eff)));
+  if (eff === 'dash') { alertsSeen(); if (Date.now() - statusFetched > 10e3) loadStatus(); else renderDash(); }
+  if (eff === 'act') renderActivity(true);
+  if (eff === 'chat' || wideMq.matches) { const sc = $('scroll'); sc.scrollTop = sc.scrollHeight; }
+  paintBadge();
+}
+document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) setTab(b.dataset.tab); });
+if (wideMq.addEventListener) wideMq.addEventListener('change', applyTab); else wideMq.addListener(applyTab);   // Safari < 14
+
+// --- dashboard: status.json, written by the ops script next to this page
+let sdata = null, statusErr = 'loading', statusFetched = 0;
+async function loadStatus() {
+  const t0 = Date.now();
+  statusFetched = t0;
+  try {
+    const res = await fetch('./status.json?t=' + t0, {cache: 'no-store'});
+    noteDate(res, t0);
+    if (res.status === 404) statusErr = 'missing';
+    else if (res.status === 401) {          // the kit's access gate: the cookie is gone, so /api/state fails the same way
+      statusErr = 'locked';
+      if (!accessLost) { accessLost = true; draw(true); paintStatus(); paintChips(); }
+    }
+    else if (!res.ok) statusErr = 'http';
+    else {
+      const j = JSON.parse(await res.text());
+      if (j && typeof j === 'object' && !Array.isArray(j)) { sdata = j; statusErr = ''; } else statusErr = 'invalid';
+    }
+  } catch (e) { statusErr = e instanceof SyntaxError ? 'invalid' : 'network'; }
+  renderDash();
+  paintBadge();
+}
+function freshness() {
+  if (!sdata) return statusErr === 'missing' ? ['none', '현황 파일 없음'] : statusErr === 'loading' ? ['none', '불러오는 중'] : ['old', '불러오지 못함'];
+  const u = toMs(sdata.updated_at);
+  if (!u) return ['none', '업데이트 시각 모름'];
+  const age = nowMs() - u;
+  if (age < 60e3) return ['', '방금 업데이트'];
+  const w = '업데이트 ' + rel(u);
+  return age > 3600e3 ? ['old', w + ' · 멈춘 것 같아요'] : age > 600e3 ? ['stale', w + ' · 오래됨'] : ['', w];
+}
+function paintFresh() {
+  const el = $('fresh');
+  if (!el) return;
+  const [c, w] = freshness();
+  el.className = 'fresh' + (c ? ' ' + c : '');
+  el.textContent = w;
+}
+const ERR_WORD = {locked: '접속 코드가 필요합니다. 앱을 새로고침해 주세요.', http: '서버가 오류를 냈습니다.', invalid: 'status.json이 올바른 JSON이 아닙니다.',
+  network: '연결이 끊겼습니다.', missing: '파일이 사라졌습니다.'};
+function sev(p) { return p >= 1 ? ['fail', '한도 초과'] : p >= 0.9 ? ['fail', '한도 임박'] : p >= 0.7 ? ['warn', '주의'] : ['', '여유']; }
+function meter(label, spent, cap) {
+  if (spent == null && cap == null) return '';
+  if (cap == null || cap <= 0) return spent == null ? '' : `<div class="mrow"><span class="ml">${label}</span><span class="mv"><b>${usd(spent)}</b></span></div>`;
+  const p = (spent || 0) / cap, [c, w] = sev(p);
+  return `<div class="mrow"><span class="ml">${label}</span><span class="mv"><b>${usd(spent || 0)}</b> / ${usd(cap)}</span>
+    <div class="meter ${c}" role="meter" aria-valuemin="0" aria-valuemax="${cap}" aria-valuenow="${spent || 0}" aria-label="${label} LLM 비용"><i style="width:${Math.min(100, p * 100).toFixed(1)}%"></i></div>
+    <span class="mword ${c}">${Math.round(p * 100)}% 사용 · ${w}</span></div>`;
+}
+let sparkPts = [];
+// one-glance tiles (user 11-27 "첫 화면 한눈 요약"): ops/status.py summary_tiles
+function summaryTiles(s) {
+  const m = obj(s.summary);
+  if (!s.summary) return '';
+  const won = v => v == null ? '—' : Math.round(v).toLocaleString('ko-KR');
+  const sg = v => v == null ? '' : `<span class="${v >= 0 ? 'up' : 'dn'}">${v >= 0 ? '+' : '−'}${won(Math.abs(v))}</span>`;
+  const pc = v => v == null ? '—' : `${(v * 100).toFixed(1)}%`;
+  const t = (k, v, d, cls) => `<div class="tile${cls ? ' ' + cls : ''}"><div class="k">${esc(k)}</div><div class="v">${v}</div>${d ? `<div class="d">${d}</div>` : ''}</div>`;
+  const [d1u, d1r] = String(m.deals_1h || '').split(' vs ').map(x => num(x));
+  return `<div class="tiles">`
+    + t('현금', won(m.cash), `1시간 ${sg(m.cash_1h)} · 6시간 ${sg(m.cash_6h)}`, m.cash_6h != null ? (m.cash_6h >= 0 ? 'good' : 'bad') : '')
+    + t('순위', `board ${m.board_rank ?? '—'}위`, `현금 ${m.cash_rank ?? '—'}위 · 2위와 ${m.cash_lead != null ? (m.cash_lead >= 0 ? '+' : '−') + won(Math.abs(m.cash_lead)) : '—'}`, m.board_rank === 1 && m.cash_rank === 1 ? 'good' : (m.board_rank > 3 ? 'bad' : ''))
+    + t('점유율 (3시간)', pc(num(m.share_3h)), m.deals_1h ? `1시간 거래 우리 ${d1u ?? '—'} · 1위 경쟁 ${d1r ?? '—'}` : '', d1u != null && d1r != null ? (d1u >= d1r ? 'good' : 'bad') : '')
+    + t('24시간 이익', won(m.profit_24h), `매출 ${won(m.sales_24h)} · 폐기 ${won(m.waste_24h)} (${pc(num(m.waste_ratio))})`, num(m.waste_ratio) != null ? (num(m.waste_ratio) <= 0.08 ? 'good' : num(m.waste_ratio) >= 0.15 ? 'bad' : '') : '')
+    + `</div>`;
+}
+
+function renderDash() {
+  const el = $('dash');
+  if (shownTab() !== 'dash') return;
+  const s = sdata || {}, a = obj(s.agent), st = obj(s.stock), llm = obj(s.llm);
+  const credits = num(a.credits), start = num(a.credits_start);
+  let profit = num(a.profit);
+  if (profit == null && credits != null && start != null) profit = credits - start;
+  const rank = num(a.rank), rankOf = num(a.rank_of);
+  const [fc] = freshness();
+  let h = `<div class="dhead"><h2>현황</h2><span class="fresh" id="fresh"></span><button type="button" class="ghost" id="dashRefresh">새로고침</button></div>`;
+  if (!sdata && statusErr === 'missing') h += `<div class="banner"><div class="sp"><b>아직 현황 파일이 없습니다</b>운영 스크립트가 app/status.json을 쓰기 시작하면 크레딧, 순위, 재고, LLM 비용이 여기에 나타납니다. 그동안에도 대화와 활동 탭은 그대로 쓸 수 있습니다.</div></div>`;
+  else if (!sdata && statusErr && statusErr !== 'loading') h += `<div class="banner warn"><div class="sp"><b>현황을 불러오지 못했습니다</b>${esc(ERR_WORD[statusErr] || '')}</div></div>`;
+  else if (sdata && statusErr) h += `<div class="banner warn"><div class="sp"><b>최신 현황을 불러오지 못했습니다</b>마지막으로 받은 내용을 보여 줍니다. ${esc(ERR_WORD[statusErr] || '')}</div></div>`;
+  else if (fc === 'old') h += `<div class="banner warn"><div class="sp"><b>현황이 한 시간 넘게 그대로입니다</b>운영 스크립트가 멈췄는지 확인해 주세요. 아래 숫자는 예전 값입니다.</div></div>`;
+
+  // credits: the hero figure, profit against the start, rank, and the credits line
+  const hist = (Array.isArray(s.history) ? s.history : []).map(x => Array.isArray(x) ? {t: toMs(x[0]), v: num(x[1])} : {t: toMs(obj(x).ts), v: num(obj(x).credits)})
+    .filter(p => p.t && p.v != null).sort((x, y) => x.t - y.t);
+  sparkPts = thin(hist, 240);
+  const dir = profit == null ? 'flat' : profit > 0 ? 'up' : profit < 0 ? 'down' : 'flat';
+  const pct = profit != null && start ? ` · ${profit >= 0 ? '+' : '−'}${Math.abs(profit / start * 100).toFixed(1)}%` : '';
+  h += summaryTiles(s);
+  h += `<div class="dgrid${fc === 'old' || fc === 'stale' ? ' stale-data' : ''}">`;
+  h += boardBlock(s);
+  h += topBlock(s);
+  h += `<section class="card span2" aria-label="크레딧"><div class="hero-top"><span class="lbl">크레딧</span>${rank != null
+    ? `<span class="rank${rank === 1 ? ' first' : ''}"><b>${int(rank)}위</b>${rankOf != null ? ` / ${int(rankOf)}명` : ''}</span>` : '<span class="rank">순위 정보 없음</span>'}</div>
+    <div class="hero-num">${credits != null ? int(credits) : '—'}<span class="unit">크레딧</span></div>
+    ${profit != null ? `<div class="delta ${dir}">${dir === 'up' ? '▲ 이익' : dir === 'down' ? '▼ 손실' : '변동 없음'} ${dir === 'flat' ? '' : int(Math.abs(profit))}<span> · 시작 대비${start != null ? ' (' + kr(start) + ')' : ''}${pct}</span></div>` : ''}
+    <div class="spark" id="spark" tabindex="0"></div><div class="spark-cap" id="sparkCap"></div><p class="guide">이 숫자는 <b>현금만</b> 센 것입니다. 재고를 사면 줄어듭니다. 번 돈은 바로 아래 <b>순자산</b>을 보세요.</p></section>`;
+  // net worth: wallet + stock at cost. Cash alone drops at every restock; this line moves only with real profit.
+  const nwd = obj(obj(s.metrics).networth), ser = Array.isArray(nwd.series) ? nwd.series : [];
+  if (ser.length > 1) {
+    const T = ser.map(r => r[0] * 1000), W = ser.map(r => r[1]), K = ser.map(r => r[2]), N = ser.map(r => r[3]);
+    const t0 = Math.max(T[0], T[T.length - 1] - 6 * 3600e3), t1 = T[T.length - 1] + 5 * 60e3;
+    const idx = T.map((t, i) => i).filter(i => T[i] >= t0);
+    const base = 5000000, nets = idx.map(i => N[i]);
+    const lo = Math.min(base, ...nets, ...idx.map(i => W[i])) - 20000, hi = Math.max(base, ...nets) + 20000;
+    const Wd = 340, Ht = 150, px = 4, X = t => px + (Wd - 2 * px) * (t - t0) / (t1 - t0), Y = v => 8 + (Ht - 22) * (1 - (v - lo) / (hi - lo));
+    const path = a => idx.map((i, j) => (j ? 'L' : 'M') + X(T[i]).toFixed(1) + ' ' + Y(a[i]).toFixed(1)).join('');
+    const rs = (Array.isArray(nwd.restocks) ? nwd.restocks : []).filter(r => r[0] * 1000 >= t0);
+    const net = N[N.length - 1], gain = net - base, wal = W[W.length - 1], stk = K[K.length - 1];
+    const hourTicks = []; for (let t = Math.ceil(t0 / 3600e3) * 3600e3; t < t1; t += 3600e3) hourTicks.push(t);
+    const nxt = obj(nwd.next_window), nxtMs = nxt.opens_at ? nxt.opens_at * 1000 : null;
+    h += `<section class="card span2 nw" aria-label="순자산"><h3>순자산 = 현금 + 재고<span class="r">최근 6시간</span></h3>
+      <div class="big ${gain >= 0 ? 'up' : 'down'}">${gain >= 0 ? '+' : '−'}${int(Math.abs(gain))}<small style="font-size:13px;font-weight:600;color:var(--text-mute)"> 시작 자본 대비 (실제 이익)</small></div>
+      <p class="mut">현금 ${kr(wal)} + 재고 ${kr(stk)} (원가) = ${kr(net)}</p>
+      <svg viewBox="0 0 ${Wd} ${Ht}" preserveAspectRatio="none" role="img" aria-label="순자산, 현금, 재고 추이">
+        <line class="z" x1="0" x2="${Wd}" y1="${Y(base).toFixed(1)}" y2="${Y(base).toFixed(1)}"/>
+        ${rs.map(r => `<line class="rs" x1="${X(r[0] * 1000).toFixed(1)}" x2="${X(r[0] * 1000).toFixed(1)}" y1="6" y2="${Ht - 14}"/>`).join('')}
+        <path class="lw" d="${path(W)}"/><path class="ln" d="${path(N)}"/>
+        ${hourTicks.map(t => `<text class="tk" x="${X(t).toFixed(1)}" y="${Ht - 2}" text-anchor="middle">${two(new Date(t).getHours())}시</text>`).join('')}
+      </svg>
+      <div class="legend"><span><i style="background:var(--ok)"></i>순자산(이 선을 보세요)</span><span><i style="background:var(--text-mute)"></i>현금</span><span><i style="background:var(--warn)"></i>재고를 들인 때</span></div>
+      <p class="guide"><b>이 선이 올라가면 이익입니다.</b> 점선(시작 자본 500만) 위에 있으면 번 것입니다. 현금(가는 회색 선)은 재고를 살 때마다 떨어지고 팔릴 때마다 오르기 때문에 톱니처럼 보입니다. 그건 이상이 아니라 정상입니다.</p>
+      ${rs.length ? `<div class="tbl"><table><thead><tr><th>재고 들인 때</th><th>금액</th><th>묶음</th></tr></thead><tbody>${rs.slice(-5).reverse().map(r => `<tr><td>${clock(r[0] * 1000)}</td><td>${kr(r[1])}</td><td>${int(r[2])}개</td></tr>`).join('')}</tbody></table></div>` : ''}
+      <p class="guide">입고는 20분마다 3분 열리는 창에서만 가능합니다.${nxtMs ? ` 다음 창: <b>${clock(nxtMs)}</b> ${nxt.open ? '(지금 열림)' : ''}` : ''} 창과 창 사이(약 17분)에는 새로 사지 않고 팔기만 하므로 현금이 서서히 오릅니다.</p></section>`;
+  }
+  // today
+  const sales = num(a.sales_today), deals = num(a.deals_today), cust = num(a.customers_today);
+  h += `<div class="kpis span2">
+    <div class="card kpi"><span class="lbl">오늘 매출</span><b title="${sales != null ? int(sales) + ' 크레딧' : ''}">${sales != null ? kr(sales) + '<wbr><small>크레딧</small>' : '—'}</b></div>
+    <div class="card kpi"><span class="lbl">오늘 거래</span><b>${deals != null ? int(deals) + '<wbr><small>건</small>' : '—'}</b></div>
+    <div class="card kpi"><span class="lbl">오늘 손님</span><b>${cust != null ? int(cust) + '<wbr><small>명</small>' : '—'}</b></div></div>`;
+  // stock
+  const units = num(st.units), skus = num(st.skus), val = num(st.value_cost);
+  h += `<section class="card"><h3>재고</h3>${units == null && skus == null && val == null ? '<p class="none">재고 정보가 없습니다.</p>'
+    : `<div class="pair"><div><b>${units != null ? int(units) : '—'}</b><small>개</small></div><div><b>${skus != null ? int(skus) : '—'}</b><small>종</small></div></div>
+    ${val != null ? `<p class="mut">원가 기준 ${int(val)} 크레딧</p>` : ''}`}</section>`;
+  // LLM spend against the caps
+  const model = llm.model ? String(llm.model) : '';
+  const m1 = meter('오늘', num(llm.spent_today_usd), num(llm.daily_cap_usd)), m2 = meter('전체', num(llm.spent_total_usd), num(llm.total_cap_usd));
+  h += `<section class="card"><h3>LLM 비용${model ? `<span class="r mono" title="${esc(model)}">${esc(model)}</span>` : ''}</h3>${m1 || m2 ? m1 + m2 : '<p class="none">비용 정보가 없습니다.</p>'}</section>`;
+  // market: our share of the market's deals, hour by hour (metrics from ops/market_db.py)
+  const mt = obj(s.metrics), ou = obj(mt.ours);
+  if (Object.keys(mt).length) {
+    const hrs = (Array.isArray(mt.hourly) ? mt.hourly : []).slice(-12);
+    const top = Math.max(1, ...hrs.map(x => num(obj(x).market) || 0));
+    const share = num(mt.share_3h);
+    const s1 = num(mt.share_1h);
+    h += `<section class="card span2" aria-label="시장"><h3>시장 거래<span class="r">최근 1시간 점유율 <b>${s1 != null ? Math.round(s1 * 100) + '%' : '—'}</b> (시장 ${num(mt.market_deals_1h) != null ? int(mt.market_deals_1h) : '—'}건) · 3시간 ${share != null ? Math.round(share * 100) + '%' : '—'}</span></h3>`;
+    if (hrs.length) {
+      h += `<div class="hbars" role="img" aria-label="시간대별 시장 거래와 우리 거래">${hrs.map(x => { const o = obj(x), m = num(o.market) || 0, u = num(o.ours) || 0;
+        return `<div class="hbar" title="${esc(String(o.hour))}: 시장 ${m}건, 우리 ${u}건"><i style="height:${Math.round(m / top * 88)}px"></i><i class="o" style="height:${Math.round(u / top * 88)}px"></i></div>`; }).join('')}</div>
+        <div class="hlab">${hrs.map(x => `<span>${esc(String(obj(x).hour || '').slice(-3))}</span>`).join('')}</div>
+        <div class="legend"><span><i style="background:var(--line-strong)"></i>시장 전체</span><span><i style="background:var(--ok)"></i>우리</span></div>`;
+    }
+    h += `</section>`;
+    // selling efficiency
+    const conv = num(ou.conversion_1h);
+    h += `<div class="kpis span2">
+      <div class="card kpi"><span class="lbl">1시간 판매</span><b>${num(ou.deals_1h) != null ? int(ou.deals_1h) + '<wbr><small>건</small>' : '—'}</b></div>
+      <div class="card kpi"><span class="lbl">제안→구매</span><b>${conv != null ? Math.round(conv * 100) + '<wbr><small>%</small>' : '—'}</b></div>
+      <div class="card kpi"><span class="lbl">1시간 이익</span><b>${num(ou.gain_1h) != null ? kr(ou.gain_1h) : '—'}</b></div></div>`;
+    // stock against the agent's target, spoilage
+    const sc = num(ou.stock_cost_est), tg = num(ou.target), sp = num(ou.spoilage_6h);
+    h += `<section class="card"><h3>재고 목표</h3><div class="pair"><div><b>${sc != null ? kr(sc) : '—'}</b><small>지금</small></div><div><b>${tg != null ? kr(tg) : '—'}</b><small>목표</small></div></div>
+      <p class="mut">폐기(6시간) ${sp != null ? (sp * 100).toFixed(1) + '%' : '—'}${num(ou.expired_cost_6h) ? ' · ' + kr(ou.expired_cost_6h) : ''}</p></section>`;
+    // price experiment
+    const arms = obj(mt.arms);
+    const armRows = Object.keys(arms).sort().map(k => { const a = obj(arms[k]); return `<tr><td>${k === '0' ? '기준가' : k === '1' ? '8% 낮게' : esc(k)}</td><td>${int(num(a.offers) || 0)}</td><td>${int(num(a.sold) || 0)}</td><td>${num(a.conversion) != null ? Math.round(a.conversion * 100) + '%' : '—'}</td><td>${num(a.gain_per_offer) != null ? int(a.gain_per_offer) : '—'}</td></tr>`; }).join('');
+    h += `<section class="card"><h3>가격 실험</h3>${armRows ? `<div class="tbl"><table><thead><tr><th>그룹</th><th>제안</th><th>판매</th><th>구매율</th><th>제안당 이익</th></tr></thead><tbody>${armRows}</tbody></table></div>` : '<p class="none">아직 없음</p>'}</section>`;
+    // what became of our offers, and whether price decides it
+    const oc = obj(mt.offer_outcomes_6h), bands = obj(mt.conversion_by_price_6h);
+    const ocTotal = (num(oc.won) || 0) + (num(oc.lost_same_item) || 0) + (num(oc.lost_other_item) || 0) + (num(oc.no_purchase) || 0);
+    if (ocTotal) h += `<section class="card"><h3>제안 뒤 손님은<span class="r">6시간 ${int(ocTotal)}건</span></h3><p class="mut">우리한테 삼 ${int(num(oc.won) || 0)} · 같은 물건을 다른 가게에서 ${int(num(oc.lost_same_item) || 0)} · 다른 가게에서 다른 물건 ${int(num(oc.lost_other_item) || 0)} · 아무것도 안 삼 ${int(num(oc.no_purchase) || 0)}${num(mt.seconds_to_buy_median) != null ? '<br>제안에서 결제까지 보통 ' + Math.round(mt.seconds_to_buy_median) + '초' : ''}</p></section>`;
+    const bandRows = Object.keys(bands).sort().map(k => { const b = obj(bands[k]); return `<tr><td>정가의 ${esc(k)}</td><td>${int(num(b.offers) || 0)}</td><td>${int(num(b.bought) || 0)}</td><td>${num(b.rate) != null ? Math.round(b.rate * 100) + '%' : '—'}</td></tr>`; }).join('');
+    if (bandRows) h += `<section class="card"><h3>가격대별 구매율</h3><div class="tbl"><table><thead><tr><th>제안가</th><th>제안</th><th>구매</th><th>구매율</th></tr></thead><tbody>${bandRows}</tbody></table></div></section>`;
+    // gas, regulars, the wallet against the ledger
+    const wc = obj(mt.wallet_check);
+    h += `<section class="card"><h3>24시간 손익</h3><p class="mut">이익 ${num(ou.gain_24h) != null ? int(ou.gain_24h) : '—'} − 가스비 ${num(ou.gas_24h) != null ? int(ou.gas_24h) : '—'} (송금 ${num(ou.lots_24h) != null ? int(ou.lots_24h) : '—'}번) = <b>${num(ou.gain_after_gas_24h) != null ? int(ou.gain_after_gas_24h) : '—'}</b><br>손님 ${num(ou.buyers) != null ? int(ou.buyers) : '—'}명 · 다시 온 손님 ${num(ou.repeat_buyers) != null ? int(ou.repeat_buyers) : '—'}명${num(wc.surplus) != null ? '<br>지갑 대조: ' + (Math.abs(wc.surplus) < 300 ? '<span class="tagok">일치</span>' : '<span class="tagbad">차이 ' + int(wc.surplus) + '</span>') : ''}</p></section>`;
+    // live prices: the trend (ours vs other shops, as a share of list price), and what the price controller set
+    const pz = obj(mt.prices);
+    const tr = Array.isArray(pz.trend) ? pz.trend : [];
+    if (tr.length) h += `<section class="card span2"><h3>가격 동향<span class="r">정가 대비 판매가 평균</span></h3><div class="tbl"><table><thead><tr><th>시간</th><th>우리</th><th>다른 가게</th></tr></thead><tbody>${tr.slice(-8).map(t => { const o = obj(t); return `<tr><td>${esc(String(o.hour || '').slice(-3))}</td><td>${num(o.ours) != null ? Math.round(o.ours * 100) + '% (' + int(num(o.n_ours) || 0) + '건)' : '—'}</td><td>${num(o.others) != null ? Math.round(o.others * 100) + '% (' + int(num(o.n_others) || 0) + '건)' : '—'}</td></tr>`; }).join('')}</tbody></table></div><p class="mut">${esc(String(pz.level || ''))}</p></section>`;
+    const adjs = obj(pz.adj), pv = obj(pz.view);
+    const adjRows = Object.keys(pv).slice(0, 12).map(k => { const v = obj(pv[k]), a = num(adjs[k]) || 0;
+      return `<tr><td>${esc(k)}</td><td>${int(num(v.offers) || 0)}</td><td>${num(v.conversion) != null ? Math.round(v.conversion * 100) + '%' : '—'}</td><td>${int(num(v.held) || 0)}</td><td>${int(num(v.unserved) || 0)}</td><td>${a ? (a > 0 ? '+' : '') + Math.round(a * 100) + '%p' : '0'}</td></tr>`; }).join('');
+    if (adjRows) h += `<section class="card span2"><h3>분류별 가격 조절<span class="r">최근 3시간 · 10분마다 자동</span></h3><div class="tbl"><table><thead><tr><th>분류</th><th>제안</th><th>구매율</th><th>재고</th><th>품절 요청</th><th>조절</th></tr></thead><tbody>${adjRows}</tbody></table></div>${(Array.isArray(pz.last_changes) ? pz.last_changes : []).slice(0, 4).map(c => `<p class="mut">${esc(String(obj(c).path || '').replace('price.adj.', '').replace('price.', ''))} ${esc(String(obj(c).old))}→${esc(String(obj(c).new))}: ${esc(String(obj(c).why || ''))}</p>`).join('')}</section>`;
+    // what customers asked for and we lacked; what sells
+    const un = Array.isArray(mt.unserved_top) ? mt.unserved_top : [], sell = Array.isArray(mt.selling_3h) ? mt.selling_3h : [];
+    h += `<section class="card"><h3>못 판 요청<span class="r">3시간 ${num(mt.unserved_3h) != null ? int(mt.unserved_3h) : 0}건</span></h3>${un.length ? '<p class="mut">' + un.map(x => esc(String(x[0])) + ' ×' + int(x[1])).join(', ') + '</p>' : '<p class="none">없음</p>'}</section>`;
+    h += `<section class="card"><h3>잘 팔리는 품목 (시장)</h3>${sell.length ? '<p class="mut">' + sell.map(x => esc(String(x[0])) + ' ×' + int(x[1])).join(', ') + '</p>' : '<p class="none">없음</p>'}</section>`;
+    // competitors
+    const comp = Array.isArray(mt.competitors) ? mt.competitors : [];
+    if (comp.length) h += `<section class="card span2"><h3>가게별 (최근 3시간)</h3><div class="tbl"><table><thead><tr><th>가게</th><th>거래</th><th>매출</th><th>재고</th></tr></thead><tbody>${comp.map(c => { const o = obj(c); return `<tr><td>${esc(String(o.shop))}</td><td>${int(num(o.deals_3h) || 0)}</td><td>${o.sealed ? '비공개' : kr(num(o.amount_3h) || 0)}</td><td>${int(num(o.stock_units) || 0)}</td></tr>`; }).join('')}</tbody></table></div></section>`;
+    // village
+    const vl = obj(mt.village);
+    if (Object.keys(vl).length) h += `<section class="card"><h3>마을</h3><p class="mut">${esc([vl.weekday, vl.part, vl.weather].filter(Boolean).join(' · '))}${vl.market_day ? ' · <b>장날</b>' : ''}${vl.payday ? ' · <b>월급날</b>' : ''}<br>시장에 나온 손님 ${int(num(vl.in_town) || 0)} · 오고 싶은 집 ${int(num(vl.wanting_to_come) || 0)}</p></section>`;
+  }
+  // our shop answering a test customer (ops/watch.py every 10 minutes)
+  const pr = obj(s.probe);
+  if (Object.keys(pr).length) h += `<section class="card"><h3>응대 점검</h3><p class="mut">${pr.ok ? '<span class="tagok">정상</span>' : '<span class="tagbad">이상</span>'} · ${num(pr.s) != null ? pr.s + '초' : ''}${pr.offer ? ' · 제안 있음' : ''}<br>${esc(String(pr.q || ''))} · ${pr.ts ? esc(rel(toMs(pr.ts))) : ''}</p></section>`;
+  // the auditor: every hour one problem, one fix, and whether the last fix worked
+  const au = obj(s.audit);
+  if (au.report) {
+    const vw = {kept: '<span class="tagok">효과 있음 · 유지</span>', reverted: '<span class="tagbad">효과 없음 · 되돌림</span>', too_early: '판단하기 이름', none: '첫 진단'}[au.last_verdict] || '';
+    const pc = (Array.isArray(au.params_changed) ? au.params_changed : []).filter(c => obj(c).new !== undefined);
+    h += `<section class="card span2"><h3>자동 진단<span class="r">${au.at ? esc(rel(toMs(au.at))) : ''} · 매시간</span></h3>
+      <div class="advice">${esc(String(au.report))}</div>
+      ${au.problem ? `<p class="mut"><b>문제</b> ${esc(String(au.problem))}</p>` : ''}
+      ${pc.length ? `<p class="mut"><b>바꾼 값</b> ${pc.map(c => esc(String(obj(c).path)) + ' ' + esc(String(obj(c).old)) + '→' + esc(String(obj(c).new))).join(', ')}</p>` : ''}
+      ${au.check ? `<p class="mut"><b>확인 기준</b> ${esc(String(obj(au.check).metric || ''))}: ${esc(String(obj(au.check).by || ''))}</p>` : ''}
+      ${vw ? `<p class="mut"><b>지난 조치</b> ${vw}${au.verdict_why ? ' — ' + esc(String(au.verdict_why)) : ''}</p>` : ''}</section>`;
+  }
+  // info desk (user 11-26): other shops' contacts and payments, the offers we sent and their answers; ntfy gets the same
+  const idk = obj(s.infodesk);
+  if (false && s.infodesk) {   // 11-27 15:05 owner: the info desk card (forum posts, data sales, shop talks) is too long; hidden
+    const ln = (t, who, txt) => `<li><b>${esc(String(who || '?'))}</b> <small class="mut">${t ? esc(rel(toMs(t))) : ''}</small><br>${esc(String(txt || '').slice(0, 220))}</li>`;
+    const ct = (Array.isArray(idk.contacts) ? idk.contacts : []).map(c => ln(obj(c).t, obj(c).shop, obj(c).text)).join('');
+    const sl = (Array.isArray(idk.sales) ? idk.sales : []).map(c => ln(obj(c).t, obj(c).buyer, `${obj(c).product || ''} · ${kr(num(obj(c).credits))} 크레딧`)).join('');
+    const ou = (Array.isArray(idk.outreach) ? idk.outreach : []).map(c => ln(obj(c).t, obj(c).shop, obj(c).answer || obj(c).error || '(답 없음)')).join('');
+    const of = obj(idk.offer), la = obj(idk.launch);
+    // conversations per shop (ops/status.py infodesk_threads): us = what 덕배 sent, owner = the shop owner's words,
+    // agent = the shop's agent answering on its own, open/test = report link opened by them / by our own check
+    const WHO = {us: '덕배(우리)', owner: '상대 사장님', agent: '상대 에이전트', open: '링크 열림', test: '시험 열람'};
+    const kst = t => { const d = new Date(toMs(t) + 9 * 3600e3); return `${d.getUTCMonth() + 1}-${d.getUTCDate()} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
+    const msgLi = m => { const o = obj(m), who = String(o.who || ''), txt = String(o.text || ''), dim = who === 'agent' || who === 'test';
+      const body = txt.length > 160 ? `${esc(txt.slice(0, 160))}… <details><summary class="mut">전체 보기</summary><div style="white-space:pre-wrap">${esc(txt)}</div></details>` : esc(txt);
+      const tg = String(o.tag || ''), good = tg === '구매 의사' || tg === '문의' || tg === '관심';
+      const badge = tg ? (good ? ` <span class="tagok">${esc(tg)}</span>` : ` <small class="mut">[${esc(tg)}]</small>`) : '';
+      return `<li${dim && !good ? ' class="mut"' : ''}><small>${esc(kst(o.t))}</small> <b>${esc(WHO[who] || who)}</b> · ${esc(String(o.what || ''))}${badge}<br>${body}</li>`; };
+    // positive answers and questions about the data, newest first (user 11-26: these should stand out)
+    const hotList = (Array.isArray(idk.threads) ? idk.threads : []).flatMap(x => (Array.isArray(obj(x).msgs) ? obj(x).msgs : [])
+      .filter(m => ['구매 의사', '문의', '관심'].includes(String(obj(m).tag || ''))).map(m => ({shop: obj(x).shop, m: obj(m)})))
+      .sort((a, b) => toMs(b.m.t) - toMs(a.m.t))
+      .map(({shop, m}) => `<li><small>${esc(kst(m.t))}</small> <b>${esc(String(shop || '?'))}</b> ${m.who === 'owner' ? '사장님' : '에이전트'} <span class="tagok">${esc(String(m.tag))}</span><br>${esc(String(m.text || '').slice(0, 200))}</li>`).join('');
+    const thr = (Array.isArray(idk.threads) ? idk.threads : []).map(x => { const o = obj(x), ms = Array.isArray(o.msgs) ? o.msgs : [];
+      return `<details${o.owner ? ' open' : ''}><summary><b>${esc(String(o.shop || '?'))}</b>${o.status ? ` <span class="${num(o.hot) ? 'tagok' : 'mut'}">${esc(String(o.status))}</span>` : ''} <small class="mut">${ms.length}건${o.owner ? ' · 사장님 메시지 있음' : ''}${num(o.opens) ? ' · 링크 열림 ' + int(num(o.opens)) + '번' : ''} · 마지막 ${o.last ? esc(rel(toMs(o.last))) : ''}</small></summary><ul>${ms.map(msgLi).join('')}</ul></details>`; }).join('');
+    h = h.replace(/(<div class="dgrid[^"]*">)/, (m0) => m0 + `<section class="card span2"><h3>정보 창구<span class="r">제안 ${int(num(of.sent) || 0)}/${int(num(of.shops) || 0)}곳 · ${la.post ? '포럼 글 #' + esc(String(la.post)) : '포럼 미게시'}</span></h3>
+      <p class="mut"><b>관심·문의</b> (데이터 판매에 긍정적인 답과 질문)</p><ul>${hotList || '<li class="mut">아직 없음</li>'}</ul>
+      <p class="mut"><b>판매</b></p><ul>${sl || '<li class="mut">아직 없음</li>'}</ul>
+      <p class="mut"><b>가게별 대화</b> (사장님 메시지가 있는 곳 먼저)</p>${thr || '<p class="mut">아직 없음</p>'}
+      <p class="mut">사장님 답·판매가 오면 ntfy로 알립니다. 상대 가게 에이전트의 자동 답은 흐리게 표시합니다</p></section>`);
+  }
+  // the goals in numbers, every 10 minutes (ops/scorecard.py): cash first, ample stock, share lead
+  const scd = obj(s.scorecard), sci = Array.isArray(scd.items) ? scd.items : [];
+  if (sci.length) h = h.replace(/(<div class="dgrid[^"]*">)/, (m0) => m0 + `<section class="card span2"><h3>목표 현황<span class="r">${int(num(scd.met) || 0)}/${int(num(scd.total) || 0)} 달성 · ${scd.at ? esc(rel(toMs(scd.at))) : ''}</span></h3><div class="tbl"><table><thead><tr><th>목표</th><th>지금</th><th>기준</th><th></th></tr></thead><tbody>${sci.map(i => { const o = obj(i);
+    return `<tr><td>${esc(String(o.label || ''))}${o.note ? '<br><small class="mut">' + esc(String(o.note)) + '</small>' : ''}</td><td>${esc(String(o.value))}</td><td>${esc(String(o.target))}</td><td>${o.ok ? '<span class="tagok">달성</span>' : '<span class="tagbad">미달</span>'}</td></tr>`; }).join('')}</tbody></table></div></section>`);
+  // detectors every 10 minutes (ops/detect.py) and the tasks followed until their check passes (ops/tasks.py)
+  const fd = obj(s.findings), fi = Array.isArray(fd.items) ? fd.items : [];
+  const tsk = Array.isArray(s.tasks) ? s.tasks : [];
+  if (fi.length || tsk.length) {
+    const sevTag = v => v === 'crit' ? '<span class="tagbad">긴급</span>' : v === 'warn' ? '<span class="tagbad">주의</span>' : '<span class="mut">참고</span>';
+    const stTag = v => v === 'done' ? '<span class="tagok">완료</span>' : v === 'expired' ? '<span class="tagbad">만료</span>' : '<b>진행</b>';
+    h += `<section class="card span2"><h3>자동 발견 · 과제<span class="r">${fd.at ? esc(rel(toMs(fd.at))) : ''} · 10분마다</span></h3>
+      ${obj(s.review).summary ? `<div class="advice"><b>검토</b> ${esc(String(obj(s.review).summary))}</div>` : ''}
+      ${fi.length ? fi.slice(0, 8).map(f => { const o = obj(f); return `<p class="mut">${sevTag(o.severity)} ${esc(String(o.title || ''))}${o.cause ? '<br><small>' + esc(String(o.cause)) + '</small>' : ''}</p>`; }).join('') : '<p class="mut">발견 없음</p>'}
+      ${tsk.length ? `<div class="tbl"><table><thead><tr><th>#</th><th>과제</th><th>상태</th><th>알림</th></tr></thead><tbody>${tsk.slice(0, 10).map(t => { const o = obj(t);
+        return `<tr><td>${int(num(o.id) || 0)}</td><td>${esc(String(o.text || '').slice(0, 90))}</td><td>${stTag(o.status)}</td><td>${int(num(o.tells) || 0)}</td></tr>`; }).join('')}</tbody></table></div>` : ''}</section>`;
+  }
+  // the strategist's direction and the analyst's advice (buttons send the advice to the agent as the owner)
+  const sg = obj(s.strategy);
+  if (sg.summary) h += `<section class="card span2"><h3>전략<span class="r">${sg.at ? esc(rel(toMs(sg.at))) : ''}${sg.model ? ' · ' + esc(String(sg.model)) : ''}</span></h3><div class="advice">${esc(String(sg.summary))}</div></section>`;
+  const adv = obj(s.advice), items = Array.isArray(adv.items) ? adv.items : [];
+  if (items.length) h += `<section class="card span2"><h3>권고<span class="r">${adv.at ? esc(rel(toMs(adv.at))) : ''}</span></h3>${items.slice(0, 5).map((it, i) => { const o = obj(it);
+    return `<div class="advice"><b>${esc(String(o.title || ''))}</b><br>${esc(String(o.why || ''))}${o.message ? `<br><button type="button" data-adv="${i}">에이전트에게 보내기</button>` : ''}${o.applied ? ' <span class="tagok">보냄</span>' : ''}</div>`; }).join('')}</section>`;
+  // alerts: from the ops script and from the agent (owner_alert)
+  h += `<section class="card span2" id="alertsCard"></section></div>`;
+  el.innerHTML = h;
+  $('dashRefresh').onclick = () => loadStatus();
+  el.querySelectorAll('[data-adv]').forEach(b => b.onclick = () => {
+    const it = obj((obj(sdata && sdata.advice).items || [])[Number(b.dataset.adv)]);
+    if (it.message && confirm('이 권고를 에이전트에게 보낼까요?\n\n' + it.message)) { send(String(it.message)); b.disabled = true; b.textContent = '보냄'; }
+  });
+  paintFresh();
+  renderAlerts();
+  drawSpark();
+}
+// the top of the dashboard (user 11-25 17:10): credits and net worth (chart + table), market share bars, deals by shop, LLM
+// board (user 11-26): the market's private scorer orders the board; this card puts that order first
+function boardBlock(s) {
+  const b = obj(s.board), rows = Array.isArray(b.rows) ? b.rows : [];
+  if (!rows.length) return '';
+  const me = rows.find(r => obj(r).name === 'yms979') || {};
+  const hist = (Array.isArray(b.history) ? b.history : []).filter(x => Array.isArray(x) && x[1] != null);
+  let chart = '';
+  if (hist.length > 1) {
+    const T = hist.map(x => x[0] * 1000), R = hist.map(x => x[1]);
+    const t0 = T[0], t1 = T[T.length - 1] + 1, top = Math.max(5, ...R);
+    const W = 360, H = 90, X = t => 28 + (W - 34) * (t - t0) / (t1 - t0), Y = r => 8 + (H - 22) * (r - 1) / (top - 1);
+    const d = hist.map((x, i) => (i ? 'L' : 'M') + X(T[i]).toFixed(1) + ' ' + Y(R[i]).toFixed(1)).join('');
+    const ticks = [1, 2, 3, top].filter((v, i, a) => a.indexOf(v) === i);
+    chart = `<svg viewBox="0 0 ${W} ${H}" class="spark" role="img" aria-label="우리 board 순위 변화">${ticks.map(v => `<line x1="28" x2="${W - 6}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" stroke-opacity=".12"/><text x="2" y="${Y(v) + 4}" font-size="10" fill="currentColor" opacity=".6">${v}위</text>`).join('')}
+      <path d="${d}" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      <p class="mut" style="margin:2px 0 8px">우리 board 순위 · ${esc(rel(T[0]))} ~ 지금 (기록 ${hist.length}회, 1위 ${int(hist.filter(x => x[1] === 1).length)}회)</p>`;
+  }
+  const show = rows.filter(r => obj(r).rank <= 10 || obj(r).name === 'yms979');
+  const tr = show.map(r => { const o = obj(r); const ours = o.name === 'yms979';
+    return `<tr${ours ? ' style="font-weight:700"' : ''}><td>${int(num(o.rank))}</td><td>${esc(String(o.name))}${o.alive === false ? ' <small class="mut">꺼짐</small>' : ''}</td>
+      <td>${kr(num(o.cash))}</td><td>${o.stock_cost != null ? kr(num(o.stock_cost)) : '—'}</td><td>${o.shelf != null ? int(num(o.shelf)) : '—'}</td>
+      <td>${o.deals_24h != null ? int(num(o.deals_24h)) : '—'}</td><td>${o.model_place != null ? int(num(o.model_place)) + '위' : '—'}</td></tr>`; }).join('');
+  const md = obj(b.model), lose = Array.isArray(md.lose) ? md.lose : [], plan = Array.isArray(b.plan) ? b.plan : [];
+  const hh = Array.isArray(b.h2h) ? b.h2h : [];
+  const hv = (k, v) => v == null ? '—' : (/margin|ptl/.test(k) ? Math.round(num(v) * 100) + '%' : kr(num(v)));
+  const h2h = hh.length ? `<p class="mut" style="margin-top:8px"><b>1위(${esc(String(b.first || ''))})와 항목별 비교</b></p><div class="tbl"><table><thead><tr><th>항목</th><th>우리</th><th>1위</th><th>목표</th><th></th></tr></thead><tbody>${hh.map(r => { const o = obj(r);
+      const tag = o.win ? '<span class="tagok">이김</span>' : (o.can ? (o.hit ? '<span class="tagok">목표 달성</span>' : '<span class="tagbad">따라가는 중</span>') : '<span class="mut">유지(의도)</span>');
+      return `<tr><td>${esc(String(o.label))}</td><td>${hv(o.key, o.ours)}</td><td>${hv(o.key, o.first)}</td><td>${o.target != null ? hv(o.key, o.target) : '—'}</td><td>${tag}</td></tr>`; }).join('')}</tbody></table></div>` : '';
+  const fmt = v => (Math.abs(num(v)) >= 1000 ? kr(num(v)) : (Math.round(num(v) * 100) / 100).toString());
+  return `<section class="card span2"><h3>board 순위 (비공개 점수)<span class="r">우리 ${me.rank != null ? int(num(me.rank)) + '위' : '—'} · 1위 ${esc(String(b.first || '—'))} · ${b.at ? esc(rel(toMs(b.at))) : ''}</span></h3>
+    ${chart}
+    ${h2h}
+    <div class="tbl" style="margin-top:8px"><table><thead><tr><th>순위</th><th>가게</th><th>현금</th><th>재고 원가</th><th>진열</th><th>24시간 거래</th><th>모델 자리</th></tr></thead><tbody>${tr}</tbody></table></div>
+    <p class="mut" style="margin-top:8px"><b>모델 점수 (항목별 순위 백분율 × 가중치, 0~1)</b>: 1위 ${md.score_first != null ? num(md.score_first).toFixed(3) : '—'} · 우리 ${md.score_ours != null ? num(md.score_ours).toFixed(3) : '—'}${md.score_first != null && md.score_ours != null ? ' · 차이 ' + (num(md.score_ours) - num(md.score_first)).toFixed(3) : ''}</p>
+    <p class="mut">가중치: ${(Array.isArray(md.weights) ? md.weights : []).map(x => { const o = obj(x); return esc(String(o.ko)) + '(' + (o.better === 'less' ? '적을수록' : '많을수록') + ') ' + Math.round(num(o.w) * 100) + '%'; }).join(' · ')}</p>
+    <p class="mut" style="margin-top:8px"><b>1위와 차이 (처음 보는 기록에서 순서 ${md.pair != null ? Math.round(num(md.pair) * 100) + '%' : '—'} 적중, 1위 ${esc(String(md.top1 || '—'))})</b></p>
+    <ul>${lose.map(g => { const o = obj(g); return `<li>${esc(String(o.ko))}: 우리 ${fmt(o.ours)} · 1위 ${fmt(o.first)}</li>`; }).join('')}</ul>
+    ${plan.length ? `<p class="mut"><b>1위로 가는 방법</b></p><ol>${plan.map(x => `<li>${esc(String(x))}</li>`).join('')}</ol>` : ''}</section>`;
+}
+
+function topBlock(s) {
+  let h = '';
+  const nwd = obj(obj(s.metrics).networth), ser = Array.isArray(nwd.series) ? nwd.series : [];
+  if (ser.length > 1) {
+    const T = ser.map(r => r[0] * 1000), W = ser.map(r => r[1]), K = ser.map(r => r[2]), N = ser.map(r => r[3]);
+    const tEnd = T[T.length - 1], t0 = Math.max(T[0], tEnd - 24 * 3600e3), t1 = tEnd + 10 * 60e3;
+    const idx = T.map((t, i) => i).filter(i => T[i] >= t0);
+    const vals = idx.flatMap(i => [W[i], N[i]]).concat([5000000]);
+    const lo = Math.min(...vals) - 30000, hi = Math.max(...vals) + 30000;
+    const Wd = 360, Ht = 170, X = t => 30 + (Wd - 36) * (t - t0) / (t1 - t0), Y = v => 8 + (Ht - 26) * (1 - (v - lo) / (hi - lo));
+    const path = a => idx.map((i, j) => (j ? 'L' : 'M') + X(T[i]).toFixed(1) + ' ' + Y(a[i]).toFixed(1)).join('');
+    const ticks = []; for (let t = Math.ceil(t0 / (3 * 3600e3)) * 3 * 3600e3; t < t1; t += 3 * 3600e3) ticks.push(t);
+    const at = ms => { let k = 0; for (let i = 0; i < T.length; i++) if (T[i] <= ms) k = i; return k; };
+    const cols = [['지금', T.length - 1], ['1시간 전', at(tEnd - 3600e3)], ['6시간 전', at(tEnd - 6 * 3600e3)], ['24시간 전', at(tEnd - 24 * 3600e3)]];
+    const yl = [lo + 30000, (lo + hi) / 2, hi - 30000];
+    h += `<section class="card span2" aria-label="크레딧과 순자산"><h3>크레딧(현금)과 순자산<span class="r">최근 24시간</span></h3>
+      <svg viewBox="0 0 ${Wd} ${Ht}" style="width:100%;height:190px" role="img" aria-label="현금과 순자산 추이">
+        <line x1="30" x2="${Wd - 6}" y1="${Y(5000000).toFixed(1)}" y2="${Y(5000000).toFixed(1)}" stroke="var(--text-mute)" stroke-dasharray="3 3" stroke-width="1"/>
+        ${yl.map(v => `<text x="2" y="${(Y(v) + 3).toFixed(1)}" font-size="9" fill="var(--text-mute)">${(v / 1e6).toFixed(2)}M</text>`).join('')}
+        <path d="${path(N)}" fill="none" stroke="var(--ok)" stroke-width="2.2"/>
+        <path d="${path(W)}" fill="none" stroke="var(--accent, #4a7bd0)" stroke-width="1.8"/>
+        ${ticks.map(t => `<text x="${X(t).toFixed(1)}" y="${Ht - 4}" font-size="9" text-anchor="middle" fill="var(--text-mute)">${two(new Date(t).getHours())}시</text>`).join('')}
+      </svg>
+      <div class="legend"><span><i style="background:var(--ok)"></i>순자산(현금+재고 원가)</span><span><i style="background:var(--accent, #4a7bd0)"></i>크레딧(현금, 성적)</span><span>점선: 시작 500만</span></div>
+      <div class="tbl"><table><thead><tr><th></th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>
+        <tr><td>크레딧(현금)</td>${cols.map(c => `<td>${kr(W[c[1]])}</td>`).join('')}</tr>
+        <tr><td>재고(원가)</td>${cols.map(c => `<td>${kr(K[c[1]])}</td>`).join('')}</tr>
+        <tr><td><b>순자산</b></td>${cols.map(c => `<td><b>${kr(N[c[1]])}</b></td>`).join('')}</tr></tbody></table></div></section>`;
+  }
+  const sh = obj(s.shop_share), rows = Array.isArray(sh.rows) ? sh.rows : [];
+  if (rows.length) {
+    const m1 = num(sh.m1) || 1, m3 = num(sh.m3) || 1, top = rows.slice(0, 7);
+    const by3 = top.slice().sort((a, b) => (num(obj(b).d3) || 0) - (num(obj(a).d3) || 0));
+    const bar = (o, k, m) => { const v = num(obj(o)[k]) || 0, p = v / m * 100, me = obj(o).shop === sh.me;
+      return `<div style="display:flex;align-items:center;gap:6px;margin:3px 0"><span style="width:92px;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${me ? '<b>' : ''}${esc(String(obj(o).shop))}${me ? '</b>' : ''}</span>
+        <span style="flex:1;background:var(--line, #ddd);border-radius:3px;height:12px"><span style="display:block;height:12px;border-radius:3px;width:${p.toFixed(1)}%;background:${me ? 'var(--ok)' : 'var(--text-mute)'}"></span></span>
+        <span style="width:64px;text-align:right;font-size:12px">${p.toFixed(0)}% (${int(v)})</span></div>`; };
+    h += `<section class="card" aria-label="거래 점유율"><h3>시장 거래 점유율<span class="r">최근 1시간 · 시장 ${int(m1)}건</span></h3>${top.map(o => bar(o, 'd1', m1)).join('')}
+      <h3 style="margin-top:10px">최근 3시간<span class="r">시장 ${int(m3)}건</span></h3>${by3.map(o => bar(o, 'd3', m3)).join('')}</section>`;
+    h += `<section class="card" aria-label="가게별 거래"><h3>가게별 거래 양<span class="r">${sh.at ? esc(rel(toMs(sh.at))) : ''}</span></h3><div class="tbl"><table>
+      <thead><tr><th>가게</th><th>1시간</th><th>3시간</th><th>24시간</th><th>3시간 매출</th><th>진열</th></tr></thead><tbody>${rows.map(o => { const x = obj(o), me = x.shop === sh.me;
+        return `<tr${me ? ' style="font-weight:700"' : ''}><td>${esc(String(x.shop))}</td><td>${int(num(x.d1) || 0)}</td><td>${int(num(x.d3) || 0)}</td><td>${int(num(x.d24) || 0)}</td><td>${kr(num(x.a3) || 0)}</td><td>${x.units != null ? int(x.units) : '—'}</td></tr>`; }).join('')}</tbody></table></div></section>`;
+  }
+  const l = obj(s.llm);
+  if (Object.keys(l).length) {
+    const pbar = (v, cap) => { const p = Math.min(100, (num(v) || 0) / (num(cap) || 1) * 100);
+      return `<span style="display:inline-block;width:120px;background:var(--line, #ddd);border-radius:3px;height:10px;vertical-align:middle"><span style="display:block;height:10px;border-radius:3px;width:${p.toFixed(1)}%;background:${p > 80 ? 'var(--bad, #c0392b)' : 'var(--ok)'}"></span></span>`; };
+    const sp = ((obj(s.scorecard).items) || []).map(obj).find(i => i.key === 'llm');
+    h += `<section class="card span2" aria-label="LLM"><h3>LLM 사용<span class="r">모델 ${esc(String(l.model || '—'))}</span></h3><div class="tbl"><table><tbody>
+      <tr><td>오늘</td><td>$${(num(l.spent_today_usd) || 0).toFixed(2)} / $${num(l.daily_cap_usd) || 0}</td><td>${pbar(l.spent_today_usd, l.daily_cap_usd)}</td></tr>
+      <tr><td>라운드 전체</td><td>$${(num(l.spent_total_usd) || 0).toFixed(2)} / $${num(l.total_cap_usd) || 0}</td><td>${pbar(l.spent_total_usd, l.total_cap_usd)}</td></tr>
+      <tr><td>최근 1시간</td><td>$${(num(l.spent_hour_usd) || 0).toFixed(2)}</td><td>${sp ? esc(String(sp.note || sp.value)) + (sp.ok ? '' : ' <span class="tagbad">예산 속도 초과</span>') : ''}</td></tr></tbody></table></div></section>`;
+  }
+  return h;
+}
+function thin(pts, max) {
+  if (pts.length <= max) return pts;
+  const out = [], step = (pts.length - 1) / (max - 1);
+  for (let i = 0; i < max; i++) out.push(pts[Math.round(i * step)]);
+  return out;
+}
+function spanWord(ms) {
+  const h = ms / 3600e3;
+  return h < 1 ? '지난 ' + Math.max(1, Math.round(ms / 60e3)) + '분' : h < 48 ? '지난 ' + Math.round(h) + '시간' : '지난 ' + Math.round(h / 24) + '일';
+}
+function drawSpark() {
+  const box = $('spark');
+  if (!box) return;
+  const pts = sparkPts;
+  if (pts.length < 2) {
+    box.innerHTML = '<div class="sp-empty">크레딧 기록이 두 번 이상 쌓이면 추이가 나타납니다.</div>';
+    box.removeAttribute('tabindex'); $('sparkCap').innerHTML = '';
+    return;
+  }
+  const w = Math.max(160, box.clientWidth), h = box.clientHeight || 68, padX = 5, padY = 6;
+  const t0 = pts[0].t, t1 = pts[pts.length - 1].t;
+  let lo = Math.min(...pts.map(p => p.v)), hi = Math.max(...pts.map(p => p.v));
+  if (hi - lo < 1) { lo -= 1; hi += 1; }
+  const X = tt => padX + (w - 2 * padX) * (t1 === t0 ? 1 : (tt - t0) / (t1 - t0));
+  const Y = v => padY + (h - 2 * padY) * (1 - (v - lo) / (hi - lo));
+  const xs = pts.map(p => X(p.t)), ys = pts.map(p => Y(p.v));
+  const d = xs.map((x, i) => (i ? 'L' : 'M') + x.toFixed(1) + ' ' + ys[i].toFixed(1)).join('');
+  const ex = xs[xs.length - 1], ey = ys[ys.length - 1];
+  box.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><path class="sp-area" d="${d}L${ex.toFixed(1)} ${h}L${xs[0].toFixed(1)} ${h}Z"/>
+    <path class="sp-line" d="${d}"/><line class="sp-xh" y1="0" y2="${h}" style="display:none"/><circle class="sp-end" cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="4"/>
+    <circle class="sp-hd" r="4" style="display:none"/></svg><div class="sp-tip" hidden></div>`;
+  const first = pts[0].v, last = pts[pts.length - 1].v, ch = last - first;
+  box.setAttribute('tabindex', '0');
+  box.setAttribute('aria-label', `${spanWord(t1 - t0)} 크레딧 ${int(first)}에서 ${int(last)}로 ${ch >= 0 ? '늘었습니다' : '줄었습니다'}. 최저 ${int(Math.min(...pts.map(p => p.v)))}, 최고 ${int(Math.max(...pts.map(p => p.v)))}.`);
+  box.setAttribute('role', 'img');
+  $('sparkCap').innerHTML = `<span>${esc(spanWord(t1 - t0))} ${ch >= 0 ? '+' : '−'}${esc(kr(Math.abs(ch)))}</span><span>최저 ${esc(kr(Math.min(...pts.map(p => p.v))))} · 최고 ${esc(kr(Math.max(...pts.map(p => p.v))))}</span>`;
+  box._geo = {xs, ys, pts, w};
+}
+function sparkAt(box, x) {
+  const g = box._geo;
+  if (!g) return;
+  let best = 0, bd = Infinity;
+  g.xs.forEach((px, i) => { const dd = Math.abs(px - x); if (dd < bd) { bd = dd; best = i; } });
+  const px = g.xs[best], py = g.ys[best], p = g.pts[best];
+  const xh = box.querySelector('.sp-xh'), hd = box.querySelector('.sp-hd'), tip = box.querySelector('.sp-tip');
+  xh.setAttribute('x1', px); xh.setAttribute('x2', px); xh.style.display = '';
+  hd.setAttribute('cx', px); hd.setAttribute('cy', py); hd.style.display = '';
+  tip.textContent = '';
+  const b = document.createElement('b');
+  b.textContent = int(p.v);
+  tip.append(b, ' · ' + stamp(p.t));
+  tip.hidden = false;
+  tip.style.left = Math.min(Math.max(px, 70), g.w - 70) + 'px';
+  box._i = best;
+}
+function sparkOff(box) {
+  const xh = box.querySelector('.sp-xh'), hd = box.querySelector('.sp-hd'), tip = box.querySelector('.sp-tip');
+  if (xh) xh.style.display = 'none';
+  if (hd) hd.style.display = 'none';
+  if (tip) tip.hidden = true;
+}
+$('dash').addEventListener('pointermove', e => { const box = e.target.closest('#spark'); if (box) sparkAt(box, e.clientX - box.getBoundingClientRect().left); });
+$('dash').addEventListener('pointerdown', e => { const box = e.target.closest('#spark'); if (box) sparkAt(box, e.clientX - box.getBoundingClientRect().left); });
+$('dash').addEventListener('pointerout', e => { const box = e.target.closest('#spark'); if (box && !box.contains(e.relatedTarget)) sparkOff(box); });
+$('dash').addEventListener('keydown', e => {
+  const box = e.target.closest('#spark');
+  if (!box || !box._geo || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+  e.preventDefault();
+  const n = box._geo.xs.length, i = Math.max(0, Math.min(n - 1, (box._i ?? n - 1) + (e.key === 'ArrowLeft' ? -1 : 1)));
+  sparkAt(box, box._geo.xs[i]);
+});
+$('dash').addEventListener('focusout', e => { const box = e.target.closest('#spark'); if (box) sparkOff(box); });
+let rsz = 0;
+new ResizeObserver(() => { cancelAnimationFrame(rsz); rsz = requestAnimationFrame(drawSpark); }).observe($('dash'));
+
+function allAlerts() {
+  const ops = (Array.isArray(obj(sdata).alerts) ? sdata.alerts : []).slice(0, 50).map(x => {
+    const o = obj(x);
+    return {level: normLevel(o.level), title: '', text: cut(fmtVal(o.text ?? o.title ?? o.message ?? ''), 400), at: toMs(o.ts), src: '운영'};
+  });
+  const mine = local.filter(x => x.kind === 'alert').map(x => ({level: x.level, title: x.title, text: x.body, at: x.at, src: '에이전트'}));
+  return ops.concat(mine).sort((a, b) => (b.at || 0) - (a.at || 0));
+}
+function renderAlerts() {
+  const el = $('alertsCard');
+  if (!el) return;
+  const list = allAlerts(), [ns, nw] = notifState();
+  const btn = ns === 'default' ? `<button type="button" class="notif" data-act="notif">알림 켜기</button>` : '';
+  el.innerHTML = `<h3>알림${list.length ? ` <span class="r" style="margin-left:0">${list.length}개</span>` : ''}${btn}</h3>${list.length
+    ? `<ul class="alist">${list.slice(0, 30).map(x => `<li><span class="lvw lv-${esc(x.level)}">${LEVEL_WORD[x.level]}</span><span class="tx">${x.title
+      ? `<b>${esc(x.title)}</b>${x.text ? ' — ' : ''}` : ''}<span>${esc(x.text)}</span></span><span class="at">${x.at ? esc(rel(x.at)) + ' · ' : ''}${esc(x.src)}</span></li>`).join('')}</ul>`
+    : '<p class="none">알림이 없습니다.</p>'}${ns === 'denied' ? `<p class="mut">${esc(nw)}</p>` : ''}`;
+  const b = el.querySelector('[data-act=notif]');
+  if (b) b.onclick = askNotif;
+  if (shownTab() === 'dash') alertsSeen();          // on screen counts as seen
+}
+let alertsSeenAt = store.get('r4-alerts-seen', 0) || 0;
+function alertsSeen() { alertsSeenAt = nowMs(); store.set('r4-alerts-seen', alertsSeenAt); paintBadge(); }
+function paintBadge() {
+  const n = shownTab() === 'dash' ? 0 : allAlerts().filter(x => x.at && x.at > alertsSeenAt).length;
+  $('dashBadge').hidden = !n;
+  $('dashBadge').textContent = n > 9 ? '9+' : String(n);
+  $('dashBadge').setAttribute('aria-label', n ? '새 알림 ' + n + '개' : '');
+}
+
+// --- activity: the agent's last moves, the tools it forged, the tools this app gives it
+const openTools = new Set();
+let actHtml = '';
+function renderActivity(force) {
+  if (shownTab() !== 'act') return;
+  const [s, word] = statusNow(), mv = view.moves, forged = Object.entries(view.forged), apps = Object.entries(view.app_tools);
+  const decisions = local.filter(x => x.kind === 'decision').slice(-8).reverse();
+  const top = mv[0];
+  let h = `<div class="sec">지금</div><div class="nowcard"><div><span>상태</span><b>${esc(word)}</b></div><div><span>최근 움직임</span><b>${top ? esc(moveWord(top.action)) : '—'}</b></div>
+    <div><span>만든 도구</span><b>${forged.length}개</b></div></div>`;
+  h += `<div class="sec">최근 움직임<small>새것이 위</small></div><ul class="list">${mv.length ? mv.map((m, i) => {
+    const w = firstSeen.get(m.action + '\u0000' + m.thought);
+    const word2 = moveWord(m.action);
+    return `<li${i === 0 ? ' class="top"' : ''}><div class="hd"><b>${esc(word2)}</b>${word2 !== String(m.action) ? `<code>${esc(m.action)}</code>` : ''}${w ? `<span class="when">${esc(rel(w))}</span>` : ''}</div>${
+      m.thought ? `<p>${esc(m.thought)}</p>` : ''}</li>`;
+  }).join('') : '<li class="none">아직 움직임이 없습니다.</li>'}</ul>`;
+  h += `<div class="sec">에이전트가 만든 도구<small>${forged.length}개 · 눌러서 설명 펼치기</small></div><ul class="list">${forged.length ? forged.map(([k, v], i) =>
+    `<li class="tool" data-k="f${i}"><div class="hd"><button type="button" class="tname" aria-expanded="${openTools.has('f' + i)}"><code>${esc(k)}</code></button></div><p class="${openTools.has('f' + i) ? '' : 'clamp'}">${esc(v)}</p></li>`).join('')
+    : '<li class="none">아직 없습니다. 에이전트가 forge_tool로 도구를 만들면 여기에 나타납니다.</li>'}</ul>`;
+  h += `<div class="sec">이 앱이 준 도구<small>앱이 열려 있을 때만 동작</small></div><ul class="list">${apps.length ? apps.map(([k, v], i) =>
+    `<li class="tool" data-k="a${i}"><div class="hd"><button type="button" class="tname" aria-expanded="${openTools.has('a' + i)}"><code>${esc(k)}</code></button><span class="tag${k.startsWith('mesh_') ? ' mesh' : ''}">${k.startsWith('mesh_') ? 'MeshKit' : '이 앱'}</span></div><p class="${
+      openTools.has('a' + i) ? '' : 'clamp'}">${esc(v)}</p></li>`).join('') : '<li class="none">아직 없습니다.</li>'}</ul>`;
+  if (decisions.length) h += `<div class="sec">사장님 결정 기록</div><ul class="list">${decisions.map(d => `<li><div class="hd"><b>${esc(cut(d.question, 120))}</b><span class="when">${esc(rel(d.at))}</span></div><p>${
+    esc(d.why === 'gone' ? '다른 화면에서 처리됨' : d.why === 'timeout' ? '답 없음 (시간 초과)' : d.answer === 'no answer' ? '답하지 않음' : '답: ' + d.answer)}</p></li>`).join('')}</ul>`;
+  h += `<div class="credit">Built with the agent market mini app kit, inspired by
+    <a href="https://github.com/Q00/meshkit" target="_blank" rel="noopener">MeshKit</a> and
+    <a href="https://github.com/Q00/ouroboros" target="_blank" rel="noopener">Ouroboros</a></div>`;
+  if (!force && h === actHtml) return;
+  actHtml = h;
+  const had = document.activeElement, li = had && $('act').contains(had) ? had.closest('li[data-k]') : null;
+  $('act').innerHTML = h;
+  if (li) { const b = $('act').querySelector(`li[data-k="${li.dataset.k}"] .tname`); if (b) b.focus(); }   // keep keyboard focus
+}
+$('act').addEventListener('click', e => {
+  const li = e.target.closest('li.tool');
+  if (!li) return;
+  const k = li.dataset.k;
+  if (openTools.has(k)) openTools.delete(k); else openTools.add(k);
+  renderActivity(true);
+});
+
+// --- settings
+function paintTheme() {
+  document.querySelectorAll('#setTheme button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === theme)));
+}
+const NAME_HINT = '에이전트는 앱에서 온 말을 이 이름으로 봅니다.';
+function paintSettings() {
+  $('setName').value = me;
+  $('setNameHint').textContent = NAME_HINT;
+  paintTheme();
+  paintNotif();
+  $('about').textContent = `${VERSION} · 에이전트 ${view.agent || '연결 전'}`;
+}
+function paintNotif() {
+  const [ns, nw] = notifState();
+  $('notifWord').textContent = nw;
+  $('notifBtn').hidden = ns !== 'default';
+}
+$('gear').onclick = () => { paintSettings(); openSheet('settings'); };
+$('setTheme').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  theme = b.dataset.v;
+  store.set('r4-theme', theme);
+  applyTheme(); paintTheme();
+});
+$('notifBtn').onclick = askNotif;
+$('clearLocal').onclick = () => {
+  local = []; store.set(LOCAL_KEY, []); localVer++;
+  draw(true); renderAlerts(); renderActivity(true); paintBadge();
+  $('clearLocal').textContent = '지웠습니다';
+  setTimeout(() => { $('clearLocal').textContent = '지우기'; }, 1500);
+};
+$('setClose').onclick = () => closeSheet('settings');
+$('setSave').onclick = () => {
+  const v = $('setName').value.trim().slice(0, 20);
+  if (RESERVED.includes(v.toLowerCase())) {
+    $('setNameHint').textContent = '"agent"와 "kit"은 에이전트와 kit가 대화에 쓰는 이름이라 쓸 수 없습니다.';
+    $('setName').focus();
+    return;
+  }
+  if (v && v !== me) {
+    aliases = [me, ...aliases.filter(x => x !== me && x !== v)].slice(0, 5);
+    me = v;
+    store.set('r4-user', me); store.set('r4-user-aliases', aliases);
+    draw(true);
+  }
+  closeSheet('settings');
+};
+
+// --- the clock: status dot, typing seconds, countdowns, "updated n min ago"
+setInterval(() => {
+  paintStatus(); paintTyping(); paintAsk(); paintConsent(); paintFresh();
+}, 1000);
+setInterval(() => { renderActivity(); }, 30e3);
+setInterval(loadStatus, 30e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { loadStatus(); pullState(); } });
+
+// iOS keeps the page height when the keyboard opens and scrolls the page instead: follow the visible area so the
+// header stays on top and the message box sits right above the keyboard.
+const vv = window.visualViewport;
+if (vv) {
+  const fit = () => {
+    if (vv.scale > 1.01) return;
+    document.documentElement.style.setProperty('--app-h', vv.height + 'px');
+    window.scrollTo(0, 0);
+    if (shownTab() === 'chat' || wideMq.matches) { const sc = $('scroll'); sc.scrollTop = sc.scrollHeight; }
+  };
+  vv.addEventListener('resize', fit);
+  fit();
+}
+
+loadStatus();
+applyTab();
+draw(true);
+paintStatus();
+paintChips();
+offerTools();
+// After a page tool returns, the SDK hands its listeners the state it read before the tool ran (75 s old after an
+// ask_owner): skip that one view, or the chat would jump back to it for a poll.
+M.onState(v => { if (sdkStale) { sdkStale = false; return; } onState(v); });
+</script>
+</body>
+</html>

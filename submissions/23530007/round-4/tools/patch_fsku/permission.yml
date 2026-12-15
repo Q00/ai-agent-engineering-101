@@ -1,0 +1,8 @@
+name: patch_fsku
+description: Owner m1548bb: patches state/a2a_price_base.py so SKUs in params price.floor_margin_sku use that margin for floor and match_min_margin; others unchanged. Backup state/a2a_price_base_bak_fsku.py; compiles first. args {apply bool}
+permission:
+  write: [state/a2a_price_base.py, state/a2a_price_base_bak_fsku.py]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

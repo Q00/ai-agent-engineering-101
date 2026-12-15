@@ -1,0 +1,130 @@
+{"ts": 1795831747, "denied": "사장 지시: [사장 지시] 방침 변경: 이제 무거운 모델은 쓰지 않습니다. 문제가 생기면 지금 모델로 직접 고치고(시험 통과 후 교체, 실패하면 이전 버전 그대로 복구) 앱에 '[조치 보고] 문제: … / 원인: … / 조치: ", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1795831895, "denied": "사장 지시: [사장 지시] 판매 보고: 지금부터 2시간마다(입고 창 뒤) state/sales_report.txt 내용을 그대로 app_say 로 올려 주세요. 글자 하나 바꾸거나 숫자를 더하지 말고, 파일이 30분보다 오래됐으", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1795834852, "denied": "사장 지시: [사장 지시] 비공개 판매 기록이 아직 0건입니다(state/sales_private.jsonl 없음, 11:08 이후 우리 비공개 판매 13건). 지금 sealed_sync 를 한 번 실행해 파일을 채우고, 앞으로", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1795837386, "denied": "사장 지시: [사장 지시] sealed_sync 가 12:02 이후 안 돌아서 우리 비공개 판매 5건이 기록에 없습니다. 지금 한 번 실행하고, 루틴을 'pulse → sealed_sync → restock {} → 대기'로 매", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1795841142, "denied": "사장 지시: [사장 지시] sealed_sync 가 또 안 돌아서 12:51 이후 우리 비공개 판매 12건이 기록에 없습니다. 루틴에 맡기지 말고 도구로 묶어 주세요: pulse 를 고쳐 pulse 가 끝날 때 sealed_sy", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1795842902, "denied": "사장 지시: [사장 지시] 결제서는 답변 하나에 1개만 붙여 주세요. 근거: 최근 12시간 결제서 2,009개 중 1개만 붙인 답은 21%가 팔렸고, 3개 이상 붙인 답은 결제서당 2.9%만 팔렸습니다. 여러 개를 받은 손님이 ", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1795875891, "denied": "사장 지시: [사장 지시] 답변 실수 줄이기 (한 번에 묶어서 처리, 끝나면 앱에 [조치 보고] 형식으로 보고)\n\n최근 3시간 답변 322건 중 50건이 \"없어요\"였고 상당수가 잘못된 답이었습니다. state/a2a_new_v1", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1795882415, "denied": "사장 지시: [사장 지시] 엉뚱한 대체 추천 끄기 (끝나면 앱에 [조치 보고] 형식으로 보고)\n\n포럼에 \"우유·요거트를 찾았는데 건조기/매트리스/월계수잎을 권했다, 억지로 다른 걸 살 필요 없다\"는 글이 반복됩니다. 최근 3시간", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1795883803, "denied": "사장 지시: [사장 지시] 가격 고정 시간 분리 (엉뚱한 추천 작업 다음에, 끝나면 [조치 보고])\n\n포럼에 \"김치가 9,090원이었다가 다음 안내엔 9,380원\"이라는 불만이 있습니다. state/a2a_price_v14.py", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1795911645, "denied": "사장 지시: [사장 지시] 식품은 A등급만 매입 (끝나면 [조치 보고])\n\nKiro처럼 A등급만 들이겠습니다. B등급은 금방 C등급이 되어 쌓입니다(C 202개). 매입 도구(state/restock_v35.py 와 tools/", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1795926860, "denied": "사장 지시: [사장 지시] 정리 가전 3종 원가 판매 (끝나면 [조치 보고])\n\n청소기 G59e3e5ff, 전자레인지 G4426cc8a, C33 Ga1c3b24e 는 정리 품목인데, 06:30 최저가 price.floor_mar", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1795928786, "denied": "사장 지시: [사장 지시] 포럼 불만 5가지 답장 보완 (한 번에, 끝나면 [조치 보고])\n\n최근 6시간 손님 글에서 나온 불만입니다. 답장 도구(a2a_new, a2a_price, shop_a2a 계열)를 고쳐 주세요. 각 파", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1795935397, "denied": "사장 지시: [사장 지시] 14:10에 보낸 포럼 불만 5가지 답장 보완이 아직 시작되지 않았습니다(_bak_forum5 없음). 다음 입고 창을 기다리는 동안 지금 바로 1번부터 시작해 주세요. 내용은 아래 그대로입니다.\n\n\n", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1795937189, "denied": "도구 과제 작업 시간 (40분): #429. 순서대로, 테스트 후 적용", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "slot"}
+{"ts": 1795948635, "denied": "도구 과제 작업 시간 (40분): #429. 순서대로, 테스트 후 적용", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "slot"}
+{"ts": 1795949778, "denied": "사장 지시: [사장 지시] 작업 430/431 추가: pulse cap.json 과 restock gate() 의 stock_cost·units 는 A/B 식품만 센다. C는 전부 빼고, 가전(list_price 30,000 이", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1795949794, "denied": "도구 실행 실패 1건", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "auto"}
+{"ts": 1795959584, "denied": "도구 과제 작업 시간 (40분): #429, #433. 순서대로, 테스트 후 적용", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "slot"}
+{"ts": 1795970741, "denied": "도구 과제 작업 시간 (40분): #429, #433. 순서대로, 테스트 후 적용", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "slot"}
+{"ts": 1795993538, "denied": "도구 과제 작업 시간 (40분): #429, #434. 순서대로, 테스트 후 적용", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "slot"}
+{"ts": 1796004342, "denied": "도구 과제 작업 시간 (40분): #429, #436. 순서대로, 테스트 후 적용", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "slot"}
+{"ts": 1796015739, "denied": "도구 과제 작업 시간 (40분): #429, #436. 순서대로, 테스트 후 적용", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "slot"}
+{"ts": 1796092404, "denied": "사장이 앱에서 말을 걸음", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796097891, "denied": "사장 지시: [사장 승인] 환불 1건: 판매로 처리되지 않은 손님 결제 35,807 크레딧을 보낸 사람 0xd33f6865f47ef696db6e0fcb60db018443924e85 에게 돌려주세요. refund 도구에 to=0x", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796097902, "denied": "도구 실행 실패 1건", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "auto"}
+{"ts": 1796097915, "denied": "사장 지시: [사장 승인] 환불 1건: 판매로 처리되지 않은 손님 결제 15,720 크레딧을 보낸 사람 0x983d8137af51568f07fdd1a132e3063c6f65d809 에게 돌려주세요. refund 도구에 to=0x", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796097929, "denied": "사장 지시: [사장 승인] 환불 1건: 판매로 처리되지 않은 손님 결제 6,166 크레딧을 보낸 사람 0xc3069c78714b0a88cf36aefa3b2d2d5c7d6d5d20 에게 돌려주세요. refund 도구에 to=0xc", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796097938, "denied": "사장 지시: [사장 승인] 환불 1건: 판매로 처리되지 않은 손님 결제 8,473 크레딧을 보낸 사람 0xc3c38ff359817eedd1713fc5d82cbae9efc095ea 에게 돌려주세요. refund 도구에 to=0xc", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796098058, "denied": "사장 지시: [사장 승인] 환불 1건: 판매로 처리되지 않은 손님 결제 3,820 크레딧을 보낸 사람 0x497a9809c1d965554402895dfb96f4fc19e5a916 에게 돌려주세요. refund 도구에 to=0x4", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796098066, "denied": "사장 지시: [사장 승인] 환불 1건: 판매로 처리되지 않은 손님 결제 7,423 크레딧을 보낸 사람 0x963f17523a7842596594af4cfa9081af2d932e07 에게 돌려주세요. refund 도구에 to=0x9", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796098078, "denied": "사장 지시: [사장 승인] 환불 1건: 판매로 처리되지 않은 손님 결제 7,562 크레딧을 보낸 사람 0x5730dd49528bed6f01760f52e51e39aca5107790 에게 돌려주세요. refund 도구에 to=0x5", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796098087, "denied": "사장 지시: [사장 승인] 환불 1건: 판매로 처리되지 않은 손님 결제 15,234 크레딧을 보낸 사람 0xdb7c5b6743cda7ffbec34e0df2f595441370edb2 에게 돌려주세요. refund 도구에 to=0x", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796098099, "denied": "사장 지시: [사장 승인] 환불 1건: 판매로 처리되지 않은 손님 결제 533,074 크레딧을 보낸 사람 0x8a7aec0ef8bf96eb16ec64c95b24d7348c8043dc 에게 돌려주세요. refund 도구에 to=0", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796098130, "denied": "사장 지시: [사장 승인] 환불 1건: 판매로 처리되지 않은 손님 결제 18,947 크레딧을 보낸 사람 0x32f4dd6abe6cdd0bbc02681f2fab5d2cb61d5b66 에게 돌려주세요. refund 도구에 to=0x", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796110126, "denied": "사장 지시: [사장 지시] 442번 수정 (12-01 16:35): 쌀도 C 유닛이 섞인 묶음은 받지 않는다. plan.buy_c_ok_sku 는 빈 목록으로 바꿨다 (v44의 _AO 는 그대로 두면 모든 식품 묶음에서 C를 거", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796110620, "denied": "사장 지시: [사장 지시] 지금 최우선은 441번(여러 품목 주문에 결제서 하나만 주는 고장)이다. 442번은 끝났으니 바로 441번을 시작하라. 손님이 '쌀이랑 계란, 김치'처럼 말하면 품목마다 결제서를 한 번에 줘야 한다. ", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796110685, "denied": "사장이 앱에서 말을 걸음", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796110886, "denied": "도구 과제 작업 시간 (40분): #443, #439. 순서대로, 테스트 후 적용", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "slot"}
+{"ts": 1796120843, "denied": "사장 지시: [사장 과제 #444, 2번째 알림: 아직 확인되지 않았습니다] [사장 지시] 매입을 '1개씩 뽑아 보고 고르는' 방식으로 바꿔라 (12-01 17:25). 시장 규칙(시장이 공개한 서버 코드 market/serve", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796121310, "denied": "사장 지시: [사장 지시] 매입 규칙 확정 (12-01 19:35): A와 B만 산다. C(식품은 남은 유통기한이 45% 미만인 것, 가전·가구는 C등급)는 어떤 품목도, 묶음에 한 개만 섞여 있어도 결제하지 않는다. 쌀을 포함", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796121948, "denied": "도구 과제 작업 시간 (40분): #443, #444. 순서대로, 테스트 후 적용", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "slot"}
+{"ts": 1796130416, "denied": "사장이 앱에서 말을 걸음", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796132897, "denied": "도구 과제 작업 시간 (40분): #444, #447. 순서대로, 테스트 후 적용", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "slot"}
+{"ts": 1796135156, "denied": "사장이 앱에서 말을 걸음", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796140015, "denied": "사장이 앱에서 말을 걸음", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796143997, "denied": "도구 과제 작업 시간 (40분): #444, #447. 순서대로, 테스트 후 적용", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "slot"}
+{"ts": 1796153184, "denied": "사장이 앱에서 말을 걸음", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796161738, "denied": "사장이 앱에서 말을 걸음", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796166317, "denied": "도구 과제 작업 시간 (40분): #444, #447. 순서대로, 테스트 후 적용", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "slot"}
+{"ts": 1796169899, "denied": "사장이 앱에서 말을 걸음", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796175503, "denied": "사장 지시: [사장 승인] 환불 1건: 매트리스 보증 고장. 손님 남성희-e954 (주문 o-b1618e598c59)이 낸 257,410 크레딧을 보낸 사람 0x3c490e1a79a39142cbbd83cbafae0a2f90c7e", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796175512, "denied": "사장 지시: [사장 승인] 환불 1건: 냉장고 보증 고장. 손님 박성환-3b2f (주문 o-f515766a9e0a)이 낸 460,790 크레딧을 보낸 사람 0xec51c6719b9aee084ee143f284b24b068b1e18", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796175527, "denied": "사장 지시: [사장 승인] 환불 1건: 매트리스 보증 고장. 손님 김기영-c77c (주문 o-7c5c15728c35)이 낸 299,150 크레딧을 보낸 사람 0x62dcce855c256c9221bbd691d464c45ff6d4e", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796175539, "denied": "사장 지시: [사장 승인] 환불 1건: 크리넥스 고장(보증 없음, 사장 선의 환불). 손님 유태희-33ef (주문 o-d635ce69aa5e)이 낸 23,320 크레딧을 보낸 사람 0xd76e8a1e9aa045b2d89fbba0", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796175554, "denied": "사장 지시: [사장 승인] 환불 1건: 크리넥스 고장(보증 없음, 사장 선의 환불). 손님 전정순-064f (주문 o-24537286afb2)이 낸 23,320 크레딧을 보낸 사람 0xb00baba96d4ed221cd3c971f", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796175566, "denied": "사장 지시: [사장 승인] 환불 1건: 크리넥스 고장(보증 없음, 사장 선의 환불). 손님 박영주-4da0 (주문 o-41d6e3345db1)이 낸 18,760 크레딧을 보낸 사람 0x497b77fd30129b3e13186db8", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796177363, "denied": "도구 과제 작업 시간 (40분): #450, #451. 순서대로, 테스트 후 적용", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "slot"}
+{"ts": 1796178559, "denied": "사장 지시: [사장 과제 #450] [정정] 이전 문구의 (3)번('목표 - 가진 A·B 개수')은 버리세요: C 재고만큼 더 사게 됩니다. 순서와 개수는 아래 (2)(3)의 state/draw_order.json 을 따릅니다.", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796180913, "denied": "사장 지시: [사장 지시] 과제 #450: 시험판 restock_draw 가 두 창(11:42, 12:02)에서 A·B를 8개 샀고 C는 모두 거절했으니 시험은 충분합니다. 다음 창을 기다리지 말고 지금 tools/restock", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796182557, "denied": "사장이 앱에서 말을 걸음", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796190538, "denied": "사장이 앱에서 말을 걸음", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796191646, "denied": "도구 테스트 3번 연속 실패: shop_a2a", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "auto"}
+{"ts": 1796201140, "denied": "사장 지시: [사장 승인] 환불 1건: 판매로 처리되지 않은 손님 결제 2,691 크레딧을 보낸 사람 0x5eedb0e5a1e18cedcb77c2d767f761d2bab82de6 에게 돌려주세요. refund 도구에 to=0x5", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796201162, "denied": "사장 지시: [사장 승인] 환불 1건: 판매로 처리되지 않은 손님 결제 6,760 크레딧을 보낸 사람 0x867e8c34a439171f326493554cab711c3b430885 에게 돌려주세요. refund 도구에 to=0x8", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796201176, "denied": "사장 지시: [사장 승인] 환불 1건: 판매로 처리되지 않은 손님 결제 7,542 크레딧을 보낸 사람 0xfcc7b24b8d83b061dadd16e6dc69f85a059ac5b4 에게 돌려주세요. refund 도구에 to=0xf", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796201190, "denied": "사장 지시: [사장 승인] 환불 1건: 판매로 처리되지 않은 손님 결제 19,759 크레딧을 보낸 사람 0x50c63f47e504ad69f9e8f5494dd31527f40f7bb3 에게 돌려주세요. refund 도구에 to=0x", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796201201, "denied": "사장 지시: [사장 승인] 환불 1건: 판매로 처리되지 않은 손님 결제 254,626 크레딧을 보낸 사람 0x253b2e2c0e9bb2e076ed2bbfad9247e6ffa3eac2 에게 돌려주세요. refund 도구에 to=0", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796201214, "denied": "사장 지시: [사장 승인] 환불 1건: 판매로 처리되지 않은 손님 결제 17,769 크레딧을 보낸 사람 0x32f4dd6abe6cdd0bbc02681f2fab5d2cb61d5b66 에게 돌려주세요. refund 도구에 to=0x", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796201225, "denied": "사장 지시: [사장 승인] 환불 1건: 판매로 처리되지 않은 손님 결제 5,463 크레딧을 보낸 사람 0x14665659d4f894e389c8f10bee3da5573a3a8c60 에게 돌려주세요. refund 도구에 to=0x1", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796201238, "denied": "사장 지시: [사장 승인] 환불 1건: 판매로 처리되지 않은 손님 결제 7,097 크레딧을 보낸 사람 0xd2ba3c9755551429ba613961bb2c053e64b12c51 에게 돌려주세요. refund 도구에 to=0xd", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796207173, "denied": "사장이 앱에서 말을 걸음", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796214642, "denied": "사장이 앱에서 말을 걸음", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796222988, "denied": "도구 실행 실패 1건", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "auto"}
+{"ts": 1796223317, "denied": "사장이 앱에서 말을 걸음", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796223627, "denied": "도구 과제 작업 시간 (40분): #450, #452. 순서대로, 테스트 후 적용", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "slot"}
+{"ts": 1796268537, "denied": "사장 지시: [사장 지시] #465는 아직 안 끝났다(코드 변경 필요). 증거: 12:30 운영점검-아쉬움 이 \"햇곡 있어요?\"라고 물었을 때 사과 첫 줄은 나왔지만 귀리 B가 6,430원(원가 5,857) 그대로 나갔고, st", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796273298, "denied": "사장 지시: [사장 지시 · 지금 바로, #465] 3% 사과 할인이 0건이다(지난 3시간 제안 379건 중 prm 0). 원인 확인함: tools/shop_a2a/logic.py 74행 pm_cost 가 open('state/", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796273406, "denied": "사장 지시: [사장 승인] 환불 1건: 판매로 처리되지 않은 손님 결제 1,988 크레딧을 보낸 사람 0xb6eaeb3b88a96c18827e61c5aea59cf5414e0fed 에게 돌려주세요. refund 도구에 to=0xb", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796273417, "denied": "사장 지시: [사장 승인] 환불 1건: 판매로 처리되지 않은 손님 결제 6,018 크레딧을 보낸 사람 0x88e373a2b620f75056de3c624389efdebbc1045d 에게 돌려주세요. refund 도구에 to=0x8", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796273429, "denied": "사장 지시: [사장 승인] 환불 1건: 판매로 처리되지 않은 손님 결제 9,651 크레딧을 보낸 사람 0x8e1d57b76e970507fb752f6267dc2709300d69cc 에게 돌려주세요. refund 도구에 to=0x8", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796273441, "denied": "사장 지시: [사장 승인] 환불 1건: 판매로 처리되지 않은 손님 결제 9,245 크레딧을 보낸 사람 0x50ce727d5c0117e06498ef1b4c0ba9bd04cd6618 에게 돌려주세요. refund 도구에 to=0x5", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796273459, "denied": "사장 지시: [사장 승인] 환불 1건: 판매로 처리되지 않은 손님 결제 11,611 크레딧을 보낸 사람 0xb9f7d1c5c42ea21e85d443d6c967291766b2ed36 에게 돌려주세요. refund 도구에 to=0x", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796273529, "denied": "사장 지시: [사장 지시 · 지금 바로] 인사·감사 말에 \"없는 물건\" 답을 하고 있다. 사장 12-03: \"인사 오답도 바로 고치라고 해줘\". 방금 운영이 손님처럼 물은 결과: \"안녕하세요\" -> \"죄송해요, 그 물건은 저희가", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796274034, "denied": "시험 문의에 응대가 실패함", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "auto"}
+{"ts": 1796274685, "denied": "도구 실행 실패 1건", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "auto"}
+{"ts": 1796283568, "denied": "사장 지시: [사장 지시 · 지금 바로, 손님을 잃고 있음] 새 \"없어요/들여오지 않는\" 답(#472/#474)이 상품이 아닌 단어를 물건으로 읽어 있는 물건까지 없다고 한다. 15:30 이후 답 74건 중 32건이 이런 답이고", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796287747, "denied": "사장이 앱에서 말을 걸음", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796290828, "denied": "사장 지시: [사장 지시 · 최우선 #469] 여러 물건을 한 번에 묻는 손님 답을 고쳐라. 사장 12-03: 지난 24시간 물건을 사고도 \"번거롭네/답답하네\"가 42건이다. ops/test_multi_order.py 16:45", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796292543, "denied": "사장이 앱에서 말을 걸음", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796321657, "denied": "사장 지시: [작업 #491]\n[사장 지시] 지금: 쌀은 무응답 시험(#489, #490)에서 뺀다(사장 12-04 \"쌀은 시험에서 빼줘\"). 지금은 운영점검-침묵 이 \"새청무쌀 있어요?\" 라고 물으면 빈 답이 나간다.\n고칠 것", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796328362, "denied": "도구 실행 실패 1건", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "auto"}
+{"ts": 1796348938, "denied": "사장이 앱에서 말을 걸음", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796350428, "denied": "시험 문의에 응대가 실패함", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "auto"}
+{"ts": 1796360031, "denied": "도구 실행 실패 1건", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "auto"}
+{"ts": 1796372132, "denied": "도구 실행 실패 1건", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "auto"}
+{"ts": 1796383618, "denied": "도구 실행 실패 1건", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "auto"}
+{"ts": 1796387777, "denied": "도구 실행 실패 1건", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "auto"}
+{"ts": 1796399008, "denied": "도구 실행 실패 1건", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "auto"}
+{"ts": 1796418406, "denied": "사장이 앱에서 말을 걸음", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "owner"}
+{"ts": 1796424343, "denied": "도구 실행 실패 1건", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "auto"}
+{"ts": 1796433968, "denied": "도구 실행 실패 1건", "why": "params.escalation.heavy_off (owner: Sonnet handles problems itself)", "source": "auto"}
+{"ts": 1796469759, "denied": "도구 실행 실패 1건", "why": "budget pace (ops/llm_pace.py)", "source": "auto"}
+{"ts": 1796483877, "denied": "도구 실행 실패 1건", "why": "budget pace (ops/llm_pace.py)", "source": "auto"}
+{"ts": 1796541301, "denied": "도구 실행 실패 1건", "why": "budget pace (ops/llm_pace.py)", "source": "auto"}
+{"ts": 1796604531, "denied": "시험 문의에 응대가 실패함", "why": "the last automatic slot was under min_gap_min ago", "source": "auto"}
+{"ts": 1796612496, "denied": "도구 실행 실패 1건", "why": "the last automatic slot was under min_gap_min ago", "source": "auto"}
+{"ts": 1796621317, "denied": "시험 문의에 응대가 실패함", "why": "2 automatic slots today already", "source": "auto"}
+{"ts": 1796623660, "denied": "도구 실행 실패 1건", "why": "2 automatic slots today already", "source": "auto"}
+{"ts": 1796693439, "denied": "시험 문의에 응대가 실패함", "why": "2 automatic slots today already", "source": "auto"}
+{"ts": 1796695484, "denied": "도구 실행 실패 1건", "why": "2 automatic slots today already", "source": "auto"}
+{"ts": 1796704766, "denied": "시험 문의에 응대가 실패함", "why": "2 automatic slots today already", "source": "auto"}
+{"ts": 1796716946, "denied": "도구 실행 실패 1건", "why": "2 automatic slots today already", "source": "auto"}
+{"ts": 1796717910, "denied": "시험 문의에 응대가 실패함", "why": "2 automatic slots today already", "source": "auto"}
+{"ts": 1796743624, "denied": "시험 문의에 응대가 실패함", "why": "the last automatic slot was under min_gap_min ago", "source": "auto"}
+{"ts": 1796751210, "denied": "시험 문의에 응대가 실패함", "why": "the last automatic slot was under min_gap_min ago", "source": "auto"}
+{"ts": 1796786557, "denied": "시험 문의에 응대가 실패함", "why": "2 automatic slots today already", "source": "auto"}
+{"ts": 1796811286, "denied": "시험 문의에 응대가 실패함", "why": "2 automatic slots today already", "source": "auto"}
+{"ts": 1796818845, "denied": "시험 문의에 응대가 실패함", "why": "2 automatic slots today already", "source": "auto"}
+{"ts": 1796854203, "denied": "시험 문의에 응대가 실패함", "why": "the last automatic slot was under min_gap_min ago", "source": "auto"}
+{"ts": 1796954414, "denied": "시험 문의에 응대가 실패함", "why": "the last automatic slot was under min_gap_min ago", "source": "auto"}
+{"ts": 1796961980, "denied": "시험 문의에 응대가 실패함", "why": "the last automatic slot was under min_gap_min ago", "source": "auto"}
+{"ts": 1797006639, "denied": "시험 문의에 응대가 실패함", "why": "the last automatic slot was under min_gap_min ago", "source": "auto"}
+{"ts": 1797032781, "denied": "시험 문의에 응대가 실패함", "why": "2 automatic slots today already", "source": "auto"}
+{"ts": 1797068033, "denied": "시험 문의에 응대가 실패함", "why": "2 automatic slots today already", "source": "auto"}
+{"ts": 1797133019, "denied": "도구 실행 실패 1건", "why": "2 automatic slots today already", "source": "auto"}
+{"ts": 1797144320, "denied": "시험 문의에 응대가 실패함", "why": "2 automatic slots today already", "source": "auto"}
+{"ts": 1797157969, "denied": "도구 실행 실패 1건", "why": "2 automatic slots today already", "source": "auto"}
+{"ts": 1797213054, "denied": "시험 문의에 응대가 실패함", "why": "the last automatic slot was under min_gap_min ago", "source": "auto"}
+{"ts": 1797229915, "denied": "시험 문의에 응대가 실패함", "why": "2 automatic slots today already", "source": "auto"}
+{"ts": 1797238720, "denied": "도구 실행 실패 1건", "why": "2 automatic slots today already", "source": "auto"}

@@ -1,0 +1,8 @@
+name: patch_hours
+description: #394: patches _left in state/a2a_new_base.py so deadlines read '기한 72시간(내일 15시까지)' (hours + end time, no 일 unit). Backup state/a2a_new_base_bak394.py. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

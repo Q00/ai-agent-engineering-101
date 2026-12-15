@@ -1,0 +1,8 @@
+name: src_slice
+description: Returns a slice of tools/<name>/logic.py. args {name (default shop_a2a), start, n}
+permission:
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 2
+replaces: src_slice@1

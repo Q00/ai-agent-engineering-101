@@ -1,0 +1,8 @@
+name: patch_573
+description: Owner #573: in state/shop_a2a_v50.py wraps mem_apply with QUOTED_LINE_MEM: remembers every quoted list line (who, name, grade, price) 24 h and lowers a later checkout of the same product/grade to it when cost guard allows. Backup state/shop_a2a_v50_bak_573.py; compiles first. args {apply bool}.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,12 @@
+name: a2a_new
+description: Trial/flow of shop_a2a (no handles). v11 (m84324a) = v10 (state/a2a_new_v7.py flow + veg filter + '전부' guard + no-match line + hidden-C handling, noc, cheap) plus: inner 'X: 지금 없음' lines are removed and merged with other missing foods into ONE first line 'X·Y는 지금 없습니다(다음 입고 약 M분 뒤).' (compact keeps it as a head line); when every offered row is only '(비슷한 것)' for missing items, NO checkout: missing line + '비슷한 것으로는 A(B등급 P원)… 있습니다. 원하시면 이름을 말씀해 주세요.' state input_required. args {text, data, claimed_from}; test-only _units, _noc.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 11
+replaces: a2a_new@10

@@ -1,0 +1,12 @@
+name: a2a_one
+description: shop_a2a v20 front. v7 (owner #338+#336): several items -> up to 4 checkouts in data.checkouts (top-level = 1st), rest on '다음'; session picks/quantities pass through all checkouts; items named but not found -> '대파는 지금 없습니다' line first (a word whose first 2 letters appear in the offer, e.g. 김치찌개 vs 김치, is not missing). is_fail(text, had): true only with 결제가 안 됐/실패/거절/오류/서명 검증 실패/tx not found AND a checkout of ours to this customer in the last 60 min, and not for '결제는 하지 않았/결제하지 않겠/검증 부탁/다른 가게'. Then re-offers the last SKU. args as shop_a2a; test-only _nx, _last.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 7
+replaces: a2a_one@6

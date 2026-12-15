@@ -1,0 +1,13 @@
+name: shop_a2a
+description: A2A handler v38 (#411) = v37 plus: a payment-error message (0x+64 hex hash, or 이체됐/돈이 나갔/거절됐는데...) gets a refund-in-30-min apology line plus one new A/B checkout of the same product if found; no other product lists. Rollback v37.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 38
+replaces: shop_a2a@37

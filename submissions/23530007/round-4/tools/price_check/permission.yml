@@ -1,0 +1,10 @@
+name: price_check
+description: Diagnose pricing of one SKU: for each inventory unit of args.sku runs a2a_price pr_quote (arm 0 and 1) and shows cost, list, grade, floor, match; plus the last args.n (default 8) rows of state/offers.jsonl for that sku. args {sku, n optional}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

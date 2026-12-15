@@ -1,0 +1,13 @@
+name: restock
+description: v47 (#560): v46 plus food SKUs listed in ops/params.json restock_lots.lot2_sku keep up to 2 units per quote (n=min(n,2)); other food 1; empty/missing list = as v46. args {plan optional}; test-only {_t:[kind,sku,n,list]}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 300000
+  timeout: 175
+logic: logic.py
+test: test.py
+version: 47
+replaces: restock@46

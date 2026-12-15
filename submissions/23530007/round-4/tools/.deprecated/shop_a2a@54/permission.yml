@@ -1,0 +1,13 @@
+name: shop_a2a
+description: v54 (#491): v53 plus silent() reads reply.silent.skip_words (e.g. 쌀); if the customer text or original reply contains one, the original reply is returned and nothing is logged. Empty or missing list = as v53. args as shop_a2a.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 54
+replaces: shop_a2a@53

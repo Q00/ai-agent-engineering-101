@@ -1,0 +1,8 @@
+name: patch_541
+description: #541: patches state/a2a_new_v11.py so expires_at-less C goods are offered only when a clear.c_out.ask_words word of the SKU is in the customer text and not followed by 말고/빼고/필요 없/아니. args {apply bool}. Backup state/a2a_new_v11_bak_541.py.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

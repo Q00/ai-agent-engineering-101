@@ -1,0 +1,13 @@
+name: restock
+description: Buy in open window. args {plan optional [{sku, qty, fast optional bool}], max_spend default 3000000}; test-only {_gate}, {_v}, {_f}, {_fast: {pj, have}}, {_own: {plan, have}}, {_win: {d, k}}. v18 (owner #33): budgets are PER WINDOW: spend of earlier calls in the same window (state/win_spend.json keyed by closes_at: all/fast/fill) is subtracted from max_spend, params.stock.fast_budget and the filler max; fast lines are dropped when nothing is left. v17: args.plan fast:true lines = owner fast lines (hold qty, lot = missing 3..12) bought first under fast_budget ignoring the cost gate, reserve kep
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 300000
+  timeout: 175
+logic: logic.py
+test: test.py
+version: 18
+replaces: restock@17

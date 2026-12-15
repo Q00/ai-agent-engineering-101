@@ -1,0 +1,10 @@
+name: pulse
+description: Returns wallet balance, stock summary, expiring units, next restock window, recent own offers count. No args.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

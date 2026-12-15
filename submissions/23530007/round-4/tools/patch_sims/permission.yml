@@ -1,0 +1,9 @@
+name: patch_sims
+description: #418 fix: in state/a2a_new_v11.py line 160 the all-'비슷한' branch no longer lists unrelated similar items (망고 for 감자); it says only the missing line + '원하시는 다른 품목을 말씀해 주세요.'. Backup state/a2a_new_v11_bak_sims.py; compiles before writing; atomic. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

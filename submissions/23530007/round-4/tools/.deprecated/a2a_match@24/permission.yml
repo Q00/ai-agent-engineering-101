@@ -1,0 +1,8 @@
+name: a2a_match
+description: Library for shop_a2a (exec). v24: as v23 but _fresh_first now puts per SKU first units with hours-to-C (left_h-0.45*shelf_h) under clear.before_c.first_h, then by grade, shortest time-to-C first within a grade (no longer longest-first).
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 24
+replaces: a2a_match@23

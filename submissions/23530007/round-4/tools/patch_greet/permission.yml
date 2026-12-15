@@ -1,0 +1,8 @@
+name: patch_greet
+description: Owner m265a92: in state/a2a_new_v11.py missing-item branch, greeting/thanks-only text gets a greeting reply instead of the not-stocked line. Adds _greet(text). Backup state/a2a_new_v11_bak_greet.py; compiles first; atomic. args {apply bool}
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

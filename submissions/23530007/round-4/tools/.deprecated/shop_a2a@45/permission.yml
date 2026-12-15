@@ -1,0 +1,13 @@
+name: shop_a2a
+description: A2A handler v45 (#464): waiting-promise customers get the answer to what they asked; if the promised SKU is A/B in stock and not in that answer, one extra line is appended. Else as v44 (flow via state/shop_a2a_v40.py).
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 45
+replaces: shop_a2a@44

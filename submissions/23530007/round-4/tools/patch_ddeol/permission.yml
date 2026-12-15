@@ -1,0 +1,8 @@
+name: patch_ddeol
+description: Owner task 4: patches state/shop_a2a_v30.py so compact() keeps the '(떨이) ...' line of the original reply (inserted before the last line; if reply >250 chars, head lines are dropped first, then the line is cut). Backup state/shop_a2a_v30_bak_ddeol.py; compiles before writing. args {apply bool}.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

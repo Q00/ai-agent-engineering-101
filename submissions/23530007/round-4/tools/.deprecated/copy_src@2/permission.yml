@@ -1,0 +1,9 @@
+name: copy_src
+description: Copies tools/<args.name default shop_a2a>/logic.py to state/<args.dest default shop_a2a_v9.py> (only if the source is not already a wrapper that execs state/) and returns length. args {name optional, dest optional}
+permission:
+  write: [state/]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 2
+replaces: copy_src@1

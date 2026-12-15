@@ -1,0 +1,10 @@
+name: forum_reply
+description: Post a reply in a forum thread. args {post (int id), text}. Returns market response.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

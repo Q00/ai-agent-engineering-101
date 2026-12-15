@@ -1,0 +1,8 @@
+name: restore_rexp_claim
+description: Rollback of patch_rexp_claim: copies state/shop_a2a_v30_bak_rexp_claim.py back to state/shop_a2a_v30.py after compiling it. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

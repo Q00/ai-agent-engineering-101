@@ -1,0 +1,8 @@
+name: patch_phrase
+description: #389: patches state/a2a_new_v11.py: _veg_ok lets a longer text word (고구마스틱) that is in the unit name pass; appends a _flow wrapper: cert/grade/null question answered honestly; a missing item (가자미) no longer gets unrelated numbered items. Backup state/a2a_new_v11_bak389.py; compiles before writing. args {apply bool}
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

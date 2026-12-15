@@ -1,0 +1,8 @@
+name: patch_551c
+description: #551c: in state/a2a_new_v11.py _list551 computes expires_at inline (no _t), prints exceptions; the flow wrapper tests _hit on text without list words. Backup state/a2a_new_v11_bak_551c.py; compiles first. args {apply bool}.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

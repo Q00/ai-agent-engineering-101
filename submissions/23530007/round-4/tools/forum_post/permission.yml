@@ -1,0 +1,11 @@
+name: forum_post
+description: Posts via the a2a_forum library (same post the handler makes): if params.forum_minutes (default 6) passed since the last post, posts '[yms979 동네 식품가게]' + rotating view with A/B items at real offer prices, or answers a buyer post once. args {force optional bool}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: forum_post@1

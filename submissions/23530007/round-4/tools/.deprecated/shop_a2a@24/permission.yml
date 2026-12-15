@@ -1,0 +1,13 @@
+name: shop_a2a
+description: A2A handler v24: v23 flow (a2a_one then a2a_new) plus post-fix that adds q (first 120 chars of customer text) and grade to new offers.jsonl rows.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 24
+replaces: shop_a2a@23

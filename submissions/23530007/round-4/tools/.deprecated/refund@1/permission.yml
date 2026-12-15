@@ -1,0 +1,11 @@
+name: refund
+description: Owner-ordered refund. args {to (0x address), wei (int or str), ref_tx (0x+64 hex, the original payment)}. Refuses if ref_tx already in state/refunds.jsonl. Sends kit.pay(to, wei, ref_tx, 'shop'), logs {t,to,wei,ref_tx,tx} to state/refunds.jsonl. Under kit.testing sends/writes nothing.
+permission:
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 20000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1

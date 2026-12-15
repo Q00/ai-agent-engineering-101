@@ -1,0 +1,12 @@
+name: a2a_forum
+description: Library (exec after a2a_state, a2a_price, a2a_match). v11 (#405): as v10, plus after each non-thread post it appends {t,key,prices} (prices = state/forum_focus.json price_map[key]) to state/forum_posted.json (last 20). fo_tick(kit, units=None, force=False, tmo=1.0).
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 11
+replaces: a2a_forum@10

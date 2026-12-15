@@ -1,0 +1,8 @@
+name: restore_567
+description: Rollback of patch_567: copies state/shop_a2a_v50_bak_567.py back to state/shop_a2a_v50.py after compiling it (atomic). args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

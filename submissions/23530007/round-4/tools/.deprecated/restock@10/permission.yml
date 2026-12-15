@@ -1,0 +1,13 @@
+name: restock
+description: Buy in open window. args {plan optional, max_spend default 3000000}. Uses state/plan.json; stops at target in state/cap.json. Quote rejection thresholds (quote.*) and wallet reserve (stock.wallet_reserve, stock.ceiling) are read from ops/params.json with built-in defaults.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 400000
+  timeout: 175
+logic: logic.py
+test: test.py
+version: 10
+replaces: restock@9

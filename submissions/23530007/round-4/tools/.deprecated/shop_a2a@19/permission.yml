@@ -1,0 +1,14 @@
+name: shop_a2a
+description: A2A handler v19: runs the tested flow in tools/a2a_new/logic.py (v18 flow over a2a_state, a2a_price, a2a_match, a2a_loyal, a2a_multi v5, a2a_forum). Lists, quantities, session picks, one checkout per unit in data.checkouts. Senders starting 운영점검/점검손님/주문시험/시뮬손님 get the same answers but no unit hold (owner order). Complaints defer. While shop_a2a runs from a2a_new, do NOT forge a2a_new for trials; use another trial name. Test-only args {_units, _shelf, _sess, _past}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 19
+replaces: shop_a2a@18

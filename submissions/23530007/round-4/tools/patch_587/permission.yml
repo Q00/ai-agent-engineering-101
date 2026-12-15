@@ -1,0 +1,8 @@
+name: patch_587
+description: Owner #587: in state/a2a_new_v11.py adds NC_REPEAT: a word already answered as 'not carried' to the same customer within 1 h (state/nc_said.json) is skipped in _mline and in the wd fallback; none left -> one 'no longer' line. Backup state/a2a_new_v11_bak_587.py; compiles first. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

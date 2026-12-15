@@ -1,0 +1,10 @@
+name: cfit_trace
+description: Diagnostic, writes nothing: execs state/a2a_new_v11.py, runs _lib + _FLOW_PRE_CFIT for args.text as sender args.who with a testing kit, then steps through the cfit wrapper body without try and reports which step returns or raises (data keys, NOC/CLR hit, fm, best unit, price, traceback). args {text, who}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

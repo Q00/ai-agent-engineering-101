@@ -1,0 +1,10 @@
+name: a2a_price
+description: Library for shop_a2a (exec after a2a_state). pr_quote(unit, shelf_map, arm, params, now) -> {price, floor, m, adj, stale, cat, fresh, left_h, cheap, goods, grade, match, clear}. v12 (#404): as v11 (base state/a2a_price_base.py, rival match, avg-cost floor, 240 s price lock) plus grade C units: price = unit cost x params.clear.c_any_ratio (default 0.6) rounded to 10, whatever the time left (owner approved below cost); A/B unchanged.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 12
+replaces: a2a_price@11

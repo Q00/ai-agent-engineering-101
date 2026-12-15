@@ -1,0 +1,8 @@
+name: patch_594
+description: Owner #594: in state/shop_a2a_v50.py adds _ff_apply (FEELFIX38015): same customer gets the same no-data reply as the last one within 30 min -> one line 'not in our shop'. Backup state/shop_a2a_v50_bak_594.py; compiles first. args {apply bool}.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

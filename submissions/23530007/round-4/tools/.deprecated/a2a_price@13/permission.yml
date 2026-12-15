@@ -1,0 +1,10 @@
+name: a2a_price
+description: Library for shop_a2a (exec after a2a_state). pr_quote(unit, shelf_map, arm, params, now) -> {price, floor, m, ...}. v13 (#405): as v12 plus forum price lock: a price never above the price printed in a post of state/forum_posted.json made within params.forum_price_lock.minutes (30) for that SKU (A/B: non-clear posts, C: clear/dispose posts); cheaper is fine.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 13
+replaces: a2a_price@12

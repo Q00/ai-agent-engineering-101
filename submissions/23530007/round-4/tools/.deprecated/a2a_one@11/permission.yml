@@ -1,0 +1,12 @@
+name: a2a_one
+description: shop_a2a v20 front. v11 (#406): _norm codes branch appends ' 떨이' when the original text has a clearance phrase. Otherwise as v10: ONE checkout per reply, rest queued via 다음, text normalized, missing-food line, is_fail re-offer. args as shop_a2a; test-only _nx, _last, _norm_test, _miss_test.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 11
+replaces: a2a_one@10

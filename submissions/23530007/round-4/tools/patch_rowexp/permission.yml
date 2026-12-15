@@ -1,0 +1,8 @@
+name: patch_rowexp
+description: Owner #460 follow-up: in state/shop_a2a_v30.py list rows (compact mk) use the checkout _exp (date+hours left) when a checkout with the same sku exists, else old _lexp. Appends _rexp(cs,i,sku,whole). Backup state/shop_a2a_v30_bak_rowexp.py; compiles first; atomic. args {apply bool}.
+permission:
+  write: [state/]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

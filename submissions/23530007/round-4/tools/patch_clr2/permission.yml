@@ -1,0 +1,8 @@
+name: patch_clr2
+description: #406 fix: in state/a2a_new_v11.py the clearance prefix no longer prints a wrong hours figure (uses '떨이(C등급) 처분가입니다. '; the reply already states days left). args {apply bool}. Backup state/a2a_new_v11_bak406b.py.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

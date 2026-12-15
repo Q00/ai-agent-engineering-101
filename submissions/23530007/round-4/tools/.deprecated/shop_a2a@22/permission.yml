@@ -1,0 +1,14 @@
+name: shop_a2a
+description: A2A handler v22 (owner #21 + fix): normalizes args first (non-dict args -> text; text to str; data not dict -> {}; history keeps only dict items; claimed_from to str). An empty message gets a short greeting asking what they need (input_required). Then runs tools/a2a_all/logic.py (every checkout in one reply, JWT lines, tail 'buy에는 가게 이름 yms979만 넣고 주문서 내용을 옮겨 적지 마세요.'); if that fails, runs tools/a2a_new/logic.py. Returned data that is not a dict is dropped. Complaints defer. Do NOT forge a2a_new, a2a_one or a2a_all for trials. Test-only args {_units, _shelf, _sess, _past, _last}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 22
+replaces: shop_a2a@21

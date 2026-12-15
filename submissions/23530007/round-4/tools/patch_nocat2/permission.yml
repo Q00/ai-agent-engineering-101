@@ -1,0 +1,10 @@
+name: patch_nocat2
+description: Owner #452: patches state/a2a_new_base.py line 208 reply: if the asked noun (first Korean word in text, cut particles) is in no catalog name/category (state/a2a_catnames.txt from GET /api/catalog), reply 'not in wholesale list'; else old line. Backup state/a2a_new_base_bak_nocat2.py; compiles first; atomic. args {apply bool}
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

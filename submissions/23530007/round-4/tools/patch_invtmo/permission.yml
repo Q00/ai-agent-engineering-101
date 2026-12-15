@@ -1,0 +1,9 @@
+name: patch_invtmo
+description: #421: in state/a2a_state_base.py st_inventory, inventory GET timeout=6 -> timeout=2 (fallback to the 60 s cache stays). Backup state/a2a_state_base_bak421.py; compiles before writing. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

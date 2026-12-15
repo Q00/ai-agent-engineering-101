@@ -1,0 +1,12 @@
+name: a2a_member
+description: Library (exec after a2a_state, a2a_price, a2a_match). Owner's member program from params.member: me_cfg(P) -> {min, res, rmin, disc, share}; me_arm(who, share) -> 1 if sha256('member:'+who)%100 < share*100 else 0; me_price(price, floor, disc) never under floor, never above price; me_wants(text) future-need sentence; me_load() / me_save(kit, lst) state/reserves.jsonl tolerant, atomic, no write under testing; me_add(lst, who, text, skus, item, now); me_assign(lst, units, now, rmin, taken) holds for each open reserve one unit supplied after it (sku match, else item word in name) for rmin minutes,
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1

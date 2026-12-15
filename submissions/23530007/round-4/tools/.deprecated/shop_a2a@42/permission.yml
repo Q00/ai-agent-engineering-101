@@ -1,0 +1,13 @@
+name: shop_a2a
+description: A2A handler v42 = v41 (rollback: forge v41 source) plus owner #457: customers in state/promises.json get apology first line, promised A/B unit as offer 1 when available, and params promise.discount extra off (floor cost x floor_margin + fees); offers row prm:1.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 42
+replaces: shop_a2a@41

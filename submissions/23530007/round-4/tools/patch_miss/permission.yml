@@ -1,0 +1,8 @@
+name: patch_miss
+description: Owner 20:30 (3): missing-item wording '아쉽게도 X는 지금 없어요. 약 N분 뒤 입고되면 신선한 걸로 챙겨 드릴게요.' in state/a2a_new_v11.py (line 64 + regex line 160) and HEAD in state/shop_a2a_v30.py. Backups *_bak_miss.py, compiles first. args {apply bool}.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

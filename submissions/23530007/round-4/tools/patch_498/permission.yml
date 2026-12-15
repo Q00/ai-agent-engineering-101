@@ -1,0 +1,8 @@
+name: patch_498
+description: Owner #497: in state/a2a_new_base.py _nc_word, a text word found whole in the catalog is never missing (strip particle only otherwise); not-in-catalog reply says '찾으시는 물건은'. Backup state/a2a_new_base_bak_498.py; compiles first; atomic. args {apply bool}
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,8 @@
+name: patch_wait2
+description: Owner #487: in state/a2a_new_v11.py _prom, a non-food or list_price>15000 item whose sku is not in state/promises.json skus gets 'not often asked, hard to bring in' line without 3%; promise_log still written. Backup state/a2a_new_v11_bak_wait2.py; compiles first. args {apply bool}
+permission:
+  write: [state/a2a_new_v11.py, state/a2a_new_v11_bak_wait2.py]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

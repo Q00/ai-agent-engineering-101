@@ -1,0 +1,12 @@
+name: a2a_new
+description: Trial/flow of shop_a2a (no handles). v10 (#335) = v9 (state/a2a_new_v7.py flow + missing-food lines + veg filter + '전부' guard + m339a3d no-match line) plus: inventory split by a2a_state st_stale (hidden C units, inv stale_c). If the asked item exists only as hidden C, reply '지금은 기한 짧은 것뿐이라 다음 입고(약 M분 뒤)에 신선한 걸로 드릴게요.' plus ONE same-category A/B offer if any (no price or checkout for hidden C). 'C등급은 안 삼/A·B만/C 말고' drops C for that customer for 30 min (state/a2a_noc.json). '싼 것/마감/떨이' adds hidden C units, reply prefixed '마감 할인·기한 N시간'. args {text, data, claimed_from}; test-only _units, _shelf, 
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 10
+replaces: a2a_new@9

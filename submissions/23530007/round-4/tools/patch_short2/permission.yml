@@ -1,0 +1,8 @@
+name: patch_short2
+description: Owner #446 (2): in state/shop_a2a_v30.py sets END/END2 (last line of replies) to the new buy sentence. Backup state/shop_a2a_v30_bak_short.py; compiles first; atomic. args {apply bool, revert bool}.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

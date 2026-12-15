@@ -1,0 +1,8 @@
+name: patch_576
+description: Owner #576: in state/shop_a2a_v50.py stores QUOTED_LINE_MEM (Q keys) in state/quoted_mem.json as [time,value]; mem_apply0 and pm_apply untouched. Backup state/shop_a2a_v50_bak_576.py; compiles first. args {apply bool}
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

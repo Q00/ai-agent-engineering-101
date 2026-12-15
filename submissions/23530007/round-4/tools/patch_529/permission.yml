@@ -1,0 +1,8 @@
+name: patch_529
+description: Owner #529: patches state/shop_a2a_v50.py: is_pf true only for real failure phrases (PFR), SORRY text changed to '불편을 드려 죄송합니다. 새 결제서를 드릴게요.'. PF unchanged. Backup state/shop_a2a_v50_bak_529.py; compiles and checks samples first. args {apply bool}.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

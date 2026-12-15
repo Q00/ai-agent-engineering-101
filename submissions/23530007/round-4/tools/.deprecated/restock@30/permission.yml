@@ -1,0 +1,13 @@
+name: restock
+description: Buy in open window. Wrapper: runs state/restock_base.py (v18 logic) patched. Depth targets first; fast lines by held/target ratio; SKU at/above target never quoted; no-buy SKUs never quoted; fbud lot shrunk to fit; v28 margin check. v29 (#368): eggs held at most 8; spinach/콩나물 only while held < half target, A/B only. v30 (#369, params.restock_lots {max_calls 16, lot_qty 4, max_c_per_lot 1, priority [skus]}): up to max_calls quotes per window; priority SKUs (default eggs, 총각김치, 취나물, spinach) in lots of lot_qty, lot bought if C units (incl. <45% life) <= max_c_per_lot (spinach/콩나물 still 0); refu
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 300000
+  timeout: 175
+logic: logic.py
+test: test.py
+version: 30
+replaces: restock@29

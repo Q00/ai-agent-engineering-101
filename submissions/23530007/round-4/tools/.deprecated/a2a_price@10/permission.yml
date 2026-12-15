@@ -1,0 +1,10 @@
+name: a2a_price
+description: Library for shop_a2a (exec after a2a_state). pr_quote(unit, shelf_map, arm, params, now) -> {price, floor, m, adj, stale, cat, fresh, left_h, cheap, goods, grade, match, clear}. v10 (owner #211): loads v9 body from state/a2a_price_base.py; pr_match = min(params price.match, newest rival settle amount/list_price in last 6h for sku:grade, else sku) read from public ledger, cached 120 s in state/rival.json. run args {} self-test.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 10
+replaces: a2a_price@9

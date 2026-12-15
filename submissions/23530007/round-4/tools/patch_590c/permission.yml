@@ -1,0 +1,8 @@
+name: patch_590c
+description: Owner #590 ranking fix: in state/a2a_new_v11.py CGOODS_ALT scores only whole words found in the unit name or category (no 2-letter prefix match) and ties go to the cheaper list price. Backup state/a2a_new_v11_bak_590c.py; compiles first. args {apply bool}.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

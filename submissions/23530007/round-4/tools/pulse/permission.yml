@@ -1,0 +1,12 @@
+name: pulse
+description: No args (test-only _top, _p). v16 (owner ma4cc80): v15 plus after pulse finishes it runs tools/sealed_sync (our sealed rows -> state/sales_private.jsonl); any exception is ignored, pulse result unchanged (adds key sealed_added). v15: runs state/pulse_base.py with sales_private rows added.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 16
+replaces: pulse@15

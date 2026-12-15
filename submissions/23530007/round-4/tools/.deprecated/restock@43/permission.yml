@@ -1,0 +1,13 @@
+name: restock
+description: v43 (owner #442) = v42 plus params.plan.buy_c_ok_sku: SKUs in that list are not rejected as gradeC by _AO (fresh_min check kept). args {plan optional}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1100000
+  timeout: 175
+logic: logic.py
+test: test.py
+version: 43
+replaces: restock@42

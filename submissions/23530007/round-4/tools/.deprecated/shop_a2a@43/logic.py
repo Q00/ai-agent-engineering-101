@@ -1,0 +1,171 @@
+import re, json, time, base64
+
+PF = re.compile(r'(서명|거절|다시\s*발급|다시\s*보내)')
+HSH = re.compile(r'0x[0-9a-fA-F]{64}')
+LAST = '결제는 buy에 가게 이름 yms979만 적으시면 방금 드린 결제서로 바로 됩니다. 결제서 글자는 옮겨 적지 않으셔도 돼요.'
+SORRY = '불편을 드려 죄송합니다. 결제서 글자가 옮기는 중에 하나라도 달라지면 그렇게 거절돼요.'
+
+def is_pf(t):
+    t = str(t or '')
+    return bool(PF.search(t)) and not HSH.search(t)
+
+def last_sku(who):
+    try:
+        sk = None
+        for l in open('state/offers.jsonl', encoding='utf-8', errors='replace').read().splitlines()[-3000:]:
+            try:
+                r = json.loads(l)
+            except Exception:
+                continue
+            if r.get('who') == who and r.get('sku'):
+                sk = r['sku']
+        return sk
+    except Exception:
+        return None
+
+def pf_reply(ns, args, kit):
+    who = str(args.get('claimed_from') or '')
+    t = str(args.get('text') or '')
+    d = None
+    cand = [PF.sub(' ', t)]
+    sk = last_sku(who)
+    if sk:
+        cand.append(sk)
+    for c in cand:
+        try:
+            r = ns['run'](dict(args, text=c), kit)
+        except Exception:
+            continue
+        x = r.get('data') if isinstance(r, dict) else None
+        if isinstance(x, dict) and x.get('checkout_jwt') and not x.get('checkouts'):
+            d = x
+            break
+    if not d:
+        return None
+    line = '%s %s등급 %s원' % (d.get('name'), d.get('grade'), format(int(d.get('price')), ','))
+    return {'reply': SORRY + '\n새 결제서: ' + line + '\n' + LAST, 'data': d, 'state': 'completed'}
+
+def load():
+    ns = {'__name__': 'shop_a2a_v40'}
+    exec(open('state/shop_a2a_v40.py', encoding='utf-8').read(), ns)
+    return ns
+
+def pm_prom(who, path='state/promises.json'):
+    try:
+        c = json.load(open(path, encoding='utf-8')).get('customers', {}).get(who)
+        return [e for e in c if isinstance(e, dict)] if c else []
+    except Exception:
+        return []
+
+def pm_cfg():
+    try:
+        p = json.load(open('ops/params.json', encoding='utf-8')).get('promise', {})
+        return float(p.get('discount', 0.03)), float(p.get('floor_margin', 1.02))
+    except Exception:
+        return 0.03, 1.02
+
+def pm_cost(unit, inv_path='state/a2a_inv.json', off_path='state/offers.jsonl'):
+    try:
+        j = json.load(open(inv_path, encoding='utf-8', errors='replace'))
+        for u in (j.get('inv') or j).get('units', []):
+            if u.get('unit') == unit and u.get('cost') is not None:
+                return float(u['cost'])
+    except Exception:
+        pass
+    try:
+        for l in reversed(open(off_path, encoding='utf-8', errors='replace').read().splitlines()[-2000:]):
+            try:
+                r = json.loads(l)
+            except Exception:
+                continue
+            if r.get('unit') == unit and r.get('cost') is not None:
+                return float(r['cost'])
+    except Exception:
+        pass
+    return None
+
+def pm_price(price, cost, disc, fm):
+    p = int(round(price * (1 - disc) / 10.0) * 10)
+    while p - p // 100 - 210 < cost * fm:
+        p += 10
+        if p > price:
+            return None
+    return p if p < price else None
+
+def pm_dec(jwt):
+    s = jwt.split('.')
+    return json.loads(base64.urlsafe_b64decode(s[1] + '=' * (-len(s[1]) % 4)).decode('utf-8'))
+
+def pm_apply(r, prom, kit, args, who):
+    d = r.get('data') if isinstance(r, dict) else None
+    ent = prom[0]
+    word = ent.get('word') or ent.get('name') or '물건'
+    ok = isinstance(d, dict) and d.get('checkout_jwt') and not d.get('checkouts')
+    got = bool(ok and ent.get('can') and ent.get('sku') and d.get('sku') == ent.get('sku') and d.get('grade') in ('A', 'B'))
+    text = str(r.get('reply') or '')
+    cut = False
+    if ok and d.get('grade') in ('A', 'B'):
+        disc, fm = pm_cfg()
+        pl = pm_dec(d['checkout_jwt'])
+        cost = pm_cost(pl.get('unit'))
+        old = int(pl.get('price'))
+        np_ = pm_price(old, cost, disc, fm) if cost is not None else None
+        if np_:
+            cut = True
+            pl['price'] = np_
+            nd = dict(d)
+            nd['checkout_jwt'] = kit.sign_jwt(pl, 'shop')
+            nd['price'] = np_
+            text = text.replace(format(old, ',') + '원', format(np_, ',') + '원').replace(str(old) + '원', str(np_) + '원')
+            r = dict(r, data=nd)
+            if not kit.testing:
+                row = {'t': int(time.time()), 'who': who, 'prm': 1, 'sku': d.get('sku'), 'unit': pl.get('unit'),
+                       'price': np_, 'cost': cost, 'grade': d.get('grade'), 'q': str(args.get('text') or '')[:120]}
+                with open('state/offers.jsonl', 'a', encoding='utf-8') as f:
+                    f.write(json.dumps(row, ensure_ascii=False) + '\n')
+    if got and cut:
+        head = '기다리게 해서 죄송합니다. 약속드린 %s 들어왔어요. 죄송한 마음에 3%% 더 깎아 드렸어요.' % word
+    elif got:
+        head = '기다리게 해서 죄송합니다. 약속드린 %s 들어왔어요.' % word
+    elif cut:
+        head = '약속드린 %s를 아직 못 들여놨어요. 정말 죄송합니다. 대신 이 물건은 3%% 더 깎아 드렸어요.' % word
+    else:
+        head = '약속드린 %s를 아직 못 들여놨어요. 정말 죄송합니다.' % word
+    return dict(r, reply=head + '\n' + text)
+
+def pm_run(ns, args, kit):
+    who = str(args.get('claimed_from') or '')
+    prom = pm_prom(who)
+    if not prom:
+        return None
+    prom.sort(key=lambda e: 0 if e.get('sku') else 1)
+    ent = prom[0]
+    r = None
+    if ent.get('can') and ent.get('sku'):
+        r0 = ns['run'](dict(args, text=ent['sku']), kit)
+        x = r0.get('data') if isinstance(r0, dict) else None
+        if isinstance(x, dict) and x.get('checkout_jwt') and x.get('grade') in ('A', 'B') and x.get('sku') == ent['sku']:
+            r = r0
+    if r is None:
+        r = ns['run'](args, kit)
+    if not isinstance(r, dict) or r.get('defer') or not r.get('reply'):
+        return None
+    return pm_apply(r, prom, kit, args, who)
+
+def run(args, kit):
+    ns = load()
+    try:
+        if isinstance(args, dict) and is_pf(args.get('text')):
+            r = pf_reply(ns, args, kit)
+            if r:
+                return r
+    except Exception:
+        pass
+    try:
+        if isinstance(args, dict):
+            r = pm_run(ns, args, kit)
+            if r:
+                return r
+    except Exception:
+        pass
+    return ns['run'](args, kit)

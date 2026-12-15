@@ -1,0 +1,10 @@
+name: a2a_dict
+description: Library for shop_a2a (#397, exec). dc_front(text, kit) -> (clean_text, reply_or_None). v2: reads state/reply_dict.json (not_product_words removed, not_in_market reply) plus state/aliases.json: a call word unique to one SKU (len>=3) appends that SKU code to the text so the matcher finds it (총각김치 -> G02f9f99c); 'C등급 빼고/제외/말고' clauses removed (A/B are ranked first anyway). Any error -> text unchanged. run {_t: text}.
+permission:
+  write: [state/]
+  identity: [shop]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 2
+replaces: a2a_dict@1

@@ -1,0 +1,12 @@
+name: a2a_persona
+description: Library for a2a_new (#280, exec into its own dict). v4 (#462): as v3 but the '지난번 ○○ 잘 드셨어요?' greeting is skipped when the reply says 없어요 or the last bought unit was grade C. v3: persona arm, pack order, head, suggest, persona_log, per-customer freshness.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 4
+replaces: a2a_persona@3

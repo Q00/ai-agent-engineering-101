@@ -1,0 +1,8 @@
+name: patch_brand
+description: Owner #487: in state/a2a_new_v11.py _flow, the brand word 모던하우스 is removed from the text before matching (so 하우스 does not match 하우스 감귤). Backup state/a2a_new_v11_bak_brand.py; compiles first; atomic. args {apply bool}
+permission:
+  write: [state/]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

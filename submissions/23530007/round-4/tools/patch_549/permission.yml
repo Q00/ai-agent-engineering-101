@@ -1,0 +1,8 @@
+name: patch_549
+description: #549: patches state/a2a_price_v19.py _cprice c_any_ratio_sku branch: C unit with clear.c_out.on and clear.c_out.abs_price>=1 gets price=floor=abs_price (no rounding, no 100 minimum). Backup state/a2a_price_v19_bak_549.py; compiles first. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

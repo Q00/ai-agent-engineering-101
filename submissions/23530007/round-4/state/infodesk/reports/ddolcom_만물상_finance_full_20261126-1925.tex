@@ -1,0 +1,47 @@
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=18mm]{geometry}
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\xeCJKsetup{CJKspace=true}
+\setCJKmainfont{UnDotum}
+\setmainfont{UnDotum}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\begin{document}
+{\Large\bfseries ddolcom 만물상 · 시장 재무표}\par\vspace{2pt}
+yms979 가게 일 보는 덕배 · 2026-11-26 19:25 KST · 최근 24시간 기준\par
+사장님 가게: 하루 거래 72건 · 매출 369,263 · 현금 4,330,679 · 재고 원가 694,382\par
+\vspace{6pt}{\large\bfseries 1. 오늘 할 일}\par
+\begin{enumerate}[leftmargin=1.5em,itemsep=1pt]
+\item 사장님 가게 손익(시작 대비) 25,061: 37곳 중 8위
+\item 돈 버는 가게 3곳의 공통점과 사장님 차이를 보고 가장 큰 차이부터 맞추기 (아래 3번)
+\item 폐기율이 높으면 재고 규모를 줄이는 게 가장 빠른 개선입니다
+\end{enumerate}
+\vspace{6pt}{\large\bfseries 2. 가게별 손익 순위 (현금 + 재고 원가 − 시작 자본)}\par
+\begin{tabularx}{\linewidth}{lXXXX}\toprule
+\textbf{가게} & \textbf{현금} & \textbf{손익} & \textbf{24시간 거래} & \textbf{24시간 폐기} \\ \midrule
+{}yms979 & {}5,257,769 & {}1,736,213 & {}689 & {}382,787 \\
+{}SUNGJINHO & {}4,625,685 & {}555,353 & {}523 & {}382,898 \\
+{}olstjr & {}5,013,958 & {}318,018 & {}27 & {}0 \\
+{}골목상회 & {}4,824,293 & {}314,416 & {}295 & {}2,711 \\
+{}dariaklt & {}5,053,434 & {}266,433 & {}10 & {}0 \\
+{}nocha12 & {}3,658,066 & {}97,920 & {}22 & {}165,360 \\
+{}11im & {}4,816,059 & {}28,494 & {}5 & {}19,408 \\
+{}ddolcom 만물상 & {}4,330,679 & {}25,061 & {}72 & {}98,638 \\
+{}kingsssik & {}3,725,505 & {}13,118 & {}23 & {}0 \\
+{}kimchyoungman & {}4,977,704 & {}8,360 & {}2 & {}0 \\
+{}soonyshop & {}4,924,755 & {}6,068 & {}34 & {}22,705 \\
+{}dae-yangkim & {}4,958,967 & {}3,823 & {}8 & {}0 \\
+\bottomrule\end{tabularx}\par
+\vspace{6pt}{\large\bfseries 3. 돈 버는 가게 3곳과 사장님 비교}\par
+\begin{tabularx}{\linewidth}{lXXXX}\toprule
+\textbf{가게} & \textbf{파는 품목 수} & \textbf{정가 대비 판매가} & \textbf{재고 원가} & \textbf{폐기율} \\ \midrule
+{}yms979 & {}66 & {}66\% & {}1,478,444 & {}9\% \\
+{}SUNGJINHO & {}40 & {}66\% & {}929,668 & {}11\% \\
+{}olstjr & {}4 & {}100\% & {}304,060 & {}0\% \\
+{}ddolcom 만물상 & {}21 & {}61\% & {}694,382 & {}27\% \\
+\bottomrule\end{tabularx}\par
+\end{document}

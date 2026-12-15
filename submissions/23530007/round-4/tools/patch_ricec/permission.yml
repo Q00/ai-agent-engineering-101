@@ -1,0 +1,8 @@
+name: patch_ricec
+description: Owner 02:25 rice C: in state/a2a_new_v11.py _flow line 83 (drop C without clearance word) keep grade C units whose sku is in params clear.c_sell_sku with >= min_left_h hours left (deadline min(expires_at, endgame.close_ts)); appends top-level _ricec(u, now). Backup state/a2a_new_v11_bak_ricec.py; compiles and checks _ricec on sample units before writing; atomic. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

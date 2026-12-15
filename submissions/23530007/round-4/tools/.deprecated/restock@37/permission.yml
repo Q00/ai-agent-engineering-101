@@ -1,0 +1,13 @@
+name: restock
+description: v37 = rollback to v35 (owner m03a290): runs state/restock_v35.py unchanged (fixed 0.45 fresh rule). args {plan optional}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 300000
+  timeout: 175
+logic: logic.py
+test: test.py
+version: 37
+replaces: restock@36

@@ -1,0 +1,11 @@
+name: pulse
+description: No args. Returns balance, stock, stock_cost, cap, exp24h, window, 1h sales, unserved top5, market_sales; writes state/plan.json (owner inventory rule: 1 per SKU, 2 if 3+ requests in 3h or 2+ sales, rice 5kg max 3) and state/cap.json {target,cap}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 4
+replaces: pulse@3

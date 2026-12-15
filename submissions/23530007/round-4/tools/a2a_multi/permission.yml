@@ -1,0 +1,8 @@
+name: a2a_multi
+description: Library (exec after a2a_state, a2a_price, a2a_match). v8: as v7, but MU_QTY ignores a count followed by 짜리/들이/입 (e.g. '2리터 6병짜리' is a pack size, not a quantity).
+permission:
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 8
+replaces: a2a_multi@7

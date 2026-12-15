@@ -1,0 +1,13 @@
+name: shop_a2a
+description: A2A handler v34 (#388) = v33 plus one line per answer appended to state/replies.jsonl {t,who,q,a,skus,ms}; logging failure never blocks the answer. Rollback: v33 same without rp_log.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 34
+replaces: shop_a2a@33

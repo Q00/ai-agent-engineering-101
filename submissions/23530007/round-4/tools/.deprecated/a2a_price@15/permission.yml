@@ -1,0 +1,8 @@
+name: a2a_price
+description: Library for shop_a2a (exec after a2a_state). v15 (owner m0d422e): loads v14 source (state/a2a_price_v14.py) then overrides _cprice: C with >= params.clear.c_short_h (24) h left -> max(cost x c_any_ratio, list x clear.c_list_min 0.30) capped at list; under that cost x c_any_ratio as before.
+permission:
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 15
+replaces: a2a_price@14

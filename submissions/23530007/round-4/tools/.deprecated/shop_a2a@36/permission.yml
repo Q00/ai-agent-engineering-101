@@ -1,0 +1,13 @@
+name: shop_a2a
+description: A2A handler v36 (#398) = v35 plus final sanitizer: any SKU code G+8hex in reply text is replaced by state/aliases.json display name (else 그 상품). data untouched. Rollback v35.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 36
+replaces: shop_a2a@35

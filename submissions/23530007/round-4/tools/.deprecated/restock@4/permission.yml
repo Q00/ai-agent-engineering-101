@@ -1,0 +1,13 @@
+name: restock
+description: Buy FOOD only in open restock window (goods excluded unless food_only=false). args {max_cost default 1000000, qty_top default 2, qty default 1, skus optional, food_only default true}. Skips surge, list>300000, food shelf<72h.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 400000
+  timeout: 170
+logic: logic.py
+test: test.py
+version: 4
+replaces: restock@3

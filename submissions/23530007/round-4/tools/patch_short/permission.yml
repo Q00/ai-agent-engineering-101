@@ -1,0 +1,8 @@
+name: patch_short
+description: Owner #446 step 1-2: in state/a2a_new_base.py and state/a2a_new_v7.py shortens the checkout payload (id/task 12 chars, no shop_url, currency, cert) and sets the last line to the new buy sentence. Backups *_bak_short.py; compiles first; atomic. args {apply bool, revert bool}.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

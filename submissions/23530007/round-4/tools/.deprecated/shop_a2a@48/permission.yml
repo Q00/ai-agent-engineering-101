@@ -1,0 +1,13 @@
+name: shop_a2a
+description: A2A handler v48 (#465): v47 with errors='replace' when pm_cost reads state/offers.jsonl (bad bytes no longer kill the 3% cut). Flow via state/shop_a2a_v40.py.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 48
+replaces: shop_a2a@47

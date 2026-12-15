@@ -1,0 +1,13 @@
+name: restock
+description: Buy in open window. Wrapper: runs state/restock_base.py (v18 logic) patched. Depth targets first; fast lines by held/target ratio; SKU at/above target never quoted; no-buy SKUs never quoted; fbud lot shrunk to fit; eggs held at most 8; margin from plan.min_unit_margin_sku[s] then plan.min_unit_margin. v33 = v31 body restored (owner m430219): #371 priority lots/redraw/C tolerance removed; any C unit (grade C or <45% life) rejects a lot. args {plan optional}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 300000
+  timeout: 175
+logic: logic.py
+test: test.py
+version: 33
+replaces: restock@32

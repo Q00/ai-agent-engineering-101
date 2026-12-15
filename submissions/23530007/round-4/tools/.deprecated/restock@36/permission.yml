@@ -1,0 +1,13 @@
+name: restock
+description: v36 = v35 (kept in state/restock_v35.py) with _cg using params.restock_lots.fresh_min[sku] or fresh_min_default (default 0.45) instead of fixed 0.45. args {plan optional}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 300000
+  timeout: 175
+logic: logic.py
+test: test.py
+version: 36
+replaces: restock@35

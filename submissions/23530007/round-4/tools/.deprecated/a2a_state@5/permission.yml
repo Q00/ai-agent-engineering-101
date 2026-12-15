@@ -1,0 +1,11 @@
+name: a2a_state
+description: Library for shop_a2a (exec). v5 (#399): as v4, plus os.environ A2A_NO_C=1 (set by shop_a2a when customer says C 빼고) drops every grade C unit from units. Hidden food under 3h as v4. run {} self-test.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 5
+replaces: a2a_state@4

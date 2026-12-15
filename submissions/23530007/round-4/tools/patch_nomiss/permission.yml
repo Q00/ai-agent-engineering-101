@@ -1,0 +1,8 @@
+name: patch_nomiss
+description: Owner m599a97: patches state/a2a_new_v11.py missing-item branch: short '아쉽게도 X는 지금 없어요...' + one (비슷한 것) A/B unit of same kind with its checkout, no '있는 것:' list. Backup state/a2a_new_v11_bak_nomiss.py, compiles first. args {apply bool}
+permission:
+  write: [state/]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

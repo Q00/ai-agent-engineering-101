@@ -1,0 +1,12 @@
+name: a2a_one
+description: EMERGENCY v12: passes the unchanged text straight to tools/a2a_new, so clearance words such as 떨이 survive. The next-queue feature is off until the full source is restored. args as shop_a2a; test-only _norm_test.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 12
+replaces: a2a_one@11

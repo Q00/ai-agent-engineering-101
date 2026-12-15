@@ -1,0 +1,8 @@
+name: patch_cfit
+description: Owner m0d422e: appends a _flow wrapper to state/a2a_new_v11.py: general question (no 떨이 word, no C-빼고) with a checkout reply -> adds last line '(떨이) name C등급 price원, 기한 N시간 - 원하시면 떨이라고 해 주세요' for one C unit matching the text whose life ratio >= reply_dict c_fit[customer]; no c_fit or no fit -> nothing. Backup state/a2a_new_v11_bak_cfit.py. args {apply bool}.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

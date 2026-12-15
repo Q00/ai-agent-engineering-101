@@ -1,0 +1,10 @@
+name: a2a_price
+description: Library for shop_a2a (exec after a2a_state). pr_quote(unit, shelf_map, arm, params, now) -> {price, floor, m, adj, stale, cat, fresh, left_h, cheap, goods, grade, match, clear}. v11 (#361 one product one price): v10 (base state/a2a_price_base.py + rival match) with the floor computed from the AVERAGE cost of held units of the same sku+grade (state/a2a_inv.json, 10 s memory cache), never under the unit's own cost (pr_floor(cost,1.0), except fresh last 6 h); the price for sku:grade:arm is locked for params.hold_seconds (240) in state/price_lock.json so a quoted price does not change within a vis
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 11
+replaces: a2a_price@10

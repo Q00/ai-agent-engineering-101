@@ -1,0 +1,12 @@
+name: a2a_one
+description: shop_a2a v20 front: one checkout per reply, rest on '다음'; tail added; old sentence '모두 사시려면 ... 넣어도 됩니다.' removed. args as shop_a2a; test-only _nx.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 2
+replaces: a2a_one@1

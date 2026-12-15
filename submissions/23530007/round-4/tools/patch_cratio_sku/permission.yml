@@ -1,0 +1,8 @@
+name: patch_cratio_sku
+description: Owner #480: patches _cprice in state/a2a_price_v14.py to use params clear.c_any_ratio_sku[sku] before clear.c_any_ratio. Backup state/a2a_price_v14_bak_480.py; compiles first; atomic. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

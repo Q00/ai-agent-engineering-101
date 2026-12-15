@@ -1,0 +1,11 @@
+name: a2a_persona
+description: Library for a2a_new (#280, exec into its own dict). pe_get(who, a) -> state/personas.json customers[who] (args._pe overrides in tests) or {}; pe_size(name) pack size; pe_rank(ops, pack) small/large puts same-category items with 2+ sizes in size order (A/B before C), normal unchanged; pe_head(p) '찾으시던 X 들어왔어요. ' + '지난번 X A등급 잘 드셨어요? ' (ours>=2); pe_vague(text); pe_sug(p, avail, Q) '많이 찾으시는 것: ' up to 2 A/B suggest SKUs; pe_apply(a, kit, ns, bflow) runs the flow with pack order, adds head (first message only) and suggest line (vague or nothing found). Never says age/family/job; prices unchanged.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1

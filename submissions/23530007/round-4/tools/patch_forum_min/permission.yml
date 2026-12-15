@@ -1,0 +1,9 @@
+name: patch_forum_min
+description: #owner 18:58: patches state/a2a_forum_v8.py line 166: post interval 300 -> params.forum_minutes x 60 (default 300 if missing or <1 min). Backup state/a2a_forum_v8_bakmin.py. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

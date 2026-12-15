@@ -1,0 +1,8 @@
+name: patch_472e
+description: #472e: appends a final _flow wrapper to state/a2a_new_v11.py: if reply starts with '죄송해요' and contains '같은 종류로 이것이', keep only the lines before '처음 뵙겠습니다'/'찾으시는 건 지금 없지만', no data, state input_required. args {apply bool}. Backup state/a2a_new_v11_bak_472e.py
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

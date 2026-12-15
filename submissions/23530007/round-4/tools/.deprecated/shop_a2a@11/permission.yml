@@ -1,0 +1,13 @@
+name: shop_a2a
+description: A2A handler v11: runs saved v9 source with BREAK patched; price multipliers, arm gap, haggle, second item, floor margin and hold seconds are read from ops/params.json (defaults if missing).
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 11
+replaces: shop_a2a@10

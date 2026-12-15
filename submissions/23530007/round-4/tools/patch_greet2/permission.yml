@@ -1,0 +1,8 @@
+name: patch_greet2
+description: Owner m265a92: in state/a2a_new_base.py, before the not-in-catalog line (208), greeting/thanks-only text gets the greeting reply. Backup state/a2a_new_base_bak_greet2.py; compiles first; atomic. args {apply bool}
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

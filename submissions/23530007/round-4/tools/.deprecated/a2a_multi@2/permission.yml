@@ -1,0 +1,13 @@
+name: a2a_multi
+description: Library (exec after a2a_state, a2a_price, a2a_match). mu_parts(text) splits a multi-item request on 이랑/랑/하고/그리고/및/와/,/·/+. mu_offer(text, c) with c={ns,kit,who,now,avail,Q,sd,sign(u,q,price)->jwt,save(lst),line(u,q,p)} -> None (fewer than 2 real items) or one reply with a numbered list, one checkout per item (items 2+ with second_item off, never under floor), data.checkouts [{n,sku,name,grade,price,checkout_jwt}], missing items logged to requests. Parts holding meta words (상품명/SKU/등급/기한/가격/영수증...) are ignored unless they name stock directly. mu_fake(kit, ns) builds 3 fake food units for tests.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: a2a_multi@1

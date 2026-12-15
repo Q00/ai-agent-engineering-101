@@ -1,0 +1,12 @@
+name: a2a_forum
+description: Library (exec after a2a_state, a2a_price, a2a_match). v10 (#391): as v9, but non-thread posts come ONLY from state/forum_focus.json rotation (leader_text/text/clear_text, unchanged); fo_build (old format built from units) is disabled, so a stale/empty focus file skips the turn instead of posting an old-format text. Thread replies as v8. fo_tick(kit, units=None, force=False, tmo=1.0).
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 10
+replaces: a2a_forum@9

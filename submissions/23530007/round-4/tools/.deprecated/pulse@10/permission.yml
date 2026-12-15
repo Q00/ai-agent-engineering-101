@@ -1,0 +1,11 @@
+name: pulse
+description: No args. Returns balance, stock, cost target, shelf count target (params.shelf: ratio x biggest other shop's unit count from /api/shops, min/max), 1h/3h sales, unserved top5, plan; writes state/plan.json [{sku,qty to hold,why}] and state/cap.json {target,brake,shelf_target,...}. Plan: 1) our 3h sellers, 2) unserved requested SKUs (3h), 3) shelf fill while units < shelf target: cheap food (est cost < shelf.max_unit_cost 4000) that sold market-wide in 3h, then catalog food (shelf>=96h) in best-selling categories, shelf.qty (4) each. Cost target raised to cover the shelf fill, capped by stock.cei
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 10
+replaces: pulse@9

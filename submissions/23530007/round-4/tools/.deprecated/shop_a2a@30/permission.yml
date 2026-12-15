@@ -1,0 +1,13 @@
+name: shop_a2a
+description: A2A handler v30 = v29 (v25 flow state/shop_a2a_v9.py + compact v3 + missing-items line) with fix: the missing-items head line is no longer dropped when the reply is long. Order of shortening: short queue hint, short end line, names capped at 22 then 14 chars, only then the head is dropped. Brackets [..] after '(비슷한 것)' are removed from names. Up to 2 numbered lines '1) 이름 · X등급 · 기한 · P원', <=200 chars.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 30
+replaces: shop_a2a@29

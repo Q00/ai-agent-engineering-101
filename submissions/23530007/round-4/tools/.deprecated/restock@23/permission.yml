@@ -1,0 +1,13 @@
+name: restock
+description: Buy in open window. Wrapper: runs state/restock_base.py (v18 logic) patched. #159 depth targets first; #162 fast lines sorted by held/target ratio (under 25% of target or 0 first), a depth SKU at/above target never quoted, no-buy SKUs (built-in flounder G045659e8/G0d8316fb plus params depth.no_buy) never quoted; qty capped to target-held; #163 a fast lot over the remaining fast budget is re-quoted with qty shrunk to fit. v23 #333: a quote with any grade C unit is refused ('gradeC'); chwinamul G159be1f8 allowed only up to its params depth target (0 without one). args {plan optional, max_spend}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 300000
+  timeout: 175
+logic: logic.py
+test: test.py
+version: 23
+replaces: restock@22

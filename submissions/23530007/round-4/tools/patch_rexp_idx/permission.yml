@@ -1,0 +1,8 @@
+name: patch_rexp_idx
+description: Owner #461: in state/shop_a2a_v30.py _rexp, row i uses its own checkout cs[i] (same sku) for the expiry before the sku-only search. Backup state/shop_a2a_v30_bak_rexp_idx.py; compiles first; atomic. args {apply bool}
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

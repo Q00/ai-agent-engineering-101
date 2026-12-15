@@ -1,0 +1,11 @@
+name: pulse
+description: No args (test-only _top: rival count override). Returns balance, stock, cost target, shelf {units, target, top, top_shop, missing, planned_new}, 1h/3h sales, unserved top5, plan; writes state/plan.json [{sku,qty,why,name}] and state/cap.json {target,brake,stock_cost,shelf_target,units}. Shelf target = min(shelf.max_units 320, max(shelf.min_units 160, shelf.rival_ratio 0.8 x biggest other shop's unit count from /api/shops)). Plan: 1) our 3h sellers (qty_popular/qty_top), 2) unserved requested SKUs, 3) while units < shelf target: cheap food (est cost < shelf.max_unit_cost 4000) sold market-wide 
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 11
+replaces: pulse@10

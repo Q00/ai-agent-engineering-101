@@ -1,0 +1,9 @@
+name: params_find
+description: Read-only: searches ops/params.json for entries (at any depth) whose key path, or leaf value text, contains any of args.q (list of substrings, case-insensitive). With args.leaf true, only leaf entries are returned (no big parent blocks). Returns {path: value} each cut at 600 chars, up to args.n (default 30). args {q, n optional, leaf optional}
+permission:
+  pay_limit: 0
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 2
+replaces: params_find@1

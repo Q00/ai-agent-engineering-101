@@ -1,0 +1,8 @@
+name: patch_price_c
+description: #372: patches state/a2a_price_base.py pr_quote: long-life food grade C uses min(days-left m, params.price.long_life.C default 0.50); goods C default 0.50 (params.price.goods.C). Checks patched pr_quote on sample units (long-life C 30 days <= 0.5 x list unless floor; A unchanged) before writing; backup state/a2a_price_base_bak372.py; atomic. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,12 @@
+name: a2a_new
+description: Trial/flow of shop_a2a v19 (no handles). v7 (#280) = v6 (reoffer on grade/null questions, 'none' list related+top A/B) plus a2a_persona: state/personas.json customers[who] pack small/large orders same-kind different-size items (20구/40구, 2kg/5kg), suggest A/B max 2 as '많이 찾으시는 것' when vague or nothing found, '찾으시던 X 들어왔어요'/'지난번 X 잘 드셨어요?' (ours>=2) on first message; never says age/family/job; prices same. Unknown customer: v6 behaviour. args {text, data, claimed_from}; test-only _units, _shelf, _last, _pe.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 7
+replaces: a2a_new@6

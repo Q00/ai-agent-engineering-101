@@ -1,0 +1,8 @@
+name: patch_cfit3
+description: Owner m532eb7: patches the patch_cfit wrapper in state/a2a_new_v11.py so customers in reply_dict.json c_buyers also get the C line (c_fit match first, else the C with the longest time left, over 3 h). Backup state/a2a_new_v11_bak_cfit3.py, compiles first. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

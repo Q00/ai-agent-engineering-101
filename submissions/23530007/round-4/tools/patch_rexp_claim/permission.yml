@@ -1,0 +1,8 @@
+name: patch_rexp_claim
+description: Owner #461: in state/shop_a2a_v30.py _rexp, a checkout is used for a row's expiry only if its claim grade equals the row grade (else inventory fallback by grade). Backup state/shop_a2a_v30_bak_rexp_claim.py; compiles first; atomic. args {apply bool}
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

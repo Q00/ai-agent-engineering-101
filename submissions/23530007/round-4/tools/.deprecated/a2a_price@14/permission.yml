@@ -1,0 +1,8 @@
+name: a2a_price
+description: Library for shop_a2a (exec after a2a_state). pr_quote(unit, shelf_map, arm, params, now). v14 (#409): forum price lock for A/B is ignored when the locked price is under cost x params.price.match_min_margin (default 1.05); C as before.
+permission:
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 14
+replaces: a2a_price@13

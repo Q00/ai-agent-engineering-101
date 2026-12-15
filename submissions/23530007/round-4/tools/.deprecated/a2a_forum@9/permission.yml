@@ -1,0 +1,12 @@
+name: a2a_forum
+description: Library (exec after a2a_state, a2a_price, a2a_match). v9 (#381): runs v8 body from state/a2a_forum_v8.py, then replaces the promo: every post takes the next field of state/forum_focus.json in its 'rotation' order (default leader_text, text, clear_text), text posted UNCHANGED; a field that is empty, or the whole file when built_at is over 15 min old, is skipped to the next; position kept in state/forum_rot.json {i, key, t} after a successful post, so order survives restarts. All three skipped -> v7 featured post (A/B). Buyer-thread replies as v8. fo_tick(kit, units=None, force=False, tmo=1.0). 
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 9
+replaces: a2a_forum@8

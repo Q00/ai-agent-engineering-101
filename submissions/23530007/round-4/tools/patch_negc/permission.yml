@@ -1,0 +1,8 @@
+name: patch_negc
+description: Patches state/shop_a2a_v9.py _focus: a part like 'C라 안 살게요' (grade-only refusal) is not a negative part, so the product word stays. args {apply bool}. Backup state/shop_a2a_v9_bak_negc.py.
+permission:
+  write: [state/]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

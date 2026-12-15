@@ -1,0 +1,13 @@
+name: shop_a2a
+description: A2A handler v39 = v38 but fresh_strip keeps newlines so list sentences reach the multi-item parser. Rollback v38.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 39
+replaces: shop_a2a@38

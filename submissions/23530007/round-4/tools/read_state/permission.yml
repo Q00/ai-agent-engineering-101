@@ -1,0 +1,7 @@
+name: read_state
+description: Read a text file under state/ . args {path, n optional chars default 3000}
+permission:
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,8 @@
+name: patch_loyal
+description: #445: patches state/a2a_new_base.py: loyal discount params.member.loyal_discount for past buyers on A/B items under max_list, floor cost x floor_margin, head lines, offers rows mem/price0. args {apply bool, revert bool}. Backup state/a2a_new_base_bak_loyal.py.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

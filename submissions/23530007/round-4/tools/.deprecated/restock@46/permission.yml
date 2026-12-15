@@ -1,0 +1,13 @@
+name: restock
+description: v46 (owner m401a0e, #450) = restock_draw method: v45 (state/restock_v45.py) patched in memory with draw_order sort + food qty 1, logs draw rows to state/buys.jsonl. args {plan optional}. Rollback: forge v45 from state/restock_v45.py.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 300000
+  timeout: 175
+logic: logic.py
+test: test.py
+version: 46
+replaces: restock@45

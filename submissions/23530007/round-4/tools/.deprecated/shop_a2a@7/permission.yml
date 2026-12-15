@@ -1,0 +1,13 @@
+name: shop_a2a
+description: A2A handler v7: numbered lists per customer, ordinals/그걸로/그것도 follow-ups, similar-category fallback offer, short replies, 3% off second item, one 5% discount, defers breakage, settles mandates.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 7
+replaces: shop_a2a@6

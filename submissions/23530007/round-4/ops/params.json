@@ -1,0 +1,5690 @@
+{
+  "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
+  "version": 7068,
+  "price": {
+    "long_life": {
+      "d14": 0.931,
+      "d5": 0.805,
+      "short": 0.66,
+      "C": 0.38
+    },
+    "fresh": {
+      "A": 0.834,
+      "B": 0.737,
+      "C": 0.4
+    },
+    "goods": {
+      "A": 0.86,
+      "B": 0.74,
+      "C": 0.4
+    },
+    "fresh_last_hours": 8,
+    "fresh_last_m": 0.5,
+    "arm_gap": 0.0,
+    "haggle": 0.05,
+    "second_item": 0.03,
+    "floor_margin": 1.05,
+    "adj": {
+      "신선야채": 0.06,
+      "신선과일": 0.06,
+      "빵": -0.03,
+      "곡물": 0.06,
+      "우유/두유": 0.0,
+      "요거트": -0.06,
+      "신선생선": 0.04,
+      "과자": -0.06,
+      "반찬/젓갈": 0.06,
+      "즉석조리식품": -0.12,
+      "계란": 0.06,
+      "한과/떡": -0.06,
+      "커피/차": 0.06,
+      "찌개/탕류/장류": -0.06,
+      "국수/파스타/누들": -0.06,
+      "주스/코코아/생수": -0.06,
+      "가공/조리 생선": -0.06,
+      "조리/가공 견과류": -0.06,
+      "가공/조리 해조류": -0.06,
+      "김치": 0.06,
+      "소스/양념/조미료": -0.06,
+      "티슈/면봉/데오그란트": 0.0,
+      "기타 육류": -0.06,
+      "기타 가공식품": -0.06,
+      "기타 채소/과일": -0.06,
+      "세탁기/건조기": -0.06,
+      "냉장/냉동고": -0.03,
+      "초콜릿/캔디/젤리": -0.06
+    },
+    "match": {
+      "G08f8a849": {
+        "B": 0.668,
+        "*": 0.668,
+        "n": 31,
+        "by": "SUNGJINHO",
+        "A": 0.827,
+        "cheap_off": 0.03,
+        "mkt": {
+          "B": [
+            0.703,
+            188,
+            "top6"
+          ],
+          "A": [
+            0.871,
+            83,
+            "top6"
+          ]
+        },
+        "under": -0.05
+      },
+      "G159be1f8": {
+        "B": 0.688,
+        "*": 0.688,
+        "n": 17,
+        "by": "아마-ZONE",
+        "A": 0.748,
+        "A_by": "market median A, 24 h, n 32",
+        "cheap_off": 0.03,
+        "mkt": {
+          "B": [
+            0.724,
+            110,
+            "top6"
+          ],
+          "A": [
+            0.787,
+            27,
+            "top6"
+          ]
+        },
+        "under": -0.05
+      },
+      "Gab7c8b3d": {
+        "A": 0.663,
+        "B": 0.619,
+        "*": 0.619,
+        "n": 0,
+        "by": "owner 11-28 11:30 '계란 가격은 낮춰줘': ours sold at 0.69 vs market 0.62 (골목상회 ~0.55); B 0.56, A 0.68 after the gap, floor = break-even",
+        "cheap_off": 0.03,
+        "mkt": {
+          "B": [
+            0.651,
+            113,
+            "top6"
+          ],
+          "A": [
+            0.698,
+            24,
+            "top6"
+          ]
+        },
+        "under": -0.05
+      },
+      "G82c2dc86": {
+        "B": 0.591,
+        "*": 0.591,
+        "n": 15,
+        "by": "SUNGJINHO",
+        "A": 0.627,
+        "cheap_off": 0.03,
+        "mkt": {
+          "B": [
+            0.623,
+            89,
+            "top6"
+          ],
+          "A": [
+            0.659,
+            28,
+            "top6"
+          ]
+        },
+        "under": -0.05
+      },
+      "G5c96ee78": {
+        "A": 0.705,
+        "B": 0.619,
+        "*": 0.619,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05",
+        "cheap_off": 0.03,
+        "mkt": {
+          "B": [
+            0.651,
+            64,
+            "top6"
+          ],
+          "A": [
+            0.742,
+            15,
+            "top6"
+          ]
+        },
+        "under": -0.05
+      },
+      "G045659e8": {
+        "B": 0.758,
+        "*": 0.758,
+        "n": 9,
+        "by": "SUNGJINHO",
+        "A": 0.775,
+        "A_by": "market median A, 24 h, n 25",
+        "cheap_off": 0.03,
+        "mkt": {
+          "B": [
+            0.798,
+            66,
+            "top6"
+          ],
+          "A": [
+            0.816,
+            25,
+            "top6"
+          ]
+        },
+        "under": -0.05
+      },
+      "G02f9f99c": {
+        "A": 0.721,
+        "*": 0.627,
+        "n": 4,
+        "by": "SUNGJINHO",
+        "B": 0.627,
+        "cheap_off": 0.03,
+        "mkt": {
+          "B": [
+            0.66,
+            40,
+            "top6"
+          ],
+          "A": [
+            0.759,
+            20,
+            "top6"
+          ]
+        },
+        "under": -0.05
+      },
+      "Gbf68674c": {
+        "B": 0.609,
+        "*": 0.609,
+        "n": 3,
+        "by": "온종일마트",
+        "A": 0.726,
+        "A_by": "B match + 0.12",
+        "cheap_off": 0.03
+      },
+      "G0746760c": {
+        "A": 0.832,
+        "B": 0.59,
+        "*": 0.59,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)",
+        "cheap_off": 0.03,
+        "mkt": {
+          "B": [
+            0.621,
+            23,
+            "top6"
+          ],
+          "A": [
+            0.876,
+            12,
+            "top6"
+          ]
+        },
+        "under": -0.05
+      },
+      "G3314c8d9": {
+        "A": 0.737,
+        "B": 0.64,
+        "*": 0.64,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)",
+        "cheap_off": 0.03
+      },
+      "G010b96aa": {
+        "A": 0.631,
+        "B": 0.527,
+        "*": 0.527,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)",
+        "cheap_off": 0.03,
+        "mkt": {
+          "B": [
+            0.554,
+            12,
+            "top6"
+          ],
+          "A": [
+            0.664,
+            5,
+            "top6"
+          ]
+        },
+        "under": -0.05
+      },
+      "Gee21123c": {
+        "A": 0.679,
+        "B": 0.582,
+        "*": 0.582,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)",
+        "cheap_off": 0.03,
+        "mkt": {
+          "B": [
+            0.613,
+            22,
+            "top6"
+          ],
+          "A": [
+            0.715,
+            5,
+            "top6"
+          ]
+        },
+        "under": -0.05
+      },
+      "Gd0204ca5": {
+        "A": 0.66,
+        "B": 0.529,
+        "*": 0.529,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)",
+        "cheap_off": 0.03,
+        "mkt": {
+          "B": [
+            0.557,
+            13,
+            "top6"
+          ]
+        },
+        "under": -0.05
+      },
+      "G62e663e3": {
+        "A": 0.834,
+        "B": 0.757,
+        "*": 0.757,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05",
+        "cheap_off": 0.03
+      },
+      "G31c40343": {
+        "A": 0.834,
+        "B": 0.737,
+        "*": 0.737,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)",
+        "cheap_off": 0.03
+      },
+      "Gf11a31cc": {
+        "A": 0.757,
+        "B": 0.66,
+        "*": 0.66,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)",
+        "cheap_off": 0.03
+      },
+      "Gdd48d3dc": {
+        "A": 0.786,
+        "B": 0.708,
+        "*": 0.708,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05",
+        "cheap_off": 0.03
+      },
+      "Ge6ac564b": {
+        "A": 0.805,
+        "B": 0.728,
+        "*": 0.728,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05",
+        "cheap_off": 0.03
+      },
+      "Gdd41552f": {
+        "A": 0.679,
+        "B": 0.601,
+        "*": 0.601,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05",
+        "cheap_off": 0.03
+      },
+      "Gf8d2e56a": {
+        "A": 0.805,
+        "B": 0.728,
+        "*": 0.728,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05",
+        "cheap_off": 0.03
+      },
+      "Gb5f1ef48": {
+        "A": 0.679,
+        "B": 0.601,
+        "*": 0.601,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05",
+        "cheap_off": 0.03
+      },
+      "Gf79a566a": {
+        "A": 0.689,
+        "B": 0.611,
+        "*": 0.611,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05",
+        "cheap_off": 0.03
+      },
+      "G15c40a40": {
+        "A": 0.766,
+        "B": 0.689,
+        "*": 0.689,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05",
+        "cheap_off": 0.03
+      },
+      "G72c7387e": {
+        "A": 0.598,
+        "B": 0.598,
+        "*": 0.598,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying",
+        "cheap_off": 0.03
+      },
+      "G6e208aec": {
+        "A": 0.66,
+        "B": 0.566,
+        "*": 0.566,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05",
+        "cheap_off": 0.03,
+        "mkt": {
+          "B": [
+            0.596,
+            8,
+            "top6"
+          ]
+        },
+        "under": -0.05
+      },
+      "G0e7161d7": {
+        "A": 0.786,
+        "B": 0.708,
+        "*": 0.708,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05",
+        "cheap_off": 0.03
+      },
+      "Gfeba49e6": {
+        "A": 0.679,
+        "B": 0.601,
+        "*": 0.601,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05",
+        "cheap_off": 0.03
+      },
+      "Gca37a3a4": {
+        "A": 0.844,
+        "B": 0.766,
+        "*": 0.766,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05",
+        "cheap_off": 0.03
+      },
+      "G07add4b9": {
+        "A": 0.718,
+        "B": 0.64,
+        "*": 0.64,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05",
+        "cheap_off": 0.03
+      },
+      "G037beb68": {
+        "A": 0.564,
+        "B": 0.564,
+        "*": 0.564,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying",
+        "cheap_off": 0.03
+      },
+      "G31b4a261": {
+        "A": 0.526,
+        "B": 0.526,
+        "*": 0.526,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying",
+        "cheap_off": 0.03
+      },
+      "G6d1c997b": {
+        "A": 0.854,
+        "B": 0.776,
+        "*": 0.776,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05",
+        "cheap_off": 0.03
+      },
+      "G1ba9b0de": {
+        "A": 0.825,
+        "B": 0.747,
+        "*": 0.747,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05",
+        "cheap_off": 0.03
+      },
+      "G0467ce40": {
+        "A": 0.834,
+        "B": 0.718,
+        "*": 0.718,
+        "n": 0,
+        "by": "review 11-27 23:40: 씻어나온쌀 5kg sold A 19,467-20,610 and B 14,198-17,630 market-wide in 14 h; the forum-price ratchet had it at 13,620 (cost + 8%). A cap 0.84 = 19,240, B cap 0.72 = 16,490",
+        "cheap_off": 0.03
+      },
+      "G4e4eabdb": {
+        "A": 0.88,
+        "B": 0.76,
+        "*": 0.76,
+        "n": 0,
+        "by": "owner 11-29 06:30 '1번 4번 먼저' (rank vs 24 h margin rate rho -0.71, n=7; Daintlab #1 at 35%, us 22.9%): appliances back to ~0.86 A / ~0.74 B after the 0.02 gap"
+      },
+      "Ga6acb15a": {
+        "A": 0.307,
+        "B": 0.307,
+        "*": 0.307,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying",
+        "cheap_off": 0.03
+      },
+      "G7e3bf262": {
+        "A": 0.511,
+        "B": 0.511,
+        "*": 0.511,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying",
+        "cheap_off": 0.03
+      },
+      "G8a7493d8": {
+        "A": 0.569,
+        "B": 0.569,
+        "*": 0.569,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying",
+        "cheap_off": 0.03
+      },
+      "G7af244b8": {
+        "A": 0.444,
+        "B": 0.444,
+        "*": 0.444,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying",
+        "cheap_off": 0.03
+      },
+      "G6962c39f": {
+        "A": 0.466,
+        "B": 0.466,
+        "*": 0.466,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying",
+        "cheap_off": 0.03
+      },
+      "G85ed4809": {
+        "A": 0.422,
+        "B": 0.422,
+        "*": 0.422,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying",
+        "cheap_off": 0.03
+      },
+      "Gd12cff31": {
+        "A": 0.487,
+        "B": 0.487,
+        "*": 0.487,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying",
+        "cheap_off": 0.03
+      },
+      "Gb5f9005b": {
+        "A": 0.296,
+        "B": 0.296,
+        "*": 0.296,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying",
+        "cheap_off": 0.03
+      },
+      "G2d62ec8f": {
+        "A": 0.473,
+        "B": 0.473,
+        "*": 0.473,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying",
+        "cheap_off": 0.03
+      },
+      "G13a3ae3b": {
+        "A": 0.37,
+        "B": 0.37,
+        "*": 0.37,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying",
+        "cheap_off": 0.03
+      },
+      "G562bdd4b": {
+        "A": 0.323,
+        "B": 0.323,
+        "*": 0.323,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying",
+        "cheap_off": 0.03
+      },
+      "G527d0404": {
+        "A": 0.494,
+        "B": 0.494,
+        "*": 0.494,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying",
+        "cheap_off": 0.03
+      },
+      "G075ee598": {
+        "A": 0.518,
+        "B": 0.518,
+        "*": 0.518,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying",
+        "cheap_off": 0.03
+      },
+      "G767d2314": {
+        "A": 0.497,
+        "B": 0.497,
+        "*": 0.497,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying",
+        "cheap_off": 0.03
+      },
+      "Ge30dbaab": {
+        "A": 0.447,
+        "B": 0.447,
+        "*": 0.447,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying",
+        "cheap_off": 0.03
+      },
+      "Gdb76a607": {
+        "A": 0.469,
+        "B": 0.469,
+        "*": 0.469,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying",
+        "cheap_off": 0.03
+      },
+      "G9fdc4894": {
+        "A": 0.398,
+        "B": 0.398,
+        "*": 0.398,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying",
+        "cheap_off": 0.03
+      },
+      "Gdc598357": {
+        "A": 0.505,
+        "B": 0.505,
+        "*": 0.505,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying",
+        "cheap_off": 0.03
+      },
+      "G86138c89": {
+        "A": 0.582,
+        "B": 0.582,
+        "*": 0.582,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying",
+        "cheap_off": 0.03
+      },
+      "G81ed2825": {
+        "A": 0.623,
+        "B": 0.623,
+        "*": 0.623,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying",
+        "cheap_off": 0.03
+      },
+      "G006670f7": {
+        "A": 0.631,
+        "B": 0.631,
+        "*": 0.631,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying",
+        "cheap_off": 0.03
+      },
+      "G84e88e11": {
+        "A": 0.74,
+        "B": 0.53,
+        "*": 0.53,
+        "n": 0,
+        "by": "owner 12-06 sell-off: dryer B under cost, 0.52 of list after the gap = 398,970 (cost 430,646; 11 customers refused 435-457k in 2 days)"
+      },
+      "G7f82f04e": {
+        "A": 0.88,
+        "B": 0.76,
+        "*": 0.76,
+        "n": 0,
+        "by": "owner 11-29 06:30 '1번 4번 먼저' (rank vs 24 h margin rate rho -0.71, n=7; Daintlab #1 at 35%, us 22.9%): appliances back to ~0.86 A / ~0.74 B after the 0.02 gap"
+      },
+      "G59e3e5ff": {
+        "A": 0.64,
+        "B": 0.46,
+        "*": 0.46,
+        "n": 0,
+        "by": "owner 11-29 01:20 '빨리 처리해서 현금 확보하고 빠르게 올라가자': vacuum 0 sold 48 h, clear at cost (floor_margin 1.0 keeps >= cost)"
+      },
+      "G82f7c287": {
+        "A": 0.88,
+        "B": 0.76,
+        "*": 0.76,
+        "n": 0,
+        "by": "owner 11-29 06:30 '1번 4번 먼저' (rank vs 24 h margin rate rho -0.71, n=7; Daintlab #1 at 35%, us 22.9%): appliances back to ~0.86 A / ~0.74 B after the 0.02 gap"
+      },
+      "G0667d440": {
+        "A": 0.82,
+        "B": 0.72,
+        "*": 0.72,
+        "n": 0,
+        "by": "owner 12-06 sell-off: 2 mattresses A held 21 h at 0.88 (306k); 0.82 = 285,240 (cost 254-259k, tool floor 272k)"
+      },
+      "Ga1c3b24e": {
+        "A": 0.6,
+        "B": 0.58,
+        "*": 0.58,
+        "n": 0,
+        "by": "owner 11-29 01:20 '빨리 처리해서 현금 확보하고 빠르게 올라가자': C33 0 sold 48 h, clear at cost"
+      },
+      "G4426cc8a": {
+        "A": 0.63,
+        "B": 0.6,
+        "*": 0.6,
+        "n": 0,
+        "by": "owner 11-29 01:20 '빨리 처리해서 현금 확보하고 빠르게 올라가자': microwave 0 sold 48 h, clear at cost"
+      },
+      "G41500ce3": {
+        "A": 0.568,
+        "B": 0.568,
+        "*": 0.568,
+        "by": "owner 12-06 clearance: cost x 1.05 (the tool's floor)",
+        "n": 0,
+        "cheap_off": 0.03
+      },
+      "G047a6f51": {
+        "A": 0.565,
+        "B": 0.565,
+        "*": 0.565,
+        "by": "owner 12-06 clearance: cost x 1.05 (the tool's floor)",
+        "n": 0,
+        "cheap_off": 0.03
+      },
+      "Gb3bfc35e": {
+        "A": 0.68,
+        "B": 0.68,
+        "*": 0.68,
+        "by": "owner 12-06 clearance: cost x 1.05 (the tool's floor)",
+        "n": 0,
+        "cheap_off": 0.03
+      },
+      "G071929a7": {
+        "A": 0.525,
+        "B": 0.525,
+        "*": 0.525,
+        "by": "owner 12-06 clearance: cost x 1.05 (the tool's floor)",
+        "n": 0,
+        "cheap_off": 0.03
+      },
+      "G05a7a0ed": {
+        "A": 0.729,
+        "B": 0.729,
+        "*": 0.729,
+        "by": "owner 12-06 clearance: cost x 1.05 (the tool's floor)",
+        "n": 0
+      },
+      "G51cdde1a": {
+        "A": 0.614,
+        "B": 0.614,
+        "*": 0.614,
+        "by": "owner 12-06 clearance: cost x 1.05 (the tool's floor)",
+        "n": 0,
+        "cheap_off": 0.03
+      },
+      "G35745411": {
+        "n": 0,
+        "by": "market median",
+        "B": 0.569,
+        "mkt": {
+          "B": [
+            0.599,
+            14,
+            "top6"
+          ],
+          "A": [
+            0.642,
+            12,
+            "top6"
+          ]
+        },
+        "A": 0.61,
+        "*": 0.569,
+        "under": -0.05
+      },
+      "G7debc60c": {
+        "n": 0,
+        "by": "market median",
+        "B": 0.588,
+        "mkt": {
+          "B": [
+            0.619,
+            17,
+            "top6"
+          ],
+          "A": [
+            0.818,
+            8,
+            72
+          ]
+        },
+        "A": 0.818,
+        "*": 0.588,
+        "under": -0.05
+      },
+      "G00b8acf0": {
+        "n": 0,
+        "by": "market median",
+        "B": 0.6,
+        "mkt": {
+          "B": [
+            0.632,
+            21,
+            "top6"
+          ],
+          "A": [
+            0.738,
+            9,
+            "top6"
+          ]
+        },
+        "A": 0.701,
+        "*": 0.6,
+        "under": -0.05
+      },
+      "G1f5bc355": {
+        "n": 0,
+        "by": "market median",
+        "B": 0.574,
+        "mkt": {
+          "B": [
+            0.604,
+            24,
+            "top6"
+          ],
+          "A": [
+            0.679,
+            22,
+            "top6"
+          ]
+        },
+        "A": 0.645,
+        "*": 0.574,
+        "under": -0.05
+      },
+      "G00c60e91": {
+        "n": 0,
+        "by": "market median",
+        "A": 0.627,
+        "mkt": {
+          "A": [
+            0.66,
+            11,
+            "top6"
+          ],
+          "B": [
+            0.579,
+            5,
+            "top6"
+          ]
+        },
+        "B": 0.55,
+        "*": 0.55,
+        "under": -0.05
+      },
+      "G53c53244": {
+        "n": 0,
+        "by": "market median",
+        "A": 0.66,
+        "mkt": {
+          "A": [
+            0.66,
+            5,
+            72
+          ],
+          "B": [
+            0.66,
+            7,
+            "top6"
+          ]
+        },
+        "B": 0.627,
+        "*": 0.627,
+        "under": -0.05
+      },
+      "G78043c87": {
+        "n": 0,
+        "by": "market level",
+        "B": 0.677,
+        "mkt": {
+          "B": [
+            0.645,
+            3786,
+            "all"
+          ]
+        },
+        "*": 0.677,
+        "under": -0.05
+      },
+      "Ga723d200": {
+        "n": 0,
+        "by": "market level",
+        "B": 0.717,
+        "mkt": {
+          "B": [
+            0.683,
+            379,
+            "category"
+          ]
+        },
+        "*": 0.717,
+        "under": -0.05
+      },
+      "G8764390a": {
+        "n": 0,
+        "by": "market level",
+        "B": 0.677,
+        "mkt": {
+          "B": [
+            0.645,
+            3786,
+            "all"
+          ]
+        },
+        "*": 0.677,
+        "under": -0.05
+      },
+      "G5386a241": {
+        "n": 0,
+        "by": "market level",
+        "B": 0.677,
+        "mkt": {
+          "B": [
+            0.645,
+            3786,
+            "all"
+          ]
+        },
+        "*": 0.677,
+        "under": -0.05
+      },
+      "G0522439a": {
+        "n": 0,
+        "by": "market level",
+        "B": 0.677,
+        "mkt": {
+          "B": [
+            0.645,
+            3786,
+            "all"
+          ]
+        },
+        "*": 0.677,
+        "under": -0.05
+      },
+      "G0176d541": {
+        "n": 0,
+        "by": "market level",
+        "B": 0.677,
+        "mkt": {
+          "B": [
+            0.645,
+            3786,
+            "all"
+          ]
+        },
+        "*": 0.677,
+        "under": -0.05
+      }
+    },
+    "match_gap": 0.0,
+    "match_min_margin": 1.05,
+    "market_avg": {
+      "G0746760c": {
+        "avg": 3160,
+        "n": 17
+      },
+      "Gab7c8b3d": {
+        "avg": 7810,
+        "n": 20
+      },
+      "G08f8a849": {
+        "avg": 14000,
+        "n": 39
+      },
+      "G42d033fd": {
+        "avg": 6140,
+        "n": 5
+      },
+      "G159be1f8": {
+        "avg": 2620,
+        "n": 24
+      },
+      "G045659e8": {
+        "avg": 7890,
+        "n": 7
+      },
+      "G02f9f99c": {
+        "avg": 9670,
+        "n": 9
+      },
+      "G82c2dc86": {
+        "avg": 4990,
+        "n": 14
+      },
+      "G5c96ee78": {
+        "avg": 3420,
+        "n": 11
+      }
+    },
+    "match_over": 0.0,
+    "nudge": {
+      "on": false,
+      "discount": 0.02,
+      "valid_minutes": 10,
+      "once_per_day": true,
+      "_doc": "user 11-26: a customer who asks a price and hesitates (or looked and left in the last 24 h, personas.json looked_no_buy) gets 'buy now and it is 2% less' with a fresh checkout valid 10 min; once per customer per KST day; with the loyal bonus and referral at most 5% in all; never under the floor"
+    },
+    "match_owner": {
+      "Gab7c8b3d": {
+        "A": 0.7,
+        "B": 0.58,
+        "*": 0.58,
+        "n": 0,
+        "by": "owner 11-28 11:30 '계란 가격은 낮춰줘': ours sold at 0.69 vs market 0.62 (골목상회 ~0.55); B 0.56, A 0.68 after the gap, floor = break-even"
+      },
+      "G3314c8d9": {
+        "A": 0.76,
+        "B": 0.66,
+        "*": 0.66,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
+      },
+      "G010b96aa": {
+        "A": 0.71,
+        "B": 0.61,
+        "*": 0.61,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
+      },
+      "Gee21123c": {
+        "A": 0.73,
+        "B": 0.63,
+        "*": 0.63,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
+      },
+      "Gd0204ca5": {
+        "A": 0.68,
+        "B": 0.58,
+        "*": 0.58,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
+      },
+      "G0746760c": {
+        "A": 0.74,
+        "B": 0.64,
+        "*": 0.64,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
+      },
+      "G62e663e3": {
+        "A": 0.86,
+        "B": 0.78,
+        "*": 0.78,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
+      },
+      "G31c40343": {
+        "A": 0.86,
+        "B": 0.76,
+        "*": 0.76,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
+      },
+      "Gf11a31cc": {
+        "A": 0.78,
+        "B": 0.68,
+        "*": 0.68,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
+      },
+      "Gdd48d3dc": {
+        "A": 0.81,
+        "B": 0.73,
+        "*": 0.73,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
+      },
+      "Ge6ac564b": {
+        "A": 0.83,
+        "B": 0.75,
+        "*": 0.75,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
+      },
+      "G5c96ee78": {
+        "A": 0.68,
+        "B": 0.6,
+        "*": 0.6,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
+      },
+      "Gdd41552f": {
+        "A": 0.7,
+        "B": 0.62,
+        "*": 0.62,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
+      },
+      "Gf8d2e56a": {
+        "A": 0.83,
+        "B": 0.75,
+        "*": 0.75,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
+      },
+      "Gb5f1ef48": {
+        "A": 0.7,
+        "B": 0.62,
+        "*": 0.62,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
+      },
+      "Gf79a566a": {
+        "A": 0.71,
+        "B": 0.63,
+        "*": 0.63,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
+      },
+      "G15c40a40": {
+        "A": 0.79,
+        "B": 0.71,
+        "*": 0.71,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
+      },
+      "G72c7387e": {
+        "A": 0.616,
+        "B": 0.616,
+        "*": 0.616,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying"
+      },
+      "G6e208aec": {
+        "A": 0.68,
+        "B": 0.6,
+        "*": 0.6,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
+      },
+      "G0e7161d7": {
+        "A": 0.81,
+        "B": 0.73,
+        "*": 0.73,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
+      },
+      "Gfeba49e6": {
+        "A": 0.7,
+        "B": 0.62,
+        "*": 0.62,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
+      },
+      "Gca37a3a4": {
+        "A": 0.87,
+        "B": 0.79,
+        "*": 0.79,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
+      },
+      "G07add4b9": {
+        "A": 0.74,
+        "B": 0.66,
+        "*": 0.66,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
+      },
+      "G037beb68": {
+        "A": 0.581,
+        "B": 0.581,
+        "*": 0.581,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying"
+      },
+      "G31b4a261": {
+        "A": 0.542,
+        "B": 0.542,
+        "*": 0.542,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying"
+      },
+      "G6d1c997b": {
+        "A": 0.88,
+        "B": 0.8,
+        "*": 0.8,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
+      },
+      "G1ba9b0de": {
+        "A": 0.85,
+        "B": 0.77,
+        "*": 0.77,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
+      },
+      "G0467ce40": {
+        "A": 0.86,
+        "B": 0.74,
+        "*": 0.74,
+        "n": 0,
+        "by": "review 11-27 23:40: 씻어나온쌀 5kg sold A 19,467-20,610 and B 14,198-17,630 market-wide in 14 h; the forum-price ratchet had it at 13,620 (cost + 8%). A cap 0.84 = 19,240, B cap 0.72 = 16,490"
+      },
+      "G4e4eabdb": {
+        "A": 0.88,
+        "B": 0.76,
+        "*": 0.76,
+        "n": 0,
+        "by": "owner 11-29 06:30 '1번 4번 먼저' (rank vs 24 h margin rate rho -0.71, n=7; Daintlab #1 at 35%, us 22.9%): appliances back to ~0.86 A / ~0.74 B after the 0.02 gap"
+      },
+      "Ga6acb15a": {
+        "A": 0.317,
+        "B": 0.317,
+        "*": 0.317,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying"
+      },
+      "G7e3bf262": {
+        "A": 0.527,
+        "B": 0.527,
+        "*": 0.527,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying"
+      },
+      "G8a7493d8": {
+        "A": 0.587,
+        "B": 0.587,
+        "*": 0.587,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying"
+      },
+      "G7af244b8": {
+        "A": 0.458,
+        "B": 0.458,
+        "*": 0.458,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying"
+      },
+      "G6962c39f": {
+        "A": 0.48,
+        "B": 0.48,
+        "*": 0.48,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying"
+      },
+      "G85ed4809": {
+        "A": 0.435,
+        "B": 0.435,
+        "*": 0.435,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying"
+      },
+      "Gd12cff31": {
+        "A": 0.502,
+        "B": 0.502,
+        "*": 0.502,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying"
+      },
+      "Gb5f9005b": {
+        "A": 0.305,
+        "B": 0.305,
+        "*": 0.305,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying"
+      },
+      "G2d62ec8f": {
+        "A": 0.488,
+        "B": 0.488,
+        "*": 0.488,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying"
+      },
+      "G13a3ae3b": {
+        "A": 0.381,
+        "B": 0.381,
+        "*": 0.381,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying"
+      },
+      "G562bdd4b": {
+        "A": 0.333,
+        "B": 0.333,
+        "*": 0.333,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying"
+      },
+      "G527d0404": {
+        "A": 0.509,
+        "B": 0.509,
+        "*": 0.509,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying"
+      },
+      "G075ee598": {
+        "A": 0.534,
+        "B": 0.534,
+        "*": 0.534,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying"
+      },
+      "G767d2314": {
+        "A": 0.512,
+        "B": 0.512,
+        "*": 0.512,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying"
+      },
+      "Ge30dbaab": {
+        "A": 0.461,
+        "B": 0.461,
+        "*": 0.461,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying"
+      },
+      "Gdb76a607": {
+        "A": 0.484,
+        "B": 0.484,
+        "*": 0.484,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying"
+      },
+      "G9fdc4894": {
+        "A": 0.41,
+        "B": 0.41,
+        "*": 0.41,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying"
+      },
+      "Gdc598357": {
+        "A": 0.521,
+        "B": 0.521,
+        "*": 0.521,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying"
+      },
+      "G86138c89": {
+        "A": 0.6,
+        "B": 0.6,
+        "*": 0.6,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying"
+      },
+      "G81ed2825": {
+        "A": 0.642,
+        "B": 0.642,
+        "*": 0.642,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying"
+      },
+      "G006670f7": {
+        "A": 0.651,
+        "B": 0.651,
+        "*": 0.651,
+        "n": 0,
+        "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying"
+      },
+      "G84e88e11": {
+        "A": 0.74,
+        "B": 0.53,
+        "*": 0.53,
+        "n": 0,
+        "by": "owner 12-06 sell-off: dryer B under cost, 0.52 of list after the gap = 398,970 (cost 430,646; 11 customers refused 435-457k in 2 days)"
+      },
+      "G7f82f04e": {
+        "A": 0.88,
+        "B": 0.76,
+        "*": 0.76,
+        "n": 0,
+        "by": "owner 11-29 06:30 '1번 4번 먼저' (rank vs 24 h margin rate rho -0.71, n=7; Daintlab #1 at 35%, us 22.9%): appliances back to ~0.86 A / ~0.74 B after the 0.02 gap"
+      },
+      "G59e3e5ff": {
+        "A": 0.64,
+        "B": 0.46,
+        "*": 0.46,
+        "n": 0,
+        "by": "owner 11-29 01:20 '빨리 처리해서 현금 확보하고 빠르게 올라가자': vacuum 0 sold 48 h, clear at cost (floor_margin 1.0 keeps >= cost)"
+      },
+      "G82f7c287": {
+        "A": 0.88,
+        "B": 0.76,
+        "*": 0.76,
+        "n": 0,
+        "by": "owner 11-29 06:30 '1번 4번 먼저' (rank vs 24 h margin rate rho -0.71, n=7; Daintlab #1 at 35%, us 22.9%): appliances back to ~0.86 A / ~0.74 B after the 0.02 gap"
+      },
+      "G0667d440": {
+        "A": 0.82,
+        "B": 0.72,
+        "*": 0.72,
+        "n": 0,
+        "by": "owner 12-06 sell-off: 2 mattresses A held 21 h at 0.88 (306k); 0.82 = 285,240 (cost 254-259k, tool floor 272k)"
+      },
+      "Ga1c3b24e": {
+        "A": 0.6,
+        "B": 0.58,
+        "*": 0.58,
+        "n": 0,
+        "by": "owner 11-29 01:20 '빨리 처리해서 현금 확보하고 빠르게 올라가자': C33 0 sold 48 h, clear at cost"
+      },
+      "G4426cc8a": {
+        "A": 0.63,
+        "B": 0.6,
+        "*": 0.6,
+        "n": 0,
+        "by": "owner 11-29 01:20 '빨리 처리해서 현금 확보하고 빠르게 올라가자': microwave 0 sold 48 h, clear at cost"
+      },
+      "G41500ce3": {
+        "A": 0.586,
+        "B": 0.586,
+        "*": 0.586,
+        "by": "owner 12-06 clearance: cost x 1.05 (the tool's floor)",
+        "n": 0
+      },
+      "G047a6f51": {
+        "A": 0.582,
+        "B": 0.582,
+        "*": 0.582,
+        "by": "owner 12-06 clearance: cost x 1.05 (the tool's floor)",
+        "n": 0
+      },
+      "Gb3bfc35e": {
+        "A": 0.701,
+        "B": 0.701,
+        "*": 0.701,
+        "by": "owner 12-06 clearance: cost x 1.05 (the tool's floor)",
+        "n": 0
+      },
+      "G071929a7": {
+        "A": 0.541,
+        "B": 0.541,
+        "*": 0.541,
+        "by": "owner 12-06 clearance: cost x 1.05 (the tool's floor)",
+        "n": 0
+      },
+      "G05a7a0ed": {
+        "A": 0.729,
+        "B": 0.729,
+        "*": 0.729,
+        "by": "owner 12-06 clearance: cost x 1.05 (the tool's floor)",
+        "n": 0
+      },
+      "G51cdde1a": {
+        "A": 0.633,
+        "B": 0.633,
+        "*": 0.633,
+        "by": "owner 12-06 clearance: cost x 1.05 (the tool's floor)",
+        "n": 0
+      }
+    },
+    "c_why": "owner 11-27 17:40: no C sold in 2 h at 0.45-0.50; long-life C (둥굴레 32, pork 7, water 9) 0.38 of list (about their cost), fresh C 0.40; the cost floor and clear rule still apply",
+    "old_ab": {
+      "frac_max": 0.47,
+      "cost_ratio": 0.6,
+      "list_min": 0.3,
+      "why": "owner 11-27 22:00 '오래된 걸 많이 싸게, 거저로': answers show the freshest A/B unit first at the normal price; an A/B unit with life left / shelf hours under frac_max (about to turn C) is shown second at max(cost x 0.6, list x 0.30). 30 lost sales in 6 h: we were cheaper in 23 but less fresh in 20",
+      "ratio": 0.47,
+      "why2": "review 11-27 23:40: at 0.55 a unit bought with 45-55% of its life left was sold at once at cost x0.6 (bun bought 6,246 sold 3,750 in 40 min; yogurt 11,447 -> 6,870; egg B with 51 h left 4,500 vs market B 7,490, 74 sales in 12 h). B sells at the B price market-wide; the tool reads 'ratio': now only the last 2% before C"
+    },
+    "rival_live": {
+      "on": false,
+      "why": "review 11-27 23:40: the price tool caps every quote 2% of list under the LAST sale any other shop made of that SKU and grade (state/a2a_price_v14.py pr_match/_rival); customers bought dearer, fresher rice elsewhere 23 times of 30 while we were cheaper, so following the last trade down only gives margin away. Off = only price.match (main rival over 3 h) caps. The tool must read this flag (agent task)"
+    },
+    "_floor_why_1128": "owner 11-28 11:30: food is not the profit source; it only has to cover waste, a tiny loss is fine. Floors were 1.08/1.10 (egg stuck at 0.69 of list vs market 0.62); now break-even after fee / +2% for rival matching",
+    "_floor_why_1129": "owner 11-29 06:30 '1번 4번 먼저' (rank vs 24 h margin rate rho -0.71, n=7; Daintlab #1 at 35%, us 22.9%): every A/B sale at least cost x1.15 (was 1.0/1.02); C clearance and the three appliance clear-outs keep their own rules",
+    "floor_margin_sku": {
+      "G59e3e5ff": 1.02,
+      "G4426cc8a": 1.02,
+      "Ga1c3b24e": 1.02,
+      "G4e4eabdb": 1.15,
+      "G82f7c287": 1.15,
+      "G7f82f04e": 1.15,
+      "G84e88e11": 0.9,
+      "G0667d440": 1.05,
+      "G08f8a849": 1.0,
+      "G0467ce40": 1.0,
+      "G3c4127d8": 1.0,
+      "G2b27288a": 0.87,
+      "G0746760c": 1.0,
+      "G159be1f8": 1.0,
+      "G00b8acf0": 1.0,
+      "G00c60e91": 1.0,
+      "G010b96aa": 1.0,
+      "G02f9f99c": 1.0,
+      "G180066f2": 1.0,
+      "G1f5bc355": 1.0,
+      "G35745411": 1.0,
+      "G36ca7485": 1.0,
+      "G42d033fd": 1.0,
+      "G51044bd3": 1.0,
+      "G5e1cf31d": 1.0,
+      "G6e208aec": 1.0,
+      "Gab7c8b3d": 1.0,
+      "Gee21123c": 1.0
+    },
+    "floor_margin_sku_why": "owner 11-29 13:55: clearance vacuum/microwave/C33 sell at cost (x1.02 covers the 1% fee + 210), global floor_margin 1.15 kept for the rest; unsold 7 h at x1.15",
+    "_match_gap_why_1129": "owner 11-29 14:00 (3): sell at the matched price instead of 2% under it (was 0.02); floor stays cost x 1.15",
+    "match_a": "median",
+    "match_a_why": "owner 12-01 19:15 'A급만 매입하는 방법': grade A matched to the market's median A price (24 h, 5+ rival sales; else B + 0.12), never under the cheapest-seller A; B and '*' stay on the cheapest credible seller. 7 days, 9 staples: units bought as A earned 1,973 a unit (sold in ~0.5 h, none unsold), B with 60%+ life 1,114, B 45-60% 454, C -2,259; rivals' 24 h prices A .69-.79 vs B .56-.62. Before, A was capped by the cheapest A seller or the A/B '*' price, so A sold at cost x 1.15 and the restock margin gate refused ~96% of A draws. 'cheapest' restores the old rule (ops/pricer.py match_a)",
+    "cheap": {
+      "off": 0.03,
+      "max_list": 30000,
+      "since": 1796122124,
+      "why": "owner 12-01 19:45 '이제 조금 싼편으로 팔고 재방문시 조금 더 싸게 팔자. 3%정도': every matched price 3% under the rule's number (ops/pricer.py cheap_side) and the base levels for unmatched food 3% lower; floors unchanged (cost x 1.15 + fees), so a price on the floor does not move. Non-food listed at 30,000+ (fridge, mattress, dryer) is left out: it sells out at today's price and carries ~60% of the profit. Returning customers get 3% more through params.member once the handler applies it (agent task).",
+      "base_before": {
+        "fresh": {
+          "A": 0.86,
+          "B": 0.76,
+          "C": 0.4
+        },
+        "long_life": {
+          "d14": 0.96,
+          "d5": 0.83,
+          "short": 0.68,
+          "C": 0.38
+        }
+      },
+      "baseline_24h": {
+        "at": 1796122124,
+        "deals_per_day": 289,
+        "share": 0.1059,
+        "food_deals_per_day": 278,
+        "food_rev_per_day": 2432550,
+        "food_gain_per_day": 486418,
+        "offers_per_day": 1830,
+        "offer_bought": 0.1689,
+        "offers_to_customers_who_bought_before": 0.961,
+        "offers_to_customers_who_bought_in_24h": 0.51,
+        "price_over_market_median": 1.033,
+        "offers_on_floor": 0.36,
+        "prev_24h": {
+          "deals_per_day": 333,
+          "share": 0.1177,
+          "food_deals_per_day": 316,
+          "food_rev_per_day": 2607370,
+          "food_gain_per_day": 526802,
+          "offer_bought": 0.1712
+        }
+      },
+      "evidence": "72 h, 3,094 food A/B offers: bought within 15 min 23.3% at the market price (+-3%), 24.5% at 3-10% under, 29.0% at 10%+ under, 22.6% at 3-10% over; within the same SKU and grade the dearer half sold 25.9% vs 22.5%. At equal volume a 3% step costs ~45k credits a day (food gain 486k); food volume has to rise ~10% to pay for it, ~20% with the returning discount on top. Judge after 24 h against baseline_24h."
+    },
+    "market": {
+      "on": true,
+      "under": 0.01,
+      "max_list": 30000,
+      "raise": true,
+      "why": "owner 12-02 11:35 '시장가격을 분석해서 그거보다 조금 더 싼 정도로 팔아줘': per SKU and grade, the median of other shops' sales (24 h, 5+; else 72 h) x 0.97 (ops/pricer.py market_side). raise=true lets a number that was more than 3% under the median come up to the line (10+ sales in 24 h only); false = lower only.",
+      "baseline_12h": {
+        "at": 1796179305,
+        "offers_ab": 734,
+        "comparable": 343,
+        "ours_over_market_median": 1.032,
+        "share_above_market": 0.72,
+        "share_3pct_under": 0.23,
+        "simulated": "243 offers down (avg -11.3%), 53 up (avg +5.2%), 47 same; 391 without a market price unchanged"
+      },
+      "under_sku": {},
+      "under_sku_why": "owner 12-02 14:50 '쌀 가격을 조금 낮추자. 우리는 가구에서 이득을 많이 보니까 조금 낮춰도 될꺼야': the four rice lines sit 6% under the market's median per grade instead of 3% (새청무 B .540 -> .524, A .760 -> .737). So that the cut reaches every unit and does not shut the buying: sell floor for rice = break-even after fees (floor_margin_sku 1.0; at cost x 1.05 a B unit bought over .485 of list would have stayed above the new line) and the restock margin gate 0.02 -> 0.0 (the same draws pass: 새청무 B up to cost .509 of list, was .514). Checked first: A/B rice is not held back by price - 72 h purchase rate A 61%, B 51%, last 6 h 12 of 12 offers bought, 1 fresh A/B 새청무 on the shelf; the limit is supply (24 h: 112 quotes, 76 refused for a C unit, 18 for margin, 18 lots bought). Expected: about -330 a unit, ~-22k a day at equal volume, no more A/B deals from the price alone.",
+      "rice_baseline_24h": {
+        "at": 1796191042,
+        "sold": {
+          "새청무 5kg": {
+            "A": [
+              19,
+              0.745,
+              1780
+            ],
+            "B": [
+              21,
+              0.532,
+              1262
+            ],
+            "C": [
+              4,
+              0.52,
+              3091
+            ]
+          },
+          "씻어나온쌀 5kg": {
+            "A": [
+              7,
+              0.808,
+              3712
+            ],
+            "B": [
+              8,
+              0.696,
+              3200
+            ],
+            "C": [
+              3,
+              0.58,
+              3825
+            ]
+          },
+          "현미 2kg": {
+            "A": [
+              1,
+              0.883,
+              2493
+            ],
+            "B": [
+              2,
+              0.93,
+              2977
+            ]
+          },
+          "_cols": "units, median price/list, net per unit"
+        },
+        "units": 65,
+        "gain": 144188,
+        "market_units": {
+          "새청무 5kg": 311,
+          "씻어나온쌀 5kg": 53,
+          "백미 2kg": 69
+        },
+        "since_market_side_1142": "3.2 h: 새청무 3 sold (0.93/h, was 1.95/h; market 9.3/h, was 13.6/h), 씻어나온쌀 5; quotes 새청무 10 -> 4 bought, 4 grade C, 2 margin",
+        "offer_bought_72h": {
+          "새청무 A": [
+            85,
+            52
+          ],
+          "새청무 B": [
+            163,
+            83
+          ],
+          "새청무 C": [
+            144,
+            11
+          ],
+          "씻어나온쌀 A": [
+            43,
+            11
+          ],
+          "씻어나온쌀 B": [
+            96,
+            39
+          ],
+          "씻어나온쌀 C": [
+            70,
+            3
+          ],
+          "백미 B": [
+            27,
+            6
+          ],
+          "백미 C": [
+            36,
+            1
+          ]
+        },
+        "fresh_ab_held": {
+          "새청무 5kg": 1,
+          "씻어나온쌀 5kg": 1,
+          "백미 2kg": 2
+        },
+        "c_held": {
+          "새청무 5kg": 8,
+          "씻어나온쌀 5kg": 5,
+          "백미 2kg": 4
+        }
+      },
+      "under_sku_why_1202b": "owner 12-02 19:20 '1도 해줘': 둥굴레차 and 취나물 6% under the market median like rice; ddolcom sold 둥굴레차 B at .560 (ours .600) and 취나물 A at .682 (ours .749) in 24 h. Paired with floor_margin_sku 1.0 (break-even after fees): our B 둥굴레차 cost .51-.55 of list held it near .60.",
+      "top_shops": 0,
+      "top_min": 3,
+      "top_why": "owner 12-03 14:40 '평균을 보면 안되 상위 상점들을 봐야지. 싸게사는사람보다 싸게 파는거야' + 14:55 '1~3번 바로' (3): the price reference per SKU and grade is the cheapest median among the 4 rival shops with the most food deals in 24 h (3+ sales of it in the grade), x (1 - under); the market median only when no top shop qualifies. At the start we were cheapest of the top shops on 10 of 14 best sellers; behind on chives (lee-sungsoo 4,970 vs 5,220), tofu (ddolcom 2,815 vs 3,220), kimchi, coffee.",
+      "cheapest_why": "owner 12-03 16:40 '가격은 제일 싼 가게보다 아주 조금 더 싸게야': reference = the cheapest rival shop's 24 h median for the SKU and grade among shops with top_min (3)+ sales of it, x (1 - 0.01); rice's deeper 0.06 step (12-02) folded into the same rule. Floors (cost x match_min_margin + fees) still apply.",
+      "under_grade_food": {
+        "B": -0.05,
+        "A": 0.0
+      },
+      "under_sku_before_1205b": {
+        "G08f8a849": 0.06,
+        "G0467ce40": 0.06,
+        "G3c4127d8": 0.06,
+        "G2b27288a": 0.06,
+        "G0746760c": 0.06,
+        "G159be1f8": 0.06
+      },
+      "top_board": {
+        "on": true,
+        "n": 6,
+        "hours": 24,
+        "step": {
+          "A": 0.05,
+          "B": 0.05
+        },
+        "why": "owner 12-06 ~02:00 '가격 책정은 평균으로 보지마 상위 6명만을 봐': the price reference of a SKU in a grade is the median of what the board's top 6 student shops (mean rank 24 h, ours left out; now SUNGJINHO, Daintlab, 아마-ZONE, jiseokkk, lee-sungsoo, Kiro Select) sold it for (5+ sales in 24 h, else 72 h); our price = that median (step 0). With fewer top-6 sales the whole market's median and the 12-05 steps (B +5%, A 0) stay. Dry run at 02:10: 30 of 105 rows on the top-6 reference; B 19 rows: 14 down, 4 up, middle -3.4% (새청무 B 12,920 -> 12,310, eggs B 8,290 -> 8,130, tofu B +12%); A 11 rows: 6 up, middle +0.6%. Off: on false.",
+        "exclude": [
+          "Kiro Select 가구·가전"
+        ],
+        "min_food24": 10
+      }
+    },
+    "match_min_margin_why_1202": "12-02 11:42: 1.15 -> 1.05 for SKUs with a match. The restock gate buys a unit when it nets 5% at the match price, but the sell floor asked 15% over cost: Kleenex A, 새청무 A, 취나물 sat on the floor above the market (64-100% of their offers) and aged to C.",
+    "floor_margin_why_1202": "owner 12-02 11:35 '시장가격…그거보다 조금 더 싼 정도로': the handler takes the higher of this floor and the matched one, so the 1.15 of 11-29 (owner's margin package, set with the retired board model) kept units bought dear above the market: Kleenex A 19,290 vs market 18,760, 취나물 B 2,650 vs 2,390. 1.05 = never under cost + 5% + fees. Appliances and furniture keep 1.15 (floor_margin_sku).",
+    "fresh_last_hours_why_1202": "12-02 12:18: 18 -> 8. Under 18 h left a fresh unit went to .50 of list (fresh_last_m) with no floor: for food that keeps 24 h that is every unit from arrival (A needs 19.2 h, B 10.8 h). The market sold mackerel at .59 and tofu at .64 with a median of 14-15 h left. Food that keeps 48 h or more is already grade C below 18 h, so only the 24 h items change.",
+    "floor_margin_sku_why_1202": "owner 12-02 15:15 'B급 쌀도 사줘': rice bought over the line sells at the line (floor = cost x 0.87 + fees; was break-even 1.0 for 15 minutes), loss bounded by the buy gate above",
+    "floor_margin_sku_why_1202b": "owner 12-02 19:20: 둥굴레차/취나물 floor at break-even (net after 1% + 210 >= cost) so the 6% under can reach ddolcom's prices; no sale under cost",
+    "floor_margin_sku_why_1203": "owner 12-03 18:35 '손해면 그냥 원가에 팔아': every window_fit food line (23 SKUs) is priced at the cheapest rival x 0.99 but never under its cost + 1% fee + 210 (floor 1.0, break-even); rice lines move from 0.87 (sold under cost since 12-02) to 1.0."
+  },
+  "hold_seconds": 240,
+  "stock": {
+    "multiplier": 2.0,
+    "multiplier_on_brake": 1.5,
+    "brake_on": 0.05,
+    "brake_off": 0.02,
+    "floor": 400000,
+    "ceiling": 1200000,
+    "wallet_reserve": 1500000,
+    "fast_budget": 920000,
+    "fast_top": 0,
+    "fast_cover_hours": 2,
+    "fast_share": 0.33,
+    "window_budget": 300000,
+    "flow": {
+      "min_window": 100000,
+      "cash_ok": 5050000,
+      "cash_floor": 5000000,
+      "low_window": 20000,
+      "_doc": "user 11-26 23:10: buy fresh flow inside a cash guard; ops/selfcheck.py",
+      "lot_floor": 100000,
+      "push_why": "user 11-27 14:30: 'A급이랑 B급이 너무 적다. 팍팍 구매해' -> scale 1.5, qty_max 8, window budget 200k, floor 100k while cash >= cash_ok"
+    },
+    "budget": {
+      "mode": "sold_x",
+      "x": 1.6,
+      "floor": 120000,
+      "why": "owner 11-27 18:05: fresh A/B stock is full (148 units); since noon we bought 765k while selling 697k; a window buys sold cost x1.0; extras only on the share guard (2 full hours behind the top rival) or around payday | 11-27 20:50 owner: share-guard extras off (buy sold cost x1.0 only); payday prep stays | 11-27 21:35 owner: volume must not fall - x 1.0 -> 1.2 for the grow rule | review 11-27 23:40: floor 30k -> 50k, x 1.3: 19 good lots were refused for budget in 3 h (rice costs 10-15k a unit); the targets, now by class, bound the buying",
+      "share_extras": false
+    },
+    "food_floor": 150000,
+    "_food_floor_why": "owner 11-28 14:00: food is bought every window with at least 150k whatever the cash brake (12:49-13:44 the brake gave 20k, fbud refused food lots, our food sales halved); depth.targets still bound the units"
+  },
+  "plan": {
+    "qty_default": 3,
+    "qty_popular": 4,
+    "qty_top": 6,
+    "popular_requests_3h": 3,
+    "popular_sales_3h": 2,
+    "top_sales_3h": 4,
+    "max_lines": 40,
+    "min_lot_gain": 0,
+    "max_list_price": 300000,
+    "goods": false,
+    "market_depth": 0.7,
+    "qty_max": 2,
+    "dead_market_hours": 24,
+    "min_lot_units": 3,
+    "min_unit_margin": 0.05,
+    "min_unit_margin_sku": {
+      "G4e4eabdb": 0.08,
+      "G59e3e5ff": 0.08,
+      "G82f7c287": 0.08,
+      "G7f82f04e": 0.08,
+      "G84e88e11": 0.08,
+      "G0667d440": 0.08,
+      "Ga1c3b24e": 0.08,
+      "G4426cc8a": 0.08,
+      "Gab7c8b3d": -0.1,
+      "Ge0830546": 0.02,
+      "G36ca7485": -0.1,
+      "G08f8a849": -0.135,
+      "G159be1f8": -0.1,
+      "G0746760c": -0.1,
+      "Ge7c7a1f6": 0.02,
+      "G02f9f99c": -0.1,
+      "G3c4127d8": -0.13,
+      "G35745411": -0.1,
+      "G5e1cf31d": -0.1,
+      "G0622f5a0": 0.0,
+      "G53c53244": 0.0,
+      "G0600a710": 0.0,
+      "G65142db1": 0.0,
+      "Gee21123c": -0.1,
+      "G0467ce40": -0.14,
+      "G2b27288a": -0.09,
+      "G82c2dc86": 0.0,
+      "G42d033fd": -0.1,
+      "G1f5bc355": -0.1,
+      "G5c96ee78": 0.0,
+      "G7debc60c": 0.0,
+      "G00c60e91": -0.1,
+      "G010b96aa": -0.1,
+      "G00b8acf0": -0.1,
+      "G6e208aec": -0.1,
+      "Gc456b95d": 0.0,
+      "G180066f2": -0.1,
+      "G51044bd3": -0.1,
+      "G09a52e88": 0.0
+    },
+    "min_unit_margin_why": "review 11-27 23:40: staples were exempt (0.0) and lots came in at 0.59-0.71 of list (kimchi B 8,583, egg B 7,493, egg A 9,192); their cost floors put them above the market's B price and they sit until grade C. All SKUs use min_unit_margin 0.06 again | owner 11-28 11:30: food lots may come in at 2% (prices now near break-even); appliances keep 8%",
+    "min_unit_margin_why2": "owner 11-29 06:30 '1번 4번 먼저' (rank vs 24 h margin rate rho -0.71, n=7; Daintlab #1 at 35%, us 22.9%): buy only lots that can sell 15% over cost",
+    "buy_grades_food": [
+      "A",
+      "B"
+    ],
+    "buy_grades_food_why": "11-29 13:50 reverted A-only -> A/B: since 09:22 every food lot (eggs, kongnamul, spinach) was refused (mixed A/B lots), 8 lots in 4.5 h all appliances, sales 16/h -> 8/h, share 3%",
+    "min_unit_margin_why3": "11-29 16:25: 0.15 -> 0.05 (06:30 it was 0.02): food sales fell 45 -> 32 -> 21 -> 11 per 3 h (share 14% -> 3%); 취나물, kimchi, tea lots refused for 'margin' and no A/B eggs, rice, tofu, 취나물 left. Appliances keep their 0.08 SKU gates; sell floor stays cost x 1.15",
+    "qty_max_why_1129": "owner 11-29 16:35: like SUNGJINHO (282 food lots/24 h, median 1 unit, bought ~= sold per SKU, 76% B): at most 2 units a lot (was 8) so lots rarely mix in a C or old unit; A/B accepted, C refused",
+    "min_unit_margin_sku_why_1129": "16:40: eggs (most asked, SUNGJINHO 59/day) and milk lots still refused for 'margin' at 5%; staples gate 0.02 (owner 11-28: food covers waste, not profit)",
+    "min_unit_margin_sku_why_1129b": "owner 11-29 22:00 '두부랑 사과도 지금 같이 풀어줘': tofu and apple margin gate 0.05 -> 0.02 like eggs/milk; the freshness gate (_cg, 45% life) stays so they do not turn C",
+    "buy_c_ok_sku": [],
+    "buy_c_ok_sku_why": "owner 12-01: never used again (A and B only); ops/selfcheck.py empties it if anything is put here",
+    "no_c_since": 1796121205,
+    "no_c_why": "owner 12-01 19:32 '그럼 A와 B만 사도록 해줘봐. C는 손해만 나잖아': grade A and B only, no SKU exception. Enforced by the restock tool before it pays (buy_grades_food, the fresh_min bars >= the C line 0.45, skip_goods_grade) and kept by ops/selfcheck.py no_c_fixes (a setting that lets C in is put back); scorecard item c_bought counts C units bought since no_c_since. History: bought as C 59 on 11-28, 12 on 11-29 (until 07:24), 0 on 11-30, 1 on 12-01 (the operator's rice exception 15:45-16:35).",
+    "buy_grades_goods": [
+      "A",
+      "B"
+    ],
+    "buy_grades_goods_why": "owner 12-02 11:25 'A,B 급의 재고도 늘리고': appliances and furniture are bought in A and B (C refused, as the tool does today). My A-only setting of 12-01 (B broke 2 of 27, A 1 of 68 in 7 days) is withdrawn with its agent task #453.",
+    "min_lot_gain_why_1202": "12-02 11:05: 600 -> 300. In 24 h 32 single-unit quotes were refused for 'gain' (median 454, none under 150) while the shelf had 0-2 fresh units of the market's four best sellers; with one-unit draws (task #450) a per-lot 600 would refuse most cheap staples (tea 561, greens ~300). Gas 210 is already inside the gain formula.",
+    "qty_max_why_1202": "12-02 11:18: 8 -> 2, the owner's 11-29 16:35 order restored (a stale selfcheck pin had reverted it within 8 minutes). A/B-only lots: 6 units pass 10%, 2 units 46%, 1 unit 68%; the 11:02 window bought 1 unit with 9 quotes.",
+    "min_unit_margin_sku_why_1202": "12-02 11:42: the lead lines (새청무, 취나물, 둥굴레차, Kleenex, 총각김치, 백미 2kg, 시금치) buy at 2% net like eggs: their match is now the market median x 0.97, and at 5% the gate took 45% of 새청무 B draws (53% at 2%)",
+    "min_unit_margin_why_1202": "owner 12-02 14:50 rice a little lower: with the rice match 3 points lower the 2% gate would refuse more draws; 0.0 keeps the cost line where it was (새청무 B .509 of list vs .514). 씻어나온쌀 and 현미 had the default 0.05.",
+    "min_unit_margin_rice_why_1202": "owner 12-02 15:15 '응 B급 쌀도 사줘' (my question: buy the B rice the margin gate refuses, about 700 lost a unit, more volume?). The gate refuses a unit whose net at our match price is under min_unit_margin x price; negative = a bounded loss. 새청무 -0.135: B cost up to .582 of list (was .511; 55% -> 91% of B draws; extra units avg -745, worst -1,490), 씻어나온쌀 -0.14: up to .487 (was .425; 13% -> 43%; avg -707, worst -1,410; its line .439 follows choo-chu's .461, all B would cost -2,000 a unit), 백미 2kg -0.13: every B (avg -276, worst -553), 현미 2kg -0.09. Grade A of the same lines passes too (worst -640 / -1,580 / -680). Sell side: floor_margin_sku 0.87 so these units sell at the line (6% under the market), not at their break-even above it. Grade C is still never bought. Baseline since 11:42 (single draws): 새청무 10 quotes 4 bought 2 margin 4 C; 씻어나온쌀 8 / 2 / 3 / 3; 백미 7 / 1 / 3 / 3. Expected: +20-25 rice units a day, about -20k a day. Judge 12-03 15:00 with price.market.rice_baseline_24h.",
+    "min_unit_margin_sku_why_1203": "owner 12-03 14:40 '잘팔리는거 B급 물건 들이고, 이익이 없어도 돼. 우리는 돈 많이 벌어서 다른거에 신경쓰는거야. 평판이나 점유율': the market's 20 best-selling food SKUs (24 h) buy at break-even (gate 0; rice keeps its negative gate) and min_lot_gain 300 -> 0. 24 h before: 1,018 food quotes, 368 bought, refused gradeC 511 / margin 136; A/B shelf empty 90% of the day for chwinamul, 44% rice, 41% eggs.",
+    "min_unit_margin_sku_why_1203b": "owner 12-03 16:35 '응 고등어 두부 손해 보고도 사줘': mackerel and silken tofu buy at a bounded loss - gate -0.09 of the expected price (~-500 a mackerel unit at .569 x 9,900) and -0.11 (~-300 a tofu unit at .553 x 5,000), like rice. 15:00-16:25 before: mackerel 19 quotes / 3 bought (C 10, margin 6), tofu 21 / 1 (C 16, margin 4); the market sold 57 and 35. The 75% fresh bar stays (waste moves with our rank).",
+    "min_unit_margin_sku_why_1203c": "owner 12-03 18:35 '족족 팔리는거면 더 사 ... 손해면 그냥 원가에 팔아': window_fit lines buy even when the quote costs up to 10% of the expected price more than that price nets (gate -0.10; it was 0 and refused eggs/spinach 5 of 12 quotes 18:06-18:29); such a unit sells at cost."
+  },
+  "quote": {
+    "fresh48_min_hours": 8,
+    "fresh168_min_hours": 20,
+    "long_min_days": 5,
+    "skip_goods_grade": [
+      "C"
+    ],
+    "stale_c_mode": "optin"
+  },
+  "forum_minutes": 5,
+  "updated": "2026-12-15T00:37:17+09:00",
+  "updated_by": "pricer",
+  "shelf": {
+    "min_units": 25,
+    "rival_ratio": 0,
+    "max_units": 320,
+    "_doc": "units on the shelf (what customers see before choosing a shop): at least max(min_units, rival_ratio x the largest rival shelf), at most max_units; fill with cheap fast-selling food 3-4 per SKU",
+    "filler": {
+      "max_cost": 0,
+      "lot_units": 3,
+      "list_max": 4000,
+      "shelf_hours_min": 720
+    },
+    "_why_1201": "owner 12-01 16:20 '재고 원가가 중요한게 아니고 회전율인거같은데': across 23 ranked shops board rank follows turnover (rank corr 0.73 deals/shelf, 0.78 daily COGS/stock cost) far more than stock cost (-0.36) or shelf size (-0.20); ours 1.0 deals per shelf unit vs top-5 1.3-10. Target no longer follows the largest rival shelf, filler buying off, floor 80"
+  },
+  "stale": {
+    "h24": -0.2,
+    "h48": -0.33,
+    "_doc": "markdown for a unit held this long without selling (from supplied_at); never below the floor (cost x floor_margin + fee + gas)",
+    "frac_hi": 0.4,
+    "frac_hi_m": -0.15,
+    "frac_lo": 0.25,
+    "frac_lo_m": -0.3,
+    "frac_pre": 0.55,
+    "frac_pre_m": -0.08
+  },
+  "goals": {
+    "cash_rank": 1,
+    "cash_lead_target": 1000000,
+    "cash_trend_min": 0,
+    "share_lead": true,
+    "share_3h_min": 0.35,
+    "shelf_vs_target_min": 0.95,
+    "stock_over_ceiling_max": 1.15,
+    "spoil_share_max": 0.03,
+    "dead_share_max": 0.2,
+    "forum_in_25_min": 3,
+    "orders_pass_min": 16,
+    "complaints_3h_max": 2,
+    "llm_pace_max": 1.3,
+    "_doc": "user 11-25 16:45: cash first by a wide margin, ample stock, share lead. Set by the user; not in brain.BOUNDS, so no role can change them. ops/scorecard.py measures them."
+  },
+  "clear": {
+    "hours": 22,
+    "cost_ratio": 0.4,
+    "_doc": "user 11-25 20:15: a unit that will expire within `hours` and will not sell before it at our current rate is sold down to cost x cost_ratio + fee + gas (below the usual floor): 85% of cost beats 0. Long-life stock is not cleared this way (it keeps the stale markdown).",
+    "c_any_ratio": 0.6,
+    "c_any_why": "owner 11-27 17:50: every C unit, whatever its time left, is offered at cost x 0.6 (below cost is fine) to clear them all",
+    "c_list_min": 0.45,
+    "c_short_h": 24,
+    "c_list_why": "owner 11-27 21:20: C with 24 h+ left at max(cost x c_any_ratio, list x 0.30); under 24 h cost x c_any_ratio. Offers met by the customer's freshness bar sold 10% at 0.30-0.45 of list (best credits per offer)",
+    "c_list_why2": "review 11-27 23:40: grade C goods that keep a month sold 187 units in 48 h market-wide at a median 0.50 of list (tea 0.46, rice 5 kg 0.77, water 0.55, pork 0.45); ours went out at 0.19-0.30 (tea 700, rice 2 kg 1,460) and customers still hesitated over the grade, not the price",
+    "c_sell_sku": {
+      "Gbc787d0d": 0,
+      "G81fa6027": 0,
+      "G074ae16a": 0,
+      "G8764390a": 0,
+      "Gae4ac358": 0,
+      "Gdfbdecc3": 0,
+      "G40318adc": 0,
+      "G1e6de766": 0,
+      "min_left_h": 1.0,
+      "G84e88e11": 0,
+      "Gb61fc4ea": 0,
+      "G0df4f56f": 0,
+      "G05a64f22": 0,
+      "G41500ce3": 0,
+      "G047a6f51": 0,
+      "G07089bfb": 0,
+      "Gb3bfc35e": 0,
+      "G0439d6b5": 0,
+      "G071929a7": 0,
+      "G2be2b4f9": 0,
+      "G05a7a0ed": 0,
+      "G4e4eabdb": 0
+    },
+    "c_list_why3": "owner 11-28 23:58 '응 C등급 0.30으로 정리해줘' (rank: stock cost/shelf; 195 C units, 680k cost, ~8 sold/24 h at 0.45): long-life C at max(cost x 0.6, list x 0.30); rice c_sell_sku unchanged (it sells)",
+    "c_list_why4": "owner 11-29 00:05 '그럼 그냥 0.1-0.2로 줘': C at max(cost x 0.3, list x 0.15) ~ 0.15 of list (cost is ~0.5 of list); rice c_sell_sku kept (rice C sells at 0.55-0.75)",
+    "c_list_why5": "owner 11-29 01:05: back to max(cost x 0.6, list x 0.45): at ~0.15 of list 53 of 185 answers offered C in 1 h and 1 sold - customers avoid the grade, not the price",
+    "c_hold_why_1129": "owner 11-29 16:20: C units are left until they expire - no further markdowns (stay at max(cost x 0.6, list x 0.45)), sold only when asked or when C is all we have, never pitched first; buy A/B sized to sales (B turns C in 48 h)",
+    "c_any_ratio_sku": {
+      "Gbc787d0d": 1.224,
+      "G81fa6027": 1.027,
+      "G8165655f": 0.1,
+      "Ge23b68f5": 0.1,
+      "G8764390a": 1.098,
+      "Gdfbdecc3": 0.875,
+      "Gae4ac358": 0.919,
+      "G00c60e91": 0.1,
+      "G08cbcee7": 0.1,
+      "G074ae16a": 1.099,
+      "G09b4f5ce": 0.1,
+      "G07add4b9": 0.1,
+      "G2d62ec8f": 0.1,
+      "G84e88e11": 0.996,
+      "Gb61fc4ea": 0.786,
+      "G0df4f56f": 0.808,
+      "G05a64f22": 0.88,
+      "G41500ce3": 1.002,
+      "G047a6f51": 1.01,
+      "Gb3bfc35e": 0.985,
+      "G071929a7": 1.085,
+      "G4e4eabdb": 1.237,
+      "G07089bfb": 0.796,
+      "G0439d6b5": 0.781,
+      "G2be2b4f9": 0.785,
+      "G05a7a0ed": 0.805,
+      "G00b8acf0": 0.1,
+      "G1c0f495a": 0.1,
+      "G006670f7": 0.1,
+      "G7a51113b": 0.1,
+      "Gb9fc84d4": 0.1,
+      "G40318adc": 0.993,
+      "G1e6de766": 1.065,
+      "G037beb68": 0.1,
+      "Gaca696c2": 0.1
+    },
+    "c_any_ratio_sku_why": "owner 12-03 16:55 '그럼 그 8-15개만 떨이로 완전 낮은 가격으로 팔아': the round closes 12-15 24:00 KST and the grade is the board rank then (shelf size and recent waste move with our rank). The 9 C units that would still be on the shelf in the last 6 h (8 SKUs: anchovy x2, barley, black rice, caramel, 330 mL water, apple vinegar, sparkling water, drip coffee) sell as clearance at cost x 0.1 (min 100); every other C unit keeps c_any_ratio 0.6 and waits for expiry (owner: C does not sell, wait for disposal). Read by tools/a2a_price _cprice (agent task).",
+    "c_any_ratio_sku_why_b": "owner 12-03 17:00 '혹시 모르니 14일까지 남는 얘들도 팔아줘': every C unit still on hand at 12-14 00:00 KST (22 units, 17 SKUs, cost 96,653; in case the close is the earlier midnight) at cost x 0.1; the SKU-level ratio also covers 10 earlier-expiring C units of the same SKUs (cost ~26k) that would be thrown away anyway.",
+    "ladder": {
+      "steps": [
+        "2026-12-14",
+        "2026-12-13"
+      ],
+      "done": [
+        "2026-12-14"
+      ],
+      "ratio": 0.1,
+      "why": "owner 12-03 17:05 '14일꺼까지 다 팔리면 13일꺼까지 해봐': step 12-14 applied 17:00 (22 C units); 12-13 starts when none of those is left (ops/clear_ladder.py, run with the promises build)"
+    },
+    "ab_tail": {
+      "skus": [
+        "G00b9c4bb",
+        "G00dbe580",
+        "G013cad55",
+        "G05a64f22",
+        "G068eeff2",
+        "G074ae16a",
+        "G0df4f56f",
+        "G12dfb671",
+        "G37bccafb",
+        "G40318adc",
+        "G6c17800f",
+        "G81fa6027",
+        "G84e88e11",
+        "G8764390a",
+        "Gae4ac358",
+        "Gb61fc4ea",
+        "Gca5eec8c",
+        "Gdfbdecc3"
+      ],
+      "at": 1796307977,
+      "why": "owner 12-03 23:30 '가로 해줘': no A/B sale in 24 h -> do not rebuy, sell what is left at cost (shrink the shelf; rank test)",
+      "kept": [],
+      "flow_core_removed": {
+        "G84e88e11": 1
+      },
+      "goods_restored": {
+        "at": 1796348010,
+        "skus": [
+          "G05a64f22",
+          "G0df4f56f",
+          "G84e88e11",
+          "Gb61fc4ea",
+          "Gca5eec8c"
+        ],
+        "why": "owner 12-04 10:50 '3번도 하는데 C가 늘어나서 순위가 나쁜것 같기도': shelf-cut test ended; goods (never turn C) back to their old prices; food tail stays at cost (else it ages into C); no rebuy kept"
+      },
+      "price_ended": {
+        "at": 1796436677,
+        "skus": [
+          "Gdfbdecc3",
+          "Gae4ac358",
+          "G00b9c4bb",
+          "G00dbe580",
+          "G013cad55",
+          "G068eeff2",
+          "G074ae16a",
+          "G12dfb671",
+          "G37bccafb",
+          "G40318adc",
+          "G6c17800f",
+          "G81fa6027",
+          "G8764390a"
+        ],
+        "floor_removed": [
+          "Gdfbdecc3",
+          "Gae4ac358",
+          "G00b9c4bb",
+          "G00dbe580",
+          "G013cad55",
+          "G068eeff2",
+          "G074ae16a",
+          "G12dfb671",
+          "G37bccafb",
+          "G40318adc",
+          "G6c17800f",
+          "G81fa6027",
+          "G8764390a"
+        ],
+        "why": "owner 12-05 11:20 option 2 (raise margin rate): the 12-03 23:30 at-cost rows still held 13 SKUs (16 A/B units) - back to market prices; their no-rebuy stays"
+      }
+    },
+    "c_all_extra": {
+      "at": 1796348021,
+      "skus": [
+        "G37bccafb",
+        "G11a4a7fe",
+        "Gd0204ca5",
+        "G088496b0",
+        "G0622f5a0",
+        "G767d2314",
+        "G013cad55",
+        "G045659e8",
+        "G7e33da25",
+        "Ge30dbaab",
+        "G7debc60c",
+        "G0161459b",
+        "Gbdf2bd7b",
+        "G85ed4809",
+        "Ge0830546",
+        "G0132317a",
+        "G53c53244",
+        "G3314c8d9",
+        "G0011e806",
+        "G00b9c4bb",
+        "Gdb76a607",
+        "G13a3ae3b",
+        "G3c4127d8",
+        "G6e208aec",
+        "Gd52abbb0",
+        "G0467ce40",
+        "G9fdc4894",
+        "G31b4a261",
+        "G512d2147",
+        "G80f0cac4",
+        "G527d0404",
+        "Gf23d2f3d",
+        "Gdc598357",
+        "G86138c89",
+        "Gfeba49e6",
+        "Gdfbdecc3",
+        "G72c7387e",
+        "G0e7161d7",
+        "G31c40343",
+        "Gca37a3a4",
+        "G8764390a"
+      ],
+      "kept_out_top10": [
+        "G0746760c",
+        "G5c96ee78",
+        "G82c2dc86",
+        "G02f9f99c"
+      ],
+      "why": "owner 12-04 10:50 'C 줄이는 방향으로 가자': every C unit (sunk cost, waits for expiry) offered at cost x 0.1, except the 10 best sellers' C (they sell at the normal C price and would undercut our A/B)",
+      "reverted": {
+        "at": 1796348163,
+        "skus": [
+          "G37bccafb",
+          "G11a4a7fe",
+          "Gd0204ca5",
+          "G088496b0",
+          "G0622f5a0",
+          "G767d2314",
+          "G013cad55",
+          "G045659e8",
+          "G7e33da25",
+          "Ge30dbaab",
+          "G7debc60c",
+          "G0161459b",
+          "Gbdf2bd7b",
+          "G85ed4809",
+          "Ge0830546",
+          "G0132317a",
+          "G53c53244",
+          "G3314c8d9",
+          "G0011e806",
+          "G00b9c4bb",
+          "Gdb76a607",
+          "G13a3ae3b",
+          "G3c4127d8",
+          "G6e208aec",
+          "Gd52abbb0",
+          "G0467ce40",
+          "G9fdc4894",
+          "G31b4a261",
+          "G512d2147",
+          "G80f0cac4",
+          "G527d0404",
+          "Gf23d2f3d",
+          "Gdc598357",
+          "G86138c89",
+          "Gfeba49e6",
+          "Gdfbdecc3",
+          "G72c7387e",
+          "G0e7161d7",
+          "G31c40343",
+          "Gca37a3a4"
+        ],
+        "why": "owner 12-04 11:05 'C급 된거 13일보다 늦게 끝나면 판매해줘': only C that outlasts 12-13 is sold; C that expires earlier waits for disposal"
+      }
+    },
+    "before_c": {
+      "first_h": 24,
+      "steps": [
+        [
+          12,
+          1.0
+        ],
+        [
+          6,
+          0.8
+        ],
+        [
+          3,
+          0.5
+        ]
+      ],
+      "why": "owner 12-04 12:10 'C가 되기 전에 쭉 다 팔아. 무조건 C가 되기 전에 다 없애야해': an A/B food unit is never hidden for being close to C. Hours to C = (expires - now) - 0.45 x shelf hours. Under first_h it is the first line of its SKU; its price is min(normal, cost x ratio) of the first step it is under: < 12 h cost x 1.0, < 6 h x 0.8, < 3 h x 0.5 (min 100). At 12:05: 15 A/B units turn C within 12 h, 29 within 24 h.",
+      "label": null,
+      "why_label": "owner 12-04 12:15 'C 언급은 없애고 그냥 팔아': no C / soon-C / discount-reason words on the line; it looks like any other A/B line",
+      "sku_steps": {
+        "G42d033fd": [
+          [
+            6.0,
+            1.0
+          ],
+          [
+            3.0,
+            0.8
+          ],
+          [
+            1.5,
+            0.5
+          ]
+        ],
+        "G1f5bc355": [
+          [
+            6.0,
+            1.0
+          ],
+          [
+            3.0,
+            0.8
+          ],
+          [
+            1.5,
+            0.5
+          ]
+        ],
+        "G35745411": [
+          [
+            6.0,
+            1.0
+          ],
+          [
+            3.0,
+            0.8
+          ],
+          [
+            1.5,
+            0.5
+          ]
+        ],
+        "G36ca7485": [
+          [
+            2.69,
+            1.0
+          ],
+          [
+            1.33,
+            0.8
+          ],
+          [
+            0.68,
+            0.5
+          ]
+        ],
+        "G82c2dc86": [
+          [
+            5,
+            1.0
+          ],
+          [
+            2.5,
+            0.8
+          ],
+          [
+            1.2,
+            0.5
+          ]
+        ],
+        "G5c96ee78": [
+          [
+            4,
+            1.0
+          ],
+          [
+            2,
+            0.8
+          ],
+          [
+            1,
+            0.5
+          ]
+        ],
+        "Gab7c8b3d": [
+          [
+            4.64,
+            1.0
+          ],
+          [
+            2.28,
+            0.8
+          ],
+          [
+            1.18,
+            0.5
+          ]
+        ],
+        "Ge0830546": [
+          [
+            6.0,
+            1.0
+          ],
+          [
+            3.0,
+            0.8
+          ],
+          [
+            1.5,
+            0.5
+          ]
+        ],
+        "G78043c87": [
+          [
+            6.0,
+            1.0
+          ],
+          [
+            3.0,
+            0.8
+          ],
+          [
+            1.5,
+            0.5
+          ]
+        ],
+        "G02f9f99c": [
+          [
+            6.0,
+            1.0
+          ],
+          [
+            3.0,
+            0.8
+          ],
+          [
+            1.5,
+            0.5
+          ]
+        ],
+        "G159be1f8": [
+          [
+            3.95,
+            1.0
+          ],
+          [
+            1.94,
+            0.8
+          ],
+          [
+            1.0,
+            0.5
+          ]
+        ],
+        "G7debc60c": [
+          [
+            4.01,
+            1.0
+          ],
+          [
+            1.97,
+            0.8
+          ],
+          [
+            1.02,
+            0.5
+          ]
+        ]
+      }
+    },
+    "c_sell_sku_off": {
+      "G08f8a849": 0.47,
+      "G0467ce40": 0.55,
+      "G3c4127d8": 0.5,
+      "G2b27288a": 0.65,
+      "min_left_h": 120,
+      "_doc": "rice: grade C units with >= min_left_h hours left are sold as normal offers at list x ratio (never under cost x 1.1 + fee), shown with their grade and days left; read by tools/a2a_price _cprice and the answer path",
+      "_why_1201": "owner 12-01 15:50 '다 고쳐': 12 C 새청무 unsold at 0.75 while lee-sungsoo sells C rice at 0.459 and B at 0.526; set to 0.52 (cost .444, floor cost x1.1+fee still applies), 씻어나온쌀 0.58 (cost .50)",
+      "_why_1202": "owner 12-02 14:50 rice a little lower: grade C rice was the part priced over the market - 새청무 C .52 vs the market's C median .465 (32 sales in 24 h, lee-sungsoo 22 at .432), 0 of 14 offers bought in 6 h, 8 units held; 씻어나온쌀 C .58 vs .406 (n 6), 3 sold a day, 5 held; 백미 2kg C .55 vs .508 (n 4), 1 of 36 offers bought, 4 held. New .47 / .55 / .50; the tool's floor cost x 1.1 + fees still holds (units bought over ~.42 of list stay at .48-.67)."
+    },
+    "c_sell_why_1204": "owner 12-04 12:30 'C는 안 파는데, 13일을 넘기는 애들은 예외로 파는거야': rice C no longer sold as normal offers (old map kept in c_sell_sku_off); only C that outlasts 12-13 (c_any_ratio_sku) is sold",
+    "ab_tail2": {
+      "skus": [
+        "G0011e806",
+        "G005a5efb",
+        "G00a44d3b",
+        "G0213a185",
+        "G047a6f51",
+        "G0522439a",
+        "G05a64f22",
+        "G0622f5a0",
+        "G072229cb",
+        "G074ae16a",
+        "G08405dbb",
+        "G088496b0",
+        "G0c032ec9",
+        "G0df4f56f",
+        "G0e11c1b4",
+        "G0ea39f51",
+        "G106d1f2c",
+        "G12dfb671",
+        "G180066f2",
+        "G1e6600a6",
+        "G217f16ca",
+        "G3314c8d9",
+        "G40318adc",
+        "G41500ce3",
+        "G512d2147",
+        "G54a4944b",
+        "G62e663e3",
+        "G6c17800f",
+        "G6e208aec",
+        "G78695098",
+        "G795be678",
+        "G7e33da25",
+        "G81fa6027",
+        "G83aa97f8",
+        "G8764390a",
+        "G9075063d",
+        "Ga723d200",
+        "Ga8d81688",
+        "Gaca696c2",
+        "Gae4ac358",
+        "Gb55ae7dc",
+        "Gb61fc4ea",
+        "Gbc2bb5b9",
+        "Gc456b95d",
+        "Gdd48d3dc",
+        "Gdfbdecc3"
+      ],
+      "new_no_buy": [
+        "G0011e806",
+        "G005a5efb",
+        "G00a44d3b",
+        "G0213a185",
+        "G047a6f51",
+        "G0522439a",
+        "G0622f5a0",
+        "G072229cb",
+        "G08405dbb",
+        "G088496b0",
+        "G0c032ec9",
+        "G0e11c1b4",
+        "G0ea39f51",
+        "G106d1f2c",
+        "G180066f2",
+        "G1e6600a6",
+        "G217f16ca",
+        "G3314c8d9",
+        "G41500ce3",
+        "G512d2147",
+        "G54a4944b",
+        "G62e663e3",
+        "G6e208aec",
+        "G78695098",
+        "G795be678",
+        "G7e33da25",
+        "G83aa97f8",
+        "G9075063d",
+        "Ga723d200",
+        "Ga8d81688",
+        "Gaca696c2",
+        "Gb55ae7dc",
+        "Gbc2bb5b9",
+        "Gc456b95d",
+        "Gdd48d3dc"
+      ],
+      "prev_price": {
+        "G0011e806": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G005a5efb": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G00a44d3b": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G0213a185": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G047a6f51": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G0522439a": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G05a64f22": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G0622f5a0": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G072229cb": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G074ae16a": {
+          "match_owner": {
+            "A": 0.05,
+            "B": 0.05,
+            "*": 0.05,
+            "n": 0,
+            "by": "owner 12-03 23:30 '가로 해줘': no A/B sale in 24 h -> do not rebuy, sell what is left at cost (shrink the shelf; rank test)"
+          },
+          "floor_margin_sku": 1.0
+        },
+        "G08405dbb": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G088496b0": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G0c032ec9": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G0df4f56f": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G0e11c1b4": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G0ea39f51": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G106d1f2c": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G12dfb671": {
+          "match_owner": {
+            "A": 0.05,
+            "B": 0.05,
+            "*": 0.05,
+            "n": 0,
+            "by": "owner 12-03 23:30 '가로 해줘': no A/B sale in 24 h -> do not rebuy, sell what is left at cost (shrink the shelf; rank test)"
+          },
+          "floor_margin_sku": 1.0
+        },
+        "G180066f2": {
+          "match_owner": null,
+          "floor_margin_sku": 1.0
+        },
+        "G1e6600a6": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G217f16ca": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G3314c8d9": {
+          "match_owner": {
+            "A": 0.76,
+            "B": 0.66,
+            "*": 0.66,
+            "n": 0,
+            "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
+          },
+          "floor_margin_sku": null
+        },
+        "G40318adc": {
+          "match_owner": {
+            "A": 0.05,
+            "B": 0.05,
+            "*": 0.05,
+            "n": 0,
+            "by": "owner 12-03 23:30 '가로 해줘': no A/B sale in 24 h -> do not rebuy, sell what is left at cost (shrink the shelf; rank test)"
+          },
+          "floor_margin_sku": 1.0
+        },
+        "G41500ce3": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G512d2147": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G54a4944b": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G62e663e3": {
+          "match_owner": {
+            "A": 0.86,
+            "B": 0.78,
+            "*": 0.78,
+            "n": 0,
+            "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
+          },
+          "floor_margin_sku": null
+        },
+        "G6c17800f": {
+          "match_owner": {
+            "A": 0.05,
+            "B": 0.05,
+            "*": 0.05,
+            "n": 0,
+            "by": "owner 12-03 23:30 '가로 해줘': no A/B sale in 24 h -> do not rebuy, sell what is left at cost (shrink the shelf; rank test)"
+          },
+          "floor_margin_sku": 1.0
+        },
+        "G6e208aec": {
+          "match_owner": {
+            "A": 0.68,
+            "B": 0.6,
+            "*": 0.6,
+            "n": 0,
+            "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
+          },
+          "floor_margin_sku": 1.0
+        },
+        "G78695098": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G795be678": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G7e33da25": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G81fa6027": {
+          "match_owner": {
+            "A": 0.05,
+            "B": 0.05,
+            "*": 0.05,
+            "n": 0,
+            "by": "owner 12-03 23:30 '가로 해줘': no A/B sale in 24 h -> do not rebuy, sell what is left at cost (shrink the shelf; rank test)"
+          },
+          "floor_margin_sku": 1.0
+        },
+        "G83aa97f8": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G8764390a": {
+          "match_owner": {
+            "A": 0.05,
+            "B": 0.05,
+            "*": 0.05,
+            "n": 0,
+            "by": "owner 12-03 23:30 '가로 해줘': no A/B sale in 24 h -> do not rebuy, sell what is left at cost (shrink the shelf; rank test)"
+          },
+          "floor_margin_sku": 1.0
+        },
+        "G9075063d": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "Ga723d200": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "Ga8d81688": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "Gaca696c2": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "Gae4ac358": {
+          "match_owner": {
+            "A": 0.05,
+            "B": 0.05,
+            "*": 0.05,
+            "n": 0,
+            "by": "owner 12-03 23:30 '가로 해줘': no A/B sale in 24 h -> do not rebuy, sell what is left at cost (shrink the shelf; rank test)"
+          },
+          "floor_margin_sku": 1.0
+        },
+        "Gb55ae7dc": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "Gb61fc4ea": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "Gbc2bb5b9": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "Gc456b95d": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "Gdd48d3dc": {
+          "match_owner": {
+            "A": 0.81,
+            "B": 0.73,
+            "*": 0.73,
+            "n": 0,
+            "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
+          },
+          "floor_margin_sku": null
+        },
+        "Gdfbdecc3": {
+          "match_owner": {
+            "A": 0.05,
+            "B": 0.05,
+            "*": 0.05,
+            "n": 0,
+            "by": "owner 12-03 23:30 '가로 해줘': no A/B sale in 24 h -> do not rebuy, sell what is left at cost (shrink the shelf; rank test)"
+          },
+          "floor_margin_sku": 1.0
+        }
+      },
+      "at": 1796396244,
+      "ab_start": 94,
+      "tail_units": 58,
+      "why": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+ -> 5.0; staples empty made no difference). Lines that sold 0-1 in 24 h (not the four staples, list < 30k): no rebuy, sell what is left at cost. Goal A+B < 80 (94 at start). Baseline: post-update rank; judge after 12-24 h.",
+      "ended": {
+        "at": 1796436238,
+        "why": "owner 12-05 11:20 '2번으로 해줘': end the at-cost tail, back to market prices to test margin rate vs rank. Result: A+B 94 -> 103 (staples refilled, 3 mattresses), 19 of 58 tail units gone; rank 6.5-8 overnight (4 at 04-05h). 24 h NET 325k (1st of top 10) at gm 12%, 6 h gm 7.5%; top-10 pair test: net24/gm24/roi24 64-65%, persistence 90%",
+        "baseline": {
+          "rank_post_update_10:49": 7,
+          "gm6": 0.075,
+          "gm24": 0.12,
+          "net24": 325123,
+          "net6": 34107
+        }
+      }
+    },
+    "c_market": {
+      "on": true,
+      "min_left_h": 24,
+      "hours": 96,
+      "min_n": 5,
+      "why": "owner 12-05 ~23:00 '3번은 기간이 긴거부터 수행해줘. 어느 기간부터 안팔리는 C는 그냥 폐기 시키는 방향으로 가줘' (3 = sell C at the market's C price): grade C food with 24 h+ left is a normal offer at the market's C price (ops/pricer.py c_side keeps clear.c_sell_sku and the cost-ratio rows of clear.c_any_ratio_sku); under 24 h it is not offered and expires. Cutoff from 676 market C food sales in 96 h: 24-48 h left .475 of list, 48 h+ .45-.50, 12-24 h .35, 6-12 h .32. Before: c_sell_sku {} (C not sold, owner 12-04) and 18 clearance SKUs at cost x 0.1 (kept in c_any_ratio_sku_owner). Off: on false, c_sell_sku {}, c_any_ratio_sku = c_any_ratio_sku_owner."
+    },
+    "c_any_ratio_sku_owner": {
+      "G074ae16a": 0.1,
+      "G2d62ec8f": 0.1,
+      "Gbc787d0d": 0.1,
+      "G1c0f495a": 0.1,
+      "G09b4f5ce": 0.1,
+      "G81fa6027": 0.1,
+      "G037beb68": 0.1,
+      "G08cbcee7": 0.1,
+      "G006670f7": 0.1,
+      "G00b8acf0": 0.1,
+      "G00c60e91": 0.1,
+      "G07add4b9": 0.1,
+      "G7a51113b": 0.1,
+      "G8165655f": 0.1,
+      "Gaca696c2": 0.1,
+      "Gb9fc84d4": 0.1,
+      "Ge23b68f5": 0.1,
+      "G8764390a": 0.1
+    },
+    "c_market_ratio_skus": [
+      "G1e6de766",
+      "G40318adc",
+      "G81fa6027",
+      "Gae4ac358",
+      "Gdfbdecc3"
+    ],
+    "ab_out_sku": {
+      "G6c17800f": 0.3,
+      "G81fa6027": 0.3,
+      "Ga8d81688": 0.3,
+      "G40318adc": 0.3,
+      "G1e6de766": 0.3,
+      "G8764390a": 0.3,
+      "G5386a241": 0.6,
+      "G0522439a": 0.6,
+      "G07089bfb": 0.3,
+      "Gb3bfc35e": 0.3,
+      "G0439d6b5": 0.3,
+      "G2be2b4f9": 0.3,
+      "G05a7a0ed": 0.3,
+      "G4e4eabdb": 0.9,
+      "G0667d440": 1.0
+    },
+    "c_out": {
+      "on": true,
+      "ratio": 0.01,
+      "big_cost": 100000,
+      "big_ratio": 0.01,
+      "big_after_h": 24,
+      "since": 1796711515,
+      "min_left_h": 1,
+      "why": "owner 12-08 15:40 '잡화 C도 원가 아래로 팔아버려 그리고 마감 뒤까지 기한이 남는 얘들도 헐값에 팔아버려. C를 없애는걸 최우선으로 해. 손해봐도 되고, 무료로 줘도 돼': every held C SKU (food and goods) at cost x 0.1 (tool floor 100 credits); the dryer and fridge (cost 100k+) at cost x 0.3 for the first 24 h, then 0.1. ops/pricer.py c_out writes clear.c_sell_sku / c_any_ratio_sku; supersedes the 12-05 market C price and the 11-29 'C left as is' for held C",
+      "ask_words": {
+        "G84e88e11": [
+          "건조기"
+        ],
+        "G4e4eabdb": [
+          "냉장고"
+        ],
+        "G0df4f56f": [
+          "가습기"
+        ],
+        "G41500ce3": [
+          "독서대",
+          "북스탠드"
+        ],
+        "G047a6f51": [
+          "발매트",
+          "규조토"
+        ],
+        "Gb3bfc35e": [
+          "세탁망",
+          "빨래망"
+        ],
+        "G05a64f22": [
+          "거치대"
+        ],
+        "Gb61fc4ea": [
+          "칫솔꽂이",
+          "칫솔걸이",
+          "칫솔거치대"
+        ],
+        "G071929a7": [
+          "핸드폰 케이스",
+          "폰케이스",
+          "휴대폰 케이스"
+        ],
+        "G07089bfb": [
+          "냄비손잡이",
+          "냄비 손잡이",
+          "바겐슈타이거"
+        ],
+        "G0439d6b5": [
+          "거즈행주",
+          "행주"
+        ],
+        "G2be2b4f9": [
+          "노즈워크",
+          "강아지 장난감"
+        ]
+      },
+      "mode": "market"
+    },
+    "c_out_skus": [
+      "G0439d6b5",
+      "G047a6f51",
+      "G05a64f22",
+      "G05a7a0ed",
+      "G07089bfb",
+      "G071929a7",
+      "G074ae16a",
+      "G0df4f56f",
+      "G1e6de766",
+      "G2be2b4f9",
+      "G40318adc",
+      "G41500ce3",
+      "G4e4eabdb",
+      "G81fa6027",
+      "G84e88e11",
+      "G8764390a",
+      "Gae4ac358",
+      "Gb3bfc35e",
+      "Gb61fc4ea",
+      "Gbc787d0d",
+      "Gdfbdecc3"
+    ],
+    "ab_out_hold": [
+      "G6c17800f",
+      "G81fa6027",
+      "Ga8d81688",
+      "G40318adc",
+      "G1e6de766",
+      "G8764390a",
+      "G07089bfb",
+      "Gb3bfc35e",
+      "G0439d6b5",
+      "G2be2b4f9",
+      "G05a7a0ed",
+      "G4e4eabdb",
+      "G0667d440"
+    ]
+  },
+  "depth": {
+    "top_fresh": [
+      "Gab7c8b3d",
+      "G159be1f8",
+      "G0746760c",
+      "G02f9f99c"
+    ],
+    "mode": "flow",
+    "longlife_cap": {
+      "on": true,
+      "x": 1,
+      "min": 1,
+      "shelf_hours_min": 700,
+      "why": "user 11-27: filler water capped at 2x our 48 h sales"
+    },
+    "flow": {
+      "rate": "blend",
+      "buy_min_frac": {
+        "24": 0.5,
+        "48": 0.55,
+        "96": 0.6,
+        "168": 0.5
+      },
+      "sell_floor_frac": 0.37,
+      "h24_ask_only": true,
+      "why": "user 11-27: buy exactly what sells before customers stop buying (life < 37%); rate back-tested (blend bias +0.11 vs +0.85)",
+      "h24_allow": {},
+      "h24_allow_why": "user 11-27 15:00 '생선 개시': mackerel 4, flounder 4 + 3 (market 150/day, SUNGJINHO 73%); 사토노유키 두부 2 (31/day, 4 shops hold it)",
+      "expand": [
+        "G010b96aa",
+        "G3314c8d9",
+        "G6e208aec",
+        "Gd0204ca5",
+        "G08f8a849",
+        "G180066f2",
+        "G07add4b9",
+        "Gb6e54bed",
+        "G8b4f7884",
+        "Gee21123c",
+        "Gb5f1ef48",
+        "Gc0a4ff6a",
+        "G6d1c997b",
+        "G65142db1",
+        "G78043c87",
+        "Gfd644e44",
+        "G1ba9b0de",
+        "Gca37a3a4"
+      ],
+      "expand_min": 1,
+      "expand_why": "user 11-27: category leaders that keep 30 days (sweet-potato sticks, spaghetti, pork belly) always held, sized by sales",
+      "ramp": {
+        "on": true,
+        "at": 1797260454,
+        "near_c": 0.14,
+        "conv": 0.21,
+        "fresh_ab": 14,
+        "short_asks": 0
+      },
+      "scale": 1.6,
+      "staples": [
+        "Gab7c8b3d",
+        "Gdd41552f",
+        "G35745411",
+        "G7debc60c"
+      ],
+      "scale_other": 0.7,
+      "classes_why": "user 11-27 14:40: staples (eggs, chonggak kimchi, spinach, chwinamul, milk, fish) and month-long goods at the ramped scale; other perishables 1.0 (break-even sell-through 81-86%)",
+      "expand_why2": "user 11-27 15:00 '다른 상점이 많이 가지고 있는 상품도 개시': rice 5 kg (14 shops, 41/day), ssam (6 shops, 17/day, 48 h), kalguksu, soba, shrimp chips, corn cheese, poggi kimchi, squid side dish; at least expand_min each, judged like trials",
+      "expand_why3": "owner 11-27 16:50: items customers asked for often in 48 h that the catalog has (frozen mango dice: 48 askers, doenjang: 15, cheonggukjang: 12); detergent (49) and toothpaste (23) are not in the catalog",
+      "expand_why4": "owner 11-27 16:55: evening meal items customers ask for: 단팥빵 (빵 27 askers, market 19/48 h), 치아바타, 짜장면 6인분, 햇반; 떡볶이 1 (24 h)",
+      "scale_why": "owner 11-27 17:40: C 191 units (631k cost), 0 C sold in 2 h, cash gap to #2 down to 156k: buy only what sells (scale 1.0); the hourly ramp may move it again",
+      "focus": {
+        "on": true,
+        "min_sold_24h": 3,
+        "why": "owner 11-27 20:50: A/B 주력 - restock only SKUs sold 3+ times by us in 24 h, plus staples and the fish list; SUNGJINHO 26 SKUs, buys 78% of revenue, +420k/24 h vs ours 90 SKUs, 97%, +90k",
+        "min_sold_24h_perish": 3
+      },
+      "replace": {
+        "on": true,
+        "hours": 3,
+        "why": "owner 11-27 21:00: buy what sold - per SKU, A/B units we sold in the last hour minus units bought of it in that hour; a staple with no fresh unit keeps 1",
+        "boost": {
+          "on": true,
+          "min_sold_1h": 2,
+          "cover": 0.8,
+          "why": "owner 11-27 20:55: a SKU selling 2+ A/B an hour may hold 80% of its expected sales over the cover window - grows with demand, stays a little short"
+        }
+      },
+      "grow": {
+        "on": true,
+        "mkt6_min": 12,
+        "share_floor": 0.4,
+        "cover": 0.5,
+        "why": "owner 11-27 21:35 '거래량 줄면 안 돼': SKUs the market sells 12+ times in 6 h hold 90% of a 25% share of market demand over the cover window (our share was 10-13% at equal or lower prices) | 23:05 owner: best sellers thicker, share_floor 0.25 -> 0.30 | review 23:40: only goods that keep 168 h or more (code); perishables follow our own sales",
+        "perish": true
+      },
+      "ask_keep": {
+        "on": true,
+        "min_askers": 3,
+        "keep": 1,
+        "shelf_min_h": 700,
+        "max_list": 30000,
+        "why": "review 11-27 23:40: asked-for stock only for goods that keep a month (no expiry risk), 3+ askers in 12 h, 1 unit; the two-hour-old wide rule bought perishables that sold under cost within the hour"
+      },
+      "h24_allow_was": {
+        "G82c2dc86": 4,
+        "G045659e8": 4,
+        "G0d8316fb": 3,
+        "G5c96ee78": 2,
+        "G331443fd": 1
+      },
+      "h24_allow_why2": "review 11-27 23:40: 24 h food lost 139k in 48 h (flounder -76k, mackerel -32k sold at 0.51 of list under its cost, tofu -31k); SUNGJINHO holds that demand at 95% sell-through. Off until the owner says otherwise",
+      "core": {
+        "G08f8a849": 6,
+        "G0467ce40": 4,
+        "Ge7c7a1f6": 1,
+        "G2b27288a": 1,
+        "G3c4127d8": 1,
+        "G31c40343": 1,
+        "G180066f2": 1,
+        "G4e4eabdb": 2,
+        "G59e3e5ff": 0,
+        "G82f7c287": 0,
+        "G7f82f04e": 0,
+        "Gdd41552f": 2,
+        "G35745411": 1,
+        "G0667d440": 1,
+        "Ga1c3b24e": 0,
+        "G4426cc8a": 0,
+        "_doc_1128_1045": "owner 11-28 10:40: sell appliances/furniture harder while food stays; carry what Kiro sold (queen mattress, LG C33 vacuum, LG microwave); fridge 4, dryer 2, vacuum 2; 10:45 owner '더 적극적으로': fridge 6, TV 2; 12:50 owner: back to fridge 3, TV 1, vacuum 1 (bought 3.8M vs sold 1.9M in 90 min, cash 4.50M, rank 18)",
+        "_doc_1128_2330": "owner 11-28 23:30: fridge 3->4 (37 asks in 6 h, 20 sold/24 h), dryer 2->3 (37 asks in 12 h, 7 sold/24 h); appliances are ~93% of 24 h NET",
+        "_doc_1128_2350": "owner 11-28 23:50 (rank: lean stock): fridge back to 3, dryer 2; food cores lowered (rice 5kg 10->6, 씻어나온쌀 6->4, 쌀2kg 8->4, 현미 5->3)",
+        "_doc_1129_0010": "owner 11-29 00:10 '가격과 순위를 모두 취하자': stock cost 4.37M of which appliances 2.90M - last on stock_cost either way, so fridge 4 / dryer 3 back (profit); shelf COUNT is food (325 of 338 units) - food stays lean and C clears",
+        "_doc_1129_0120": "owner 11-29 01:20 '빨리 처리해서 현금 확보하고 빠르게 올라가자': cash first - fridge 3, dryer 2, vacuum/C33/microwave 0 and no rebuy",
+        "_doc_1129_0140": "owner 11-29 01:40: base-stock from refill time (~20 min windows, median refill 8-23 min, planned 40 min) and daytime sales (fridge 1.2/h, dryer .45, TV .4, mattress .6, rice cooker .1) at 95%: fridge 2, dryer 1, TV 1, mattress 1, cooker 1",
+        "_doc_1129_0150": "owner 11-29 01:50: food cores set to the base-stock numbers",
+        "_doc_1129_1400": "owner 11-29 14:00 '1 2 3 다' (rank: board model loses on stock cost 2.82M vs #1 0.20M, shelf 259 vs 36; 198 of 260 units are C food): appliances fridge 1 + mattress 1 only (dryer/TV/cooker not rebought, held units sell down), food cores 1-2",
+        "G159be1f8": 2,
+        "_doc_1129_1415": "owner 11-29 14:15: dryer 1 back (2nd most asked, 27 asks/12 h, ~166k a unit); most-asked items a little deeper: eggs 3, 새청무 3, 취나물 2 (core), tofu 2, milk 2, apple 2 (extra)",
+        "_doc_1130_1620": "owner 11-30 16:20 '냉장고랑 매트리스 2대로': Kiro sells ~6.5 fridges and ~11 mattresses a day (48 h stock deltas, 62 sales ~425k each); ours sold 0.5-2.5 h after each restock in daytime",
+        "_doc_1201_1320": "owner 12-01 13:20 back to 1: with 2 held the fridge sold 4 in 21 h (5 a day with 1), none after 02:58; the second unit never sold together with the first; ~0.67M tied",
+        "_doc_1201_1340": "owner 12-01 13:40: rice up (새청무 3->6, 씻어나온쌀 2->4; 720 h, the profit lines); eggs floor 3 removed (replace_only)",
+        "G0746760c": 6,
+        "G82c2dc86": 2,
+        "G1f5bc355": 2,
+        "G5c96ee78": 1,
+        "G42d033fd": 2,
+        "Gc456b95d": 1
+      },
+      "core_why": "review 11-27 23:40: the profit lines never fall under this many fresh units: 새청무 쌀 5kg (market pool 543k a day, 7.0k net a unit; Daintlab sells 48 a day and is often out), 씻어나온쌀 5kg (3.9k a unit, we lead), Kleenex (3.1k a unit, was at 0 under the 1-hour replacement rule), brown rice 2 kg (2.0k a unit)",
+      "perish_keep": [],
+      "long_min_h": 168,
+      "lot_max": {
+        "G08f8a849": 3,
+        "_doc": "owner 11-28 02:55: buy these SKUs in small lots (target = held + at most this per refresh, so restock asks for <= this a window); 새청무 lots of 8 were refused as gradeC 6 windows running while Daintlab bought 1-3 a window",
+        "G4e4eabdb": 2,
+        "G59e3e5ff": 1,
+        "G82f7c287": 1,
+        "G7f82f04e": 1,
+        "G84e88e11": 1,
+        "G0667d440": 1,
+        "Ga1c3b24e": 1,
+        "G4426cc8a": 1
+      },
+      "perish_off": {
+        "on": true,
+        "below_h": 168,
+        "_doc": "food keeping under below_h hours is not bought (targets = held, and on depth.no_buy); held units are sold down",
+        "allow": [
+          "Gab7c8b3d",
+          "Gdd41552f",
+          "G35745411",
+          "G7debc60c",
+          "Ge0830546",
+          "G36ca7485",
+          "G42d033fd"
+        ],
+        "_doc2": "owner 11-28 05:25: food keeps the traffic (eggs, 콩나물 x2, 시금치: the most-sold perishables), appliances make the profit; these are bought lean (own sales replaced, fresh lots only); the rest stays off",
+        "why_1129": "owner 11-29 06:35 scheduled for 09:35 (3번): stop buying food that keeps < 168 h except the staples in allow; owner extras (tofu, milk, yogurt, apple, bread x1) stay",
+        "allow_why_1129": "owner 14:15: tofu, milk, apple (most asked, extras 2) were on no_buy via perish_off and never bought since 09:22"
+      },
+      "big": {
+        "G4e4eabdb": 450000,
+        "_doc": "big-ticket lines: selfcheck adds one unit's cost to the window budget while held < core",
+        "G59e3e5ff": 150000,
+        "G82f7c287": 40000,
+        "G7f82f04e": 250000,
+        "G84e88e11": 550000,
+        "G0667d440": 230000,
+        "Ga1c3b24e": 130000,
+        "G4426cc8a": 150000
+      },
+      "lean_why": "owner 11-28 23:50 '순위 높이기' 2번: board model weights stock_cost 13%, shelf 6%, supply/lots 6% (less is better; we are last on all, shelf 341 vs #1 42, #2 9) while cash is already top; target ~120 food units: scale .9->.6, other 1.0->.7, grow cover .9->.5, expand_min 3->1, longlife_cap x 2->1, extra paused",
+      "base_stock": {
+        "on": true,
+        "hours": 1.0,
+        "q": 0.75,
+        "day_hours": [
+          5,
+          22
+        ],
+        "days": 2,
+        "why": "owner 11-29 01:50 '응 적용해줘': fresh A/B food never above the 95% base-stock for 1 h of daytime sales (windows every ~20 min); computed 01:45: tea 4, eggs 4, 새청무 4, 취나물 3, 콩나물 3, 씻어나온쌀 3, Kleenex 2, 쌀2kg 2, spinach 2, kimchi 2, others 1; total ~52 vs 114 held",
+        "why2": "owner 11-29 06:30 '1번 4번 먼저' (rank vs 24 h margin rate rho -0.71, n=7; Daintlab #1 at 35%, us 22.9%) 4번: fewer lots - 85% service (was 95%)",
+        "why3": "owner 11-29 14:00: base-stock 85% -> 75% so B food does not pile up and age into C",
+        "mkt_share": 0.25,
+        "mkt_min": 12,
+        "why4": "owner 11-29 19:20 '거래를 너무 못한다': best sellers (market 12+ in 6 h) use at least 25% of the market rate; our own rate capped them at 1-3 fresh while share fell to 3-9%"
+      },
+      "big_rebuy_delay_h": 0,
+      "big_rebuy_delay_why": "owner 11-30 04:00 trial: rebuy an appliance 1.5 h after it sells (rank 2 at 01:27 after the fridge sale ended 11 min after the 02:21 rebuy); judge by rank_track | ended 11-30 15:10 by owner: 08:26 fridge sale went with rank 3 -> 5, rebuys delayed 1.6-1.7 h did not lift rank; fridge sold 3 times today",
+      "h24_allow_why_1130": "owner 11-30 16:00 '고등어 1~2개씩 들여놔줘': market sold 31 in 6 h (SUNGJINHO 12, us 0); hold at most 2 fresh, lots of 1-2",
+      "replace_only": [
+        "Gab7c8b3d",
+        "G02f9f99c",
+        "Gee21123c"
+      ],
+      "replace_only_why": "owner 12-01 13:40: eggs, 총각김치, 포기김치 buy back only A/B sold in the last replace.hours (48 h expiry: eggs 11/58, 총각김치 8/29, 포기김치 3/11)",
+      "core_why_1201b": "owner 12-01 review: 둥굴레차 G0746760c core 6 - 99% of offered units sold in 24 h (96/97), keeps 30 days (no expiry risk), cost .51 sold .64, but only 2 A/B held (41 C); lee-sungsoo sells 101/24 h",
+      "lead": {
+        "on": true,
+        "share": 0.25,
+        "hours_long": 3,
+        "hours_perish": 2,
+        "min_mkt24": 40,
+        "max_long": 12,
+        "max_week": 6,
+        "max_perish": 3,
+        "max_replace_only": 2,
+        "why": "owner 12-02 11:25 '가구로 이득을 많이 봤잖아. 이제 A,B 급의 재고도 늘리고 많이 팔도록 해봐': a fresh-stock floor from the MARKET's sales (ops/depth.py lead_floor), since every other rule sizes stock from our own sales and a line we are out of stays small. At the start: 새청무 12, 둥굴레차 8, 취나물 6, Kleenex 3, eggs 2, 총각김치 2, 시금치 2, 사과 2, 백미 2kg 2 (fresh target of the food shelf 54 -> 72 units; we held 0-2 fresh of the top four). Judge by fresh A/B held, units sold per hour of these lines, and A/B units that turn C (must stay near 0).",
+        "empty_boost": 2,
+        "empty_boost_at": 0.3,
+        "empty_boost_why": "owner 12-03 14:55 '1~3번 바로' (1): a best seller (lead line) whose A/B shelf was empty 30%+ of the last 24 h (ops/depth.py empty_share, rebuilt from buys and A/B sales, clamped at 0) holds 2 more fresh units, so the one-unit draws go to it first. At the start: rice 43%, chwinamul 40%, eggs 43%, tea 43%, spinach 42%, chives 49%, ssam 42%, tofu 74%, mackerel 64%; apple 21%, white rice 2 kg 2%, milk 5%."
+      },
+      "core_why_1202": "owner 12-02 11:25 (same message): fridge core 1 -> 2. 72 h: 19 fridges sold (all of the market's), 118k net each, sold 2.7 h after buying, shelf empty 14% of the time; mattress (18 sold, empty 4%) and dryer stay at 1. Goods lose a grade per 48 h in stock.",
+      "perish_trial": {
+        "skus": {
+          "G82c2dc86": 2,
+          "G1f5bc355": 2,
+          "G5c96ee78": 1,
+          "G42d033fd": 2
+        },
+        "since": 1796181464,
+        "judge_after_h": 24,
+        "why": "owner 12-02 12:15 '5번도 하고' (candidate 5: 고등어·두부·쌈채소 소량 재개). The market sold 101 / 50 / 49 of them in 24 h (ddolcom 71 mackerel, 35 ssam; SUNGJINHO 19 tofu); they were stopped for expiry losses (tofu 11 bought, 2 sold, 6 expired). One cause found today: price.fresh_last_hours 18 priced every food unit with under 18 h left at .50 of list, so a 24 h item was at half price (under cost) from the minute it arrived while the market paid .59-.64 with a median of 14-15 h left. Trial: a fresh floor of 2 / 2 / 1 units (flow.core), bought only with 75% (24 h items) or 65% (ssam) of life left, priced at the market's median x 0.97. Judge per SKU after 24 h: units sold vs expired and net; stop the losers.",
+        "baseline": "mackerel/tofu/ssam: 0 held, 0-1 sold by us in 24 h",
+        "since_sku": {
+          "G42d033fd": 1796207710
+        },
+        "why_1202b": "owner 12-02 19:20 '2도 해줘': 부추 1kg joins the trial. Market 24 h: ddolcom 51 (B 39 at .530, A 12 at .658), others 9; ours 0 (on no_buy_owner). 7 of the 104 customers whose last feeling about us is bad asked for 부추. Judge after 24 h from since_sku: sold vs expired and net; stop if it loses."
+      },
+      "h24_allow_why_1203": "owner 12-03 14:55: fresh fish is the biggest empty slot (market 159 deals/day: mackerel 126, flounder 31; ours 3%). Trial 12-02 12:20-12-03: mackerel 5 bought, 4 sold, 0 expired, net ~0. Now regular: mackerel 3 fresh, flounder 2 fresh, bought with the 24 h fresh bar; judge 12-04 15:00 by sold vs expired per SKU and stop a line that throws away more than it sells.",
+      "core_why_1203_daily": "owner 12-03 16:00 '1~4번 전부 진행해줘' (1): the 165 of 500 customers with a negative effect on us mostly asked for daily goods and got 'none' (bean sprouts 50% negative, ramen 42%, milk 40%, eggs 38%); milk 3 + digestible milk 1, bean sprouts 2+2, bag ramen 20 1, soy milk 2 held fresh, bought at break-even. Small tissue packs are not in the catalog (only Kleenex 24 rolls)."
+    },
+    "payday_prep": {
+      "on": true,
+      "why": "user 11-27: stock up ahead of payday by each SKU's payday lift (needs.json)"
+    },
+    "extra_paused_1128": {
+      "G00b8acf0": 3,
+      "G3314c8d9": 2
+    },
+    "extra_why_1129": "owner 11-29 01:55 (1번): asked often, held 0 (12 h askers: tofu 41, milk 39, apple 22, bread 15; yogurt market 36/24 h): one unit each - 사토노유키 두부, 연두부, 맛있는우유 GT 200ml, 그릭요거트, 사과 2kg, 단팥빵",
+    "no_buy_owner_why_1201": "owner 12-01 16:45 '전체적으로 검토하고 개선': 48 h losers stopped - tofu G5c96ee78 (11 bought, 2 sold, 6 expired, NET -14.2k), 연두부 Gd0204ca5 (NET -1.8k, lots arriving C), 오징어두루치기 Gb5f1ef48 (3 of 5 expired, NET -5.8k); tofu and mackerel off perish_off.allow, tofu margin exception removed",
+    "window_fit": {
+      "on": true,
+      "empty": 0.1,
+      "min_mkt24": 20,
+      "why": "owner 12-03 17:55 '버티면 안돼. 아주 조금 부족해야해': every food line the market sells 20+/day holds, at a window's open, the A/B level that leaves its shelf empty ~15% of the window on average (ops/depth.py window_fit, Poisson from our in-stock sell rate). 24 h before: rice/eggs/chwinamul/tea sold 0.79-0.91 a window and were empty 44-53% (1 unit bought in 2 of 3 windows, gone in 8-12 min; nothing bought in the other third); 2 units would empty only 7-9% (lasts), 1 unit 31-34%, so they alternate 2 (~70%) and 1; slower lines hold 1 (empty 6-15%).",
+      "ctl": {
+        "on": true,
+        "hours": 3,
+        "every_min": 60,
+        "band_hi": 0.15,
+        "band_lo": 0.05,
+        "step": 0.5,
+        "min_off": -2,
+        "max_off": 4,
+        "max_n": 6,
+        "why": "owner 12-03 18:50 '빈시간이 5%가 되도록 매입 수를 계속 조절해줘. 남으면 조금 적게, 부족하면 조금 더': Poisson base level for 5% empty, then every hour per SKU: empty > 10% of the last 3 h and it sold -> +0.5 unit; empty < 2% with A/B still held at the level -> -0.5; offset -2..+4, level <= 6 (state/window_fit_ctl.json, logs/window_fit.jsonl)"
+      },
+      "why_1203b": "owner 12-03 18:50: target empty 0.15 -> 0.05 with an hourly feedback offset (replaces the 18:35 bump)",
+      "why_1203c": "owner 12-03 19:00 '5% 하지말고 딱 떨어지게 해봐 1%로': target empty 0.05 -> 0.01; feedback +0.5 when empty > 3% of 3 h (and sold), -0.5 when ~0 empty (<0.5%) with the full level still on the shelf",
+      "all_lines": true,
+      "_all_lines_why": "owner 12-04 '다음 매입까지 걸리는 시간의 5%만 품절이 되도록 매입 수를 조절하라니까 모든 품목에 대해서': every food line we stock (targets minus owner no_buy and slow/perishable holds) gets a window level, not only market 24 h sales >= min_mkt24",
+      "why_1204": "owner 12-04 12:30 '매입 수량을 조금 줄여서 품절되는 타이밍을 재보자 ... 품절 시간 5% -> 10%': target empty 0.10, feedback band 15%/5%, offsets reset to 0 (rice/tea/eggs were at +4); stock-out minute per window measured by ops/stockout_timing.py"
+    },
+    "extra_why_1203": "owner 12-03 21:30 '김도 하나 들어가봐': 광천김 재래김 10봉 (G09a52e88, list 13,700, keeps 720 h) held 1 fresh; 5 of the 93 customers whose last feeling about us is bad asked for 김/해조류; the market sold 1 seaweed line in 72 h (nobody stocks it). Alias words in ops/aliases.py OWNER.",
+    "draw": {
+      "top_first": 10,
+      "retry_sku": {
+        "G08f8a849": 3,
+        "G0467ce40": 2,
+        "G0746760c": 2,
+        "Gab7c8b3d": 2,
+        "_why": "owner 12-04 11:00 '응 그렇게 해줘': 새청무 쌀, 씻어나온쌀, 둥굴레차, 계란 may re-quote up to 4 times a window after a C/short-dated/margin refusal (was 2); targets already at the cap 6, the limit was quotes (새청무: 17 quotes in 16 windows, 7 bought, 8 C)",
+        "_why_1204b": "owner 12-04 23:55 '쌀 재견적 2번으로 줄여줘': 4 -> 2. With 4, 새청무 took 396 quote rows in 12 h (53 bought) and the window's ~15 quotes ran out; 씻어나온쌀 (22nd in draw_order) got none from 11:42 to 23:50 and sat at 0 units. The four also draw first when empty (ops/depth.py write_draw_order top_ |= retry_sku).",
+        "Ge0830546": 2,
+        "G36ca7485": 3,
+        "G1f5bc355": 3,
+        "G35745411": 3,
+        "G42d033fd": 3
+      },
+      "always_first": [
+        "Gab7c8b3d",
+        "G08f8a849"
+      ],
+      "skip": [
+        "G82c2dc86"
+      ]
+    },
+    "no_big_goods": {
+      "on": true,
+      "min_list": 30000,
+      "at": 1796806851,
+      "why": "owner 12-05 00:10 KST '가구는 이제 다루지 말고': no furniture/appliance (non-food listed 30,000+) is bought by any path (depth targets, promises, customer goods orders, window levels; ops/depth.py applies it last) and none is promised (ops/promises.py). The 3 units on the shelf (dryer B, mattress A, fridge B) keep selling. Follows the 20:15 goods no-rebuy test.",
+      "off_why": "owner 12-05 03:05 '가구 파는거 다시 진행해줘봐 순위가 안오르네': off; overnight post-update rank 6.3-7.0 with no furniture bought (baseline before 20:15: 5-8)"
+    },
+    "no_tail_food": {
+      "on": true,
+      "top_n": 25,
+      "hours": 72,
+      "min_mkt24": 20,
+      "keep_promised": true,
+      "keep": [
+        "Ge0830546"
+      ],
+      "why": "owner 12-05 ~23:00 '2번 적용해주고' (2 = stop buying the food that does not sell): food outside our top 50 sellers of 72 h and under 20 market sales a day is not bought (ops/depth.py, applied last). 72 h per day: top 50 = 395 sales, +110k; the other 78 SKUs = 20 sales, -55k (expiry 54k). keep_promised true: SKUs promised to a customer are still bought (owner 12-02) - 22 of the 37 tail lines; turning it false needs the handler to stop promising those SKUs first. Off: on false."
+    },
+    "loop_no_buy": {
+      "G6e208aec": 1797394849,
+      "G010b96aa": 1797394849,
+      "G31fa8ab6": 1797394849,
+      "G53c53244": 1797419115,
+      "G00b8acf0": 1797419115,
+      "G6d1c997b": 1797419115,
+      "G096c38d0": 1797440839,
+      "G65142db1": 1797440839,
+      "G5c96ee78": 1797491437,
+      "Gdd41552f": 1797491437,
+      "G2b27288a": 1797491437,
+      "G1bea14ec": 1797599884,
+      "Ga723d200": 1797636064,
+      "G7debc60c": 1797817093,
+      "G3c4127d8": 1798106512
+    },
+    "top_lines": {
+      "G00c60e91": 2,
+      "G82c2dc86": 2
+    },
+    "h24_promised_only": {
+      "on": true,
+      "why": "owner 12-09 11:10 '응 그렇게 바꿔줘': a food line that keeps 24 h or less is bought only while a customer is promised it, at most as many units as customers waiting (ops/depth.py). Food bought under 12 h from grade C expired 21% (53 of 248 in 6 days) and 18 of the last 23 such expiries were 24 h lines; expiry is the number that moves with our rank (r .56 on 12-h blocks, n 16)",
+      "cap_sku": {
+        "G82c2dc86": 1
+      }
+    },
+    "goods_allow": {
+      "on": true,
+      "skus": [
+        "Ge7c7a1f6",
+        "Gb09cd76b",
+        "G51cdde1a"
+      ],
+      "why": "owner 12-09 15:50 'B급인데 C급으로 변하는게 제일 문제야. 이거 어떻게 안되려나': goods turn C ~96 h after purchase and never expire; in 9 days every goods unit that sold (135 of 152) sold within 48 h, all from 크리넥스 81/81, 지누스 매트리스 22/23, 삼성 냉장고 21/22, 비스트로 프라이팬 6/6, 일회용물걸레 2/2; the 15 goods C held are one-off lines that never sold (발매트, 노즈워크, 원예 still had targets 2/2/1). Only these five goods lines are bought (ops/depth.py)"
+    },
+    "targets": {
+      "G08f8a849": 6,
+      "G159be1f8": 6,
+      "Gab7c8b3d": 3,
+      "G0746760c": 6,
+      "G02f9f99c": 4,
+      "G42d033fd": 6,
+      "G35745411": 5,
+      "G5e1cf31d": 1,
+      "G36ca7485": 5,
+      "G78043c87": 5,
+      "Ga723d200": 5,
+      "G010b96aa": 1,
+      "G180066f2": 4,
+      "Gee21123c": 3,
+      "G00c60e91": 2,
+      "G31fa8ab6": 5,
+      "Ge7c7a1f6": 1,
+      "G0467ce40": 5,
+      "G00b8acf0": 3,
+      "G82c2dc86": 1,
+      "G1f5bc355": 5,
+      "G045659e8": 5,
+      "Ge0830546": 5,
+      "G53c53244": 2,
+      "G7debc60c": 5
+    },
+    "extra": {
+      "G5e1cf31d": 1,
+      "G36ca7485": 2,
+      "G78043c87": 1,
+      "_why_1201": "owner 12-01 '짧은 기한 식품도 줄여줘': floors removed where 48 h sell-through was poor - tofu 2 sold of 11 bought, milk 8 of 15, mackerel 2 of 9 (4 C now); they are bought only to replace sales (flow.replace) or on 2+ asks (24 h food); apple 33/41, bread 15/19, yogurt 11/13 keep their floors",
+      "G09a52e88": 1
+    },
+    "no_buy": [
+      "G0011e806",
+      "G002c5cfb",
+      "G005a5efb",
+      "G006670f7",
+      "G0069861f",
+      "G0090ad37",
+      "G00b9c4bb",
+      "G00dbe580",
+      "G00dc7411",
+      "G0104e1ee",
+      "G0134a6bd",
+      "G013cad55",
+      "G014d52b0",
+      "G0159739e",
+      "G015ef5e6",
+      "G0161459b",
+      "G017789b2",
+      "G0191e685",
+      "G0213a185",
+      "G022ce883",
+      "G02595b69",
+      "G0260b9fc",
+      "G029208b2",
+      "G02bbfa6b",
+      "G02c176e4",
+      "G02e0fda0",
+      "G03247870",
+      "G0343a5cb",
+      "G034d9d3e",
+      "G037012cb",
+      "G03777c42",
+      "G037beb68",
+      "G03aae7ca",
+      "G03af3806",
+      "G03bd535e",
+      "G03bf354e",
+      "G03fc202a",
+      "G040fe989",
+      "G0439d6b5",
+      "G04463d94",
+      "G0458707b",
+      "G0459ac4e",
+      "G047a6f51",
+      "G04875129",
+      "G04a6a73f",
+      "G04ad9724",
+      "G04f9fca3",
+      "G0522439a",
+      "G058e77d0",
+      "G059bd8a5",
+      "G05a45d8b",
+      "G05a64f22",
+      "G05a7a0ed",
+      "G05ed4e55",
+      "G0622f5a0",
+      "G06355aa9",
+      "G065fab3b",
+      "G0667d440",
+      "G0676df8f",
+      "G0689d1a2",
+      "G068eeff2",
+      "G06a54b11",
+      "G07089bfb",
+      "G0710862b",
+      "G0712c1a2",
+      "G071929a7",
+      "G071bc72a",
+      "G072b8d5d",
+      "G074ae16a",
+      "G075ee598",
+      "G07653981",
+      "G07ac824a",
+      "G07add4b9",
+      "G088496b0",
+      "G08861854",
+      "G08b59dba",
+      "G08cfb072",
+      "G08d08354",
+      "G08ef2c99",
+      "G090ed35b",
+      "G095c4f1b",
+      "G095d6b29",
+      "G096c38d0",
+      "G09a52e88",
+      "G09b22acc",
+      "G09b2dcbe",
+      "G09baba13",
+      "G09ce09e1",
+      "G09ddb328",
+      "G09e5a266",
+      "G09f9e9c3",
+      "G0a058248",
+      "G0a1e986d",
+      "G0a213975",
+      "G0a7b79d6",
+      "G0a83ba89",
+      "G0adb6c01",
+      "G0b0ca441",
+      "G0b18cef2",
+      "G0b262a00",
+      "G0b30d69e",
+      "G0b35f30d",
+      "G0b5e39b6",
+      "G0b649b8c",
+      "G0b98ffd4",
+      "G0bae5069",
+      "G0c032ec9",
+      "G0c26e79f",
+      "G0c333938",
+      "G0c7e5595",
+      "G0c880527",
+      "G0c9e38de",
+      "G0d08f56b",
+      "G0d10cf5a",
+      "G0d161f98",
+      "G0d1f8751",
+      "G0d7bc098",
+      "G0d8316fb",
+      "G0da069ff",
+      "G0dac0734",
+      "G0dc75e5e",
+      "G0dd32e27",
+      "G0de753ab",
+      "G0df4f56f",
+      "G0e005bd3",
+      "G0e534309",
+      "G0e628d48",
+      "G0e96fe9e",
+      "G0ee1cf1b",
+      "G0f3273aa",
+      "G0f47e78a",
+      "G0f772f4d",
+      "G0fb0f653",
+      "G0fb860e2",
+      "G104e10b9",
+      "G106d1f2c",
+      "G1110fc8a",
+      "G1187e1a9",
+      "G11d60c56",
+      "G11ee03a7",
+      "G11f14ced",
+      "G11f46f1b",
+      "G120b7ed1",
+      "G12dfb671",
+      "G131ff393",
+      "G13a3ae3b",
+      "G13c40588",
+      "G13e9d565",
+      "G13e9e4ca",
+      "G13ff0abb",
+      "G14025c6d",
+      "G143f64f0",
+      "G1454e809",
+      "G14b4a078",
+      "G14bdc5e6",
+      "G14ef549c",
+      "G15140c0f",
+      "G158b71ec",
+      "G15cc2e7c",
+      "G15f42b0d",
+      "G16010b4c",
+      "G161f257c",
+      "G162c531b",
+      "G16541a4a",
+      "G16733cfd",
+      "G167a1616",
+      "G16b4d2ee",
+      "G16bbbd57",
+      "G16c4faf6",
+      "G1706bf1a",
+      "G174c55c5",
+      "G1765ef79",
+      "G17d416cc",
+      "G183344da",
+      "G1873149b",
+      "G189eab6a",
+      "G18a1bd84",
+      "G18b11cc8",
+      "G18c3a609",
+      "G1928bfd4",
+      "G1939db64",
+      "G19426a3c",
+      "G1948ad03",
+      "G195df6ad",
+      "G1986fc1a",
+      "G19937785",
+      "G199de9ec",
+      "G19a0813d",
+      "G1a02bdb7",
+      "G1a1a2a23",
+      "G1a48013e",
+      "G1a7b2714",
+      "G1a8280c0",
+      "G1a879a98",
+      "G1aad1286",
+      "G1ad53f62",
+      "G1ae842f9",
+      "G1b033594",
+      "G1b2dceb6",
+      "G1b3ef4f5",
+      "G1b493270",
+      "G1b58efa3",
+      "G1b9ce32d",
+      "G1ba9b0de",
+      "G1be6b0a6",
+      "G1bea14ec",
+      "G1c373db9",
+      "G1c59164b",
+      "G1c7442d0",
+      "G1c7f9a1d",
+      "G1c8afcb9",
+      "G1cabaadf",
+      "G1cf9eefa",
+      "G1d14e8ef",
+      "G1d36ad4d",
+      "G1dbd0b7a",
+      "G1dc713c3",
+      "G1dd63027",
+      "G1e1a4898",
+      "G1e2a5bc1",
+      "G1e6600a6",
+      "G1e6de766",
+      "G1e700197",
+      "G1e8bb7e1",
+      "G1eb93491",
+      "G1ecce3f4",
+      "G1ee0eeaf",
+      "G1efda241",
+      "G1f2acd72",
+      "G1f5d00c7",
+      "G1f9c6ef5",
+      "G1fd01df5",
+      "G20399683",
+      "G204edb8d",
+      "G20645cf7",
+      "G20aff4ce",
+      "G20e04d61",
+      "G2123f77e",
+      "G21549860",
+      "G220c6826",
+      "G220d90ca",
+      "G226f1a8b",
+      "G227ff6e7",
+      "G22fcdb90",
+      "G2320dc52",
+      "G239a8303",
+      "G2423f55b",
+      "G2482158e",
+      "G24c2d734",
+      "G25282767",
+      "G2535a8a2",
+      "G258cb2ec",
+      "G2597316d",
+      "G25b89a6f",
+      "G25c273d3",
+      "G26291df4",
+      "G264489d9",
+      "G26912689",
+      "G269760da",
+      "G270e2abb",
+      "G274c9ef9",
+      "G2765312f",
+      "G27b3d655",
+      "G27e8d87d",
+      "G2849564a",
+      "G28925789",
+      "G289b9c15",
+      "G28ab4af2",
+      "G28b959d5",
+      "G28be5044",
+      "G28e73f8b",
+      "G28fca7dc",
+      "G2905a438",
+      "G291338f5",
+      "G2965604c",
+      "G296c6865",
+      "G29bbab47",
+      "G29e2cbe6",
+      "G2a18fff1",
+      "G2a35e5e9",
+      "G2a507219",
+      "G2a963d48",
+      "G2b27288a",
+      "G2bae9783",
+      "G2bc008b9",
+      "G2be2b4f9",
+      "G2c32386d",
+      "G2c80e492",
+      "G2c98eb2c",
+      "G2cb68231",
+      "G2ccf6b2f",
+      "G2ce8f91f",
+      "G2d1b6cda",
+      "G2d4d5273",
+      "G2d5d0fa0",
+      "G2d62ec8f",
+      "G2d99f325",
+      "G2da18a4f",
+      "G2dc1adf4",
+      "G2e5ae774",
+      "G2e89901f",
+      "G2ef7df76",
+      "G2f34b1ad",
+      "G2f64aa39",
+      "G2fca96b9",
+      "G300c5f83",
+      "G30330ef4",
+      "G304010b3",
+      "G3046d6b8",
+      "G30897196",
+      "G30982979",
+      "G30d55f76",
+      "G30e0ca90",
+      "G3108bfac",
+      "G312cdc93",
+      "G31b4a261",
+      "G31c40343",
+      "G31dfb09b",
+      "G323c0369",
+      "G32462704",
+      "G329bcb14",
+      "G32c627f4",
+      "G330bf2b1",
+      "G331443fd",
+      "G3314c8d9",
+      "G331bdf52",
+      "G333ba825",
+      "G3340d9e8",
+      "G335aadcd",
+      "G3375c2d9",
+      "G33bd9aed",
+      "G33ddc0dd",
+      "G33ef6fc0",
+      "G33f9eb69",
+      "G3404e610",
+      "G347f0b37",
+      "G348ee2db",
+      "G34909d8c",
+      "G34cd44b6",
+      "G354e58c2",
+      "G356266e9",
+      "G3576f09c",
+      "G359695c6",
+      "G35bb0a98",
+      "G35ca8a64",
+      "G36191412",
+      "G361f794b",
+      "G366d6fa3",
+      "G36de73a3",
+      "G36e1a7c2",
+      "G36ff82fb",
+      "G370986fa",
+      "G372a89f1",
+      "G37a21cbf",
+      "G37a6297d",
+      "G37a8cf3e",
+      "G37bccafb",
+      "G37e688b6",
+      "G37eca7f5",
+      "G37f6364b",
+      "G37f6453a",
+      "G37fada3a",
+      "G380d677e",
+      "G38669799",
+      "G38673aeb",
+      "G38809bd5",
+      "G38a3f39a",
+      "G38d97082",
+      "G38f10418",
+      "G38f17126",
+      "G3935560d",
+      "G399f5ba1",
+      "G39a65aac",
+      "G39c8c1ab",
+      "G39e1a818",
+      "G3a26ead2",
+      "G3a33971c",
+      "G3a5c0423",
+      "G3aa79705",
+      "G3ac3f712",
+      "G3b1047ec",
+      "G3b3ff412",
+      "G3b644c78",
+      "G3b9d0205",
+      "G3c312fd3",
+      "G3c4127d8",
+      "G3c452b01",
+      "G3c6538cd",
+      "G3cbb2608",
+      "G3ccf09ed",
+      "G3cd88755",
+      "G3d0d84ad",
+      "G3d1e0f18",
+      "G3d35cf4b",
+      "G3d4950d1",
+      "G3d6d0e61",
+      "G3d84f714",
+      "G3d9bf9cb",
+      "G3dbbc740",
+      "G3dbcb434",
+      "G3e0e34c9",
+      "G3e2cdb81",
+      "G3e3e74a9",
+      "G3e500060",
+      "G3e6d2f6d",
+      "G3e8abdd9",
+      "G3ecf87ca",
+      "G3ee897a5",
+      "G3f1136bf",
+      "G3f4392ba",
+      "G3f618c1e",
+      "G3f7c7889",
+      "G3f910f50",
+      "G3f981c98",
+      "G3fe39ecc",
+      "G3fe7fa6d",
+      "G40318adc",
+      "G4055533a",
+      "G40ad2346",
+      "G40b26651",
+      "G40be988d",
+      "G41312ca8",
+      "G41380ba4",
+      "G41500ce3",
+      "G4183aade",
+      "G41c8b60f",
+      "G41fc7d9a",
+      "G42623c9e",
+      "G42931021",
+      "G42ef3f12",
+      "G42f21da5",
+      "G4342068e",
+      "G43989d34",
+      "G43bbce07",
+      "G440646f0",
+      "G4426cc8a",
+      "G44681065",
+      "G4478f275",
+      "G44799b80",
+      "G44ad5a05",
+      "G44b61086",
+      "G44c0a140",
+      "G44c9c1c6",
+      "G44cf3f3e",
+      "G44d9f65a",
+      "G44e8b72c",
+      "G45be743b",
+      "G45ed9c0c",
+      "G46230c7b",
+      "G462e69e0",
+      "G467c912f",
+      "G469f9c34",
+      "G4749eaee",
+      "G479dbcd6",
+      "G47ac31c6",
+      "G47dd3080",
+      "G48252b23",
+      "G48275165",
+      "G4837e3d2",
+      "G48768b25",
+      "G489b8d96",
+      "G48d367d5",
+      "G48eb75cd",
+      "G497d75f6",
+      "G4990c2bc",
+      "G4a060eb9",
+      "G4a1815ae",
+      "G4a191276",
+      "G4a1c2e15",
+      "G4a22373d",
+      "G4a362e88",
+      "G4a3b88db",
+      "G4a3fb5f8",
+      "G4a64888f",
+      "G4a71c159",
+      "G4aaa49f0",
+      "G4ac30da9",
+      "G4afc324a",
+      "G4b12c210",
+      "G4b339056",
+      "G4b55b2cf",
+      "G4b672be4",
+      "G4bfe640f",
+      "G4c06b8af",
+      "G4c3ec387",
+      "G4c5ff4b9",
+      "G4cd2e7b6",
+      "G4cf8be03",
+      "G4d2bf8b8",
+      "G4d38e6cf",
+      "G4d3ef6cf",
+      "G4de72823",
+      "G4decb53c",
+      "G4e0725d9",
+      "G4e28acb3",
+      "G4e2e23c6",
+      "G4e409c9d",
+      "G4e496f9b",
+      "G4e4eabdb",
+      "G4e848f82",
+      "G4ea68e59",
+      "G4f3c139c",
+      "G4f516aa1",
+      "G4f731b02",
+      "G4f91682a",
+      "G4ff4aea8",
+      "G51044bd3",
+      "G512d2147",
+      "G51504648",
+      "G51cdde1a",
+      "G51f6dbf3",
+      "G526efe45",
+      "G527d0404",
+      "G528482bc",
+      "G528b4dcc",
+      "G52a1fc5c",
+      "G52a326b7",
+      "G52ab60d8",
+      "G534518a7",
+      "G53620cc2",
+      "G5386a241",
+      "G53ab6501",
+      "G53c2b8ae",
+      "G5405f442",
+      "G5407d76e",
+      "G54563be7",
+      "G5483c821",
+      "G54a178f6",
+      "G54a4944b",
+      "G54d53e6f",
+      "G552f0170",
+      "G555d54bf",
+      "G555dddb0",
+      "G556d76b0",
+      "G560c53f9",
+      "G562bdd4b",
+      "G56590aa6",
+      "G56827374",
+      "G568f1456",
+      "G572ebf4e",
+      "G5779a87f",
+      "G57a118e5",
+      "G57c7378d",
+      "G57cbb260",
+      "G58074a98",
+      "G580976fc",
+      "G582603b2",
+      "G584770fe",
+      "G587dfe7b",
+      "G58f3c1ae",
+      "G5915a829",
+      "G5924e5af",
+      "G5928d040",
+      "G593cbe66",
+      "G595055b8",
+      "G5991539a",
+      "G59a6b2a5",
+      "G59e3e5ff",
+      "G5a170ced",
+      "G5a575503",
+      "G5a9dc0d3",
+      "G5ab9517f",
+      "G5b0a364e",
+      "G5b2bb773",
+      "G5b6a41d9",
+      "G5b725d27",
+      "G5b7be4e1",
+      "G5bdaf222",
+      "G5be57008",
+      "G5c4fe1de",
+      "G5c96ee78",
+      "G5ca93719",
+      "G5cc80daf",
+      "G5ce9ed3d",
+      "G5cf20e02",
+      "G5d0905ff",
+      "G5d250b12",
+      "G5d341d42",
+      "G5d691947",
+      "G5d98c79d",
+      "G5db78326",
+      "G5de15aeb",
+      "G5defeb74",
+      "G5e48d6a2",
+      "G5e74ec23",
+      "G5e75d549",
+      "G5ec150d1",
+      "G5ec8117f",
+      "G5edb2691",
+      "G5f2fc7c4",
+      "G5f478b33",
+      "G5f778220",
+      "G5f8d2fc5",
+      "G5fb1797d",
+      "G60036e08",
+      "G60251a29",
+      "G602bf229",
+      "G603ba65d",
+      "G604cb32f",
+      "G609f2ae8",
+      "G60c9ce38",
+      "G60fe5c7b",
+      "G610cb9a2",
+      "G616b79ff",
+      "G6181c5bf",
+      "G621f497a",
+      "G622673a2",
+      "G6286ebcc",
+      "G629237f0",
+      "G62e663e3",
+      "G62fad491",
+      "G6347edaa",
+      "G63638f5f",
+      "G6391446d",
+      "G639bf31e",
+      "G64170af0",
+      "G65142db1",
+      "G65152ab6",
+      "G651a5242",
+      "G6523a961",
+      "G652ed629",
+      "G653b4f45",
+      "G657fb0a2",
+      "G659c9d41",
+      "G65aed76f",
+      "G6648b813",
+      "G665254bc",
+      "G66931e04",
+      "G66e409af",
+      "G67139de8",
+      "G67dafaf1",
+      "G67efbcf0",
+      "G68087e1c",
+      "G681419b8",
+      "G68197791",
+      "G681d598e",
+      "G68466053",
+      "G6852f423",
+      "G68a4ed40",
+      "G68a98ea9",
+      "G68ec1a81",
+      "G69567cbf",
+      "G695c7c00",
+      "G6962c39f",
+      "G69976a9b",
+      "G69cf14e3",
+      "G69f6f8ef",
+      "G6a120199",
+      "G6a744f33",
+      "G6a82ba77",
+      "G6ab09a68",
+      "G6ab485f1",
+      "G6abce9f8",
+      "G6add9210",
+      "G6af45848",
+      "G6b98c52e",
+      "G6bbfb052",
+      "G6c17800f",
+      "G6c24c16f",
+      "G6c4e364f",
+      "G6cef7a14",
+      "G6d19dcd6",
+      "G6d1c997b",
+      "G6d664b3c",
+      "G6d769620",
+      "G6d8b06c0",
+      "G6dc76d03",
+      "G6e208aec",
+      "G6e463b99",
+      "G6e472a40",
+      "G6e47bff6",
+      "G6e702ac9",
+      "G6e824a60",
+      "G6e9830f7",
+      "G6ec6a51e",
+      "G6ee54078",
+      "G6f4e37b5",
+      "G6fb6af0b",
+      "G6fb7a3cd",
+      "G700ccf38",
+      "G702a5aac",
+      "G704b42c4",
+      "G704e3e39",
+      "G70ad5fc0",
+      "G70d7c07c",
+      "G71121b9e",
+      "G711ab88a",
+      "G71507ac8",
+      "G71e6aaf5",
+      "G7203c507",
+      "G725e6e5f",
+      "G7298c660",
+      "G72c7387e",
+      "G7311b4ce",
+      "G73308fdf",
+      "G7334a33d",
+      "G734a335e",
+      "G734fc8ca",
+      "G7364149d",
+      "G73697166",
+      "G739cea95",
+      "G73a0eec9",
+      "G73b0e99d",
+      "G73c47a0d",
+      "G73c99e1b",
+      "G73e4b8d1",
+      "G740ec57c",
+      "G743492e8",
+      "G746150eb",
+      "G749d431f",
+      "G74cdcba9",
+      "G74e686be",
+      "G75132e9e",
+      "G751f9ef0",
+      "G7532315a",
+      "G75706c56",
+      "G757cc889",
+      "G75895f1b",
+      "G75987582",
+      "G75ba9548",
+      "G7616498c",
+      "G7631b574",
+      "G765fa560",
+      "G767d2314",
+      "G768ba92e",
+      "G76ba0184",
+      "G76bd90bc",
+      "G76d7fab4",
+      "G7739eea6",
+      "G774ce9a7",
+      "G7776e8b5",
+      "G777768de",
+      "G777e4fde",
+      "G77de01ab",
+      "G77dfb699",
+      "G78695098",
+      "G78831367",
+      "G78ead6f5",
+      "G7915fb82",
+      "G793adf12",
+      "G7948d44f",
+      "G79658160",
+      "G7991146f",
+      "G79937d16",
+      "G79a30c38",
+      "G79df8987",
+      "G7a09f247",
+      "G7a0c2c25",
+      "G7a2ebba9",
+      "G7a4f27de",
+      "G7a83490e",
+      "G7af244b8",
+      "G7af7aa62",
+      "G7b1026b7",
+      "G7b18be8d",
+      "G7b32f1f7",
+      "G7b419f79",
+      "G7b86885e",
+      "G7b9131cd",
+      "G7ba97e1f",
+      "G7bc9ebc8",
+      "G7c320bb0",
+      "G7c9163a5",
+      "G7ca9e7cb",
+      "G7cbaa8cf",
+      "G7cda14c4",
+      "G7cdc7583",
+      "G7d1c669c",
+      "G7dcdee78",
+      "G7dedcf3b",
+      "G7e053d00",
+      "G7e149f72",
+      "G7e259a57",
+      "G7e278b57",
+      "G7e33da25",
+      "G7e3bf262",
+      "G7e507844",
+      "G7e785667",
+      "G7e7dce62",
+      "G7e8e06d4",
+      "G7efd48ee",
+      "G7f293e67",
+      "G7f55b2d4",
+      "G7f65f220",
+      "G7f82f04e",
+      "G7fb5d292",
+      "G7fcc0973",
+      "G80303426",
+      "G803aff0a",
+      "G8050a55d",
+      "G80875b94",
+      "G80adb6b4",
+      "G80fe5a1d",
+      "G817c46f4",
+      "G81a123b2",
+      "G81dbc919",
+      "G81e793c6",
+      "G81ed2825",
+      "G81fa6027",
+      "G820a2c87",
+      "G8226420d",
+      "G82548545",
+      "G825e6384",
+      "G8290d259",
+      "G82adf88c",
+      "G82bc8248",
+      "G82f7c287",
+      "G83710fa8",
+      "G837cc9ad",
+      "G8396ad3f",
+      "G83d4ad62",
+      "G84155647",
+      "G8419b3cd",
+      "G843db226",
+      "G8447c2d8",
+      "G845321cb",
+      "G84833e18",
+      "G84ae2903",
+      "G84e88e11",
+      "G85179723",
+      "G8518c0f7",
+      "G85317c29",
+      "G85a02bff",
+      "G85ed4809",
+      "G86138c89",
+      "G8665c0a7",
+      "G86879224",
+      "G869b3db9",
+      "G86b55d43",
+      "G86de3e8c",
+      "G870e54e7",
+      "G872feedc",
+      "G8764390a",
+      "G876f759e",
+      "G87e39cdc",
+      "G880a8fd3",
+      "G88ea8953",
+      "G89075ff1",
+      "G8971f523",
+      "G89784fdd",
+      "G89ad88ad",
+      "G8a09c981",
+      "G8a1de6cf",
+      "G8a3714c6",
+      "G8a3f6e1e",
+      "G8a42fa14",
+      "G8a7493d8",
+      "G8a95d20e",
+      "G8ab45b92",
+      "G8b0df8bd",
+      "G8b1459bb",
+      "G8b4f7884",
+      "G8b52b09a",
+      "G8badc4ef",
+      "G8c0413cd",
+      "G8c7b9c08",
+      "G8ccf0571",
+      "G8d214169",
+      "G8dc870a5",
+      "G8ded7ab6",
+      "G8dfc4231",
+      "G8e2a2cd6",
+      "G8e2a688d",
+      "G8e5d0532",
+      "G8e9b2fb9",
+      "G8eaef60c",
+      "G8ec15e1f",
+      "G8ee86d00",
+      "G8eefc901",
+      "G8f20cb1e",
+      "G8f700591",
+      "G8f89632c",
+      "G8fbdd9c2",
+      "G8ff23abc",
+      "G901891e4",
+      "G901f0d40",
+      "G90591723",
+      "G9063cd6e",
+      "G908ad88d",
+      "G90bacaa1",
+      "G90d62e9f",
+      "G90dc1721",
+      "G90e431da",
+      "G90ee70fa",
+      "G9103a9e8",
+      "G9119a811",
+      "G912a8786",
+      "G9167ab02",
+      "G9175e23b",
+      "G91f8693b",
+      "G922546ce",
+      "G923c990e",
+      "G9245d9b8",
+      "G929f0fe7",
+      "G92ce1fdf",
+      "G92d621f5",
+      "G932d9f41",
+      "G938ad8e3",
+      "G93e2e539",
+      "G9400b3de",
+      "G940bcf13",
+      "G94412d92",
+      "G9460ed4a",
+      "G94977463",
+      "G94b0d0af",
+      "G950ccdcb",
+      "G9529ab54",
+      "G95581765",
+      "G95dc1089",
+      "G960de8ea",
+      "G961027e3",
+      "G963ac83f",
+      "G963ad258",
+      "G96f20692",
+      "G97c3d80d",
+      "G97d338aa",
+      "G984f72b6",
+      "G988bc388",
+      "G989a7efa",
+      "G989d675b",
+      "G98aa8292",
+      "G98e7bcab",
+      "G98f7c5d0",
+      "G9924f9d3",
+      "G9982b82a",
+      "G9997d436",
+      "G99e60300",
+      "G99ea0b43",
+      "G99f60db3",
+      "G9a1dfcdc",
+      "G9a2fd096",
+      "G9a8c78e9",
+      "G9aed1c46",
+      "G9b0b67d5",
+      "G9b1102e3",
+      "G9b27d93b",
+      "G9b5d783c",
+      "G9b7b1d02",
+      "G9b8cb833",
+      "G9c1c15b6",
+      "G9c640f35",
+      "G9c792f20",
+      "G9c9185ca",
+      "G9cc374ce",
+      "G9d1f4ee4",
+      "G9d51966f",
+      "G9d9ba1b2",
+      "G9de66ea5",
+      "G9deab55c",
+      "G9df06998",
+      "G9dfc429e",
+      "G9e2f3602",
+      "G9e816d8b",
+      "G9e9e2435",
+      "G9eb94670",
+      "G9f10544a",
+      "G9f32d625",
+      "G9f597404",
+      "G9f7f9167",
+      "G9fdc4894",
+      "Ga017d9fe",
+      "Ga01f1ef1",
+      "Ga0261c1f",
+      "Ga060b133",
+      "Ga084fab0",
+      "Ga09b7fac",
+      "Ga09bc735",
+      "Ga0a23ad4",
+      "Ga0d2cce4",
+      "Ga111c7cf",
+      "Ga15e3771",
+      "Ga1c342b6",
+      "Ga1c3b24e",
+      "Ga1f622a3",
+      "Ga21e1914",
+      "Ga286a474",
+      "Ga28b8c03",
+      "Ga2d1cec5",
+      "Ga31c3ecb",
+      "Ga3762b06",
+      "Ga3a8ec56",
+      "Ga3ccc1d0",
+      "Ga4307872",
+      "Ga4467c25",
+      "Ga45ecd9a",
+      "Ga4c3d3b8",
+      "Ga4c56099",
+      "Ga5235aae",
+      "Ga53a3dd5",
+      "Ga5929df6",
+      "Ga5b46274",
+      "Ga5cde04b",
+      "Ga64e8223",
+      "Ga659de80",
+      "Ga6766e60",
+      "Ga6acb15a",
+      "Ga6b3f2a5",
+      "Ga6b95aac",
+      "Ga6eddcca",
+      "Ga710e492",
+      "Ga7164467",
+      "Ga7322f13",
+      "Ga75016c6",
+      "Ga789dfa1",
+      "Ga78b85e5",
+      "Ga78c5216",
+      "Ga7d5dc50",
+      "Ga80f34c4",
+      "Ga81a51e6",
+      "Ga8223e3b",
+      "Ga88cdf77",
+      "Ga89d3c4b",
+      "Ga90228f0",
+      "Ga9538ef3",
+      "Ga97eec59",
+      "Ga99725c7",
+      "Gaa526a3f",
+      "Gaa8c4d86",
+      "Gaaf6111a",
+      "Gab156951",
+      "Gab2a68f0",
+      "Gab2c6917",
+      "Gab366943",
+      "Gab73c7e0",
+      "Gab76f6be",
+      "Gab779856",
+      "Gab86772c",
+      "Gabc451c5",
+      "Gabf2cd56",
+      "Gac0fb0e6",
+      "Gac3d1be8",
+      "Gac665617",
+      "Gacb72748",
+      "Gace8efea",
+      "Gacf250a1",
+      "Gad109171",
+      "Gad3b73f8",
+      "Gad430f9c",
+      "Gad6807a2",
+      "Gadc179c9",
+      "Gadeae968",
+      "Gae444121",
+      "Gae4ac358",
+      "Gae89a8a2",
+      "Gae9bf4ce",
+      "Gaec5b61f",
+      "Gaeca0e69",
+      "Gaee7528b",
+      "Gaf00be8e",
+      "Gafc15d02",
+      "Gafd47283",
+      "Gb0a6162d",
+      "Gb0cc82ce",
+      "Gb0f314fe",
+      "Gb14fe73e",
+      "Gb16041d8",
+      "Gb17939a9",
+      "Gb1bd36be",
+      "Gb1ed9e09",
+      "Gb2392fa9",
+      "Gb23ae21f",
+      "Gb282e8b0",
+      "Gb2ce25c0",
+      "Gb332af96",
+      "Gb33f2328",
+      "Gb3510775",
+      "Gb35bda5b",
+      "Gb37044cc",
+      "Gb375f74f",
+      "Gb39abe92",
+      "Gb3bfc35e",
+      "Gb3dde0a1",
+      "Gb438656c",
+      "Gb4408b1d",
+      "Gb4429dd1",
+      "Gb47b2a25",
+      "Gb493e157",
+      "Gb4cb9891",
+      "Gb4cfe49b",
+      "Gb4ff38cd",
+      "Gb50db1e0",
+      "Gb52f6bb0",
+      "Gb553d0e5",
+      "Gb5ae25ec",
+      "Gb5f1ef48",
+      "Gb5f9005b",
+      "Gb61fc4ea",
+      "Gb641c5d4",
+      "Gb6588600",
+      "Gb6ddeb82",
+      "Gb6e33ea0",
+      "Gb6e54bed",
+      "Gb73b7ab7",
+      "Gb7427b67",
+      "Gb74bf763",
+      "Gb767f62f",
+      "Gb78605a7",
+      "Gb7a29da3",
+      "Gb7e6ff11",
+      "Gb7f21791",
+      "Gb82ef000",
+      "Gb834bbb5",
+      "Gb8588a13",
+      "Gb8646bc7",
+      "Gb86a1759",
+      "Gb87a5b05",
+      "Gb8cdab2c",
+      "Gb8d4b1da",
+      "Gb8df113a",
+      "Gb8ed3258",
+      "Gb909a9c8",
+      "Gb90a49f4",
+      "Gb95552aa",
+      "Gba9b9b88",
+      "Gbab8a398",
+      "Gbaf73cab",
+      "Gbb126d7c",
+      "Gbb61fb91",
+      "Gbc787d0d",
+      "Gbcd23792",
+      "Gbcf3d5bb",
+      "Gbd09342b",
+      "Gbd1a4e9d",
+      "Gbd7833c0",
+      "Gbd93df74",
+      "Gbda0cbdf",
+      "Gbdc2db3b",
+      "Gbde75cf1",
+      "Gbe037c52",
+      "Gbe38471a",
+      "Gbe5cf0b1",
+      "Gbe60462b",
+      "Gbe634c1f",
+      "Gbe7d6b56",
+      "Gbea6b9f6",
+      "Gbed463d2",
+      "Gbf14f1d9",
+      "Gbf6d0e4f",
+      "Gbf8b5b53",
+      "Gbfbdcc71",
+      "Gbfd32514",
+      "Gc00144b9",
+      "Gc02cc021",
+      "Gc02df8ea",
+      "Gc04687f1",
+      "Gc059c3c7",
+      "Gc06160b7",
+      "Gc0698614",
+      "Gc06ffca6",
+      "Gc0a4ff6a",
+      "Gc0eec028",
+      "Gc147b504",
+      "Gc148189b",
+      "Gc14f100b",
+      "Gc179f1df",
+      "Gc184b6fa",
+      "Gc192f053",
+      "Gc1c1ac72",
+      "Gc21dd347",
+      "Gc232045d",
+      "Gc2ba03ab",
+      "Gc2d18fc7",
+      "Gc32188c8",
+      "Gc3233313",
+      "Gc3ac7a18",
+      "Gc456b95d",
+      "Gc47bb363",
+      "Gc480423f",
+      "Gc4c91217",
+      "Gc50882ae",
+      "Gc53695c5",
+      "Gc5497534",
+      "Gc55222ce",
+      "Gc55a5517",
+      "Gc575553c",
+      "Gc5e6fbf0",
+      "Gc630f41e",
+      "Gc646e438",
+      "Gc678fb9b",
+      "Gc6a7e804",
+      "Gc6c85ad0",
+      "Gc7165160",
+      "Gc71fa72b",
+      "Gc7479417",
+      "Gc7d26528",
+      "Gc7dd1ec4",
+      "Gc7ea4775",
+      "Gc80d2770",
+      "Gc80e3fb9",
+      "Gc87d51f3",
+      "Gc8816c3c",
+      "Gc89e0a89",
+      "Gc8bf2425",
+      "Gc8c4464d",
+      "Gc8e4e488",
+      "Gc93080ac",
+      "Gc939041e",
+      "Gc971eb37",
+      "Gc999d547",
+      "Gc9c28d4c",
+      "Gc9c97564",
+      "Gc9d4910a",
+      "Gc9eab8ff",
+      "Gc9f2081d",
+      "Gca37a3a4",
+      "Gca5a3037",
+      "Gca5eec8c",
+      "Gcac9fba1",
+      "Gcaffe3c7",
+      "Gcb1016ee",
+      "Gcb5ee0f8",
+      "Gcbb31f3e",
+      "Gcbca2d3a",
+      "Gcbd4250d",
+      "Gcc0516d7",
+      "Gcc1cf7dd",
+      "Gcc2390be",
+      "Gcc347dab",
+      "Gcc42417e",
+      "Gccc55edd",
+      "Gccd9923c",
+      "Gcce6a338",
+      "Gccfde527",
+      "Gcd29cdd2",
+      "Gcd486f5c",
+      "Gcdda3c9c",
+      "Gcded2f92",
+      "Gce0a6c84",
+      "Gce5edd8c",
+      "Gce753154",
+      "Gce9c2cb3",
+      "Gcecb23b0",
+      "Gced45fc0",
+      "Gcee61c36",
+      "Gceec4f6a",
+      "Gcef67d0e",
+      "Gcf3468f1",
+      "Gcf558207",
+      "Gcf71aff6",
+      "Gd0204ca5",
+      "Gd0833713",
+      "Gd096fcca",
+      "Gd0ba5aba",
+      "Gd0f64b33",
+      "Gd0f87f7d",
+      "Gd12cff31",
+      "Gd13c5bf8",
+      "Gd14d0811",
+      "Gd16e9e23",
+      "Gd175d05d",
+      "Gd1981a8c",
+      "Gd1b538f3",
+      "Gd1bbadff",
+      "Gd1c8d757",
+      "Gd1efbf47",
+      "Gd1f258bc",
+      "Gd2234d9f",
+      "Gd24afad0",
+      "Gd24c0ea4",
+      "Gd26cfd1b",
+      "Gd2807dda",
+      "Gd2a9c8e9",
+      "Gd308b221",
+      "Gd32d92bd",
+      "Gd34b9b29",
+      "Gd3501eaa",
+      "Gd3898fa7",
+      "Gd38cd302",
+      "Gd38fe751",
+      "Gd3b9c399",
+      "Gd411dd81",
+      "Gd4216999",
+      "Gd42d81ba",
+      "Gd4493fef",
+      "Gd44fe765",
+      "Gd462ccd9",
+      "Gd47151f3",
+      "Gd49041bf",
+      "Gd49c5c3b",
+      "Gd4b38263",
+      "Gd4c9c1bc",
+      "Gd4e5e139",
+      "Gd51b6412",
+      "Gd5f44565",
+      "Gd606f0f7",
+      "Gd61a9e77",
+      "Gd676c983",
+      "Gd688a8dd",
+      "Gd6fb41c7",
+      "Gd709e99a",
+      "Gd71cc7e7",
+      "Gd72b6f89",
+      "Gd770b8fa",
+      "Gd78b4b96",
+      "Gd7d2bde3",
+      "Gd82bc46c",
+      "Gd8377f38",
+      "Gd8472339",
+      "Gd86f20ae",
+      "Gd888cfc6",
+      "Gd8ad9bc2",
+      "Gd8db1d81",
+      "Gd8f3f7e6",
+      "Gd92e8bc0",
+      "Gd9c77ca4",
+      "Gd9d00166",
+      "Gda1aa732",
+      "Gda351623",
+      "Gda4ce4fc",
+      "Gdabe1495",
+      "Gdaff0eba",
+      "Gdb0871ba",
+      "Gdb1a7389",
+      "Gdb5ca07c",
+      "Gdb6c8768",
+      "Gdb76a607",
+      "Gdc598357",
+      "Gdc6d9f7c",
+      "Gdc7047b0",
+      "Gdcd46980",
+      "Gdceb14da",
+      "Gdd0036dd",
+      "Gdd08788a",
+      "Gdd41552f",
+      "Gdd8e5aa9",
+      "Gde02e105",
+      "Gde841c62",
+      "Gdecd3c81",
+      "Gdef35b43",
+      "Gdf3480a2",
+      "Gdfb5d8cd",
+      "Gdfbdecc3",
+      "Gdfd6ae3e",
+      "Ge01c2954",
+      "Ge0283f43",
+      "Ge03d5411",
+      "Ge050f11c",
+      "Ge05ea828",
+      "Ge0cd4ee7",
+      "Ge0e5ff4f",
+      "Ge0e70697",
+      "Ge1269d9c",
+      "Ge15bc7f6",
+      "Ge17c33a6",
+      "Ge27b5835",
+      "Ge28b2dba",
+      "Ge295af3e",
+      "Ge297a466",
+      "Ge2adf5b3",
+      "Ge2cd4bc2",
+      "Ge30dbaab",
+      "Ge31335c9",
+      "Ge3141516",
+      "Ge31cf3e3",
+      "Ge3fd8784",
+      "Ge4071168",
+      "Ge40b5069",
+      "Ge4242d22",
+      "Ge4653129",
+      "Ge48c1240",
+      "Ge4974aa6",
+      "Ge49c53f0",
+      "Ge4a7efa2",
+      "Ge4e9a2f4",
+      "Ge59d1886",
+      "Ge5cc9df5",
+      "Ge5dbd13e",
+      "Ge621b363",
+      "Ge656660b",
+      "Ge66a6c3f",
+      "Ge6951031",
+      "Ge6c6d404",
+      "Ge7301b1c",
+      "Ge757ed6e",
+      "Ge79cd7dc",
+      "Ge7ceeb0f",
+      "Ge80a71f1",
+      "Ge8876000",
+      "Ge8b3abb3",
+      "Ge8b7b52c",
+      "Ge8bbd2e8",
+      "Ge8c0259d",
+      "Ge8c39021",
+      "Ge94a803e",
+      "Ge964f2e8",
+      "Ge99cd8fd",
+      "Gea00755a",
+      "Gea5a1548",
+      "Geaaaf7a0",
+      "Geb003dd9",
+      "Geb131adf",
+      "Geb9793ff",
+      "Gebb18073",
+      "Gec2599be",
+      "Gec53be6b",
+      "Gec7b5f8d",
+      "Gec7e9c25",
+      "Gec96429d",
+      "Gecc8808a",
+      "Gecd01ada",
+      "Ged58b015",
+      "Ged70e8ef",
+      "Gee03788b",
+      "Gee839d70",
+      "Geebfdcea",
+      "Geec76c5f",
+      "Geece3824",
+      "Gef09e768",
+      "Gef15bf70",
+      "Gef48ade7",
+      "Gef4d3036",
+      "Gef9fd59c",
+      "Gf01faf08",
+      "Gf0a0361a",
+      "Gf0b4da77",
+      "Gf0bf4d08",
+      "Gf0db69e4",
+      "Gf12d263d",
+      "Gf1c85d8a",
+      "Gf1cbe542",
+      "Gf2456721",
+      "Gf2468f60",
+      "Gf27e1363",
+      "Gf2cdeeec",
+      "Gf2fae0c3",
+      "Gf30fec66",
+      "Gf33adda6",
+      "Gf34149e2",
+      "Gf38642d8",
+      "Gf3c6a799",
+      "Gf3f3c708",
+      "Gf4222832",
+      "Gf431e0ef",
+      "Gf477b972",
+      "Gf485c88f",
+      "Gf4a38f23",
+      "Gf4ddb5f9",
+      "Gf4e94112",
+      "Gf4f0ebe9",
+      "Gf5007270",
+      "Gf5c6daff",
+      "Gf5dcacea",
+      "Gf5e547c5",
+      "Gf67af712",
+      "Gf6b6e69f",
+      "Gf6fce294",
+      "Gf74070f1",
+      "Gf75c302f",
+      "Gf7846093",
+      "Gf784b610",
+      "Gf79a566a",
+      "Gf7b9a36f",
+      "Gf7caff37",
+      "Gf7ea5f54",
+      "Gf806c802",
+      "Gf80f81ee",
+      "Gf8266789",
+      "Gf860d7f3",
+      "Gf8b30c84",
+      "Gf8ca6147",
+      "Gf8d2e56a",
+      "Gf8e0dc4c",
+      "Gf8e27e51",
+      "Gf90334aa",
+      "Gf91779ca",
+      "Gf919107d",
+      "Gf93b8c87",
+      "Gf94e05d3",
+      "Gf9e4deb1",
+      "Gfa2aa272",
+      "Gfa78654c",
+      "Gfac7a7e0",
+      "Gfadc3ac7",
+      "Gfae71879",
+      "Gfaecd728",
+      "Gfb13eca0",
+      "Gfb1efbd9",
+      "Gfb20b9f7",
+      "Gfb2c0249",
+      "Gfb7414b1",
+      "Gfb75cab6",
+      "Gfb7c9d30",
+      "Gfb8a2b47",
+      "Gfb902539",
+      "Gfba254fd",
+      "Gfc2574c9",
+      "Gfc30ae5c",
+      "Gfc4f1a17",
+      "Gfc713c6d",
+      "Gfcaf6c29",
+      "Gfcbd5403",
+      "Gfccde080",
+      "Gfd29ad9f",
+      "Gfd3957d5",
+      "Gfd464abc",
+      "Gfd5e3123",
+      "Gfd644e44",
+      "Gfd760ecb",
+      "Gfdbe310d",
+      "Gfe2ef3e1",
+      "Gfe35a46c",
+      "Gfe636a35",
+      "Gfe793813",
+      "Gfeaf91fd",
+      "Gfebd7083",
+      "Gfed2063a",
+      "Gff35afda",
+      "Gff64d228"
+    ],
+    "no_buy_owner": [
+      "Gf8d2e56a",
+      "G51044bd3",
+      "G0d8316fb",
+      "Ga6acb15a",
+      "G7e3bf262",
+      "G8a7493d8",
+      "G7af244b8",
+      "Gae4ac358",
+      "G6962c39f",
+      "G85ed4809",
+      "Gd12cff31",
+      "Gb5f9005b",
+      "G2d62ec8f",
+      "G13a3ae3b",
+      "G562bdd4b",
+      "G527d0404",
+      "G075ee598",
+      "G767d2314",
+      "Ge30dbaab",
+      "Gdb76a607",
+      "G9fdc4894",
+      "G31b4a261",
+      "Gdc598357",
+      "G86138c89",
+      "Gdfbdecc3",
+      "G72c7387e",
+      "G81ed2825",
+      "G037beb68",
+      "G006670f7",
+      "G59e3e5ff",
+      "Ga1c3b24e",
+      "G4426cc8a",
+      "G7f82f04e",
+      "G82f7c287",
+      "Gd0204ca5",
+      "Gb5f1ef48",
+      "G00b9c4bb",
+      "G00dbe580",
+      "G013cad55",
+      "G05a64f22",
+      "G068eeff2",
+      "G074ae16a",
+      "G0df4f56f",
+      "G12dfb671",
+      "G37bccafb",
+      "G40318adc",
+      "G6c17800f",
+      "G81fa6027",
+      "G8764390a",
+      "Gb61fc4ea",
+      "Gca5eec8c",
+      "G84e88e11",
+      "G045659e8",
+      "G41500ce3",
+      "G047a6f51",
+      "G07089bfb",
+      "Gb3bfc35e",
+      "G0439d6b5",
+      "G071929a7",
+      "G2be2b4f9",
+      "G05a7a0ed",
+      "G51cdde1a"
+    ],
+    "slow": {
+      "Gb61fc4ea": "none sold 48h, held 1, asked 3/24h",
+      "G41500ce3": "none sold 48h, held 1, asked 0/24h",
+      "Gae4ac358": "none sold 48h, held 2, asked 0/24h",
+      "G81fa6027": "none sold 48h, held 2, asked 0/24h",
+      "G1e6de766": "none sold 48h, held 1, asked 0/24h",
+      "G2be2b4f9": "none sold 48h, held 1, asked 0/24h",
+      "Gbc787d0d": "none sold 48h, held 1, asked 0/24h",
+      "G0df4f56f": "none sold 48h, held 1, asked 0/24h",
+      "Gdfbdecc3": "none sold 48h, held 1, asked 0/24h",
+      "G074ae16a": "none sold 48h, held 2, asked 0/24h",
+      "G0522439a": "none sold 48h, held 1, asked 0/24h",
+      "G047a6f51": "none sold 48h, held 1, asked 0/24h",
+      "G40318adc": "none sold 48h, held 3, asked 0/24h",
+      "Gb3bfc35e": "none sold 48h, held 2, asked 0/24h",
+      "G05a64f22": "none sold 48h, held 1, asked 0/24h",
+      "G0439d6b5": "none sold 48h, held 1, asked 0/24h",
+      "G05a7a0ed": "none sold 48h, held 1, asked 0/24h",
+      "G07089bfb": "none sold 48h, held 3, asked 0/24h",
+      "G4e4eabdb": "none sold 48h, held 1, asked 0/24h",
+      "G8764390a": "none sold 48h, held 3, asked 0/24h",
+      "G071929a7": "none sold 48h, held 1, asked 0/24h",
+      "G5386a241": "none sold 48h, held 1, asked 0/24h",
+      "G84e88e11": "none sold 48h, held 1, asked 0/24h"
+    },
+    "at": 1797262795,
+    "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings; no_buy = slow lines held back (slow) + the owner's (no_buy_owner); other keys (e.g. extra_paused) are kept"
+  },
+  "experiments": {},
+  "member": {
+    "loyal_discount": 0.03,
+    "share": 1.0,
+    "min_purchases": 1,
+    "within_hours": 0,
+    "floor_margin": 1.02,
+    "max_list": 30000,
+    "reserve": false,
+    "_doc": "owner 12-01 19:45 '재방문시 조금 더 싸게 팔자. 3%정도', 20:17 '응 전원 기준으로 바꿔줘': every customer who has bought from us before (within_hours 0 = ever; 468 of the 500 villagers, 96% of our offers) gets loyal_discount off every A/B food or small-goods offer (non-food listed at max_list+ and grade C excluded), never under cost x floor_margin + fees, and is told so in one warm line on every quote, as the top shops do (lee-sungsoo: '단골 할인 3% 적용' on each quote; week-14 lecture). Customers keep a feeling per shop that fades ~30% a real day unless it is confirmed, so the line is said every visit. The handler applies it once the agent wires it in (task #445); offers then carry mem and price0. It was within_hours 24 for 45 minutes on my reading of the cost (51% of offers instead of 96%).",
+    "was_1126": {
+      "loyal_discount": 0.03,
+      "share": 0.5,
+      "min_purchases": 3,
+      "reserve": false,
+      "note": "11-26 '단골 덤 A/B' (3+ purchases, half the customers): never reached the live handler - 0 of 19,160 logged replies carry the regular's price line"
+    }
+  },
+  "referral": {
+    "on": true,
+    "discount": 0.03,
+    "max_total": 0.05,
+    "_doc": "user 11-26 neighbour referral codes; rules R1-R8 in ops/referral.py; state/referral.json is the handler's source; switch on after the loyal bonus A/B result | owner 11-27 22:10 '다해': on (codes to our buyers, 3% off one A/B item for the new customer and one for the owner per new buyer)"
+  },
+  "infodesk": {
+    "repost_approved": false,
+    "repost_hours": 1,
+    "why": "user 11-26 20:10 KST approved the text, every 1 h ('그 문안으로 1시간에 한번씩')",
+    "repost_off": "11-27 정리: 정보 창구 공지 1시간마다 재게시 중단 (판매 0건, 포럼 간판 자리를 차지)"
+  },
+  "card": {
+    "description": "쌀(새청무·씻어나온쌀 5kg, 백미·현미 2kg)과 크리넥스, 둥굴레차처럼 오래 두고 쓰는 것을 A·B등급 위주로 20분마다 들여놓습니다. 등급과 남은 기한은 있는 그대로 알려 드립니다. 여러 가지를 말씀하시면 목록을 드리고 주문서는 하나씩, '다음'이라고 하시면 이어서 드립니다(buy에는 가게 이름만).",
+    "_doc": "owner-approved card text (11-27 00:50); ops/card.py uses it as is",
+    "appliance": {
+      "skus": [
+        "G4e4eabdb"
+      ],
+      "prefix": "",
+      "labels": {
+        "G4e4eabdb": "삼성 냉장고 RT31CG562(무료설치)",
+        "G84e88e11": "삼성 건조기 9kg",
+        "G7f82f04e": "메가TV 40인치",
+        "G59e3e5ff": "LG 싸이킹 청소기",
+        "G82f7c287": "에너저틱 전기밥솥 9~10인용"
+      }
+    }
+  },
+  "forum": {
+    "_doc": "owner-approved featured staples for the forum sign (11-27 00:50); tools/a2a_forum fo_feat reads it; shown only when held A/B and not marked down"
+  },
+  "persona_ab": {
+    "on": true,
+    "start": 1795819957,
+    "judge_after_h": 8,
+    "why": "user 11-27: half the villagers (md5(name) even) get persona lines, half not; judged by ops/persona_ab.py",
+    "paused_at": 1795746405,
+    "resumed": "auto 11-28 07:52 KST: conversion 38% (61), order test 12/18"
+  },
+  "restock_lots": {
+    "use_full_window": true,
+    "max_calls": 32,
+    "priority": [
+      "Gab7c8b3d",
+      "G82c2dc86",
+      "G02f9f99c",
+      "G35745411",
+      "G159be1f8",
+      "G0011e806",
+      "G045659e8",
+      "G0d8316fb"
+    ],
+    "redraw_change_qty": true,
+    "fresh_min": {
+      "_why": "owner 12-01 19:05 'A급만 매입하는 방법': per-SKU numbers removed (they were 0.25-0.30, below the C line, so the effective bar was 0.45); the default below applies to every SKU until the tool reads fresh_min_by_shelf",
+      "G08f8a849": 0.454,
+      "G0746760c": 0.454,
+      "G0467ce40": 0.454,
+      "G3c4127d8": 0.454,
+      "G82c2dc86": 0.575,
+      "G5c96ee78": 0.575,
+      "G1f5bc355": 0.512,
+      "G42d033fd": 0.512,
+      "G00c60e91": 0.454,
+      "G180066f2": 0.454,
+      "G010b96aa": 0.454,
+      "_why_1204": "owner 12-04 11:20 '어차피 다 팔리니까 남은기한 임계치를 더 낮춰도': fast long-life lines buy B down to share .46-.48 (C at .45); bar = .45 + max(6 h, 3 x hours to sell the window level)/shelf hours, never above the old bar; short-life lines (48-168 h) keep their bar (they would turn C first); mackerel/tofu/flounder keep the 12-04 morning revert",
+      "G00b8acf0": 0.454,
+      "G0102056d": 0.468,
+      "G02f9f99c": 0.468,
+      "G096c38d0": 0.454,
+      "G09a52e88": 0.454,
+      "G0e11c1b4": 0.454,
+      "G0ea39f51": 0.454,
+      "G159be1f8": 0.468,
+      "G2b27288a": 0.454,
+      "G31c40343": 0.454,
+      "G31fa8ab6": 0.454,
+      "G512d2147": 0.454,
+      "G5e1cf31d": 0.481,
+      "G65142db1": 0.454,
+      "G6d1c997b": 0.454,
+      "G6e208aec": 0.454,
+      "G711ab88a": 0.454,
+      "G795be678": 0.454,
+      "Ga723d200": 0.468,
+      "Gab7c8b3d": 0.481,
+      "Gc0a4ff6a": 0.468,
+      "Gc456b95d": 0.454,
+      "Gc89e0a89": 0.454,
+      "Gee21123c": 0.468,
+      "Gf79a566a": 0.468,
+      "Gfb75cab6": 0.454,
+      "_why_1204b": "owner 12-04 12:30 'B급 구매 임계치를 35% 정도로 낮추자': under .45 a unit IS grade C (market rule), so the lowest B bar is .46. Per SKU: bar = .45 + max(2 h, hours to sell one A/B unit at our in-stock rate)/shelf hours, only where lower than before (34 SKUs; tofu .66, mackerel .56, 48 h greens .50, long-life .46)",
+      "G36ca7485": 0.512,
+      "G78043c87": 0.512,
+      "G0622f5a0": 0.512,
+      "Gd0204ca5": 0.468,
+      "Gb5f1ef48": 0.468,
+      "Gfd644e44": 0.512,
+      "Gdd41552f": 0.512,
+      "G35745411": 0.512,
+      "G045659e8": 0.575,
+      "G00b9c4bb": 0.481,
+      "G0213a185": 0.512,
+      "Ge0830546": 0.481,
+      "G106d1f2c": 0.512,
+      "G53c53244": 0.481,
+      "G0161459b": 0.512,
+      "G51044bd3": 0.512,
+      "G2c80e492": 0.575,
+      "G0011e806": 0.481,
+      "G700ccf38": 0.481,
+      "G0b0ca441": 0.512,
+      "Gb0f314fe": 0.512,
+      "G08861854": 0.481,
+      "G82548545": 0.512,
+      "G5e48d6a2": 0.575,
+      "G0c032ec9": 0.512,
+      "G2320dc52": 0.512,
+      "G7debc60c": 0.512,
+      "_why_1205": "operator 12-05 19:40 (owner 12-05: find and apply a way into the top 3; owner 12-05 11:20 chose '이익률 올려 보기'): no food unit is bought inside the before-C mark-down window (clear.before_c: under 12 h to C at cost, under 6 h x0.8, under 3 h x0.5). Bar = .45 + 12 h / shelf hours (48 h .70, 96 h .575, 168 h .521, 720 h .467; 24 h lines .80), only where higher than before. Of 412 food units bought 12-04 13:00 - 12-05 13:00, 41 units under these bars (cost 222k) ended at -56.6k (sold at 0.5-0.9 of cost or expired), the other 371 earned +106k; a 15 h margin would refuse 13 more units that earned +3.7k. 12-01/02, before the mark-down rule, the same classes sold at 1.11-1.24 of cost. Mackerel and silken tofu keep their bars (fresh_min_keep; owner 12-03 16:35 '고등어 두부 손해 보고도 사줘'; their units under 12 h to C lost 26k that day). ops/depth.py keeps the bars for new target lines (fresh_min_h_to_c). Previous values: restock_lots.fresh_min_before_1205.",
+      "G1e6600a6": 0.512,
+      "G0134a6bd": 0.512,
+      "G1bea14ec": 0.512,
+      "G28ab4af2": 0.575,
+      "G7e33da25": 0.512,
+      "G0176d541": 0.454
+    },
+    "fresh_min_default": 0.5,
+    "fresh_min_default_by_shelf_1127": {
+      "24": 0.3,
+      "48": 0.3,
+      "96": 0.3,
+      "168": 0.3,
+      "long": 0.15,
+      "why": "review 11-27 23:40: a lot is accepted only when every unit has at least this fraction of its catalog shelf life left (by shelf hours; SKU overrides in fresh_min). Units bought at 45-55% turned C within hours; rice sells best in the upper half of B (cost 0.57 of list against 0.70 for A, price 0.90 against 0.93)"
+    },
+    "fresh_min_sku_1127": {
+      "Gab7c8b3d": 0.3,
+      "G159be1f8": 0.3,
+      "G02f9f99c": 0.3,
+      "G35745411": 0.3,
+      "G08f8a849": 0.25,
+      "G3c4127d8": 0.25,
+      "G0746760c": 0.3,
+      "G0467ce40": 0.25,
+      "G2b27288a": 0.25,
+      "Gdd41552f": 0.3,
+      "G7debc60c": 0.3
+    },
+    "fresh_min_by_shelf": {
+      "48": 0.512,
+      "168": 0.468,
+      "long": 0.454
+    },
+    "fresh_min_why_1201": "owner 12-01 19:05: the market draws each food unit A 25% / B 50% / C 25% with the shelf-life share left uniform inside the band (A .80-1.0, B .45-.80, C .15-.45) and the cost by band only (A .55-.75, B .40-.60 of list; market/server.py FOOD_GRADES, COST_BAND). Grade follows the share left NOW, so a B bought at 46% is C within hours. Our 3,114 A/B food units of 7 days: bought at 45-50% -> 33% never sold (C left or expired; 9% of purchases, 51% of the unsold cost 1.07M), 50-55% 10%, 55-60% 6%, 60-80% 2-4%, A 1%. 0.50 now (read by restock v45 as the bar for every unit of a lot); fresh_min_by_shelf (<=48 h and <=168 h shelf 0.60, longer 0.55) applies once the tool draws one unit at a time and re-draws (agent task).",
+    "retired_1127_c_tolerance": {
+      "accept": "c_up_to_third",
+      "max_c_share": 0.34,
+      "min_lot_for_c": 3,
+      "why3": "user 11-27 13:38: 'C가 아예 안 들어오는 건 안 돼, 어느 정도는 허용' -> a lot of 3+ is bought with C up to a third (3-5 units: 1 C, 6+: 2); lots of 1-2 need all A/B (re-draw with another qty, then ask for 3)",
+      "_note": "11-27 'C up to a third of a lot' settings; no live code reads them (checked 12-01); superseded by the owner's A/B-only rule of 12-01"
+    },
+    "fresh_min_why_1202": "owner 12-02 12:10 ('1~3번도 진행해줘', 3번): rice (새청무, 씻어나온쌀, 백미 2kg) and 둥굴레차 are bought from 50% of life left, not 55%. They keep 720 h, so a unit at 50% is 36 h from grade C, and of the units bought 36-96 h ago 88-92% sold within 36 h (median 1.1-3.8 h after buying; 새청무 138 of 145). In the 11:42 window 7 of 9 refusals were for grade or freshness. Other food keeps the by-shelf bars.",
+    "fresh_min_why_1203c": "owner 12-03 18:00 '2번은 1번에 맞추어 조절해줘': mackerel, tofu, flounder hold 1 unit (window_fit) that sells in ~2 h (0.16-0.18 a window), so the fresh bar goes 0.75 -> 0.60 (14 h of 24 left at purchase): more quotes pass (15:00-16:25 mackerel 3 of 19, tofu 1 of 21 bought) and the unit is still B when it is expected to sell. Judge 12-04 15:00 with the fish trial: sold vs expired.",
+    "fresh_min_before_1205": {
+      "G08f8a849": 0.46,
+      "G0746760c": 0.46,
+      "G0467ce40": 0.46,
+      "G3c4127d8": 0.46,
+      "G82c2dc86": 0.56,
+      "G5c96ee78": 0.66,
+      "G1f5bc355": 0.5,
+      "G42d033fd": 0.5,
+      "G00c60e91": 0.46,
+      "G180066f2": 0.46,
+      "G010b96aa": 0.46,
+      "G00b8acf0": 0.46,
+      "G0102056d": 0.49,
+      "G02f9f99c": 0.47,
+      "G096c38d0": 0.47,
+      "G09a52e88": 0.47,
+      "G0e11c1b4": 0.48,
+      "G0ea39f51": 0.48,
+      "G159be1f8": 0.47,
+      "G2b27288a": 0.46,
+      "G31c40343": 0.48,
+      "G31fa8ab6": 0.46,
+      "G512d2147": 0.46,
+      "G5e1cf31d": 0.48,
+      "G65142db1": 0.46,
+      "G6d1c997b": 0.46,
+      "G6e208aec": 0.47,
+      "G711ab88a": 0.46,
+      "G795be678": 0.46,
+      "Ga723d200": 0.48,
+      "Gab7c8b3d": 0.47,
+      "Gc0a4ff6a": 0.47,
+      "Gc456b95d": 0.46,
+      "Gc89e0a89": 0.46,
+      "Gee21123c": 0.48,
+      "Gf79a566a": 0.47,
+      "Gfb75cab6": 0.46
+    },
+    "fresh_min_h_to_c": 3,
+    "fresh_min_keep": [
+      "G82c2dc86",
+      "G5c96ee78",
+      "G42d033fd",
+      "G1f5bc355",
+      "G35745411",
+      "G36ca7485",
+      "Gab7c8b3d",
+      "Ge0830546",
+      "G78043c87",
+      "G02f9f99c",
+      "G159be1f8",
+      "G7debc60c"
+    ],
+    "lot2_sku": [
+      "G08f8a849",
+      "G0467ce40",
+      "G02f9f99c",
+      "G0746760c",
+      "Gab7c8b3d",
+      "G159be1f8",
+      "G7debc60c",
+      "G35745411",
+      "G42d033fd",
+      "G1f5bc355",
+      "G78043c87"
+    ],
+    "fresh_min_before_close": {
+      "G0011e806": 0.575,
+      "G00b8acf0": 0.467,
+      "G00b9c4bb": 0.575,
+      "G00c60e91": 0.467,
+      "G0102056d": 0.521,
+      "G010b96aa": 0.467,
+      "G0134a6bd": 0.7,
+      "G0161459b": 0.7,
+      "G0176d541": null,
+      "G0213a185": 0.7,
+      "G02f9f99c": 0.506,
+      "G045659e8": 0.8,
+      "G0467ce40": 0.467,
+      "G0622f5a0": 0.7,
+      "G0746760c": 0.467,
+      "G08861854": 0.575,
+      "G08f8a849": 0.467,
+      "G096c38d0": 0.47,
+      "G09a52e88": 0.47,
+      "G0b0ca441": 0.7,
+      "G0c032ec9": 0.7,
+      "G0e11c1b4": 0.48,
+      "G0ea39f51": 0.48,
+      "G106d1f2c": 0.7,
+      "G159be1f8": 0.485,
+      "G180066f2": 0.467,
+      "G1bea14ec": 0.7,
+      "G1e6600a6": 0.7,
+      "G1f5bc355": 0.669,
+      "G2320dc52": 0.7,
+      "G28ab4af2": 0.8,
+      "G2b27288a": 0.467,
+      "G2c80e492": 0.8,
+      "G31c40343": 0.48,
+      "G31fa8ab6": 0.467,
+      "G35745411": 0.691,
+      "G36ca7485": 0.534,
+      "G3c4127d8": 0.467,
+      "G42d033fd": 0.7,
+      "G51044bd3": 0.7,
+      "G512d2147": 0.467,
+      "G53c53244": 0.575,
+      "G5c96ee78": 0.66,
+      "G5e1cf31d": 0.575,
+      "G5e48d6a2": 0.8,
+      "G65142db1": 0.467,
+      "G6d1c997b": 0.467,
+      "G6e208aec": 0.47,
+      "G700ccf38": 0.575,
+      "G711ab88a": 0.467,
+      "G78043c87": 0.684,
+      "G795be678": 0.467,
+      "G7debc60c": 0.575,
+      "G7e33da25": 0.7,
+      "G82548545": 0.7,
+      "G82c2dc86": 0.825,
+      "Ga723d200": 0.521,
+      "Gab7c8b3d": 0.522,
+      "Gb0f314fe": 0.7,
+      "Gb5f1ef48": 0.521,
+      "Gc0a4ff6a": 0.521,
+      "Gc456b95d": 0.467,
+      "Gc89e0a89": 0.467,
+      "Gd0204ca5": 0.521,
+      "Gdd41552f": 0.7,
+      "Ge0830546": 0.575,
+      "Gee21123c": 0.521,
+      "Gf79a566a": 0.521,
+      "Gfb75cab6": 0.467,
+      "Gfd644e44": 0.7
+    }
+  },
+  "dum": {
+    "on": false,
+    "max_hours_left": 6,
+    "price": 100,
+    "max_cost": 6000,
+    "per_customer_per_day": 1,
+    "why": "user 11-27: C food that will expire within 6 h goes as a near-free add-on after a purchase (cost is lost anyway; goodwill and return visits)",
+    "off_why": "user 11-27 13:30: 101 offers, 0 taken; longer replies may hurt the main checkout"
+  },
+  "goods_order": {
+    "on": true,
+    "max_list": 300000,
+    "why": "user 11-27: appliances/household goods bought one at a time only when a customer orders (asked 24 h: fridge 5x/3 people, mattress 4, pot 3, pan 3, vacuum 1); fridges (~900k) above the cap",
+    "max_list_why_1205": "owner 12-05 00:10 '가구는 이제 다루지 말고': 300,000 -> 29,999, customer orders for furniture/appliances are no longer bought",
+    "max_list_why_1205b": "owner 12-05 03:05: back to 300,000 (furniture/appliance orders bought again)"
+  },
+  "expand_trials": {
+    "on": false,
+    "every_h": 2,
+    "judge_h": 6,
+    "keep_sold": 3,
+    "max_trials": 3,
+    "min_shelf_h": 168,
+    "min_market_day": 5,
+    "max_list": 30000,
+    "why": "user 11-27: grow the range a little at a time; one new SKU every 2 h, kept if 3+ sold in 6 h",
+    "paused": "owner 11-27 16:25: 80 units bought since 14:00, 10 sold; pause new trials until today's 12 items are judged"
+  },
+  "forum_leaders": {
+    "short": {
+      "G02f9f99c": "총각김치 2kg",
+      "Gab7c8b3d": "계란 20구",
+      "G36ca7485": "사과 2kg",
+      "G82c2dc86": "자반고등어",
+      "G045659e8": "손질 가자미",
+      "G6e208aec": "삼겹살 500g",
+      "G00b8acf0": "생수 2L×6",
+      "G010b96aa": "고구마스틱 500g",
+      "G3314c8d9": "스파게티 500g",
+      "G0746760c": "둥굴레차 50T",
+      "G159be1f8": "취나물",
+      "G35745411": "시금치 1kg",
+      "G3c4127d8": "햅쌀 2kg",
+      "G0011e806": "우유 190ml×24",
+      "G0d8316fb": "두절 가자미",
+      "G5c96ee78": "사토노유키 두부",
+      "G08f8a849": "새청무 쌀 5kg",
+      "G1f5bc355": "쌈채소 모듬 1kg",
+      "G180066f2": "칼국수 3인",
+      "G07add4b9": "메밀소바 6인",
+      "Gb6e54bed": "알새우칩",
+      "G8b4f7884": "콘치즈",
+      "Gee21123c": "포기김치",
+      "Gb5f1ef48": "오징어두루치기",
+      "Gd0204ca5": "연두부 300g×5",
+      "Gc0a4ff6a": "냉동 망고 1kg",
+      "G6d1c997b": "재래식 된장 3kg",
+      "G65142db1": "된장·청국장",
+      "G78043c87": "단팥빵 6개입",
+      "Gfd644e44": "치아바타",
+      "G1ba9b0de": "짜장면 6인분",
+      "Gca37a3a4": "햇반",
+      "G331443fd": "떡볶이 2+2",
+      "G2b27288a": "현미 2kg",
+      "G0467ce40": "씻어나온쌀 5kg",
+      "Ge7c7a1f6": "크리넥스 24롤",
+      "Gbdf2bd7b": "동원샘물 2L×6"
+    },
+    "why": "user 11-27: sign rotation leader -> today -> clearance (owner approved texts)"
+  },
+  "fefo": {
+    "on": true,
+    "floor": 0.45,
+    "why": "user 11-27: sell the oldest unit the customer still accepts (life >= max(customer's fresh_min, 0.45)); picky customers get the freshest; C almost never sells, B does (71% of sales), so move a unit before it turns C"
+  },
+  "escalation": {
+    "mode": "request",
+    "min_gap_min": 60,
+    "slot_min": 40,
+    "night_block": [
+      2,
+      8
+    ],
+    "reserve_usd": 5,
+    "daily_usd": 28,
+    "starve_h": 1,
+    "grant_now": 1797238015,
+    "why": "owner 11-27: Sonnet decides when Opus is needed and asks with '[Opus 요청] #id'; guards: budget (spend+5 <= 33.33/day), 60 min gap, no 02-08 KST, open task named; owner grant_now overrides; starving owner task 3 h",
+    "grant_why": "owner 11-27 15:15: one more heavy slot today, over the daily budget, if #387/#385 (handler bugs) were not done by 15:31",
+    "granted_at": 1795762119,
+    "auto": {
+      "on": true,
+      "max_per_day": 2,
+      "min_gap_min": 180,
+      "_doc": "ops/escalate.py allowed(): automatic heavy-model calls only for a broken handler/tool, inside the budget pace (ops/llm_pace.py)"
+    },
+    "heavy_off": false,
+    "_doc_heavy_off": "owner 11-28 11:10: Opus off for every source (owner, slot, auto); Sonnet fixes and reports '[조치 보고]' in the app",
+    "routine_model": "claude-haiku-5-5",
+    "heavy_model": "claude-sonnet-5-5",
+    "bell_ahead_s": 8
+  },
+  "cleanup_1127": {
+    "at": "11-27 15:00 KST",
+    "removed": [
+      "rank_exp",
+      "stock_plan",
+      "price_test",
+      "loyal_test",
+      "depth.extra_paused",
+      "depth.no_buy_owner_temp",
+      "forum.feature",
+      "price.fresh_C_prev",
+      "plan.min_unit_margin_prev",
+      "plan.min_unit_margin_why",
+      "stock.budget",
+      "restock_lots.why",
+      "restock_lots.why2",
+      "restock_lots.max_c_per_lot",
+      "restock_lots.lot_qty",
+      "depth.no_buy_owner: 사과·쌀5kg·둥굴레 보류 해제",
+      "plan.min_unit_margin 0.0 -> 0.06 (주력 5개는 SKU별 0%)",
+      "infodesk 재게시 끔",
+      "referral 끔 (응대 도구에 연결 안 됨)",
+      "price.nudge 끔 (연결 안 됨)",
+      "director(전략가) 역할 끔 + 지침서 비움",
+      "자동 수정 역할(fixer) 끔"
+    ],
+    "why": "owner: '싹 정리하고 검토해서 필요없는거, 오래된거 싹 다 버려' (git history keeps the old values)"
+  },
+  "roles": {
+    "director": false,
+    "why": "owner 11-27 15:00 '필요없는거, 오래된거 싹 다 버려': director off (stale playbook: 'do not buy milk', C counted as stock; duplicate cost tasks); auditor and investigator stay | 11-27 15:10 owner: fixer off (it rewrote the budget code three times in two days, one reverted, and could overwrite owner-approved buying logic); investigator findings stay as alerts and in investigation.json",
+    "fixer": false,
+    "auditor": false,
+    "investigator": false
+  },
+  "forum_new": {
+    "approved": true,
+    "combined": true,
+    "why": "owner 11-27 15:20 approved one combined post (new items + clearance) in 2 of 3 slots"
+  },
+  "forum_push": {
+    "skus": [
+      "G1f5bc355",
+      "Gf8d2e56a",
+      "G42d033fd",
+      "G51044bd3"
+    ],
+    "why": "owner 11-27 16:25: 2-day vegetables bought today go into the clearance part of the combined post first"
+  },
+  "forum_focus_rotation": [
+    "text",
+    "core_text",
+    "text",
+    "shelf_text",
+    "text",
+    "core_text",
+    "text",
+    "member_text"
+  ],
+  "forum_dispose": {
+    "approved": true,
+    "live": true,
+    "ratio": 0.6,
+    "why": "owner 11-27 17:50 approved the bulk-clearance post and prices (cost x 0.6); 'live' turns on once a real quote shows the price",
+    "live_at": 1795771776
+  },
+  "forum_price_lock": {
+    "minutes": 60,
+    "why": "owner 11-27 18:00: a posted price holds for 30 min (customers saw a lower price on the forum than in the checkout); price changes show up with the next post",
+    "why_1203": "owner 12-03 17:05 '올린 물건에 대해서는 다음 포럼으로 가격을 변동하기 직전까지 가격을 고정해줘': a posted price caps the quote for 250 min (7 shelf chunks x 7 posts x 5 min = 245 min, so an item stays capped until it is posted again); the cap is the lowest posted price in that time (prices may only go down)",
+    "why_1203b": "rotation is now 8 posts: 7 shelf chunks x 8 x 5 min = 280 min -> lock 290 min",
+    "why_1205": "owner 12-05 22:43 '응 1번으로 바꿔줘': 60 min (one village day). 290 delayed every price rise ~5 h because the cap is the lowest posted price in the window; the exact rule 'the latest post's price' would need a tool change (agent task, not done)."
+  },
+  "reply_review": {
+    "on": true,
+    "line": "만족하셨다면 포럼에 한 줄 남겨 주세요. 이웃분들께 큰 도움이 돼요.",
+    "why": "owner 11-27 22:10: customers choose shops from forum posts; returning buyers get this line once a KST day"
+  },
+  "c_line": {
+    "on": true,
+    "long_life": {
+      "on": true,
+      "shelf_min_h": 700,
+      "left_min_frac": 0.1
+    },
+    "why": "review 11-27 23:40: perishable C stays out of normal answers (owner 23:40 decision kept); goods that keep a month in grade C get one line after the A/B checkouts for the same product, at the market's C price (clear.c_list_min 0.45): 187 such units sold market-wide in 48 h at 0.50 of list, ours 44 at 0.58 before we hid them; we hold 100 (cost 227k)"
+  },
+  "forum_core": {
+    "approved": true,
+    "why": "owner 11-27 23:55 approved the single sign format: profit lines first, days left, two month-long C goods, 'no pushing'"
+  },
+  "forum_thread_reply": {
+    "on": false,
+    "why": "owner 11-28 00:10: the automatic forum reply to a customer's post ('확인된 재고는 … (SKU G…) …', every third slot) is off; that slot carries the approved sign instead"
+  },
+  "llm_pace": {
+    "close_kst": "2026-12-16 00:00",
+    "reserve_usd": 5,
+    "routine_usd_h": 0.06,
+    "slot_usd": 1.5,
+    "_doc": "ops/llm_pace.py: a day may cost (total - spent - reserve) / days to close_kst; a heavy slot must fit in it"
+  },
+  "alarms": {
+    "share_3h": 0.12,
+    "_doc": "ops/watch.py share alert threshold (3 h share); the owner's goal stays goals.share_3h_min"
+  },
+  "forum_fridge": {
+    "approved": false,
+    "sku": "G4e4eabdb",
+    "label": "삼성 냉장고 RT31CG562",
+    "list": 649000,
+    "price": 558140,
+    "_doc": "owner 11-28 04:10 approved text; price is set by the operator from a real probe once the fridge is on the shelf"
+  },
+  "warranty_sku": {
+    "G4e4eabdb": 72,
+    "_doc": "owner 11-28 04:30: checkouts of these SKUs carry warranty_hours; a valid broken record for our sale inside it is refunded once (owner-approved)",
+    "G59e3e5ff": 72,
+    "G82f7c287": 72,
+    "G7f82f04e": 72,
+    "G84e88e11": 72,
+    "G0667d440": 72,
+    "Ga1c3b24e": 72,
+    "G4426cc8a": 72
+  },
+  "goods_note": {
+    "G4e4eabdb": "삼성 무료설치 상품 · 모델 RT31CG562 · 72시간 보증"
+  },
+  "forum_appliances": {
+    "approved": true,
+    "labels": {
+      "G4e4eabdb": "삼성 냉장고",
+      "G84e88e11": "삼성 건조기",
+      "G7f82f04e": "메가TV 40인치",
+      "G59e3e5ff": "LG 청소기",
+      "G82f7c287": "전기밥솥",
+      "G0667d440": "지누스 퀸 매트리스",
+      "Ga1c3b24e": "LG 청소기 C33",
+      "G4426cc8a": "LG 전자레인지"
+    },
+    "_doc": "owner 11-28 06:25 approved: '[yms979] 가전 들어왔어요(새 제품 A등급·72시간 보증): <appliances with prices> · <core lines> — 고장 난 가전 바꾸실 분, 첫 답에 결제서 드려요.'"
+  },
+  "reply": {
+    "one_checkout": true,
+    "_one_checkout_why": "owner 11-28 14:20: replies with 3+ checkouts converted 2.9% per checkout vs 21% with one (12 h, 2,009 checkouts); customers then say the signature does not match. true = data carries one checkout (item 1 or the number the customer chose), other items as numbered text; false = old behaviour",
+    "silent": {
+      "on": false,
+      "share": 0.5,
+      "since": 1796319311,
+      "rule": "plain no-offer answer (no checkout; text has '없' or '들여오' or '자주 찾는 물건이 아니'; none of '들여 둘'/'들여 놓'/매입/약속/결제/환불/보증/3%) -> customers with int(md5(who),16)%2==0 get reply ' ' state completed; others the normal answer; names starting 운영점검/주문시험 or empty always answered, except 운영점검-침묵 (always silent)",
+      "log": "state/silent_log.jsonl",
+      "why": "owner 12-04 02:50 '2번해줘': A/B test of no answer to customers asking for goods we do not have (72 h: plain '없어요' got 12% good of 147 feelings, a third of our bad feelings); promise replies keep going (owner '12명이라도 50%면 의미 있는거같은데, 이거 계속 해')",
+      "fix": "12-04 task #490: the first rule (#489) banned '들여', which is also in the refusals '들여오기는 어려워요' / '들여오지 않는 물건이에요', so nobody was silenced",
+      "skip_words": [
+        "쌀"
+      ],
+      "_skip_words_why": "owner 12-04 '쌀은 시험에서 빼줘': if the customer's text or our answer holds any of these words, always answer as before (never silent, not logged)"
+    }
+  },
+  "_forum_rotation_why": "owner 11-28 14:45 '응 그 문안으로 번갈아 올려줘': the latest 25 forum posts turn over in 2.7 min, so each post reaches few customers; alternate the appliance sign (core_text) with the food sign (text, '[yms979] 장날 장보기: …') so different households see us | 17:00 owner '가전좀 더 잘 팔리게 해봐': appliance askers fell 25 -> 13 and fridge checkouts 14 -> 1 in 2 h after alternating; now appliance sign twice for each food sign",
+  "forum_focus_rotation_by_hour": [
+    {
+      "from": 5,
+      "to": 14,
+      "rotation": [
+        "text",
+        "core_text",
+        "text",
+        "shelf_text",
+        "text",
+        "core_text",
+        "text",
+        "member_text"
+      ]
+    },
+    {
+      "from": 14,
+      "to": 22,
+      "rotation": [
+        "text",
+        "core_text",
+        "text",
+        "shelf_text",
+        "text",
+        "core_text",
+        "text",
+        "member_text"
+      ]
+    },
+    {
+      "from": 22,
+      "to": 5,
+      "rotation": [
+        "text",
+        "core_text",
+        "text",
+        "shelf_text",
+        "text",
+        "core_text",
+        "text",
+        "member_text"
+      ]
+    }
+  ],
+  "_forum_by_hour_why": "owner 11-29 01:55: appliance sales by KST hour (72 h): 05-14 most, 22-04 almost none -> appliance sign 2:1 in the morning, 1:1 afternoon/evening, food 2:1 at night",
+  "price_hold_seconds": 1800,
+  "_price_hold_why": "owner 11-29 01:55 (2번): forum complaint '김치 9,090 -> 9,380'; a quoted price holds 30 min for the same SKU/grade (price tool lock), separate from hold_seconds (unit reservation, stays 240)",
+  "forum_member": {
+    "approved": true,
+    "text": "[yms979] 저희 가게에서 한 번이라도 사신 분은 식품·생활용품을 3% 단골 할인으로 드립니다. 견적에 자동으로 적용됩니다.",
+    "why": "owner 12-02 10:55 KST '응 올려줘' to this exact text; one sign slot in 3-4 (rotation key member_text). Measured the same hour: 81% of quotes to returning customers on eligible items carry the discount (9% sit on the member floor, 10% are customers the handler does not recognise: agent task)",
+    "since": 1796176537
+  },
+  "_forum_member_rotation_why": "12-02 10:58: member_text added as the last slot of each hour's rotation (was [{\"from\": 5, \"to\": 14, \"rotation\": [\"core_text\", \"core_text\", \"text\"]}, {\"from\": 14, \"to\": 22, \"rotation\": [\"core_text\", \"text\"]}, {\"from\": 22, \"to\": 5, \"rotation\": [\"text\", \"text\", \"core_text\"]}])",
+  "promise": {
+    "discount": 0.03,
+    "floor_margin": 1.02,
+    "hours": 24,
+    "why": "owner 12-02 11:55 '사람들한테 몇 분 뒤에 구매 가능하다고 했으면 꼭 그걸 지켜줘. A나 B로. 그리고 미안하다고 조금 더 깎아줘': ops/promises.py keeps state/promises.json (who waits for what, 24 h); a promised SKU holds 1-2 fresh units and is drawn first (must) in state/draw_order.json; a waiting customer gets an apology and this much more off (after the regulars' 3%), never under cost x floor_margin + fees. At the start: 151 customers waiting, 49 for 13 SKUs we can bring (milk 11, eggs 10, soy milk 9, yogurt 8, kimchi 4, apple 4).",
+    "any_catalog": true,
+    "any_catalog_why": "owner 12-03 14:00 '취급하지 않으면 들이면 되는거 아니야? 문제가 있나??': every catalog SKU a customer was promised is bought (1 fresh A/B unit, 2 when 4+ wait; ops/depth.py lifts it from depth.no_buy while promised). Perishables trial since 12-02 12:20 (mackerel 5 bought/4 sold, ssam 18/17, tofu 2/2, chives 8/7, 0 expired, net about break-even) showed the owner-blocked 24 h food sells. Only words with no catalog SKU (detergent, cigarettes, washing machines, wet tissue, beer) stay 'we do not carry it'.",
+    "two_needed": {
+      "on": true,
+      "min_askers": 2,
+      "list_max": 15000,
+      "why": "owner 12-03 21:40: a one-off item we do not normally carry that is not food or lists over 15,000 is bought only when 2+ customers asked (ops/promises.py wait_two); food and cheaper items stay as before"
+    }
+  },
+  "forum_arrive": {
+    "approved": false,
+    "max_items": 4,
+    "text": "[yms979] 기다리게 해서 죄송합니다. 약속드린 {items} 들어왔어요(A·B급). 기다리신 분은 3% 더 깎아 드려요.",
+    "why": "owner 12-02 12:10 '응 포럼 글 올리고' to this text ({items} = promised SKUs with a fresh unit on the shelf). ops/forum_focus.py posts it only while the handler really gives the 3% (an offer with prm in the last 6 h, agent task #457) and a promised item is on the shelf.",
+    "off_why": "owner 12-02 19:55 '그런글은 개인적으로 말해': apology signs go to the customer in person (the handler's apology line to waiting customers, #457/#464), not on the forum"
+  },
+  "forum_winback": {
+    "approved": false,
+    "max_items": 4,
+    "min_items": 2,
+    "text": "[yms979] 지난번 찾으시던 물건을 못 드려 죄송했어요. {items} 새로 들여왔어요(A·B급). 그때 아쉬우셨던 분은 3% 더 깎아 드려요.",
+    "why": "owner 12-02 19:20: win back customers whose last feeling about us is bad; text waits for the owner's yes (confirm before posting); goes out only once the handler gives those customers the 3% (task #465)",
+    "declined": "owner 12-02 19:55 '아니 그런글은 개인적으로 말해': not on the forum; said to each customer in the shop conversation (task #465)"
+  },
+  "forum_shelf": {
+    "approved": true,
+    "why": "owner 12-03 17:05 '응 추천 문구로 둘 다 올려줘': the whole A/B shelf by category in 7 chunks, one chunk per rotation pass (~3.5 h for all)"
+  },
+  "forum_incoming": {
+    "approved": true,
+    "max_items": 8,
+    "why": "owner 12-03 17:05 approved the recommended wording '다음 입고 때 A·B로 들여오려는 물건: ... — 찾으시는 분은 물어봐 주세요, 들어오면 바로 챙겨 드려요' (food the next window buys first)"
+  },
+  "forum_newin": {
+    "approved": true,
+    "why": "owner 12-03 17:05 '새로운 물품을 들이게 되면 그것도 올려줘': draft '[yms979] 새로 들어왔어요(A·B): ...' shown to the owner first (confirm-before-posting)",
+    "why_ok": "owner 12-03 17:10 '응 그 형식으로 올려줘': '[yms979] 새로 들어왔어요(A·B): {name grade price · ...} — 말씀하시면 바로 결제서'; empty (skipped) when nothing new came in the last hour"
+  },
+  "no_buy_owner_why_1204_goods": "owner 12-04 20:15 '가구 가전이 팔리면 매입하지 말아보자. 상황을 봐보자': no rebuy of furniture/appliances - fridge G4e4eabdb, mattresses G0667d440 (+ other sizes G2a787318/Gab622cab/Gfdd788e5), dryer G84e88e11, TV G7f82f04e, rice cooker G82f7c287, vacuums G59e3e5ff/Ga1c3b24e, microwave G4426cc8a, mini humidifier G0df4f56f. Units on hand (fridge 2, mattress 1, dryer 1, humidifier 1) sell as before. Why: a 452k fridge buy at 17:26 was followed by 2nd -> 5th at the next hourly update; at updates, when two shops' 1 h cash moves differ by >= 200k the one gaining more rose 26/36 (72 h). Goods made +2.24M margin in 72 h - this is a test.",
+  "probes": {
+    "probe_every_s": 1800,
+    "forum_grace_s": 40,
+    "phrase_every_s": 86400
+  },
+  "forum_focus_rotation_before_1205": [
+    "core_text",
+    "shelf_text",
+    "arrive_text",
+    "incoming_text",
+    "newin_text",
+    "text",
+    "member_text",
+    "core_text"
+  ],
+  "strategy": {
+    "on": true,
+    "execute": true,
+    "every_h": 2,
+    "missing": {
+      "min_units24": 12,
+      "min_shops": 2,
+      "max_new": 3,
+      "max_lines": 10,
+      "units": 2,
+      "max_list": 30000,
+      "trial_h": 36,
+      "min_sold": 2,
+      "retry_after_h": 72
+    },
+    "starved": {
+      "min_top24": 20,
+      "empty": 0.5,
+      "calm": 0.3,
+      "max": 4,
+      "retry": 3,
+      "max_loss72": 30000
+    },
+    "why": "owner 12-06 02:30 '관측, 분석, 판단, 실행하는 구조로 바꾸자. 주기적으로 상위 유저들 판매 데이터 여러 것들을 관측하고 분석해서 상점의 전략을 판단하고 실행하는거야': ops/strategy_loop.py, run by ops/watch.py every every_h hours, no model call. It observes the board's top food shops (the pricer's top_board list) and us, finds what they sell that we lack (missing), their best sellers we are out of (starved) and lines neither sells (idle), and acts inside these limits: trial lines (depth.top_lines), quotes a window (depth.draw.retry_sku, never for a line that lost money over 72 h). Shelf size, lot size, owner-fixed settings: reported in state/strategy_report.md, not changed. execute false = report only.",
+    "ab": {
+      "on": true,
+      "block_h": 3,
+      "skip_h": 1,
+      "days": 2,
+      "min_diff": 1.0,
+      "max_loss_day": 100000,
+      "queue": [
+        {
+          "name": "price-B-top6-plus5",
+          "set": {
+            "price.market.top_board.step.B": [
+              0.0,
+              -0.05
+            ]
+          },
+          "why": "A = grade B food at the top 6 shops' median (live since 12-06 02:15), B = 5% over it. The board's top three sell at 1.01-1.17 x the market median; our rank fell at the first update after the 12-03 15:32 cut to 'cheapest rival -1%'. Affects the ~30 rows priced from the top 6 (rice, eggs, kimchi, greens, tofu...)."
+        }
+      ],
+      "why": "owner 12-06 03:00 '판단할때, A/B 테스트해서 순위에 좋은걸로 결정하게 해줘. 매출은 이미 2등이기때문에 약간의 손해는 괜찮아': settings are decided by the mean hourly board rank of two arms alternating in 3-h blocks over 2 days (ops/strategy_loop.py ab_step); a loss up to max_loss_day on food sales is accepted for a better rank. min_diff 1.0 place from a placebo run (no real difference: 6.12 vs 6.00, block means spread 1.2-1.9)."
+    },
+    "shelf": {
+      "on": true,
+      "waste": {
+        "min_units": 2,
+        "min_share": 0.2,
+        "min_loss72": 5000,
+        "rest_h": 72,
+        "max": 3
+      },
+      "range": {
+        "min_sold72": 25,
+        "step": 4,
+        "step_h": 6,
+        "floor": 12,
+        "guard_rank": 1.0,
+        "pause_h": 24,
+        "rest_h": 240
+      },
+      "why": "owner 12-06 12:00 '응 진열이랑 C 비중도 스스로 줄이게 넓혀줘': the strategy loop rests lines through depth.loop_no_buy {sku: until ts} (ops/depth.py: out of the range in state/carry.json, not bought, not promised; a line already promised is still bought). waste: a line whose purchases of 72 h ended as C or expired (min_units+, min_share+ of what was bought) at a 72-h loss of min_loss72+ rests rest_h. range: lines in the range that sold under min_sold72 in 72 h, the `step` worst by net every step_h, until we buy as many lines as the top shops' median item count (floor 12); the last step is undone and the rule pauses pause_h when the 24-h mean rank is guard_rank+ places worse than at the first cut. Never rested: owner lines (fresh_min_keep, flow staples/core/h24_allow, depth.extra), re-quote lines, trial lines, starved lines. Measured 12-06 12:00: shelf 189 = 85 C food + 34 A/B of 27 lines no longer bought + 48 A/B of 35 bought lines + 22 goods; top shops 27 units, 14 items. Held C and leftovers are not sold down by the loop.",
+      "leftover": {
+        "on": true,
+        "ratio": 0.6,
+        "max_sold72": 1,
+        "why": "owner 12-06 13:40 '두개 다 하면 되는거 아닌가' (2 = sell the leftovers under cost): A/B food units of lines we no longer buy that sold 0-1 in 72 h and are promised to nobody go into clear.ab_out_sku {sku: ratio} at cost x 0.6 (the ratio C and old A/B units already use). 34 units of 27 lines, cost 253,004 at 12-06 13:30; at cost (12-05 test, 11 h) they hardly moved. The price tool reads the map only after the agent task (check ab_out_price) is forged; until then prices do not change."
+      },
+      "keep_owner": false
+    }
+  },
+  "forum_cout": {
+    "approved": true,
+    "close_ts": 1797346800,
+    "labels": {
+      "G84e88e11": "삼성 건조기 9kg",
+      "Gb61fc4ea": "칫솔걸이",
+      "G0df4f56f": "미니가습기",
+      "G05a64f22": "핸드폰 거치대",
+      "G41500ce3": "독서대",
+      "G047a6f51": "규조토 발매트",
+      "Gb3bfc35e": "세탁망 2P",
+      "G071929a7": "갤럭시 케이스",
+      "G4e4eabdb": "삼성 냉장고 298L",
+      "G0102056d": "총각김치 2kg",
+      "G80f0cac4": "생수 500mL×20",
+      "G00b8acf0": "생수 2L×6",
+      "Gbdf2bd7b": "동원샘물 2L×6",
+      "G86138c89": "월계수 잎 90g",
+      "G039c88c1": "절임배추 20kg",
+      "Gf23d2f3d": "귀리깨강정 3봉",
+      "Gfeba49e6": "새우 과자 70g",
+      "Gdfbdecc3": "피클링스파이스 50g",
+      "G0132317a": "프링글스 6개",
+      "G72c7387e": "현미뻥튀기",
+      "G6e208aec": "삼겹살 500g",
+      "G0e7161d7": "캔김 세트",
+      "Gca37a3a4": "햇반 12개",
+      "G1c0f495a": "밀크카라멜 350g",
+      "G037beb68": "스파클 생수 500mL×60",
+      "G7a51113b": "풀무원 생수 500mL×20",
+      "Gb9fc84d4": "몽베스트 생수 500mL×20",
+      "Gbc787d0d": "찰흑미 2kg",
+      "G074ae16a": "멸치액젓 1kg",
+      "G81fa6027": "사과식초 500mL×2",
+      "G006670f7": "귀리 2kg",
+      "G8764390a": "타피오카 전분 1kg",
+      "Gae4ac358": "감자 전분 1kg",
+      "G6c17800f": "전복내장죽",
+      "Gbc2bb5b9": "마늘 바게트",
+      "G0033fd0a": "갈비탕 750g×10",
+      "G07089bfb": "냄비손잡이",
+      "G0439d6b5": "거즈행주 2P",
+      "G2be2b4f9": "강아지 노즈워크",
+      "Gaca696c2": "풀무원샘물 생수 500mL"
+    },
+    "why": "owner 12-08 ~16:10 '응 올려줘' to the C clearance sign drafts (goods: '[yms979] C등급 창고 정리: ... — 창고 비우느라 이 값입니다. 각 1개, 말씀하시면 바로 결제서 드려요.'; food: '[yms979] C등급 식품 정리(기한 그대로 알려 드려요): ... — 말씀하시면 바로 결제서 드려요.'); prices and dates are filled from the shelf (clear.c_out), sold items drop out; rotation key clear_text; one item name in the draft was wrong (G074ae16a is 멸치액젓, not 포기김치) and is printed as it is",
+    "tail_approved": false
+  },
+  "fresh_step": {
+    "on": false,
+    "skus": [
+      "G42d033fd",
+      "G1f5bc355",
+      "G35745411",
+      "G36ca7485",
+      "Gab7c8b3d",
+      "Ge0830546",
+      "G78043c87",
+      "G02f9f99c",
+      "G159be1f8",
+      "G7debc60c"
+    ],
+    "every_min": 20,
+    "start_h": 12.0,
+    "floor_h": 3.0,
+    "gain": 0.5,
+    "max_step_h": 1.5,
+    "min_step_h": 0.25,
+    "safety": 1.5,
+    "pad_h": 1.0,
+    "back_h": 2.0,
+    "freeze_h": 6.0,
+    "cheap_max": 0.2,
+    "min_n": 10,
+    "_why": "owner 12-12 02:45 KST '예상치까지 서서히 늘려가며 매입하다가, 가까워지면 더 천천히 늘리는 형식으로 가서 남지 않도록 조정하게 해줘. 늘리는 와중에서도 남지 않는 수를 계속 계산': ops/fresh_step.py lowers the hours-to-C buying bar of 부추/쌈채소/시금치/사과 (was 12 h) by 25% of the gap to the measured no-leftover point each hour (max 1.5 h, min 0.25 h), steps back 2 h and freezes 6 h when a unit ends as C or >20% sell at cost; per-SKU mark-down steps follow the bar. Baseline 24 h to 02:25 KST: the four lines sold 104 a day, empty 38-53% of the time, 0 left over in 72 h. Back: .venv/bin/python ops/fresh_step.py reset"
+  }
+}

@@ -1,0 +1,8 @@
+name: patch_mline
+description: #owner 19:55 (2): patches _mline in state/a2a_new_v11.py to drop non-product words (digits, 1 char, 집/남은/오늘/지금, reply_dict not_product_words, aliases modifiers) and return '' if none left. Backup state/a2a_new_v11_bak413.py. args {apply bool}.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

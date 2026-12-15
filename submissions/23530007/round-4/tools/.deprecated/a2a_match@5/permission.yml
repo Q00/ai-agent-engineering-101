@@ -1,0 +1,13 @@
+name: a2a_match
+description: Library for shop_a2a (load with exec). m_find(text, data, units) -> {units, keys, skus, list_mode, budget, want_cheap, similar}; one-syllable food words (쌀콩김빵떡귤배감무파꿀잼햄차죽면밥) standing alone match stock names containing that syllable, except inside other words; 쌀 without a size ranks 5kg first; words not in stock map through TABLE to a category (similar=True); list_mode caps at 5 SKUs. v5 (owner #91): m_rank puts units whose NAME contains the customer's core word (TABLE key or solo syllable found in the text) first, before budget and grade. m_budget(text, data); m_rank(opts, budget, want_cheap), 
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 5
+replaces: a2a_match@4

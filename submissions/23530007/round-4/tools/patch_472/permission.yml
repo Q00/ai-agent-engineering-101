@@ -1,0 +1,8 @@
+name: patch_472
+description: Owner #472: patches state/a2a_new_v11.py: promise line says 다음 매입 때(약 N분 뒤) A·B로 들여 둘게요 ... 3% 더 깎아 드릴게요; item not in draw_order -> '저희가 들여오지 않는 물건이에요.'; no similar-item offer in the missing branch. Backup state/a2a_new_v11_bak_472.py; compiles first; atomic. args {apply bool}
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

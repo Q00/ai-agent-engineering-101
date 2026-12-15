@@ -1,0 +1,13 @@
+name: restock
+description: Buy in open window. Wrapper: runs state/restock_base.py (v18 logic) patched. #159 depth targets first; #162 fast lines by held/target ratio; depth SKU at/above target never quoted; no-buy SKUs (depth.no_buy, depth/stock.extra_paused, 허브차 G11a4a7fe) never quoted; #163 fbud lot re-quoted shrunk to fit; v25 C unit -> 'gradeC' re-quote 2. v28 (#219): per unit est = list x min(MG[grade], price.match[sku][grade|'*'], price.market_avg[sku]/list); unit thin if est-est//100-210-cost < est x plan.min_unit_margin (0.06); lot refused why='margin' when thin units >= half. args {plan optional, max_spend opt
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 300000
+  timeout: 175
+logic: logic.py
+test: test.py
+version: 28
+replaces: restock@27

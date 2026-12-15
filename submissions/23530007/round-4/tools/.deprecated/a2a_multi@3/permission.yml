@@ -1,0 +1,13 @@
+name: a2a_multi
+description: Library (exec after a2a_state, a2a_price, a2a_match). mu_parts(text) splits a multi-item request on 이랑/랑/하고/그리고/및/와/,/·/+; greetings/fillers (안녕하세요, 혹시, 그리고, 좀...) are dropped from parts. mu_offer(text, c) with c={ns,kit,who,now,avail,Q,sd,sign(u,q,price)->jwt,save(lst),line(u,q,p)} -> None (fewer than 2 real items) or one reply with a numbered list, one checkout per item (items 2+ with second_item off, never under floor), data.checkouts [{n,sku,name,grade,price,checkout_jwt}]. Missing items are named only when the word is in the catalog (state/a2a_cat.json), as '두부: 지금 없음, 다음 입고(약 20분 뒤)'; al
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: a2a_multi@2

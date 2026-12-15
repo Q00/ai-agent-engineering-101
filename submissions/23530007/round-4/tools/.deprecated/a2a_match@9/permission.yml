@@ -1,0 +1,13 @@
+name: a2a_match
+description: Library for shop_a2a (load with exec). m_find(text, data, units) -> {units, keys, skus, list_mode, budget, want_cheap, similar, miss}; m_rank(opts, budget, want_cheap). v9 (owner #144): v8 tiers kept (0 = stock name holds a specific customer word); context words ('커피랑 곁들일 우유' -> 커피) are not core words; when no matched unit's NAME holds any specific asked word, similar=True (reply says 없음 + 비슷한 것) and miss lists asked words absent from names. run args {} self-test.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 9
+replaces: a2a_match@8

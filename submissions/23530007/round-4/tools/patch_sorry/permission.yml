@@ -1,0 +1,9 @@
+name: patch_sorry
+description: Owner #463: in state/a2a_new_v11.py the missing-item branch also fires for replies starting with '죄송해요, 찾으시는'. Backup state/a2a_new_v11_bak_sorry.py; compiles first; atomic. args {apply bool}
+permission:
+  write: [state/]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,13 @@
+name: shop_a2a
+description: A2A handler v41 = v40 (state/shop_a2a_v40.py, unchanged copy) plus owner #446 (3): payment-failure words (서명/거절/다시 발급/다시 보내) without a tx hash get an apology line, a fresh single checkout of the named item (else the customer's last offered sku) and the short buy line. Rollback: forge v40 from state/shop_a2a_v40.py.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 41
+replaces: shop_a2a@40

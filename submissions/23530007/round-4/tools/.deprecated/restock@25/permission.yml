@@ -1,0 +1,13 @@
+name: restock
+description: Buy in open window. Wrapper: runs state/restock_base.py (v18 logic) patched. #159 depth targets first; #162 fast lines by held/target ratio; depth SKU at/above target never quoted; no-buy SKUs never quoted; #163 fbud lot re-quoted shrunk to fit. v25 (#341, owner 'C는 이제 매입하지마'): any quote with even one C unit (quote grade 'C', or (expires_at-now)/shelf_hours < 0.45 when expiry known) is refused why='gradeC' for every kind and lot type (fill lots too), then the same SKU is re-quoted with 2 units (max 2 re-quotes per SKU per window); no old-rule exception after zero windows. Kept from v24: lots c
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 300000
+  timeout: 175
+logic: logic.py
+test: test.py
+version: 25
+replaces: restock@24

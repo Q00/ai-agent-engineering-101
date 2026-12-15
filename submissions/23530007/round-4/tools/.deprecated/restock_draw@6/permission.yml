@@ -1,0 +1,13 @@
+name: restock_draw
+description: #483 v6: v5 plus draw_order 'retry': a quote refused for gradeC/expiry is drawn again (same qty) up to retry times in the same window. args {plan optional}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1100000
+  timeout: 175
+logic: logic.py
+test: test.py
+version: 6
+replaces: restock_draw@5

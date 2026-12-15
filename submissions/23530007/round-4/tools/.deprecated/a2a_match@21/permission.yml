@@ -1,0 +1,9 @@
+name: a2a_match
+description: Library for shop_a2a (exec). v21 (#476): as v20, plus a customer word 세탁기 (without 건조기) only matches units whose name contains 세탁기, so a dryer is never offered for a washing machine.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 21
+replaces: a2a_match@20

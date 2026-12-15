@@ -1,0 +1,13 @@
+name: restock
+description: Buy in open window. Wrapper: runs state/restock_base.py (v18 logic) patched. v35 = v33 behaviour restored (owner m41220c): v34 main-SKU ordering, egg cap and C redraw removed (_MAIN empty, _rq (0,0)). Depth targets from params; SKU at/above target never quoted; no-buy SKUs never quoted; fbud lot shrunk to fit; margin from plan.min_unit_margin_sku[s] then plan.min_unit_margin; any C unit rejects a lot. args {plan optional}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 300000
+  timeout: 175
+logic: logic.py
+test: test.py
+version: 35
+replaces: restock@34

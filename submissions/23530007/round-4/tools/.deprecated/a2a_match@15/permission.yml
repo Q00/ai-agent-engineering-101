@@ -1,0 +1,8 @@
+name: a2a_match
+description: Library for shop_a2a (exec). v15 (#422): v14 plus specificity: a unit whose name contains a 3+ char word of the customer's text (or its prefix, so 총각김치는 works) ranks before units hit only by a category word (김치). Freshest A/B first per SKU; C last.
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 15
+replaces: a2a_match@14

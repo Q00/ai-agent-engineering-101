@@ -1,0 +1,13 @@
+name: shop_a2a
+description: A2A handler v32 (#373 덤) = v31 front plus a2a_dum: messages from shop agents (a2a_info.in_handle) go to the paid info desk; then du_take ('덤' with a live offer -> params.dum.price checkout); else the unchanged v30 flow from state/shop_a2a_v30.py, then du_after adds one 덤 line (short-dated food, once per customer per KST day) when params.dum.on. Any a2a_info/a2a_dum error -> plain v30 flow reply. Rollback: v31 = same without the a2a_dum steps.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 32
+replaces: shop_a2a@31

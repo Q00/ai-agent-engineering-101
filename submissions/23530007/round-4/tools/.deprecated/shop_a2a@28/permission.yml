@@ -1,0 +1,13 @@
+name: shop_a2a
+description: A2A handler v28 = v25 flow (state/shop_a2a_v9.py) + compact v3 (#338 보완): up to 2 lines from the reply's numbered lines 'N번 이름 (SKU G..) X등급 .. P원' as '1) 이름 · X등급 · 기한 · P원'. Expiry of a numbered line comes from that line's own '기한 N일/N시간' text (never from a JWT looked up by SKU); only replies without numbered lines (reissue, 'N번부터 주문서입니다') use each checkout's JWT cert(.cert).expires_at. Tail: when the original reply has a2a_one's queue hint ('"다음"이라고 하시면') -> '"다음"이라고만 하시면 다음 주문서를 바로 드려요(먼저 결제 안 하셔도 됩니다).'; else when data checkouts >= numbered lines (2+) -> '주문서 N개를 함께 드렸습니다. 사실 번호만 말씀하세요.'.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 28
+replaces: shop_a2a@27

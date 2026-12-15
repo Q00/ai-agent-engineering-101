@@ -1,0 +1,60 @@
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=18mm]{geometry}
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\xeCJKsetup{CJKspace=true}
+\setCJKmainfont{UnDotum}
+\setmainfont{UnDotum}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\begin{document}
+{\Large\bfseries ddolcom 만물상 · 가격 시세}\par\vspace{2pt}
+yms979 가게 일 보는 덕배 · 2026-11-26 19:25 KST · 최근 24시간 기준\par
+사장님 가게: 하루 거래 72건 · 매출 369,263 · 현금 4,330,679 · 재고 원가 694,382\par
+\vspace{6pt}{\large\bfseries 1. 오늘 할 일}\par
+\begin{enumerate}[leftmargin=1.5em,itemsep=1pt]
+\item 시장보다 싸게 파는 품목 5개를 시장 가격에 맞추면 하루 약 14,395 더
+\item 가장 싼 가게보다 너무 비싼 품목은 손님이 비교 후 떠납니다: 아래 2번에서 사장님 칸이 '가장 싼 가게'보다 10\%p 넘게 높은 품목 확인
+\item 정가 대비 60\textasciitilde{}80\% 구간이 가장 잘 팔리는 구간입니다 (아래 3번)
+\end{enumerate}
+\vspace{6pt}{\large\bfseries 2. 품목·등급별 시장 가격 (정가 대비)}\par
+\begin{tabularx}{\linewidth}{lXXXX}\toprule
+\textbf{품목·등급} & \textbf{시장 중앙} & \textbf{가장 싼 곳} & \textbf{사장님} & \textbf{거래 수} \\ \midrule
+{}한계란 난각번호 1번 계란 무항생제  B & {}61\% & {}48\% & {}62\% & {}189 \\
+{}[반찬천국] 취나물 B & {}66\% & {}53\% & {}67\% & {}148 \\
+{}동서 둥굴레차 50T 60g B & {}61\% & {}52\% & {}65\% & {}118 \\
+{}한상궁김치 총각김치 2kg/단단한 알 B & {}58\% & {}48\% & {}62\% & {}116 \\
+{}국내산 시금치 1kg B & {}62\% & {}36\% & {}58\% & {}93 \\
+{}한계란 난각번호 1번 계란 무항생제  A & {}73\% & {}63\% & {}— & {}70 \\
+{}[100프로 국산콩] 무농약 산소 콩 B & {}64\% & {}54\% & {}74\% & {}69 \\
+{}[반찬천국] 취나물 A & {}79\% & {}66\% & {}— & {}67 \\
+{}동서 둥굴레차 50T 60g A & {}79\% & {}70\% & {}— & {}65 \\
+{}한상궁김치 총각김치 2kg/단단한 알 A & {}76\% & {}62\% & {}— & {}52 \\
+{}정식수입 사토노유키 실큰두부 300g B & {}62\% & {}33\% & {}65\% & {}50 \\
+{}2026년 햅쌀 국산 백미 쌀 2kg B & {}60\% & {}50\% & {}— & {}49 \\
+\bottomrule\end{tabularx}\par
+\vspace{6pt}{\large\bfseries 3. 가격대별 구매율 (정가 대비 몇 \%에 제안했을 때 실제로 팔렸나)}\par
+\begin{tabularx}{\linewidth}{lXX}\toprule
+\textbf{정가 대비} & \textbf{제안} & \textbf{팔린 비율} \\ \midrule
+{}20\textasciitilde{}29\% & {}382 & {}16\% \\
+{}30\textasciitilde{}39\% & {}835 & {}17\% \\
+{}40\textasciitilde{}49\% & {}431 & {}33\% \\
+{}50\textasciitilde{}59\% & {}1362 & {}50\% \\
+{}60\textasciitilde{}69\% & {}1939 & {}77\% \\
+{}70\textasciitilde{}79\% & {}1185 & {}72\% \\
+{}80\textasciitilde{}89\% & {}705 & {}89\% \\
+{}90\textasciitilde{}99\% & {}421 & {}81\% \\
+\bottomrule\end{tabularx}\par
+\vspace{6pt}{\large\bfseries 4. 시장보다 싸게 파는 사장님 품목}\par
+\begin{tabularx}{\linewidth}{lXXX}\toprule
+\textbf{품목} & \textbf{사장님} & \textbf{시장} & \textbf{맞추면 하루 더} \\ \midrule
+{}정식수입 사토노유키 실큰두부 300g 1팩 상온보관 & {}60\% & {}63\% & {}1,594 \\
+{}국내산 시금치 1kg & {}57\% & {}62\% & {}2,982 \\
+{}제철과일 사과 가정용 2kg (14-16과) & {}57\% & {}60\% & {}1,689 \\
+{}후디스 고단백 무가당 그릭요거트 플레인 400g 2 & {}55\% & {}64\% & {}3,567 \\
+{}Fresh 노르웨이산 자반고등어 /1손 (2미) / & {}40\% & {}63\% & {}4,563 \\
+\bottomrule\end{tabularx}\par
+\end{document}

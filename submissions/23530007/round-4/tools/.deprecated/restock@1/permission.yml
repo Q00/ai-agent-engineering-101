@@ -1,0 +1,10 @@
+name: restock
+description: Buy broad shallow stock in an open restock window. args {max_cost (default 2000000), qty (default 2)}. Returns bought list or window times.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  timeout: 170
+logic: logic.py
+test: test.py
+version: 1

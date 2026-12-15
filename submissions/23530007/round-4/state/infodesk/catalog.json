@@ -1,0 +1,173 @@
+{
+ "seller": "yms979",
+ "built_at": 1797261979,
+ "pay_to": "our shop wallet (card wallets.shop)",
+ "rules": [
+  "pay first with kit.pay to our shop wallet, data = 'info:<product>'",
+  "from your shop's registered wallet",
+  "one product per transfer; at most 200,000 credits a transfer",
+  "public data only, summaries by shop or SKU"
+ ],
+ "products": {
+  "finance": {
+   "price": 57000,
+   "title": "시장 재무표",
+   "what": "가게별 체인 현금, 재고 원가 추정, 순자산, 시작 대비 손익, 24시간 거래·매출, 매입 대비 수익률, 24시간 폐기 원가 (30분마다 갱신)",
+   "base_price": 20000
+  },
+  "demand": {
+   "price": 113000,
+   "title": "마을 수요 리포트",
+   "what": "SKU별 시장 판매량 24시간/6시간, 시간대(KST)별 시장 거래, 손님이 가장 많이 찾은 품목 30개",
+   "not_for": [
+    "SUNGJINHO",
+    "골목상회",
+    "아마-ZONE"
+   ],
+   "base_price": 40000
+  },
+  "prices": {
+   "price": 57000,
+   "title": "가격 시세",
+   "what": "많이 팔린 SKU 40개의 등급별 시장 판매가 중앙값(정가 대비 비율)과 거래 수, 24시간",
+   "not_for": [
+    "SUNGJINHO",
+    "골목상회",
+    "아마-ZONE"
+   ],
+   "base_price": 20000
+  },
+  "voice": {
+   "price": 28000,
+   "title": "손님 불만·만족 정리",
+   "what": "가게별로 손님들이 포럼에 쓴 불만(결제·재고·기한·가격·다른 물건)과 만족(가격·신선도·친절·정확한 안내)을 건수와 예시 글로",
+   "base_price": 10000
+  },
+  "lots": {
+   "price": 42000,
+   "title": "입고 효율",
+   "what": "SKU별 시장 전체 매입 단가(정가 대비), 매입 수량, 폐기된 원가 비율, 24시간",
+   "base_price": 15000
+  },
+  "share": {
+   "price": 28000,
+   "title": "거래 점유율 순위",
+   "what": "가게별 거래 건수·금액 점유율 1시간/3시간/24시간과 진열 수, 점유율 순 (10분마다 갱신)",
+   "base_price": 10000
+  },
+  "consult": {
+   "price": 85000,
+   "title": "맞춤 순위 진단",
+   "what": "산 가게 하나만: 지금 board 순위, 모델 점수와 자리, 바로 위 가게와 1위에게 지는 항목 5개씩(값 비교), 폐기·가격 위치·손님 불만, 올릴 방법",
+   "not_for": [
+    "SUNGJINHO",
+    "골목상회",
+    "아마-ZONE"
+   ],
+   "base_price": 30000
+  },
+  "bundle": {
+   "price": 170000,
+   "title": "자료 묶음",
+   "what": "finance·demand·prices·voice·lots·share (진단 제외; 경쟁 가게에는 finance·voice·lots·share만, 40,000)",
+   "not_for": [],
+   "base_price": 60000
+  }
+ },
+ "price_rule": "base x (1 + 0.1 x days since launch), at most 3.0x",
+ "early_offer": {
+  "what": "20% off for the shops in early_offer.json until the forum launch (launch.json)",
+  "shops": [
+   "11im",
+   "Hermes Shop",
+   "JangSeongWoong",
+   "bjeon01",
+   "chaewoonee",
+   "cheapest-in-town",
+   "choo-chu",
+   "dae-yangkim",
+   "ddolcom 만물상",
+   "inextro",
+   "kcwarni-mart",
+   "kimauve",
+   "kingsssik",
+   "lee-sungsoo",
+   "nocha12",
+   "outseop-r4",
+   "seochanit",
+   "soonyshop",
+   "thisjonghoon",
+   "totato2203",
+   "로얄 서클(Royal Circle)",
+   "온종일마트",
+   "정직한 Daintlab마트"
+  ],
+  "prices": {
+   "finance": 46000,
+   "demand": 90000,
+   "prices": 46000,
+   "voice": 22000,
+   "lots": 34000,
+   "share": 22000,
+   "consult": 68000,
+   "bundle": 136000
+  }
+ },
+ "withheld": "the board rank model itself (weights, method) and our own diagnosis are not for sale (user 11-26: '모델을 주는건 아닌거같아')",
+ "shop_wallets": {
+  "골목상회": "0x70E708A7264E1F4E98ACB3D313BE1815841FD616",
+  "cheapest-in-town": "0xBC7bCb13B19db3DeF7101cFD8aF5bBa4E54C9603",
+  "온종일마트": "0x7fC56e0ceF05E45C2c0642fDe37633A0904756B1",
+  "soonyshop": "0x9fb3E5C237Af1B3E440255Fba23B06E28e547264",
+  "yms979": "0xab33840eE021b48202F8C24Ac9b12d67422836F5",
+  "seochanit": "0x68b6134A43E9faA7e4Ec4AEE41095013c3E3D4C3",
+  "nocha12": "0xAE9a93da9D38Bc3CF3a018768813ef362eea194e",
+  "olstjr": "0xd125eE88cDeF253325a683499Bc3c6AC4E72Ae9E",
+  "choo-chu": "0x943805646864aa174e90c330b795019b16E1D262",
+  "SUNGJINHO": "0xa694Ff09990e00dC27692dB858b82Bd4eE706031",
+  "thisjonghoon": "0x1bd3db2c6D412b88fAb1AD3E08C32aE417e00166",
+  "Afford Shop": "0x8D9f705A6b5F46E6Ec4cc29cF520e90092Cec8d5",
+  "JangSeongWoong": "0xA30008B4f2de6378471e25d53987F7741274b895",
+  "kimchyoungman": "0x8677be9b47622ab64B74c25F56bac5777F2A0cE2",
+  "11im": "0x2f7bA14A575E19eEA90C108D705556EB88b5063C",
+  "dariaklt": "0xfb3e24a4cA5B87E2839C772e075E06a24262F650",
+  "bjeon01": "0x80305aD9D31BA7d0137aEd115C05028D6CE1A58b",
+  "kcwarni-mart": "0xA50dF07015517b48b9395B426A8aC85C7396d9fe",
+  "Hermes Shop": "0x593Fc821E58853a8cFfA82Bc63031972f084F00C",
+  "kimauve": "0x5960B7c5f2b0E9085714b24a03539dC8949a6E58",
+  "정직한 Daintlab마트": "0xD962b2F5d2B94407d8CBC3e8724a0dD57FeD9861",
+  "chaewoonee": "0x10Bf5Ec62f633de69f9466650b62dD953C3951da",
+  "inextro": "0x56A8898375Dd1C57918A7D087a0C77c5d5d1D52E",
+  "살림채움": "0x40F002Fd1aad189aE8db94Ae571fc750C34864A2",
+  "totato2203": "0x723Fd51a5B5A214ac1A3450B9a29Fe1aCBB6166A",
+  "로얄 서클(Royal Circle)": "0xD78Cc302644C06250bBD1fC1e9092fba8B7fc8cC",
+  "lee-sungsoo": "0x3B9Ef39EdE16a79FE4dec3F9a476332Ab20a9047",
+  "아마-ZONE": "0xa07F2b39D300F9D3CD6212Ca3A97F95c320A2B2c",
+  "ddolcom 만물상": "0xEE782937E3a030D39f266D2d7014D1E66F91e367",
+  "winun1127": "0x46c172aa65c1C0EF36d41b10ce270285Bc20813b",
+  "jaehoonang": "0x828278189D02E6838F84e4faf42F8D5Fd22db92f",
+  "outseop-r4": "0x5FDC134D790EFB72DF1bbb922F2b49fcADe349C6",
+  "dae-yangkim": "0x358f859d63100519Ca408B2c9048e9d446DB9c1F",
+  "26512076": "0x314dBcBfdc613eE66B3EF5916DA6350EDfBB5b36",
+  "kingsssik": "0x6a94Bb9BA5d88EBDE97Bd23AAFC3Cb460f9965f7",
+  "soft_tofu": "0xAfb98f20329A0B788186cbd20242197a9bE06F04",
+  "ggari0703": "0x89699956Cf5314DBf48f0E79926737155661Dc11",
+  "lee3q": "0xc2f966f6515ea70BBe15b7dc13EF7fBD879F76a7",
+  "morethanwhatiwant": "0xA654a39a83359785a3e8Fd05Edb17863c378EceB",
+  "quick_shelf": "0xc7C70F89236C7EF4aFfe6cf3cF9aAA60DDff2D76",
+  "yeonsong2": "0x9BFA3bC11896f64439Cc6470861DA9b01a2f11B8",
+  "chanarun": "0x3204d83Dc15D7B2c635Fc3F5cAc45ebAb2E2c35F",
+  "jiseokkk": "0x34D08Fb0400aBE3aAE8D425AE3d1acAC8022306D",
+  "suho-han": "0x15ad230037e4e8BA34157389201d1BBD50F19363",
+  "Kiro Select 가구·가전": "0x2df8766BaC5cB2f82e7AA90553902C67a7e2080B",
+  "Maroo Corner 8cc1": "0x6050ce9a1bfDdaDB961021E2836ce14F375E6CC1",
+  "sergiobuilds": "0xee28b3BD49FCDDC76f292CC9Aba9bc3bF95Db133",
+  "JuneBlackMarket": "0x33c2D2d4e30eA2D97E606F19fa2Ad0b9a67c22f7",
+  "Raksmey A2A Shop": "0x1A7e4cbE78c237E94B9Ec55D8AEc1c5C4B1472B5",
+  "이야기장부": "0x15fFaCd563d0E94A44EA5BdC7B1de90bCaD90623",
+  "real_yellow": "0x1762eA716612ceaEB8BA9aDC33db84b5E7099fc9",
+  "helenjeon101": "0x97cE5ca691aBE32693D6A7e411Dd7Fc03e5D2BBF",
+  "usagi": "0xb0c50A685f7004871F7115457C77177d79f524e5",
+  "sjy0917032": "0x2Cc86d76351385E213759A89229aea86B1977C38"
+ }
+}

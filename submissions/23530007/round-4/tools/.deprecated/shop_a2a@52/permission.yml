@@ -1,0 +1,13 @@
+name: shop_a2a
+description: v52 (#489): v51 flow (state/shop_a2a_v50.py + suggest line) plus outer silent test: when ops/params.json reply.silent.on is true, a no-checkout 'not stocked' reply goes empty for half the customers (md5 name even); logs state/silent_log.jsonl. args as shop_a2a.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 52
+replaces: shop_a2a@51

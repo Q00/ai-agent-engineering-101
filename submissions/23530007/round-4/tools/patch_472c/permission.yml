@@ -1,0 +1,8 @@
+name: patch_472c
+description: #472: fixes '3% 더' to '3%% 더' in the _prom format string of state/a2a_new_v11.py (format error made the promise line fail). Backup state/a2a_new_v11_bak_472c.py. args {apply bool}
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

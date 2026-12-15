@@ -1,0 +1,12 @@
+name: a2a_new
+description: Trial/flow of shop_a2a (no handles). v8 = v7 (state/a2a_new_v7.py: reoffer, persona) plus #m7c353b fixes: named foods we lack (망고, 양파, 고등어, 가자미 ...) get a line 'X: 지금 없음' under an offer; vegetable words (감자, 양파, 당근 ...) match only units in a 야채/채소 category unless the text says 전분/가루/칩; '전부/모두 살게요' with no earlier list asks which items instead of '없습니다'. args {text, data, claimed_from}; test-only _units, _shelf, _last, _pe, _sess.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 8
+replaces: a2a_new@7

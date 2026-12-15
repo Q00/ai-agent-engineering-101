@@ -1,0 +1,13 @@
+name: shop_a2a
+description: A2A handler v31 (#258) = front: messages from shop agents (a2a_info.in_handle: /api/agents shop names + infodesk catalog shop_wallets) go to the paid info desk (menu, pay-first on-chain check, each tx delivered once); all other senders (village customers) run the unchanged v30 flow from state/shop_a2a_v30.py (v29 flow + compact v3 + missing-items head line). If a2a_info fails, the customer flow runs.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 31
+replaces: shop_a2a@30

@@ -1,0 +1,13 @@
+name: restock
+description: Buy in open window. Wrapper: runs state/restock_base.py (v18 logic) patched. #159 depth targets first; #162 fast lines by held/target ratio; depth SKU at/above target never quoted; no-buy SKUs (depth.no_buy, depth/stock.extra_paused, 허브차 G11a4a7fe) never quoted; #163 fbud lot re-quoted shrunk to fit; v25 C unit -> 'gradeC' re-quote 2. v28 (#219) margin check per unit. v29 (#368): eggs Gab7c8b3d held at most 8 (lot never above 8 - held - bought); spinach G35745411 and any 콩나물 SKU (names in state/plan.json / state/a2a_inv.json) quoted only while held < half of its target; any C unit refuses the 
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 300000
+  timeout: 175
+logic: logic.py
+test: test.py
+version: 29
+replaces: restock@28

@@ -1,0 +1,13 @@
+name: restock
+description: Buy broad shallow stock in an open restock window (R4 two-call supply with kit.pay). args {max_cost default 1000000, qty default 1}. Returns bought list or window times.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 400000
+  timeout: 170
+logic: logic.py
+test: test.py
+version: 2
+replaces: restock@1

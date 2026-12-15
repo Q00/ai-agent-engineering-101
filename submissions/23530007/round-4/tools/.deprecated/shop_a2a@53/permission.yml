@@ -1,0 +1,13 @@
+name: shop_a2a
+description: v53 (#490): v52 with silent() condition 2 fixed: reply must contain 없 / 들여오 / 자주 찾는 물건이 아니, and none of 들여 둘, 들여 놓, 매입, 약속, 결제, 환불, 보증, 3%. args as shop_a2a.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 53
+replaces: shop_a2a@52

@@ -1,0 +1,13 @@
+name: restock
+description: v45 (owner m0247b1) = v44 plus: a quote refused as gradeC with qty>1 is re-quoted once more in the same window with qty//2 (min 1). args {plan optional}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1100000
+  timeout: 175
+logic: logic.py
+test: test.py
+version: 45
+replaces: restock@44
