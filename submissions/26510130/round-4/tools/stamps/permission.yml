@@ -1,0 +1,9 @@
+name: stamps
+description: 구매자의 과거 구매 횟수로 다음 구매 차수와 할인율을 계산합니다. args: buyer, purchases optional list or count
+permission:
+  identity: [shop]
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

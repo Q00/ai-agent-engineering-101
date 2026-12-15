@@ -1,0 +1,13 @@
+name: shop_front
+description: 6시간 등급별 시세와 단골 기록에 따른 예약 및 서명 결제서 발급
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, shop_front_reservations.json, shop_front.lock, buyers.json, shop_front_cache.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 20
+replaces: shop_front@19

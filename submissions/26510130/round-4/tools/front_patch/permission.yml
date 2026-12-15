@@ -1,0 +1,9 @@
+name: front_patch
+description: 창구 원본 보존과 파일 읽기. args snapshot,file,start,end,list
+permission:
+  write: [shop_front_v31_snapshot.py]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 6
+replaces: front_patch@5

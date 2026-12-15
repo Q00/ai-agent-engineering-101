@@ -1,0 +1,10 @@
+name: stock_summary
+description: 인증 재고와 최근 24시간 정산·마감 공지를 요약합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: stock_summary@1

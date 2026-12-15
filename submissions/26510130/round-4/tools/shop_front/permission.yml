@@ -1,0 +1,13 @@
+name: shop_front
+description: v20 백업 창구를 직접 실행해 재고·시세·예약·서명 결제서를 제공한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, shop_front_reservations.json, shop_front.lock, buyers.json, shop_front_cache.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 40
+replaces: shop_front@39

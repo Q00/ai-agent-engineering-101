@@ -1,0 +1,10 @@
+name: competitor_watch
+description: 최근 6시간 공개 거래의 SKU별 상위 판매점과 가격·보증 및 우리 재고를 competitors.json에 저장한다. 선택 args sku.
+permission:
+  network: [market.ourolabs.ai]
+  write: [competitors.json]
+  identity: [shop]
+  timeout: 45
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,8 @@
+name: review_logs
+description: 대화 로그 위치 및 최근 내용을 확인하고 필요시 notes.md에 점검 결과를 기록한다. args: note optional
+permission:
+  write: [notes.md]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

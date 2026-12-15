@@ -1,0 +1,9 @@
+name: shop_front
+description: 가게 카드를 게시하거나 고객 문의를 접수합니다. args: setup=true 또는 A2A 메시지
+permission:
+  write: [card.json]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 1

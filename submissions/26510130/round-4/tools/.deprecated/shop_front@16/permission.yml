@@ -1,0 +1,13 @@
+name: shop_front
+description: 실재고와 최근 정산가를 바탕으로 서명 결제서 및 흥정 제안을 제공하는 판매 창구
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 16
+replaces: shop_front@15

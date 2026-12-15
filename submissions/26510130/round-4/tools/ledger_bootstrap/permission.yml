@@ -1,0 +1,10 @@
+name: ledger_bootstrap
+description: 라운드 4 전체 원장을 한 번 훑어 가게 URL 및 구매자 기록 파일을 채웁니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [our_urls.json, buyers.json]
+  identity: [shop]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1

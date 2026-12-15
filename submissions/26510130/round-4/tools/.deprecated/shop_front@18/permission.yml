@@ -1,0 +1,13 @@
+name: shop_front
+description: 24시간 원장 꼬리 중앙값으로 견적하고 결제서를 발급하는 판매 창구
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, shop_front_reservations.json, shop_front.lock]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 18
+replaces: shop_front@17

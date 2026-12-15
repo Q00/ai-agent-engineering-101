@@ -1,0 +1,10 @@
+name: card_renew
+description: 가게 공개 카드를 갱신하고 가전 상품 정보를 포함한다.
+permission:
+  write: [card.json]
+  identity: [shop]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 2
+replaces: card_renew@1

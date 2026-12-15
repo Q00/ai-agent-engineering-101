@@ -1,0 +1,13 @@
+name: stock_buy
+description: 도매 매입 v14. 보유 대형 상품이 3개 미만이면 미보유 가전 SKU를 식품 SKU보다 앞에 자동 추가하고, 가전 매입에 1,200,000 및 잔액 35% 한도를 적용한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [shop_front_cache.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1000000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 14
+replaces: stock_buy@13

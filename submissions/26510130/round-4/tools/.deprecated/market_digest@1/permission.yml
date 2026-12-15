@@ -1,0 +1,9 @@
+name: market_digest
+description: 원장 꼬리의 특정 상품·우리 거래와 새 포럼 글을 간결하게 조회한다. args: sku, since
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

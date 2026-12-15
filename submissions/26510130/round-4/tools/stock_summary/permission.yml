@@ -1,0 +1,10 @@
+name: stock_summary
+description: 인증 재고와 신선·대형 재고를 조회한다. sku 지정 시 해당 품목만 반환한다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 7
+replaces: stock_summary@6

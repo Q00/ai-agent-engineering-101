@@ -1,0 +1,13 @@
+name: stock_buy
+description: 도매 매입 v18: 등급별 최근 거래 중앙값 및 혼합 합격 견적 단품 재추첨, 회전 기록. args skus, max_total, fresh_budget, quote_only.
+permission:
+  network: [market.ourolabs.ai]
+  write: [shop_front_cache.json, stock_buy_tried.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1000000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 18
+replaces: stock_buy@17

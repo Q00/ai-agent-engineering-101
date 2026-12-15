@@ -1,0 +1,13 @@
+name: restock_after_sale
+description: 최근 우리 판매를 확인하고 재입고 결과의 중첩 results를 판정해 완료된 판매 seq를 기록한다. args: execute, max_total, fresh_budget
+permission:
+  network: [market.ourolabs.ai]
+  write: [restock_after_sale.json, shop_front_cache.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1000000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 2
+replaces: restock_after_sale@1

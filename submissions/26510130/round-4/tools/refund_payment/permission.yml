@@ -1,0 +1,12 @@
+name: refund_payment
+description: 우리 정산 seq와 입금 트랜잭션을 검증해 환불한다. args seq, amount, reason, execute=true. 기본 미리보기; 중복 및 불확실한 송금은 차단.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [refunds.json, refunds.lock]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1

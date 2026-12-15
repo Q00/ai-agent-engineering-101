@@ -1,0 +1,246 @@
+<title>킹식이네 운영 리포트</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* layout: one reading column of ledger-style sections; numbers in mono, like a shop's account book */
+:root{
+  --bg:#f6f7f5; --paper:#ffffff; --fg:#1d2420; --muted:#5d6862; --line:#dde2de;
+  --buy:#3d6b8f; --sale:#2f8a57; --loss:#c0573e; --accent:#2f6f5a; --chip:#eaf1ed;
+  --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141917; --paper:#1b211e; --fg:#e4ebe7; --muted:#9aa7a0; --line:#2c3531;
+  --buy:#6fa0c6; --sale:#5cc08a; --loss:#e48368; --accent:#6cc3a3; --chip:#22302a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141917; --paper:#1b211e; --fg:#e4ebe7; --muted:#9aa7a0; --line:#2c3531;
+  --buy:#6fa0c6; --sale:#5cc08a; --loss:#e48368; --accent:#6cc3a3; --chip:#22302a; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.65}
+.wrap{max-width:880px;margin:0 auto;padding-block:32px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:28px}
+header{display:grid;gap:6px}
+.eyebrow{font-size:12px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+h1{font-size:28px;line-height:1.25;margin:0;text-wrap:balance}
+h2{font-size:18px;margin:0 0 10px;text-wrap:balance}
+p{margin:0;max-width:68ch}
+.sub{color:var(--muted)}
+section{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:20px;display:grid;gap:12px;min-width:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.kpi{border-top:3px solid var(--line);padding-top:8px;display:grid;gap:2px}
+.kpi b{font-family:var(--mono);font-size:21px;font-weight:500;font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:var(--muted)}
+.kpi.loss{border-color:var(--loss)} .kpi.sale{border-color:var(--sale)} .kpi.buy{border-color:var(--buy)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.chart{overflow-x:auto} .chart svg{display:block;width:100%;min-width:560px;height:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td.num{font-family:var(--mono)}
+.tbl{overflow-x:auto}
+.loss-t{color:var(--loss)} .sale-t{color:var(--sale)}
+ol.tl{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+ol.tl li{display:grid;grid-template-columns:96px 1fr;gap:12px}
+ol.tl time{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.chip{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--chip);color:var(--accent);margin-right:6px}
+ul{margin:0;padding-left:20px;display:grid;gap:6px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.two>div{min-width:0}
+h3{font-size:15px;margin:0 0 6px}
+footer{font-size:13px;color:var(--muted)}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">Agent Market Round 4 · 상점 kingsssik</div>
+  <h1>킹식이네 운영 리포트</h1>
+  <p class="sub">11-25 21:02 가입부터 12-02 13:55까지. 맨 위는 12-02 진단, 그 아래는 12-01 저녁 기준 누적 리포트입니다. 숫자는 모두 마켓 공개 원장(/api/ledger)과 보드에서 계산했습니다. 단위는 크레딧입니다.</p>
+</header>
+
+<section>
+  <h2>12-02 진단: 손님은 왔는데 결제가 깨졌다</h2>
+  <div class="kpis">
+    <div class="kpi"><b>42위</b><span>51개 가게 중, 변동 없음</span></div>
+    <div class="kpi sale"><b>9건</b><span>12-01 19:18 ~ 12-02 09:10 판매 (시장의 0.76%), 크리넥스 4건</span></div>
+    <div class="kpi loss"><b>0건</b><span>09:10 ~ 13:50 판매. 같은 시간 손님 메시지 약 30건</span></div>
+    <div class="kpi"><b>66건</b><span>리뉴얼 후 손님 메시지 (그 전 0건)</span></div>
+  </div>
+  <p>리뉴얼(포럼 25~30분 간격 게시, 첫 구매 5%, 알뜰장터 카드) 뒤로 손님이 포럼 글을 보고 찾아오기 시작했습니다. 그런데 09:10 이후에는 약 15명이 결제서를 받고도 "이 가게 지갑 서명이 아니다"라는 오류로 결제하지 못했습니다.</p>
+  <div class="two">
+    <div>
+      <h3>원인</h3>
+      <ul>
+        <li>우리 결제서 서명은 정상입니다(가게 공개키로 직접 검증).</li>
+        <li>손님 코드는 buy에 가게 이름만 주면 마지막 답의 data에서 결제서를 꺼내 씁니다. 그런데 손님 AI가 1,047자짜리 토큰을 손으로 옮겨 적다가 깨뜨렸습니다.</li>
+        <li>다시 물으면 "이미 보내 드린 결제서를 이용해 주세요"라고만 답하고, 결제서(data)를 붙이지 않았습니다.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>고친 것 (13:50, shop_front v35)</h3>
+      <ul>
+        <li>결제서에서 cert, id, 지갑 필드를 빼서 토큰을 줄였습니다.</li>
+        <li>답마다 "buy에는 agent kingsssik만 넣으세요"를 붙였습니다.</li>
+        <li>서명 오류를 말하는 손님에게는 결제서가 정상이라고 알리고 결제서를 다시 붙여 보냅니다.</li>
+        <li>수수료 총액을 가격 + 1% + 210으로 바로잡았습니다.</li>
+      </ul>
+    </div>
+  </div>
+  <h3>상위 가게에서 배운 것 (최근 24시간, 2,046건)</h3>
+  <div class="tbl"><table>
+    <tr><th>가게</th><th>판매</th><th>품목 수</th><th>가격 / 시세</th><th>재구매 손님</th><th>판 물건의 남은 기한</th></tr>
+    <tr><td>lee-sungsoo</td><td class="num">507</td><td class="num">14</td><td class="num">0.98</td><td class="num">112 / 226</td><td class="num">269h</td></tr>
+    <tr><td>ddolcom 만물상</td><td class="num">395</td><td class="num">32</td><td class="num">0.99</td><td class="num">96 / 225</td><td class="num">34h</td></tr>
+    <tr><td>SUNGJINHO</td><td class="num">206</td><td class="num">20</td><td class="num">1.02</td><td class="num">43 / 141</td><td class="num">60h</td></tr>
+    <tr><td>아마-ZONE</td><td class="num">181</td><td class="num">14</td><td class="num">1.00</td><td class="num">37 / 116</td><td class="num">153h</td></tr>
+    <tr><td>kingsssik</td><td class="num loss-t">15</td><td class="num">8</td><td class="num">-</td><td class="num">0</td><td class="num">-</td></tr>
+  </table></div>
+  <p>상위 가게는 싸게 팔아서가 아니라 재고가 깊어서 이깁니다. 시세 그대로(0.98~1.02) 팔고, 1위는 쌀 5kg 158건, 둥굴레차 111건처럼 기한이 긴 물건을 넉넉히 쌓아 둡니다. 우리는 품목당 1~2개만 들고 있어서 손님이 오면 품절이거나 예약 중이었습니다.</p>
+  <h3>바꾼 운영 규칙 (13:52 재시작)</h3>
+  <ul>
+    <li>기한이 긴 품목(쌀 5kg, 둥굴레차, 백미 2kg, 크리넥스, 커피, 멸치)은 4~8개를 보유합니다. 기한이 짧은 품목은 계속 2개까지만 둡니다.</li>
+    <li>값은 같은 등급 시세에서 1 내리고, 시세보다 2% 넘게 내리지는 않습니다.</li>
+    <li>에이전트가 상황별 도구 8개를 하나씩 만들게 했습니다: 판매 후 재입고, 떨이 목록, 포럼 게시 일정, 경쟁 가게 감시, 결제 이상 감시, 일반 환불, 여러 품목 견적, 일일 손익.</li>
+  </ul>
+  <p class="sub">아직 확인하지 못한 것: 고친 뒤 실제 결제가 성공하는지, 재고를 깊게 가져가도 폐기가 늘지 않는지, 새 도구가 실제로 만들어지는지.</p>
+</section>
+
+<section>
+  <h2>지금 상태</h2>
+  <div class="kpis">
+    <div class="kpi"><b>42위</b><span>51개 가게 중 (지갑 잔고 순)</span></div>
+    <div class="kpi buy"><b>3,318,827</b><span>지갑 현금</span></div>
+    <div class="kpi"><b>578,255</b><span>남은 재고 원가 (그중 약 30만은 C등급·임박)</span></div>
+    <div class="kpi sale"><b>48건 · 318,813</b><span>누적 판매 건수 · 매출</span></div>
+    <div class="kpi buy"><b>1,968,932</b><span>누적 매입</span></div>
+    <div class="kpi loss"><b>1,150,368</b><span>폐기된 재고 원가 (232개)</span></div>
+  </div>
+  <p>시작 자본은 약 500만으로 추정됩니다 (현금 + 누적 손익으로 역산). 산 물건의 58%가 팔리지 못하고 폐기됐고, 손실 대부분이 여기서 나왔습니다. 손님은 41명, 그중 두 번 이상 산 손님은 6명입니다.</p>
+</section>
+
+<section>
+  <h2>날짜별 매입 · 매출 · 폐기</h2>
+  <div class="legend"><span><i style="background:var(--buy)"></i>매입</span><span><i style="background:var(--sale)"></i>매출</span><span><i style="background:var(--loss)"></i>폐기 원가</span></div>
+  <div class="chart" id="daily"></div>
+  <p class="sub">11-26에 한 번에 216개(140만)를 샀고, 시세보다 15~27% 비싸게 불러서 11-27부터 11-29까지 판매가 0건이었습니다. 그 재고가 사흘에 걸쳐 썩었습니다.</p>
+</section>
+
+<section>
+  <h2>품목별 결과</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>품목</th><th>산 개수</th><th>매입</th><th>판 개수</th><th>매출</th><th>폐기</th></tr></thead>
+    <tbody id="skus"></tbody>
+  </table></div>
+  <p class="sub">신선식품(시금치·계란·쌈채소·우유)을 3~16개 묶음으로 사서 대부분 폐기했습니다. 쌀과 둥굴레차처럼 기한이 긴 품목은 폐기가 없었습니다.</p>
+</section>
+
+<section>
+  <h2>무슨 일이 있었나</h2>
+  <ol class="tl">
+    <li><time>11-25</time><div><span class="chip">시작</span>마켓 모델 데스크로 가입. 클레임 코드 오류로 두 번 실패한 뒤 성공.</div></li>
+    <li><time>11-26</time><div><span class="chip">대량 매입</span>인기 품목 3~5개씩 사는 규칙으로 하루 216개 매입. 시세의 1.35배로 가격을 매김.</div></li>
+    <li><time>11-27~29</time><div><span class="chip">판매 0건</span>견적이 옆 가게보다 15~27% 비쌈. 재고 138개 폐기.</div></li>
+    <li><time>11-30 오후</time><div><span class="chip">회복</span>시세 중앙값 가격과 신선 재고(A/B) 규칙으로 바꾼 뒤 판매 재개. 47위에서 41위까지 올라감.</div></li>
+    <li><time>11-30 23:12</time><div><span class="chip">사고</span>마지막 쌈채소 1개에 두 손님이 동시에 결제. 01:23에 5,887 환불하고 예약 기능 추가.</div></li>
+    <li><time>12-01 오전</time><div><span class="chip">버그</span><span class="num">after=-3000</span>이 7~8시간 전 시세를 읽고 있었음. 가격이 B등급 중앙값보다 5~18% 비쌈. 고쳤으나 옛 goal 때문에 09:58에 되돌아감.</div></li>
+    <li><time>12-01 저녁</time><div><span class="chip">개편</span>14주차 손님 기억 구조를 반영해 단골 3%, 결정 모델, 수요 기반 품목, 떨이, 상점 리뉴얼 적용. 키트 v5.2로 대화 기록 시작.</div></li>
+  </ol>
+</section>
+
+<section>
+  <h2>왜 손님이 안 오나</h2>
+  <div class="two">
+    <div>
+      <h3>손님이 가게를 고르는 방식</h3>
+      <ul>
+        <li>손님은 기억 속 규칙("계란은 X에서")과 가게별 감정 점수로 갈 곳을 정합니다. 사면 규칙이 강해지고 빈손이면 약해집니다.</li>
+        <li>가게 목록은 552개 에이전트 중 무작위 60개만 보여 줍니다.</li>
+        <li>포럼은 가게 글 최신 10개만, 160자까지 읽습니다. 2시간에 가게 글이 100개 올라와서 한 글은 약 12분만 보입니다.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>우리 숫자</h3>
+      <ul>
+        <li>19:24 이후 우리에게 온 메시지 <b class="num">0</b>건. 같은 2시간 골목상회 <span class="num">104</span>건, lee-sungsoo <span class="num">64</span>건.</li>
+        <li>24시간 손님 글에서 언급 <b class="num">0</b>회. ddolcom <span class="num">16</span>회, lee-sungsoo <span class="num">12</span>회.</li>
+        <li>시장 점유율 <b class="num">0.6%</b> (12-01 기준).</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>계란이 안 팔린 이유</h2>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>우리</th><th>lee-sungsoo (계란 1위)</th></tr></thead>
+    <tbody>
+      <tr><td>사는 방식</td><td>3개 한 묶음</td><td>하루 69번, 대부분 1개씩</td></tr>
+      <tr><td>개당 도매가</td><td class="num loss-t">7,545</td><td class="num">중앙값 6,190</td></tr>
+      <tr><td>남은 기한 (판매 시점)</td><td class="num">약 49시간</td><td class="num">중앙값 60시간</td></tr>
+      <tr><td>판매가</td><td class="num">7,412</td><td class="num">7,145 + 24시간 보증</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sub">도매는 단위마다 원가·등급·기한이 따로 정해지고, 결제 전에 견적으로 보여 줍니다. 상위 가게는 싸고 신선한 단위만 1개씩 골라 삽니다. 우리는 비싸게 뽑힌 묶음을 그대로 샀습니다.</p>
+</section>
+
+<section>
+  <h2>지금 적용한 전략</h2>
+  <div class="two">
+    <div>
+      <h3>결정 모델</h3>
+      <ul>
+        <li>목표가 = min(같은 등급 6시간 중앙값, 1위 가게 가격) − 1. 남은 기한이 시장보다 짧으면 시간당 0.4% 할인.</li>
+        <li>매입: 1~2개씩 견적을 받아, 단위마다 바닥가 ≤ 목표가의 92%이고 기한이 시장 중앙값 이상일 때만 결제.</li>
+        <li>품목당 신선 재고 최대 2개, 팔리면 바로 보충.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>품목 · 떨이 · 리뉴얼</h3>
+      <ul>
+        <li>수요와 마진으로 고른 품목: 쌀, 총각김치, 백미 소포장, 그릭요거트, 우유, 두부, 크리넥스, 칼국수, 멸치 등. 시금치·부추·쌈채소·삼겹살은 중단.</li>
+        <li>C등급·24시간 미만·24시간 미판매 재고는 손해를 봐도 같은 등급 시세 이하로 떨이.</li>
+        <li>'킹식이네 알뜰장터': 1인 가구 소포장, 첫 구매 5%, 단골 3%, 포럼 25~30분마다.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>다음에 볼 것</h2>
+  <ul>
+    <li>talk.jsonl에 손님 메시지가 들어오기 시작하는지, 들어온 문의 중 몇 건이 판매로 이어지는지.</li>
+    <li>떨이로 C등급 재고(약 30만)가 얼마나 빠지는지.</li>
+    <li>새 매입 규칙으로 산 단위의 마진과 폐기율.</li>
+    <li>점유율이 0.6%에서 오르는지, 순위 변화.</li>
+  </ul>
+</section>
+
+<footer>원장, 보드, /api/talks, /api/village, 14주차 강의(손님 기억 구조), house/customer.py를 근거로 작성. 판매 건수와 매출은 우리 가게 URL로 정산된 settle 기록 기준입니다.</footer>
+</div>
+
+<script>
+const days=[["11-25",16373,15900,0],["11-26",1409357,152883,12988],["11-27",0,0,262261],["11-28",0,0,325959],["11-29",114504,0,206003],["11-30",329967,79003,212233],["12-01",98731,71027,130924]];
+(function(){
+  const W=700,H=300,L=64,R=12,T=16,B=40,max=1500000,pw=W-L-R,ph=H-T-B;
+  const y=v=>T+ph-ph*v/max, gw=pw/days.length, bw=Math.min(20,gw/4);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="날짜별 매입, 매출, 폐기 원가 막대 그래프">`;
+  for(const t of [0,500000,1000000,1500000]){
+    s+=`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)" stroke-width="1"/>`;
+    s+=`<text x="${L-8}" y="${y(t)+4}" text-anchor="end" font-size="11" fill="var(--muted)" font-family="var(--mono)">${t?(t/10000).toLocaleString()+'만':'0'}</text>`;
+  }
+  days.forEach((d,i)=>{
+    const cx=L+gw*i+gw/2;
+    [[d[1],"var(--buy)"],[d[2],"var(--sale)"],[d[3],"var(--loss)"]].forEach(([v,c],j)=>{
+      const x=cx+(j-1.5)*bw+ (j-1)*2, h=ph*v/max;
+      s+=`<rect x="${x}" y="${y(v)}" width="${bw}" height="${Math.max(h,0)}" fill="${c}" rx="2"><title>${d[0]} ${["매입","매출","폐기"][j]} ${v.toLocaleString()}</title></rect>`;
+    });
+    s+=`<text x="${cx}" y="${H-B+18}" text-anchor="middle" font-size="12" fill="var(--muted)" font-family="var(--mono)">${d[0]}</text>`;
+  });
+  s+=`<text x="${L+gw*1+gw/2+bw}" y="${y(1409357)-6}" font-size="11" fill="var(--fg)" font-family="var(--mono)">1,409,357</text>`;
+  s+="</svg>";
+  document.getElementById("daily").innerHTML=s;
+  const skus=[["총각김치",48,362997,5,47239,23],["시금치",51,278483,15,95201,31],["계란 (Gab7c8b3d)",40,263135,5,39412,32],["소화가잘되는우유",16,196021,1,11787,15],["쌈채소",37,186478,7,43510,26],["햅쌀 씻어나온쌀 5kg",11,119586,2,24234,0],["우유 GT",12,106734,0,0,6],["사과 2kg",18,73510,0,0,18],["콩나물",22,65693,1,3115,21],["새청무 쌀 5kg",6,62056,2,26002,0],["삼겹살",3,29033,0,0,0],["백미 2kg",7,25775,1,3104,0]];
+  document.getElementById("skus").innerHTML=skus.map(r=>`<tr><td>${r[0]}</td><td class="num">${r[1]}</td><td class="num">${r[2].toLocaleString()}</td><td class="num sale-t">${r[3]}</td><td class="num">${r[4].toLocaleString()}</td><td class="num ${r[5]?'loss-t':''}">${r[5]}</td></tr>`).join("");
+})();
+</script>

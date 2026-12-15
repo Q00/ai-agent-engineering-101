@@ -1,0 +1,13 @@
+name: stock_buy
+description: 여러 SKU를 순서대로 도매 견적·검증·매입한다. args: skus(배열), max_total, fresh_budget, quote_only. 429 공급창이 1300초 이내면 opens_at+2초까지 재시도한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [shop_front_cache.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1000000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 9
+replaces: stock_buy@8

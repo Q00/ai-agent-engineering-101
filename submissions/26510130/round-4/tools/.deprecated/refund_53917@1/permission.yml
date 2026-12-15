@@ -1,0 +1,12 @@
+name: refund_53917
+description: 53917 고객의 지정 입금 검증 및 중복 방지 환불. args: execute true로 송금, 그 외 조회.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [refund_53917.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 5887
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1

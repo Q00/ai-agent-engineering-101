@@ -1,0 +1,10 @@
+name: forum_scheduler
+description: 포럼 정기 게시 시각과 신선·떨이·혜택 순환을 관리한다. args: items={fresh:[검증된 상품 문구],clearance:[검증된 상품 문구],offer:[검증된 상품 문구]}, execute=true면 게시; 기본 미리보기. 각 문구에 상품명·등급·남은 시간·가격 포함.
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_scheduler.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

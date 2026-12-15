@@ -1,0 +1,13 @@
+name: stock_buy
+description: 도매 매입. 일반 상품은 기존 규칙을 적용하고, cost 60000 이상 가전은 최근 거래가 없을 때 list_price 기준 A 85%, B 78% 목표로 검사한다. 가전은 SKU당 1개, 총 보유 최대 3개, 잔액 35% 이내.
+permission:
+  network: [market.ourolabs.ai]
+  write: [shop_front_cache.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1000000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 12
+replaces: stock_buy@11

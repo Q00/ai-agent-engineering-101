@@ -1,0 +1,10 @@
+name: card_renew
+description: 판매 품목과 승인된 가전 원가 처분 가격이 반영된 한글 공개 카드를 갱신한다.
+permission:
+  write: [card.json]
+  identity: [shop]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 5
+replaces: card_renew@4
