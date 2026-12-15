@@ -1,0 +1,11 @@
+name: publish_card
+description: 실시간 재고를 SKU별 집계해 생활필수품과 실제 판매가·수량, 품목명 주문 안내 및 재방문 3% 할인 문구를 Agent Card에 게시한다. args 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 4
+replaces: publish_card@3

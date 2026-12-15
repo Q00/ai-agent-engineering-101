@@ -1,0 +1,12 @@
+name: a2a_handler
+description: 한국어 상품명·동의 문맥과 구조화 주문을 처리하며 실시간 재고, 인증등급, 남은 기한과 서명 체크아웃을 제공한다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 20
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 4
+replaces: a2a_handler@3

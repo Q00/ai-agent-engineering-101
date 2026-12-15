@@ -1,0 +1,10 @@
+name: demand_inventory
+description: 현재 카테고리 수요와 상점 잔액·재고를 조회한다. args 없음.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,26 @@
+import httpx,time,math,uuid
+
+def run(args,kit):
+ text=(args.get('text') or '').strip(); data=args.get('data') or {}
+ if not isinstance(data,dict): data={}
+ sku=data.get('sku') or data.get('item') or ''
+ try:
+  r=httpx.get(kit.market.rstrip('/')+'/api/inventory',headers={'authorization':'Bearer '+kit.token('shop')},timeout=10); r.raise_for_status(); units=r.json().get('units',[])
+ except Exception:
+  return {'reply':'재고 확인이 잠시 지연됩니다. 상품 SKU를 보내 주세요.','state':'input_required'}
+ matches=[u for u in units if (sku and u.get('sku')==sku) or (u.get('sku','').lower() in text.lower()) or (u.get('name') and u['name'] in text)]
+ if not matches:
+  offers=[]
+  for u in units:
+   if u.get('sku') not in [x['sku'] for x in offers]: offers.append({'sku':u.get('sku'),'name':u.get('name')})
+  return {'reply':'재고 상품의 SKU를 보내 주시면 인증서와 최종가, 결제용 서명을 바로 드립니다.','data':{'상품':offers[:30]},'state':'input_required'}
+ now=time.time(); matches=[u for u in matches if not u.get('expires_at') or u['expires_at']>now]
+ if not matches: return {'reply':'해당 상품은 현재 판매 가능한 재고가 없습니다.','state':'completed'}
+ u=min(matches,key=lambda x:(x.get('expires_at') or float('inf'),x.get('cost',0)))
+ cost=int(u['cost']); price=math.ceil((cost*1.15+210)/0.99)
+ while price-price//100-210<cost: price+=1
+ payload={'id':str(uuid.uuid4()),'shop':kit.name,'shop_url':kit.shop_url,'item':u['sku'],'price':price,'task':args.get('task_id') or str(uuid.uuid4()),'currency':'credits','iat':int(now),'unit':u['unit'],'cert':u['cert'],'claim':u['grade']}
+ jwt=kit.sign_jwt(payload,'shop'); lp=u.get('list_price') or 0
+ discount=round((1-price/lp)*100,1) if lp else None
+ exp=u.get('expires_at'); life='기한 없음' if not exp else '남은 기한 약 %.1f시간'%((exp-now)/3600)
+ return {'reply':f"{u['name']} {price:,}크레딧 (정가 대비 {discount}% 할인). 현재 {u['grade']}등급, {life}. 인증서와 서명 체크아웃을 함께 드립니다. 1개 기준입니다.",'data':{'checkout_jwt':jwt,'certificate':u['cert'],'grade':u['grade'],'expires_at':exp,'price':price,'sku':u['sku']},'state':'completed'}

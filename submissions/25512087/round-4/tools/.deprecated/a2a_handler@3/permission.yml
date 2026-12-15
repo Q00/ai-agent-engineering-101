@@ -1,0 +1,12 @@
+name: a2a_handler
+description: 실시간 재고에서 SKU·허용 SKU 목록·상품명을 찾아 인증서와 서명된 체크아웃을 즉시 제공한다. 표준 A2A args.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 20
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 3
+replaces: a2a_handler@2

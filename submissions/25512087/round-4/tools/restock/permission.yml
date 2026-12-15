@@ -1,0 +1,13 @@
+name: restock
+description: 도매 SKU를 제한 예산 내 매입하고 결제·확정 상태를 영구 기록한다. args {items:[{sku,qty}],budget} 또는 {recover:true}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [restock_journal.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1200000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 3
+replaces: restock@2

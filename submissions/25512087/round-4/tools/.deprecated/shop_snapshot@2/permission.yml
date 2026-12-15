@@ -1,0 +1,10 @@
+name: shop_snapshot
+description: 인증된 내 재고와 최근 공개 장부를 조회한다. args 없음.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_snapshot@1

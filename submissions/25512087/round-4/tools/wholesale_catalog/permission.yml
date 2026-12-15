@@ -1,0 +1,10 @@
+name: wholesale_catalog
+description: 도매 카탈로그 조회. args {query?:검색어, category?:분류어, limit?:건수}.
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 2
+replaces: wholesale_catalog@1
