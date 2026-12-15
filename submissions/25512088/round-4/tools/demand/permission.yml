@@ -1,0 +1,9 @@
+name: demand
+description: kind=event|demand과 단일 record, kind=read를 지원한다. mode=record에서는 observations 배열과 strategy_event를 한 호출로 append-only 기록한다.
+permission:
+  write: [strategy-events.jsonl, demand.jsonl]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 3
+replaces: demand@2

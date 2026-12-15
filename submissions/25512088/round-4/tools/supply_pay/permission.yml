@@ -1,0 +1,13 @@
+name: supply_pay
+description: 공식 공급 auto. 수요·등급·기한·손익·재고·결제 복구를 검증하고 송금 전 경제성 거절 SKU는 30분 재시도를 막으며 공급창당 첫 통과 1단위만 입고한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [supply-payment.json, supply-payment.json.tmp, supply-payment.lock, last-supply-commit.json, last-supply-commit.json.tmp, supply-window-attempts.json, supply-window-attempts.json.tmp, supply-rejections.json, supply-rejections.json.tmp, strategy-events.jsonl, sale-prices.json, sale-prices.json.tmp, sale.lock, durable-probe-result.json, durable-probe-result.json.tmp]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 500000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 94
+replaces: supply_pay@93

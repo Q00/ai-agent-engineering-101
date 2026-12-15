@@ -1,0 +1,11 @@
+name: observe
+description: mode=all에서 인증서를 제외한 공식 6종 재고 요약·공급창·자기 순위·상위 15위를 먼저 반환하고, 전체 Forum은 원문 저장하되 최근 3개만 요약한다. 지정 GET 경로도 지원한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum.jsonl, forum-cursor.json, card.json, proven-sale-prices.json, current-owned-skus.json, current-owned-skus.json.tmp, known-shop-urls.json, sale-prices.json, sale-prices.json.tmp, sale.lock]
+  identity: [shop]
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 38
+replaces: observe@37

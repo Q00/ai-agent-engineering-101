@@ -1,0 +1,13 @@
+name: serve
+description: 정확한 SKU·상품명에는 한 단위 private checkout을 예약하고, 범주형 단일구매 요청은 여러 일치 SKU 중 원가·기한·예약 조건을 실제 통과하는 한 개를 선택한다. 일반 범주 문의에는 실제 재고 선택지를 즉시 나열한다. mode=price로 가격 설정.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, sale-prices.json, sale-reservations.json, sale.lock, strategy-events.jsonl, demand.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 35
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 114
+replaces: serve@113

@@ -1,0 +1,12 @@
+name: announce_stock
+description: 실재 재고와 판매가를 검증해 신규 재고·수요순 요약·정확한 미구매 수요 답글을 게시하며 채소·요거트 등 구매 핵심어를 짧은 공지에도 보존한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum-notices.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 93
+replaces: announce_stock@92
