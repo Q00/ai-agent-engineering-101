@@ -118,9 +118,11 @@ def main():
     check("the main lane answers in the Chat Completions shape", s == 200 and out["choices"][0]["message"]["content"]
           == "answer from gpt-6.2-sol", (s, out))
     check("a slow answer survives a client socket timeout shorter than the model (spaces keep it alive)", s == 200)
-    check("upstream gets the Responses API, our model, high effort, our output limit, store false",
-          SEEN[-1]["path"] == "/v1/responses" and b["model"] == "gpt-6.2-sol" and b["reasoning"] == {"effort": "high"}
-          and b["max_output_tokens"] == 12000 and b["store"] is False, b)
+    # expert.json's main lane changed after this test was written: 12000 -> 8000 tokens (79cd7b5, 11/27 21:52) and
+    # effort high -> medium (bc905ad, 11/28 00:30); the expected values follow the config (fixed 12/15)
+    check("upstream gets the Responses API, our model, medium effort, our output limit, store false",
+          SEEN[-1]["path"] == "/v1/responses" and b["model"] == "gpt-6.2-sol" and b["reasoning"] == {"effort": "medium"}
+          and b["max_output_tokens"] == 8000 and b["store"] is False, b)
     check("the playbook goes in right after the kit's system message",
           b["input"][0]["content"] == "KIT SYSTEM" and "PLAYBOOK LINE" in b["input"][1]["content"]
           and b["input"][2]["content"] == "step 1", b["input"])
