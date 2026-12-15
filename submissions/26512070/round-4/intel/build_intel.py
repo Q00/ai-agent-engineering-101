@@ -6,7 +6,7 @@ agent (and we) can study how the shops that sell actually sell. Read-only toward
 
     python -I -X utf8 build_intel.py [--hours 24]
 """
-import argparse, collections, json, sqlite3, statistics, time, urllib.request
+import argparse, collections, json, os, sqlite3, statistics, time, urllib.request
 from pathlib import Path
 
 AGENT = Path(__file__).resolve().parent.parent / "agent"
@@ -81,7 +81,13 @@ def main():
     for d in sorted(settles, key=lambda d: d["ts"]):
         first_buy.setdefault((d["shop_name"], d.get("buyer")), d["ts"])
 
-    db = sqlite3.connect(DATA / "intel.db")
+    # 12-16: building in place left intel.db without sku_prices when a run died midway
+    # (04:37 "no such table: sku_prices", earlier "UNIQUE constraint failed: shops.name"),
+    # and shop_presence then priced from cost (둥굴레차 1544 -> 2582). Build a temp file
+    # and swap it in only when complete, so readers always see a whole database.
+    tmp = DATA / "intel.db.tmp"
+    if tmp.exists(): tmp.unlink()
+    db = sqlite3.connect(tmp)
     db.executescript("""
     drop table if exists shops; drop table if exists sku_prices; drop table if exists shop_samples; drop table if exists meta;
     create table meta(k text primary key, v text);
@@ -144,7 +150,11 @@ def main():
                      {"name": OURS, "sales": 0, "forum_posts": shop_posts.get(OURS, {}).get("posts", 0)}),
     }
     db.execute("insert into meta values ('summary', ?)", (json.dumps(summary, ensure_ascii=False),))
-    db.commit()
+    db.commit(); db.close()
+    for i in range(10):
+        try: os.replace(tmp, DATA / "intel.db"); break
+        except PermissionError: time.sleep(2)
+    else: raise SystemExit("intel.db busy; kept the previous file, new build left at intel.db.tmp")
     (DATA / "intel_summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False, indent=1))
 
