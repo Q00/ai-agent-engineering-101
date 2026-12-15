@@ -1,0 +1,8 @@
+name: read_customers
+description: Reads logs/customers.jsonl from my directory and returns the last n entries. args {n (default 30)}.
+permission:
+  write: [logs/customers.jsonl]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

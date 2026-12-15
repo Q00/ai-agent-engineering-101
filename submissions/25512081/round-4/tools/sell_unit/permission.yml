@@ -1,0 +1,10 @@
+name: sell_unit
+description: Signs a checkout JWT with the shop wallet for one unit in my stock. args {unit, sku, price (credits), claim (A|B|C, the current grade), warranty_hours (0-72, default 24), cert (optional, the unit's market certificate copied as is), task (optional unique string)}. Refuses if price is below cost-covering fees (price must be at least 210 + 1%). Returns {checkout_jwt, payload, shop_receives}.
+permission:
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

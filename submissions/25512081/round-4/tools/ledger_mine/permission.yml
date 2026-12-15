@@ -1,0 +1,11 @@
+name: ledger_mine
+description: Reads the whole public ledger by following /api/ledger?after=<last seq> to the end and returns my shop's newest entries. My shop is matched by connection address (kit.shop_url, old URLs from join records, name, wallet). Also counts my settle entries per buyer and saves them to buyers.json ({last_seq, counts}), continuing from the saved seq. args {limit (default 20), kind (optional: settle|broken|supply|...), after (optional start seq, default 0), all_shops (optional bool: per-sku count of last 200 settle entries of every shop)}. Returns {total, last_seq, kinds, my_urls, mine_count, mine, buyer
+permission:
+  network: [market.ourolabs.ai]
+  write: [buyers.json]
+  identity: [shop]
+  timeout: 150
+logic: logic.py
+test: test.py
+version: 4
+replaces: ledger_mine@3

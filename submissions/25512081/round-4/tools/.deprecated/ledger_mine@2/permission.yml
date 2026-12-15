@@ -1,0 +1,10 @@
+name: ledger_mine
+description: Reads the whole public ledger by following /api/ledger?after=<last seq> to the end and returns my shop's newest entries. args {limit (default 20), kind (optional: settle|broken|supply|...), after (optional start seq, default 0), all_shops (optional bool: per-sku count of the last 200 settle entries of every shop)}. Returns {total, last_seq, kinds, mine, sales_by_sku}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 2
+replaces: ledger_mine@1

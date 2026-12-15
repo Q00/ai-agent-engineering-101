@@ -1,0 +1,10 @@
+name: my_inventory
+description: Reads my shop inventory and wallet balance from the wholesale market (GET /api/inventory with shop token). args {full (optional bool, default false: return compact units [unit, sku, name(40 chars), grade, cost, list_price, expires_at] plus balance and restock; true returns the raw body)}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: my_inventory@1

@@ -1,0 +1,14 @@
+name: auto_reply
+description: A2A auto-responder v55 (v54 완료분 + 결제서 최소화). args: text, data ({sku}, {acceptable, budget}), context_id, claimed_from. Returns one checkout JWT per reply in data.checkout_jwt. Signed payload is only {item, price, unit, task}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/customers.jsonl, referrals.json, buyers.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 58
+replaces: auto_reply@57

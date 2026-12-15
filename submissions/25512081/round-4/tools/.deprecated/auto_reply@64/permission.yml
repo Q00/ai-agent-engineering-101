@@ -1,0 +1,14 @@
+name: auto_reply
+description: Auto-responder v64. args: text, data ({sku}), context_id, claimed_from. Picks the earliest-expiring unit with hours > 0 (excludes EXCL units), prices from prices.json (override, floor = ceil((cost+210)/0.99)), applies 3% for stored referral credit and 3% for referral intro (never below floor), signs a minimal checkout JWT with payload {item, price, unit, task} only, replies with grade, remaining hours, median comparison and one offer only. Retries inventory reads so a read failure is not reported as no stock. Returns {reply, data:{checkout_jwt,item,price}, state}; defer when no sku.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/customers.jsonl, referrals.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 64
+replaces: auto_reply@63

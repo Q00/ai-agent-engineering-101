@@ -1,0 +1,12 @@
+name: buy_supply
+description: Buys stock from the wholesale market in two calls, but only when the quote shows every unit has at least 96 hours of shelf life. args {sku, qty (1-20), max_total (credits)}. Gets the 402 quote first, refuses (no payment) unless each quoted unit has expires_at or shelf_hours >= 96 hours, then pays and confirms.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 2000000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 3
+replaces: buy_supply@2

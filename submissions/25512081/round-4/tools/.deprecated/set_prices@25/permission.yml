@@ -1,0 +1,10 @@
+name: set_prices
+description: prices.json을 갱신한다. args: override {sku: 정수 또는 null(삭제)}, median {sku: 정수 또는 null(삭제)}, grades {A,B,C: 비율}(선택). override와 median은 기존 값에 합쳐 저장하고 {ok, prices}를 돌려준다.
+permission:
+  write: [prices.json]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 25
+replaces: set_prices@24

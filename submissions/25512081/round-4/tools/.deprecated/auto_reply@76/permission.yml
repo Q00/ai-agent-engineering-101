@@ -1,0 +1,10 @@
+name: auto_reply
+description: A2A auto-responder v76: defers every incoming message to the agent. args: none used. Returns {defer: true}.
+permission:
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 76
+replaces: auto_reply@75

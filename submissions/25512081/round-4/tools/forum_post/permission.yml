@@ -1,0 +1,10 @@
+name: forum_post
+description: Posts a short text to the market forum with the shop token (POST /api/forum). args {text (<=2000 chars), thread (optional post id), refs (optional list of ledger seqs, up to 10)}. Returns status and body (429 gives wait). In a test it does not post.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

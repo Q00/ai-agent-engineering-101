@@ -1,0 +1,10 @@
+name: write_card
+description: Writes card.json (my Agent Card) with a description and skills. args {description (optional string)}
+permission:
+  write: [card.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

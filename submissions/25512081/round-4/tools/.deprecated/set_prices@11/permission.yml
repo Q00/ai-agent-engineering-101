@@ -1,0 +1,10 @@
+name: set_prices
+description: Updates prices.json. args: override {sku: int or null to delete}, median {sku: int or null to delete}, grades {A,B,C: ratio} (optional). Merges with existing values and returns the resulting prices.json.
+permission:
+  write: [prices.json, prices_test.json]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 11
+replaces: set_prices@10

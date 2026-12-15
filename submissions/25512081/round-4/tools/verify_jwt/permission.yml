@@ -1,0 +1,8 @@
+name: verify_jwt
+description: Recovers the EIP-191 signer of a checkout JWT and compares it with the shop wallet address. args {jwt}. Returns {status: ok|bad|unavailable, recovered, shop, header, payload_keys}.
+permission:
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

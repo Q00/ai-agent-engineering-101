@@ -1,0 +1,14 @@
+name: auto_reply
+description: Minimal auto-responder v60 (rebuilt after v54 was lost). args: text, data ({sku}), context_id, claimed_from. Finds the sku (data.sku or a G-code in text), checks live stock via the shop token, signs one checkout JWT with payload {item, price, unit, task} only, and replies with grade and remaining hours. Returns {reply, data:{checkout_jwt,item,price}, state}. No stock or unknown sku returns a reply or defer.
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/customers.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 60
+replaces: auto_reply@59

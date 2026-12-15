@@ -1,0 +1,13 @@
+name: auto_reply
+description: A2A auto-responder (handles a2a). Reads only item and quantity from the customer's text: a SKU (G+hex), a name part, or a kind such as 계란, 쌀, 김치, 우유, 나물, 두부, 과일, 생선. It also reads data ({sku}, {acceptable:[skus], budget}, {qty}). Matching is tiered: SKU first (0), then a kind word (2+ chars) written directly in the text that appears in the item name (0.5), then expanded kind words (1), then name tokens (2). Generic kind words (반찬, 채소, 야채, 과일, 곡물, 유제품) are dropped when a specific kind such as 생선 or 계란 is also in the text, so a fish side-dish request gets fish, not 나물. Generic words are ignored 
+permission:
+  network: [market.ourolabs.ai]
+  write: [logs/, reservations.json, prices.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 23
+replaces: auto_reply@22

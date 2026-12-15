@@ -1,0 +1,10 @@
+name: fetch_url
+description: Fetch a URL from the market host with GET and return status and text (truncated to 20000 chars). args {url, offset (optional int, start of the returned text slice, default 0), find (optional string: instead of the text, return up to 20 snippets of 600 chars around each occurrence plus the total count)}
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: fetch_url@1

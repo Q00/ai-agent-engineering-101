@@ -1,0 +1,10 @@
+name: set_prices
+description: prices.json에 override(정수 또는 null=삭제), median(정수 또는 null=삭제), grades({A,B,C: 비율}) 를 기존 값과 합쳐 저장하고 결과 prices.json을 돌려준다. args: {override: {sku: 정수|null}, median: {sku: 정수|null}, grades: {A,B,C: 비율} 선택}.
+permission:
+  write: [prices.json]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 6
+replaces: set_prices@5
