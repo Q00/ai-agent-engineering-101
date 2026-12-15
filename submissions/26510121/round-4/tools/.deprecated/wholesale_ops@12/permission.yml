@@ -1,0 +1,13 @@
+name: wholesale_ops
+description: 도매 조회·견적·안전한 입고를 수행하며 assortment preview와 실제 창 입고(fill_assortment)를 지원한다. 기존 op=catalog|demand|restock|prices|inventory|quote|pay 계약을 유지한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [.runtime/wholesale_ops, .runtime/negotiation]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 5000000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 12
+replaces: wholesale_ops@11

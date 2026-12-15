@@ -1,0 +1,12 @@
+name: shop_checkout
+description: 공식 Clearing settle 계약용 shop checkout을 준비한다. 최신 shop 재고에서 지정 unit과 SKU를 확인하고, 사용자 claim은 무시하며 inventory의 공식 grade(null/A/B/C)만 payload.claim에 넣어 단위별 checkout JWT와 영수증 서명을 반환한다. args: {sku, unit, price, task, warranty_hours?, claim?, private?}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [.runtime/shop_checkout]
+  identity: [shop]
+  wallet: [sign_jwt, sign]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_checkout@1

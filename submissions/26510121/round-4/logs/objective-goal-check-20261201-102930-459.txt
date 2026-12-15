@@ -1,0 +1,47 @@
+﻿.\.venv\Scripts\python.exe : C:\Users\kenjin\ai-agent-engineering-101\submissions\26510121\round-4\test_kit.py:12: Star
+letteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+위치 줄:3 문자:1
++ .\.venv\Scripts\python.exe -B -m unittest -v test_objective_watch tes ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (C:\Users\kenjin...ttpx2` instead.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  from starlette.testclient import TestClient
+test_fit_is_scored_before_target_enters_training_and_weights_sum_to_one (test_objective_watch.ObjectiveWatchTests.test_
+fit_is_scored_before_target_enters_training_and_weights_sum_to_one) ... ok
+test_identical_order_cannot_trigger_threshold (test_objective_watch.ObjectiveWatchTests.test_identical_order_cannot_tri
+gger_threshold) ... ok
+test_independent_threshold_publishes_once_and_survives_restart (test_objective_watch.ObjectiveWatchTests.test_independe
+nt_threshold_publishes_once_and_survives_restart) ... ok
+test_market_receipts_and_inventory_pull_from_paired_public_sources (test_objective_watch.ObjectiveWatchTests.test_marke
+t_receipts_and_inventory_pull_from_paired_public_sources) ... ok
+test_capture_guard_keeps_official_no_marker_path_available (test_kit.KitTests.test_capture_guard_keeps_official_no_mark
+er_path_available) ... ok
+10:29:33 [forge] fixture_negotiation v1 passed its test and is ready
+test_forged_fixture_calls_negotiation_helper_in_isolated_runner (test_kit.KitTests.test_forged_fixture_calls_negotiatio
+n_helper_in_isolated_runner) ... ok
+test_household_text_only_a2a_delivers_a_verifiable_checkout_to_the_buyer (test_kit.KitTests.test_household_text_only_a2
+a_delivers_a_verifiable_checkout_to_the_buyer) ... agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-
+compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or inte
+roperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification
+/#57-field-presence-and-optionality
+Dispatcher task is not running. Cannot wait for event dispatch.
+Dispatcher task is not running. Cannot wait for event dispatch.
+ok
+test_isolated_runner_keeps_korean_tool_output_in_utf8 (test_kit.KitTests.test_isolated_runner_keeps_korean_tool_output_
+in_utf8) ... ok
+test_miniapp_assets_chat_and_state (test_kit.KitTests.test_miniapp_assets_chat_and_state) ... ok
+10:29:34 [forge] fixture_echo v1 passed its test and is ready
+10:29:34 [forge] loaded 1 tools: fixture_echo
+test_non_market_fixture_forge_load_and_call (test_kit.KitTests.test_non_market_fixture_forge_load_and_call) ... ok
+test_official_card_and_send_message (test_kit.KitTests.test_official_card_and_send_message) ... agent_card passed to De
+faultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and 
+does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See 
+https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+ok
+test_remote_miniapp_access_gate (test_kit.KitTests.test_remote_miniapp_access_gate) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 2.416s
+
+OK

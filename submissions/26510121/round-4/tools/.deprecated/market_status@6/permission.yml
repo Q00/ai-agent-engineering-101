@@ -1,0 +1,10 @@
+name: market_status
+description: shop 인증 시장 API 조회. paths 목록과 선택적 query; compact=true이면 인증 재고 및 공개 원장을 반환 페이지 단위로 집계한다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 6
+replaces: market_status@5

@@ -1,0 +1,12 @@
+name: wholesale_ops
+description: 도매 카탈로그·수요·입고창·가격·재고를 조회하고, 견적 및 확정 지급을 수행한다. args: op(catalog|demand|restock|prices|inventory|quote|pay), quote 시 sku/qty, pay 시 quote
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 5000000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 2
+replaces: wholesale_ops@1

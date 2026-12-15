@@ -1,0 +1,11 @@
+name: sell_campaign
+description: mode=competitive 경쟁 캠페인, mode=conversion 기존 전환 캠페인. args: mode, sku, activate
+permission:
+  network: [market.ourolabs.ai]
+  write: [.runtime/negotiation]
+  identity: [shop]
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 2
+replaces: sell_campaign@1

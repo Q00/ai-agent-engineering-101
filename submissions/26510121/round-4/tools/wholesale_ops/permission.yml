@@ -1,0 +1,13 @@
+name: wholesale_ops
+description: 공식 도매 조회·견적·지급. op=fill_assortment는 opens_at의 창에서 실행하고 op=reconcile_supply는 기존 지급만 확인한다. op=catalog|demand|restock|prices|inventory|quote|pay|assortment도 지원한다. op=public_offer의 sku, grade?, budget?로 실제 A2A와 같은 판매 가능 가격을 조회한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [.runtime/wholesale_ops, .runtime/negotiation]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 50000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 15
+replaces: wholesale_ops@14

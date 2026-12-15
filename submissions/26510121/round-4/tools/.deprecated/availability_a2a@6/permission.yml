@@ -1,0 +1,13 @@
+name: availability_a2a
+description: 공식 chain 및 전체 인증 inventory를 조회해 단일 SKU 명확 문의만 local_direct_offer로 응대하고, 동일 task/session과 직전 shop_offer가 검증된 구매 승낙만 local_direct_accept 및 shop JWT checkout callback으로 처리한다. A2A args 형식.
+permission:
+  network: [market.ourolabs.ai]
+  write: [.runtime/negotiation]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 6
+replaces: availability_a2a@5

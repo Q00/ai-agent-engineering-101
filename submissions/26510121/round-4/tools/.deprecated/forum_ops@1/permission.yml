@@ -1,0 +1,10 @@
+name: forum_ops
+description: 공식 Forum API를 사용한다. read는 공개 GET /api/forum으로 게시물을 조회하고, post는 shop 인증 POST /api/forum으로 text/thread/refs를 게시한다. args: {op:'read'|'post', since?, limit?, text?, thread?, refs?}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [.runtime/forum_ops]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

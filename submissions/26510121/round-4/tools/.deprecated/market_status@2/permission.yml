@@ -1,0 +1,10 @@
+name: market_status
+description: shop 인증으로 시장 상태를 조회하며 각 경로의 HTTP 응답 또는 오류를 반환한다. args: paths 목록, query 선택
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: market_status@1

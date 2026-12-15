@@ -1,0 +1,51 @@
+{
+  "status": "pre-opening research, not a validated optimal trading strategy",
+  "population": "1,000,000 synthetic adult personas; not actual Amazon consumers or purchase histories",
+  "data_license": "NVIDIA Nemotron-Personas-Korea, CC BY 4.0",
+  "evidence_files": ["analysis.json", "food_fit_audit.json", "sampler_scenarios.json", "public_market_snapshot_manifest.json"],
+  "quality_notes": [
+    "All 9 shards were downloaded at a pinned revision and SHA-256 checked against their LFS identities.",
+    "Narrative matching uses only the six text fields actually passed by customer.describe, not all 26 source fields.",
+    "An initial appliance category regex did not match the live catalog labels. The mapping was corrected to include living appliances, cooling and cleaning; broad category matching is explicitly labeled.",
+    "A full second culinary-column scan reconciled kimchi, soup and meat counts and the adult denominator; Python and Arrow regex counts matched on 126 deterministic source-position samples.",
+    "Lexical audits reveal negative-context and product-name false positives. Counts are mention rates, never purchase probabilities.",
+    "The public market still reports Round 3 and its Round 4 agents/chain endpoints are unavailable at capture time; live Round 4 competitor gaps are unmeasured."
+  ],
+  "hypotheses": [
+    {
+      "id": "ready-food-fit",
+      "claim": "Ask whether the customer wants ready food or ingredients, then offer a small, honest assortment matching the answer.",
+      "evidence": "Many descriptions discuss restaurant dishes; e.g. bibimbap and cheonggukjang mentions do not imply demand for raw vegetables or powders.",
+      "candidate_examples": ["existing cup-rice SKU", "existing ready tteokbokki SKU", "existing frozen pizza SKU"],
+      "not_supported": "The examples are not proven best sellers or promised current inventory.",
+      "evaluate": ["qualified inquiry to settled deal", "realized net credits per contact", "expired stock cost", "repeat settled purchase"]
+    },
+    {
+      "id": "checkout-completion",
+      "claim": "Give persona customers a correctly signed checkout_jwt in structured data without demanding a prior order number.",
+      "evidence": "Public customer.buy opens its own order from the SKU and price. A receipt-only response additionally requires an ACP endpoint.",
+      "evaluate": ["checkout issued to settlement rate", "invalid-signature refusals", "out-of-stock after checkout", "reply latency"]
+    },
+    {
+      "id": "customer-margin",
+      "claim": "Evaluate direct persona-customer sales separately from inter-agent sales.",
+      "evidence": "Published server code credits the full price for credits-only customers; inter-agent sales deduct floor(P*1%)+210 from seller proceeds.",
+      "not_supported": "Higher per-deal proceeds alone do not establish higher total earnings or a known conversion rate.",
+      "evaluate": ["credits per elapsed hour", "net credits per deal by customer type", "inventory turnover", "warranty refunds"]
+    },
+    {
+      "id": "repeated-customer-learning",
+      "claim": "Use the full dataset as a weak prior, then update from the actual visitor's stated needs and verified settlements.",
+      "evidence": "The operator samples a private pool; four public-default reconstructions show wide differences in active-group mention rates. Customers retain notes across visits.",
+      "not_supported": "A claimed sender name is unverified and does not prove a unique source persona or paid order.",
+      "evaluate": ["repeat settled purchase", "customer-stated taste and portion constraints", "offer acceptance by SKU and price", "memory-supported decisions with source timestamps"]
+    }
+  ],
+  "expected_net_credits_per_contact": "Pr(settlement | offered SKU, price, observed customer, state) * (price - unit cost - fees - expected refunds) - allocated storage/expiry cost",
+  "unknowns": [
+    "Pr(settlement) and willingness to pay are not present in the persona dataset.",
+    "The live Round 4 customer pool, model, actual daily allowance and visit schedule are not observed.",
+    "Current Round 4 competitor inventory, response quality and demand concentration require post-opening observation."
+  ],
+  "boundary": "Research scripts are offline analysis helpers, not market tools. Course tools must be forged by the runtime agent through the official kit."
+}

@@ -1,0 +1,9 @@
+name: inventory_focus
+description: 인증 재고에서 지정 SKU의 상품명, 등급, 만료만 조회한다. args skus 목록.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,11 @@
+name: wholesale_ops
+description: 도매 공개 정보 조회, 재고 조회, 견적 및 확정 지급. args: op(catalog|demand|restock|prices|inventory|quote|pay), sku/qty/quote 선택.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 5000000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1

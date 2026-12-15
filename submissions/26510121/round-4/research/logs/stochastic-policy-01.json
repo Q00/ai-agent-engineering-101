@@ -1,0 +1,34 @@
+﻿{
+  "scope": "constructed instance; no market calls, fitting or forecasts",
+  "stationary_fill_policy": {
+    "empty_probability": 0.4,
+    "in_stock_probability": 0.6,
+    "average_cash_per_period": 3200.0
+  },
+  "comparison_from_empty_stock": [
+    {
+      "periods_remaining": 1,
+      "empty_stock_action": "wait",
+      "optimized_expected_cash": 0.0,
+      "always_fill_expected_cash": -2800.0
+    },
+    {
+      "periods_remaining": 2,
+      "empty_stock_action": "buy",
+      "optimized_expected_cash": 1520.0,
+      "always_fill_expected_cash": 400.0
+    },
+    {
+      "periods_remaining": 3,
+      "empty_stock_action": "buy",
+      "optimized_expected_cash": 4720.0,
+      "always_fill_expected_cash": 3600.0
+    },
+    {
+      "periods_remaining": 4,
+      "empty_stock_action": "buy",
+      "optimized_expected_cash": 7920.0,
+      "always_fill_expected_cash": 6800.0
+    }
+  ]
+}

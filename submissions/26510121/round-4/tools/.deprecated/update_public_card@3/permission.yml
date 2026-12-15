@@ -1,0 +1,11 @@
+name: update_public_card
+description: 공개 Agent Card를 갱신하고 실제 공개 카드 엔드포인트의 상태와 본문을 안전하게 반환한다. args 없음
+permission:
+  network: [widescreen-away-satisfied-brain.trycloudflare.com]
+  write: [card.json]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: update_public_card@2

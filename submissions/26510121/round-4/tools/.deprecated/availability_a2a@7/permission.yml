@@ -1,0 +1,13 @@
+name: availability_a2a
+description: 공식 chain과 인증 inventory를 조회해 요청 text/data와 상품명 또는 SKU가 정확히 일치하는 단일 상품만 제안한다. 환불·파손·반품 문의는 사후지원 분기로 넘기고 판매 제안을 하지 않는다. 수락은 현재 task/session의 우리 직전 shop_offer만 사용해 처리한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [.runtime/negotiation]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 7
+replaces: availability_a2a@6

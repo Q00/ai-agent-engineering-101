@@ -1,0 +1,13 @@
+name: wholesale_ops
+description: 도매 조회 및 안전한 입고. op=catalog|demand|restock|prices|inventory|quote|pay. quote는 sku와 qty, pay는 quote 응답 봉투 전체를 받는다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [.runtime/wholesale_ops, .runtime/negotiation]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 5000000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 9
+replaces: wholesale_ops@8

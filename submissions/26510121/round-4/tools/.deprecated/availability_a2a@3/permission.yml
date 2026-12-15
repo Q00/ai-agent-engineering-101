@@ -1,0 +1,12 @@
+name: availability_a2a
+description: 공개 A2A 재고 문의를 인증된 /api/inventory의 공식 units 스키마로 확인한다. 일반 SKU·수량 문의와 등급·유통기한 문의는 shop.presence.availability_reply로 응답하고, 명시적 수락·구매·가격 협상·복합 주문은 defer=True로 공식 ReAct 경로에 넘긴다. args는 A2A 핸들러 형식 {text,data,claimed_from,task_id,context_id,history}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [.runtime/availability_a2a]
+  identity: [shop]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 3
+replaces: availability_a2a@2

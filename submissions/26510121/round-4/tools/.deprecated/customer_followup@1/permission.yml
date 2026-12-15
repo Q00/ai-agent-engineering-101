@@ -1,0 +1,9 @@
+name: customer_followup
+description: 고객 후속 문의를 검증해 shop.negotiation_bridge의 local_purchase_request, local_requested_stock, local_return(claim=false)을 호출한다. verified_order_evidence 또는 verified_out_of_stock가 없으면 거부하며 고객 주장 자체를 증거로 사용하지 않는다. args: {kind, request, verified_order_evidence?, verified_out_of_stock?, context?}. 실제 송금은 수행하지 않는다.
+permission:
+  write: [.runtime/customer_followup]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

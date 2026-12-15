@@ -1,0 +1,13 @@
+name: availability_a2a
+description: 공식 재고를 한 번 조회해 단순 문의에는 단일 SKU 제안을 제공하고, 동일 task/session 및 직전 offer_id가 검증된 구매 승낙만 local_direct_accept와 shop 서명 checkout callback으로 처리한다. args는 A2A 핸들러 형식이다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [.runtime/negotiation]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 5
+replaces: availability_a2a@4

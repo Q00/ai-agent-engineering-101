@@ -1,0 +1,206 @@
+﻿{
+  "scope": "constructed scenarios, no live execution, no estimate of ranking",
+  "base": {
+    "chosen": 1,
+    "choices": [
+      {
+        "quantity": 0,
+        "cash_change_by_scenario": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "expected_change": 0.0,
+        "expected_downside": 0.0,
+        "objective": 0.0
+      },
+      {
+        "quantity": 1,
+        "cash_change_by_scenario": [
+          -10100.0,
+          7510.0,
+          7510.0
+        ],
+        "expected_change": 3988.0,
+        "expected_downside": 2020.0,
+        "objective": 2978.0
+      },
+      {
+        "quantity": 2,
+        "cash_change_by_scenario": [
+          -20100.0,
+          -2490.0,
+          15120.0
+        ],
+        "expected_change": -2490.0,
+        "expected_downside": 5514.0,
+        "objective": -5247.0
+      },
+      {
+        "quantity": 3,
+        "cash_change_by_scenario": [
+          -30100.0,
+          -12490.0,
+          22730.0
+        ],
+        "expected_change": -8968.0,
+        "expected_downside": 13514.0,
+        "objective": -15725.0
+      }
+    ]
+  },
+  "existing_inventory": {
+    "chosen": 0,
+    "choices": [
+      {
+        "quantity": 0,
+        "cash_change_by_scenario": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "expected_change": 0.0,
+        "expected_downside": 0.0,
+        "objective": 0.0
+      },
+      {
+        "quantity": 1,
+        "cash_change_by_scenario": [
+          -10100.0,
+          -10100.0,
+          7510.0
+        ],
+        "expected_change": -6578.0,
+        "expected_downside": 8080.0,
+        "objective": -10618.0
+      },
+      {
+        "quantity": 2,
+        "cash_change_by_scenario": [
+          -20100.0,
+          -20100.0,
+          15120.0
+        ],
+        "expected_change": -13056.0,
+        "expected_downside": 16080.0,
+        "objective": -21096.0
+      },
+      {
+        "quantity": 3,
+        "cash_change_by_scenario": [
+          -30100.0,
+          -30100.0,
+          5120.0
+        ],
+        "expected_change": -23056.0,
+        "expected_downside": 24080.0,
+        "objective": -35096.0
+      }
+    ]
+  },
+  "short_sale_window": {
+    "chosen": 0,
+    "choices": [
+      {
+        "quantity": 0,
+        "cash_change_by_scenario": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "expected_change": 0.0,
+        "expected_downside": 0.0,
+        "objective": 0.0
+      },
+      {
+        "quantity": 1,
+        "cash_change_by_scenario": [
+          -10100.0,
+          -10100.0,
+          7510.0
+        ],
+        "expected_change": -6578.0,
+        "expected_downside": 8080.0,
+        "objective": -10618.0
+      },
+      {
+        "quantity": 2,
+        "cash_change_by_scenario": [
+          -20100.0,
+          -20100.0,
+          -2490.0
+        ],
+        "expected_change": -16578.0,
+        "expected_downside": 16578.0,
+        "objective": -24867.0
+      },
+      {
+        "quantity": 3,
+        "cash_change_by_scenario": [
+          -30100.0,
+          -30100.0,
+          -12490.0
+        ],
+        "expected_change": -26578.0,
+        "expected_downside": 26578.0,
+        "objective": -39867.0
+      }
+    ]
+  },
+  "fee_change": {
+    "chosen": 0,
+    "choices": [
+      {
+        "quantity": 0,
+        "cash_change_by_scenario": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "expected_change": 0.0,
+        "expected_downside": 0.0,
+        "objective": 0.0
+      },
+      {
+        "quantity": 1,
+        "cash_change_by_scenario": [
+          -10100.0,
+          3190.0,
+          3190.0
+        ],
+        "expected_change": 532.0,
+        "expected_downside": 2020.0,
+        "objective": -478.0
+      },
+      {
+        "quantity": 2,
+        "cash_change_by_scenario": [
+          -20100.0,
+          -6810.0,
+          6480.0
+        ],
+        "expected_change": -6810.0,
+        "expected_downside": 8106.0,
+        "objective": -10863.0
+      },
+      {
+        "quantity": 3,
+        "cash_change_by_scenario": [
+          -30100.0,
+          -16810.0,
+          9770.0
+        ],
+        "expected_change": -14152.0,
+        "expected_downside": 16106.0,
+        "objective": -22205.0
+      }
+    ]
+  },
+  "goods_storage_48h": {
+    "round3_style": 2000,
+    "round4_public_default": 24000
+  },
+  "cash_cap_rejects_quote": true,
+  "liquidation_cash": 8700,
+  "fee_floor_checked": true
+}

@@ -1,0 +1,13 @@
+name: wholesale_ops
+description: 도매 조회와 안전한 입고를 수행한다. pay는 402 응답 전체를 받고, 공식 은행 수취인·credit_wei 기준 1% 상한·견적 만료·digest·pay.data를 검증한 뒤 quote ID와 tx_hash만 제출한다. args: op; quote에는 402 응답 전체.
+permission:
+  network: [market.ourolabs.ai]
+  write: [.runtime/wholesale_ops]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 5000000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 6
+replaces: wholesale_ops@5

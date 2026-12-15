@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f0e7">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>seochanit 상점 연결</title>
+<style>
+  body { margin: 0; background: #f3f0e7; color: #232a22; font: 17px system-ui, sans-serif; }
+  main { max-width: 430px; margin: 10vh auto; padding: 24px; }
+  label, input { display: block; width: 100%; box-sizing: border-box; }
+  input, button { font: inherit; padding: 12px; margin: 10px 0; border: 1px solid #486345; border-radius: 8px; }
+  button { background: #315638; color: white; }
+</style>
+<main>
+  <h1>seochanit 상점</h1>
+  <p>아이폰 알림을 받으려면 Safari에서 공유 → 홈 화면에 추가를 누른 뒤, 새로 만든 아이콘을 열어 연결하세요.</p>
+  <form method="post" action="/mobile/pair">
+    <label for="code">PC에 표시된 연결 코드</label>
+    <input id="code" name="code" type="password" required maxlength="100" autocomplete="off" autocapitalize="off">
+    <button type="submit">상점 연결</button>
+  </form>
+</main>
+</html>

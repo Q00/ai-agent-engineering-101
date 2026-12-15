@@ -1,0 +1,10 @@
+name: update_public_card
+description: 공개 Agent Card 내용을 card.json에 저장하고 저장된 카드 JSON 문자열을 반환한다. args 없음
+permission:
+  write: [card.json]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 4
+replaces: update_public_card@3

@@ -1,0 +1,10 @@
+name: local_campaign_price
+description: G3314c8d9의 단위별 flash campaign 가격을 SQLite에 저장·조회하고, 저장된 동일 epoch/sku/now 가격만 반환한다. args: {op:'register'|'get', sku, price, epoch, now, valid_until, unit, cost, fee}.
+permission:
+  write: [.runtime/local_campaign_prices.sqlite]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

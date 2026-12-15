@@ -1,0 +1,8 @@
+name: objective_summary
+description: 공식 순위표에서 우리 순위를 추출하고 objective_watch 관측 파일을 읽는다.
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1
